@@ -1,0 +1,61 @@
+# Flame Living Avatar — Development Checkpoint
+
+**Updated:** 2026-12-19  
+**Repository:** moeinmehrabanstarboy/lenya-ci-public  
+**Base branch:** development  
+**Base SHA:** 5025b7206f11cd52b054680de421aea2e1bd0200  
+**Mission branch:** feature/flame-living-avatar-visi  
+**main observed:** 0339f608ea3055254128e7008210a1311838a14d  
+**PR / merge:** none; neither is authorized.
+
+## Verified baseline
+
+- The mission branch did not exist at task start. It was created from the exact latest Development SHA above.
+- The current development ref remained at the same SHA during implementation preparation. Main remained at the SHA above.
+- Existing Flame renderer is a Canvas 2D component with custom glyph/flame/eye/orbit animation. It also owns launcher hooks: the stage button, microphone pointer/keyboard behavior and global lenya-ai:flame-voice-start/stop/cancel events.
+- Existing assistant runtime, chat, voice capture and playback remain the only source of operational truth. Do not create another recorder, TTS player, chat runtime or tool executor.
+
+## Visi compatibility review
+
+- Upstream source: https://github.com/joshkim456/visi
+- Package: visi-react@0.2.0, MIT.
+- Peer compatibility: React 18 or React 19; project baseline is React 19.2.
+- Built-in flame figure uses Visi's own designed character parts; the adapter configures it with a warm/cyan flame palette.
+- Supported activities: idle, listening, thinking, speaking, working.
+- Supported feelings include warm, curious, delighted, unsure and neutral.
+- visi.voice(level) takes an externally measured 0–1 level; Visi does not capture or play audio.
+- expressTool(visi) validates feelings/gesture input and does not set activity. The adapter exposes it as an extension point, but it is NOT registered with a model/provider tool schema. Do not claim model-driven express activation until the server tool allowlist and execution pipeline are explicitly wired.
+- Visi requires WebGL. It supports a transparent canvas, face/bust framing, still mode, target gaze and OS reduced-motion handling. React cleanup destroys the mounted renderer. The feature component uses lazy client-side loading and retains the old Flame renderer as a fallback if WebGL or package initialization fails.
+
+## Implementation recorded in the first feature commit
+
+- flame-avatar-state.ts: shared status types and Persian screen-reader labels, including working/success.
+- flame-avatar-adapter.ts: creates the built-in flame figure, palette, Visi voice-level bridge and safe disposal.
+- flame-avatar-controller.ts: maps verified Lenya state transitions to Visi activity and feeling channels; visual errors never interrupt the chat runtime.
+- flame-living-avatar.tsx/.css: lazy WebGL avatar, legacy fallback, context-loss recovery, microphone event compatibility and persistent user settings (reduced motion, performance-light still mode, voice sync and size).
+- assistant-host.tsx, assistant-floating-panel.tsx: global launcher integration and real voice output meter forwarding.
+- assistant-chat.tsx: map active tool timeline state to working, completed assistant turns to a brief success state, and actual chat/runtime failures to error.
+- lenya-ai-experience.tsx: same Visi-backed avatar on the full AI page.
+- flame-assistant-visual.tsx: retained as the graceful 2D fallback, with statuses shared from the new status module.
+- package.json, package-lock.json: pin visi-react@0.2.0.
+- tests/Frontend/AI/flame-living-avatar-contract.test.mjs: focused source-contract coverage; the existing Flame contract test is updated to expect Visi as primary.
+
+## Safety and behavioral boundaries
+
+- Visi does not access a microphone, play audio, call a model or execute tools. Those remain the responsibility of existing Lenya components and the server.
+- Visi's expression tool is not exposed to the model until it can be added to the server-authorized tool registry and schema pipeline. No bypass or direct client-side tool execution.
+- Voice level is passed only while the actual live-voice output state is speaking, using the application's existing output analyser.
+- No new third-party inference service, external call, credential or secret is introduced.
+- Browser storage is optional and guarded; fallback remains usable without localStorage or WebGL.
+- Respect OS reduced motion and provide an explicit still-mode/performance setting.
+
+## Validation state
+
+- GitHub source and API contracts inspected. Files and diff are prepared on the branch.
+- Not run from this session: npm install/ci, Vite build, TypeScript, Oxfmt, frontend tests, PHP tests, browser/WebGL verification, security audit.
+- Owner-side Windows/WAMP/WebGL/microphone smoke test is outstanding.
+- Do not infer success from queued workflows. Poll the exact HEAD and record conclusions per workflow.
+
+## Exact next action
+
+Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch CI runs for the exact commit, inspect failed job summaries/logs, fix evidence-backed issues, and amend this checkpoint with actual SHA, changed files and final test outcomes. Never modify/rebase/merge main or development; no PR or merge without explicit owner approval.

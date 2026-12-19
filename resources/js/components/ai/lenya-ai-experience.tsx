@@ -15,9 +15,8 @@ import {
 } from 'lucide-react';
 
 import AssistantChat from '@/components/ai/assistant-chat';
-import FlameAssistantVisual, {
-    type FlameAssistantStatus,
-} from '@/components/ai/flame-assistant-visual';
+import FlameLivingAvatar from '@/components/ai/flame-living-avatar';
+import type { FlameAssistantStatus } from '@/components/ai/flame-avatar-state';
 import type { AiExperienceMode } from '@/lib/ai/types';
 
 import './lenya-ai-experience.css';
@@ -183,7 +182,7 @@ export default function LenyaAiExperience() {
                         aria-label="شخصیت دیجیتال فاکی، دستیار هوشمند Lenya"
                         data-speaking={audioLevel > 0.06 ? 'true' : 'false'}
                     >
-                        <FlameAssistantVisual
+                        <FlameLivingAvatar
                             active={flameAwake}
                             status={flameAwake ? assistantStatus : 'sleeping'}
                             variant="hero"

@@ -44,7 +44,7 @@ void test('canvas animation releases browser resources and respects reduced moti
 });
 
 void test('only the AI launcher uses the flame; the launcher retains voice and keyboard access', () => {
-    assert.match(host, /FlameAssistantVisual/);
+    assert.match(host, /FlameLivingAvatar/);
     assert.doesNotMatch(host, /MessageCircle/);
     assert.match(host, /onFlameClick=\{toggleAssistant\}/);
     assert.ok(host.includes("'باز کردن دستیار هوشمند'"));
@@ -94,7 +94,7 @@ void test('flame status is sourced from real runtime, text and voice activity', 
 });
 
 void test('full AI page uses the flame and retains text, voice-message and live-voice chat', () => {
-    assert.match(experience, /<FlameAssistantVisual/);
+    assert.match(experience, /<FlameLivingAvatar/);
     assert.match(experience, /<AssistantChat/);
     assert.match(experience, /'voice-message'/);
     assert.match(experience, /'live-voice'/);

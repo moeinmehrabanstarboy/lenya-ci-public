@@ -310,21 +310,60 @@ export default function AssistantChat({
         void refreshRuntimeStatus();
     }, [refreshRuntimeStatus]);
 
+    const latestAssistantMessage = [...chat.messages]
+        .reverse()
+        .find((message) => message.role === 'assistant');
+    const hasRunningTool = chat.messages.some((message) =>
+        message.timeline?.some((item) => item.status === 'running'),
+    );
+    const [replySucceeded, setReplySucceeded] = useState(false);
+    const wasSendingRef = useRef(false);
+
+    useEffect(() => {
+        if (chat.sending) {
+            wasSendingRef.current = true;
+            setReplySucceeded(false);
+            return;
+        }
+
+        if (!wasSendingRef.current) return;
+        wasSendingRef.current = false;
+        setReplySucceeded(latestAssistantMessage?.status === 'complete');
+    }, [chat.messages, chat.sending, latestAssistantMessage?.status]);
+
+    useEffect(() => {
+        if (!replySucceeded) return;
+        const timeout = window.setTimeout(() => setReplySucceeded(false), 2200);
+        return () => window.clearTimeout(timeout);
+    }, [replySucceeded]);
+
     useEffect(() => {
         const status: FlameAssistantStatus =
-            runtimeStatus === 'error' || runtimeStatus === 'unavailable'
+            runtimeStatus === 'error' ||
+            runtimeStatus === 'unavailable' ||
+            Boolean(chat.error) ||
+            latestAssistantMessage?.status === 'error'
                 ? 'error'
                 : runtimeStatus === 'loading' || chat.loading
                   ? 'processing'
-                  : chat.sending
-                    ? 'responding'
-                    : composerStatus;
+                  : hasRunningTool
+                    ? 'working'
+                    : chat.sending
+                      ? 'responding'
+                      : replySucceeded
+                        ? 'success'
+                        : composerStatus;
         onAssistantStatusChange?.(status);
     }, [
+        chat.error,
         chat.loading,
+        chat.messages,
         chat.sending,
         composerStatus,
+        hasRunningTool,
+        latestAssistantMessage?.status,
         onAssistantStatusChange,
+        replySucceeded,
         runtimeStatus,
     ]);
 

@@ -456,6 +456,7 @@ function AssistantLauncher() {
                 active={awake}
                 showMicrophone={awake}
                 status={awake ? assistantStatus : 'sleeping'}
+                audioLevel={audioLevel}
                 variant="launcher"
                 label={open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند'}
                 onFlameClick={toggleAssistant}

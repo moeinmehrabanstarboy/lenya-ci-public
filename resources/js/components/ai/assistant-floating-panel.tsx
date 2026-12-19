@@ -21,6 +21,7 @@ export default function AssistantFloatingPanel({
     experienceMode,
     onModeChange,
     onStatusChange,
+    onAudioLevel,
     launcher,
 }: {
     open: boolean;
@@ -28,6 +29,7 @@ export default function AssistantFloatingPanel({
     experienceMode: AiExperienceMode;
     onModeChange: (mode: AiExperienceMode) => void;
     onStatusChange: (status: FlameAssistantStatus) => void;
+    onAudioLevel: (level: number) => void;
     launcher: ReactNode;
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
@@ -170,6 +172,7 @@ export default function AssistantFloatingPanel({
                         hideHeader
                         experienceMode={experienceMode}
                         onAssistantStatusChange={onStatusChange}
+                        onAudioLevel={onAudioLevel}
                     />
                 </div>
             </section>

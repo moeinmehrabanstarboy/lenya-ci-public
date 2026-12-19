@@ -1732,3 +1732,16 @@
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`.
 - No force push was used. No local WAMP smoke test is claimed from this remote GitHub session.
 - Next: confirm this checkpoint commit, poll exact-head SQLite/static/frontend build, MySQL 8.4, security and relevant browser workflows; fix only evidence-backed failures. Keep all further work on `development` and leave `main` unchanged.
+
+
+## Flame Living Avatar — Visi integration — 2026-12-19
+
+- Mission branch: feature/flame-living-avatar-visi. It was created from the exact latest Development SHA 5025b7206f11cd52b054680de421aea2e1bd0200 after confirming the mission branch did not previously exist.
+- main was observed at 0339f608ea3055254128e7008210a1311838a14d; development remained at the base SHA during implementation preparation. No changes were made to either branch.
+- Reviewed the upstream Visi repository and package manifest: visi-react@0.2.0, MIT, React peer range ^18.0.0 || ^19.0.0. The built-in flame figure, feelings, activity API, voice-level input, transparent WebGL canvas and React cleanup contract were inspected.
+- Added a Visi adapter/controller and lazy-loaded avatar component. Visi is the primary living avatar; the existing Canvas Flame is retained as a compatibility fallback when WebGL or package initialization is unavailable.
+- Existing Lenya chat, permission model, voice capture and playback remain the operational source of truth. Voice levels are forwarded from the existing live-voice output analyser only while the UI reports the speaking state. No additional microphone/audio pipeline was created.
+- Mapped actual runtime/chat/tool states to Visi activities and feelings; added user settings for reduced motion, performance-light still mode, speech sync and avatar scale.
+- Added frontend contract coverage and pinned the package in the dependency manifest and lockfile.
+- Local build, typecheck, frontend tests, browser/WebGL checks and npm install have not yet been executed in this GitHub-only environment. CI must be checked on the exact feature commit before claiming any pass.
+- Next: verify this branch commit's Actions runs; resolve only concrete source/test failures; refresh the mission checkpoint with exact outcomes. No PR or merge is authorized. Keep main and development untouched.

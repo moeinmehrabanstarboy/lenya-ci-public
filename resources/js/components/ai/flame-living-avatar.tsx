@@ -1,0 +1,503 @@
+import {
+    useEffect,
+    useId,
+    useRef,
+    useState,
+    type CSSProperties,
+    type Ref,
+} from 'react';
+import { Settings2 } from 'lucide-react';
+import type { VisiStore } from 'visi-react';
+
+import FlameAssistantVisual from './flame-assistant-visual';
+import {
+    FLAME_ASSISTANT_STATUS_LABELS,
+    type FlameAssistantStatus,
+} from './flame-avatar-state';
+import type { FlameAvatarAdapter } from './flame-avatar-adapter';
+import type { FlameAvatarController } from './flame-avatar-controller';
+
+import './flame-living-avatar.css';
+
+type AvatarRuntime = {
+    Visi: typeof import('visi-react')['Visi'];
+    store: VisiStore;
+};
+
+type AvatarSettings = {
+    reducedMotion: boolean;
+    lowPerformance: boolean;
+    voiceSync: boolean;
+    scale: number;
+};
+
+type FlameLivingAvatarProps = {
+    active: boolean;
+    showMicrophone?: boolean;
+    status?: FlameAssistantStatus;
+    variant?: 'launcher' | 'hero';
+    label?: string;
+    audioLevel?: number;
+    onFlameClick?: () => void;
+    onMicrophoneClick?: () => void;
+    stageButtonRef?: Ref<HTMLButtonElement>;
+};
+
+const SETTINGS_KEY = 'lenya.ai.flame-avatar.settings.v1';
+const DEFAULT_SETTINGS: AvatarSettings = {
+    reducedMotion: false,
+    lowPerformance: false,
+    voiceSync: true,
+    scale: 100,
+};
+
+function supportsWebGL(): boolean {
+    try {
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('webgl', {
+            alpha: true,
+            antialias: false,
+        });
+        if (!context) return false;
+
+        context.getExtension('WEBGL_lose_context')?.loseContext();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function readSettings(): AvatarSettings {
+    try {
+        const stored = window.localStorage.getItem(SETTINGS_KEY);
+        if (!stored) return DEFAULT_SETTINGS;
+
+        const value: unknown = JSON.parse(stored);
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            return DEFAULT_SETTINGS;
+        }
+
+        const record = value as Record<string, unknown>;
+        return {
+            reducedMotion:
+                typeof record.reducedMotion === 'boolean'
+                    ? record.reducedMotion
+                    : DEFAULT_SETTINGS.reducedMotion,
+            lowPerformance:
+                typeof record.lowPerformance === 'boolean'
+                    ? record.lowPerformance
+                    : DEFAULT_SETTINGS.lowPerformance,
+            voiceSync:
+                typeof record.voiceSync === 'boolean'
+                    ? record.voiceSync
+                    : DEFAULT_SETTINGS.voiceSync,
+            scale:
+                typeof record.scale === 'number' &&
+                Number.isFinite(record.scale)
+                    ? Math.min(125, Math.max(75, record.scale))
+                    : DEFAULT_SETTINGS.scale,
+        };
+    } catch {
+        return DEFAULT_SETTINGS;
+    }
+}
+
+function saveSettings(settings: AvatarSettings): void {
+    try {
+        window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+        // The avatar remains usable when browser storage is restricted.
+    }
+}
+
+export default function FlameLivingAvatar({
+    active,
+    showMicrophone = true,
+    status = active ? 'ready' : 'sleeping',
+    variant = 'launcher',
+    label = 'شعله زنده دستیار هوشمند Lenya',
+    audioLevel = 0,
+    onFlameClick,
+    onMicrophoneClick,
+    stageButtonRef,
+}: FlameLivingAvatarProps) {
+    const rootRef = useRef<HTMLDivElement>(null);
+    const controllerRef = useRef<FlameAvatarController | null>(null);
+    const voiceId = useId().replace(/:/g, '');
+    const [runtime, setRuntime] = useState<AvatarRuntime | null>(null);
+    const [fallbackReason, setFallbackReason] = useState<string | null>(null);
+    const [settings, setSettings] =
+        useState<AvatarSettings>(DEFAULT_SETTINGS);
+    const [settingsReady, setSettingsReady] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const microphoneBusy = [
+        'processing',
+        'thinking',
+        'responding',
+        'working',
+        'speaking',
+    ].includes(status);
+
+    useEffect(() => {
+        setSettings(readSettings());
+        setSettingsReady(true);
+    }, []);
+
+    useEffect(() => {
+        if (settingsReady) saveSettings(settings);
+    }, [settings, settingsReady]);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        if (!supportsWebGL()) {
+            setFallbackReason('WebGL در این مرورگر یا دستگاه در دسترس نیست.');
+            return;
+        }
+
+        void Promise.all([
+            import('visi-react'),
+            import('./flame-avatar-adapter'),
+            import('./flame-avatar-controller'),
+        ])
+            .then(([visiModule, adapterModule, controllerModule]) => {
+                const adapter = new adapterModule.FlameAvatarAdapter();
+                const controller = new controllerModule.FlameAvatarController(
+                    adapter,
+                );
+
+                if (cancelled) {
+                    controller.dispose();
+                    return;
+                }
+
+                controllerRef.current = controller;
+                setRuntime({
+                    Visi: visiModule.Visi,
+                    store: adapter.visi,
+                });
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setFallbackReason(
+                        'بارگذاری آواتار سه‌بعدی ممکن نشد؛ حالت سازگار فعال شد.',
+                    );
+                }
+            });
+
+        return () => {
+            cancelled = true;
+            controllerRef.current?.dispose();
+            controllerRef.current = null;
+        };
+    }, []);
+
+    useEffect(() => {
+        controllerRef.current?.setStatus(active, status);
+    }, [active, status, runtime]);
+
+    useEffect(() => {
+        controllerRef.current?.setVoice(
+            status,
+            audioLevel,
+            settings.voiceSync,
+        );
+    }, [audioLevel, settings.voiceSync, status, runtime]);
+
+    useEffect(() => {
+        if (!runtime) return;
+
+        const canvas = rootRef.current?.querySelector('canvas');
+        if (!canvas) return;
+
+        const handleContextLost = (event: Event) => {
+            event.preventDefault();
+            setFallbackReason(
+                'ارتباط گرافیکی قطع شد؛ حالت سبک و سازگار فعال شد.',
+            );
+        };
+
+        canvas.addEventListener('webglcontextlost', handleContextLost);
+        const verification = window.setTimeout(() => {
+            const context = canvas.getContext('webgl');
+            if (!context || context.isContextLost()) {
+                setFallbackReason(
+                    'راه‌اندازی WebGL کامل نشد؛ حالت سازگار فعال شد.',
+                );
+            }
+        }, 1200);
+
+        return () => {
+            window.clearTimeout(verification);
+            canvas.removeEventListener('webglcontextlost', handleContextLost);
+        };
+    }, [runtime]);
+
+    if (fallbackReason) {
+        return (
+            <div className="flame-living-avatar__fallback" data-fallback="true">
+                <FlameAssistantVisual
+                    active={active}
+                    showMicrophone={showMicrophone}
+                    status={status}
+                    variant={variant}
+                    label={label}
+                    audioLevel={audioLevel}
+                    onFlameClick={onFlameClick}
+                    onMicrophoneClick={onMicrophoneClick}
+                    stageButtonRef={stageButtonRef}
+                />
+                <span className="flame-living-avatar__fallback-note" role="status">
+                    {fallbackReason}
+                </span>
+            </div>
+        );
+    }
+
+    const VisiComponent = runtime?.Visi;
+    const reducedMotion =
+        settings.reducedMotion || settings.lowPerformance;
+
+    return (
+        <div
+            ref={rootRef}
+            className={`flame-assistant-visual flame-living-avatar flame-assistant-visual--${variant}`}
+            data-status={status}
+            data-engine="visi"
+            style={
+                {
+                    '--flame-hue': 24,
+                    '--flame-audio-level': Math.max(
+                        0,
+                        Math.min(1, Number.isFinite(audioLevel) ? audioLevel : 0),
+                    ),
+                    '--flame-avatar-scale': settings.scale / 100,
+                } as CSSProperties
+            }
+        >
+            <button
+                ref={stageButtonRef}
+                type="button"
+                className="flame-assistant-visual__stage"
+                onClick={onFlameClick}
+                aria-label={label}
+                aria-expanded={active}
+                aria-controls={voiceId}
+                aria-keyshortcuts={
+                    variant === 'launcher'
+                        ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight'
+                        : undefined
+                }
+                title={
+                    variant === 'launcher'
+                        ? 'برای جابه‌جایی بکشید؛ با کلیک باز کنید'
+                        : undefined
+                }
+                draggable={false}
+            >
+                <div className="flame-living-avatar__figure">
+                    {VisiComponent && runtime ? (
+                        <VisiComponent
+                            visi={runtime.store}
+                            framing="bust"
+                            still={reducedMotion}
+                            label={label}
+                            style={{ width: '100%', height: '100%' }}
+                        />
+                    ) : (
+                        <span
+                            className="flame-living-avatar__loading"
+                            role="status"
+                            aria-label="در حال آماده‌سازی شخصیت زنده"
+                        >
+                            <span />
+                        </span>
+                    )}
+                </div>
+            </button>
+
+            <div
+                id={voiceId}
+                className="flame-assistant-visual__voice-area"
+                data-visible={active && showMicrophone ? 'true' : 'false'}
+            >
+                <button
+                    type="button"
+                    className="flame-assistant-visual__voice-button"
+                    onClick={onMicrophoneClick}
+                    onPointerDown={(event) => {
+                        if (!active || !showMicrophone || !onMicrophoneClick) {
+                            return;
+                        }
+                        event.preventDefault();
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        window.dispatchEvent(
+                            new Event('lenya-ai:flame-voice-start'),
+                        );
+                    }}
+                    onPointerUp={() => {
+                        window.dispatchEvent(
+                            new Event('lenya-ai:flame-voice-stop'),
+                        );
+                    }}
+                    onPointerCancel={() => {
+                        window.dispatchEvent(
+                            new Event('lenya-ai:flame-voice-cancel'),
+                        );
+                    }}
+                    onKeyDown={(event) => {
+                        if (
+                            (event.key === ' ' || event.key === 'Enter') &&
+                            !event.repeat &&
+                            active &&
+                            showMicrophone &&
+                            onMicrophoneClick
+                        ) {
+                            event.preventDefault();
+                            window.dispatchEvent(
+                                new Event('lenya-ai:flame-voice-start'),
+                            );
+                        }
+                    }}
+                    onKeyUp={(event) => {
+                        if (
+                            showMicrophone &&
+                            (event.key === ' ' || event.key === 'Enter')
+                        ) {
+                            event.preventDefault();
+                            window.dispatchEvent(
+                                new Event('lenya-ai:flame-voice-stop'),
+                            );
+                        }
+                    }}
+                    disabled={
+                        !active ||
+                        !showMicrophone ||
+                        !onMicrophoneClick ||
+                        microphoneBusy
+                    }
+                    aria-label="برای ضبط نگه دارید و برای پایان رها کنید"
+                    title="برای ضبط نگه دارید؛ برای پایان رها کنید"
+                    tabIndex={active && showMicrophone ? 0 : -1}
+                >
+                    <svg
+                        className="flame-assistant-visual__voice-icon"
+                        viewBox="0 0 120 68"
+                        aria-hidden="true"
+                    >
+                        <circle
+                            className="flame-assistant-visual__mic-core"
+                            cx="60"
+                            cy="28"
+                            r="24"
+                        />
+                        <rect
+                            className="flame-assistant-visual__mic-body"
+                            x="52"
+                            y="7"
+                            width="16"
+                            height="34"
+                            rx="8"
+                        />
+                        <path
+                            className="flame-assistant-visual__mic-base"
+                            d="M43 29v3a17 17 0 0 0 34 0v-3M60 49v9"
+                        />
+                        <path
+                            className="flame-assistant-visual__voice-wave flame-assistant-visual__voice-wave--inner"
+                            d="M38 20a18 18 0 0 0 0 18M82 20a18 18 0 0 1 0 18"
+                        />
+                        <path
+                            className="flame-assistant-visual__voice-wave flame-assistant-visual__voice-wave--outer"
+                            d="M29 12a30 30 0 0 0 0 34M91 12a30 30 0 0 1 0 34"
+                        />
+                    </svg>
+                </button>
+            </div>
+
+            {variant === 'hero' ? (
+                <div className="flame-living-avatar__settings-wrap">
+                    <button
+                        type="button"
+                        className="flame-living-avatar__settings-trigger"
+                        aria-label="تنظیمات آواتار شعله"
+                        aria-expanded={settingsOpen}
+                        onClick={() => setSettingsOpen((open) => !open)}
+                    >
+                        <Settings2 aria-hidden="true" />
+                    </button>
+                    {settingsOpen ? (
+                        <section
+                            className="flame-living-avatar__settings"
+                            aria-label="تنظیمات نمایش آواتار"
+                        >
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    checked={settings.reducedMotion}
+                                    onChange={(event) =>
+                                        setSettings((current) => ({
+                                            ...current,
+                                            reducedMotion: event.target.checked,
+                                        }))
+                                    }
+                                />
+                                کاهش حرکت
+                            </label>
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    checked={settings.lowPerformance}
+                                    onChange={(event) =>
+                                        setSettings((current) => ({
+                                            ...current,
+                                            lowPerformance: event.target.checked,
+                                        }))
+                                    }
+                                />
+                                حالت عملکرد سبک
+                            </label>
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    checked={settings.voiceSync}
+                                    onChange={(event) =>
+                                        setSettings((current) => ({
+                                            ...current,
+                                            voiceSync: event.target.checked,
+                                        }))
+                                    }
+                                />
+                                هماهنگی حرکت با صدا
+                            </label>
+                            <label className="flame-living-avatar__scale">
+                                اندازه آواتار
+                                <input
+                                    type="range"
+                                    min="75"
+                                    max="125"
+                                    step="5"
+                                    value={settings.scale}
+                                    onChange={(event) =>
+                                        setSettings((current) => ({
+                                            ...current,
+                                            scale: Number(event.target.value),
+                                        }))
+                                    }
+                                />
+                            </label>
+                        </section>
+                    ) : null}
+                </div>
+            ) : null}
+
+            <span
+                className="flame-assistant-visual__sr-status"
+                role="status"
+                aria-live="polite"
+            >
+                {FLAME_ASSISTANT_STATUS_LABELS[status]}
+            </span>
+        </div>
+    );
+}
