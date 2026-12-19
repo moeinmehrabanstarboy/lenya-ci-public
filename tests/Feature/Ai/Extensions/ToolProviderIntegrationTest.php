@@ -352,8 +352,13 @@ final class ToolProviderIntegrationTest extends TestCase
 
 
         $this->assertContains('hospitality.overview.read', $keys);
+        $this->assertContains('subscription.current.summary.read', $keys);
+        $this->assertContains('subscription.plans.catalog.read', $keys);
+        $this->assertContains('workspace.invitations.summary.read', $keys);
+        $this->assertContains('workspace.ownership.transfers.summary.read', $keys);
         $this->assertContains('navigation.open', $keys);
         $this->assertContains('forms.draft.create', $keys);
+        $this->assertLessThanOrEqual((int) config('ai.max_tool_definitions'), count($keys));
         $this->assertNotContains('restaurant.overview.read', $keys);
         $this->assertNotContains('gaming.overview.read', $keys);
         $this->assertNotContains('personal.finance.summary.read', $keys);
