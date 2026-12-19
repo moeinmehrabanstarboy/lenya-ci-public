@@ -5904,3 +5904,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Source changes in this slice: `app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php` (Restaurant settlement DTO and Pint), `app/Ai/Core/Orchestration/PromptComposer.php`, `tests/Feature/Ai/Actions/VerticalReportReadToolTest.php`, `tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php`. Inventories now correctly record existing Hospitality folio coverage and Restaurant finance-gated settlement aggregates. Restaurant adds no new key; the folio read was already in the 169-key inventory.
 - Latest protected refs at this checkpoint: `development` `3b5810e1dfbca3ff2209b3325673b1f877240deb`; `main` `0339f608ea334db1a9d4c89b1adb380a08eaf424`. PR #166 remains OPEN / Draft / unmerged. Neither protected branch was changed; no merge or rebase.
 - Next: verify every exact-head 6fa80195 workflow; then continue the remaining safe page/domain coverage. No full-application completion or owner-side WAMP acceptance is claimed.
+
+
+## Flame continuation — Workspace settings summary reader — 2026-12-19
+
+- Feature branch HEAD before this checkpoint update: `4eb5af67c25b60c8818e4bdea7366d73d4ff82f0`; implementation/test source validated by CI is at `a151803d0f1ee2942f29610d6afedfda9d993a71`.
+- Added the read-only tool `workspace.settings.summary.read` for the existing `workspaces/settings/edit.tsx` page. It uses `WorkspaceAuthorization::assertCanManage`, verifies trusted active business Tenant/Workspace context, and returns only name, slug, type and owner-only archive capability. Organization legal/tax/contact/address data and internal identifiers are excluded; update/archive/restore remain human-operated.
+- Added `WorkspaceSettingsReadToolTest` for owner success, regular-member denial, mismatched active Workspace denial and output minimization. Registered the provider, updated PromptComposer and reconciled the three Flame inventory documents.
+- Exact implementation-head runs on `a151803d0f1ee2942f29610d6afedfda9d993a71`: Security Audit `50477786794` succeeded; Tests `50477786825` pending; MySQL 8.4 `50477786797` in progress; Browser/API `50477786789` in progress at checkpoint time. Do not mark this tranche validated until all required runs finish.
+- Current protected refs observed: `development` `ed8c1e52d4dffffed4293c93ff3bad62ffa79143`; `main` `0339f608ea3055254128e7008210a1311838a14d`. PR #166 remains OPEN / Draft / unmerged. No protected branch was modified.
+- Existing aggregate key counts in the Flame documents are inconsistent (126/81, 127/82 and 169/94 variants); reconcile directly from all registered provider definitions before publishing totals.
+- Next: inspect exact-head test/MySQL/browser logs, fix only verified issues, complete key-count reconciliation and continue safe, service-backed page coverage. WAMP acceptance remains pending owner-side validation.
