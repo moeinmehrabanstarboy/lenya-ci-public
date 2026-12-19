@@ -1,25 +1,28 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import test from 'node:test';
 
 const root = process.cwd();
 const read = (path) => readFileSync(join(root, path), 'utf8');
 
-await test('dashboard mounts a private activity calendar near its account overview', () => {
+void test('dashboard mounts a private activity calendar near its account overview', () => {
     const dashboard = read('resources/js/pages/dashboard.tsx');
     const component = read('resources/js/components/UserActivityCalendar.tsx');
 
     assert.match(dashboard, /<UserActivityCalendar/);
     assert.match(dashboard, /key=\{tenancy\.currentTenant\?\.id \?\? 'none'\}/);
     assert.match(dashboard, /initialTimezone=\{userActivityTimezone/);
-    assert.ok(dashboard.indexOf('<UserActivityCalendar') < dashboard.indexOf('aria-label="خلاصه فضاهای کاری"'));
+    assert.ok(
+        dashboard.indexOf('<UserActivityCalendar') <
+            dashboard.indexOf('aria-label="خلاصه فضاهای کاری"'),
+    );
     assert.match(component, /fetch\('\/dashboard\/activity\?/);
     assert.match(component, /fetch\('\/dashboard\/activity\/day\?/);
     assert.match(component, /router\.patch\('\/dashboard\/activity\/timezone'/);
 });
 
-await test('activity graph renders five levels, Persian calendar labels and accessible controls', () => {
+void test('activity graph renders five levels, Persian calendar labels and accessible controls', () => {
     const component = read('resources/js/components/UserActivityCalendar.tsx');
     const controller = read('app/Http/Controllers/UserActivity/UserActivityController.php');
     const css = read('resources/css/user-activity-calendar.css');
@@ -28,11 +31,16 @@ await test('activity graph renders five levels, Persian calendar labels and acce
         assert.match(component, /data-level=\{day\.level\}/);
         assert.match(css, new RegExp("data-level='" + level + "'"));
     }
+
     assert.match(component, /fa-IR-u-ca-persian/);
     assert.match(component, /activityIntensityLabel/);
     assert.match(component, /function calendarLevel\(count: number, thresholds:/);
     assert.ok(component.includes('Math.floor((activeCounts.length - 1) * position)'));
-    assert.ok(component.includes('quartile(0.25)') && component.includes('quartile(0.5)') && component.includes('quartile(0.75)'));
+    assert.ok(
+        component.includes('quartile(0.25)') &&
+            component.includes('quartile(0.5)') &&
+            component.includes('quartile(0.75)'),
+    );
     assert.match(component, /timeZone: event\.timezone/);
     assert.match(controller, /'timezone' => \$eventTimezone/);
     assert.match(controller, /limit\(100\)/);
@@ -46,7 +54,7 @@ await test('activity graph renders five levels, Persian calendar labels and acce
     assert.match(css, /prefers-reduced-motion: reduce/);
 });
 
-await test('activity details do not expose audit subject IDs, metadata or money fields', () => {
+void test('activity details do not expose audit subject IDs, metadata or money fields', () => {
     const controller = read('app/Http/Controllers/UserActivity/UserActivityController.php');
     const timezoneController = read('app/Http/Controllers/UserActivity/UpdateUserActivityTimezoneController.php');
     const streakCalculator = read('app/Services/UserActivity/ActivityStreakCalculator.php');
