@@ -132,5 +132,9 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('personal.finance.budget.create and personal.finance.goal.create', $system);
         self::assertStringContainsString('wait for the owner’s explicit approval before execution', $system);
         self::assertStringContainsString('Personal account/transaction/recurring-rule writes and money movement remain unavailable through AI', $system);
+        self::assertStringContainsString('first use personal.finance.budgets.read', $system);
+        self::assertStringContainsString('first use personal.finance.goals.read', $system);
+        self::assertStringContainsString('ask for missing required values instead of inventing them', $system);
+        self::assertStringContainsString('Each action needs its own fresh preview and explicit owner approval', $system);
     }
 }
