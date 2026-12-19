@@ -113,7 +113,7 @@ final class PersonalFinanceActionLifecycleTest extends TestCase
         app(CurrentWorkspace::class)->set($workspace);
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'حساب هدف شخصی آزمایشی',
-            'type' => 'savings',
+            'type' => 'bank',
             'currency' => 'EUR',
         ]);
         app(CurrentTenant::class)->set(null);
