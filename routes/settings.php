@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Settings\PrivacySettingsController;
+use App\Http\Controllers\Settings\ProductFeedbackController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 /* @chisel-password-confirmation */
@@ -11,6 +12,10 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', '/settings/profile');
     Route::get('settings/privacy', [PrivacySettingsController::class, 'edit'])->name('privacy.edit');
+    Route::get('settings/feedback', [ProductFeedbackController::class, 'edit'])->name('feedback.edit');
+    Route::post('settings/feedback', [ProductFeedbackController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('feedback.store');
     Route::patch('settings/privacy/intelligence-consent', [PrivacySettingsController::class, 'update'])
         ->middleware('throttle:10,1')
         ->name('privacy.intelligence-consent.update');

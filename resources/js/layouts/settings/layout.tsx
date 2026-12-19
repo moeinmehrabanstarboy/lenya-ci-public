@@ -27,6 +27,11 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
+        title: 'بازخورد محصول',
+        href: '/settings/feedback',
+        icon: null,
+    },
+    {
         title: 'ظاهر',
         href: editAppearance(),
         icon: null,
