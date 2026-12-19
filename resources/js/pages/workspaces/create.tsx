@@ -922,7 +922,7 @@ export default function CreateBusinessWorkspace() {
                                     />
                                 </Button>
                             ) : (
-                                <Button type="submit" disabled={processing}>
+                                <Button type="submit" disabled={processing || !selectedPack?.platform_compatible}>
                                     {processing
                                         ? 'در حال ثبت اطلاعات...'
                                         : 'ثبت فضای کسب‌وکار'}

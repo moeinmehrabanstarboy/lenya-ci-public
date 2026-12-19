@@ -12,6 +12,7 @@ use App\Support\Workspaces\WorkspaceProfileAccess;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
 use Tests\TestCase;
@@ -125,7 +126,7 @@ final class IndustryPackInstallationTest extends TestCase
         try {
             app(InstallWorkspaceIndustryPack::class)->execute($workspace, $owner);
             $this->fail('An incompatible manifest must not be installed or reactivated.');
-        } catch (\\Illuminate\\Validation\\ValidationException) {
+        } catch (ValidationException) {
             $this->assertDatabaseHas('industry_pack_installations', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
