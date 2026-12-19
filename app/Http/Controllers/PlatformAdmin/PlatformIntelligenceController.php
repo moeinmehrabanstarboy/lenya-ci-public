@@ -295,7 +295,7 @@ final class PlatformIntelligenceController extends Controller
         $cell = (string) $value;
 
         // Defuse spreadsheet formula prefixes in data-backed labels.
-        if (preg_match('/^\\s*[=+@]/u', $cell) === 1) {
+        if (preg_match('/^\s*[=+\-@]/u', $cell) === 1) {
             return "'".$cell;
         }
 

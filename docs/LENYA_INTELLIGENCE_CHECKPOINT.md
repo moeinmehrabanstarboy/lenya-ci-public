@@ -333,3 +333,5 @@
 - CSV is UTF-8 with BOM, spreadsheet-formula prefix neutralization, `Cache-Control: private, no-store`, and `X-Content-Type-Options: nosniff`. Export requests write `intelligence.report.exported` into the existing Growth audit log with section, date range and aggregate-only flag.
 - Added a dashboard control that exports the current section and selected date range. It is intentionally hidden on Customer 360 search and privacy sections.
 - Added Feature coverage for the platform-admin boundary, CSV shape, audit record, and explicit customer/privacy export denial. Exact-head test run is pending.
+
+- CSV hardening review: the export cell sanitizer neutralizes `=`, `+`, `-`, and `@` formula prefixes after optional whitespace; the test asserts the actual date label emitted by the report. Exported fields remain allowlisted and aggregate-only.

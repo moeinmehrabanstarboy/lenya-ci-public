@@ -523,7 +523,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
 
         $csv = $response->streamedContent();
         $this->assertStringContainsString('کاربران ثبت‌شده', $csv);
-        $this->assertStringContainsString('بازه گزارش', $csv);
+        $this->assertStringContainsString('از تاریخ', $csv);
         $this->assertStringNotContainsString($businessManager->email, $csv);
 
         $this->assertDatabaseHas('growth_audit_logs', [
