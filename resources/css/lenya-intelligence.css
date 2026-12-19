@@ -240,3 +240,16 @@
 @media (max-width: 600px) {
     .intelligence-profile-module-groups { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+.intelligence-experiment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.65rem; }
+.intelligence-experiment-variant {
+    display: grid;
+    align-content: start;
+    gap: 0.55rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 0.9rem;
+    background: var(--lenya-color-canvas);
+    padding: 0.8rem;
+}
+.intelligence-experiment-rate { font-size: 1.5rem; font-weight: 850; line-height: 1.2; font-variant-numeric: tabular-nums; }

@@ -47,6 +47,8 @@ type EventMetric = { event_name: string; total: number };
 type StatusMetric = { status: string; total: number };
 type SubscriptionEventMetric = { event_type: string; total: number };
 type ToolUsageMetric = { tool_key: string; total: number };
+type ExperimentVariantMetric = { key: string; name: string; allocation_basis_points: number; assigned: number; conversions: number; conversion_rate: number | null; confidence_interval_95: { lower: number; upper: number } | null; sample_size_status: string; minimum_sample_target: number };
+type ExperimentMetric = { id: number; name: string; goal_event: string; status: string; traffic_allocation: number; created_at: string; variants: ExperimentVariantMetric[]; assigned_total: number; conversion_total: number };
 type ActivityItem = { event_name: string; module: string | null; occurred_at: string };
 type Customer = {
     id: number;
@@ -83,6 +85,9 @@ type IntelligenceData = {
         action_users?: number;
         average_response_ms?: number;
         latency_sample_size?: number;
+        experiments?: number;
+        running?: number;
+        assignments?: number;
     };
     trend?: TrendPoint[];
     modules?: ModuleMetric[];
@@ -95,6 +100,7 @@ type IntelligenceData = {
     request_statuses?: StatusMetric[];
     action_statuses?: StatusMetric[];
     tool_usage?: ToolUsageMetric[];
+    experiments?: ExperimentMetric[];
     activity_status?: string;
     retention_days?: number;
     stored_fields?: string[];
@@ -521,6 +527,70 @@ export default function LenyaIntelligenceCenter({
                                 </div>
                                 <p className="intelligence-inline-note">{data.message}</p>
                             </article>
+                        ) : section === 'experiments' ? (
+                            <>
+                                <div className="intelligence-metrics-grid intelligence-metrics-grid--three">
+                                    <Metric title="آزمایش‌های ثبت‌شده" value={data.summary?.experiments} note="از مخزن آزمایش‌های Growth" icon={<Workflow />} tone="blue" />
+                                    <Metric title="آزمایش‌های در حال اجرا" value={data.summary?.running} note="وضعیت فعلی آزمایش‌ها" icon={<Activity />} tone="mint" />
+                                    <Metric title="تخصیص‌ها در بازه" value={data.summary?.assignments} note="بازدیدکنندگان مستعار یکتا در هر آزمایش" icon={<Users />} tone="violet" />
+                                </div>
+                                {(data.experiments ?? []).length === 0 ? (
+                                    <EmptySection title="آزمایشی ثبت نشده است" message="در منبع آزمایش‌های Growth رکوردی وجود ندارد." />
+                                ) : (
+                                    <div className="intelligence-profile-stack">
+                                        {data.experiments?.map((experiment) => (
+                                            <article className="intelligence-panel" key={experiment.id}>
+                                                <div className="intelligence-panel-heading">
+                                                    <div>
+                                                        <span className="intelligence-kicker">A/B EXPERIMENT · {experiment.status.toUpperCase()}</span>
+                                                        <h3>{experiment.name}</h3>
+                                                    </div>
+                                                    <span className="intelligence-panel-caption">
+                                                        هدف: {eventLabels[experiment.goal_event] ?? experiment.goal_event}
+                                                    </span>
+                                                </div>
+                                                <div className="intelligence-panel-caption">
+                                                    {formatNumber(experiment.assigned_total)} تخصیص · {formatNumber(experiment.conversion_total)} تبدیل یکتا · سهم ترافیک {formatNumber(experiment.traffic_allocation / 100)}٪
+                                                </div>
+                                                {experiment.variants.length === 0 ? (
+                                                    <div className="intelligence-empty-inline">برای این آزمایش نسخه‌ای ثبت نشده است.</div>
+                                                ) : (
+                                                    <div className="intelligence-experiment-grid">
+                                                        {experiment.variants.map((variant) => (
+                                                            <div className="intelligence-experiment-variant" key={variant.key}>
+                                                                <div className="intelligence-profile-item-heading">
+                                                                    <strong>{variant.name}</strong>
+                                                                    <span>{formatNumber(variant.allocation_basis_points / 100)}٪ تخصیص</span>
+                                                                </div>
+                                                                <div className="intelligence-experiment-rate">
+                                                                    {variant.conversion_rate === null ? '—' : variant.conversion_rate.toLocaleString('fa-IR') + '٪'}
+                                                                </div>
+                                                                <div className="intelligence-profile-facts">
+                                                                    <span>{formatNumber(variant.assigned)} تخصیص</span>
+                                                                    <span>{formatNumber(variant.conversions)} تبدیل</span>
+                                                                </div>
+                                                                <div className="intelligence-profile-state">
+                                                                    {variant.sample_size_status === 'insufficient'
+                                                                        ? 'نمونه ناکافی · هدف حداقل ۱۰۰ تخصیص'
+                                                                        : 'نمونه جهت‌دار؛ نیازمند ارزیابی آماری کامل'}
+                                                                </div>
+                                                                {variant.confidence_interval_95 ? (
+                                                                    <p className="intelligence-inline-note">
+                                                                        بازه اطمینان ۹۵٪ ویلسون: {variant.confidence_interval_95.lower.toLocaleString('fa-IR')}٪ تا {variant.confidence_interval_95.upper.toLocaleString('fa-IR')}٪
+                                                                    </p>
+                                                                ) : (
+                                                                    <p className="intelligence-inline-note">برای محاسبه نرخ تبدیل، تخصیصی در بازه وجود ندارد.</p>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </article>
+                                        ))}
+                                    </div>
+                                )}
+                                <p className="intelligence-inline-note">{data.measurement_note}</p>
+                            </>
                         ) : (
                             <EmptySection title={sectionLabel} message={data.message ?? 'این بخش تا زمان اتصال منبع داده واقعی و آزمون‌های امنیتی، فعال اعلام نمی‌شود.'} />
                         )}

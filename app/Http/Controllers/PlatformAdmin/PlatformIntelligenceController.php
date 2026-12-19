@@ -91,10 +91,7 @@ final class PlatformIntelligenceController extends Controller
                 'status' => 'insufficient_data',
                 'message' => 'منبع نظرسنجی و بازخورد ساختاریافته هنوز به این موتور متصل نشده است.',
             ],
-            'experiments' => [
-                'status' => 'insufficient_data',
-                'message' => 'آزمایش‌های Growth موجود مستقل هستند؛ اتصال تخصیص آزمایش و نتیجه آن به رویدادهای محصول در مرحله بعد انجام می‌شود.',
-            ],
+            'experiments' => $metrics->experiments($from, $to),
             'privacy' => [
                 'status' => 'available',
                 'retention_days' => (int) config('intelligence.retention_days', 180),

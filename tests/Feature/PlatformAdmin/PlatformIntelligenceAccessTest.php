@@ -3,6 +3,9 @@
 namespace Tests\Feature\PlatformAdmin;
 
 use App\Models\PlatformIntelligenceEvent;
+use App\Models\Growth\GrowthExperiment;
+use App\Models\Growth\GrowthExperimentAssignment;
+use App\Models\Growth\GrowthTrackingEvent;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -230,6 +233,84 @@ final class PlatformIntelligenceAccessTest extends TestCase
         ])->assertUnauthorized();
 
         $this->assertDatabaseCount('platform_intelligence_events', 0);
+    }
+
+
+    public function test_experiment_insights_use_existing_pseudonymous_assignments_and_goal_events(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $experiment = GrowthExperiment::query()->create([
+            'name' => 'آزمون مرکز هوشمندی',
+            'slug' => 'intelligence-experiment-test',
+            'goal_event' => 'lead_submit',
+            'status' => 'running',
+            'traffic_allocation' => 10000,
+        ]);
+
+        $variantA = $experiment->variants()->create([
+            'variant_key' => 'a',
+            'name' => 'نسخه A',
+            'content' => ['headline' => 'A'],
+            'allocation_basis_points' => 5000,
+        ]);
+        $variantB = $experiment->variants()->create([
+            'variant_key' => 'b',
+            'name' => 'نسخه B',
+            'content' => ['headline' => 'B'],
+            'allocation_basis_points' => 5000,
+        ]);
+
+        $visitorA = str_repeat('a', 64);
+        $visitorB = str_repeat('b', 64);
+        $assignedAt = now()->subMinutes(10);
+
+        GrowthExperimentAssignment::query()->create([
+            'experiment_id' => $experiment->getKey(),
+            'variant_id' => $variantA->getKey(),
+            'visitor_key' => $visitorA,
+            'assigned_at' => $assignedAt,
+        ]);
+        GrowthExperimentAssignment::query()->create([
+            'experiment_id' => $experiment->getKey(),
+            'variant_id' => $variantB->getKey(),
+            'visitor_key' => $visitorB,
+            'assigned_at' => $assignedAt,
+        ]);
+
+        GrowthTrackingEvent::query()->create([
+            'event_name' => 'lead_submit',
+            'visitor_key' => $visitorA,
+            'occurred_at' => now()->subMinutes(2),
+        ]);
+        GrowthTrackingEvent::query()->create([
+            'event_name' => 'lead_submit',
+            'visitor_key' => $visitorA,
+            'occurred_at' => now()->subMinute(),
+        ]);
+        GrowthTrackingEvent::query()->create([
+            'event_name' => 'lead_submit',
+            'visitor_key' => $visitorB,
+            'occurred_at' => now()->subMinutes(20),
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/experiments')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/index')
+                ->where('data.summary.experiments', 1)
+                ->where('data.summary.running', 1)
+                ->where('data.summary.assignments', 2)
+                ->where('data.experiments.0.variants.0.assigned', 1)
+                ->where('data.experiments.0.variants.0.conversions', 1)
+                ->where('data.experiments.0.variants.0.conversion_rate', 100)
+                ->where('data.experiments.0.variants.0.sample_size_status', 'insufficient')
+                ->where('data.experiments.0.variants.1.assigned', 1)
+                ->where('data.experiments.0.variants.1.conversions', 0)
+                ->where('data.experiments.0.variants.1.sample_size_status', 'insufficient')
+                ->missing('data.experiments.0.visitor_keys'));
     }
 
     public function test_flame_analytics_use_request_metadata_without_loading_private_message_content(): void

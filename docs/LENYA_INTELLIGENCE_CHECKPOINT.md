@@ -136,3 +136,11 @@
 - Made Workspace ordering deterministic: personal Workspace first, then business Workspaces, so test and UI ordering remain stable across SQLite and MySQL.
 - Changed the real-membership integration test to assert concrete JSON path values instead of treating a raw array as an AssertableJson object.
 - The current exact feature-head CI will validate these changes; no pass is claimed yet.
+
+
+## A/B experiment analytics integration
+
+- Connected the Intelligence Center experiment section to the existing Growth experiment/variant/assignment tables and pseudonymous goal-event tracking.
+- The report counts unique visitor assignments and unique post-assignment goal events within the requested date range, provides per-variant conversion rates and Wilson 95% confidence intervals, and marks fewer than 100 assignments as insufficient.
+- No visitor keys, variant content, lead details or raw attribution payloads are returned. The UI explicitly avoids declaring a winner.
+- Added a feature integration test for repeated goal events from one visitor, post-assignment timing, conversion uniqueness and insufficient sample labeling. Exact-head CI is pending.

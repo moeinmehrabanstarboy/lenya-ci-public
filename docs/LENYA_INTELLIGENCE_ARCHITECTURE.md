@@ -41,3 +41,8 @@ Product telemetry defaults to 180 days, configurable through LENYA_INTELLIGENCE_
 5. Connect Growth funnel stages to first-party plan comparison, checkout and subscription events; reconcile with immutable subscription/payment ledgers.
 6. Implement needs/feedback taxonomy, experiment evaluation, consent/retention controls and authorized aggregate exports.
 7. Add tenant-isolation, privacy, query-performance, API and browser tests before declaring the full Center complete.
+
+
+## Growth experimentation
+
+Experiment analytics use the existing Growth experiment, variant, assignment and public tracking-event stores. Assignments are counted by pseudonymous visitor key and conversions only when the configured goal event occurs after the assignment time. A visitor is counted once per variant. The report exposes aggregate counts, rates and Wilson 95% intervals only; it does not expose visitor keys, variant content or raw attribution payloads. Low sample sizes are labeled insufficient and no automatic winner is inferred.

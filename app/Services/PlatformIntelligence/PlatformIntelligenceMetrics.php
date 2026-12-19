@@ -202,6 +202,127 @@ final class PlatformIntelligenceMetrics
         ];
     }
 
+    public function experiments(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $experiments = DB::table('growth_experiments')
+            ->where('created_at', '<=', $to)
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get([
+                'id',
+                'name',
+                'goal_event',
+                'status',
+                'traffic_allocation',
+                'created_at',
+            ]);
+
+        $results = $experiments->map(function (object $experiment) use ($from, $to): array {
+            $variants = DB::table('growth_experiment_variants')
+                ->where('experiment_id', $experiment->id)
+                ->orderBy('id')
+                ->get([
+                    'id',
+                    'variant_key',
+                    'name',
+                    'allocation_basis_points',
+                ])
+                ->map(function (object $variant) use ($experiment, $from, $to): array {
+                    $assignments = DB::table('growth_experiment_assignments as assignments')
+                        ->where('assignments.experiment_id', $experiment->id)
+                        ->where('assignments.variant_id', $variant->id)
+                        ->whereBetween('assignments.assigned_at', [$from, $to]);
+
+                    $assigned = (clone $assignments)
+                        ->distinct()
+                        ->count('assignments.visitor_key');
+
+                    $conversions = DB::table('growth_experiment_assignments as assignments')
+                        ->join('growth_tracking_events as events', function ($join) use ($experiment): void {
+                            $join->on('events.visitor_key', '=', 'assignments.visitor_key')
+                                ->where('events.event_name', '=', $experiment->goal_event)
+                                ->whereColumn('events.occurred_at', '>=', 'assignments.assigned_at');
+                        })
+                        ->where('assignments.experiment_id', $experiment->id)
+                        ->where('assignments.variant_id', $variant->id)
+                        ->whereBetween('assignments.assigned_at', [$from, $to])
+                        ->where('events.occurred_at', '<=', $to)
+                        ->distinct()
+                        ->count('assignments.visitor_key');
+
+                    $assigned = (int) $assigned;
+                    $conversions = min($assigned, (int) $conversions);
+                    $rate = $assigned > 0
+                        ? round(($conversions / $assigned) * 100, 2)
+                        : null;
+
+                    return [
+                        'key' => (string) $variant->variant_key,
+                        'name' => (string) $variant->name,
+                        'allocation_basis_points' => (int) $variant->allocation_basis_points,
+                        'assigned' => $assigned,
+                        'conversions' => $conversions,
+                        'conversion_rate' => $rate,
+                        'confidence_interval_95' => $this->wilsonInterval95($assigned, $conversions),
+                        'sample_size_status' => $assigned < 100 ? 'insufficient' : 'directional',
+                        'minimum_sample_target' => 100,
+                    ];
+                })->all();
+
+            return [
+                'id' => (int) $experiment->id,
+                'name' => (string) $experiment->name,
+                'goal_event' => (string) $experiment->goal_event,
+                'status' => (string) $experiment->status,
+                'traffic_allocation' => (int) $experiment->traffic_allocation,
+                'created_at' => (string) $experiment->created_at,
+                'variants' => $variants,
+                'assigned_total' => array_sum(array_column($variants, 'assigned')),
+                'conversion_total' => array_sum(array_column($variants, 'conversions')),
+            ];
+        })->all();
+
+        $assignmentCount = DB::table('growth_experiment_assignments')
+            ->whereBetween('assigned_at', [$from, $to])
+            ->count();
+
+        return [
+            'status' => $experiments->isEmpty() ? 'insufficient_data' : 'available',
+            'summary' => [
+                'experiments' => $experiments->count(),
+                'running' => $experiments->where('status', 'running')->count(),
+                'assignments' => $assignmentCount,
+            ],
+            'experiments' => $results,
+            'measurement_note' => 'نرخ تبدیل بر اساس بازدیدکننده مستعار تخصیص‌یافته و رویداد هدف پس از زمان تخصیص محاسبه شده است. بازه ویلسون ۹۵٪ راهنمای عدم‌قطعیت است؛ کمتر از ۱۰۰ تخصیص برای هر نسخه نمونه ناکافی محسوب می‌شود و این آستانه به‌تنهایی توان آماری را تضمین نمی‌کند. هیچ نسخه‌ای خودکار برنده اعلام نمی‌شود.',
+        ];
+    }
+
+    /**
+     * @return array{lower: float, upper: float}|null
+     */
+    private function wilsonInterval95(int $assigned, int $conversions): ?array
+    {
+        if ($assigned < 1) {
+            return null;
+        }
+
+        $z = 1.96;
+        $proportion = min(1, max(0, $conversions / $assigned));
+        $zSquared = $z * $z;
+        $denominator = 1 + ($zSquared / $assigned);
+        $center = ($proportion + ($zSquared / (2 * $assigned))) / $denominator;
+        $margin = ($z * sqrt(
+            ($proportion * (1 - $proportion) / $assigned)
+            + ($zSquared / (4 * $assigned * $assigned)),
+        )) / $denominator;
+
+        return [
+            'lower' => round(max(0, $center - $margin) * 100, 2),
+            'upper' => round(min(1, $center + $margin) * 100, 2),
+        ];
+    }
+
     public function flame(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $requests = DB::table('ai_requests')->whereBetween('created_at', [$from, $to]);
