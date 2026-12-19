@@ -136,5 +136,9 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('first use personal.finance.goals.read', $system);
         self::assertStringContainsString('ask for missing required values instead of inventing them', $system);
         self::assertStringContainsString('Each action needs its own fresh preview and explicit owner approval', $system);
+        self::assertStringContainsString('personal.finance.recurring.create', $system);
+        self::assertStringContainsString('use the returned default_timezone and supported cadence', $system);
+        self::assertStringContainsString('never transfers', $system);
+        self::assertStringContainsString('they never post ledger entries, initiate transfers, reserve money or make automatic payments', $system);
     }
 }
