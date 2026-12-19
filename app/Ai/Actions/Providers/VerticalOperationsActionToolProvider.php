@@ -148,6 +148,18 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             throw new AuthorizationException('An accessible active branch is required.');
         }
 
+        $updateDetails = in_array($toolKey, [
+            'restaurant.menu_category.update',
+            'restaurant.modifier_group.update',
+            'restaurant.modifier.update',
+        ], true)
+            ? $this->menuEntityUpdatePreviewDetails($tenant, $workspace, $toolKey, $arguments)
+            : null;
+
+        $inventoryWarehouseDetails = $toolKey === 'restaurant.inventory.warehouse.set'
+            ? $this->restaurantInventoryWarehousePreviewDetails($tenant, $workspace, $branchId, $arguments)
+            : null;
+
         $subject = match ($toolKey) {
             'hospitality.room_type.create' => (string) $arguments['name'],
             'hospitality.room.create' => (string) $arguments['room_number'],
@@ -193,18 +205,6 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         if ($subject === '') {
             throw ValidationException::withMessages(['name' => 'عنوان رکورد الزامی است.']);
         }
-
-        $updateDetails = in_array($toolKey, [
-            'restaurant.menu_category.update',
-            'restaurant.modifier_group.update',
-            'restaurant.modifier.update',
-        ], true)
-            ? $this->menuEntityUpdatePreviewDetails($tenant, $workspace, $toolKey, $arguments)
-            : null;
-
-        $inventoryWarehouseDetails = $toolKey === 'restaurant.inventory.warehouse.set'
-            ? $this->restaurantInventoryWarehousePreviewDetails($tenant, $workspace, $branchId, $arguments)
-            : null;
 
         return [
             'operation' => $toolKey,
