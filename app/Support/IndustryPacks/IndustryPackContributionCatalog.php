@@ -293,8 +293,8 @@ final class IndustryPackContributionCatalog
 
             if (! is_array($actualPermissions)
                 || ! array_is_list($actualPermissions)
-                || count($actualPermissions) !== count(array_unique($actualPermissions))
-                || count(array_filter($actualPermissions, 'is_string')) !== count($actualPermissions)) {
+                || count(array_filter($actualPermissions, 'is_string')) !== count($actualPermissions)
+                || count($actualPermissions) !== count(array_unique($actualPermissions))) {
                 throw new InvalidArgumentException(
                     'Industry pack role permissions must be unique lists of permission identifiers.'
                 );
