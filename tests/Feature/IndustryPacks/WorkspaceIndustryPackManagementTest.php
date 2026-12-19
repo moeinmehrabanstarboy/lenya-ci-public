@@ -29,7 +29,7 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
                 ->where('installation.status', 'active')
                 ->where('installation.platformVersion', config('industry-packs.platform_version'))
                 ->has('pack.optionalModules', 1)
-                ->where('enabledModules', fn ($modules) => in_array('branches', $modules, true))
+                ->where('enabledModules', fn ($modules) => collect($modules)->contains('branches'))
                 ->where('settingsSchema.id', 'workspace.reporting_preferences')
                 ->where('settings.default_period', 'month')
                 ->where('canManage', true)
@@ -88,6 +88,8 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
             ->assertSessionHas('status', 'industry-pack-configured')
             ->assertSessionHasNoErrors();
 
+        app(CurrentTenant::class)->set($tenant);
+
         $installation = $workspace->industryPackInstallations()->firstOrFail()->refresh();
 
         $this->assertNotContains('branches', $installation->enabled_modules);
@@ -113,6 +115,8 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('status', 'industry-pack-settings-updated')
             ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $installation = $workspace->industryPackInstallations()->firstOrFail()->refresh();
 

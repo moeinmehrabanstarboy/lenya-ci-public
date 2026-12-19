@@ -31,7 +31,14 @@ class BusinessWorkspaceCreationTest extends TestCase
                 ->where('industryPacks.0.profile_id', 'commercial.retail')
                 ->where('industryPacks.0.version', config('industry-packs.pack_version'))
                 ->where('industryPacks.0.platform_compatible', true)
-                ->where('industryPacks.0.required_modules', WorkspaceProfileCatalog::find('commercial.retail')['modules'])
+                ->where(
+                    'industryPacks.0.required_modules',
+                    array_values(array_diff(
+                        WorkspaceProfileCatalog::find('commercial.retail')['modules'],
+                        ['branches'],
+                    )),
+                )
+                ->where('industryPacks.0.optional_modules', ['branches'])
                 ->where('moduleOptions.0.key', 'operations')
                 ->where('moduleOptions.0.label', 'عملیات مشترک')
             );
