@@ -2362,3 +2362,14 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - **Protected branches:** `development` remains `5025b7206f11cd52b054680de421aea2e1bd0200`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
 - **Integration:** PR #166 remains OPEN / Draft / unmerged. The branch is still highly diverged from current `development`; do not merge, rebase or retarget as part of this task.
 - **Next:** observe exact-head CI, fix only evidence-backed failures, then continue with explicit-consent memory/source-management contracts and additional low-risk read coverage. Keep destructive source lifecycle, sensitive memory operations, financial settlement/payment and credential/security actions outside generic autonomous execution until their own approval, authorization and audit contracts are proven.
+
+
+## Flame knowledge catalog priority and isolation follow-up — 2026-12-19
+
+- **Latest implementation/test commit before this checkpoint:** `e7503e0dc50cd1b7519812a48692a3971c511352`.
+- Registered `WorkspaceKnowledgeSourcesReadToolProvider` immediately after `NavigationToolProvider` in the core tool-provider tag, ahead of optional business providers. This protects the safe knowledge catalog from being dropped first when the model's definition/byte budget is reached; it does not raise the runtime cap.
+- Extended `WorkspaceKnowledgeSourcesReadToolTest` to cover non-member denial and to assert that the knowledge catalog remains present with a deliberately small two-definition model catalog budget.
+- The latest exact-head GitHub Actions snapshot for implementation/test SHA `e7503e0dc50cd1b7519812a48692a3971c511352`: tests run `50523277096` pending; MySQL 8.4 run `50523277099` queued; security audit `50523277071` pending. These statuses are superseded by any later run on the next branch head; no pass is claimed yet.
+- Provider inventory remains **218 / 31**: **91 read-only**, **125 approval-gated writes**, one form-draft and one navigation helper.
+- Current relationship to protected refs at the time of this update: `development` `5025b7206f11cd52b054680de421aea2e1bd0200`; `main` `0339f608ea3055254128e7008210a1311838a14d`. The branch is diverged (1,394 ahead / 1,043 behind; merge base `0339f608ea3055254128e7008210a1311838a14d`). No merge, rebase or protected-branch update was performed.
+- **Next:** wait for exact-head SQLite/MySQL/static/security workflows to finish, inspect failing job logs if any, correct only verified issues, then continue with explicit-consent memory/knowledge operations that retain owner, scope, revision, audit and deletion safeguards.
