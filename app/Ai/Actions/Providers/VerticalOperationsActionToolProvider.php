@@ -1314,6 +1314,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     ],
                 ],
             ],
+            'restaurant.modifier_group.create' => ['required' => ['name', 'max_selections'], 'properties' => ['name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'min_selections' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 20], 'max_selections' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 20]]],
             'restaurant.modifier.create' => ['required' => ['group_id', 'name', 'price_delta'], 'properties' => ['group_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'price_delta' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$']]],
             'restaurant.menu_state.transition' => ['required' => ['subject_type', 'subject_id', 'expected_revision', 'next_status'], 'properties' => ['subject_type' => ['type' => 'string', 'enum' => ['menu_category', 'menu_item', 'modifier_group', 'modifier']], 'subject_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'next_status' => ['type' => 'string', 'enum' => ['active', 'inactive', 'available', 'unavailable']]]],
             'restaurant.menu_item.modifier_group.attach' => ['required' => ['item_id', 'group_id'], 'properties' => ['item_id' => ['type' => 'integer', 'minimum' => 1], 'group_id' => ['type' => 'integer', 'minimum' => 1]]],
