@@ -20,6 +20,7 @@ await test('dashboard mounts a private activity calendar near its account overvi
 
 await test('activity graph renders five levels, Persian calendar labels and accessible controls', () => {
     const component = read('resources/js/components/UserActivityCalendar.tsx');
+    const controller = read('app/Http/Controllers/UserActivity/UserActivityController.php');
     const css = read('resources/css/user-activity-calendar.css');
 
     for (const level of [0, 1, 2, 3, 4]) {
@@ -48,6 +49,6 @@ await test('activity details do not expose audit subject IDs, metadata or money 
     const controller = read('app/Http/Controllers/UserActivity/UserActivityController.php');
 
     assert.match(controller, /where\('user_id', \$user->getKey\(\)\)/);
-    assert.match(controller, /get\(\['event_key', 'occurred_at'\]\)/);
+    assert.match(controller, /get\(\['event_key', 'occurred_at', 'timezone'\]\)/);
     assert.doesNotMatch(controller, /subject_id|metadata|amount|customer|email/);
 });
