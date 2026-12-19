@@ -66,7 +66,7 @@ class MissionEvidenceStorageTest extends TestCase
             'status' => PlatformMission::STATUS_ACTIVE,
         ]);
 
-        $file = UploadedFile::fake()->create('identity-check.mp4', 100, 'video/mp4');
+        $file = UploadedFile::fake()->createWithContent('identity-check.mp4', str_repeat('v', 100 * 1024))->mimeType('video/mp4');
 
         $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
             'evidence_file' => $file,
@@ -242,7 +242,7 @@ proof
         ]);
 
         $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
-            'evidence_file' => UploadedFile::fake()->create('proof.mp4', 100, 'video/mp4'),
+            'evidence_file' => UploadedFile::fake()->createWithContent('proof.mp4', str_repeat('v', 100 * 1024))->mimeType('video/mp4'),
             'evidence_consent' => '1',
         ])->assertRedirect();
 
