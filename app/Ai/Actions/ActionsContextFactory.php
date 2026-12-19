@@ -99,10 +99,20 @@ final class ActionsContextFactory
             $request->attributes->set('ai_request_id', $requestId);
         }
 
+        $scope = ($personalFinancePrivateAction || $personalMemoryPrivateAction)
+            ? 'private'
+            : 'workspace';
+
         return [
             'user' => $actor,
+            'user_id' => (int) $actor->getKey(),
             'tenant' => $tenant,
             'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_tenant_id' => (int) $tenant->getKey(),
+            'conversation_workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => $scope,
             'request_id' => $requestId,
             'personal_finance_private_action' => $personalFinancePrivateAction,
             'personal_memory_private_action' => $personalMemoryPrivateAction,
