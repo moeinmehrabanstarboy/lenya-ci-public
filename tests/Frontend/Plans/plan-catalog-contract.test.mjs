@@ -122,6 +122,15 @@ void test('the public pricing journey exposes all five tiers before registration
     assert.ok(publicController.includes("->orWhereIn('code', ['personal', 'enterprise'])"));
     assert.ok(publicController.includes("Inertia::render('plans/public'"));
     assert.ok(publicPage.includes('getAnnualDiscount'));
+    assert.ok(publicPage.includes('maxAnnualDiscount'));
+    assert.ok(publicPage.includes('صرفه‌جویی با پرداخت سالانه'));
+    assert.ok(publicPage.includes('incrementalMonthlyPrice'));
+    assert.ok(publicPage.includes('فضای کاری بیشتر از پلن'));
+    assert.ok(publicPage.includes('workspaceAdvantageFromPrevious'));
+    assert.ok(publicPage.includes('comparisonRows'));
+    assert.ok(publicPage.includes('plan-comparison-title'));
+    assert.ok(publicPage.includes('plan-faq-title'));
+    assert.ok(publicPage.includes('سؤالات پرتکرار پیش از خرید'));
     assert.ok(publicPage.includes('۳۰ درخواست Flame'));
     assert.ok(publicPage.includes('monthlySavings'));
     assert.ok(publicPage.includes('هزینه میانگین ماهانه هر فضای کاری'));
