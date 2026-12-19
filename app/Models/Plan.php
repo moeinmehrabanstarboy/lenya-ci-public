@@ -42,20 +42,36 @@ class Plan extends Model
     protected static function booted(): void
     {
         static::updating(function (Plan $plan): void {
-            if (! $plan->isDirty([
+            $planId = (int) $plan->getKey();
+            $semanticFields = [
                 'code',
                 'name',
                 'tagline',
                 'description',
                 'level',
                 'sort_order',
-            ])) {
-                return;
-            }
+            ];
+            $billingFields = [
+                'price_amount',
+                'yearly_price_amount',
+                'price_currency',
+                'billing_interval',
+                'stripe_price_id',
+                'stripe_yearly_price_id',
+                'tax_inclusive',
+            ];
 
-            if (static::hasCurrentSubscribers((int) $plan->getKey())) {
+            if ($plan->isDirty($semanticFields)
+                && static::hasCurrentSubscribers($planId)) {
                 throw ValidationException::withMessages([
                     'plan' => 'مشخصات پلنی که اشتراک فعال دارد قابل تغییر نیست؛ ابتدا اشتراک‌های آن را تعیین تکلیف کنید.',
+                ]);
+            }
+
+            if ($plan->isDirty($billingFields)
+                && (static::hasCurrentSubscribers($planId) || static::hasUnresolvedPayments($planId))) {
+                throw ValidationException::withMessages([
+                    'plan' => 'قیمت و تنظیمات صورتحساب تا پایان اشتراک‌های فعال و تعیین تکلیف پرداخت‌های در جریان قفل است.',
                 ]);
             }
         });
@@ -90,6 +106,14 @@ class Plan extends Model
                 $query->whereNull('ends_at')
                     ->orWhere('ends_at', '>', now());
             })
+            ->exists();
+    }
+
+    private static function hasUnresolvedPayments(int $planId): bool
+    {
+        return Payment::query()
+            ->where('plan_id', $planId)
+            ->whereIn('status', ['pending', 'gateway_unknown', 'refund_pending'])
             ->exists();
     }
 
