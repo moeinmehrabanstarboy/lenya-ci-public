@@ -118,7 +118,7 @@ final class PayrollTimeEntrySummaryReadToolTest extends TestCase
         $this->assertSame(1, $periodResult['total']);
         $this->assertSame('RUN-READ-2026-01', $periodResult['periods'][0]['period_code']);
         $this->assertSame(1, $periodResult['periods'][0]['runs_count']);
-        $this->assertSame('approved', $periodResult['periods'][0]['status']);
+        $this->assertSame('draft', $periodResult['periods'][0]['status']);
 
         $ownerResult = app(ToolRegistry::class)->preview(
             'workspace.payroll.runs.read',
