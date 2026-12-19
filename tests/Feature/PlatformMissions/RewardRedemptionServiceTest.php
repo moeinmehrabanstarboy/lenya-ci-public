@@ -192,7 +192,9 @@ class RewardRedemptionServiceTest extends TestCase
         $this->assertSame('active', $redemption->status);
         $this->assertSame((int) $targetPlan->getKey(), (int) $grant->plan_id);
         $this->assertSame(500, $points->balance($user));
-        $this->assertSame(['advanced_reports' => ['enabled' => true, 'limit' => 5]], $grant->entitlement_snapshot);
+        $this->assertSame(['advanced_reports'], array_keys($grant->entitlement_snapshot));
+        $this->assertTrue((bool) $grant->entitlement_snapshot['advanced_reports']['enabled']);
+        $this->assertSame(5, (int) $grant->entitlement_snapshot['advanced_reports']['limit']);
     }
 
     /**

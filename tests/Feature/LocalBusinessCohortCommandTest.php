@@ -8,14 +8,15 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
-use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\TestCase;
 
@@ -246,7 +247,7 @@ class LocalBusinessCohortCommandTest extends TestCase
 
         // The seed command uses multiple Tenant contexts; restore the fixture's
         // Tenant explicitly before calling a service that reads CurrentTenant.
-        app(\App\Support\Tenancy\CurrentTenant::class)->set($oldTenant);
+        app(CurrentTenant::class)->set($oldTenant);
 
         app(ManageBranchMembers::class)->add(
             $oldBranch,
@@ -373,7 +374,6 @@ class LocalBusinessCohortCommandTest extends TestCase
             ->where('slug', 'like', 'lenya-review-business-%')
             ->count());
     }
-
 
     public function test_reset_deactivates_known_review_identity_in_an_unrelated_tenant_without_archiving_that_tenant(): void
     {

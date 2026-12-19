@@ -1160,6 +1160,46 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'store.dashboard.summary.read',
+                'version' => '1.0.0',
+                'description' => 'Read the Store dashboard summary by reusing the authorized SharedOperations dashboard data service. Returns bounded KPI counts, capabilities and recent sales/purchases/stock movement summaries. The product-catalog count is Workspace-wide as in the existing dashboard; warehouse, stock, order and movement counts follow the user's branch scope. Sales and purchase amounts, customer/supplier identities, payment data, actors and internal IDs are never returned.',
+                'operation' => 'read',
+                'permissions' => ['store.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => $this->operationsDashboardSummaryOutputSchema(),
+            ],
+            [
+                'key' => 'operations.dashboard.summary.read',
+                'version' => '1.0.0',
+                'description' => 'Read the Operations dashboard summary by reusing the authorized SharedOperations dashboard data service. Returns bounded KPI counts, capabilities and recent sales/purchases/stock movement summaries. The product-catalog count is Workspace-wide as in the existing dashboard; warehouse, stock, order and movement counts follow the user's branch scope. Sales and purchase amounts, customer/supplier identities, payment data, actors and internal IDs are never returned.',
+                'operation' => 'read',
+                'permissions' => ['operations.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => $this->operationsDashboardSummaryOutputSchema(),
+            ],
+            [
                 'key' => 'workspace.tax.submissions.read',
                 'version' => '1.0.0',
                 'description' => 'Read bounded tax invoice submission status and non-sensitive operational metadata in the authorized workspace and branch scope.',
@@ -1481,6 +1521,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'manufacturing.order.details.read' => $this->previewManufacturingOrderDetails($arguments, $trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             'store.catalog.products.read' => $this->previewStoreCatalogProducts($arguments, $trustedContext),
+            'store.dashboard.summary.read', 'operations.dashboard.summary.read' => $this->previewOperationsDashboardSummary($trustedContext),
             'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
@@ -1962,6 +2003,179 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             $actor,
             $arguments,
         );
+    }
+
+    /** @return array<string, mixed> */
+    private function operationsDashboardSummaryOutputSchema(): array
+    {
+        $recentOrder = [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['order_number', 'status', 'created_at', 'posted_at'],
+            'properties' => [
+                'order_number' => ['type' => 'string', 'maxLength' => 64],
+                'status' => ['type' => 'string', 'maxLength' => 24],
+                'created_at' => ['type' => 'string', 'maxLength' => 40],
+                'posted_at' => ['type' => 'string', 'maxLength' => 40],
+            ],
+        ];
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => [
+                'workspace_name', 'currency', 'metrics', 'capabilities',
+                'recent_sales', 'recent_sales_truncated',
+                'recent_purchases', 'recent_purchases_truncated',
+                'recent_stock_movements', 'recent_stock_movements_truncated',
+            ],
+            'properties' => [
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'currency' => ['type' => 'string', 'maxLength' => 3],
+                'metrics' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'total_products', 'total_warehouses', 'total_stock_lines',
+                        'total_sales_orders', 'total_purchase_orders', 'total_inventory_movements',
+                    ],
+                    'properties' => [
+                        'total_products' => ['type' => 'integer', 'minimum' => 0],
+                        'total_warehouses' => ['type' => 'integer', 'minimum' => 0],
+                        'total_stock_lines' => ['type' => 'integer', 'minimum' => 0],
+                        'total_sales_orders' => ['type' => 'integer', 'minimum' => 0],
+                        'total_purchase_orders' => ['type' => 'integer', 'minimum' => 0],
+                        'total_inventory_movements' => ['type' => 'integer', 'minimum' => 0],
+                    ],
+                ],
+                'capabilities' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['can_manage', 'can_manage_inventory', 'can_view_financials'],
+                    'properties' => [
+                        'can_manage' => ['type' => 'boolean'],
+                        'can_manage_inventory' => ['type' => 'boolean'],
+                        'can_view_financials' => ['type' => 'boolean'],
+                    ],
+                ],
+                'recent_sales' => ['type' => 'array', 'maxItems' => 5, 'items' => $recentOrder],
+                'recent_sales_truncated' => ['type' => 'boolean'],
+                'recent_purchases' => ['type' => 'array', 'maxItems' => 5, 'items' => $recentOrder],
+                'recent_purchases_truncated' => ['type' => 'boolean'],
+                'recent_stock_movements' => [
+                    'type' => 'array',
+                    'maxItems' => 6,
+                    'items' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => [
+                            'movement_type', 'product_name', 'quantity',
+                            'unit', 'warehouse_name', 'created_at',
+                        ],
+                        'properties' => [
+                            'movement_type' => ['type' => 'string', 'maxLength' => 30],
+                            'product_name' => ['type' => 'string', 'maxLength' => 180],
+                            'quantity' => ['type' => 'string', 'maxLength' => 40],
+                            'unit' => ['type' => 'string', 'maxLength' => 48],
+                            'warehouse_name' => ['type' => 'string', 'maxLength' => 180],
+                            'created_at' => ['type' => 'string', 'maxLength' => 40],
+                        ],
+                    ],
+                ],
+                'recent_stock_movements_truncated' => ['type' => 'boolean'],
+            ],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewOperationsDashboardSummary(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $inventory = $this->sharedOperations->pageData(
+            (int) $workspace->getKey(),
+            $actor,
+            'inventory',
+        );
+        $purchasing = $this->sharedOperations->pageData(
+            (int) $workspace->getKey(),
+            $actor,
+            'purchasing',
+        );
+
+        $inventoryRecords = $inventory['records'];
+        $salesPaginator = $inventoryRecords['orders'];
+        $purchasePaginator = $purchasing['records']['orders'];
+        $movementPaginator = $inventoryRecords['movements'];
+
+        $recentSales = array_map(
+            static fn (object $order): array => [
+                'order_number' => mb_substr((string) ($order->number ?? ''), 0, 64, 'UTF-8'),
+                'status' => mb_substr((string) ($order->status ?? ''), 0, 24, 'UTF-8'),
+                'created_at' => mb_substr((string) ($order->created_at ?? ''), 0, 40, 'UTF-8'),
+                'posted_at' => mb_substr((string) ($order->posted_at ?? ''), 0, 40, 'UTF-8'),
+            ],
+            array_slice($salesPaginator->items(), 0, 5),
+        );
+
+        $recentPurchases = array_map(
+            static fn (object $order): array => [
+                'order_number' => mb_substr((string) ($order->number ?? ''), 0, 64, 'UTF-8'),
+                'status' => mb_substr((string) ($order->status ?? ''), 0, 24, 'UTF-8'),
+                'created_at' => mb_substr((string) ($order->created_at ?? ''), 0, 40, 'UTF-8'),
+                'posted_at' => mb_substr((string) ($order->posted_at ?? ''), 0, 40, 'UTF-8'),
+            ],
+            array_slice($purchasePaginator->items(), 0, 5),
+        );
+
+        $recentMovements = array_map(
+            static function (object $movement): array {
+                $unitName = trim((string) ($movement->entered_unit_name ?? ''));
+                if ($unitName === '') {
+                    $unitName = trim((string) ($movement->product_unit ?? ''));
+                }
+
+                $unitSymbol = trim((string) ($movement->entered_unit_symbol ?? ''));
+                $unit = $unitSymbol !== '' ? $unitName.' ('.$unitSymbol.')' : $unitName;
+
+                return [
+                    'movement_type' => mb_substr((string) ($movement->type ?? ''), 0, 30, 'UTF-8'),
+                    'product_name' => mb_substr((string) ($movement->product_name ?? ''), 0, 180, 'UTF-8'),
+                    'quantity' => $this->fixedDecimal((string) ($movement->quantity ?? '0')),
+                    'unit' => mb_substr($unit, 0, 48, 'UTF-8'),
+                    'warehouse_name' => mb_substr((string) ($movement->warehouse_name ?? ''), 0, 180, 'UTF-8'),
+                    'created_at' => mb_substr((string) ($movement->created_at ?? ''), 0, 40, 'UTF-8'),
+                ];
+            },
+            array_slice($movementPaginator->items(), 0, 6),
+        );
+
+        return [
+            'workspace_name' => mb_substr((string) $inventory['workspace']['name'], 0, 180, 'UTF-8'),
+            'currency' => strtoupper(mb_substr((string) $inventory['workspace']['currency'], 0, 3, 'UTF-8')),
+            'metrics' => [
+                'total_products' => (int) $inventoryRecords['products']->total(),
+                'total_warehouses' => (int) $inventoryRecords['warehouses']->count(),
+                'total_stock_lines' => (int) $inventoryRecords['balances']->total(),
+                'total_sales_orders' => (int) $salesPaginator->total(),
+                'total_purchase_orders' => (int) $purchasePaginator->total(),
+                'total_inventory_movements' => (int) $movementPaginator->total(),
+            ],
+            'capabilities' => [
+                'can_manage' => (bool) $inventory['canManage'],
+                'can_manage_inventory' => (bool) $inventory['canManageInventory'],
+                'can_view_financials' => (bool) $inventory['canViewFinancials'],
+            ],
+            'recent_sales' => $recentSales,
+            'recent_sales_truncated' => (int) $salesPaginator->total() > count($recentSales),
+            'recent_purchases' => $recentPurchases,
+            'recent_purchases_truncated' => (int) $purchasePaginator->total() > count($recentPurchases),
+            'recent_stock_movements' => $recentMovements,
+            'recent_stock_movements_truncated' => (int) $movementPaginator->total() > count($recentMovements),
+        ];
     }
 
     private function previewWorkspaceInventory(array $trustedContext): array

@@ -81,6 +81,163 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertSame([], $payrollRuns['recent_runs']);
     }
 
+    public function test_store_and_operations_dashboard_summaries_reuse_scoped_data_and_exclude_private_order_fields(): void
+    {
+        [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
+        $mainBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی داشبورد',
+        ]);
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم داشبورد',
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $workspaceId = (int) $workspace->getKey();
+        $mainWarehouse = $operations->storeWarehouse($workspaceId, $owner, [
+            'name' => 'انبار اصلی داشبورد',
+            'branch_id' => (int) $mainBranch->getKey(),
+        ]);
+        $secondWarehouse = $operations->storeWarehouse($workspaceId, $owner, [
+            'name' => 'انبار دوم داشبورد',
+            'branch_id' => (int) $secondBranch->getKey(),
+        ]);
+        $productId = $operations->storeProduct($workspaceId, $owner, [
+            'name' => 'خدمت داشبورد',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+            'idempotency_key' => 'ai-dashboard-service-0001',
+        ]);
+
+        $createSale = function (int $warehouseId, string $key) use (
+            $operations,
+            $workspaceId,
+            $owner,
+            $productId,
+        ): string {
+            $saleId = $operations->createSale($workspaceId, $owner, [
+                'warehouse_id' => $warehouseId,
+                'currency' => 'IRR',
+                'idempotency_key' => $key,
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '1',
+                    'unit_price' => '1200',
+                ]],
+            ]);
+            $operations->postSale($workspaceId, $saleId, $owner, []);
+
+            return (string) DB::table('operations_sales_orders')
+                ->where('tenant_id', app(CurrentTenant::class)->id())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $saleId)
+                ->value('number');
+        };
+
+        $mainOrderNumber = $createSale((int) $mainWarehouse, 'ai-dashboard-main-sale-0001');
+        $secondOrderNumber = $createSale((int) $secondWarehouse, 'ai-dashboard-second-sale-001');
+
+        $registry = app(ToolRegistry::class);
+        $ownerKeys = array_column($registry->availableTo($ownerContext), 'key');
+        $this->assertContains('store.dashboard.summary.read', $ownerKeys);
+        $this->assertContains('operations.dashboard.summary.read', $ownerKeys);
+
+        $ownerSummary = $registry->preview(
+            'store.dashboard.summary.read',
+            [],
+            $ownerContext,
+        );
+        $operationsSummary = $registry->preview(
+            'operations.dashboard.summary.read',
+            [],
+            $ownerContext,
+        );
+        $this->assertSame($ownerSummary['metrics'], $operationsSummary['metrics']);
+
+        $this->assertSame($workspace->name, $ownerSummary['workspace_name']);
+        $this->assertSame('IRR', $ownerSummary['currency']);
+        $this->assertSame([
+            'total_products' => 1,
+            'total_warehouses' => 2,
+            'total_stock_lines' => 0,
+            'total_sales_orders' => 2,
+            'total_purchase_orders' => 0,
+            'total_inventory_movements' => 0,
+        ], $ownerSummary['metrics']);
+        $this->assertCount(2, $ownerSummary['recent_sales']);
+        $this->assertContains(
+            $mainOrderNumber,
+            array_column($ownerSummary['recent_sales'], 'order_number'),
+        );
+        $this->assertContains(
+            $secondOrderNumber,
+            array_column($ownerSummary['recent_sales'], 'order_number'),
+        );
+        $this->assertSame(
+            ['order_number', 'status', 'created_at', 'posted_at'],
+            array_keys($ownerSummary['recent_sales'][0]),
+        );
+        $this->assertSame([], $ownerSummary['recent_purchases']);
+        $this->assertSame([], $ownerSummary['recent_stock_movements']);
+        $encodedOwner = json_encode($ownerSummary, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['party_name', 'party_id', 'total_amount', 'unit_price', 'created_by', 'warehouse_id', 'ledger_entry_id'] as $privateField) {
+            $this->assertStringNotContainsString($privateField, $encodedOwner);
+        }
+        $this->assertStringNotContainsString('1200.0000', $encodedOwner);
+
+        $branchReader = User::factory()->create();
+        $roleKey = 'store-dashboard-branch-reader-'.$branchReader->getKey();
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'role_key' => $roleKey,
+            'name' => 'Store dashboard branch reader',
+            'permissions' => json_encode(['store.view'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $tenant->users()->attach($branchReader->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($branchReader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'branch_id' => $mainBranch->getKey(),
+            'user_id' => $branchReader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $readerContext = [...$ownerContext, 'user' => $branchReader, 'request_id' => 'store-dashboard-branch-reader'];
+        $readerKeys = array_column($registry->availableTo($readerContext), 'key');
+        $this->assertContains('store.dashboard.summary.read', $readerKeys);
+        $this->assertNotContains('operations.dashboard.summary.read', $readerKeys);
+
+        $readerSummary = $registry->preview(
+            'store.dashboard.summary.read',
+            [],
+            $readerContext,
+        );
+
+        $this->assertSame(1, $readerSummary['metrics']['total_warehouses']);
+        $this->assertSame(1, $readerSummary['metrics']['total_products']); // Catalog count is Workspace-wide.
+        $this->assertSame(1, $readerSummary['metrics']['total_sales_orders']);
+        $this->assertSame(1, count($readerSummary['recent_sales']));
+        $this->assertSame($mainOrderNumber, $readerSummary['recent_sales'][0]['order_number']);
+        $this->assertNotContains(
+            $secondOrderNumber,
+            array_column($readerSummary['recent_sales'], 'order_number'),
+        );
+        $this->assertFalse($readerSummary['capabilities']['can_view_financials']);
+    }
+
     public function test_store_catalog_product_read_is_searchable_bounded_and_workspace_scoped(): void
     {
         [$owner, , $workspace, $context] = $this->createBusinessContext();
