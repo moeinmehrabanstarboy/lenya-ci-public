@@ -87,7 +87,10 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->scoped(FormCatalogContextProvider::class);
         // Navigation is a core assistant capability; register it before optional business tools
         // so bounded model tool catalogs do not silently omit safe page navigation.
-        $this->app->tag([NavigationToolProvider::class], ToolRegistry::PROVIDER_TAG);
+        $this->app->tag(
+            [NavigationToolProvider::class, WorkspaceKnowledgeSourcesReadToolProvider::class],
+            ToolRegistry::PROVIDER_TAG,
+        );
         $this->app->tag(
             [
                 ActionsToolProvider::class,
@@ -116,7 +119,6 @@ final class ActionsServiceProvider extends ServiceProvider
                 WorkspaceSmsStatusReadToolProvider::class,
                 WorkspaceApiTokenStatusReadToolProvider::class,
                 WorkspaceSettingsReadToolProvider::class,
-                WorkspaceKnowledgeSourcesReadToolProvider::class,
                 WorkspaceSubscriptionReadToolProvider::class,
                 PayrollActionToolProvider::class,
                 WorkflowSequenceToolProvider::class,
