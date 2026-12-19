@@ -38,7 +38,7 @@ export default function AppearanceToggleTab({
                         'lenya-appearance-tab flex min-h-11 items-center gap-2 rounded-lg px-3.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                         appearance === value
                             ? 'is-active'
-                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                            : 'text-foreground hover:bg-muted',
                     )}
                 >
                     <Icon className="size-4" aria-hidden="true" />
