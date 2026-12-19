@@ -12,6 +12,7 @@ use App\Ai\Actions\Providers\PersonalFinanceActionToolProvider;
 use App\Ai\Actions\Providers\PersonalFinancePageReadToolProvider;
 use App\Ai\Actions\Providers\PersonalFinancePlanningActionToolProvider;
 use App\Ai\Actions\Providers\PersonalFinanceReadToolProvider;
+use App\Ai\Actions\Providers\PersonalMemoryActionToolProvider;
 use App\Ai\Actions\Providers\PersonalMemorySearchToolProvider;
 use App\Ai\Actions\Providers\PersonalProfileReadToolProvider;
 use App\Ai\Actions\Providers\ProjectAccountingActionToolProvider;
@@ -83,6 +84,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(WorkspaceSettingsReadToolProvider::class);
         $this->app->singleton(WorkspaceKnowledgeSourcesReadToolProvider::class);
         $this->app->singleton(WorkspaceKnowledgeSearchToolProvider::class);
+        $this->app->singleton(PersonalMemoryActionToolProvider::class);
         $this->app->singleton(PersonalMemorySearchToolProvider::class);
         $this->app->singleton(WorkspaceSubscriptionReadToolProvider::class);
         $this->app->singleton(FinancialDocumentService::class);
@@ -92,7 +94,7 @@ final class ActionsServiceProvider extends ServiceProvider
         // Navigation is a core assistant capability; register it before optional business tools
         // so bounded model tool catalogs do not silently omit safe page navigation.
         $this->app->tag(
-            [NavigationToolProvider::class, WorkspaceKnowledgeSourcesReadToolProvider::class, WorkspaceKnowledgeSearchToolProvider::class, PersonalMemorySearchToolProvider::class],
+            [NavigationToolProvider::class, WorkspaceKnowledgeSourcesReadToolProvider::class, WorkspaceKnowledgeSearchToolProvider::class, PersonalMemoryActionToolProvider::class, PersonalMemorySearchToolProvider::class],
             ToolRegistry::PROVIDER_TAG,
         );
         $this->app->tag(
