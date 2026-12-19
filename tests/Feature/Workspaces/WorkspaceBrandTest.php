@@ -10,7 +10,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\UpdateWorkspaceBrand;
 use App\Support\Tenancy\CurrentTenant;
-use Illuminate\Auth\Access\AuthorizationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -57,7 +57,7 @@ final class WorkspaceBrandTest extends TestCase
         $otherTenant = app(ProvisionPersonalTenant::class)->execute($otherOwner);
         app(CurrentTenant::class)->set($otherTenant);
 
-        $this->expectException(AuthorizationException::class);
+        $this->expectException(NotFoundHttpException::class);
 
         app(UpdateWorkspaceBrand::class)->execute($workspace, $otherOwner, [
             'display_name' => 'غیرمجاز',
@@ -72,18 +72,12 @@ final class WorkspaceBrandTest extends TestCase
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
         Storage::fake('local');
 
-        $png = base64_decode(
-            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l3sAAAAASUVORK5CYII=',
-            true,
-        );
-
-        $this->assertIsString($png);
-
+        
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.branding.assets.store', $workspace), [
                 'variant' => 'primary',
-                'file' => UploadedFile::fake()->createWithContent('brand.png', $png),
+                'file' => UploadedFile::fake()->image('brand.png', 12, 12),
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
@@ -154,10 +148,10 @@ final class WorkspaceBrandTest extends TestCase
             $tenant->getKey(),
             $workspace->getKey(),
         );
-        $png = base64_decode(
-            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l3sAAAAASUVORK5CYII=',
-            true,
-        );
+        $image = UploadedFile::fake()->image('brand.png', 12, 12);
+        $png = file_get_contents($image->getRealPath());
+
+        $this->assertIsString($png);
         Storage::disk('local')->put($path, $png);
 
         $asset = WorkspaceBrandAsset::query()->create([
