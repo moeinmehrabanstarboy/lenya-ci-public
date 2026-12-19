@@ -57,21 +57,28 @@ function PlanAction({
     isAuthenticated: boolean;
     canRegister: boolean;
 }) {
-    if (code === 'personal') {
+    if (code === 'personal' && isAuthenticated) {
         return (
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-3 text-center text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                رایگان و به‌صورت پیش‌فرض فعال
+                فضای شخصی رایگان شما فعال است
             </div>
         );
     }
 
-    const href = isAuthenticated ? '/plans' : canRegister ? '/register' : '/login';
+    const href =
+        isAuthenticated
+            ? '/plans'
+            : canRegister
+              ? '/register'
+              : '/login';
     const label =
-        code === 'enterprise'
-            ? 'ورود برای ارتباط با فروش سازمانی'
-            : isAuthenticated
-              ? 'ادامه و مدیریت اشتراک'
-              : 'شروع با این پلن';
+        code === 'personal'
+            ? 'ایجاد حساب رایگان'
+            : code === 'enterprise'
+              ? 'ورود برای درخواست پیشنهاد سازمانی'
+              : isAuthenticated
+                ? 'ادامه و مدیریت اشتراک'
+                : 'شروع با این پلن';
 
     return (
         <Link
@@ -330,7 +337,7 @@ export default function PublicPlans({
                                                 <p className="text-sm font-bold">ظرفیت‌های پلن</p>
                                                 {isPersonal ? (
                                                     <ul className="space-y-2 text-sm leading-6">
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />یک فضای شخصی مستقل</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />یک فضای شخصی مستقل، بدون فضای کاری تجاری</li>
                                                         <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />۳۰ درخواست Flame</li>
                                                         <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />ثبت تراکنش و گردش مالی شخصی بدون سقف پلنی</li>
                                                         <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />پشتیبانی برخط</li>
