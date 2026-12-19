@@ -44,7 +44,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $provider = app(PayrollActionToolProvider::class);
         $definitions = $provider->definitions($context);
 
-        $this->assertCount(5, $definitions);
+        $this->assertCount(6, $definitions);
         $this->assertSame('payroll.time_entry.create', $definitions[0]['key']);
         $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
         $this->assertContains('payroll.time_entry.create', $registryKeys);
@@ -237,6 +237,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
         $this->assertContains('workspace.payroll.employees.read', $keys);
         $this->assertContains('workspace.payroll.employee.details.read', $keys);
+        $this->assertContains('workspace.payroll.periods.read', $keys);
 
         $directory = app(ToolRegistry::class)->preview('workspace.payroll.employees.read', [], $context);
         $this->assertSame(1, $directory['total']);
