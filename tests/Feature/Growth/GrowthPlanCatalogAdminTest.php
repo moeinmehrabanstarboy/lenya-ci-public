@@ -495,7 +495,6 @@ class GrowthPlanCatalogAdminTest extends TestCase
         ]);
     }
 
-
     public function test_price_changes_are_blocked_by_unresolved_payments_in_controller_model_and_database(): void
     {
         $owner = User::factory()->create();
