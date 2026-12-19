@@ -661,13 +661,21 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         $currentWarehouse = $currentWarehouseId === null
             ? null
             : $warehouseOptions->firstWhere('id', $currentWarehouseId);
+        $currentWarehouseName = $currentWarehouse['name'] ?? '';
+
+        if ($currentWarehouseId !== null && $currentWarehouseName === '') {
+            $currentWarehouseName = (string) DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branchId)
+                ->where('id', $currentWarehouseId)
+                ->value('name');
+        }
 
         return [
             'workspace_name' => $this->safeLabel(data_get($data, 'workspace.name')),
             'branch_name' => $this->safeLabel(data_get($data, 'branch.name')),
-            'current_warehouse_name' => $currentWarehouse === null
-                ? ''
-                : $this->safeLabel($currentWarehouse['name'] ?? ''),
+            'current_warehouse_name' => $this->safeLabel($currentWarehouseName),
             'setting_revision' => max(0, (int) ($inventory['settingRevision'] ?? 0)),
             'total_warehouses' => min(count($inventory['warehouses'] ?? []), PHP_INT_MAX),
             'truncated' => $truncated,
