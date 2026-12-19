@@ -175,10 +175,26 @@ function buildWeeks(from: string, to: string, byDate: Map<string, ActivityDay>) 
     return weeks;
 }
 
+function persianDayOfMonth(date: string, timezone: string): string {
+    const [year, month, day] = date.split('-').map(Number);
+    return new Intl.DateTimeFormat('en-u-ca-persian', {
+        day: 'numeric',
+        timeZone: timezone,
+    }).format(new Date(year, month - 1, day, 12, 0, 0));
+}
+
+function persianMonthLabel(date: string, timezone: string): string {
+    const [year, month, day] = date.split('-').map(Number);
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        month: 'short',
+        timeZone: timezone,
+    }).format(new Date(year, month - 1, day, 12, 0, 0));
+}
+
 function monthLabel(week: Array<{ date: string }>, index: number, timezone: string): string {
-    const firstOfMonth = week.find((day) => day.date.endsWith('-01'));
-    if (firstOfMonth) return persianDateLabel(firstOfMonth.date, timezone, { day: undefined, year: undefined });
-    return index === 0 ? persianDateLabel(week[0].date, timezone, { day: undefined, year: undefined }) : '';
+    const firstOfMonth = week.find((day) => persianDayOfMonth(day.date, timezone) === '1');
+    if (firstOfMonth) return persianMonthLabel(firstOfMonth.date, timezone);
+    return index === 0 ? persianMonthLabel(week[0].date, timezone) : '';
 }
 
 function useActivityTimezone(initialTimezone: string): { timezone: string; ready: boolean } {
@@ -203,8 +219,14 @@ function useActivityTimezone(initialTimezone: string): { timezone: string; ready
             preserveScroll: true,
             preserveState: true,
             onSuccess: () => setReady(true),
-            onError: () => setReady(true),
-            onCancel: () => setReady(true),
+            onError: () => {
+                setTimezone(initialTimezone || 'UTC');
+                setReady(true);
+            },
+            onCancel: () => {
+                setTimezone(initialTimezone || 'UTC');
+                setReady(true);
+            },
         });
     // The preference is synchronized once per server-provided timezone value.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -292,7 +314,7 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
     }, [ready, selectedDate]);
 
     const byDate = useMemo(
-        () => new Map((calendar?.days ?? []).map((day) => [day.date, day])),
+        () => new Map((calendar?.days ?? []).map((day) => [day.date, day] as const)),
         [calendar?.days],
     );
     const weeks = useMemo(
@@ -303,7 +325,7 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
     const empty = !loading && !error && !calendar?.setupRequired && (summary?.totalActivities ?? 0) === 0;
 
     return (
-        <section className="uac-card" aria-labelledby="uac-title" data-dashboard-reveal>
+        <section className="uac-card" aria-labelledby="uac-title" aria-busy={loading || !ready} data-dashboard-reveal>
             <div className="uac-heading">
                 <div className="min-w-0">
                     <div className="uac-kicker">
@@ -418,7 +440,7 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                                                         ? persianDateLabel(day.date, timezone) + '، ' + numberFormatter.format(day.count) + ' فعالیت، ' + (day.types.map((item) => eventLabel(item.key)).join('، ') || 'بدون فعالیت')
                                                         : 'خارج از بازه انتخاب‌شده'}
                                                     title={day.inRange
-                                                        ? persianDateLabel(day.date, timezone) + ' · ' + numberFormatter.format(day.count) + ' فعالیت'
+                                                        ? persianDateLabel(day.date, timezone) + ' · ' + numberFormatter.format(day.count) + ' فعالیت · ' + (day.types.map((item) => eventLabel(item.key)).join('، ') || 'بدون فعالیت')
                                                         : undefined}
                                                     onClick={() => setSelectedDate(day.date)}
                                                 />

@@ -27,6 +27,8 @@ await test('activity graph renders five levels, Persian calendar labels and acce
         assert.match(css, new RegExp("data-level='" + level + "'"));
     }
     assert.match(component, /fa-IR-u-ca-persian/);
+    assert.match(component, /en-u-ca-persian/);
+    assert.match(component, /title=\{day\.inRange/);
     assert.match(component, /dir="ltr"/);
     assert.match(component, /aria-pressed=\{selectedDate === day\.date\}/);
     assert.match(component, /onClick=\{\(\) => setSelectedDate\(day\.date\)\}/);
