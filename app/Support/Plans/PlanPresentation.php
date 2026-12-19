@@ -5,11 +5,10 @@ namespace App\Support\Plans;
 use App\Models\Plan;
 
 /**
- * Resolve user-facing plan copy without mutating protected plan definitions.
+ * Resolve canonical customer-facing copy by stable plan code.
  *
- * The code-keyed catalog mirrors the canonical plan definitions created by
- * the original plans migration. It is only used when persisted display text
- * is missing or contains repeated replacement question marks from a prior encoding failure.
+ * Marketing copy is kept separate from billing terms and quota definitions,
+ * so it can be updated without rewriting an active customer's contract.
  */
 final class PlanPresentation
 {
@@ -50,7 +49,7 @@ final class PlanPresentation
         'enterprise' => [
             'name' => 'سازمانی',
             'tagline' => 'راهکار اختصاصی متناسب با ساختار سازمان',
-            'description' => 'ظرفیت فضاهای کاری، اعضا، شعب، ذخیره‌سازی، دسترسی‌ها و خدمات بر اساس نیاز سازمان و توافق اختصاصی تنظیم می‌شود.',
+            'description' => 'راهکار اختصاصی برای سازمان‌ها و گروه‌های حسابداری؛ ظرفیت فضاهای کاری، اعضا، شعب، ماژول‌ها و خدمات بر اساس نیاز و توافق تنظیم می‌شود.',
         ],
     ];
 
@@ -62,9 +61,9 @@ final class PlanPresentation
         $fallback = self::CATALOG[$plan->code] ?? [];
 
         return [
-            'name' => self::resolveField($plan->name, $fallback['name'] ?? null) ?? $plan->name,
-            'tagline' => self::resolveField($plan->tagline, $fallback['tagline'] ?? null) ?? $plan->tagline,
-            'description' => self::resolveField($plan->description, $fallback['description'] ?? null),
+            'name' => $fallback['name'] ?? $plan->name,
+            'tagline' => $fallback['tagline'] ?? $plan->tagline,
+            'description' => $fallback['description'] ?? $plan->description,
         ];
     }
 
