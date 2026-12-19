@@ -81,6 +81,8 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('active session, assigned waitlist entry or overlapping confirmed/arrived/in_session reservation', $system);
         self::assertStringContainsString('station_id and selector_id are model-only', $system);
         self::assertStringContainsString('hospitality.reports.read', $system);
+        self::assertStringContainsString('hospitality.folios.summary.read', $system);
+        self::assertStringContainsString('deposit_applied_total is already included in paid_total; do not add it again', $system);
         self::assertStringContainsString('inclusive from/to dates no longer than 93 days', $system);
         self::assertStringContainsString('room operational-status counts, reservation-status counts, actual check-in/check-out counts and housekeeping-status counts', $system);
         self::assertStringContainsString('Treat net_amount as recorded cash movement, not recognized revenue or profit', $system);

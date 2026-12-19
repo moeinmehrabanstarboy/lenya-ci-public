@@ -196,6 +196,25 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ];
         }
 
+        if (isset($availableModules['hospitality'])) {
+            $definitions[] = [
+                'key' => 'hospitality.folios.summary.read',
+                'description' => 'Read a complete branch-scoped aggregate summary of Hospitality folio statuses and balances. Accessible Hospitality readers receive all folio counts grouped by status. Per-currency billed, paid, deposit-applied and outstanding totals are returned only when the domain service confirms finance.view or finance.manage. paid_total already includes applied deposits; deposit_applied_total is informational and must not be added again. No guest, room, reservation, folio, payment, account or ledger rows/identifiers are exposed.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [
+                        'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                        'branch_province' => ['type' => 'string', 'maxLength' => 100],
+                    ],
+                ],
+            ];
+        }
+
         if (isset($availableModules['restaurant'])) {
             $definitions[] = [
                 'key' => 'restaurant.table.availability.read',
@@ -429,6 +448,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
         if ($toolKey === 'hospitality.calendar.availability.read') {
             return $this->previewHospitalityCalendarAvailability($arguments, $trustedContext);
+        }
+
+        if ($toolKey === 'hospitality.folios.summary.read') {
+            return $this->previewHospitalityFolioSummary($arguments, $trustedContext);
         }
 
         if ($toolKey === 'gaming.station.availability.read') {
@@ -1029,6 +1052,62 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      * @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewHospitalityFolioSummary(array $arguments, array $trustedContext): array
+    {
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, self::BRANCH_ARGUMENTS, true)) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'فقط فیلترهای شعبه برای خلاصه فولیو مجاز هستند.',
+                ]);
+            }
+        }
+
+        $branchName = $arguments['branch_name'] ?? null;
+        $branchCity = $arguments['branch_city'] ?? null;
+        $branchProvince = $arguments['branch_province'] ?? null;
+
+        foreach ([
+            'branch_name' => [$branchName, 150],
+            'branch_city' => [$branchCity, 100],
+            'branch_province' => [$branchProvince, 100],
+        ] as $field => [$value, $maximum]) {
+            if ($value !== null && (! is_string($value) || trim($value) === '' || mb_strlen($value) > $maximum)) {
+                throw ValidationException::withMessages([
+                    $field => 'مقدار فیلتر شعبه معتبر نیست.',
+                ]);
+            }
+        }
+
+        if (($branchCity !== null || $branchProvince !== null) && $branchName === null) {
+            throw ValidationException::withMessages([
+                'branch_name' => 'برای استفاده از شهر یا استان، نام دقیق شعبه را نیز وارد کنید.',
+            ]);
+        }
+
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $this->profileAccess->assertSupportsModule($workspace, 'hospitality');
+        $branchId = $this->resolveBranchId(
+            'hospitality',
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+            $branchName,
+            $branchCity,
+            $branchProvince,
+        );
+
+        return $this->hospitality->folioSummaryData(
+            (int) $workspace->getKey(),
+            $branchId,
+            $actor,
+        );
+    }
+
     private function previewHospitalityReports(array $arguments, array $trustedContext): array
     {
         $context = $this->reportReadContext($arguments, $trustedContext, 'hospitality');

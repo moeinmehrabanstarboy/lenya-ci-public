@@ -1720,6 +1720,80 @@ class HospitalityService
         ];
     }
 
+    /**
+     * Return a complete branch-scoped folio summary. Operational status counts
+     * are available to Hospitality readers; amounts are restricted to finance
+     * viewers and are never combined across currencies.
+     *
+     * @return array<string, mixed>
+     */
+    public function folioSummaryData(int $workspaceId, int $branchId, User $actor): array
+    {
+        [$tenant, $workspace, , $branch, , , , $canViewFinance] = $this->context(
+            $workspaceId,
+            $branchId,
+            $actor,
+        );
+
+        $folios = DB::table('hospitality_folios')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id);
+
+        $byStatus = (clone $folios)
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 20, 'UTF-8'),
+                'count' => max(0, (int) $row->total),
+            ])
+            ->values()
+            ->all();
+
+        $financialTotals = [];
+        if ($canViewFinance) {
+            $financialTotals = (clone $folios)
+                ->select('currency')
+                ->selectRaw('COUNT(*) AS folio_count')
+                ->selectRaw('SUM(total_amount) AS billed_total')
+                ->selectRaw('SUM(paid_amount) AS paid_total')
+                ->selectRaw('SUM(deposit_applied) AS deposit_applied_total')
+                ->selectRaw('SUM(CASE WHEN total_amount > paid_amount THEN total_amount - paid_amount ELSE 0 END) AS outstanding_total')
+                ->groupBy('currency')
+                ->orderBy('currency')
+                ->get()
+                ->filter(static fn (object $row): bool => preg_match('/^[A-Z]{3}$/', strtoupper((string) $row->currency)) === 1)
+                ->map(static fn (object $row): array => [
+                    'currency' => strtoupper((string) $row->currency),
+                    'folio_count' => max(0, (int) $row->folio_count),
+                    'billed_total' => Decimal::add('0.0000', (string) ($row->billed_total ?? '0.0000')),
+                    'paid_total' => Decimal::add('0.0000', (string) ($row->paid_total ?? '0.0000')),
+                    'deposit_applied_total' => Decimal::add('0.0000', (string) ($row->deposit_applied_total ?? '0.0000')),
+                    'outstanding_total' => Decimal::add('0.0000', (string) ($row->outstanding_total ?? '0.0000')),
+                ])
+                ->values()
+                ->all();
+        }
+
+        return [
+            'module' => 'hospitality',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'branch_name' => mb_substr((string) $branch->name, 0, 160, 'UTF-8'),
+            'folio_count' => array_sum(array_column($byStatus, 'count')),
+            'by_status' => $byStatus,
+            'financial_details_available' => (bool) $canViewFinance,
+            'financial_totals_by_currency' => $financialTotals,
+            'financial_note' => $canViewFinance
+                ? 'مبالغ به تفکیک ارز هستند. paid_total شامل پیش‌پرداخت تخصیص‌یافته است و deposit_applied_total زیرمجموعه آن است؛ این دو را با هم جمع نکنید. outstanding_total برابر مبلغ صورتحساب منهای مبلغ پرداخت‌شده است و درآمد یا سود را نشان نمی‌دهد.'
+                : 'برای مشاهده مبلغ صورتحساب، پرداخت و مانده، مجوز finance.view لازم است.',
+            'generated_at' => now()->utc()->toIso8601String(),
+            'privacy' => 'فقط تعداد وضعیت‌ها و جمع‌های تجمیعی همان شعبه بازگردانده می‌شوند. نام و اطلاعات تماس مهمان، شماره اتاق، شناسه رزرو/فولیو، ردیف پرداخت، اطلاعات حساب و شناسه دفترکل هرگز بازگردانده نمی‌شوند.',
+        ];
+    }
+
     public function createReservation(
         int $workspaceId,
         int $branchId,

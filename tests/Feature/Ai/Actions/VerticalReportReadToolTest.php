@@ -436,6 +436,256 @@ class VerticalReportReadToolTest extends TestCase
         $this->assertStringNotContainsString('gross_amount', json_encode($readerResult, JSON_THROW_ON_ERROR));
     }
 
+    public function test_hospitality_folio_summary_is_complete_branch_scoped_and_finance_gated(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext('hotel');
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز فولیو',
+            'code' => 'HOTEL-FOLIO-A',
+            'status' => 'active',
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از دسترس فولیو',
+            'code' => 'HOTEL-FOLIO-B',
+            'status' => 'active',
+        ]);
+
+        $roomTypeId = DB::table('hospitality_room_types')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'AI-FOLIO-ROOM',
+            'name' => 'نوع اتاق خصوصی فولیو',
+            'description' => null,
+            'capacity' => 2,
+            'bed_configuration' => null,
+            'amenities' => json_encode([], JSON_THROW_ON_ERROR),
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $seedFolio = function (
+            $branch,
+            string $key,
+            string $currency,
+            string $status,
+            string $total,
+            string $paid,
+            string $depositApplied,
+        ) use ($tenant, $workspace, $owner, $roomTypeId): void {
+            $now = now();
+            $today = today()->toDateString();
+            $tomorrow = today()->addDay()->toDateString();
+            $roomId = DB::table('hospitality_rooms')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'room_type_id' => $roomTypeId,
+                'room_number' => 'PRIVATE-FOLIO-'.$key,
+                'floor' => '1',
+                'operational_status' => 'occupied',
+                'revision' => 1,
+                'internal_note' => 'PRIVATE_FOLIO_ROOM_NOTE',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $rateId = DB::table('hospitality_room_rates')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'room_type_id' => $roomTypeId,
+                'name' => 'نرخ فولیو '.$key,
+                'nightly_rate' => $total,
+                'currency' => $currency,
+                'valid_from' => $today,
+                'valid_until' => $tomorrow,
+                'minimum_nights' => 1,
+                'max_occupancy' => 2,
+                'is_active' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $reservationId = DB::table('hospitality_reservations')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'room_type_id' => $roomTypeId,
+                'room_id' => $roomId,
+                'rate_id' => $rateId,
+                'guest_name' => 'PRIVATE_FOLIO_GUEST_'.$key,
+                'guest_email' => 'private.folio.'.$key.'@example.test',
+                'guest_phone' => '+490000000000',
+                'guest_count' => 1,
+                'arrival_date' => $today,
+                'departure_date' => $tomorrow,
+                'status' => 'checked_in',
+                'revision' => 1,
+                'nightly_rate_snapshot' => $total,
+                'minimum_nights_snapshot' => 1,
+                'total_amount' => $total,
+                'currency' => $currency,
+                'idempotency_key' => 'ai-folio-reservation-'.$key.'-0001',
+                'payload_hash' => hash('sha256', 'ai-folio-reservation-'.$key),
+                'created_by' => $owner->getKey(),
+                'subtotal_amount' => $total,
+                'tax_rate' => '0.0000',
+                'tax_amount' => '0.0000',
+                'deposit_amount' => $depositApplied,
+                'deposit_financial_account_id' => null,
+                'deposit_ledger_entry_id' => null,
+                'penalty_amount' => '0.0000',
+                'penalty_ledger_entry_id' => null,
+                'deposit_refundable_amount' => '0.0000',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $stayId = DB::table('hospitality_stays')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'reservation_id' => $reservationId,
+                'room_id' => $roomId,
+                'guest_name' => 'PRIVATE_FOLIO_GUEST_'.$key,
+                'status' => 'active',
+                'revision' => 1,
+                'checked_in_at' => $now,
+                'checked_in_by' => $owner->getKey(),
+                'checked_out_at' => null,
+                'checked_out_by' => null,
+                'check_in_idempotency_key' => 'ai-folio-checkin-'.$key.'-0001',
+                'check_out_idempotency_key' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            DB::table('hospitality_folios')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'stay_id' => $stayId,
+                'status' => $status,
+                'currency' => $currency,
+                'total_amount' => $total,
+                'paid_amount' => $paid,
+                'ledger_entry_id' => null,
+                'settled_at' => $status === 'settled' ? $now : null,
+                'settlement_idempotency_key' => null,
+                'settlement_payload_hash' => null,
+                'revision' => 1,
+                'subtotal_amount' => $total,
+                'tax_amount' => '0.0000',
+                'deposit_applied' => $depositApplied,
+                'recognized_at' => $status === 'settled' ? $now : null,
+                'recognition_ledger_entry_id' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        };
+
+        $seedFolio($branchA, 'A-USD-PARTIAL', 'USD', 'partial', '100.0000', '40.0000', '20.0000');
+        $seedFolio($branchA, 'A-USD-SETTLED', 'USD', 'settled', '50.0000', '50.0000', '0.0000');
+        $seedFolio($branchA, 'A-EUR-OPEN', 'EUR', 'open', '70.0000', '0.0000', '0.0000');
+        $seedFolio($branchB, 'B-EUR-OUTSIDE', 'EUR', 'partial', '900.0000', '100.0000', '25.0000');
+
+        $readProvider = app(VerticalOperationsReadToolProvider::class);
+        $readContext = [
+            ...$context,
+            'conversation_scope' => 'workspace',
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+        ];
+        $availableKeys = array_column($readProvider->definitions($readContext), 'key');
+        $this->assertContains('hospitality.folios.summary.read', $availableKeys);
+
+        $ownerResult = $readProvider->preview(
+            'hospitality.folios.summary.read',
+            ['branch_name' => 'شعبه مجاز فولیو'],
+            $readContext,
+        );
+
+        $this->assertSame(3, $ownerResult['folio_count']);
+        $this->assertSame([
+            ['status' => 'open', 'count' => 1],
+            ['status' => 'partial', 'count' => 1],
+            ['status' => 'settled', 'count' => 1],
+        ], $ownerResult['by_status']);
+        $this->assertTrue($ownerResult['financial_details_available']);
+        $this->assertSame([
+            [
+                'currency' => 'EUR',
+                'folio_count' => 1,
+                'billed_total' => '70.0000',
+                'paid_total' => '0.0000',
+                'deposit_applied_total' => '0.0000',
+                'outstanding_total' => '70.0000',
+            ],
+            [
+                'currency' => 'USD',
+                'folio_count' => 2,
+                'billed_total' => '150.0000',
+                'paid_total' => '90.0000',
+                'deposit_applied_total' => '20.0000',
+                'outstanding_total' => '60.0000',
+            ],
+        ], $ownerResult['financial_totals_by_currency']);
+
+        $ownerJson = json_encode($ownerResult, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'PRIVATE_FOLIO_GUEST',
+            'private.folio.',
+            '+490000000000',
+            'PRIVATE-FOLIO-',
+            'PRIVATE_FOLIO_ROOM_NOTE',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $ownerJson);
+        }
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'hotel-folio-reader',
+            'name' => 'مشاهده‌گر فولیو بدون اطلاعات مالی',
+            'permissions' => ['hospitality.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'hotel-folio-reader',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branchA->getKey(),
+            'user_id' => $reader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $readerContext = [...$readContext, 'user' => $reader];
+        $readerKeys = array_column($readProvider->definitions($readerContext), 'key');
+        $this->assertContains('hospitality.folios.summary.read', $readerKeys);
+
+        $readerResult = $readProvider->preview(
+            'hospitality.folios.summary.read',
+            ['branch_name' => 'شعبه مجاز فولیو'],
+            $readerContext,
+        );
+
+        $this->assertSame(3, $readerResult['folio_count']);
+        $this->assertSame($ownerResult['by_status'], $readerResult['by_status']);
+        $this->assertFalse($readerResult['financial_details_available']);
+        $this->assertSame([], $readerResult['financial_totals_by_currency']);
+        $this->assertStringContainsString('finance.view', $readerResult['financial_note']);
+        $this->assertStringNotContainsString(
+            'billed_total',
+            json_encode($readerResult, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+        );
+    }
+
     public function test_branch_required_vertical_report_rejects_missing_branch_id(): void
     {
         [, , , $context] = $this->createBusinessContext();
