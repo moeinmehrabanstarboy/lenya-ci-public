@@ -4,6 +4,7 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
+use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -334,14 +335,24 @@ class VerticalReportReadToolTest extends TestCase
             'hotel-ai-refund-A-USD-0001',
         );
 
-        $ownerResult = app(ToolRegistry::class)->preview(
+        $readProvider = app(VerticalOperationsReadToolProvider::class);
+        $readContext = [
+            ...$context,
+            'conversation_scope' => 'workspace',
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+        ];
+        $availableReadKeys = array_column($readProvider->definitions($readContext), 'key');
+        $this->assertContains('hospitality.reports.read', $availableReadKeys);
+
+        $ownerResult = $readProvider->preview(
             'hospitality.reports.read',
             [
                 'from' => $today,
                 'to' => $today,
                 'branch_name' => 'شعبه مجاز گزارش هتل',
             ],
-            $context,
+            $readContext,
         );
 
         $this->assertSame('hospitality', $ownerResult['module']);
@@ -402,8 +413,13 @@ class VerticalReportReadToolTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        $readerContext = [...$context, 'user' => $reader];
-        $readerResult = app(ToolRegistry::class)->preview(
+        $readerContext = [
+            ...$readContext,
+            'user' => $reader,
+        ];
+        $readerAvailableKeys = array_column($readProvider->definitions($readerContext), 'key');
+        $this->assertContains('hospitality.reports.read', $readerAvailableKeys);
+        $readerResult = $readProvider->preview(
             'hospitality.reports.read',
             [
                 'from' => $today,
