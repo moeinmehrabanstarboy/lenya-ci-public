@@ -220,6 +220,13 @@ final class MemoryService
     /** @return array<string, mixed> */
     private function present(Model $memory, string $scope): array
     {
+        $revisionPayload = implode("\0", [
+            (string) $memory->getKey(),
+            (string) $memory->title,
+            (string) $memory->content,
+            $memory->updated_at?->toISOString() ?? '',
+        ]);
+
         return [
             'id' => (int) $memory->getKey(),
             'scope' => $scope,
@@ -234,6 +241,7 @@ final class MemoryService
             'consent_granted_at' => $memory->consent_granted_at?->toISOString(),
             'expires_at' => $memory->expires_at?->toISOString(),
             'updated_at' => $memory->updated_at?->toISOString(),
+            'revision' => hash_hmac('sha256', $revisionPayload, (string) config('app.key')),
         ];
     }
 }
