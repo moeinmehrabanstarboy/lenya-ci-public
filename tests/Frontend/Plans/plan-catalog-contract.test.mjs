@@ -17,6 +17,14 @@ void test('published plan cards use server entitlements and clearly disclose unc
     assert.ok(page.includes('ماژول‌های همراه'));
     assert.ok(page.includes('خالی بودن این مقدار به‌معنای نامحدود بودن نیست'));
     assert.ok(page.includes('plan.taxInclusive'));
+    assert.ok(page.includes('annualSavings'));
+    assert.ok(page.includes('صرفه‌جویی نسبت به ۱۲ پرداخت ماهانه'));
+    assert.ok(!page.includes('مبلغ سالانه معادل ۱۲ ماه است و تخفیف جداگانه ندارد.'));
+    assert.ok(controller.includes("&& (int) $plan->price_amount > 0"));
+    const presentation = read('app/Support/Plans/PlanPresentation.php');
+    for (const code of ['start', 'growth_3', 'professional', 'enterprise']) {
+        assert.ok(presentation.includes("'" + code + "' => ["), code);
+    }
 });
 
 void test('platform administrators can safely configure commercial fields without activating live payment providers', () => {
@@ -81,4 +89,5 @@ void test('plan catalog tests cover customer-facing disclosures and commercial a
     assert.ok(adminTests.includes('test_platform_admin_can_configure_plan_prices_provider_prices_and_publication_without_enabling_a_gateway'));
     assert.ok(adminTests.includes('test_plan_prices_cannot_be_changed_while_an_active_subscription_exists'));
     assert.ok(adminTests.includes('test_commercial_configuration_rejects_inactive_published_plans_and_invalid_rial_prices'));
+    assert.ok(adminTests.includes('test_enterprise_cannot_be_published_until_price_capacity_and_modules_are_configured'));
 });
