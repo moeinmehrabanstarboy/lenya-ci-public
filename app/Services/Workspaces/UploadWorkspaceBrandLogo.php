@@ -201,6 +201,14 @@ final class UploadWorkspaceBrandLogo
             ]);
         }
 
+        $sourceBytes = file_get_contents($realPath);
+
+        if (! is_string($sourceBytes)) {
+            throw ValidationException::withMessages([
+                'file' => 'خواندن تصویر ناموفق بود.',
+            ]);
+        }
+
         $encoderAvailable = match ($mime) {
             'image/jpeg' => function_exists('imagejpeg'),
             'image/png' => function_exists('imagepng'),

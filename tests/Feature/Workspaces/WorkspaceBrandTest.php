@@ -72,7 +72,6 @@ final class WorkspaceBrandTest extends TestCase
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
         Storage::fake('local');
 
-        
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.branding.assets.store', $workspace), [
@@ -149,10 +148,10 @@ final class WorkspaceBrandTest extends TestCase
             $workspace->getKey(),
         );
         $image = UploadedFile::fake()->image('brand.jpg', 12, 12);
-        $png = file_get_contents($image->getRealPath());
+        $imageContents = file_get_contents($image->getRealPath());
 
-        $this->assertIsString($png);
-        Storage::disk('local')->put($path, $png);
+        $this->assertIsString($imageContents);
+        Storage::disk('local')->put($path, $imageContents);
 
         $asset = WorkspaceBrandAsset::query()->create([
             'tenant_id' => $tenant->getKey(),
@@ -162,8 +161,8 @@ final class WorkspaceBrandTest extends TestCase
             'disk' => 'local',
             'path' => $path,
             'mime_type' => 'image/jpeg',
-            'size_bytes' => strlen($png),
-            'sha256' => hash('sha256', $png),
+            'size_bytes' => strlen($imageContents),
+            'sha256' => hash('sha256', $imageContents),
             'original_name' => 'brand.jpg',
             'width' => 1,
             'height' => 1,
