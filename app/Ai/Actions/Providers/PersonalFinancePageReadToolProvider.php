@@ -105,11 +105,14 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                         'module' => 'personal_finance',
                         'resource' => 'budgets',
                         'items' => array_slice($this->budgets->execute($workspace, $actor), 0, 100),
+                        'available_categories' => $this->personalBudgetCategoriesRead($tenant, $workspace),
+                        'currencies' => $this->personalBudgetCurrenciesRead($tenant, $workspace),
                     ],
                     'personal.finance.goals.read' => [
                         'module' => 'personal_finance',
                         'resource' => 'saving_goals',
                         'items' => array_slice($this->goals->execute($workspace, $actor), 0, 100),
+                        'available_accounts' => $this->personalGoalAccountsRead($tenant, $workspace),
                     ],
                     'personal.finance.recurring.read' => $this->recurringRead($actor),
                     'personal.finance.calendar.read' => $this->calendarRead($tenant, $workspace),
@@ -153,6 +156,66 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
             'account_name' => mb_substr((string) ($accountNames->get($entry->getKey()) ?? ''), 0, 120, 'UTF-8'),
             'occurred_at' => $entry->occurred_at?->toIso8601String(),
         ])->all();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function personalBudgetCategoriesRead(Tenant $tenant, Workspace $workspace): array
+    {
+        return FinancialCategory::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'expense')
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->limit(100)
+            ->get(['id', 'name'])
+            ->map(static fn (FinancialCategory $category): array => [
+                'selector_id' => (int) $category->getKey(),
+                'name' => mb_substr((string) $category->name, 0, 120, 'UTF-8'),
+            ])
+            ->all();
+    }
+
+    /** @return list<string> */
+    private function personalBudgetCurrenciesRead(Tenant $tenant, Workspace $workspace): array
+    {
+        return FinancialAccount::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('is_active', true)
+            ->distinct()
+            ->orderBy('currency')
+            ->limit(20)
+            ->pluck('currency')
+            ->map(static fn (mixed $currency): string => (string) $currency)
+            ->values()
+            ->all();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function personalGoalAccountsRead(Tenant $tenant, Workspace $workspace): array
+    {
+        $assignedAccountIds = PersonalSavingGoal::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->pluck('financial_account_id');
+
+        return FinancialAccount::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNull('branch_id')
+            ->where('is_active', true)
+            ->whereNotIn('id', $assignedAccountIds)
+            ->orderBy('name')
+            ->limit(100)
+            ->get(['id', 'name', 'currency', 'type'])
+            ->map(static fn (FinancialAccount $account): array => [
+                'selector_id' => (int) $account->getKey(),
+                'name' => mb_substr((string) $account->name, 0, 120, 'UTF-8'),
+                'currency' => (string) $account->currency,
+                'type' => (string) $account->type,
+            ])
+            ->all();
     }
 
     /** @return list<array<string, mixed>> */
