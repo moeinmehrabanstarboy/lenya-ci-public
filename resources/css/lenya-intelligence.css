@@ -151,7 +151,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .intelligence-nav-link, .intelligence-nav-link svg, .intelligence-trend-bar { transition: none; } }
 
-
 .intelligence-profile-actions {
     display: flex;
     flex-wrap: wrap;
@@ -241,7 +240,6 @@
     .intelligence-profile-module-groups { grid-template-columns: minmax(0, 1fr); }
 }
 
-
 .intelligence-experiment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.65rem; }
 .intelligence-experiment-variant {
     display: grid;
@@ -253,7 +251,6 @@
     padding: 0.8rem;
 }
 .intelligence-experiment-rate { font-size: 1.5rem; font-weight: 850; line-height: 1.2; font-variant-numeric: tabular-nums; }
-
 
 .intelligence-export-button {
     display: inline-flex;

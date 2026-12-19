@@ -379,3 +379,8 @@
 - Exact-head test run `50450261780` executed all 1,390 PHPUnit tests / 12,392 assertions and reported one failure: Customer 360 `recent_activity` had six records after the newly added consented personal-subscription activation event, while the test still expected five. The tracked-event summary expectation was already correctly updated to six.
 - Updated only the recent-activity collection size expectation from five to six; retained the check that the latest business-branch feature-use event is shown first. No test or assertion was removed.
 - Exact-head rerun after this fix is pending. Security audit `50450261825` completed successfully; MySQL operations run `50450261795` was still in progress at the last check. Do not treat either the uncompleted MySQL run or any skipped test stage as passed.
+
+
+## Style preflight — 2026-12-19
+
+- Before the next CI run reached Pint, a local source review found one extra blank line before the new lifecycle recorder test and three double-blank gaps in the Intelligence stylesheet around the existing profile, experiment and newly-added CSV export sections. Normalized spacing only; no declarations, tests or runtime behavior changed.

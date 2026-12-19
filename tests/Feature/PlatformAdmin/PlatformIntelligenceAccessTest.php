@@ -107,7 +107,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
         $this->assertNull($event->properties);
     }
 
-
     public function test_internal_event_taxonomy_persists_only_allowlisted_lifecycle_metadata(): void
     {
         $user = User::factory()->create();
