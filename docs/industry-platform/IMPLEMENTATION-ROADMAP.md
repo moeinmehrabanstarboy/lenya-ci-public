@@ -6,8 +6,9 @@
 - [x] Audit the Workspace profile catalogue, resolver, creation flow, entitlement checks and representative vertical routes.
 - [x] Create the first Holoo source catalogue and initial feature/gap matrix.
 - [x] Refresh the official Holoostore, Holoo APEX, Spad and Help navigation snapshots; distinguish product/category result counts from verified occupational product counts.
-- [ ] Exhaust all catalogue pages, all relevant product pages and Spad manuals.
-- [ ] Complete the full route/role/permission and financial-posting coverage matrix.
+- [ ] Exhaust all catalogue pages, all relevant Holoo product pages and detailed help manuals.
+- [x] Refresh all 12 public Spad system pages and map advertised scope to actual Lenya routes/services/tests in `SPAD-CAPABILITY-MAP.md`.
+- [ ] Complete the full route/role/permission/workflow and financial-posting coverage matrix.
 
 ## Phase 2 — Industry Pack platform model
 
@@ -56,6 +57,8 @@ Prioritize reuse before new domains. Extend the scope with the newly re-verified
 9. Scrap/recycling.
 10. Insurance agency.
 11. Wood/MDF only after official evidence is found.
+12. Dedicated fixed-asset register, depreciation and disposal lifecycle (new domain).
+13. Departmental procurement requisitions, approvals, supplier evaluation and budget commitments (extend purchasing foundation).
 
 Each vertical needs a written domain model, workflow state machine, roles, financial postings, branch boundaries, operational reports and feature tests. Existing domains remain **incomplete** until their source-to-code gaps are validated; no occupational pack is marked fully accepted.
 
@@ -71,6 +74,8 @@ Each vertical needs a written domain model, workflow state machine, roles, finan
 - [x] Confirm full PHPUnit feature/unit suite, SQLite and MySQL 8.4, migration rollback/reapply, frontend contracts, static quality/format, OpenAPI lint and production build on the earlier verified source HEAD f7d7e88825767a3468ae5ce5999e275e09f3712f.
 - [ ] Re-run SQLite and MySQL 8.4, frontend contracts, static quality/format, OpenAPI lint and production build on the latest mission HEAD after the optional-module, schema, adoption and role-matrix changes.
 - [x] Add and run authorization, tenant-isolation and Workspace media-isolation tests for the implemented pack/branding operations.
+- [ ] Implement and test a Workspace-scoped fixed-asset register with controlled depreciation, transfers, impairment/disposal and immutable journals.
+- [ ] Extend existing purchase orders with department requisition, approval, supplier evaluation, budget reservations and receiving workflows.
 - [ ] Expand abuse/race testing across all future vertical operations and large media uploads.
 - [ ] Confirm real-browser RTL, responsive, keyboard and accessibility checks; GitHub frontend build/contract tests do not replace visual browser acceptance.
 - [ ] Update both checkpoint files after every meaningful stage.

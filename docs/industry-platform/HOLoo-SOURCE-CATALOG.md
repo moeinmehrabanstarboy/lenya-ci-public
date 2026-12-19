@@ -15,6 +15,36 @@
 | Holoo Help | https://help.holoo.co.ir/ | Online help/manual portal. | Detailed product help was not fully crawled in this baseline. |
 | Spad family | Links surfaced by the official Holoo site/store. | Seven distinct products are listed: accounting, quantitative inventory, quantitative+value inventory, treasury, trade, payroll and fixed assets. | Product-by-product feature parity and API contract still need review. |
 
+## Spad product-system review — 2026-12-19
+
+The current official Spad menu presents **12 separately named systems**, not just the earlier seven-system shorthand:
+
+1. Accounting.
+2. Receipts and payments (treasury).
+3. Payroll.
+4. Quantity inventory.
+5. Quantity + value inventory.
+6. Trade (purchasing and sales).
+7. Fixed assets.
+8. Organizational procurement — quantity.
+9. Organizational procurement — quantity + value.
+10. Production — quantity.
+11. Production — quantity + value.
+12. Taxpayer system.
+
+The detailed source-to-code comparison is in [SPAD-CAPABILITY-MAP.md](SPAD-CAPABILITY-MAP.md). Public product-page claims reviewed in this pass include:
+- Accounting: standard charts for manufacturing/trading/services, group/total/detail and four analytical levels, multi-level cost centres, cost centres and currency per journal line, journal aggregation/reversal and period close.
+- Treasury: cash/bank/petty cash, cashier and cheque-book setup, incoming/outgoing cheque lifecycle, facilities/instalments, approval queues, bank statement reconciliation by spreadsheet and POS-terminal integration claims.
+- Payroll: seniority, group benefits/deductions, annual leave and leave reserve, bonuses/severance, advances/loans, employment/insurance classifications, tax, attendance-terminal connection claim and journal export.
+- Quantity+value inventory: FIFO, LIFO, average and specific identification/expiry valuation claims; serial tracking, units, stocktake and inventory kardex.
+- Trade: quotes and orders, conversion to invoices, temporary/confirmed invoices, commissions by region/agent/customer/item, consignment, returns and reporting.
+- Fixed assets: asset hierarchy, plate/ID, location, audit/maintenance, insurance, transfers/disposal and separate organizational/tax depreciation methods.
+- Procurement: organization-unit requests, conversion to receipts/issues, approval workflow and supplier/stock/budget controls; the valued version page indicates dependency on quantity procurement/inventory.
+- Production: formulas and decomposition formulas, material shortage display, production receipts/material issues, capacity estimate and cost at issue/output.
+- Taxpayer: advertised direct sending of sales/correction/cancellation/return electronic invoices and status/re-submit visibility.
+
+These are public vendor claims, not a complete user manual. Do not assume every system is part of every commercial bundle; the site lists separate bundle prerequisites on some product pages. Keep exact workflow and API questions in the research backlog.
+
 ## Official occupational catalogue
 
 The Holoo Store general accounting catalogue currently reports **60 results**. The first inspected listing exposes, among its non-restricted visible product entries:

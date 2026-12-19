@@ -38,6 +38,7 @@ These categories must not be collapsed into one universal feature list. A featur
 ## Documents
 
 - [Holoo source catalogue](HOLoo-SOURCE-CATALOG.md)
+- [Spad capability map](SPAD-CAPABILITY-MAP.md)
 - [Feature inventory](FEATURE-INVENTORY.md)
 - [Lenya current coverage](LENYA-CURRENT-COVERAGE.md)
 - [Feature gap matrix](FEATURE-GAP-MATRIX.md)
@@ -54,6 +55,10 @@ This is the initial audit baseline, not a declaration that every Holoo product o
 ## Official source refresh — 2026-12-19
 
 The latest official navigation refresh is recorded in the source catalogue. The accounting category's 60 results and the all-products catalogue's 92 results are different catalogue scopes; neither is a verified count of occupational packs. The Holoo APEX menu exposes more discovery categories than the initial Store product list, and Spad now lists procurement and production subsystems alongside its core financial systems. All newly discovered category labels remain "research required" until product-level options and official manuals are reviewed.
+
+## Spad comparison status
+
+The detailed Spad-to-Lenya comparison is recorded in [SPAD-CAPABILITY-MAP.md](SPAD-CAPABILITY-MAP.md). It distinguishes substantial existing domains (accounting, treasury, payroll, inventory/trade and manufacturing) from the dedicated fixed-assets and organization-procurement workflows that still require implementation. Spad product-page claims are not treated as automatic proof of parity or live integration.
 
 ## Decision rule
 

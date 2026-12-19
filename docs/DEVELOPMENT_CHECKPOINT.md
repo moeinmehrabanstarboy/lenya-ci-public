@@ -1827,3 +1827,37 @@
 6. Run browser RTL, responsive, keyboard, accessibility and branded-theme acceptance, then test on the owner's WAMP environment.
 7. Reconcile the 17 newer Development commits only through an explicit, reviewed plan; do not merge or rebase without permission.
 
+## Industry Pack + Spad comparison continuation — 2026-12-19
+
+- Code candidate validated by the branch tip at task continuation: `aba9bce83352a19aed3a90268f8051daf6565aba`.
+- Branch: `feature/lenya-industry-pack-platform`.
+- `development`: `da090896ae49c07d472dd3ad81214db5a6338152`.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Latest comparison before documentation update: 72 ahead / 17 behind, diverged; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- The last two code commits were test-only corrections:
+  - `fd7a92fb7553baef93381d77c05541b94d1e3eb1`: changed Collection assertions in `WorkspaceIndustryPackManagementTest` to `collect()->contains`.
+  - `aba9bce83352a19aed3a90268f8051daf6565aba`: restored `CurrentTenant` in two Workspace onboarding tests before tenant-scoped installation queries.
+- These correct the three concrete SQLite errors from earlier exact-head run `50552217267`: one Collection-vs-array TypeError and two missing tenant-scoped installation queries.
+- Exact-head CI for `aba9bce83352a19aed3a90268f8051daf6565aba` at checkpoint:
+  - Tests run `50552568472`: in progress (quality job; not yet green).
+  - MySQL 8.4 run `50552568471`: in progress (full Laravel suite).
+  - Security audit run `50552568437`: success.
+- No local WAMP migration/browser smoke test is claimed.
+- No `development` or `main` changes, merge, PR merge, rebase or force update.
+
+### Spad evidence refresh
+- Created `docs/industry-platform/SPAD-CAPABILITY-MAP.md` from the official 12-system menu and system product pages.
+- Mapped accounting, treasury, payroll, both inventory systems, trade, fixed assets, both procurement systems, both production systems and Taxpayer workflow to concrete Lenya code evidence.
+- Marked a dedicated fixed-asset register/depreciation/disposal lifecycle as **new implementation required**. The existing GL account code for fixed assets is not an asset register.
+- Marked department-level procurement approvals, supplier evaluation and budget commitments as **existing purchasing foundation / dedicated workflow incomplete**.
+- Recorded the valuation-method difference: Lenya's adopted moving weighted-average costing remains authoritative unless a separate finance-policy decision is made; do not silently import FIFO/LIFO or specific-lot valuation semantics.
+- Official product page claims are not treated as a complete manual or proof of bundle eligibility/live integrations.
+
+### Next
+1. Poll the exact-head tests and MySQL 8.4 workflows and fix only log-confirmed errors.
+2. Start the fixed-asset domain specification and migration/service design from the confirmed source requirements; add no unverified depreciation formula without the detailed jurisdictional policy.
+3. Extend purchasing into a separate requisition/approval/supplier-evaluation workflow, reusing current POs, receiving and ledger services.
+4. Continue detailed product/level option review and official Help/Spad manuals.
+5. Keep real-browser RTL, responsive, keyboard, accessibility and owner's WAMP validation outstanding until actually executed.
+6. Keep development/main untouched; do not reconcile the 17 behind commits without an explicit reviewed integration plan.
+

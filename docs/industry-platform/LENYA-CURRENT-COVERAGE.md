@@ -142,3 +142,19 @@ The recursive source-tree review did not identify a dedicated domain implementat
 - Optional modules, semantic version ranges, a schema-backed per-pack settings contract and per-role permission matrices are still incomplete.
 - Occupational feature coverage remains incomplete for auto service, sports facilities, clinical practice, beauty clinics, rentals, scrap/recycling, insurance, and any unverified woodworking workflows.
 - No live external provider integrations are claimed. No local WAMP run or visual browser acceptance has been performed.
+
+## Spad source-to-Lenya comparison — 2026-12-19
+
+A detailed public-page review now exists in `docs/industry-platform/SPAD-CAPABILITY-MAP.md`.
+
+- **Accounting:** substantial existing journal, chart, cost-centre, financial-account and reporting foundations. Compare detailed chart levels, document types and all period/closing rules.
+- **Treasury:** cheque lifecycle, cheque books, bank CSV import and reconciliation, ledger matching/allocations, branch restrictions and reminders exist. Full petty-cash, credit facility and provider-specific POS/bank connection parity is not confirmed.
+- **Payroll:** payroll runs, adjustments, time entry and ledger posting exist. Compare statutory formulas, leave/severance/bonus rules and real attendance hardware connectors.
+- **Quantity inventory:** warehouses, quantity/reserved balance, stocktake, serial-adjacent catalog fields and append-only movements exist. Dedicated lot/expiry and some unit/approval semantics remain gaps.
+- **Quantity + value inventory:** Lenya has a real moving weighted-average costing and WIP bridge. The policy is deliberately not the same as Spad's advertised FIFO/LIFO/average/specific-identification menu; a change requires explicit finance-policy design.
+- **Trade:** purchase/sales orders, staged receipts, sales/returns and supplier/party foundations exist; channel commission, consignment and complete distribution workflow parity remains unverified.
+- **Production:** BOMs, work centres, production orders, scheduling, material issue, output, WIP and cost-ledger posting exist. Compare formula variants, shortage, scrap and remaining cost rules.
+- **Taxpayer:** tax invoice profiles, schema approval, fiscal memory, outbox, dispatch/retry/reconciliation exist; no live production authority-provider link is claimed.
+- **Fixed assets:** no dedicated asset register, location/custodian, depreciation, maintenance, transfer/disposal or stocktake lifecycle found. The GL fixed-asset nominal account is not a substitute.
+- **Organizational procurement:** current purchase orders/receipts/returns are useful foundations; a dedicated unit-originated request, approval, supplier evaluation, budget commitment and delivery-acceptance workflow is still missing.
+

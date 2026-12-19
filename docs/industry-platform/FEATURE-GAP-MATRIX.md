@@ -20,6 +20,8 @@ This is the initial gap matrix. “Existing” means source files/routes/tests w
 | Wood / MDF | No distinct wood/MDF product confirmed in inspected official navigation/catalogue | No dedicated cutting/board optimization domain found | Research required | Search full Store pages and official help/manual; do not infer from generic inventory. |
 | Insurance agency | Official Insurance Agency product WP-PRODUCT-25344 | No policy lifecycle domain found | New implementation required / research required | Verify insurer, policy, commission, due dates, renewals and reconciliation. |
 | Spad suite | Seven separate listed products: accounting, quantity inventory, quantity+value inventory, treasury, trade, payroll, assets | Overlapping finance, inventory, operations, payroll and assets foundations | Existing foundations, incomplete mapping | Compare product-by-product; do not treat Spad as a simple module copy. |
+| Spad fixed assets | Official fixed-assets system: hierarchical asset register, location/custodian, serial/plate, maintenance/audit, insurance, depreciation, transfer/disposal and reports | Lenya has a fixed-assets GL nominal account, but no dedicated asset register, depreciation schedule, asset lifecycle controller/service or asset stocktake workflow was found | New implementation required | Build a dedicated asset lifecycle and immutable depreciation/disposal journal bridge; see `SPAD-CAPABILITY-MAP.md`. |
+| Spad organizational procurement | Official quantity and quantity+value procurement systems; request-to-delivery, unit approvals, stock check, supplier evaluation and budget transparency | Lenya has purchase orders, staged receipts, supplier/party and purchase returns, but no full department requisition/approval/supplier-scorecard procurement domain was found | Existing purchasing foundation; dedicated procurement workflow incomplete | Extend purchasing with requisition, approval matrix, supplier quotation/evaluation and budget commitments; preserve existing receiving and ledger services. |
 | Brand management | Not a Holoo-specific capability claim; required by Lenya mission | Workspace-scoped brand aggregate, versioned private logo assets, audit, quota, authenticated read/write endpoints and themed shell integration now exist | Baseline implemented; browser acceptance pending | Verify browser themes, responsive logo variants, upload abuse cases and cross-workspace isolation on the final CI head. |
 | Industry Pack Engine | Not a Holoo product feature; target architecture for Lenya | Data-only manifests for all 14 current profiles; versioned Workspace install/event lifecycle; enable/disable/upgrade/reactivation; backend tenant/entitlement gates; server-owned route/navigation/report/role/permission contributions; bounded settings schema; optional branch selection in six-step onboarding; role-specific permission matrix | Platform baseline; latest exact-head CI pending revalidation. No third-party executable plug-in loading. Occupational domain packs remain incomplete. | Add reviewed optional modules per industry, per-vertical workflows and ledger coverage. |
 
@@ -37,6 +39,14 @@ The current official APEX menu exposes the following additional labels. They are
 | Precious metals/currency | Exchange; gold and jewelry | Finance, inventory and multi-currency primitives | Research required; domain rules, valuation and applicable legal controls must be specified before implementation |
 
 The vendor menu is a discovery map only. A menu category does not prove a distinct current product, complete workflow specification, or API.
+
+## Spad subsystem coverage map
+
+The current 12-system Spad menu has been compared with the inspected Lenya codebase in [SPAD-CAPABILITY-MAP.md](SPAD-CAPABILITY-MAP.md). Key decisions:
+- Accounting, treasury, payroll, inventory/trade and production have real Lenya routes/services/tests, but each still requires feature-by-feature source coverage.
+- Fixed-assets is a distinct missing business domain; a nominal general-ledger fixed-assets account does not provide an asset register or depreciation lifecycle.
+- Organizational procurement is more than purchase orders: requisitions, department approvals, supplier selection/performance and budget commitments are not a complete dedicated workflow in the inspected tree.
+- The Spad valued-inventory page advertises multiple valuation methods; Lenya's adopted costing policy remains moving weighted average. Treat any additional valuation method as a finance-policy change, not a routine parity edit.
 
 ## Cross-cutting capability comparison
 
