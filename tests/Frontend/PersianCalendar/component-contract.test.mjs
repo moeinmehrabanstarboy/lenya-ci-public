@@ -196,7 +196,10 @@ await test('read-only Persian date inputs cannot open or change the calendar', (
         /aria-haspopup=\{readOnly \|\| disabled \? undefined : 'dialog'\}/,
     );
     assert.match(picker, /if \(disabled \|\| readOnly\) setOpen\(false\)/);
-    assert.match(picker, /if\s*\(\s*!open\s*\|\|\s*disabled\s*\|\|\s*readOnly\s*\|\|\s*calendarPresentation === 'modal'\s*\)\s*return/);
+    assert.match(
+        picker,
+        /if\s*\(\s*!open\s*\|\|\s*disabled\s*\|\|\s*readOnly\s*\|\|\s*calendarPresentation === 'modal'\s*\)\s*return/,
+    );
     assert.match(picker, /open && !disabled && !readOnly && \(/);
     assert.match(picker, /aria-expanded=\{open && !disabled && !readOnly\}/);
 });

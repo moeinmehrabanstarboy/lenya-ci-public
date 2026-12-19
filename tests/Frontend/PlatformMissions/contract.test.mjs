@@ -57,9 +57,13 @@ void test('manual mission evidence accepts bounded encrypted video formats', () 
 
 void test('admins can define clear mission steps, evidence prompts and accepted proof channels', () => {
     const page = read('resources/js/pages/admin/missions/index.tsx');
-    const admin = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
+    const admin = read(
+        'app/Http/Controllers/Growth/PlatformMissionsAdminController.php',
+    );
     const userPage = read('resources/js/pages/missions/index.tsx');
-    const userController = read('app/Http/Controllers/PlatformMissionsController.php');
+    const userController = read(
+        'app/Http/Controllers/PlatformMissionsController.php',
+    );
 
     assert.ok(page.includes('راهنمای مرحله‌به‌مرحله برای کاربر'));
     assert.ok(page.includes('عنوان مدرکی که از کاربر می‌خواهید'));
@@ -71,15 +75,25 @@ void test('admins can define clear mission steps, evidence prompts and accepted 
     assert.ok(userPage.includes('mission.requirements?.evidence_title'));
     assert.ok(userPage.includes('mission.requirements?.evidence_hint'));
     assert.ok(userController.includes('$acceptedEvidenceTypes'));
-    assert.ok(userController.includes('نوع فایل انتخاب‌شده برای این مأموریت پذیرفته نمی‌شود'));
+    assert.ok(
+        userController.includes(
+            'نوع فایل انتخاب‌شده برای این مأموریت پذیرفته نمی‌شود',
+        ),
+    );
 });
 
 void test('reward target plan is not hardcoded to Business and is explained to administrators', () => {
-    const admin = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
-    const redemption = read('app/Services/PlatformMissions/RewardRedemptionService.php');
+    const admin = read(
+        'app/Http/Controllers/Growth/PlatformMissionsAdminController.php',
+    );
+    const redemption = read(
+        'app/Services/PlatformMissions/RewardRedemptionService.php',
+    );
     const page = read('resources/js/pages/admin/missions/index.tsx');
 
-    assert.ok(admin.includes("where('is_active', true)->whereHas('entitlements')"));
+    assert.ok(
+        admin.includes("where('is_active', true)->whereHas('entitlements')"),
+    );
     assert.ok(!admin.includes("where('code', 'business')"));
     assert.ok(!admin.includes("$plan->code !== 'business'"));
     assert.ok(!redemption.includes("$plan->code !== 'business'"));
@@ -155,20 +169,29 @@ void test('points and evidence retention are scheduled and evidence is stored on
         ).includes('Crypt::decryptString'),
     );
     assert.ok(purge.includes("Storage::disk('local')->delete"));
-    const adminController = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
+    const adminController = read(
+        'app/Http/Controllers/Growth/PlatformMissionsAdminController.php',
+    );
     assert.ok(adminController.includes('public function downloadEvidence'));
     assert.ok(adminController.includes('inlinePreviewAllowed'));
-    assert.ok(adminController.includes("'Content-Disposition' => 'inline; filename='"));
+    assert.ok(
+        adminController.includes(
+            "'Content-Disposition' => 'inline; filename='",
+        ),
+    );
     assert.ok(adminController.includes('mission.evidence_downloaded'));
-    assert.ok(controller.includes("'Content-Disposition' => 'inline; filename='"));
+    assert.ok(
+        controller.includes("'Content-Disposition' => 'inline; filename='"),
+    );
     const adminPage = read('resources/js/pages/admin/missions/index.tsx');
     assert.ok(adminPage.includes('<video'));
     assert.ok(adminPage.includes('<img'));
 });
 
-
 void test('admin review queue is searchable and independently paginated without a fixed 30-item cap', () => {
-    const controller = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
+    const controller = read(
+        'app/Http/Controllers/Growth/PlatformMissionsAdminController.php',
+    );
     const page = read('resources/js/pages/admin/missions/index.tsx');
 
     assert.ok(controller.includes("->paginate(10, ['*'], 'submission_page')"));
@@ -182,11 +205,21 @@ void test('admin review queue is searchable and independently paginated without 
 });
 
 void test('mission and reward campaigns expose scheduling and capacity through collapsed advanced settings', () => {
-    const controller = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
+    const controller = read(
+        'app/Http/Controllers/Growth/PlatformMissionsAdminController.php',
+    );
     const page = read('resources/js/pages/admin/missions/index.tsx');
 
-    assert.ok(controller.includes("'ends_at' => ['nullable', 'date', 'after:starts_at']"));
-    assert.ok(controller.includes("'max_total_redemptions' => ['nullable', 'integer', 'min:1']"));
+    assert.ok(
+        controller.includes(
+            "'ends_at' => ['nullable', 'date', 'after:starts_at']",
+        ),
+    );
+    assert.ok(
+        controller.includes(
+            "'max_total_redemptions' => ['nullable', 'integer', 'min:1']",
+        ),
+    );
     assert.ok(page.includes('زمان‌بندی و ظرفیت مأموریت'));
     assert.ok(page.includes('زمان‌بندی و ظرفیت پاداش'));
     assert.ok(page.includes('زمان‌بندی و ظرفیت انتشار'));
@@ -194,21 +227,29 @@ void test('mission and reward campaigns expose scheduling and capacity through c
     assert.ok(page.includes('max_total_redemptions'));
 });
 
-
 void test('admin proof review cards stay compact until the reviewer opens one', () => {
     const page = read('resources/js/pages/admin/missions/index.tsx');
 
-    assert.ok(page.includes('<details className="group rounded-2xl border bg-card p-4">'));
-    assert.ok(page.includes('<ChevronDown className="size-4 transition-transform group-open:rotate-180" />'));
+    assert.ok(
+        page.includes(
+            '<details className="group rounded-2xl border bg-card p-4">',
+        ),
+    );
+    assert.ok(
+        page.includes(
+            '<ChevronDown className="size-4 transition-transform group-open:rotate-180" />',
+        ),
+    );
     assert.ok(page.includes('مشاهده و بررسی'));
     assert.ok(page.includes('ثبت بررسی'));
 });
-
 
 void test('admin campaign search state follows navigation and a one-time mission defaults to one completion per user', () => {
     const page = read('resources/js/pages/admin/missions/index.tsx');
 
     assert.ok(page.includes('useEffect(() =>'));
-    assert.ok(page.includes('setSubmissionSearch(filters.submission_search || \'\')'));
+    assert.ok(
+        page.includes("setSubmissionSearch(filters.submission_search || '')"),
+    );
     assert.ok(page.includes("per_user_limit: '1'"));
 });

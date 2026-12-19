@@ -155,9 +155,13 @@ function ReviewCard({ item }: { item: Submission }) {
             <summary className="flex cursor-pointer list-none items-center gap-3">
                 <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
-                        <span className="truncate font-bold">{item.mission.title}</span>
+                        <span className="truncate font-bold">
+                            {item.mission.title}
+                        </span>
                         <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
-                            +{item.mission.points_reward.toLocaleString('fa-IR')} امتیاز
+                            +
+                            {item.mission.points_reward.toLocaleString('fa-IR')}{' '}
+                            امتیاز
                         </span>
                     </span>
                     <span className="mt-1 block truncate text-xs text-muted-foreground">
@@ -194,7 +198,9 @@ function ReviewCard({ item }: { item: Submission }) {
                                 ? ' · ' +
                                   Math.max(
                                       1,
-                                      Math.ceil(item.evidence_size_bytes / 1024),
+                                      Math.ceil(
+                                          item.evidence_size_bytes / 1024,
+                                      ),
                                   ).toLocaleString('fa-IR') +
                                   ' کیلوبایت'
                                 : ''}
@@ -202,7 +208,8 @@ function ReviewCard({ item }: { item: Submission }) {
                     )}
                     {item.mission.requirements?.evidence_hint && (
                         <p className="text-xs leading-6 text-muted-foreground">
-                            انتظار ادمین: {item.mission.requirements.evidence_hint}
+                            انتظار ادمین:{' '}
+                            {item.mission.requirements.evidence_hint}
                         </p>
                     )}
                     {item.evidence_path &&
@@ -224,7 +231,8 @@ function ReviewCard({ item }: { item: Submission }) {
                                         '/evidence?inline=1'
                                     }
                                     alt={
-                                        item.mission.requirements?.evidence_title ||
+                                        item.mission.requirements
+                                            ?.evidence_title ||
                                         'مدرک تصویری مأموریت'
                                     }
                                     className="max-h-64 w-full object-contain"
@@ -523,7 +531,9 @@ function MissionRow({ item }: { item: Mission }) {
                         مدرک الزامی است
                     </label>
                     <p className="text-xs leading-6 text-muted-foreground">
-                        با فعال‌کردن این گزینه، کاربر باید دست‌کم یکی از روش‌های اثباتی انتخاب‌شده را ارائه کند؛ درخواست بدون مدرک یا توضیح پذیرفته نمی‌شود.
+                        با فعال‌کردن این گزینه، کاربر باید دست‌کم یکی از روش‌های
+                        اثباتی انتخاب‌شده را ارائه کند؛ درخواست بدون مدرک یا
+                        توضیح پذیرفته نمی‌شود.
                     </p>
                     {item.mission_type === 'manual' && (
                         <>
@@ -568,18 +578,37 @@ function MissionRow({ item }: { item: Mission }) {
                         </>
                     )}
                     <details className="rounded-xl border bg-background/70 p-3 sm:col-span-2">
-                        <summary className="cursor-pointer select-none text-sm font-semibold">
+                        <summary className="cursor-pointer text-sm font-semibold select-none">
                             زمان‌بندی و ظرفیت مأموریت
-                            <span className="mr-2 text-xs font-normal text-muted-foreground">تاریخ شروع و پایان انتشار</span>
+                            <span className="mr-2 text-xs font-normal text-muted-foreground">
+                                تاریخ شروع و پایان انتشار
+                            </span>
                         </summary>
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
                             <label className="space-y-1 text-sm">
                                 <span>شروع انتشار</span>
-                                <Input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.starts_at} onChange={(e) => form.setData('starts_at', e.target.value)} />
+                                <Input
+                                    type="datetime-local"
+                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    value={form.data.starts_at}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'starts_at',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span>پایان انتشار</span>
-                                <Input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.ends_at} onChange={(e) => form.setData('ends_at', e.target.value)} />
+                                <Input
+                                    type="datetime-local"
+                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    value={form.data.ends_at}
+                                    onChange={(e) =>
+                                        form.setData('ends_at', e.target.value)
+                                    }
+                                />
                             </label>
                         </div>
                     </details>
@@ -750,22 +779,52 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                         />
                     </label>
                     <details className="rounded-xl border bg-background/70 p-3 sm:col-span-2">
-                        <summary className="cursor-pointer select-none text-sm font-semibold">
+                        <summary className="cursor-pointer text-sm font-semibold select-none">
                             زمان‌بندی و ظرفیت پاداش
-                            <span className="mr-2 text-xs font-normal text-muted-foreground">تنظیمات اختیاری و پیشرفته</span>
+                            <span className="mr-2 text-xs font-normal text-muted-foreground">
+                                تنظیمات اختیاری و پیشرفته
+                            </span>
                         </summary>
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
                             <label className="space-y-1 text-sm">
                                 <span>ظرفیت کلی</span>
-                                <input type="number" min="1" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.max_total_redemptions} onChange={(e) => form.setData('max_total_redemptions', e.target.value)} />
+                                <input
+                                    type="number"
+                                    min="1"
+                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    value={form.data.max_total_redemptions}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'max_total_redemptions',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span>شروع ارائه</span>
-                                <Input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.starts_at} onChange={(e) => form.setData('starts_at', e.target.value)} />
+                                <Input
+                                    type="datetime-local"
+                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    value={form.data.starts_at}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'starts_at',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span>پایان ارائه</span>
-                                <Input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.ends_at} onChange={(e) => form.setData('ends_at', e.target.value)} />
+                                <Input
+                                    type="datetime-local"
+                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    value={form.data.ends_at}
+                                    onChange={(e) =>
+                                        form.setData('ends_at', e.target.value)
+                                    }
+                                />
                             </label>
                         </div>
                     </details>
@@ -824,7 +883,9 @@ export default function MissionsAdminIndex({
     eventKeys,
     filters,
 }: Props) {
-    const [submissionSearch, setSubmissionSearch] = useState(filters.submission_search || '');
+    const [submissionSearch, setSubmissionSearch] = useState(
+        filters.submission_search || '',
+    );
     useEffect(() => {
         setSubmissionSearch(filters.submission_search || '');
     }, [filters.submission_search]);
@@ -1169,7 +1230,9 @@ export default function MissionsAdminIndex({
                                     مدرک الزامی است
                                 </label>
                                 <p className="text-xs leading-6 text-muted-foreground">
-                                    با فعال‌کردن این گزینه، کاربر باید دست‌کم یکی از روش‌های اثباتی انتخاب‌شده را ارائه کند؛ درخواست بدون مدرک یا توضیح پذیرفته نمی‌شود.
+                                    با فعال‌کردن این گزینه، کاربر باید دست‌کم یکی
+                                    از روش‌های اثباتی انتخاب‌شده را ارائه کند؛
+                                    درخواست بدون مدرک یا توضیح پذیرفته نمی‌شود.
                                 </p>
                                 {mission.data.mission_type === 'manual' && (
                                     <>
@@ -1266,42 +1329,113 @@ export default function MissionsAdminIndex({
                                     </span>
                                 </label>
                                 <details className="rounded-xl border bg-background/70 p-3 sm:col-span-2">
-                                    <summary className="cursor-pointer select-none text-sm font-semibold">
+                                    <summary className="cursor-pointer text-sm font-semibold select-none">
                                         زمان‌بندی و ظرفیت انتشار
-                                        <span className="mr-2 text-xs font-normal text-muted-foreground">تنظیمات اختیاری و پیشرفته</span>
+                                        <span className="mr-2 text-xs font-normal text-muted-foreground">
+                                            تنظیمات اختیاری و پیشرفته
+                                        </span>
                                     </summary>
                                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                                         <label className="space-y-1 text-sm">
                                             <span>سقف کل تکمیل مأموریت</span>
-                                            <input type="number" min="1" className="h-10 w-full rounded-xl border bg-background px-3" value={mission.data.max_completions} onChange={(e) => mission.setData('max_completions', e.target.value)} />
+                                            <input
+                                                type="number"
+                                                min="1"
+                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                value={
+                                                    mission.data.max_completions
+                                                }
+                                                onChange={(e) =>
+                                                    mission.setData(
+                                                        'max_completions',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
                                         </label>
                                         <label className="space-y-1 text-sm">
                                             <span>شروع انتشار</span>
-                                            <Input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={mission.data.starts_at} onChange={(e) => mission.setData('starts_at', e.target.value)} />
+                                            <Input
+                                                type="datetime-local"
+                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                value={mission.data.starts_at}
+                                                onChange={(e) =>
+                                                    mission.setData(
+                                                        'starts_at',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
                                         </label>
                                         <label className="space-y-1 text-sm">
                                             <span>پایان انتشار</span>
-                                            <Input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={mission.data.ends_at} onChange={(e) => mission.setData('ends_at', e.target.value)} />
+                                            <Input
+                                                type="datetime-local"
+                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                value={mission.data.ends_at}
+                                                onChange={(e) =>
+                                                    mission.setData(
+                                                        'ends_at',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
                                         </label>
                                     </div>
                                 </details>
                                 <details className="rounded-xl border bg-background/70 p-3 sm:col-span-2">
-                                    <summary className="cursor-pointer select-none text-sm font-semibold">
+                                    <summary className="cursor-pointer text-sm font-semibold select-none">
                                         زمان‌بندی و ظرفیت پاداش
-                                        <span className="mr-2 text-xs font-normal text-muted-foreground">تنظیمات اختیاری و پیشرفته</span>
+                                        <span className="mr-2 text-xs font-normal text-muted-foreground">
+                                            تنظیمات اختیاری و پیشرفته
+                                        </span>
                                     </summary>
                                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                                         <label className="space-y-1 text-sm">
                                             <span>ظرفیت کلی دریافت پاداش</span>
-                                            <input type="number" min="1" className="h-10 w-full rounded-xl border bg-background px-3" value={reward.data.max_total_redemptions} onChange={(e) => reward.setData('max_total_redemptions', e.target.value)} />
+                                            <input
+                                                type="number"
+                                                min="1"
+                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                value={
+                                                    reward.data
+                                                        .max_total_redemptions
+                                                }
+                                                onChange={(e) =>
+                                                    reward.setData(
+                                                        'max_total_redemptions',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
                                         </label>
                                         <label className="space-y-1 text-sm">
                                             <span>شروع ارائه</span>
-                                            <Input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={reward.data.starts_at} onChange={(e) => reward.setData('starts_at', e.target.value)} />
+                                            <Input
+                                                type="datetime-local"
+                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                value={reward.data.starts_at}
+                                                onChange={(e) =>
+                                                    reward.setData(
+                                                        'starts_at',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
                                         </label>
                                         <label className="space-y-1 text-sm">
                                             <span>پایان ارائه</span>
-                                            <Input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={reward.data.ends_at} onChange={(e) => reward.setData('ends_at', e.target.value)} />
+                                            <Input
+                                                type="datetime-local"
+                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                value={reward.data.ends_at}
+                                                onChange={(e) =>
+                                                    reward.setData(
+                                                        'ends_at',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
                                         </label>
                                     </div>
                                 </details>
@@ -1428,8 +1562,9 @@ export default function MissionsAdminIndex({
                                         امتیاز برای مدت مشخص به فضای شخصی کاربر
                                         اضافه می‌شود؛ مثلاً امکانات حرفه‌ای یا
                                         کسب‌وکار. فقط پلن‌های فعال دارای قابلیت
-                                        معتبر نمایش داده می‌شوند و پلن انتخابی باید
-                                        از سطح اشتراک پایه کاربر بالاتر باشد.
+                                        معتبر نمایش داده می‌شوند و پلن انتخابی
+                                        باید از سطح اشتراک پایه کاربر بالاتر
+                                        باشد.
                                     </span>
                                 </label>
                                 <label className="space-y-1 text-sm">
@@ -1526,31 +1661,118 @@ export default function MissionsAdminIndex({
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                             <ShieldCheck className="size-5 text-primary" />
-                            <h2 className="text-xl font-black">صف بررسی درخواست‌ها</h2>
-                            <span className="rounded-full bg-muted px-2.5 py-1 text-xs tabular-nums">{stats.pending_reviews.toLocaleString('fa-IR')}</span>
+                            <h2 className="text-xl font-black">
+                                صف بررسی درخواست‌ها
+                            </h2>
+                            <span className="rounded-full bg-muted px-2.5 py-1 text-xs tabular-nums">
+                                {stats.pending_reviews.toLocaleString('fa-IR')}
+                            </span>
                         </div>
-                        <span className="text-xs text-muted-foreground">نمایش {submissions.data.length.toLocaleString('fa-IR')} از {submissions.total.toLocaleString('fa-IR')} درخواست</span>
+                        <span className="text-xs text-muted-foreground">
+                            نمایش{' '}
+                            {submissions.data.length.toLocaleString('fa-IR')} از{' '}
+                            {submissions.total.toLocaleString('fa-IR')} درخواست
+                        </span>
                     </div>
-                    <form className="flex flex-wrap gap-2" onSubmit={(event) => {
-                        event.preventDefault();
-                        router.get('/admin/growth/missions', { submission_search: submissionSearch || undefined }, { preserveState: true, preserveScroll: true, replace: true });
-                    }}>
-                        <input className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm sm:max-w-md" value={submissionSearch} onChange={(event) => setSubmissionSearch(event.target.value)} placeholder="جستجو بر اساس نام کاربر، ایمیل یا عنوان مأموریت" aria-label="جستجوی درخواست‌های مأموریت" />
-                        <Button type="submit" size="sm" variant="outline">جستجو</Button>
-                        {filters.submission_search && <Button type="button" size="sm" variant="ghost" onClick={() => {
-                            setSubmissionSearch('');
-                            router.get('/admin/growth/missions', {}, { preserveState: true, preserveScroll: true, replace: true });
-                        }}>پاک‌کردن جستجو</Button>}
+                    <form
+                        className="flex flex-wrap gap-2"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            router.get(
+                                '/admin/growth/missions',
+                                {
+                                    submission_search:
+                                        submissionSearch || undefined,
+                                },
+                                {
+                                    preserveState: true,
+                                    preserveScroll: true,
+                                    replace: true,
+                                },
+                            );
+                        }}
+                    >
+                        <input
+                            className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm sm:max-w-md"
+                            value={submissionSearch}
+                            onChange={(event) =>
+                                setSubmissionSearch(event.target.value)
+                            }
+                            placeholder="جستجو بر اساس نام کاربر، ایمیل یا عنوان مأموریت"
+                            aria-label="جستجوی درخواست‌های مأموریت"
+                        />
+                        <Button type="submit" size="sm" variant="outline">
+                            جستجو
+                        </Button>
+                        {filters.submission_search && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                    setSubmissionSearch('');
+                                    router.get(
+                                        '/admin/growth/missions',
+                                        {},
+                                        {
+                                            preserveState: true,
+                                            preserveScroll: true,
+                                            replace: true,
+                                        },
+                                    );
+                                }}
+                            >
+                                پاک‌کردن جستجو
+                            </Button>
+                        )}
                     </form>
                     {submissions.data.length ? (
-                        submissions.data.map((item) => <ReviewCard key={item.id} item={item} />)
+                        submissions.data.map((item) => (
+                            <ReviewCard key={item.id} item={item} />
+                        ))
                     ) : (
-                        <Card><CardContent className="p-6 text-sm text-muted-foreground">{filters.submission_search ? 'درخواستی با این عبارت پیدا نشد.' : 'درخواستی برای بررسی وجود ندارد.'}</CardContent></Card>
+                        <Card>
+                            <CardContent className="p-6 text-sm text-muted-foreground">
+                                {filters.submission_search
+                                    ? 'درخواستی با این عبارت پیدا نشد.'
+                                    : 'درخواستی برای بررسی وجود ندارد.'}
+                            </CardContent>
+                        </Card>
                     )}
-                    {submissions.last_page > 1 && <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-xs text-muted-foreground">صفحه {submissions.current_page.toLocaleString('fa-IR')} از {submissions.last_page.toLocaleString('fa-IR')}</p>
-                        <div className="flex flex-wrap gap-1">{submissions.links.map((link, index) => <Button key={`${link.label}-${index}`} size="sm" variant={link.active ? 'default' : 'outline'} disabled={!link.url} onClick={() => link.url && router.visit(link.url, { preserveScroll: true })}>{link.label.replace('&laquo;', '‹').replace('&raquo;', '›')}</Button>)}</div>
-                    </div>}
+                    {submissions.last_page > 1 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-xs text-muted-foreground">
+                                صفحه{' '}
+                                {submissions.current_page.toLocaleString(
+                                    'fa-IR',
+                                )}{' '}
+                                از{' '}
+                                {submissions.last_page.toLocaleString('fa-IR')}
+                            </p>
+                            <div className="flex flex-wrap gap-1">
+                                {submissions.links.map((link, index) => (
+                                    <Button
+                                        key={`${link.label}-${index}`}
+                                        size="sm"
+                                        variant={
+                                            link.active ? 'default' : 'outline'
+                                        }
+                                        disabled={!link.url}
+                                        onClick={() =>
+                                            link.url &&
+                                            router.visit(link.url, {
+                                                preserveScroll: true,
+                                            })
+                                        }
+                                    >
+                                        {link.label
+                                            .replace('&laquo;', '‹')
+                                            .replace('&raquo;', '›')}
+                                    </Button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </section>
                 <section className="space-y-3">
                     <h2 className="text-xl font-black">فهرست مأموریت‌ها</h2>

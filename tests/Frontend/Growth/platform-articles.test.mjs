@@ -120,8 +120,9 @@ void test('private article images are public only while referenced by published 
     assert.ok(media.includes('function isPublishedReference'));
     assert.ok(media.includes('function isReferencedByAnyArticle'));
     assert.ok(
-        /abort_if\(\s*\$isPublishedReference\s*\|\|\s*\$isArticleReference,\s*409/s.test(media),
-
+        /abort_if\(\s*\$isPublishedReference\s*\|\|\s*\$isArticleReference,\s*409/s.test(
+            media,
+        ),
     );
     assert.ok(pruner.includes('use App\\Models\\PlatformArticle;'));
     assert.ok(pruner.includes("->where('cover_media_asset_id', $asset->id)"));

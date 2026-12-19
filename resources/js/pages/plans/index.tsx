@@ -215,9 +215,10 @@ export default function PlansIndex({
     const needsRetentionSelection = downgradeWorkspaces.length > retainedLimit;
     const retainedSelectionValid = retainedCount <= retainedLimit;
     const workspaceQuota = currentSubscription.businessWorkspaceQuota;
-    const canManageCancellation = canManageSubscription
-        && currentSubscription.isEffective
-        && currentSubscription.endsAt !== null;
+    const canManageCancellation =
+        canManageSubscription &&
+        currentSubscription.isEffective &&
+        currentSubscription.endsAt !== null;
     const workspaceUsagePercent =
         workspaceQuota.limit !== null && workspaceQuota.limit > 0
             ? Math.min(
@@ -328,13 +329,15 @@ export default function PlansIndex({
                             پلن‌های لنیا
                         </div>
                         <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-                            از فضای شخصی رایگان تا مدیریت چند کسب‌وکار؛ همه در لنیا
+                            از فضای شخصی رایگان تا مدیریت چند کسب‌وکار؛ همه در
+                            لنیا
                         </h1>
                         <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
                             با نیاز امروزتان شروع کنید و همراه رشد کسب‌وکارتان
-                            ظرفیت بیشتری بگیرید. در تمام پلن‌های تجاری، همه نقش‌ها،
-                            گزارش‌های پیشرفته و پشتیبانی برخط در دسترس‌اند؛ برای
-                            تراکنش‌ها، اسناد و گردش مالی نیز سقف اشتراکی ندارید.
+                            ظرفیت بیشتری بگیرید. در تمام پلن‌های تجاری، همه
+                            نقش‌ها، گزارش‌های پیشرفته و پشتیبانی برخط در دسترس‌اند؛
+                            برای تراکنش‌ها، اسناد و گردش مالی نیز سقف اشتراکی
+                            ندارید.
                         </p>
                         <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
                             <span className="rounded-full border border-emerald-500/30 bg-emerald-500/5 px-3 py-1.5 text-emerald-700 dark:text-emerald-300">
@@ -429,24 +432,37 @@ export default function PlansIndex({
                                     {currentSubscription.cancelAtPeriodEnd ? (
                                         <>
                                             <p className="text-xs leading-6 text-muted-foreground">
-                                                تمدید بعدی متوقف شده است. تا پایان
-                                                اعتبار فعلی در{' '}
-                                                {formatHistoryDate(currentSubscription.endsAt)}
-                                                {' '}به امکانات اشتراک دسترسی دارید.
+                                                تمدید بعدی متوقف شده است. تا
+                                                پایان اعتبار فعلی در{' '}
+                                                {formatHistoryDate(
+                                                    currentSubscription.endsAt,
+                                                )}{' '}
+                                                به امکانات اشتراک دسترسی دارید.
                                             </p>
                                             <Button
                                                 type="button"
                                                 variant="outline"
-                                                disabled={resumeSubscription.processing}
-                                                onClick={resumeSubscriptionRenewal}
+                                                disabled={
+                                                    resumeSubscription.processing
+                                                }
+                                                onClick={
+                                                    resumeSubscriptionRenewal
+                                                }
                                             >
                                                 {resumeSubscription.processing
                                                     ? 'در حال ثبت…'
                                                     : 'ادامه اشتراک و تمدید بعدی'}
                                             </Button>
-                                            {resumeSubscription.errors.subscription && (
-                                                <p className="text-xs text-destructive" role="alert">
-                                                    {resumeSubscription.errors.subscription}
+                                            {resumeSubscription.errors
+                                                .subscription && (
+                                                <p
+                                                    className="text-xs text-destructive"
+                                                    role="alert"
+                                                >
+                                                    {
+                                                        resumeSubscription
+                                                            .errors.subscription
+                                                    }
                                                 </p>
                                             )}
                                         </>
@@ -457,7 +473,9 @@ export default function PlansIndex({
                                                 variant="outline"
                                                 onClick={() => {
                                                     cancelSubscription.clearErrors();
-                                                    setShowCancellationConfirmation(true);
+                                                    setShowCancellationConfirmation(
+                                                        true,
+                                                    );
                                                 }}
                                             >
                                                 لغو اشتراک در پایان دوره
@@ -474,35 +492,59 @@ export default function PlansIndex({
                                                         id="subscription-cancellation-title"
                                                         className="text-sm font-bold"
                                                     >
-                                                        لغو اشتراک را تأیید می‌کنید؟
+                                                        لغو اشتراک را تأیید
+                                                        می‌کنید؟
                                                     </h3>
                                                     <p
                                                         id="subscription-cancellation-description"
                                                         className="text-xs leading-6 text-muted-foreground"
                                                     >
-                                                        اشتراک اکنون قطع نمی‌شود. دسترسی شما تا پایان دوره فعلی
-                                                        ({formatHistoryDate(currentSubscription.endsAt)}) باقی می‌ماند
-                                                        و پس از آن تمدید انجام نخواهد شد.
+                                                        اشتراک اکنون قطع نمی‌شود.
+                                                        دسترسی شما تا پایان دوره
+                                                        فعلی (
+                                                        {formatHistoryDate(
+                                                            currentSubscription.endsAt,
+                                                        )}
+                                                        ) باقی می‌ماند و پس از آن
+                                                        تمدید انجام نخواهد شد.
                                                     </p>
-                                                    {cancelSubscription.errors.subscription && (
-                                                        <p className="text-xs text-destructive" role="alert">
-                                                            {cancelSubscription.errors.subscription}
+                                                    {cancelSubscription.errors
+                                                        .subscription && (
+                                                        <p
+                                                            className="text-xs text-destructive"
+                                                            role="alert"
+                                                        >
+                                                            {
+                                                                cancelSubscription
+                                                                    .errors
+                                                                    .subscription
+                                                            }
                                                         </p>
                                                     )}
                                                     <div className="flex flex-wrap gap-2">
                                                         <Button
                                                             type="button"
                                                             variant="ghost"
-                                                            disabled={cancelSubscription.processing}
-                                                            onClick={() => setShowCancellationConfirmation(false)}
+                                                            disabled={
+                                                                cancelSubscription.processing
+                                                            }
+                                                            onClick={() =>
+                                                                setShowCancellationConfirmation(
+                                                                    false,
+                                                                )
+                                                            }
                                                         >
                                                             بازگشت
                                                         </Button>
                                                         <Button
                                                             type="button"
                                                             variant="destructive"
-                                                            disabled={cancelSubscription.processing}
-                                                            onClick={scheduleCancellation}
+                                                            disabled={
+                                                                cancelSubscription.processing
+                                                            }
+                                                            onClick={
+                                                                scheduleCancellation
+                                                            }
                                                         >
                                                             {cancelSubscription.processing
                                                                 ? 'در حال ثبت…'
@@ -759,7 +801,9 @@ export default function PlansIndex({
                                 پرداخت سالانه
                             </Button>
                             <span className="text-xs leading-6 text-muted-foreground">
-                                پرداخت سالانه با تخفیف واقعی محاسبه می‌شود؛ مبلغ نهایی یک‌جا و معادل ماهانه شفاف نمایش داده خواهد شد.
+                                پرداخت سالانه با تخفیف واقعی محاسبه می‌شود؛ مبلغ
+                                نهایی یک‌جا و معادل ماهانه شفاف نمایش داده خواهد
+                                شد.
                             </span>
                         </div>
                         <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -782,7 +826,8 @@ export default function PlansIndex({
                                     plan.monthlyPriceAmount > 0
                                         ? Math.round(
                                               (annualSavings /
-                                                  (plan.monthlyPriceAmount * 12)) *
+                                                  (plan.monthlyPriceAmount *
+                                                      12)) *
                                                   100,
                                           )
                                         : null;
@@ -848,16 +893,20 @@ export default function PlansIndex({
                                                         پلن فعلی شما
                                                     </span>
                                                 )}
-                                                {!isCurrent && plan.code === 'growth_3' && (
-                                                    <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-                                                        بیشترین تخفیف سالانه
-                                                    </span>
-                                                )}
-                                                {!isCurrent && plan.code === 'professional' && (
-                                                    <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
-                                                        کمترین هزینه هر فضا
-                                                    </span>
-                                                )}
+                                                {!isCurrent &&
+                                                    plan.code ===
+                                                        'growth_3' && (
+                                                        <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                                                            بیشترین تخفیف سالانه
+                                                        </span>
+                                                    )}
+                                                {!isCurrent &&
+                                                    plan.code ===
+                                                        'professional' && (
+                                                        <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
+                                                            کمترین هزینه هر فضا
+                                                        </span>
+                                                    )}
                                             </div>
 
                                             <CardTitle className="text-2xl">
@@ -892,14 +941,17 @@ export default function PlansIndex({
                                                             ? 'دائمی؛ پس از ثبت‌نام به‌صورت پیش‌فرض فعال می‌شود.'
                                                             : isEnterprise
                                                               ? 'پیشنهاد اختصاصی بر اساس نیاز سازمان'
-                                                              : billingInterval === 'year'
+                                                              : billingInterval ===
+                                                                  'year'
                                                                 ? 'مبلغ کل یک سال؛ پرداخت به‌صورت یک‌جا'
                                                                 : 'پرداخت ماهانه'}
                                                     </p>
-                                                    {billingInterval === 'year' &&
+                                                    {billingInterval ===
+                                                        'year' &&
                                                         !isPersonal &&
                                                         !isEnterprise &&
-                                                        plan.yearlyPriceAmount !== null && (
+                                                        plan.yearlyPriceAmount !==
+                                                            null && (
                                                             <p className="mt-1 text-xs text-muted-foreground">
                                                                 معادل ماهانه{' '}
                                                                 {formatPlanPrice(
@@ -909,7 +961,8 @@ export default function PlansIndex({
                                                                     ),
                                                                     plan.priceCurrency,
                                                                 )}{' '}
-                                                                · مبلغ قابل پرداخت سالانه{' '}
+                                                                · مبلغ قابل
+                                                                پرداخت سالانه{' '}
                                                                 {formatPlanPrice(
                                                                     plan.yearlyPriceAmount,
                                                                     plan.priceCurrency,
@@ -923,36 +976,53 @@ export default function PlansIndex({
                                                                 : 'مالیات، در صورت تعلق، جداگانه در صورتحساب مشخص می‌شود.'}
                                                         </p>
                                                     )}
-                                                    {billingInterval === 'year' &&
-                                                        annualSavings !== null &&
+                                                    {billingInterval ===
+                                                        'year' &&
+                                                        annualSavings !==
+                                                            null &&
                                                         annualSavings > 0 &&
-                                                        annualDiscountPercent !== null && (
+                                                        annualDiscountPercent !==
+                                                            null && (
                                                             <div className="mt-2 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-2 text-xs text-emerald-800 dark:text-emerald-300">
                                                                 <p className="font-bold">
-                                                                    {annualDiscountPercent.toLocaleString('fa-IR')}٪ تخفیف واقعی پرداخت سالانه
+                                                                    {annualDiscountPercent.toLocaleString(
+                                                                        'fa-IR',
+                                                                    )}
+                                                                    ٪ تخفیف
+                                                                    واقعی پرداخت
+                                                                    سالانه
                                                                 </p>
                                                                 <p className="mt-1">
                                                                     {formatPlanPrice(
                                                                         annualSavings,
                                                                         plan.priceCurrency,
                                                                     )}{' '}
-                                                                    صرفه‌جویی نسبت به ۱۲ پرداخت ماهانه
+                                                                    صرفه‌جویی
+                                                                    نسبت به ۱۲
+                                                                    پرداخت
+                                                                    ماهانه
                                                                 </p>
                                                             </div>
                                                         )}
-                                                    {workspaceUnitPrice !== null && (
+                                                    {workspaceUnitPrice !==
+                                                        null && (
                                                         <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                                                            میانگین هزینه ماهانه هر فضای کاری:{' '}
+                                                            میانگین هزینه ماهانه
+                                                            هر فضای کاری:{' '}
                                                             <span className="font-semibold text-foreground">
                                                                 {formatPlanPrice(
                                                                     workspaceUnitPrice,
                                                                     plan.priceCurrency,
                                                                 )}
                                                             </span>
-                                                            {workspaceCostAdvantage !== null &&
-                                                                workspaceCostAdvantage > 0 &&
+                                                            {workspaceCostAdvantage !==
+                                                                null &&
+                                                                workspaceCostAdvantage >
+                                                                    0 &&
                                                                 ' · ' +
-                                                                    workspaceCostAdvantage.toLocaleString('fa-IR') +
+                                                                    workspaceCostAdvantage.toLocaleString(
+                                                                        'fa-IR',
+                                                                    ) +
                                                                     '٪ اقتصادی‌تر از شروع'}
                                                         </p>
                                                     )}
@@ -977,7 +1047,8 @@ export default function PlansIndex({
                                                 </div>
                                                 <div className="flex items-start gap-2">
                                                     {plan.businessWorkspaceMode ===
-                                                        'none' && !isEnterprise ? (
+                                                        'none' &&
+                                                    !isEnterprise ? (
                                                         <CircleX
                                                             aria-hidden="true"
                                                             className="mt-0.5 size-4 shrink-0 text-muted-foreground"
@@ -991,87 +1062,175 @@ export default function PlansIndex({
                                                     <span>
                                                         {isEnterprise
                                                             ? 'ظرفیت فضای کاری بر اساس قرارداد سازمانی'
-                                                            : businessWorkspaceText(plan)}
+                                                            : businessWorkspaceText(
+                                                                  plan,
+                                                              )}
                                                     </span>
                                                 </div>
-                                                {!isPersonal && !isEnterprise && plan.memberLimit !== null && (
-                                                    <div className="flex items-start gap-2">
-                                                        <Check
-                                                            aria-hidden="true"
-                                                            className="mt-0.5 size-4 shrink-0 text-primary"
-                                                        />
-                                                        <span>
-                                                            حداکثر{' '}
-                                                            {plan.memberLimit.toLocaleString(
-                                                                'fa-IR',
-                                                            )}{' '}
-                                                            عضو برای هر فضای
-                                                            کاری
-                                                        </span>
-                                                    </div>
-                                                )}
-                                                {!isPersonal && !isEnterprise && plan.branchLimit !== null && (
-                                                    <div className="flex items-start gap-2">
-                                                        <Check
-                                                            aria-hidden="true"
-                                                            className="mt-0.5 size-4 shrink-0 text-primary"
-                                                        />
-                                                        <span>
-                                                            سقف{' '}
-                                                            {plan.branchLimit.toLocaleString(
-                                                                'fa-IR',
-                                                            )}{' '}
-                                                            شعبه برای هر فضای
-                                                            کاری
-                                                        </span>
-                                                    </div>
-                                                )}
-                                                {!isPersonal && !isEnterprise && (plan.memberLimit === null || plan.branchLimit === null) && (
-                                                    <p className="rounded-lg border border-dashed p-3 text-xs leading-6 text-muted-foreground">
-                                                        {[
-                                                            plan.memberLimit === null ? 'سقف اعضا' : null,
-                                                            plan.branchLimit === null ? 'سقف شعب' : null,
-                                                        ].filter(Boolean).join(' و ')}{' '}
-                                                        در تعریف تجاری این پلن هنوز نهایی نشده است؛ خالی بودن این مقدار به‌معنای نامحدود بودن نیست.
-                                                    </p>
-                                                )}
+                                                {!isPersonal &&
+                                                    !isEnterprise &&
+                                                    plan.memberLimit !==
+                                                        null && (
+                                                        <div className="flex items-start gap-2">
+                                                            <Check
+                                                                aria-hidden="true"
+                                                                className="mt-0.5 size-4 shrink-0 text-primary"
+                                                            />
+                                                            <span>
+                                                                حداکثر{' '}
+                                                                {plan.memberLimit.toLocaleString(
+                                                                    'fa-IR',
+                                                                )}{' '}
+                                                                عضو برای هر فضای
+                                                                کاری
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                {!isPersonal &&
+                                                    !isEnterprise &&
+                                                    plan.branchLimit !==
+                                                        null && (
+                                                        <div className="flex items-start gap-2">
+                                                            <Check
+                                                                aria-hidden="true"
+                                                                className="mt-0.5 size-4 shrink-0 text-primary"
+                                                            />
+                                                            <span>
+                                                                سقف{' '}
+                                                                {plan.branchLimit.toLocaleString(
+                                                                    'fa-IR',
+                                                                )}{' '}
+                                                                شعبه برای هر
+                                                                فضای کاری
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                {!isPersonal &&
+                                                    !isEnterprise &&
+                                                    (plan.memberLimit ===
+                                                        null ||
+                                                        plan.branchLimit ===
+                                                            null) && (
+                                                        <p className="rounded-lg border border-dashed p-3 text-xs leading-6 text-muted-foreground">
+                                                            {[
+                                                                plan.memberLimit ===
+                                                                null
+                                                                    ? 'سقف اعضا'
+                                                                    : null,
+                                                                plan.branchLimit ===
+                                                                null
+                                                                    ? 'سقف شعب'
+                                                                    : null,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(
+                                                                    ' و ',
+                                                                )}{' '}
+                                                            در تعریف تجاری این
+                                                            پلن هنوز نهایی نشده
+                                                            است؛ خالی بودن این
+                                                            مقدار به‌معنای
+                                                            نامحدود بودن نیست.
+                                                        </p>
+                                                    )}
                                                 {isPersonal ? (
                                                     <div className="space-y-2 rounded-lg border border-emerald-500/20 p-3 text-sm">
-                                                        <p className="font-semibold">امکانات فضای شخصی</p>
-                                                        <p>۳۰ درخواست Flame اولیه برای حساب، بدون بازنشانی دوره‌ای</p>
-                                                        <p>ثبت تراکنش و گردش مالی شخصی بدون سقف اشتراکی</p>
-                                                        <p>پشتیبانی برخط برای همه کاربران لنیا</p>
-                                                        <p>فعال‌سازی خودکار پس از ثبت‌نام؛ بدون نیاز به خرید</p>
+                                                        <p className="font-semibold">
+                                                            امکانات فضای شخصی
+                                                        </p>
+                                                        <p>
+                                                            ۳۰ درخواست Flame
+                                                            اولیه برای حساب،
+                                                            بدون بازنشانی دوره‌ای
+                                                        </p>
+                                                        <p>
+                                                            ثبت تراکنش و گردش
+                                                            مالی شخصی بدون سقف
+                                                            اشتراکی
+                                                        </p>
+                                                        <p>
+                                                            پشتیبانی برخط برای
+                                                            همه کاربران لنیا
+                                                        </p>
+                                                        <p>
+                                                            فعال‌سازی خودکار پس
+                                                            از ثبت‌نام؛ بدون نیاز
+                                                            به خرید
+                                                        </p>
                                                     </div>
                                                 ) : isEnterprise ? (
                                                     <div className="space-y-2 rounded-lg border p-3 text-sm">
-                                                        <p className="font-semibold">پیکربندی اختصاصی سازمان</p>
+                                                        <p className="font-semibold">
+                                                            پیکربندی اختصاصی
+                                                            سازمان
+                                                        </p>
                                                         <p className="text-muted-foreground">
-                                                            تعداد فضاها، اعضا، شعب، ظرفیت ذخیره‌سازی، ماژول‌ها و خدمات بر اساس نیاز و قرارداد سازمان تعیین می‌شود.
+                                                            تعداد فضاها، اعضا،
+                                                            شعب، ظرفیت
+                                                            ذخیره‌سازی، ماژول‌ها و
+                                                            خدمات بر اساس نیاز و
+                                                            قرارداد سازمان تعیین
+                                                            می‌شود.
                                                         </p>
                                                     </div>
                                                 ) : (
-                                                    <details className="rounded-lg border p-3" open>
+                                                    <details
+                                                        className="rounded-lg border p-3"
+                                                        open
+                                                    >
                                                         <summary className="cursor-pointer text-sm font-semibold">
                                                             امکانات همراه پلن
                                                         </summary>
                                                         <ul className="mt-3 space-y-2 text-xs leading-6">
-                                                            <li>تمام نقش‌ها و سطح‌های دسترسی فعال</li>
-                                                            <li>گزارش‌های پیشرفته و ۱۳ ماژول پایه</li>
-                                                            <li>بدون سقف اشتراکی برای ثبت اسناد، رسیدها، چک‌ها و تراکنش‌ها</li>
-                                                            <li>بدون سقف اشتراکی برای عملیات روزانه و گردش مالی</li>
-                                                            <li>استفاده از Flame بدون سقف پلنی؛ مطابق سیاست فعلی لنیا</li>
-                                                            <li>پشتیبانی برخط در تمام روزهای استفاده از اشتراک</li>
+                                                            <li>
+                                                                تمام نقش‌ها و
+                                                                سطح‌های دسترسی
+                                                                فعال
+                                                            </li>
+                                                            <li>
+                                                                گزارش‌های پیشرفته
+                                                                و ۱۳ ماژول پایه
+                                                            </li>
+                                                            <li>
+                                                                بدون سقف اشتراکی
+                                                                برای ثبت اسناد،
+                                                                رسیدها، چک‌ها و
+                                                                تراکنش‌ها
+                                                            </li>
+                                                            <li>
+                                                                بدون سقف اشتراکی
+                                                                برای عملیات
+                                                                روزانه و گردش
+                                                                مالی
+                                                            </li>
+                                                            <li>
+                                                                استفاده از Flame
+                                                                بدون سقف پلنی؛
+                                                                مطابق سیاست فعلی
+                                                                لنیا
+                                                            </li>
+                                                            <li>
+                                                                پشتیبانی برخط در
+                                                                تمام روزهای
+                                                                استفاده از
+                                                                اشتراک
+                                                            </li>
                                                         </ul>
                                                         <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
-                                                            {plan.workspaceModules.map((module) => (
-                                                                <span
-                                                                    key={module.key}
-                                                                    className="rounded-full bg-muted px-2.5 py-1 text-xs"
-                                                                >
-                                                                    {module.label}
-                                                                </span>
-                                                            ))}
+                                                            {plan.workspaceModules.map(
+                                                                (module) => (
+                                                                    <span
+                                                                        key={
+                                                                            module.key
+                                                                        }
+                                                                        className="rounded-full bg-muted px-2.5 py-1 text-xs"
+                                                                    >
+                                                                        {
+                                                                            module.label
+                                                                        }
+                                                                    </span>
+                                                                ),
+                                                            )}
                                                         </div>
                                                     </details>
                                                 )}
@@ -1081,14 +1240,17 @@ export default function PlansIndex({
                                         <CardFooter className="flex-col items-stretch gap-2">
                                             {isEnterprise ? (
                                                 <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-center text-sm leading-6">
-                                                    برای دریافت ظرفیت و قیمت اختصاصی، با پشتیبانی لنیا تماس بگیرید.
+                                                    برای دریافت ظرفیت و قیمت
+                                                    اختصاصی، با پشتیبانی لنیا
+                                                    تماس بگیرید.
                                                 </div>
                                             ) : isPersonal ? (
                                                 <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-center text-sm font-medium text-emerald-800 dark:text-emerald-300">
-                                                    فضای شخصی رایگان شما به‌صورت پیش‌فرض فعال است.
+                                                    فضای شخصی رایگان شما به‌صورت
+                                                    پیش‌فرض فعال است.
                                                 </div>
                                             ) : isDowngrade &&
-                                            canManageSubscription ? (
+                                              canManageSubscription ? (
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -1470,15 +1632,15 @@ export default function PlansIndex({
                             پس از ثبت‌نام به‌صورت پیش‌فرض فعال می‌شود و از سهمیه
                             فضاهای تجاری کم نمی‌کند. ظرفیت پلن‌های تجاری به‌ترتیب
                             یک، سه و پنج فضای کاری است؛ فضای تجاری، صنعتی و
-                            پیمانکاری از همین سهمیه مشترک استفاده می‌کنند.
-                            سقف اعضا و شعب برای هر فضای کاری جداگانه محاسبه می‌شود.
+                            پیمانکاری از همین سهمیه مشترک استفاده می‌کنند. سقف
+                            اعضا و شعب برای هر فضای کاری جداگانه محاسبه می‌شود.
                         </p>
                         <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                            پرداخت سالانه با مبلغ نهایی یک‌جا انجام می‌شود و
-                            تخفیف آن از مقایسه قیمت سالانه با ۱۲ ماه پرداخت
-                            ماهانه محاسبه شده است. عدد تخفیف فقط در صورت وجود
-                            اختلاف واقعی نمایش داده می‌شود. مالیات احتمالی نیز
-                            مطابق تنظیم صورتحساب مشخص خواهد شد.
+                            پرداخت سالانه با مبلغ نهایی یک‌جا انجام می‌شود و تخفیف
+                            آن از مقایسه قیمت سالانه با ۱۲ ماه پرداخت ماهانه
+                            محاسبه شده است. عدد تخفیف فقط در صورت وجود اختلاف
+                            واقعی نمایش داده می‌شود. مالیات احتمالی نیز مطابق
+                            تنظیم صورتحساب مشخص خواهد شد.
                         </p>
                     </section>
                 )}
