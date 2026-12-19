@@ -3,6 +3,7 @@
 namespace Tests\Unit\IndustryPacks;
 
 use App\Support\IndustryPacks\IndustryPackManifest;
+use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
@@ -36,6 +37,70 @@ final class IndustryPackRegistryTest extends TestCase
         );
     }
 
+
+
+    #[Test]
+    public function registry_exposes_branches_as_an_optional_module_for_existing_business_profiles(): void
+    {
+        $manifests = app(IndustryPackRegistry::class)->all();
+
+        foreach ($manifests as $manifest) {
+            $this->assertContains('branches', $manifest->optionalModules());
+            $this->assertNotContains('branches', $manifest->requiredModules());
+        }
+    }
+
+    #[Test]
+    public function manifest_accepts_bounded_semantic_version_dependency_ranges(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)
+            ->forProfile('commercial.retail')
+            ->toArray();
+        $manifest['dependencies'] = [[
+            'id' => 'commercial.restaurant',
+            'minimum_version' => '1.0.0',
+            'maximum_version' => '2.0.0',
+        ]];
+
+        $parsed = IndustryPackManifest::fromArray($manifest);
+
+        $this->assertTrue(IndustryPackManifest::dependencyAllowsVersion(
+            $parsed->dependencies()[0],
+            '1.5.0',
+        ));
+        $this->assertFalse(IndustryPackManifest::dependencyAllowsVersion(
+            $parsed->dependencies()[0],
+            '2.0.0',
+        ));
+    }
+
+    #[Test]
+    public function manifest_rejects_unregistered_settings_schema_ids(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)
+            ->forProfile('commercial.retail')
+            ->toArray();
+        $manifest['settings_schema'] = 'workspace.unknown_settings';
+
+        $this->expectException(InvalidArgumentException::class);
+
+        IndustryPackManifest::fromArray($manifest);
+    }
+
+    #[Test]
+    public function server_owned_settings_schema_registry_exposes_only_bounded_data_fields(): void
+    {
+        $schema = IndustryPackSettingsSchemaRegistry::find('workspace.reporting_preferences');
+
+        $this->assertSame(
+            ['default_period', 'compare_previous_period'],
+            array_keys($schema['fields']),
+        );
+        $this->assertSame(
+            ['workspace.reporting_preferences'],
+            IndustryPackSettingsSchemaRegistry::ids(),
+        );
+    }
 
     #[Test]
     public function registry_keeps_incompatible_packs_loadable_but_marks_them_unavailable(): void

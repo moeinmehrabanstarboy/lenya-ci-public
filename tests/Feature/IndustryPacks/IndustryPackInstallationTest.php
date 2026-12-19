@@ -176,6 +176,91 @@ final class IndustryPackInstallationTest extends TestCase
         }
     }
 
+
+    public function test_owner_can_disable_optional_branches_without_disabling_required_store_access(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'فروشگاه تک‌شعبه',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'سازمان فروشگاه تک‌شعبه',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $installer = app(InstallWorkspaceIndustryPack::class);
+        $installation = $workspace->industryPackInstallations()->firstOrFail();
+
+        $this->assertContains('branches', $installation->enabled_modules);
+
+        $updated = $installer->configure($workspace, $owner, []);
+
+        $this->assertNotContains('branches', $updated->enabled_modules);
+        $this->assertContains('store', $updated->enabled_modules);
+        $this->assertSame(2, (int) $updated->revision);
+        $this->assertDatabaseHas('industry_pack_installation_events', [
+            'installation_id' => $updated->getKey(),
+            'event_type' => 'configured',
+            'revision' => 2,
+        ]);
+
+        app(WorkspaceProfileAccess::class)->assertSupportsModule($workspace, 'store');
+
+        try {
+            app(WorkspaceProfileAccess::class)->assertSupportsModule($workspace, 'branches');
+            $this->fail('A disabled optional module must not remain accessible.');
+        } catch (AuthorizationException) {
+            $this->assertNotContains('branches', $updated->enabled_modules);
+        }
+
+        $this->actingAs($owner)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.workspaces', function ($workspaces) use ($workspace): bool {
+                    $summary = collect($workspaces)->firstWhere('id', $workspace->getKey());
+
+                    return is_array($summary)
+                        && $summary['canViewBranches'] === false
+                        && $summary['canAccessStore'] === true;
+                })
+            );
+    }
+
+    public function test_workspace_pack_configuration_rejects_modules_outside_the_manifest(): void
+    {
+        [$owner] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'فروشگاه معتبر',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'سازمان فروشگاه معتبر',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $this->expectException(ValidationException::class);
+
+        app(InstallWorkspaceIndustryPack::class)->configure(
+            $workspace,
+            $owner,
+            ['manufacturing'],
+        );
+    }
+
     public function test_install_is_idempotent_and_disable_preserves_the_installation_history(): void
     {
         [$owner, $tenant] = $this->createOwnerTenant();

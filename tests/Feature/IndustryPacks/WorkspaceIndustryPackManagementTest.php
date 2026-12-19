@@ -28,6 +28,8 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
                 ->where('pack.id', 'commercial.retail')
                 ->where('installation.status', 'active')
                 ->where('installation.platformVersion', config('industry-packs.platform_version'))
+                ->has('pack.optionalModules', 1)
+                ->where('enabledModules', fn ($modules) => in_array('branches', $modules, true))
                 ->where('canManage', true)
             );
 
@@ -69,6 +71,29 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
         ]);
     }
 
+
+
+    public function test_workspace_owner_can_update_optional_modules_through_the_management_route(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.industry-packs.configure', $workspace), [
+                'optional_modules' => [],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-pack-configured')
+            ->assertSessionHasNoErrors();
+
+        $installation = $workspace->industryPackInstallations()->firstOrFail()->refresh();
+
+        $this->assertNotContains('branches', $installation->enabled_modules);
+        $this->assertDatabaseHas('industry_pack_installation_events', [
+            'installation_id' => $installation->getKey(),
+            'event_type' => 'configured',
+        ]);
+    }
 
     public function test_legacy_workspace_without_persisted_profile_uses_business_type_fallback(): void
     {
