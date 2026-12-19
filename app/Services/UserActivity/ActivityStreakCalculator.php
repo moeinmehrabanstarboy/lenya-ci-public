@@ -33,7 +33,7 @@ final class ActivityStreakCalculator
         $dateSet = array_fill_keys($dates, true);
         $cursor = isset($dateSet[$today])
             ? new \DateTimeImmutable($today)
-            : (new DateTimeImmutable($today))->modify('-1 day');
+            : (new \DateTimeImmutable($today))->modify('-1 day');
         $currentStreak = 0;
 
         while (isset($dateSet[$cursor->format('Y-m-d')])) {

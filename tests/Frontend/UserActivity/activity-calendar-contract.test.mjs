@@ -47,8 +47,12 @@ await test('activity graph renders five levels, Persian calendar labels and acce
 
 await test('activity details do not expose audit subject IDs, metadata or money fields', () => {
     const controller = read('app/Http/Controllers/UserActivity/UserActivityController.php');
+    const timezoneController = read('app/Http/Controllers/UserActivity/UpdateUserActivityTimezoneController.php');
+    const streakCalculator = read('app/Services/UserActivity/ActivityStreakCalculator.php');
 
     assert.match(controller, /where\('user_id', \$user->getKey\(\)\)/);
     assert.match(controller, /get\(\['event_key', 'occurred_at', 'timezone'\]\)/);
     assert.doesNotMatch(controller, /subject_id|metadata|amount|customer|email/);
+    assert.match(timezoneController, /\\DateTimeZone::ALL_WITH_BC/);
+    assert.match(streakCalculator, /new \\DateTimeImmutable\(\$today\)/);
 });

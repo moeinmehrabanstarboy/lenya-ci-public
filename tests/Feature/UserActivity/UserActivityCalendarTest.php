@@ -181,7 +181,7 @@ class UserActivityCalendarTest extends TestCase
             );
 
             $calendar->assertOk()
-                ->assertHeader('Cache-Control', 'private, no-store')
+                ->assertHeader('Cache-Control', 'no-store, private')
                 ->assertJsonPath('summary.activeDays', 1)
                 ->assertJsonPath('summary.totalActivities', 1)
                 ->assertJsonPath('summary.currentStreak', 1)
@@ -195,7 +195,7 @@ class UserActivityCalendarTest extends TestCase
             $details = $this->getJson('/dashboard/activity/day?date=2026-12-18');
 
             $details->assertOk()
-                ->assertHeader('Cache-Control', 'private, no-store')
+                ->assertHeader('Cache-Control', 'no-store, private')
                 ->assertJsonCount(1, 'events')
                 ->assertJsonPath('events.0.type', 'workspace.updated')
                 ->assertJsonMissingPath('events.0.sourceAuditEventId')

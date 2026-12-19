@@ -21,7 +21,7 @@ final class UpdateUserActivityTimezoneController extends Controller
         if (
             ! is_string($timezone)
             || strlen($timezone) > 64
-            || ! in_array($timezone, \DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)
+            || ! in_array($timezone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)
         ) {
             throw ValidationException::withMessages([
                 'timezone' => 'منطقه زمانی انتخاب‌شده معتبر نیست.',
