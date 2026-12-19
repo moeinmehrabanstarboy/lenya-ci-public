@@ -1732,3 +1732,20 @@
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`.
 - No force push was used. No local WAMP smoke test is claimed from this remote GitHub session.
 - Next: confirm this checkpoint commit, poll exact-head SQLite/static/frontend build, MySQL 8.4, security and relevant browser workflows; fix only evidence-backed failures. Keep all further work on `development` and leave `main` unchanged.
+
+
+## ColorTown native Android game — 2026-12-19
+
+- Starting Development HEAD before this task: `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- Current implementation branch: `development`. Current application source commit: `38ea5d57a163a1e658b042556416a5ab20a3f1b0`; checkpoint update follows separately.
+- Main was re-checked and remains `0339f608ea3055254128e7008210a1311838a14d`; no main changes, merge, PR merge or release publication were performed.
+- Added a standalone native Android Studio project at repository root for ColorTown, package `com.colortown.app`, minSdk 24, targetSdk 35, Gradle Android plugin 8.7.3.
+- Game catalogue contains 12 themed districts, with three emoji characters per district and three paintable areas per character (nine successful color matches complete one level). Themes: football, animals, vehicles, fruit, jobs, food, sports, space, family, nature, music and celebrations.
+- Implemented English color names with Persian translations, color selection and correctness validation, progress/stars, unlockable sequential districts, local SharedPreferences persistence, and spoken color words via Android TextToSpeech.
+- Android manifest declares no Internet permission and disables backup and cleartext traffic. The app is designed to work offline.
+- Added Node source smoke tests at `tests/colortown/smoke.test.mjs`; local run passed: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress, and no Internet permission. Android manifest XML parse passed.
+- Added `.github/workflows/colortown-android.yml`, triggered only for relevant commits on `development` or manual dispatch. The workflow provisions Java 17, Android SDK 35 and Gradle 8.9, runs source checks, builds `assembleDebug`, calculates APK SHA-256, and uploads artifact `ColorTown-debug-apk` for 30 days.
+- Files added: `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `app/src/main/java/com/colortown/app/MainActivity.java`, `tests/colortown/smoke.test.mjs`, `README-FA.md`, `.github/workflows/colortown-android.yml`.
+- Container did not have Android SDK/Gradle; native APK compile has not been claimed locally. The first actual Android build must be verified via the GitHub Actions run on the application commit.
+- APK will be debug-signed for direct install/testing, not release-signed for Play Store. Do not configure or publish a public release without explicit approval.
+- Next: verify GitHub Actions run for app commit `38ea5d57a163a1e658b042556416a5ab20a3f1b0`; resolve any actual workflow/build failures; retrieve artifact, check ZIP/APK type and SHA-256, then provide the real installable APK. Keep `main` unchanged.
