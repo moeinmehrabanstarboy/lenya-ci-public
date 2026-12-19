@@ -1,0 +1,108 @@
+<?php
+
+namespace Tests\Feature\PlatformAdmin;
+
+use App\Models\User;
+use App\Services\PlatformAdmin\PlatformAdminAllowlistFile;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use RuntimeException;
+use Tests\TestCase;
+
+class PlatformAdminSetupCommandTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $environmentDirectory;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->environmentDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'lenya-platform-admin-' . bin2hex(random_bytes(8));
+        mkdir($this->environmentDirectory, 0777, true);
+        file_put_contents(
+            $this->environmentDirectory . DIRECTORY_SEPARATOR . '.env',
+            "APP_ENV=testing\nGROWTH_PLATFORM_ADMIN_IDS=17,23\n",
+        );
+
+        $this->app->useEnvironmentPath($this->environmentDirectory);
+        $this->app->loadEnvironmentFrom('.env');
+    }
+
+    protected function tearDown(): void
+    {
+        $environmentFile = $this->environmentDirectory . DIRECTORY_SEPARATOR . '.env';
+
+        if (is_file($environmentFile)) {
+            unlink($environmentFile);
+        }
+
+        if (is_dir($this->environmentDirectory)) {
+            rmdir($this->environmentDirectory);
+        }
+
+        parent::tearDown();
+    }
+
+    public function test_it_creates_the_primary_local_admin_and_preserves_existing_allowlist_ids(): void
+    {
+        $password = bin2hex(random_bytes(24));
+
+        $this->artisan('lenya:setup-platform-admin')
+            ->expectsQuestion('Password for the main local Lenya administrator', $password)
+            ->assertExitCode(0);
+
+        $admin = User::query()->where('email', 'admin@lenya.test')->firstOrFail();
+
+        $this->assertSame('مدیر اصلی لنیا', $admin->name);
+        $this->assertNotNull($admin->email_verified_at);
+        $this->assertTrue(Hash::check($password, $admin->password));
+
+        $environment = file_get_contents($this->app->environmentFilePath());
+        $this->assertIsString($environment);
+        $this->assertMatchesRegularExpression('/^GROWTH_PLATFORM_ADMIN_IDS="([0-9,]+)"$/m', $environment);
+
+        preg_match('/^GROWTH_PLATFORM_ADMIN_IDS="([0-9,]+)"$/m', $environment, $matches);
+        $configuredIds = array_map('intval', explode(',', $matches[1] ?? ''));
+
+        $this->assertContains(17, $configuredIds);
+        $this->assertContains(23, $configuredIds);
+        $this->assertContains((int) $admin->getKey(), $configuredIds);
+    }
+
+    public function test_it_does_not_promote_or_modify_an_existing_non_admin_account(): void
+    {
+        config(['growth.platform_admin_ids' => []]);
+
+        $existing = User::factory()->create([
+            'name' => 'Existing account',
+            'email' => 'admin@lenya.test',
+            'password' => 'existing-password',
+        ]);
+
+        $this->artisan('lenya:setup-platform-admin', ['--email' => $existing->email])
+            ->assertExitCode(1);
+
+        $existing->refresh();
+        $this->assertSame('Existing account', $existing->name);
+        $this->assertTrue(Hash::check('existing-password', $existing->password));
+        $this->assertStringContainsString('GROWTH_PLATFORM_ADMIN_IDS=17,23', file_get_contents($this->app->environmentFilePath()));
+    }
+
+    public function test_allowlist_writer_refuses_duplicate_environment_entries_without_writing(): void
+    {
+        $path = $this->app->environmentFilePath();
+        $contents = "GROWTH_PLATFORM_ADMIN_IDS=17\nGROWTH_PLATFORM_ADMIN_IDS=23\n";
+        file_put_contents($path, $contents);
+
+        try {
+            app(PlatformAdminAllowlistFile::class)->append(99, $path);
+            $this->fail('Duplicate allowlist settings must be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('ambiguous', $exception->getMessage());
+        }
+
+        $this->assertSame($contents, file_get_contents($path));
+    }
+}

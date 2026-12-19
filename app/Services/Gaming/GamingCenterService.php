@@ -2,14 +2,17 @@
 
 namespace App\Services\Gaming;
 
+use App\Models\FinancialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
 use App\Support\Operations\Decimal;
+use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Carbon\CarbonImmutable;
@@ -37,6 +40,8 @@ class GamingCenterService
         private readonly EnsureDefaultFinancialCategories $defaultFinancialCategories,
         private readonly RecordFinancialTransaction $financialTransactions,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
+        private readonly CreateFinancialAccount $createFinancialAccount,
+        private readonly FinancialAccountAuthorization $financialAccountAuthorization,
     ) {}
 
     private function deviceTypeCodePrefix(string $deviceType): string
@@ -620,6 +625,192 @@ class GamingCenterService
     }
 
     /**
+     * Resolve a branch-local ledger account for a Gaming payment. The account
+     * may be a workspace account or an alias of the person's canonical account
+     * in their personal workspace.
+     *
+     * @return array{account_id:int}
+     */
+    private function resolveBusinessPaymentDestination(
+        Workspace $workspace,
+        int $branchId,
+        User $actor,
+        ?int $financialAccountId,
+        string $currency,
+    ): array {
+        $tenant = $this->currentTenant->require();
+        $lockedWorkspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
+        $localAccount = $financialAccountId === null
+            ? null
+            : FinancialAccount::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('currency', $currency)
+                ->where('is_active', true)
+                ->whereKey($financialAccountId)
+                ->where(function ($query) use ($branchId): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branchId);
+                })
+                ->lockForUpdate()
+                ->first();
+
+        if ($localAccount) {
+            if ($localAccount->shared_account_id !== null) {
+                $canonicalAccount = FinancialAccount::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $tenant->personalWorkspace()->value('id'))
+                    ->where('currency', $currency)
+                    ->whereKey((int) $localAccount->shared_account_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $canonicalAccount || ! $canonicalAccount->is_active) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'حساب اصلی پیوندخورده غیرفعال است؛ پیش از ثبت پرداخت، آن را در امور مالی شخصی دوباره فعال کنید.',
+                    ]);
+                }
+            }
+
+            return ['account_id' => (int) $localAccount->getKey()];
+        }
+
+        $personalWorkspace = $tenant->personalWorkspace()->firstOrFail();
+        $personalMembershipRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $personalWorkspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canManagePersonalAccounts = $personalMembershipRole !== null
+            && $this->permissions->allows(
+                (string) $personalMembershipRole,
+                'finance.manage',
+                (int) $personalWorkspace->getKey(),
+            );
+
+        if ($financialAccountId !== null) {
+            if (! $canManagePersonalAccounts) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'دسترسی استفاده از حساب انتخاب‌شده در فضای شخصی را ندارید.',
+                ]);
+            }
+
+            $this->financialAccountAuthorization->assertCanManage(
+                $personalWorkspace,
+                $tenant,
+                $actor,
+            );
+            $sharedAccount = FinancialAccount::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $personalWorkspace->getKey())
+                ->where('is_active', true)
+                ->whereKey($financialAccountId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $sharedAccount || $sharedAccount->currency !== $currency) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب انتخاب‌شده فعال نیست یا ارز آن با صورتحساب یکسان نیست.',
+                ]);
+            }
+        } elseif ($canManagePersonalAccounts) {
+            $personalWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($personalWorkspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $sharedAccounts = FinancialAccount::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $personalWorkspace->getKey())
+                ->where('currency', $currency)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $activeSharedAccounts = $sharedAccounts->where('is_active', true)->values();
+
+            if ($activeSharedAccounts->count() > 1) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'برای این ارز چند حساب شخصی فعال وجود دارد؛ حساب دریافت وجه را انتخاب کنید.',
+                ]);
+            }
+
+            if ($activeSharedAccounts->isEmpty() && $sharedAccounts->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب شخصی این ارز غیرفعال است؛ آن را دوباره فعال کنید تا حساب تکراری ساخته نشود.',
+                ]);
+            }
+
+            $sharedAccount = $activeSharedAccounts->first();
+            if (! $sharedAccount) {
+                $sharedAccount = $this->createFinancialAccount->execute(
+                    $personalWorkspace,
+                    $actor,
+                    [
+                        'name' => 'حساب بانکی مشترک',
+                        'type' => 'bank',
+                        'currency' => $currency,
+                    ],
+                );
+            }
+        } else {
+            // A manager who is not authorized to manage the owner's personal
+            // finance may still receive funds into a branch-owned account.
+            $branchAccount = $this->createFinancialAccount->execute(
+                $workspace,
+                $actor,
+                [
+                    'name' => 'حساب دریافت وجه گیم‌نت',
+                    'type' => 'bank',
+                    'currency' => $currency,
+                    'branch_id' => $branchId,
+                ],
+            );
+
+            return ['account_id' => (int) $branchAccount->getKey()];
+        }
+
+        $this->financialAccountAuthorization->assertCanManage(
+            $personalWorkspace,
+            $tenant,
+            $actor,
+        );
+
+        $existingAlias = FinancialAccount::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('shared_account_id', $sharedAccount->getKey())
+            ->where('currency', $currency)
+            ->where('is_active', true)
+            ->lockForUpdate()
+            ->first();
+
+        if ($existingAlias) {
+            return ['account_id' => (int) $existingAlias->getKey()];
+        }
+
+        $alias = $this->createFinancialAccount->execute(
+            $workspace,
+            $actor,
+            [
+                'name' => $sharedAccount->name,
+                'type' => $sharedAccount->type,
+                'currency' => $sharedAccount->currency,
+                'institution_name' => $sharedAccount->institution_name,
+                'reference_hint' => $sharedAccount->reference_hint,
+                'branch_id' => $branchId,
+                'shared_account_id' => $sharedAccount->getKey(),
+            ],
+        );
+
+        return ['account_id' => (int) $alias->getKey()];
+    }
+
+    /**
      * Operators may use only the single configured branch cash account.
      * Session income is always classified as rent received on the server.
      *
@@ -947,7 +1138,7 @@ class GamingCenterService
         $tariffs = DB::table('gaming_tariffs')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->when(! $canManage, fn ($query) => $query->where('is_active', true))
+            ->where('is_active', true)
             ->where(function ($query) use ($branch): void {
                 $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
             })
@@ -1116,9 +1307,49 @@ class GamingCenterService
                     $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
                 })
                 ->orderBy('name')
-                ->get(['id', 'name', 'type', 'currency', 'branch_id'])
+                ->get(['id', 'name', 'type', 'currency', 'branch_id', 'shared_account_id'])
                 ->values()
             : collect();
+
+        $personalAccounts = collect();
+        if ($canManageFinance) {
+            $personalWorkspace = $tenant->personalWorkspace()->first();
+            if ($personalWorkspace) {
+                $personalRole = DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $personalWorkspace->getKey())
+                    ->where('user_id', $actor->getKey())
+                    ->where('status', 'active')
+                    ->value('role');
+
+                if ($personalRole !== null
+                    && $this->permissions->allows((string) $personalRole, 'finance.manage', (int) $personalWorkspace->getKey())) {
+                    $personalAccounts = DB::table('financial_accounts')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $personalWorkspace->getKey())
+                        ->where('is_active', true)
+                        ->where('currency', $currency)
+                        ->orderBy('name')
+                        ->get(['id', 'name', 'type', 'currency'])
+                        ->map(static fn (object $account): object => (object) [
+                            'id' => (int) $account->id,
+                            'name' => $account->name,
+                            'type' => $account->type,
+                            'currency' => $account->currency,
+                            'branch_id' => null,
+                            'shared_account_id' => (int) $account->id,
+                            'account_scope' => 'personal',
+                        ]);
+                }
+            }
+        }
+
+        $personalAccountIds = $personalAccounts->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $accounts = $accounts
+            ->reject(static fn (object $account): bool => $account->shared_account_id !== null
+                && in_array((int) $account->shared_account_id, $personalAccountIds, true))
+            ->merge($personalAccounts)
+            ->values();
         $now = now()->getTimestamp();
         $activeByStation = $sessions
             ->where('status', 'active')
@@ -3511,7 +3742,7 @@ class GamingCenterService
         int $branchId,
         int $sessionId,
         User $actor,
-        int $financialAccountId,
+        ?int $financialAccountId,
         string $idempotencyKey,
     ): int {
         return DB::transaction(function () use (
@@ -3573,11 +3804,18 @@ class GamingCenterService
                 ->first();
 
             if ($existingPayment) {
+                $existingAccountSharedId = DB::table('financial_accounts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $existingPayment->financial_account_id)
+                    ->value('shared_account_id');
                 if (
                     (int) $existingPayment->branch_id !== (int) $branch->id
                     || (int) $existingPayment->session_id !== $sessionId
                     || (int) $existingPayment->bill_id !== (int) $bill->id
-                    || (int) $existingPayment->financial_account_id !== $financialAccountId
+                    || ($financialAccountId !== null
+                        && (int) $existingPayment->financial_account_id !== $financialAccountId
+                        && (int) ($existingAccountSharedId ?? 0) !== $financialAccountId)
                     || (int) $existingPayment->category_id !== $incomeCategoryId
                     || (int) $existingPayment->created_by !== (int) $actor->getKey()
                 ) {
@@ -3711,7 +3949,16 @@ class GamingCenterService
                 return (int) $existing->ledger_entry_id;
             }
 
-            if (! $canManageFinance) {
+            if ($canManageFinance) {
+                $destination = $this->resolveBusinessPaymentDestination(
+                    $workspace,
+                    (int) $branch->id,
+                    $actor,
+                    $financialAccountId,
+                    (string) $bill->currency,
+                );
+                $financialAccountId = $destination['account_id'];
+            } else {
                 $destination = $this->resolveOperatorPaymentDestination(
                     $workspace,
                     (int) $branch->id,
@@ -4140,140 +4387,6 @@ class GamingCenterService
                     ])->values(),
                 ];
             })->values(),
-        ];
-    }
-
-    /**
-     * Return a bounded, branch-scoped station availability snapshot for one booking window.
-     * This method never creates reservations, starts sessions, or holds a station.
-     *
-     * @return array<string, mixed>
-     */
-    public function stationAvailability(
-        int $workspaceId,
-        int $branchId,
-        User $actor,
-        string $startsAt,
-        string $endsAt,
-        string $deviceType,
-        int $partySize,
-        int $limit = 20,
-    ): array {
-        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
-        $timezone = (string) DB::table('organizations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->value('timezone');
-        $timezone = $timezone !== '' ? $timezone : (string) config('app.timezone');
-
-        try {
-            $start = CarbonImmutable::parse($startsAt, $timezone)->utc();
-            $end = CarbonImmutable::parse($endsAt, $timezone)->utc();
-        } catch (\Throwable) {
-            throw ValidationException::withMessages([
-                'starts_at' => 'زمان شروع و پایان باید تاریخ‌وساعت معتبر باشند.',
-            ]);
-        }
-
-        $deviceType = strtolower(trim($deviceType));
-        $durationMinutes = $start->diffInMinutes($end);
-        if ($end->lessThanOrEqualTo($start)
-            || $durationMinutes > 1440
-            || $start->lessThanOrEqualTo(now()->utc())
-            || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
-            || $partySize < 1
-            || $partySize > 50
-            || $limit < 1
-            || $limit > 50) {
-            throw ValidationException::withMessages([
-                'availability' => 'بازه ایستگاه باید در آینده، مثبت و حداکثر ۲۴ ساعت باشد؛ نوع دستگاه، تعداد نفرات و محدودیت نتیجه نیز باید معتبر باشند.',
-            ]);
-        }
-
-        $stations = DB::table('gaming_stations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('branch_id', $branch->id)
-            ->where('device_type', $deviceType)
-            ->where('capacity', '>=', $partySize)
-            ->where('status', 'available')
-            ->orderBy('code')
-            ->orderBy('id')
-            ->get(['id', 'code', 'name', 'device_type', 'capacity']);
-
-        $candidateIds = $stations
-            ->pluck('id')
-            ->map(static fn ($id): int => (int) $id)
-            ->all();
-
-        $activeSessionStationIds = $candidateIds === []
-            ? collect()
-            : DB::table('gaming_sessions')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
-                ->whereIn('station_id', $candidateIds)
-                ->where('status', 'active')
-                ->pluck('station_id')
-                ->map(static fn ($id): int => (int) $id);
-
-        $assignedWaitlistStationIds = $candidateIds === []
-            ? collect()
-            : DB::table('gaming_waitlist_entries')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
-                ->whereIn('station_id', $candidateIds)
-                ->where('status', 'assigned')
-                ->pluck('station_id')
-                ->map(static fn ($id): int => (int) $id);
-
-        $overlappingReservationStationIds = $candidateIds === []
-            ? collect()
-            : DB::table('gaming_reservations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
-                ->whereIn('station_id', $candidateIds)
-                ->whereIn('status', ['confirmed', 'arrived', 'in_session'])
-                ->where('starts_at', '<', $end->toDateTimeString())
-                ->where('ends_at', '>', $start->toDateTimeString())
-                ->pluck('station_id')
-                ->map(static fn ($id): int => (int) $id);
-
-        $blockedStationIds = $activeSessionStationIds
-            ->merge($assignedWaitlistStationIds)
-            ->merge($overlappingReservationStationIds)
-            ->unique()
-            ->flip();
-
-        $available = $stations
-            ->reject(static fn (object $station): bool => isset($blockedStationIds[(int) $station->id]))
-            ->values();
-        $total = $available->count();
-
-        return [
-            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
-            'branch_name' => mb_substr((string) $branch->name, 0, 160, 'UTF-8'),
-            'starts_at' => $start->toIso8601String(),
-            'ends_at' => $end->toIso8601String(),
-            'timezone' => $timezone,
-            'device_type' => $deviceType,
-            'party_size' => $partySize,
-            'total_available_stations' => $total,
-            'returned_stations' => min($limit, $total),
-            'truncated' => $total > $limit,
-            'stations' => $available->take($limit)->map(static fn (object $station): array => [
-                'selector_id' => (int) $station->id,
-                'station_id' => (int) $station->id,
-                'code' => mb_substr((string) $station->code, 0, 40, 'UTF-8'),
-                'name' => mb_substr((string) $station->name, 0, 120, 'UTF-8'),
-                'device_type' => mb_substr((string) $station->device_type, 0, 40, 'UTF-8'),
-                'capacity' => max(0, (int) $station->capacity),
-            ])->values()->all(),
-            'availability_is_snapshot' => true,
-            'notice' => 'این نتیجه فقط snapshot ظرفیت است؛ هنگام تأیید رزرو، وضعیت ایستگاه، نشست فعال، صف تخصیص‌یافته و رزروهای هم‌پوشان دوباره در سرویس اصلی بررسی می‌شوند و این ابزار ایستگاه را رزرو یا قفل نمی‌کند.',
-            'privacy' => 'Player names, contact details, reservation identifiers, session records and payment data are never returned.',
         ];
     }
 

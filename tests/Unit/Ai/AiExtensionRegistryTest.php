@@ -49,63 +49,6 @@ class AiExtensionRegistryTest extends TestCase
         );
     }
 
-    public function test_default_tool_catalog_limits_cover_the_registered_application_inventory(): void
-    {
-        $this->assertGreaterThanOrEqual(143, (int) config('ai.max_tool_definitions'));
-        $this->assertGreaterThanOrEqual(192000, (int) config('ai.max_tool_definitions_bytes'));
-    }
-
-    public function test_tool_catalog_can_expose_more_than_thirty_two_registered_capabilities(): void
-    {
-        config([
-            'ai.max_tool_definitions' => 256,
-            'ai.max_tool_definitions_bytes' => 250000,
-        ]);
-
-        $provider = new class implements AiToolProvider
-        {
-            public function definitions(array $trustedContext): array
-            {
-                $definitions = [];
-
-                for ($index = 1; $index <= 40; $index++) {
-                    $definitions[] = [
-                        'key' => sprintf('test.application.capability.%02d', $index),
-                        'description' => 'Read a bounded, authorized application capability for a regression test.',
-                        'operation' => 'read',
-                        'requires_approval' => false,
-                        'parameters' => [
-                            'type' => 'object',
-                            'properties' => [],
-                            'required' => [],
-                        ],
-                    ];
-                }
-
-                return $definitions;
-            }
-
-            public function preview(string $toolKey, array $arguments, array $trustedContext): array
-            {
-                return [];
-            }
-        };
-
-        $this->app->instance('test.ai.large-catalog-provider', $provider);
-        $this->app->tag('test.ai.large-catalog-provider', 'lenya.ai.tool-providers');
-
-        $trustedContext = $this->trustedContext('workspace');
-        $registry = app(AiExtensionRegistry::class);
-        $definitions = $registry->toolDefinitions($trustedContext);
-        $keys = array_column($definitions, 'key');
-
-        $this->assertGreaterThan(32, count($definitions));
-
-        for ($index = 1; $index <= 40; $index++) {
-            $this->assertContains(sprintf('test.application.capability.%02d', $index), $keys);
-        }
-    }
-
     public function test_registered_tool_definitions_are_normalized_for_runtime_consumption(): void
     {
         $provider = new FakeAiToolProvider;
@@ -360,9 +303,9 @@ class AiExtensionRegistryTest extends TestCase
 
         $access = \Mockery::mock(ConversationAccess::class);
         $access->shouldReceive('findFor')
+            ->with($user, 11)
             ->andReturn($conversation);
         $this->app->instance(ConversationAccess::class, $access);
-        $this->app->instance(AiExtensionRegistry::class, new AiExtensionRegistry($access));
 
         return [
             'request_id' => '11111111-1111-4111-8111-111111111111',

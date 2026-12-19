@@ -15,6 +15,7 @@ class BuildPersonalFinanceReport
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
+        private readonly PersonalFinanceWorkspaceScope $workspaceScope,
         private readonly PersianCalendar $persianCalendar,
     ) {
     }
@@ -23,6 +24,9 @@ class BuildPersonalFinanceReport
     {
         $tenant = $this->currentTenant->require();
         $this->authorization->assertCanManage($workspace, $tenant, $actor);
+        $workspaceIds = $workspace->isPersonal()
+            ? $this->workspaceScope->resolve($tenant, $actor)['workspaceIds']
+            : [(int) $workspace->getKey()];
 
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -96,7 +100,7 @@ class BuildPersonalFinanceReport
                         ->on('original.id', '=', 'entries.reversal_of_id');
                 })
                 ->where('entries.tenant_id', $tenant->getKey())
-                ->where('entries.workspace_id', $workspace->getKey())
+                ->whereIn('entries.workspace_id', $workspaceIds)
                 ->whereIn('entries.type', ['income', 'expense', 'reversal'])
                 ->where('entries.occurred_at', '>=', $periodStartUtc)
                 ->where('entries.occurred_at', '<', $periodEndUtc)

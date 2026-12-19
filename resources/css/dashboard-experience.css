@@ -391,21 +391,24 @@
     direction: ltr;
 }
 
+/* Progressive enhancement only: dashboard content must remain visible
+   even if IntersectionObserver is unavailable or fails to deliver entries. */
 .dashboard-motion-ready [data-dashboard-reveal]:not(.is-dashboard-visible) {
-    opacity: 0;
-    transform: translate3d(0, 0.35rem, 0);
+    opacity: 1;
+    transform: translate3d(0, 1.1rem, 0) scale(0.988);
 }
 
 [data-dashboard-reveal] {
-    transition:
-        opacity 180ms var(--lenya-easing-standard),
-        transform 180ms var(--lenya-easing-standard);
+    /* Keep text contrast intact while the content enters spatially. */
+    transition: transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
     transition-delay: var(--dashboard-reveal-delay, 0ms);
+    will-change: transform;
 }
 
 [data-dashboard-reveal].is-dashboard-visible {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
+    will-change: auto;
 }
 
 .dashboard-experience :where(input[type='search'], select),
@@ -1329,6 +1332,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .dashboard-motion-ready [data-dashboard-reveal],
+    [data-dashboard-reveal] {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+        will-change: auto;
+    }
+
     .dashboard-hero,
     .dashboard-hero *,
     .dashboard-stat-card,

@@ -68,7 +68,6 @@ export type AiActionImpact = {
 
 export type AiActionPreview = {
     id?: string | number;
-    toolKey?: string;
     title: string;
     summary?: string;
     risk?: string;
@@ -106,7 +105,6 @@ export type AiFormPreviewResult = {
     warnings?: string[];
     impact?: AiActionImpact[];
     actionPreview?: AiActionPreview;
-    actionPreviews?: AiActionPreview[];
 };
 
 export type AiFormDraft = {
@@ -129,7 +127,6 @@ export type AiChatMessage = {
     citations?: AiCitation[];
     timeline?: AiTimelineItem[];
     actionPreview?: AiActionPreview;
-    actionPreviews?: AiActionPreview[];
     formDraft?: AiFormDraft;
     navigationTargetId?: string;
     createdAt?: string;

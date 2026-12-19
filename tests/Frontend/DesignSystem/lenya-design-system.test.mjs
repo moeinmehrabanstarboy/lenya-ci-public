@@ -25,6 +25,10 @@ const dashboardCss = readFileSync(
     fromRoot('../../../resources/css/dashboard-experience.css'),
     'utf8',
 );
+const dashboardProfileCss = readFileSync(
+    fromRoot('../../../resources/css/dashboard-profile.css'),
+    'utf8',
+);
 const dashboardPage = readFileSync(
     fromRoot('../../../resources/js/pages/dashboard.tsx'),
     'utf8',
@@ -175,11 +179,26 @@ void test('the application navigation uses restrained semantic surfaces and moti
     assert.match(navigationCss, /\.lenya-app-nav-link\.is-active/);
     assert.match(navigationCss, /\.lenya-command-card:hover/);
     assert.match(navigationCss, /prefers-reduced-motion:\s*reduce/);
-    assert.doesNotMatch(
+    const mobileDockRule =
+        navigationCss.match(
+            /\.lenya-mobile-dock\s*\{\s*position:\s*fixed;[\s\S]*?\n\s*\}/,
+        )?.[0] ?? '';
+    assert.ok(mobileDockRule.includes('backdrop-filter: blur(22px)'));
+
+    const pageEnterAnimation =
+        navigationCss.match(
+            /@keyframes lenya-page-enter\s*\{[\s\S]*?\n\}\s*\.lenya-app-content\.is-page-entering\s*\{[^}]*\}/,
+        )?.[0] ?? '';
+    assert.ok(pageEnterAnimation.includes('animation: lenya-page-enter'));
+    assert.match(pageEnterAnimation, /transform: translate3d/);
+    assert.match(
         navigationCss,
-        /backdrop-filter|linear-gradient|radial-gradient/,
+        /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.lenya-app-content\.is-page-entering\s*\{\s*animation: none !important;/,
     );
+
     const nonSkipNavigationCss = navigationCss
+        .replace(mobileDockRule, '')
+        .replace(pageEnterAnimation, '')
         .replace(/\.lenya-app-skip-link\s*\{[^}]*\}/s, '')
         .replace(/\.lenya-app-skip-link:focus\s*\{[^}]*\}/s, '');
     assert.doesNotMatch(
@@ -229,7 +248,8 @@ void test('the central dashboard uses semantic surfaces and restrained reveal mo
             .split('className="dashboard-account-bar"')[1]
             ?.slice(0, 180) ?? '';
     assert.ok(accountBar.includes('data-dashboard-reveal'));
-    assert.match(dashboardCss, /opacity 180ms/);
+    assert.match(dashboardCss, /transition: transform 760ms/);
+    assert.match(dashboardCss, /opacity: 1/);
 });
 
 void test('dashboard filters, personal entry, shared workspaces, quota and archive remain available', () => {
@@ -349,21 +369,21 @@ void test('shared utility classes keep their existing application contracts', ()
     }
 });
 
-void test('dashboard hero uses an editorial iOS-inspired layout with real account metrics', () => {
-    assert.match(dashboardPage, /dashboard-hero-showcase/);
-    assert.match(dashboardPage, /dashboard-hero-footer/);
-    assert.match(dashboardPage, /activeTenant\?\.name \?\? 'انتخاب نشده'/);
-    assert.match(dashboardPage, /activeWorkspace\?\.name \?\? 'انتخاب نشده'/);
-    assert.match(dashboardCss, /\.dashboard-hero-footer/);
-    assert.match(dashboardPage, /workspaceCount\.toLocaleString\('fa-IR'\)/);
-    assert.match(dashboardPage, /businessCount\.toLocaleString\('fa-IR'\)/);
-    assert.match(dashboardPage, /branchCount\.toLocaleString\('fa-IR'\)/);
-    assert.match(dashboardPage, /dashboard-stat-card--/);
-    assert.match(dashboardCss, /dashboard-overview-card/);
-    assert.match(
-        dashboardCss,
-        /grid-template-columns:\s*minmax\(0, 1\.08fr\) minmax\(17rem, 0\.92fr\)/,
-    );
+void test('dashboard profile, activity and workspace sections use live account data', () => {
+    assert.match(dashboardPage, /className="dashboard-experience/);
+    assert.match(dashboardPage, /className="dashboard-profile-activity-grid"/);
+    assert.match(dashboardPage, /function PersonalProfileCard/);
+    assert.match(dashboardPage, /auth\.user/);
+    assert.match(dashboardPage, /<UserActivityCalendar/);
+    assert.match(dashboardPage, /mostActiveWorkspaces/);
+    assert.match(dashboardPage, /dashboardInsights/);
+    assert.match(dashboardPage, /achievements/);
+    assert.match(dashboardPage, /activeWorkspace/);
+    assert.match(dashboardProfileCss, /\.dashboard-profile-activity-grid\s*\{/);
+    assert.match(dashboardProfileCss, /\.dashboard-profile-card\s*\{/);
+    assert.match(dashboardProfileCss, /\.dashboard-achievement-grid\s*\{/);
+    assert.match(dashboardProfileCss, /\.dashboard-active-workspace-grid\s*\{/);
+    assert.match(dashboardCss, /\.dashboard-workspace-toolbar\s*\{/);
     assert.match(dashboardCss, /@media \(max-width: 860px\)/);
     assert.match(
         dashboardCss,

@@ -3,7 +3,6 @@
 use App\Http\Controllers\Ai\Actions\ActionController;
 use App\Http\Controllers\Ai\Actions\FormController;
 use App\Http\Controllers\Ai\Actions\ToolController;
-use App\Http\Controllers\Ai\Actions\WorkflowController;
 use Illuminate\Support\Facades\Route;
 
 // Loaded by the Core AI provider under /api/ai/v1 and authenticated context middleware.
@@ -23,22 +22,6 @@ Route::post('/actions/{action}/cancel', [ActionController::class, 'cancel'])
 Route::post('/actions/{action}/execute', [ActionController::class, 'execute'])
     ->where('action', '[0-9a-fA-F-]{36}')
     ->name('ai.actions.execute');
-
-Route::get('/workflows/{workflow}', [WorkflowController::class, 'show'])
-    ->where('workflow', '[0-9a-fA-F-]{36}')
-    ->name('ai.workflows.show');
-Route::post('/workflows/{workflow}/steps/{step}/approve', [WorkflowController::class, 'approveStep'])
-    ->where(['workflow' => '[0-9a-fA-F-]{36}', 'step' => '[0-9a-fA-F-]{36}'])
-    ->middleware('throttle:10,1')
-    ->name('ai.workflows.steps.approve');
-Route::post('/workflows/{workflow}/steps/{step}/execute', [WorkflowController::class, 'executeStep'])
-    ->where(['workflow' => '[0-9a-fA-F-]{36}', 'step' => '[0-9a-fA-F-]{36}'])
-    ->middleware('throttle:10,1')
-    ->name('ai.workflows.steps.execute');
-Route::post('/workflows/{workflow}/cancel', [WorkflowController::class, 'cancel'])
-    ->where('workflow', '[0-9a-fA-F-]{36}')
-    ->middleware('throttle:5,1')
-    ->name('ai.workflows.cancel');
 
 Route::get('/forms', [FormController::class, 'index'])
     ->name('ai.forms.index');

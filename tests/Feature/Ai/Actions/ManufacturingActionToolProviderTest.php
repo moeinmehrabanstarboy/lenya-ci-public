@@ -42,27 +42,7 @@ final class ManufacturingActionToolProviderTest extends TestCase
             'manufacturing.work_station.create',
             'manufacturing.bom.draft.create',
             'manufacturing.production_order.draft.create',
-            'manufacturing.production_order.schedule',
-            'manufacturing.production_order.materials.reserve',
-            'manufacturing.production_order.transition',
-            'manufacturing.production_order.complete',
-            'manufacturing.production_order.material.consume',
-            'manufacturing.production_order.output.record',
-            'manufacturing.production_order.operation.transition',
-            'manufacturing.bom.operation.draft.create',
         ], $keys);
-        $this->assertSame(
-            ['manufacturing.view', 'manufacturing.manage'],
-            $definitions[4]['permissions'],
-        );
-        $this->assertSame(
-            ['manufacturing.view', 'manufacturing.manage'],
-            $definitions[11]['permissions'],
-        );
-        $this->assertSame(
-            ['manufacturing.view', 'manufacturing.manage', 'finance.manage'],
-            $definitions[7]['permissions'],
-        );
         $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
         $this->assertContains('manufacturing.work_center.create', $registryKeys);
         $this->assertContains('manufacturing.production_order.draft.create', $registryKeys);
@@ -106,17 +86,6 @@ final class ManufacturingActionToolProviderTest extends TestCase
         $this->assertNotContains('manufacturing.work_center.create', $keys);
         $this->assertNotContains('manufacturing.bom.draft.create', $keys);
         $this->assertNotContains('manufacturing.production_order.draft.create', $keys);
-        foreach ([
-            'manufacturing.production_order.schedule',
-            'manufacturing.production_order.materials.reserve',
-            'manufacturing.production_order.transition',
-            'manufacturing.production_order.complete',
-            'manufacturing.production_order.material.consume',
-            'manufacturing.production_order.output.record',
-            'manufacturing.production_order.operation.transition',
-        ] as $toolKey) {
-            $this->assertNotContains($toolKey, $keys);
-        }
     }
 
     /** @return array{0: User, 1: object, 2: object, 3: array<string, mixed>} */

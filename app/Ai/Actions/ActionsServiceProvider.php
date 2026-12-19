@@ -11,6 +11,7 @@ use App\Ai\Actions\Providers\PersonalFinanceAccountActionToolProvider;
 use App\Ai\Actions\Providers\PersonalFinanceActionToolProvider;
 use App\Ai\Actions\Providers\PersonalFinanceReadToolProvider;
 use App\Ai\Actions\Providers\PersonalFinancePageReadToolProvider;
+use App\Ai\Actions\Providers\PersonalFinancePlanningActionToolProvider;
 use App\Ai\Actions\Providers\PersonalProfileReadToolProvider;
 use App\Ai\Actions\Providers\ProjectAccountingActionToolProvider;
 use App\Ai\Actions\Providers\SharedOperationsActionToolProvider;
@@ -60,6 +61,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(PersonalFinancePageReadToolProvider::class);
         $this->app->singleton(PersonalFinanceActionToolProvider::class);
         $this->app->singleton(PersonalFinanceAccountActionToolProvider::class);
+        $this->app->singleton(PersonalFinancePlanningActionToolProvider::class);
         $this->app->singleton(PersonalProfileReadToolProvider::class);
         $this->app->singleton(SharedOperationsActionToolProvider::class);
         $this->app->singleton(LoyaltyActionToolProvider::class);
@@ -93,6 +95,7 @@ final class ActionsServiceProvider extends ServiceProvider
                 PersonalFinancePageReadToolProvider::class,
                 PersonalFinanceActionToolProvider::class,
                 PersonalFinanceAccountActionToolProvider::class,
+                PersonalFinancePlanningActionToolProvider::class,
                 PersonalProfileReadToolProvider::class,
                 VerticalOperationsReadToolProvider::class,
                 VerticalOperationsActionToolProvider::class,

@@ -735,8 +735,6 @@ final class BuildVerticalOperationalReport
                         'currency' => $currency,
                         'amount' => '0.0000',
                         'count' => 0,
-                        'refund_amount' => '0.0000',
-                        'refund_count' => 0,
                     ];
                     $current['amount'] = Decimal::add($current['amount'], (string) $row->amount);
                     $current['count'] += (int) $row->count;
@@ -812,41 +810,6 @@ final class BuildVerticalOperationalReport
                 );
             }
 
-            if (Schema::hasTable('hospitality_reservation_deposit_refunds')) {
-                $refunds = DB::table('hospitality_reservation_deposit_refunds')
-                    ->where('tenant_id', $tenantId)
-                    ->where('workspace_id', $workspaceId)
-                    ->where('branch_id', $branchId);
-                $this->applyDates($refunds, 'refunded_at', $fromUtc, $toExclusiveUtc);
-
-                foreach (
-                    $refunds
-                        ->select('currency')
-                        ->selectRaw('SUM(amount) AS amount')
-                        ->selectRaw('COUNT(*) AS count')
-                        ->groupBy('currency')
-                        ->orderBy('currency')
-                        ->get() as $row
-                ) {
-                    $currency = strtoupper((string) $row->currency);
-                    $current = $totalsByCurrency[$currency] ?? [
-                        'currency' => $currency,
-                        'amount' => '0.0000',
-                        'count' => 0,
-                        'refund_amount' => '0.0000',
-                        'refund_count' => 0,
-                    ];
-                    $current['refund_amount'] = Decimal::add($current['refund_amount'], (string) $row->amount);
-                    $current['refund_count'] += (int) $row->count;
-                    $totalsByCurrency[$currency] = $current;
-                }
-            }
-
-            foreach ($totalsByCurrency as $currency => $totals) {
-                $totals['net_amount'] = Decimal::subtract($totals['amount'], $totals['refund_amount']);
-                $totalsByCurrency[$currency] = $totals;
-            }
-            ksort($totalsByCurrency);
             $financialTotals = array_values($totalsByCurrency);
         }
 

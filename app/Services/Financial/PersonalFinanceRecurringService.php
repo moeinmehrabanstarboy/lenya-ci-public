@@ -177,7 +177,6 @@ class PersonalFinanceRecurringService
             'occurrences' => $occurrences,
             'financialAccounts' => FinancialAccount::query()
                 ->where('workspace_id', $workspace->getKey())
-                ->whereNull('branch_id')
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name', 'currency', 'type']),

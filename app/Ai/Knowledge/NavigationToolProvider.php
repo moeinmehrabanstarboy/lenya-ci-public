@@ -16,7 +16,7 @@ final class NavigationToolProvider implements AiToolProvider
         private readonly NavigationTargetRegistry $registry,
     ) {}
 
-    /** @param  array<string, mixed>  $trustedContext
+    /** @param array<string, mixed> $trustedContext
      * @return array<int, array<string, mixed>>
      */
     public function definitions(array $trustedContext): array
@@ -43,7 +43,7 @@ final class NavigationToolProvider implements AiToolProvider
 
         return [[
             'key' => 'navigation.open',
-            'description' => 'Open one registered Lenya page that the current authenticated user is authorized to access. Choose only an exact target_key from the enum. The server rechecks current workspace or personal-account scope and returns an internal navigation target; it never accepts arbitrary URLs or performs a business operation.',
+            'description' => 'Open one registered Lenya page that the current user is authorized to access. Choose only an exact target_key from the enum. This creates a navigation link; it does not perform a business operation.',
             'parameters' => [
                 'type' => 'object',
                 'properties' => [
@@ -86,43 +86,22 @@ final class NavigationToolProvider implements AiToolProvider
         throw new AuthorizationException('The requested navigation target is unavailable to this user.');
     }
 
-    /** @param  array<string, mixed>  $trustedContext
+    /** @param array<string, mixed> $trustedContext
      * @return array<int, array<string, mixed>>
      */
     private function authorizedTargets(array $trustedContext): array
     {
+        if (($trustedContext['conversation_scope'] ?? null) !== 'workspace') {
+            return [];
+        }
+
         $user = $trustedContext['user'] ?? null;
-
-        if (! $user instanceof User) {
-            return [];
-        }
-
-        $scope = $trustedContext['conversation_scope'] ?? null;
-
-        if ($scope === 'private') {
-            if (
-                ($trustedContext['tenant'] ?? null) !== null
-                || ($trustedContext['workspace'] ?? null) !== null
-                || ($trustedContext['tenant_id'] ?? null) !== null
-                || ($trustedContext['workspace_id'] ?? null) !== null
-                || ($trustedContext['conversation_tenant_id'] ?? null) !== null
-                || ($trustedContext['conversation_workspace_id'] ?? null) !== null
-            ) {
-                return [];
-            }
-
-            return $this->registry->forPrivateUser($user)['targets'];
-        }
-
-        if ($scope !== 'workspace') {
-            return [];
-        }
-
         $tenantId = $this->tenantContext->id();
         $workspaceId = $this->workspaceContext->id();
 
         if (
-            ! $tenantId
+            ! ($user instanceof User)
+            || ! $tenantId
             || ! $workspaceId
             || (int) ($trustedContext['tenant_id'] ?? 0) !== $tenantId
             || (int) ($trustedContext['workspace_id'] ?? 0) !== $workspaceId

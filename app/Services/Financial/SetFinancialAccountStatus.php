@@ -9,7 +9,6 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class SetFinancialAccountStatus
 {
@@ -24,7 +23,6 @@ class SetFinancialAccountStatus
         FinancialAccount $account,
         User $actor,
         bool $isActive,
-        ?string $expectedRevision = null,
     ): FinancialAccount {
         $tenant = $this->currentTenant->require();
 
@@ -34,7 +32,6 @@ class SetFinancialAccountStatus
             $account,
             $actor,
             $isActive,
-            $expectedRevision,
         ): FinancialAccount {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -54,13 +51,6 @@ class SetFinancialAccountStatus
                 ->whereKey($account->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
-
-            if ($expectedRevision !== null
-                && ! hash_equals($lockedAccount->revisionFingerprint(), $expectedRevision)) {
-                throw ValidationException::withMessages([
-                    'expected_revision' => 'وضعیت حساب مالی پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش جدید بگیرید.',
-                ]);
-            }
 
             $this->authorization->assertCanAccessBranch(
                 $lockedWorkspace,

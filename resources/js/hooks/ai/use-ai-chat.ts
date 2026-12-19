@@ -142,10 +142,6 @@ function normalizeMessage(value: unknown): AiChatMessage | null {
         ),
         actionPreview:
             normalizeActionPreview(metadata.action_preview) ?? undefined,
-        actionPreviews: normalizeActionPreviews(
-            metadata.action_previews ??
-                (metadata.action_preview ? [metadata.action_preview] : []),
-        ),
         formDraft: normalizeFormDraft(metadata.form_draft) ?? undefined,
         navigationTargetId: asId(metadata.navigation_target_id) ?? undefined,
     };
@@ -281,17 +277,6 @@ function newId(): string {
     return `ai-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function normalizeActionPreviews(value: unknown): AiActionPreview[] {
-    if (!Array.isArray(value)) {
-        return [];
-    }
-
-    return value.flatMap((item) => {
-        const preview = normalizeActionPreview(item);
-        return preview ? [preview] : [];
-    });
-}
-
 function normalizeActionPreview(value: unknown): AiActionPreview | null {
     if (!isRecord(value)) {
         return null;
@@ -335,7 +320,6 @@ function normalizeActionPreview(value: unknown): AiActionPreview | null {
 
     return {
         ...(id ? { id } : {}),
-        toolKey: asString(action.tool_key ?? value.tool_key),
         title: asString(
             preview.title ?? preview.label ?? action.tool_key ?? value.tool_key,
             'پیش‌نمایش عملیات',
@@ -797,14 +781,8 @@ export function useAiChat() {
                     };
                     updated.timeline = [...(updated.timeline ?? []), item];
                 } else if (event.type === 'action.preview_ready') {
-                    const preview = normalizeActionPreview(payload);
-                    if (preview) {
-                        updated.actionPreviews = [
-                            ...(updated.actionPreviews ?? []),
-                            preview,
-                        ];
-                        updated.actionPreview = preview;
-                    }
+                    updated.actionPreview =
+                        normalizeActionPreview(payload) ?? undefined;
                 } else if (
                     event.type === 'form.draft_ready' ||
                     event.type === 'form.preview_ready'
@@ -837,13 +815,6 @@ export function useAiChat() {
                     );
                     if (restoredAction) {
                         updated.actionPreview = restoredAction;
-                    }
-                    const restoredActions = normalizeActionPreviews(
-                        finalMetadata.action_previews,
-                    );
-                    if (restoredActions.length > 0) {
-                        updated.actionPreviews = restoredActions;
-                        updated.actionPreview = restoredActions[restoredActions.length - 1];
                     }
                     const restoredNavigationTargetId = asString(
                         finalMetadata.navigation_target_id,

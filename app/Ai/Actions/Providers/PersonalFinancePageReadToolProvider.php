@@ -14,6 +14,8 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ListPersonalSavingGoals;
 use App\Services\Financial\ListWorkspaceBudgets;
+use App\Services\Financial\UpdatePersonalFinancialBudget;
+use App\Services\Financial\UpdatePersonalSavingGoal;
 use App\Services\Financial\PersonalFinanceRecurringService;
 use App\Support\Calendar\PersianCalendar;
 use App\Support\Financial\DecimalAmount;
@@ -105,14 +107,14 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                     'personal.finance.budgets.read' => [
                         'module' => 'personal_finance',
                         'resource' => 'budgets',
-                        'items' => array_slice($this->budgets->execute($workspace, $actor), 0, 100),
+                        'items' => $this->budgetItemsRead($tenant, $workspace, $actor),
                         'available_categories' => $this->personalBudgetCategoriesRead($tenant, $workspace),
                         'currencies' => $this->personalBudgetCurrenciesRead($tenant, $workspace),
                     ],
                     'personal.finance.goals.read' => [
                         'module' => 'personal_finance',
                         'resource' => 'saving_goals',
-                        'items' => array_slice($this->goals->execute($workspace, $actor), 0, 100),
+                        'items' => $this->goalItemsRead($tenant, $workspace, $actor),
                         'available_accounts' => $this->personalGoalAccountsRead($tenant, $workspace),
                     ],
                     'personal.finance.recurring.read' => $this->recurringRead($actor),
@@ -121,6 +123,57 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                 };
             },
         );
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function budgetItemsRead(Tenant $tenant, Workspace $workspace, User $actor): array
+    {
+        $items = array_slice($this->budgets->execute($workspace, $actor), 0, 100);
+        $records = FinancialBudget::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNull('branch_id')
+            ->whereIn('id', array_column($items, 'id'))
+            ->get()
+            ->keyBy('id');
+
+        return array_map(function (array $item) use ($records): array {
+            $budget = $records->get((int) $item['id']);
+            if (! $budget instanceof FinancialBudget) {
+                throw (new ModelNotFoundException)->setModel(FinancialBudget::class, [(int) $item['id']]);
+            }
+
+            return [
+                ...$item,
+                'selector_id' => (int) $budget->getKey(),
+                'expected_revision' => UpdatePersonalFinancialBudget::revisionFingerprint($budget),
+            ];
+        }, $items);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function goalItemsRead(Tenant $tenant, Workspace $workspace, User $actor): array
+    {
+        $items = array_slice($this->goals->execute($workspace, $actor), 0, 100);
+        $records = PersonalSavingGoal::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', array_column($items, 'id'))
+            ->get()
+            ->keyBy('id');
+
+        return array_map(function (array $item) use ($records): array {
+            $goal = $records->get((int) $item['id']);
+            if (! $goal instanceof PersonalSavingGoal) {
+                throw (new ModelNotFoundException)->setModel(PersonalSavingGoal::class, [(int) $item['id']]);
+            }
+
+            return [
+                ...$item,
+                'selector_id' => (int) $goal->getKey(),
+                'expected_revision' => UpdatePersonalSavingGoal::revisionFingerprint($goal),
+            ];
+        }, $items);
     }
 
     /** @return list<array<string, mixed>> */

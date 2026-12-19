@@ -7,6 +7,7 @@ use App\Actions\Fortify\CreateNewUser;
 /* @end-chisel-registration */
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\GenericPasswordResetLinkResponse;
+use App\Http\Responses\PlatformAdminLoginResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -15,6 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
@@ -33,6 +35,10 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
 
         // Bind after package providers register their default response classes.
+        $this->app->bind(
+            LoginResponse::class,
+            PlatformAdminLoginResponse::class,
+        );
         $this->app->bind(
             SuccessfulPasswordResetLinkRequestResponse::class,
             GenericPasswordResetLinkResponse::class,

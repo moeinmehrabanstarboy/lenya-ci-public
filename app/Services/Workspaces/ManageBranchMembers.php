@@ -149,7 +149,8 @@ class ManageBranchMembers
         return DB::table('workspace_user as workspace_membership')
             ->join('tenant_user as tenant_membership', function ($join) use ($tenant): void {
                 $join->on('tenant_membership.user_id', '=', 'workspace_membership.user_id')
-                    ->where('tenant_membership.tenant_id', '=', $tenant->getKey());
+                    ->where('tenant_membership.tenant_id', '=', $tenant->getKey())
+                    ->where('tenant_membership.status', '=', 'active');
             })
             ->join('users', 'users.id', '=', 'workspace_membership.user_id')
             ->where('workspace_membership.tenant_id', $tenant->getKey())
@@ -196,6 +197,7 @@ class ManageBranchMembers
             $tenantMembershipExists = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $member->getKey())
+                ->where('status', 'active')
                 ->exists();
 
             $workspaceMembership = DB::table('workspace_user')
@@ -664,6 +666,7 @@ class ManageBranchMembers
         $hasTenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
             ->exists();
 
         if (! $hasTenantMembership) {

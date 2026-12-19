@@ -39,7 +39,10 @@ class Tenant extends Model
         )->withPivot([
             'id',
             'role',
-        ])->withTimestamps();
+            'status',
+        ])
+            ->wherePivot('status', 'active')
+            ->withTimestamps();
     }
 
     public function workspaces(): HasMany

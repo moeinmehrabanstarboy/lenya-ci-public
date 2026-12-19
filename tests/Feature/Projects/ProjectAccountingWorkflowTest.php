@@ -1457,18 +1457,6 @@ class ProjectAccountingWorkflowTest extends TestCase
             'gross_amount' => '8.0000',
         ]);
 
-        $portfolio = $projects->dashboardSummary($workspace->getKey(), $owner);
-        $portfolioFinancial = collect($portfolio['financial_summary_by_currency'])
-            ->firstWhere('currency', $currency);
-
-        $this->assertTrue($portfolio['can_view_finance']);
-        $this->assertNotNull($portfolioFinancial);
-        $this->assertSame(1, $portfolioFinancial['project_count']);
-        $this->assertSame('150.0000', $portfolioFinancial['budget_total']);
-        $this->assertSame('108.0000', $portfolioFinancial['income_total']);
-        $this->assertSame('0.0000', $portfolioFinancial['expense_total']);
-        $this->assertSame('108.0000', $portfolioFinancial['profit_total']);
-
         $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
         $this->assertSame('108.0000', $dashboard['financial']['income']);
         $this->assertSame('0.0000', $dashboard['financial']['expenses']);

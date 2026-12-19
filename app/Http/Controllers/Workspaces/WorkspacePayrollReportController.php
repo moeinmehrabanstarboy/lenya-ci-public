@@ -6,12 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\CostCenter;
 use App\Models\Tenant;
-use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Payroll\PayrollAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
-use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -128,130 +126,6 @@ final class WorkspacePayrollReportController extends Controller
             'finalizedOnly' => true,
             'postedCorrectionsIncluded' => true,
         ]);
-    }
-
-    /**
-     * Return the finalized, currency-separated report data for an authorized
-     * assistant reader. This intentionally reuses the same base query and
-     * Decimal-safe aggregation as the Payroll report page.
-     *
-     * @param  array<string, mixed>  $filters
-     * @return array<string, mixed>
-     */
-    public function assistantData(
-        Workspace $workspace,
-        User $actor,
-        array $filters,
-        CurrentTenant $currentTenant,
-        PayrollAuthorization $authorization,
-    ): array {
-        foreach (array_keys($filters) as $key) {
-            if (! is_string($key) || ! in_array($key, ['from', 'to', 'group_by'], true)) {
-                throw ValidationException::withMessages([
-                    'filters' => 'Only a bounded date range and report grouping are supported.',
-                ]);
-            }
-        }
-
-        $from = $filters['from'] ?? null;
-        $to = $filters['to'] ?? null;
-        $groupBy = $filters['group_by'] ?? 'branch';
-
-        if (! is_string($from) || ! is_string($to) || ! in_array($groupBy, ['workspace', 'branch', 'cost_center'], true)) {
-            throw ValidationException::withMessages([
-                'filters' => 'A valid start date, end date and report grouping are required.',
-            ]);
-        }
-
-        try {
-            $fromDate = CarbonImmutable::createFromFormat('!Y-m-d', $from);
-            $toDate = CarbonImmutable::createFromFormat('!Y-m-d', $to);
-        } catch (\Throwable) {
-            $fromDate = null;
-            $toDate = null;
-        }
-
-        // At most 93 calendar days inclusive (a 92-day date difference).
-        if (
-            ! $fromDate
-            || ! $toDate
-            || $fromDate->format('Y-m-d') !== $from
-            || $toDate->format('Y-m-d') !== $to
-            || $toDate->lessThan($fromDate)
-            || $fromDate->diffInDays($toDate) > 92
-        ) {
-            throw ValidationException::withMessages([
-                'from' => 'The finalized Payroll report range must be valid, ordered and no longer than 93 days.',
-            ]);
-        }
-
-        $tenant = $currentTenant->require();
-        $branchScope = $authorization->branchScope(
-            $workspace,
-            $actor,
-            'payroll.compensation.view',
-        );
-
-        $query = $this->baseQuery($tenant, $workspace, $branchScope, [
-            'from' => $from,
-            'to' => $to,
-        ]);
-        [$rows, $currencyTotals] = $this->aggregateReport(
-            $query,
-            $tenant,
-            $workspace,
-            $groupBy,
-        );
-
-        $amountFields = [
-            'grossTotal' => 'gross_total',
-            'deductionTotal' => 'deduction_total',
-            'taxTotal' => 'tax_total',
-            'employeeInsuranceTotal' => 'employee_insurance_total',
-            'employerInsuranceTotal' => 'employer_insurance_total',
-            'netTotal' => 'net_total',
-        ];
-
-        $mapAmounts = static function (array $row) use ($amountFields): array {
-            $result = [
-                'currency' => strtoupper((string) ($row['currency'] ?? '')),
-                'slip_count' => (int) ($row['slipCount'] ?? 0),
-                'employee_count' => (int) ($row['employeeCount'] ?? 0),
-            ];
-
-            foreach ($amountFields as $source => $target) {
-                $result[$target] = (string) ($row[$source] ?? '0.0000');
-            }
-
-            return $result;
-        };
-
-        $mappedRows = array_map(
-            static fn (array $row): array => [
-                'dimension_type' => (string) ($row['dimensionType'] ?? ''),
-                'dimension_name' => mb_substr((string) ($row['dimensionName'] ?? ''), 0, 150, 'UTF-8'),
-                ...$mapAmounts($row),
-            ],
-            $rows,
-        );
-        $mappedCurrencyTotals = array_map($mapAmounts, $currencyTotals);
-
-        $boundedRows = array_slice($mappedRows, 0, 100);
-        $boundedCurrencyTotals = array_slice($mappedCurrencyTotals, 0, 20);
-
-        return [
-            'from' => $from,
-            'to' => $to,
-            'group_by' => $groupBy,
-            'rows_total' => count($mappedRows),
-            'rows_truncated' => count($mappedRows) > count($boundedRows),
-            'rows' => $boundedRows,
-            'currency_totals_total' => count($mappedCurrencyTotals),
-            'currency_totals_truncated' => count($mappedCurrencyTotals) > count($boundedCurrencyTotals),
-            'currency_totals' => $boundedCurrencyTotals,
-            'finalized_only' => true,
-            'posted_corrections_included' => true,
-        ];
     }
 
     /**

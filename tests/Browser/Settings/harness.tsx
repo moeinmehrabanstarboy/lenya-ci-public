@@ -14,7 +14,16 @@ import '/resources/css/app.css';
 initializeTheme();
 
 const query = new URLSearchParams(window.location.search);
-const selectedPage = query.get('page') ?? 'profile';
+const fixturePageByPath: Record<string, string> = {
+    '/settings/profile': 'profile',
+    '/settings/appearance': 'appearance',
+    '/settings/security': 'security',
+};
+
+const selectedPage =
+    query.get('page') ??
+    fixturePageByPath[window.location.pathname] ??
+    'profile';
 const canDeleteAccount = query.get('deleteAccount') === 'true';
 
 const demoRecoveryCodes = [

@@ -26,7 +26,6 @@ class UpdateFinancialAccount
         FinancialAccount $account,
         User $actor,
         array $data,
-        ?string $expectedRevision = null,
     ): FinancialAccount {
         $tenant = $this->currentTenant->require();
 
@@ -36,7 +35,6 @@ class UpdateFinancialAccount
             $account,
             $actor,
             $data,
-            $expectedRevision,
         ): FinancialAccount {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -51,13 +49,6 @@ class UpdateFinancialAccount
                 ->whereKey($account->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
-
-            if ($expectedRevision !== null
-                && ! hash_equals($lockedAccount->revisionFingerprint(), $expectedRevision)) {
-                throw ValidationException::withMessages([
-                    'expected_revision' => 'حساب مالی پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش جدید بگیرید.',
-                ]);
-            }
 
             $this->authorization->assertCanAccessBranch(
                 $lockedWorkspace,
@@ -143,6 +134,76 @@ class UpdateFinancialAccount
                 }
             }
 
+            $sharedAccountId = $lockedAccount->shared_account_id;
+            if ($lockedWorkspace->isPersonal()) {
+                $sharedAccountId = (int) $lockedAccount->getKey();
+            } elseif (array_key_exists('shared_account_id', $data)) {
+                $submittedSharedAccountId = $data['shared_account_id'] !== null && $data['shared_account_id'] !== ''
+                    ? (int) $data['shared_account_id']
+                    : null;
+                $currentSharedAccountId = $lockedAccount->shared_account_id !== null
+                    ? (int) $lockedAccount->shared_account_id
+                    : null;
+
+                if ($submittedSharedAccountId !== $currentSharedAccountId) {
+                    $personalWorkspace = $tenant->personalWorkspace()->firstOrFail();
+                    $membership = DB::table('workspace_user')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $personalWorkspace->getKey())
+                        ->where('user_id', $actor->getKey())
+                        ->where('status', 'active')
+                        ->first();
+
+                    if (! $membership || ! $this->authorization->canManage($personalWorkspace, $tenant, $actor)) {
+                        throw ValidationException::withMessages([
+                            'shared_account_id' => 'برای تغییر پیوند حساب کسب‌وکار، دسترسی مدیریت حساب‌های فضای شخصی لازم است.',
+                        ]);
+                    }
+
+                    if ($submittedSharedAccountId !== null) {
+                        $sharedAccount = FinancialAccount::query()
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $personalWorkspace->getKey())
+                            ->whereNull('branch_id')
+                            ->where('is_active', true)
+                            ->whereKey($submittedSharedAccountId)
+                            ->lockForUpdate()
+                            ->first();
+
+                        if (! $sharedAccount
+                            || (int) $sharedAccount->shared_account_id !== (int) $sharedAccount->getKey()
+                            || $sharedAccount->type !== $type
+                            || $sharedAccount->currency !== $currency) {
+                            throw ValidationException::withMessages([
+                                'shared_account_id' => 'حساب شخصی انتخاب‌شده باید فعال باشد و نوع و ارز آن با حساب کسب‌وکار یکسان باشد.',
+                            ]);
+                        }
+                    }
+
+                    $sharedAccountId = $submittedSharedAccountId;
+                }
+            }
+
+            if ($sharedAccountId !== null) {
+                $personalWorkspace = $tenant->personalWorkspace()->firstOrFail();
+                $canonicalAccount = FinancialAccount::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $personalWorkspace->getKey())
+                    ->whereNull('branch_id')
+                    ->whereKey($sharedAccountId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $canonicalAccount
+                    || (int) $canonicalAccount->shared_account_id !== (int) $canonicalAccount->getKey()
+                    || $canonicalAccount->type !== $type
+                    || $canonicalAccount->currency !== $currency) {
+                    throw ValidationException::withMessages([
+                        'shared_account_id' => 'حساب پیوندخورده باید حساب اصلی فضای شخصی با نوع و واحد پول یکسان باشد.',
+                    ]);
+                }
+            }
+
             $before = [
                 'type' => $lockedAccount->type,
                 'currency' => $lockedAccount->currency,
@@ -155,6 +216,7 @@ class UpdateFinancialAccount
                 'type' => $type,
                 'currency' => $currency,
                 'branch_id' => $branchId,
+                'shared_account_id' => $sharedAccountId,
                 'institution_name' => isset($data['institution_name'])
                     ? trim((string) $data['institution_name'])
                     : null,

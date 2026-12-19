@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Announcements\AnnouncementInboxController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocsController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
@@ -10,11 +13,14 @@ use App\Http\Controllers\PersonalFinance\PersonalFinanceSavingGoalController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceTransactionController;
 use App\Http\Controllers\PersonalFinance\ShowPersonalFinanceDashboardController;
 use App\Http\Controllers\Plans\ShowPlansController;
+use App\Http\Controllers\Plans\ShowPublicPlansController;
+use App\Http\Controllers\PlatformMissionsController;
 use App\Http\Controllers\Subscriptions\DowngradeSubscriptionController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
-use App\Http\Controllers\Tenancy\OpenPersonalAccountPageController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
+use App\Http\Controllers\UserActivity\UpdateUserActivityTimezoneController;
+use App\Http\Controllers\UserActivity\UserActivityController;
 use App\Http\Controllers\Workspaces\BranchMembersController;
 use App\Http\Controllers\Workspaces\BranchOperationTransferController;
 use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
@@ -38,6 +44,18 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
 
+// Public product documentation; intentionally outside authenticated route groups.
+Route::middleware('throttle:120,1')->group(function () {
+    Route::get('/docs', [DocsController::class, 'index'])->name('docs.index');
+    Route::get('/docs/{slug}', [DocsController::class, 'show'])
+        ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+        ->name('docs.show');
+    Route::post('/docs/{slug}/feedback', [DocsController::class, 'feedback'])
+        ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+        ->name('docs.feedback');
+});
+Route::get('/pricing', ShowPublicPlansController::class)->name('pricing.index');
+
 $dashboardMiddleware = ['auth'];
 
 if (config('auth.email_verification_required', true)) {
@@ -45,12 +63,31 @@ if (config('auth.email_verification_required', true)) {
 }
 
 Route::middleware($dashboardMiddleware)->group(function () {
-    Route::get('/personal-account/open/{target}', OpenPersonalAccountPageController::class)
-        ->where('target', '[A-Za-z0-9._-]{1,80}')
-        ->middleware(['signed:relative', 'throttle:10,1'])
-        ->name('personal-account.open');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('/dashboard/activity', [UserActivityController::class, 'index'])
+        ->middleware('throttle:60,1')
+        ->name('dashboard.activity.index');
+    Route::get('/dashboard/activity/day', [UserActivityController::class, 'showDay'])
+        ->middleware('throttle:60,1')
+        ->name('dashboard.activity.day');
+    Route::patch('/dashboard/activity/timezone', UpdateUserActivityTimezoneController::class)
+        ->middleware('throttle:10,1')
+        ->name('dashboard.activity.timezone');
+
+    Route::get('/announcements', [AnnouncementInboxController::class, 'index'])->name('announcements.index');
+    Route::patch('/announcements/{announcement}/read', [AnnouncementInboxController::class, 'markRead'])->whereNumber('announcement')->middleware('throttle:60,1')->name('announcements.read');
+    Route::patch('/announcements/read-all', [AnnouncementInboxController::class, 'markAllRead'])->middleware('throttle:10,1')->name('announcements.read-all');
+
+    Route::get('/missions', [PlatformMissionsController::class, 'index'])->name('missions.index');
+    Route::post('/missions/{mission}/submissions', [PlatformMissionsController::class, 'submit'])
+        ->whereNumber('mission')
+        ->middleware('throttle:10,1')
+        ->name('missions.submissions.store');
+    Route::post('/rewards/{reward}/redemptions', [PlatformMissionsController::class, 'redeem'])
+        ->whereNumber('reward')
+        ->middleware('throttle:5,1')
+        ->name('rewards.redemptions.store');
     Route::middleware('entitlement.personal-finance')->group(function () {
         Route::get('/personal-finance', ShowPersonalFinanceDashboardController::class)->name('personal-finance.index');
         Route::get('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'index'])->name('personal-finance.accounts.index');

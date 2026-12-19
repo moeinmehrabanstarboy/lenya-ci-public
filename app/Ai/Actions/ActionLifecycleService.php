@@ -5,10 +5,10 @@ namespace App\Ai\Actions;
 use App\Ai\Actions\Models\AiActionEvent;
 use App\Ai\Actions\Models\AiActionRun;
 use App\Ai\Contracts\AiActionLifecycleProvider;
-use App\Ai\Core\Gateway\ConversationAccess;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -52,49 +52,30 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
      */
     public function createForChat(string $toolKey, array $arguments, array $trustedContext): array
     {
-        $definition = $this->tools->definition($toolKey);
-        $conversationScope = $trustedContext['conversation_scope'] ?? null;
-        $actionContext = $trustedContext;
-
-        if ($conversationScope === 'private') {
-            if (($definition['private_owner_only'] ?? false) !== true
-                || ! str_starts_with($toolKey, 'personal.finance.')) {
-                throw new AuthorizationException('Private conversations may create only explicitly owner-scoped Personal Finance actions.');
-            }
-
-            $actionContext = $this->privatePersonalFinanceActionContext($trustedContext);
-        } elseif ($conversationScope !== 'workspace') {
-            throw new AuthorizationException('Write actions require an authorized Workspace or a private owner-scoped Personal Finance conversation.');
+        if (($trustedContext['conversation_scope'] ?? null) !== 'workspace') {
+            throw new AuthorizationException('Write actions are available only in an authorized workspace conversation.');
         }
 
         $requestId = $trustedContext['request_id'] ?? null;
+
         if (! is_string($requestId) || trim($requestId) === '') {
             throw new AuthorizationException('A trusted chat request identifier is required for action idempotency.');
         }
 
         $conversationId = $trustedContext['conversation_id'] ?? null;
+
         if (! is_string($conversationId) || trim($conversationId) === '') {
-            throw new AuthorizationException('A trusted conversation is required for write actions.');
+            throw new AuthorizationException('A trusted workspace conversation is required for write actions.');
         }
 
-        $argumentsFingerprint = hash('sha256', $this->canonicalJson($arguments));
         $idempotencyKey = hash('sha256', implode(':', [
             'lenya-ai-chat-action',
             $conversationId,
             $requestId,
-            $toolKey,
-            $argumentsFingerprint,
         ]));
 
-        if ($conversationScope === 'private') {
-            $action = $this->withPersonalWorkspaceContext(
-                $actionContext,
-                fn (): AiActionRun => $this->createPreview($toolKey, $arguments, $idempotencyKey, $actionContext),
-            );
-        } else {
-            $action = $this->createPreview($toolKey, $arguments, $idempotencyKey, $actionContext);
-        }
-
+        $action = $this->createPreview($toolKey, $arguments, $idempotencyKey, $trustedContext);
+        $definition = $this->tools->definition($toolKey);
         $preview = is_array($action->preview) ? $action->preview : [];
         $impact = $preview['impact'] ?? $preview['effects'] ?? [];
 
@@ -109,92 +90,6 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
             'expiresAt' => $action->expires_at?->toIso8601String(),
             'impact' => is_array($impact) ? array_values($impact) : [],
         ];
-    }
-
-    /** @param array<string, mixed> $trustedContext
-     * @return array<string, mixed>
-     */
-    private function privatePersonalFinanceActionContext(array $trustedContext): array
-    {
-        $actor = $trustedContext['user'] ?? null;
-        $conversationId = filter_var($trustedContext['conversation_id'] ?? null, FILTER_VALIDATE_INT);
-
-        if (! $actor instanceof User
-            || ! is_int($conversationId)
-            || $conversationId < 1
-            || ($trustedContext['tenant'] ?? null) !== null
-            || ($trustedContext['workspace'] ?? null) !== null
-            || ($trustedContext['tenant_id'] ?? null) !== null
-            || ($trustedContext['workspace_id'] ?? null) !== null
-            || ($trustedContext['conversation_tenant_id'] ?? null) !== null
-            || ($trustedContext['conversation_workspace_id'] ?? null) !== null) {
-            throw new AuthorizationException('A trusted private conversation with no Workspace context is required for personal finance actions.');
-        }
-
-        $conversation = app(ConversationAccess::class)->findFor($actor, $conversationId);
-        if ($conversation->scope !== 'private' || (int) $conversation->user_id !== (int) $actor->getKey()) {
-            throw new AuthorizationException('The private conversation does not belong to the authenticated owner.');
-        }
-
-        $tenant = $actor->personalTenant()->first();
-        if (! $tenant instanceof Tenant || (int) $tenant->personal_owner_id !== (int) $actor->getKey()) {
-            throw new AuthorizationException('The authenticated user does not own a Personal Finance Tenant.');
-        }
-
-        $workspace = Workspace::withoutGlobalScopes()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('personal_tenant_id', $tenant->getKey())
-            ->where('type', 'personal')
-            ->whereNull('archived_at')
-            ->first();
-
-        if (! $workspace instanceof Workspace
-            || ! $tenant->users()->whereKey($actor->getKey())->wherePivot('role', 'owner')->exists()
-            || ! $workspace->users()
-                ->whereKey($actor->getKey())
-                ->wherePivot('tenant_id', $tenant->getKey())
-                ->wherePivot('role', 'owner')
-                ->wherePivot('status', 'active')
-                ->exists()) {
-            throw new AuthorizationException('An active owner membership in the Personal Finance workspace is required.');
-        }
-
-        return [
-            ...$trustedContext,
-            'tenant' => $tenant,
-            'workspace' => $workspace,
-            'tenant_id' => (int) $tenant->getKey(),
-            'workspace_id' => (int) $workspace->getKey(),
-            'personal_finance_private_action' => true,
-        ];
-    }
-
-    /** @template T
-     * @param array<string, mixed> $trustedContext
-     * @param callable(): T $callback
-     * @return T
-     */
-    private function withPersonalWorkspaceContext(array $trustedContext, callable $callback): mixed
-    {
-        $tenant = $trustedContext['tenant'] ?? null;
-        $workspace = $trustedContext['workspace'] ?? null;
-
-        if (! $tenant instanceof Tenant || ! $workspace instanceof Workspace) {
-            throw new AuthorizationException('The Personal Finance action context is incomplete.');
-        }
-
-        $previousTenant = $this->currentTenant->get();
-        $previousWorkspace = $this->currentWorkspace->get();
-
-        try {
-            $this->currentTenant->set($tenant);
-            $this->currentWorkspace->set($workspace);
-
-            return $callback();
-        } finally {
-            $this->currentWorkspace->set($previousWorkspace);
-            $this->currentTenant->set($previousTenant);
-        }
     }
 
     /**
@@ -392,9 +287,13 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
         [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
 
         $executionAttempted = false;
+        $workflowKey = null;
+        $workflowToolKey = null;
+        $workflowStartedAt = null;
+        $workflowCompletedAt = null;
 
         try {
-            return DB::transaction(function () use (
+            $action = DB::transaction(function () use (
                 $publicId,
                 $snapshotHash,
                 $actor,
@@ -402,6 +301,10 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                 $workspace,
                 $trustedContext,
                 &$executionAttempted,
+                &$workflowKey,
+                &$workflowToolKey,
+                &$workflowStartedAt,
+                &$workflowCompletedAt,
             ): AiActionRun {
                 $action = $this->actionQuery($actor, $tenant, $workspace)
                     ->where('public_id', $publicId)
@@ -480,9 +383,15 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                     return $action;
                 }
 
+                $workflowToolKey = strtolower((string) $action->tool_key);
+                $workflowToolKey = preg_replace('/[^a-z0-9._-]/', '_', $workflowToolKey) ?: 'unknown_tool';
+                $workflowToolKey = substr($workflowToolKey, 0, 100);
+                $workflowKey = 'flame.'.substr($workflowToolKey, 0, 94);
+                $workflowStartedAt = now();
+
                 $action->forceFill([
                     'status' => 'executing',
-                    'execution_started_at' => now(),
+                    'execution_started_at' => $workflowStartedAt,
                     'failure_code' => null,
                 ])->save();
 
@@ -501,10 +410,11 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                     $executionContext,
                 );
 
+                $workflowCompletedAt = now();
                 $action->forceFill([
                     'status' => 'completed',
                     'result' => $result,
-                    'completed_at' => now(),
+                    'completed_at' => $workflowCompletedAt,
                     'failure_code' => null,
                 ])->save();
 
@@ -514,9 +424,80 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
 
                 return $action;
             }, 3);
+
+            if ($workflowKey !== null
+                && $workflowToolKey !== null
+                && $workflowStartedAt !== null
+                && $workflowCompletedAt !== null) {
+                $recorder = app(RecordPlatformIntelligenceEvent::class);
+                $userId = (int) $actor->getKey();
+                $tenantId = (int) $tenant->getKey();
+                $workspaceId = (int) $workspace->getKey();
+
+                $recorder->record(
+                    eventName: 'workflow.started',
+                    userId: $userId,
+                    tenantId: $tenantId,
+                    workspaceId: $workspaceId,
+                    module: 'flame',
+                    properties: ['workflow_key' => $workflowKey],
+                    occurredAt: $workflowStartedAt,
+                );
+                $recorder->record(
+                    eventName: 'workflow.completed',
+                    userId: $userId,
+                    tenantId: $tenantId,
+                    workspaceId: $workspaceId,
+                    module: 'flame',
+                    properties: [
+                        'workflow_key' => $workflowKey,
+                        'outcome' => 'success',
+                    ],
+                    occurredAt: $workflowCompletedAt,
+                );
+                $recorder->record(
+                    eventName: 'flame.action.completed',
+                    userId: $userId,
+                    tenantId: $tenantId,
+                    workspaceId: $workspaceId,
+                    module: 'flame',
+                    properties: ['tool_key' => $workflowToolKey],
+                    occurredAt: $workflowCompletedAt,
+                );
+            }
+
+            return $action;
         } catch (Throwable $exception) {
             if ($executionAttempted) {
                 $this->recordFailure($publicId, $actor, $tenant, $workspace, $exception);
+
+                if ($workflowKey !== null && $workflowToolKey !== null && $workflowStartedAt !== null) {
+                    $recorder = app(RecordPlatformIntelligenceEvent::class);
+                    $userId = (int) $actor->getKey();
+                    $tenantId = (int) $tenant->getKey();
+                    $workspaceId = (int) $workspace->getKey();
+
+                    $recorder->record(
+                        eventName: 'workflow.started',
+                        userId: $userId,
+                        tenantId: $tenantId,
+                        workspaceId: $workspaceId,
+                        module: 'flame',
+                        properties: ['workflow_key' => $workflowKey],
+                        occurredAt: $workflowStartedAt,
+                    );
+                    $recorder->record(
+                        eventName: 'workflow.failed',
+                        userId: $userId,
+                        tenantId: $tenantId,
+                        workspaceId: $workspaceId,
+                        module: 'flame',
+                        properties: [
+                            'workflow_key' => $workflowKey,
+                            'outcome' => 'failed',
+                        ],
+                    );
+                }
             }
 
             throw $exception;

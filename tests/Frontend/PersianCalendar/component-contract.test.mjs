@@ -196,7 +196,10 @@ await test('read-only Persian date inputs cannot open or change the calendar', (
         /aria-haspopup=\{readOnly \|\| disabled \? undefined : 'dialog'\}/,
     );
     assert.match(picker, /if \(disabled \|\| readOnly\) setOpen\(false\)/);
-    assert.match(picker, /if \(!open \|\| disabled \|\| readOnly\) return/);
+    assert.match(
+        picker,
+        /if\s*\(\s*!open\s*\|\|\s*disabled\s*\|\|\s*readOnly\s*\|\|\s*calendarPresentation === 'modal'\s*\)\s*return/,
+    );
     assert.match(picker, /open && !disabled && !readOnly && \(/);
     assert.match(picker, /aria-expanded=\{open && !disabled && !readOnly\}/);
 });
@@ -213,4 +216,39 @@ await test('Persian date and time inputs keep canonical ISO form values', () => 
     );
     assert.match(picker, /const normalized = normalizeTimeInput\(next\)/);
     assert.match(picker, /onValueChange\(normalized\)/);
+});
+
+await test('cheque issue and due dates use a centered, dimmed Persian calendar modal', () => {
+    const picker = read('resources/js/components/ui/persian-date-picker.tsx');
+    const cheques = read('resources/js/pages/workspaces/cheques/index.tsx');
+
+    assert.ok(picker.includes('createPortal('));
+    assert.ok(picker.includes('data-slot="persian-date-calendar-overlay"'));
+    assert.ok(picker.includes('fixed inset-0 z-[120]'));
+    assert.ok(picker.includes('backdrop-blur-[3px]'));
+    assert.ok(
+        picker.includes(
+            "aria-modal={presentation === 'modal' ? true : undefined}",
+        ),
+    );
+    assert.ok(picker.includes('onTransitionEnd'));
+    assert.ok(picker.includes("calendarPresentation?: 'popover' | 'modal'"));
+    const timeField = picker.slice(
+        picker.indexOf('function PersianTimeField('),
+        picker.indexOf('function PersianDateField('),
+    );
+    const dateField = picker.slice(
+        picker.indexOf('function PersianDateField('),
+        picker.indexOf('export function PersianDateInput('),
+    );
+    assert.doesNotMatch(timeField, /calendarPresentation/);
+    assert.match(dateField, /calendarPresentation = 'popover'/);
+    assert.match(
+        picker,
+        /event\.shiftKey &&\s*\(document\.activeElement === first \|\|\s*document\.activeElement === dialogRef\.current\)/,
+    );
+    assert.equal(
+        (cheques.match(/calendarPresentation="modal"/g) ?? []).length,
+        2,
+    );
 });

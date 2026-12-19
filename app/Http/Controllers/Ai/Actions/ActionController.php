@@ -32,7 +32,7 @@ final class ActionController
     public function show(Request $request, string $action, ActionsContextFactory $contextFactory, ActionLifecycleService $actions): JsonResponse
     {
         try {
-            $context = $contextFactory->fromRequest($request, $action);
+            $context = $contextFactory->fromRequest($request);
 
             return $this->response($actions->find($action, $context), $context['request_id']);
         } catch (Throwable $exception) {
@@ -46,7 +46,7 @@ final class ActionController
             $validated = $request->validate([
                 'snapshot_hash' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/'],
             ]);
-            $context = $contextFactory->fromRequest($request, $action);
+            $context = $contextFactory->fromRequest($request);
 
             return $this->response($actions->approve($action, $validated['snapshot_hash'], $context), $context['request_id']);
         } catch (Throwable $exception) {
@@ -57,7 +57,7 @@ final class ActionController
     public function cancel(Request $request, string $action, ActionsContextFactory $contextFactory, ActionLifecycleService $actions): JsonResponse
     {
         try {
-            $context = $contextFactory->fromRequest($request, $action);
+            $context = $contextFactory->fromRequest($request);
 
             return $this->response($actions->cancel($action, $context), $context['request_id']);
         } catch (Throwable $exception) {
@@ -71,7 +71,7 @@ final class ActionController
             $validated = $request->validate([
                 'snapshot_hash' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/'],
             ]);
-            $context = $contextFactory->fromRequest($request, $action);
+            $context = $contextFactory->fromRequest($request);
 
             return $this->response($actions->execute($action, $validated['snapshot_hash'], $context), $context['request_id']);
         } catch (Throwable $exception) {

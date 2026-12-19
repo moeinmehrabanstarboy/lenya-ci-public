@@ -1,5 +1,4 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
 
 type MediaAsset = {
     id: number;
@@ -23,9 +22,21 @@ type Props = {
         last_page: number;
         total: number;
     };
+    storageQuota: {
+        limit_bytes: number;
+        used_bytes: number;
+        available_bytes: number;
+        used_percent: number;
+    };
 };
 
-export default function GrowthMedia({ assets }: Props) {
+function formatMiB(bytes: number): string {
+    return (bytes / 1024 / 1024).toLocaleString('fa-IR', {
+        maximumFractionDigits: 1,
+    });
+}
+
+export default function GrowthMedia({ assets, storageQuota }: Props) {
     const form = useForm({
         file: null as File | null,
         alt_text: '',
@@ -85,12 +96,7 @@ export default function GrowthMedia({ assets }: Props) {
     }
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'کتابخانه رسانه', href: '/admin/growth/media' },
-            ]}
-        >
+        <>
             <Head title="کتابخانه رسانه | Lenya Growth" />
             <div
                 dir="rtl"
@@ -115,6 +121,55 @@ export default function GrowthMedia({ assets }: Props) {
                         بازگشت به استودیوی محتوا
                     </Link>
                 </header>
+
+                <section
+                    aria-label="ظرفیت فضای بارگذاری سرور"
+                    className="grid gap-3 rounded-2xl border bg-card p-5 sm:grid-cols-[1fr_auto]"
+                >
+                    <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="font-black">فضای بارگذاری سرور</h2>
+                            <span className="text-sm font-bold tabular-nums">
+                                {formatMiB(storageQuota.used_bytes)} از{' '}
+                                {formatMiB(storageQuota.limit_bytes)} مگابایت
+                            </span>
+                        </div>
+                        <div
+                            role="progressbar"
+                            aria-label="میزان مصرف فضای بارگذاری"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={storageQuota.used_percent}
+                            className="h-2 overflow-hidden rounded-full bg-muted"
+                        >
+                            <div
+                                className="h-full rounded-full bg-primary transition-[width]"
+                                style={{
+                                    width:
+                                        String(
+                                            Math.min(
+                                                100,
+                                                Math.max(
+                                                    0,
+                                                    storageQuota.used_percent,
+                                                ),
+                                            ),
+                                        ) + '%',
+                                }}
+                            />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            این سهمیه بین اسناد پروژه‌ها و رسانه‌های Growth مشترک
+                            است.
+                        </p>
+                    </div>
+                    <div className="self-center text-sm text-muted-foreground sm:text-left">
+                        <span className="font-bold text-foreground">
+                            {formatMiB(storageQuota.available_bytes)} مگابایت
+                        </span>
+                        <span className="mr-1">باقی‌مانده</span>
+                    </div>
+                </section>
 
                 <form
                     onSubmit={submit}
@@ -271,6 +326,7 @@ export default function GrowthMedia({ assets }: Props) {
                                             asset.id +
                                             '/download'
                                         }
+                                        download
                                         className="rounded-lg border px-3 py-2 text-xs font-semibold"
                                     >
                                         دریافت امن
@@ -334,6 +390,6 @@ export default function GrowthMedia({ assets }: Props) {
                     )}
                 </section>
             </div>
-        </AppLayout>
+        </>
     );
 }

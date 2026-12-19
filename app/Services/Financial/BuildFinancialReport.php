@@ -16,13 +16,19 @@ class BuildFinancialReport
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
+        private readonly PersonalFinanceWorkspaceScope $workspaceScope,
     ) {}
 
     public function execute(Workspace $workspace, User $actor, array $filters = []): array
     {
         $tenant = $this->currentTenant->require();
         $this->authorization->assertCanView($workspace, $tenant, $actor, 'reports.view');
-        $branchScope = $this->authorization->branchScope($workspace, $tenant, $actor);
+        $workspaceIds = $workspace->isPersonal()
+            ? $this->workspaceScope->resolve($tenant, $actor)['workspaceIds']
+            : [(int) $workspace->getKey()];
+        $branchScope = $workspace->isPersonal()
+            ? null
+            : $this->authorization->branchScope($workspace, $tenant, $actor);
 
         if (isset($filters['branch_id'])
             && $branchScope !== null
@@ -71,7 +77,7 @@ class BuildFinancialReport
                     ->on('original.id', '=', 'entries.reversal_of_id');
             })
             ->where('entries.tenant_id', $tenant->getKey())
-            ->where('entries.workspace_id', $workspace->getKey());
+            ->whereIn('entries.workspace_id', $workspaceIds);
 
         $applyFilters($summaryQuery);
 
@@ -135,7 +141,7 @@ class BuildFinancialReport
                     ->on('original.id', '=', 'entries.reversal_of_id');
             })
             ->where('entries.tenant_id', $tenant->getKey())
-            ->where('entries.workspace_id', $workspace->getKey())
+            ->whereIn('entries.workspace_id', $workspaceIds)
             ->whereIn('entries.type', ['income', 'expense', 'reversal']);
 
         $applyFilters($categoryQuery);

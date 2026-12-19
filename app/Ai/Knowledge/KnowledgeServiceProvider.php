@@ -18,7 +18,6 @@ class KnowledgeServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(MemoryContextProvider::class);
-        $this->app->scoped(ApplicationCapabilityContextProvider::class);
         $this->app->scoped(KnowledgeContextProvider::class);
         $this->app->scoped(NavigationToolProvider::class);
     }
@@ -26,9 +25,10 @@ class KnowledgeServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->tag(
-            [MemoryContextProvider::class, KnowledgeContextProvider::class, ApplicationCapabilityContextProvider::class],
+            [MemoryContextProvider::class, KnowledgeContextProvider::class],
             'lenya.ai.context-providers',
         );
+        $this->app->tag([NavigationToolProvider::class], 'lenya.ai.tool-providers');
         $this->commands([PruneExpiredAiKnowledge::class, RecoverStaleAiKnowledge::class]);
 
         $this->app->afterResolving(Handler::class, function (Handler $handler): void {
