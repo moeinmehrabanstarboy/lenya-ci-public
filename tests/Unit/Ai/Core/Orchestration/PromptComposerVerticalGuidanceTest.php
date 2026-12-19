@@ -131,7 +131,8 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('Never return or request the email address, password, security data', $system);
         self::assertStringContainsString('personal.finance.budget.create and personal.finance.goal.create', $system);
         self::assertStringContainsString('wait for the owner’s explicit approval before execution', $system);
-        self::assertStringContainsString('Personal account/transaction/recurring-rule writes and money movement remain unavailable through AI', $system);
+        self::assertStringContainsString('Personal account actions are limited to approval-gated account creation using name/type/currency', $system);
+        self::assertStringContainsString('Transaction/ledger writes, recurring cancellation and money movement remain unavailable through AI', $system);
         self::assertStringContainsString('first use personal.finance.budgets.read', $system);
         self::assertStringContainsString('first use personal.finance.goals.read', $system);
         self::assertStringContainsString('ask for missing required values instead of inventing them', $system);
