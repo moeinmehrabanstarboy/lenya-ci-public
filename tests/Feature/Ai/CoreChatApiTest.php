@@ -3,13 +3,13 @@
 namespace Tests\Feature\Ai;
 
 use App\Ai\Contracts\AiToolProvider;
-use App\Ai\Flame\FlameExpressionToolProvider;
 use App\Ai\Core\Gateway\ConversationRuntimeGate;
 use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Gateway\RuntimeConcurrencyGate;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Core\Runtime\UnavailableRuntime;
+use App\Ai\Flame\FlameExpressionToolProvider;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\AiRequest;
@@ -186,7 +186,6 @@ class CoreChatApiTest extends TestCase
             'used_count' => 1,
         ]);
     }
-
 
     public function test_model_flame_expression_is_streamed_without_becoming_a_business_action(): void
     {

@@ -318,7 +318,7 @@ class ChatGateway
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, int|float|string>|null
      */
     private function normalizeFlameExpression(array $data): ?array
