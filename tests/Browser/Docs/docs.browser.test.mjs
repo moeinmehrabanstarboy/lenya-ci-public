@@ -169,7 +169,9 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
         await page.locator('.lenya-docs-hero h1').click();
         await page.keyboard.press('Control+k');
         assert.equal(
-            await search.evaluate((element) => element === document.activeElement),
+            await search.evaluate(
+                (element) => element === document.activeElement,
+            ),
             true,
         );
 
