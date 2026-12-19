@@ -5716,3 +5716,10 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Test status: exact-head GitHub CI has been triggered for the code commit; results must be polled before acceptance. No local PHPUnit/WAMP result is claimed here.
 - PR #166 remains OPEN / Draft / unmerged. Do not merge, rebase or cherry-pick automatically. `development` was last verified at `a14407a2d27e10a62b0741a39b0893875205ca70`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Neither branch is changed by this tranche.
 - Next: verify exact-head SQLite/MySQL, browser/API and security jobs; repair only evidence-backed failures; continue remaining page/domain gaps while keeping finance, payroll approval and external effects fail-closed.
+
+
+## Flame CI correction — PromptComposer separator — 2026-12-19
+
+- Source/test candidate `7714a290cf10220e79ce101736d1638a447c8ff7` failed full SQLite PHPUnit because the newly inserted Payroll time-entry guidance line in `PromptComposer.php` lacked its trailing array comma. The resulting ParseError was at line 64 and caused dependent AI API assertions to fail; this was a syntax-only defect, not a permission/data regression.
+- Corrected the missing separator in the follow-up commit. The new time-entry reader regression must be verified on the exact corrected head; no SQLite/MySQL/browser green result is claimed until those jobs complete.
+- Continue to keep PR #166 Draft/unmerged and leave `development` and `main` untouched.
