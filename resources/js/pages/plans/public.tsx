@@ -450,15 +450,15 @@ export default function PublicPlans({
                                           previousMonthlyEquivalent
                                         : null;
                                 const additionalWorkspaceCount =
-                                    previousPlan?.businessWorkspaceLimit !== null &&
-                                    previousPlan?.businessWorkspaceLimit !== undefined &&
+                                    previousPlan !== null &&
+                                    previousPlan.businessWorkspaceLimit !== null &&
                                     plan.businessWorkspaceLimit !== null
                                         ? plan.businessWorkspaceLimit -
                                           previousPlan.businessWorkspaceLimit
                                         : null;
                                 const previousWorkspaceMonthly =
-                                    previousPlan?.monthlyPriceAmount !== null &&
-                                    previousPlan?.monthlyPriceAmount !== undefined &&
+                                    previousPlan !== null &&
+                                    previousPlan.monthlyPriceAmount !== null &&
                                     previousPlan.businessWorkspaceLimit !== null &&
                                     previousPlan.businessWorkspaceLimit > 0
                                         ? previousPlan.monthlyPriceAmount /
