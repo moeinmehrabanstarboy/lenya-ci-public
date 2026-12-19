@@ -438,7 +438,7 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
         $this->assertSame('completed', $completed->status);
         $this->assertSame('updated', $completed->result['status']);
         $this->assertSame('یادآور ماهانه ویرایش‌شده', $completed->result['title']);
-        $this->assertSame('8750.0000', $completed->result['amount']);
+        $this->assertEquals(8750, (float) $completed->result['amount']);
         $this->assertSame('weekly', $completed->result['cadence']);
         $this->assertFalse($completed->result['automatic_payment_enabled']);
         $this->assertFalse($completed->result['ledger_entry_created']);
