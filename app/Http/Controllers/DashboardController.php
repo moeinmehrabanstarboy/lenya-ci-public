@@ -145,7 +145,8 @@ final class DashboardController extends Controller
                 $permission = $this->viewPermissionForModule($primaryModule);
 
                 if (
-                    $permission === null
+                    $primaryModule === null
+                    || $permission === null
                     || ! $permissions->allows((string) $row->role, $permission, $workspaceId)
                 ) {
                     continue;
@@ -305,6 +306,10 @@ final class DashboardController extends Controller
     private function timezone(?string $timezone): string
     {
         foreach ([$timezone, (string) config('app.timezone', 'UTC'), 'UTC'] as $candidate) {
+            if (! is_string($candidate) || trim($candidate) === '') {
+                continue;
+            }
+
             try {
                 return (new DateTimeZone($candidate))->getName();
             } catch (Exception) {

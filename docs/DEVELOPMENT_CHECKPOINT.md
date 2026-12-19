@@ -1455,3 +1455,10 @@
 - The first exact-head test workflow reached the SQLite/browser jobs but failed during test environment migration loading because the global-namespace calendar migration contained a redundant use Exception import. PHP's warning-to-exception handler made this import fatal. The catch style itself (catch (Exception)) is the expected Pint style; this follow-up removes only the invalid import.
 - One unused frontend count left behind by removal of the old hero summary and one unused controller model import were removed during the same follow-up.
 - Exact CI rerun is required after this fix; previous cancelled/incomplete browser and MySQL jobs are not counted as passed.
+
+
+## Dashboard timezone and module-guard hardening — 2026-12-19
+
+- Follow-up review found that an unset user activity timezone could yield null as the first DateTimeZone candidate. The dashboard resolver now skips null/blank candidates and falls back through the app timezone to UTC.
+- The active-branch module access guard now explicitly rejects a null primary module before calling WorkspaceProfileAccess, keeping both runtime and static-analysis contracts clear.
+- No changes were made to UserActivityCalendar or its API.
