@@ -77,7 +77,7 @@ final class WorkspaceBrandTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.branding.assets.store', $workspace), [
                 'variant' => 'primary',
-                'file' => UploadedFile::fake()->image('brand.png', 12, 12),
+                'file' => UploadedFile::fake()->image('brand.jpg', 12, 12),
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
@@ -92,7 +92,7 @@ final class WorkspaceBrandTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame($asset->getKey(), $brand->primary_logo_asset_id);
-        $this->assertSame('image/png', $asset->mime_type);
+        $this->assertSame('image/jpeg', $asset->mime_type);
         $this->assertSame('local', $asset->disk);
         $this->assertSame(1, (int) $asset->revision);
         $this->assertStringStartsWith(
@@ -144,11 +144,11 @@ final class WorkspaceBrandTest extends TestCase
         ]);
 
         $path = sprintf(
-            'workspaces/%d/%d/branding/primary/test.png',
+            'workspaces/%d/%d/branding/primary/test.jpg',
             $tenant->getKey(),
             $workspace->getKey(),
         );
-        $image = UploadedFile::fake()->image('brand.png', 12, 12);
+        $image = UploadedFile::fake()->image('brand.jpg', 12, 12);
         $png = file_get_contents($image->getRealPath());
 
         $this->assertIsString($png);
@@ -161,10 +161,10 @@ final class WorkspaceBrandTest extends TestCase
             'revision' => 1,
             'disk' => 'local',
             'path' => $path,
-            'mime_type' => 'image/png',
+            'mime_type' => 'image/jpeg',
             'size_bytes' => strlen($png),
             'sha256' => hash('sha256', $png),
-            'original_name' => 'brand.png',
+            'original_name' => 'brand.jpg',
             'width' => 1,
             'height' => 1,
             'created_by' => $owner->getKey(),
@@ -186,7 +186,7 @@ final class WorkspaceBrandTest extends TestCase
                 'asset' => $asset->getKey(),
             ]))
             ->assertOk()
-            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Content-Type', 'image/jpeg')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $this->actingAs($member)
