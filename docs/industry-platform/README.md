@@ -1,0 +1,62 @@
+# Lenya Industry Pack Platform
+
+This directory contains the evidence-backed audit and implementation plan for turning Lenya's current workspace-profile catalogue into a versioned, installable Industry Pack Platform.
+
+## Mission boundaries
+
+- Mission branch: `feature/lenya-industry-pack-platform`
+- Base: `development` at `5025b7206f11cd52b054680de421aea2e1bd0200`
+- Merge destination after owner approval: `development`
+- `main` is read-only for this mission.
+- No merge, force-push, or branch-history rewrite is permitted without explicit authorization.
+- Existing Lenya layout and design tokens remain unchanged.
+
+## Audit baseline (2026-12-19)
+
+The current application has a substantial set of real business capabilities: shared store/catalogue, purchasing and sales, inventory, finance, payroll, restaurant, gaming, hospitality, manufacturing, and project accounting. Workspace selection currently uses a fixed PHP profile catalogue rather than a versioned pack engine. The reviewed source tree did not show an established Workspace business-branding aggregate or media lifecycle.
+
+The Holoo sources distinguish among:
+1. vertical software products,
+2. corporate suites,
+3. add-on kits whose availability depends on the selected software level,
+4. external connectors and services,
+5. the separate Spad product family.
+
+These categories must not be collapsed into one universal feature list. A feature shown as an optional kit for one product is not proof that it is available for every product.
+
+## Status vocabulary
+
+| Status | Meaning |
+|---|---|
+| Verified existing | Application code, route and/or tests support the capability. |
+| Existing, incomplete | A real implementation exists, but required workflows or coverage are incomplete. |
+| New implementation required | No corresponding domain implementation was found in the reviewed tree. |
+| Research required | Official product evidence is incomplete or ambiguous. |
+| External integration required | Requires a real provider, contract, API and operational tests. |
+| Legal/security gate | Must not ship before legal, privacy or security review. |
+
+## Documents
+
+- [Holoo source catalogue](HOLoo-SOURCE-CATALOG.md)
+- [Feature inventory](FEATURE-INVENTORY.md)
+- [Lenya current coverage](LENYA-CURRENT-COVERAGE.md)
+- [Feature gap matrix](FEATURE-GAP-MATRIX.md)
+- [Industry Pack architecture](INDUSTRY-PACK-ARCHITECTURE.md)
+- [Branding specification](BRANDING-SPECIFICATION.md)
+- [Implementation roadmap](IMPLEMENTATION-ROADMAP.md)
+- [Acceptance matrix](ACCEPTANCE-MATRIX.md)
+- [Mission checkpoint](DEVELOPMENT_CHECKPOINT.md)
+
+## Important research limitation
+
+This is the initial audit baseline, not a declaration that every Holoo product or every page in its catalogue has been exhausted. The store's general listing reports 60 results, but only a subset of product cards and product-specific option sets were available in the first audited page. Items without a verified official product page or a readable specification remain marked for further research.
+
+## Decision rule
+
+Implement a business capability only when:
+- its business behaviour is supported by a verified official source or a clearly stated Lenya product requirement;
+- the existing Lenya implementation has been checked first;
+- data ownership, accounting effects, permissions and tenant/workspace/branch scope are explicit;
+- end-to-end tests cover successful and rejected workflows.
+
+The feature inventory is a product-research catalogue, not a promise that every named third-party Holoo integration is included in Lenya.

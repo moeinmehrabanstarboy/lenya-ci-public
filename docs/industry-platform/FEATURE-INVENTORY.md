@@ -1,0 +1,87 @@
+# Feature Inventory
+
+This inventory captures source-backed Holoo product and add-on labels. It does not declare universal availability. Product-specific eligibility is governed by each product's software level and order-page kit list.
+
+## Accounting and document control
+
+| Feature group | Source-listed capabilities | Evidence state |
+|---|---|---|
+| Journal/document lifecycle | Temporary/permanent documents; conversion between temporary and permanent; similar/reverse document; decimal documents; pre-invoice journal document; document summary/merge; aggregate document merge | Official add-on list; detailed rules and availability by product require verification. |
+| Accounting structure | Free headings; change default headings; customer/product subledgers; detailed party subledger; cost and revenue centres | Official add-on list; verify chart constraints and audit behaviour. |
+| Financial reporting | Consolidated reports; trial balance / ledger / balance sheet and P&L options; profit based on chosen/current item price | Corporate feature pages and add-on list; exact calculation policy needs product manual. |
+| Document output | Print-only invoice/document; multi-line invoice item descriptions; custom invoice/report design; output to text/Excel/HTML | Official add-on descriptions. |
+
+## Purchasing, sales and distribution
+
+| Feature group | Source-listed capabilities | Evidence state |
+|---|---|---|
+| Pricing | 10 price levels per item; other product pages expose 100 price types; customer/partner prices; price list | Product/add-on-specific. Do not normalize 10 and 100 to one universal limit. |
+| Invoice variants | Gift/free invoice; consignment invoice; line item descriptions; second invoice/document number; print-only invoice | Official add-on list. |
+| Commissions | Line-level commission; commission based on gross profit; intermediary commission | Official add-on list; tiered commission was not confirmed in inspected official pages. |
+| Settlement | Invoice-by-invoice settlement; detailed customer receipts/payments; receivables by date or invoice date | Official add-on list. |
+| Purchase costs | Register costs on purchase invoice; spread costs into purchase price; freight and customer freight | Official add-on list. |
+| Controls/reports | Minimum/maximum sale value; unsold products; debtor reports; seller-code validation; salesperson/order distribution slips | Official add-on list; role and territory behaviour needs detailed review. |
+
+## Inventory, products and warehouse operations
+
+| Feature group | Source-listed capabilities | Evidence state |
+|---|---|---|
+| Item identity | Product image; serial numbers; barcode design/printing; offline barcode scanner | Official add-on list and product kit examples. |
+| Units and measurements | Two inventory units; three units for carton/pack workflows; decimal quantities; digital scale | Official add-on list. |
+| Stock records | Product subledger; value stock ledger; product performance; opening/purchase/sales/returns/current inventory reports | Official add-on list. |
+| Warehouse operations | Multiple warehouse transfer; transfer items between groups; print issue/receipt with invoice; stocktake tags and offline count tooling | Official add-on list. |
+
+## Banking, treasury and collections
+
+- Cheque maturity (invoice and cheque).
+- Guarantee/custody cheques.
+- Cheque books and bulk cheque entry.
+- Instalment records and instalment booklet.
+- Bank reconciliation.
+- Outgoing cheque collection date.
+- Limits for cheque amount and number per month.
+- Detailed payment/receipt reports.
+- Cash-to-bank receipt.
+
+These are source-listed add-ons, not a complete validated accounting specification.
+
+## Access, audit and customer administration
+
+- User-level menu and detail access.
+- Reports of user create/edit/delete actions.
+- Party and cheque regional grouping.
+- Restricting access to a party region.
+- Customer blacklist.
+- Intermediary / broker commission.
+- Seller-code validation.
+- Default descriptions.
+
+These concepts map to Lenya's role/permission and audit subsystems, but the vendor's exact model and semantics must not be copied blindly.
+
+## Manufacturing and operations
+
+- Formula-based production definitions.
+- Automatic production posting from a predefined formula when stock reaches the stated condition.
+- Additional production-related kit names appear on occupational order pages.
+
+Lenya has a real manufacturing domain already. The task is to compare formula/recipe semantics, material costing, automatic triggers and accounting postings rather than duplicate the existing production engine.
+
+## External and hardware capabilities
+
+- SMS.
+- Tax-service interface.
+- Multi-currency.
+- Gregorian date.
+- Customer-facing display.
+- Digital scale and barcode scanner.
+- RFID is included in the mission's research checklist but was not established as a universal first-party add-on by the sources inspected in this baseline.
+- Online store, CRM, remote access, online reports, visitor/order applications and web services appear as separately listed connected services.
+
+A real Lenya connector requires an identified provider and documented authentication/API contract. A placeholder integration is not acceptable.
+
+## Scope and implementation notes
+
+- The add-on page may list features available as optional purchases; that does not prove which product or software level supports each one.
+- Product pages sometimes separate “add-ons” from “selectable features”; preserve that distinction in the detailed product-level matrix.
+- Do not infer appointment, medical-record, membership, rental-period, vehicle-repair, insurance-policy or wood-cutting workflows solely from the product title.
+- Every Lenya implementation must define domain entities, state transitions, permissions, audit events, accounting events and tests.

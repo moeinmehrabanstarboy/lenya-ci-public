@@ -1,0 +1,104 @@
+# Holoo Source Catalogue
+
+**Snapshot date:** 2026-12-19  
+**Primary sources:** official Holoo website and Holoo Store.  
+**Evidence rule:** distinguish claims on category pages from detailed product-level behaviour. No capability is considered universal unless the source explicitly states that.
+
+## Official source map
+
+| Source | URL | Observed evidence | Limitation |
+|---|---|---|---|
+| Holoo corporate site | https://holoo.co.ir/ | APEX occupational categories, corporate solutions, connected services and software families. | Navigation and category marketing are not detailed technical specifications. |
+| Holoo Store accounting catalogue | https://holoostore.com/product-category/نرم-افزار-حسابداری-هلو | Reports 60 results; categories include occupational, company, connector, CRM, remote access and Spad products. | The listing view is paginated/partial; 60 is the catalogue result count, not the number of verified occupational software products. |
+| Holoo add-on capabilities | https://holoo.co.ir/امکانات-افزودنی/ | Names and short descriptions for many optional add-ons. | Product/level eligibility must be checked on the actual product order page. |
+| Connected products | https://holoostore.com/product-category/افزونه-های-متصل-به-نرم-افزار-هلو | Reports 20 connected-product results and lists connector/CRM/loyalty/web services. | A listed connector is not proof of an open API or an available Lenya integration. |
+| Holoo Help | https://help.holoo.co.ir/ | Online help/manual portal. | Detailed product help was not fully crawled in this baseline. |
+| Spad family | Links surfaced by the official Holoo site/store. | Seven distinct products are listed: accounting, quantitative inventory, quantitative+value inventory, treasury, trade, payroll and fixed assets. | Product-by-product feature parity and API contract still need review. |
+
+## Official occupational catalogue
+
+The Holoo Store general accounting catalogue currently reports **60 results**. The first inspected listing exposes, among its non-restricted visible product entries:
+
+| Official product title | Store product code | Evidence available in this pass |
+|---|---|---|
+| Company accounting | Listing entry | Corporate product family; detailed corporate product page requires continued extraction. |
+| Manufacturing company | Listing entry | Corporate manufacturing product family; detailed corporate product page requires continued extraction. |
+| Auto-service panel | WP-PRODUCT-47821 | Product order page lists selectable software levels and a product-specific add-on set. |
+| Sports-facility panel | WP-PRODUCT-47811 | Product order page lists selectable levels and a smaller product-specific add-on set. |
+| Medical-practice management panel | WP-PRODUCT-47792 | Product order page lists selectable levels, included add-ons and selectable add-ons. |
+| Beauty-clinic panel | WP-PRODUCT-47774 | Product order page lists a large set of product-specific selectable add-ons. |
+| Cafe panel | WP-PRODUCT-35204 | Product-specific add-on list includes multi-warehouse transfer, intermediary, stock ledger, barcode, serial and other kits. |
+| Bread and grain-products panel | WP-PRODUCT-35191 | Product-specific add-on list includes price types, stock ledger, dual units, freight, cheque print and formula-related add-ons. |
+| Rental-goods panel | WP-PRODUCT-34463 | Product-specific add-on list includes serial, dual units, freight, reports and formula-related add-ons. |
+| Scrap and recycling panel | WP-PRODUCT-25348 | Product-specific option set was visible; operational domain specification remains incomplete. |
+| Insurance-agency panel | WP-PRODUCT-25344 | Product-specific option set was visible; insurance workflow specification remains incomplete. |
+
+The category also links to trading, production and contracting company products. The official Home page's APEX menu groups additional occupational categories under food, construction/property, fashion/apparel, vehicle services, electronics/digital, and gold/currency. Those category names widen the research scope; they do not prove that every item has a separate product currently orderable in the Store.
+
+**Important:** this report intentionally does not reproduce unrelated restricted product categories that may appear in the Store catalogue.
+
+## Company and organizational products
+
+The official site identifies separate company solutions for:
+- trading companies;
+- manufacturing companies;
+- contracting companies;
+- an organizational BPMS product.
+
+The corporate pages describe subsystem groupings rather than a single feature set:
+- Trading: accounting, treasury, trade, inventory, payroll, fixed assets and remote work.
+- Manufacturing: accounting, treasury, trade, inventory, manufacturing, payroll, fixed assets and remote work.
+- Contracting: the page describes nine subsystems and names accounting, treasury, trade, inventory, manufacturing, payroll, contracting assets and remote work. The exact nine-part count is not reconciled by the summary text and must be checked against the detailed page/manual before using it as a definitive module count.
+
+## Product-specific kit evidence
+
+Each product ordering page states that the purchaser chooses a software level first and that the optional kits shown are the kits for that selected level; several kits may be selected together. Therefore the kit matrix must be product-and-level scoped.
+
+Examples visible in official order-page HTML:
+- Auto service: price types, value stock ledger, invoice summary, serials, free-gift invoice, line commission, default descriptions, dual inventory unit, unsold-product report, merchandise subledger, consolidated documents, cheque print, free headings, user performance, decimal documents, formula production, SMS and tax connector.
+- Sports facilities: restricted set including serials, line commission, dual inventory units, freight, user-performance report, decimal documents and tax connector.
+- Medical practice: a small required/add-on set, plus options such as digital scales, guarantee cheques, stock units, invoice freight, temporary/permanent documents, bank reconciliation and reporting kits.
+- Beauty clinic: an extensive optional set including cost centres, price lists, serials, instalments, commissions, inventory tools, reports and multi-currency.
+- Cafe: inventory transfer, intermediary, stock ledger, invoice summaries, serial, barcode, user reports, offline barcode and decimal-document kits.
+- Bread/grains: price types, stock ledger, dual units, freight, cheque print, reports and formula-related kits.
+- Rental goods: serial, dual units, freight, stock and document-summary/reporting kits.
+- Scrap/recycling and insurance: only the visible kit choices are confirmed at this stage; vertical-specific operating workflows still need authoritative documentation.
+
+## Add-on catalogue: observed examples
+
+The official add-on page explicitly says features may be purchased separately and added to the software. It lists examples across these groups:
+
+- **Documents/accounting:** decimal documents, document summary/merge, temporary/permanent document conversion, free accounting headings, multi-company document consolidation, cost/revenue centres, reports and custom invoice/report printing.
+- **Sales/purchasing:** multiple price types (the main add-on page describes 10 prices per item), customer/partner prices, gift invoices, line commission, commission by gross profit, consignment invoice, invoice-by-invoice settlement, purchase invoice cost, freight and percentage-based services.
+- **Inventory:** value stock ledger, serial numbers, dual inventory units, three-unit inventory, warehouse transfer, barcode design/printing, offline barcode scanner, stocktake tags and digital scale.
+- **Banking/receivables:** cheque maturity calculations, guarantee cheques, cheque books, instalments, bank reconciliation, detailed customer payment reports and cheque limits.
+- **Administration:** user access levels, user activity reports, party/cheque region grouping, blacklist, intermediary, seller-code control and default descriptions.
+- **Other capabilities:** SMS, tax interface, multi-currency, Gregorian date, display devices, formula production and automatic formula-based production.
+
+The official page shows a feature name and, for selected entries, a short description. The exact accounting semantics and restrictions still need source-by-source verification before designing a Lenya equivalent.
+
+## Connected services and integrations
+
+Official pages list examples such as:
+- WooCommerce/e-commerce connector;
+- Webcom web service for websites, CRM and mobile apps;
+- CRM connection service;
+- visitor/sales applications;
+- remote access;
+- online reports / report tools;
+- customer-club and retention products;
+- SMS services;
+- web design;
+- office automation and IT/security products.
+
+These are separately listed services/products. Do not represent a connector as natively supported by Lenya until the provider, API, authentication, synchronization, failure handling and contract have been tested.
+
+## Research backlog
+
+1. Crawl all pages of the 60-result catalogue and save a dated product list with canonical product URLs.
+2. Open every relevant product page, select each software level if publicly inspectable, and record its full available/optional kit matrix.
+3. Review the Spad accounting, inventory, treasury, trade, payroll and assets manuals individually.
+4. Read the corporate contracting and manufacturing manuals and reconcile the contracting subsystem count.
+5. Review the official help portal, API/Web-service descriptions, tax-interface conditions and hardware compatibility manuals.
+6. Verify whether wood/MDF has an official current product page; the inspected official navigation did not expose a distinct wood/MDF product in this pass.
+7. Mark inaccessible, ambiguous or non-documented items as **Research required**, not verified features.

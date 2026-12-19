@@ -1732,3 +1732,18 @@
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`.
 - No force push was used. No local WAMP smoke test is claimed from this remote GitHub session.
 - Next: confirm this checkpoint commit, poll exact-head SQLite/static/frontend build, MySQL 8.4, security and relevant browser workflows; fix only evidence-backed failures. Keep all further work on `development` and leave `main` unchanged.
+
+
+## Lenya Industry Pack Platform — initial audit baseline — 2026-12-19
+
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Base / fork point: `5025b7206f11cd52b054680de421aea2e1bd0200` (exact latest `development` HEAD at branch creation).
+- Initial compare: branch identical to `development`, 0 ahead / 0 behind.
+- `main` last observed at `0339f608ea3055254128e7008210a1311838a14d`; no change made.
+- Initial documentation-first audit created under `docs/industry-platform/`: source catalogue, feature inventory, Lenya coverage audit, gap matrix, proposed pack architecture, branding specification, roadmap, acceptance matrix and mission checkpoint.
+- Holoo sources reviewed: official APEX occupation navigation; Store accounting catalogue (60 results); connected services/connected-product catalogue (20 results); official add-on list; individual product option pages for auto service, sports facilities, medical practice, beauty clinic, cafe, bread/grains, rental goods, scrap/recycling and insurance agency; company suite and Spad product-family listings.
+- The 60 and 20 values are catalogue result counts, not counts of confirmed occupational products or supported APIs. Product-level kit eligibility depends on the selected software level.
+- Lenya audit: static WorkspaceProfileCatalog has 14 profiles in 3 families and 13 canonical modules; workspace creation, tenant membership, family and module/entitlement checks already exist. Real implementations are present for store/operations, business finance, payroll, restaurant, gaming, hospitality, manufacturing and project accounting. A dedicated versioned Industry Pack registry/install lifecycle and Workspace business-branding aggregate were not found in the reviewed source tree.
+- No application code changed in this audit commit. Tests have not been run for this documentation-only change; exact-head CI remains pending verification. No local WAMP test claimed.
+- Next: exhaust catalogue pagination, product levels and Spad manuals; complete route/role/ledger gap mapping; implement the versioned data-only pack engine and Workspace branding with compatibility, tenant isolation and acceptance tests.
+- All work remains on the mission branch. No merge or PR was created. `development` and `main` were not updated by this mission.
