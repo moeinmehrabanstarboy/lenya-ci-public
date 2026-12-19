@@ -68,6 +68,24 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
         ]);
     }
 
+
+    public function test_legacy_workspace_without_persisted_profile_uses_business_type_fallback(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $workspace->forceFill(['workspace_profile' => null])->save();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-packs.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('workspace.profileId', 'commercial.retail')
+                ->where('pack.id', 'commercial.retail')
+                ->where('installation.status', 'active')
+            );
+    }
+
     private function createBusinessWorkspace(): array
     {
         $owner = User::factory()->create();

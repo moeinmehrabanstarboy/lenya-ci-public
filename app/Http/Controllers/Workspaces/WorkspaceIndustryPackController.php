@@ -5,13 +5,13 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\IndustryPackInstallation;
 use App\Models\IndustryPackInstallationEvent;
-use App\Models\User;
 use App\Models\Workspace;
 use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,6 +25,7 @@ final class WorkspaceIndustryPackController extends Controller
         CurrentTenant $currentTenant,
         WorkspaceAuthorization $authorization,
         WorkspacePermission $permissions,
+        WorkspaceProfileAccess $profileAccess,
         IndustryPackRegistry $registry,
     ): InertiaResponse {
         $tenant = $currentTenant->require();
@@ -41,7 +42,8 @@ final class WorkspaceIndustryPackController extends Controller
             ->wherePivot('tenant_id', $tenant->getKey())
             ->firstOrFail();
 
-        $profileId = (string) $workspace->workspace_profile;
+        $profile = $profileAccess->profile($workspace);
+        $profileId = (string) $profile['id'];
         $manifest = $registry->forProfile($profileId);
         $installation = IndustryPackInstallation::query()
             ->where('tenant_id', $tenant->getKey())
