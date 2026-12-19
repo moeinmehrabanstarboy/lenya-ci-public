@@ -54,7 +54,7 @@ class FixedAssetRegisterTest extends TestCase
         $this->assertSame('active', $asset->status);
         $this->assertSame(
             '1250.0000',
-            \\App\\Support\\Financial\\DecimalAmount::format((string) $asset->acquisition_cost),
+            \App\Support\Financial\DecimalAmount::format((string) $asset->acquisition_cost),
         );
         $this->assertDatabaseHas('fixed_asset_events', [
             'tenant_id' => $tenant->getKey(),
