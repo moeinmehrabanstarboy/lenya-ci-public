@@ -102,17 +102,22 @@ final class InstallWorkspaceIndustryPack
                 return $installation->refresh();
             }
 
-            if ($installation->status === 'active'
-                && $installation->pack_version === $manifest->version()
-                && hash_equals($installation->manifest_hash, $manifest->hash())) {
+            $fromVersion = $installation->pack_version;
+            $sameVersion = $fromVersion === $manifest->version();
+            $sameManifest = hash_equals($installation->manifest_hash, $manifest->hash());
+
+            if ($sameVersion && ! $sameManifest) {
+                throw ValidationException::withMessages([
+                    'pack' => 'محتوای بسته بدون افزایش نسخه تغییر کرده است؛ انتشار نسخه جدید الزامی است.',
+                ]);
+            }
+
+            if ($installation->status === 'active' && $sameVersion && $sameManifest) {
                 return $installation;
             }
 
-            $fromVersion = $installation->pack_version;
             $wasDisabled = $installation->status === 'disabled';
-            $eventType = $wasDisabled && $fromVersion === $manifest->version()
-                ? 'enabled'
-                : 'upgraded';
+            $eventType = $wasDisabled && $sameVersion ? 'enabled' : 'upgraded';
             $nextRevision = (int) $installation->revision + 1;
 
             $installation->forceFill([
@@ -121,7 +126,7 @@ final class InstallWorkspaceIndustryPack
                 'manifest_hash' => $manifest->hash(),
                 'status' => 'active',
                 'revision' => $nextRevision,
-                'upgraded_at' => $fromVersion !== $manifest->version() ? now() : $installation->upgraded_at,
+                'upgraded_at' => $sameVersion ? $installation->upgraded_at : now(),
                 'disabled_at' => null,
                 'last_changed_by' => $actor->getKey(),
             ])->save();

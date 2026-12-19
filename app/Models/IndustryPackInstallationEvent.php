@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 class IndustryPackInstallationEvent extends Model
 {
@@ -26,6 +27,17 @@ class IndustryPackInstallationEvent extends Model
         'actor_id',
         'created_at',
     ];
+
+    protected static function booted(): void
+    {
+        static::updating(static function (): never {
+            throw new LogicException('Industry pack installation events are immutable.');
+        });
+
+        static::deleting(static function (): never {
+            throw new LogicException('Industry pack installation events cannot be deleted.');
+        });
+    }
 
     protected function casts(): array
     {
