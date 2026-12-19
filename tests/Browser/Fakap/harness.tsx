@@ -250,7 +250,7 @@ const selectedPage = query.get('page') ?? 'dashboard';
 const isPlans = selectedPage === 'plans';
 const componentName = isPlans ? 'admin/growth/plans/index' : 'dashboard';
 const componentProps = isPlans
-    ? { plans, availableModules: planModules, tenancy }
+    ? { plans, availableModules: planModules, enterpriseTenants: [], tenancy }
     : { tenancy };
 
 const page = {
