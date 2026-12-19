@@ -54,6 +54,64 @@ final class WorkspaceSettingsReadToolTest extends TestCase
         $this->assertArrayNotHasKey('id', $result);
     }
 
+    public function test_workspace_manager_can_read_privacy_filtered_organization_summary(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $context = $this->trustedContext($owner, $tenant, $workspace);
+
+        $registry = app(ToolRegistry::class);
+        $keys = array_column($registry->availableTo($context), 'key');
+
+        $this->assertContains('workspace.organization.summary.read', $keys);
+
+        $result = $registry->preview('workspace.organization.summary.read', [], $context);
+        $organization = $workspace->organization()->firstOrFail();
+
+        $this->assertSame((string) $organization->name, $result['organization_name']);
+        $this->assertSame((string) $organization->business_type, $result['business_type']);
+        $this->assertSame((string) $organization->country_code, $result['country_code']);
+        $this->assertSame((string) $organization->timezone, $result['timezone']);
+        $this->assertSame((string) $organization->currency, $result['currency']);
+        $this->assertSame((string) $organization->status, $result['status']);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR);
+        foreach ([
+            (string) $organization->registration_number,
+            (string) $organization->tax_id,
+            'legal_name',
+            'registration_number',
+            'tax_id',
+            'email',
+            'phone',
+            'website',
+            'address',
+            'postal_code',
+            'tenant_id',
+            'workspace_id',
+        ] as $sensitive) {
+            if ($sensitive !== '') {
+                $this->assertStringNotContainsString($sensitive, $encoded);
+            }
+        }
+    }
+
+    public function test_regular_member_cannot_discover_organization_summary(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $context = $this->trustedContext($member, $tenant, $workspace);
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+
+        $this->assertNotContains('workspace.organization.summary.read', $keys);
+    }
+
     public function test_workspace_name_update_requires_explicit_approval_and_audit_service(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspace();
