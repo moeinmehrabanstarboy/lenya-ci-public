@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Ai\\Actions\\Providers;
+namespace App\Ai\Actions\Providers;
 
-use App\\Ai\\Actions\\Contracts\\ExecutableAiToolProvider;
-use App\\Ai\\Knowledge\\KnowledgeSourceManager;
-use App\\Models\\Tenant;
-use App\\Models\\User;
-use App\\Models\\Workspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use App\\Support\\Workspaces\\CurrentWorkspace;
-use Illuminate\\Auth\\Access\\AuthorizationException;
+use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
+use App\Ai\Knowledge\KnowledgeSourceManager;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
 
 final class WorkspaceKnowledgeSourcesReadToolProvider implements ExecutableAiToolProvider
 {
