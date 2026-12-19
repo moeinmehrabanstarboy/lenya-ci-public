@@ -33,9 +33,9 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
                 ->where('settingsSchema.id', 'workspace.reporting_preferences')
                 ->where('settings.default_period', 'month')
                 ->where('canManage', true)
-                ->where('pack.rolePermissions.owner', fn ($permissions) => in_array('store.manage', $permissions, true))
-                ->where('pack.rolePermissions.member', fn ($permissions) => in_array('store.view', $permissions, true)
-                    && ! in_array('store.manage', $permissions, true))
+                ->where('pack.rolePermissions.owner', fn ($permissions) => collect($permissions)->contains('store.manage'))
+                ->where('pack.rolePermissions.member', fn ($permissions) => collect($permissions)->contains('store.view')
+                    && ! collect($permissions)->contains('store.manage'))
             );
 
         $this->actingAs($owner)
