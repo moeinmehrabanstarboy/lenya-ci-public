@@ -84,6 +84,10 @@ Route::prefix('admin/growth')
             ->whereNumber('plan')
             ->middleware('throttle:10,1')
             ->name('plans.update');
+        Route::patch('/plans/{plan}/commercial', [GrowthPlanCatalogController::class, 'updateCommercial'])
+            ->whereNumber('plan')
+            ->middleware('throttle:10,1')
+            ->name('plans.commercial.update');
         Route::get('/leads', [GrowthLeadController::class, 'index'])->name('leads.index');
         Route::get('/experiments', [GrowthExperimentController::class, 'index'])->name('experiments.index');
         Route::post('/experiments', [GrowthExperimentController::class, 'store'])->middleware('throttle:10,1')->name('experiments.store');
