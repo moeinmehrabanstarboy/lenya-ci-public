@@ -11,7 +11,7 @@
 - اجرای مرورگر/دسترس‌پذیری در همان run: موفق؛ ۱۴/۱۴ آزمون Assistant 4 browser/axe، همراه با آزمون‌های واقعی چرخه فرم‌ها، درخواست‌های مرورگر به Laravel، و بررسی API بدون mock. اجرای Qwen فارسی (۴ تست/۳۳ assertion) و Piper/Faster-Whisper فارسی (۱ تست/۲۳ assertion) نیز موفق بود.
 - اجرای [Security Audit #50451352705](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50451352705) روی همان Commit: موفق.
 - اجرای [Frontend Format #50451352715](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50451352715) روی همان Commit: موفق.
-- اجرای [MySQL 8.4 #50450654545](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50450654545) روی Commit `4b97da726d13b3fcb0b1190bbd73f5471e342769`: موفق؛ migrationها، مجموعهٔ کامل Laravel و rollback/reapply migrationها همگی موفق شدند. اجرای دقیقاً روی SHA فعلی، [MySQL #50451352724](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50451352724)، در زمان آخرین ثبت در مرحلهٔ اجرای کامل Laravel suite بود. از `4b97da7` تا `5f7f064` هیچ منطق PHP، migration یا dependency تغییر نکرده؛ تغییرات بعدی فقط whitespace فرانت‌اند و assertionهای تست Frontend بوده‌اند.
+- اجرای [MySQL 8.4 #50451352724](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50451352724) روی همان Commit `5f7f064272f5883068feadd3083b7f50117bea57`: موفق؛ migrationها، مجموعهٔ کامل Laravel و rollback/reapply migrationها همگی موفق شدند.
 - شاخهٔ `main` دست‌نخورده مانده است؛ هیچ merge یا PR انجام نشده است.
 - این نسخه برای **تست محلی روی WAMP** آماده است، اما تأیید نهایی محیط محلی فقط پس از اجرای آن روی دستگاه مقصد ممکن است. تست WAMP در این محیط راه دور اجرا نشده است.
 
