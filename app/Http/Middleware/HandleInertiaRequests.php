@@ -367,7 +367,7 @@ class HandleInertiaRequests extends Middleware
                     : (is_array($storedEnabledModules) && array_is_list($storedEnabledModules)
                         ? $storedEnabledModules
                         : []);
-                $moduleIsAvailable = static fn (string $module): bool => $moduleIsAvailable($module)
+                $moduleIsAvailable = static fn (string $module): bool => $moduleIsLicensed($module)
                     && (! $isBusiness || in_array($module, $enabledModules, true));
                 $industryPackCompatible = ! $isBusiness
                     || ($packManifest?->isPlatformCompatible() ?? false);
