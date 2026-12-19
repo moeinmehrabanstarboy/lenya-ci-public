@@ -303,7 +303,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         if ($canViewReports && isset($availableModules['hospitality'])) {
             $definitions[] = [
                 'key' => 'hospitality.reports.read',
-                'description' => 'Read a branch-scoped aggregate Hospitality operations report for a date range of at most 93 days. Requires reports.view. Includes room operational statuses, scheduled reservation statuses, actual check-in/check-out counts and housekeeping task statuses only. Guest identities, contacts, room numbers, folio amounts, deposits and payment records are excluded.',
+                'description' => 'Read a branch-scoped aggregate Hospitality operations report for a date range of at most 93 days. Requires reports.view. Includes room operational statuses, scheduled reservation statuses, actual check-in/check-out counts and housekeeping task statuses. When finance.view or finance.manage is authorized, it also includes recorded folio/deposit/payment totals grouped by currency. Guest identities, contacts, room numbers, folio/payment rows, account details and private notes are always excluded.',
                 'operation' => 'read',
                 'requires_approval' => false,
                 'parameters' => [
@@ -1032,16 +1032,56 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     private function previewHospitalityReports(array $arguments, array $trustedContext): array
     {
         $context = $this->reportReadContext($arguments, $trustedContext, 'hospitality');
+        $workspace = $context['workspace'];
+        $actor = $context['actor'];
+        $branchId = (int) $context['branch_id'];
+        $workspaceId = (int) $workspace->getKey();
+
+        $report = $this->hospitality->reportData(
+            $workspaceId,
+            $branchId,
+            $actor,
+            $context['from'],
+            $context['to'],
+        );
+
+        // Reuse the report page's financial aggregation instead of introducing a
+        // second definition of deposits, cash receipts and legacy settlements.
+        // The builder independently checks finance.view/finance.manage and pins
+        // the exact report branch and date window before returning any amounts.
+        $financialReport = app(BuildVerticalOperationalReport::class)->execute(
+            'hospitality',
+            $workspaceId,
+            $branchId,
+            $actor,
+            [
+                'from' => $context['from'],
+                'to' => $context['to'],
+            ],
+        );
+        $financialDetailsAvailable = (bool) ($financialReport['canViewFinancials'] ?? false);
+        $financialTotals = $financialDetailsAvailable
+            ? collect($financialReport['financialTotals'] ?? [])
+                ->take(20)
+                ->filter(static fn (array $total): bool => preg_match('/^[A-Z]{3}$/', strtoupper((string) ($total['currency'] ?? ''))) === 1)
+                ->map(static fn (array $total): array => [
+                    'currency' => strtoupper((string) $total['currency']),
+                    'amount' => (string) ($total['amount'] ?? '0.0000'),
+                    'count' => max(0, (int) ($total['count'] ?? 0)),
+                ])
+                ->values()
+                ->all()
+            : [];
 
         return [
             'module' => 'hospitality',
-            ...$this->hospitality->reportData(
-                (int) $context['workspace']->getKey(),
-                $context['branch_id'],
-                $context['actor'],
-                $context['from'],
-                $context['to'],
-            ),
+            ...$report,
+            'financial_details_available' => $financialDetailsAvailable,
+            'financial_totals' => $financialTotals,
+            'financial_note' => $financialDetailsAvailable
+                ? (string) ($financialReport['financialNote'] ?? 'فقط مبالغ ثبت‌شده در دفتر مالی، به تفکیک ارز، نمایش داده می‌شوند.')
+                : 'برای مشاهده جمع‌های مالی گزارش هتل، مجوز finance.view لازم است.',
+            'privacy' => 'گزارش عملیاتی و مالی فقط به شعبه و بازه درخواستی محدود است. جمع‌های مالی در صورت وجود مجوز، فقط به تفکیک ارز برگردانده می‌شوند؛ هویت و اطلاعات تماس مهمان، شماره اتاق، شناسه رزرو/دفتر، ردیف‌های پرداخت، اطلاعات حساب و یادداشت خصوصی هرگز برگردانده نمی‌شوند.',
         ];
     }
 

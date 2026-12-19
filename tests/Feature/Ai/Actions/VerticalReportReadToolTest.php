@@ -8,12 +8,18 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceRole;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -79,6 +85,297 @@ class VerticalReportReadToolTest extends TestCase
         $this->assertArrayNotHasKey('customer_name', $result);
     }
 
+    public function test_hospitality_report_returns_per_currency_branch_scoped_financial_totals_only_to_finance_readers(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext('hotel');
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز گزارش هتل',
+            'code' => 'HOTEL-REPORT-A',
+            'status' => 'active',
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از گزارش هتل',
+            'code' => 'HOTEL-REPORT-B',
+            'status' => 'active',
+        ]);
+
+        $currencyAccounts = [];
+        foreach ([
+            ['branch' => $branchA, 'currency' => 'USD', 'name' => 'صندوق دلار شعبه الف'],
+            ['branch' => $branchA, 'currency' => 'EUR', 'name' => 'صندوق یورو شعبه الف'],
+            ['branch' => $branchB, 'currency' => 'EUR', 'name' => 'صندوق یورو شعبه ب'],
+        ] as $accountData) {
+            $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+                'name' => $accountData['name'],
+                'type' => 'cash',
+                'currency' => $accountData['currency'],
+                'branch_id' => $accountData['branch']->getKey(),
+            ]);
+            $currencyAccounts[$accountData['branch']->getKey().':'.$accountData['currency']] = $account;
+        }
+
+        $roomTypeId = DB::table('hospitality_room_types')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'AI-REPORT-ROOM',
+            'name' => 'نوع اتاق گزارش محرمانه',
+            'description' => null,
+            'capacity' => 2,
+            'bed_configuration' => null,
+            'amenities' => json_encode([], JSON_THROW_ON_ERROR),
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $now = now();
+        $today = today()->toDateString();
+        $tomorrow = today()->addDay()->toDateString();
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'دریافت آزمایشی گزارش هتل',
+        );
+        $transactions = app(RecordFinancialTransaction::class);
+
+        $seedReceipt = function (
+            $branch,
+            string $currency,
+            string $depositAmount,
+            string $paymentAmount,
+            string $key,
+        ) use (
+            $tenant,
+            $workspace,
+            $owner,
+            $roomTypeId,
+            $currencyAccounts,
+            $incomeCategory,
+            $transactions,
+            $now,
+            $today,
+            $tomorrow,
+        ): void {
+            $account = $currencyAccounts[$branch->getKey().':'.$currency];
+            $roomId = DB::table('hospitality_rooms')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'room_type_id' => $roomTypeId,
+                'room_number' => 'PRIVATE-'.$key,
+                'floor' => '1',
+                'operational_status' => 'ready',
+                'revision' => 1,
+                'internal_note' => 'PRIVATE_HOTEL_ROOM_NOTE',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $rateId = DB::table('hospitality_room_rates')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'room_type_id' => $roomTypeId,
+                'name' => 'نرخ '.$currency.' '.$key,
+                'nightly_rate' => '100.0000',
+                'currency' => $currency,
+                'valid_from' => $today,
+                'valid_until' => $tomorrow,
+                'minimum_nights' => 1,
+                'max_occupancy' => 2,
+                'is_active' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $depositEntry = $transactions->execute($workspace, $owner, [
+                'type' => 'income',
+                'amount' => $depositAmount,
+                'currency' => $currency,
+                'branch_id' => $branch->getKey(),
+                'financial_account_id' => $account->getKey(),
+                'category_id' => $incomeCategory->getKey(),
+                'idempotency_key' => 'hotel-ai-deposit-'.$key.'-0001',
+                'occurred_at' => $now->toDateTimeString(),
+                'description' => 'PRIVATE_HOTEL_DEPOSIT_LEDGER',
+            ]);
+            $paymentEntry = $transactions->execute($workspace, $owner, [
+                'type' => 'income',
+                'amount' => $paymentAmount,
+                'currency' => $currency,
+                'branch_id' => $branch->getKey(),
+                'financial_account_id' => $account->getKey(),
+                'category_id' => $incomeCategory->getKey(),
+                'idempotency_key' => 'hotel-ai-payment-'.$key.'-0001',
+                'occurred_at' => $now->toDateTimeString(),
+                'description' => 'PRIVATE_HOTEL_PAYMENT_LEDGER',
+            ]);
+
+            $reservationId = DB::table('hospitality_reservations')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'room_type_id' => $roomTypeId,
+                'room_id' => $roomId,
+                'rate_id' => $rateId,
+                'guest_name' => 'PRIVATE_HOTEL_GUEST',
+                'guest_email' => 'private.hotel.guest@example.test',
+                'guest_phone' => '+490000000000',
+                'guest_count' => 1,
+                'arrival_date' => $today,
+                'departure_date' => $tomorrow,
+                'status' => 'confirmed',
+                'revision' => 1,
+                'nightly_rate_snapshot' => '100.0000',
+                'minimum_nights_snapshot' => 1,
+                'total_amount' => '100.0000',
+                'currency' => $currency,
+                'idempotency_key' => 'hotel-ai-reservation-'.$key.'-0001',
+                'payload_hash' => hash('sha256', 'hotel-ai-reservation-'.$key),
+                'created_by' => $owner->getKey(),
+                'subtotal_amount' => '100.0000',
+                'tax_rate' => '0.0000',
+                'tax_amount' => '0.0000',
+                'deposit_amount' => $depositAmount,
+                'deposit_financial_account_id' => $account->getKey(),
+                'deposit_ledger_entry_id' => $depositEntry->getKey(),
+                'penalty_amount' => '0.0000',
+                'penalty_ledger_entry_id' => null,
+                'deposit_refundable_amount' => $depositAmount,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $stayId = DB::table('hospitality_stays')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'reservation_id' => $reservationId,
+                'room_id' => $roomId,
+                'guest_name' => 'PRIVATE_HOTEL_GUEST',
+                'status' => 'active',
+                'revision' => 1,
+                'checked_in_at' => $now,
+                'checked_out_at' => null,
+                'check_in_idempotency_key' => 'hotel-ai-checkin-'.$key.'-0001',
+                'check_out_idempotency_key' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $folioId = DB::table('hospitality_folios')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'stay_id' => $stayId,
+                'status' => 'partial',
+                'currency' => $currency,
+                'total_amount' => '100.0000',
+                'subtotal_amount' => '100.0000',
+                'tax_amount' => '0.0000',
+                'paid_amount' => $paymentAmount,
+                'deposit_applied' => '0.0000',
+                'ledger_entry_id' => null,
+                'settled_at' => null,
+                'recognized_at' => null,
+                'recognition_ledger_entry_id' => null,
+                'settlement_idempotency_key' => null,
+                'settlement_payload_hash' => null,
+                'revision' => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            DB::table('hospitality_folio_payments')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'folio_id' => $folioId,
+                'payment_type' => 'payment',
+                'amount' => $paymentAmount,
+                'currency' => $currency,
+                'financial_account_id' => $account->getKey(),
+                'ledger_entry_id' => $paymentEntry->getKey(),
+                'idempotency_key' => 'hotel-ai-folio-payment-'.$key.'-0001',
+                'payload_hash' => hash('sha256', 'hotel-ai-folio-payment-'.$key),
+                'created_by' => $owner->getKey(),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        };
+
+        $seedReceipt($branchA, 'USD', '40.0000', '20.0000', 'A-USD');
+        $seedReceipt($branchA, 'EUR', '10.0000', '5.0000', 'A-EUR');
+        $seedReceipt($branchB, 'EUR', '900.0000', '400.0000', 'B-EUR');
+
+        $ownerResult = app(ToolRegistry::class)->preview(
+            'hospitality.reports.read',
+            [
+                'from' => $today,
+                'to' => $today,
+                'branch_name' => 'شعبه مجاز گزارش هتل',
+            ],
+            $context,
+        );
+
+        $this->assertSame('hospitality', $ownerResult['module']);
+        $this->assertTrue($ownerResult['financial_details_available']);
+        $this->assertSame([
+            ['currency' => 'EUR', 'amount' => '15.0000', 'count' => 2],
+            ['currency' => 'USD', 'amount' => '60.0000', 'count' => 2],
+        ], $ownerResult['financial_totals']);
+        $ownerJson = json_encode($ownerResult, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'PRIVATE_HOTEL_GUEST',
+            'private.hotel.guest@example.test',
+            '+490000000000',
+            'PRIVATE_HOTEL_ROOM_NOTE',
+            'PRIVATE_HOTEL_DEPOSIT_LEDGER',
+            'PRIVATE_HOTEL_PAYMENT_LEDGER',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $ownerJson);
+        }
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'hotel-report-reader',
+            'name' => 'مشاهده‌گر گزارش هتل بدون اطلاعات مالی',
+            'permissions' => ['reports.view', 'operations.view', 'hospitality.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'hotel-report-reader',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branchA->getKey(),
+            'user_id' => $reader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $readerContext = [...$context, 'user' => $reader];
+        $readerResult = app(ToolRegistry::class)->preview(
+            'hospitality.reports.read',
+            [
+                'from' => $today,
+                'to' => $today,
+                'branch_name' => 'شعبه مجاز گزارش هتل',
+            ],
+            $readerContext,
+        );
+
+        $this->assertFalse($readerResult['financial_details_available']);
+        $this->assertSame([], $readerResult['financial_totals']);
+        $this->assertStringContainsString('finance.view', $readerResult['financial_note']);
+    }
+
     public function test_branch_required_vertical_report_rejects_missing_branch_id(): void
     {
         [, , , $context] = $this->createBusinessContext();
@@ -126,7 +423,7 @@ class VerticalReportReadToolTest extends TestCase
     }
 
     /** @return array{0: User, 1: Tenant, 2: Workspace, 3: array<string, mixed>} */
-    private function createBusinessContext(): array
+    private function createBusinessContext(string $businessType = 'retail'): array
     {
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
@@ -140,7 +437,7 @@ class VerticalReportReadToolTest extends TestCase
             ['name' => 'فضای گزارش عمودی AI'],
             [
                 'name' => 'سازمان گزارش عمودی AI',
-                'business_type' => 'retail',
+                'business_type' => $businessType,
             ],
         );
         $this->workspaceContext->set($workspace);
