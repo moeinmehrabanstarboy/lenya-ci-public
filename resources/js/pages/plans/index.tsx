@@ -746,8 +746,7 @@ export default function PlansIndex({
                                 پرداخت سالانه
                             </Button>
                             <span className="text-xs text-muted-foreground">
-                                مبلغ سالانه معادل ۱۲ ماه است و تخفیف جداگانه
-                                ندارد.
+                                مبلغ سالانه هر پلن مطابق قیمت ثبت‌شده همان پلن نمایش داده می‌شود.
                             </span>
                         </div>
                         <section className="grid gap-5 md:grid-cols-3">
@@ -758,6 +757,12 @@ export default function PlansIndex({
                                     billingInterval === 'year'
                                         ? plan.yearlyPriceAmount
                                         : plan.monthlyPriceAmount;
+                                const annualSavings =
+                                    plan.monthlyPriceAmount !== null &&
+                                    plan.yearlyPriceAmount !== null
+                                        ? plan.monthlyPriceAmount * 12 -
+                                          plan.yearlyPriceAmount
+                                        : null;
                                 const vandarPurchasable =
                                     !isDowngrade &&
                                     (billingInterval === 'year'
@@ -833,6 +838,17 @@ export default function PlansIndex({
                                                                 : 'مالیات، در صورت تعلق، جداگانه در صورتحساب مشخص می‌شود.'}
                                                         </p>
                                                     )}
+                                                    {billingInterval === 'year' &&
+                                                        annualSavings !== null &&
+                                                        annualSavings > 0 && (
+                                                            <p className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                                                                صرفه‌جویی نسبت به ۱۲ پرداخت ماهانه:{' '}
+                                                                {formatPlanPrice(
+                                                                    annualSavings,
+                                                                    plan.priceCurrency,
+                                                                )}
+                                                            </p>
+                                                        )}
                                                 </div>
                                                 <div className="flex items-start gap-2">
                                                     {plan.personalFinanceEnabled ? (
