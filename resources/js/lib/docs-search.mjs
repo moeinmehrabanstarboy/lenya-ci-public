@@ -22,7 +22,9 @@ function normalizeWithOffsets(value) {
             .replace(FORMAT_CONTROLS, ' ');
 
         for (const normalizedCharacter of chunk) {
-            const outputCharacter = SEPARATORS.test(normalizedCharacter) ? ' ' : normalizedCharacter;
+            const outputCharacter = SEPARATORS.test(normalizedCharacter)
+                ? ' '
+                : normalizedCharacter;
 
             for (let offset = 0; offset < outputCharacter.length; offset += 1) {
                 const character = outputCharacter[offset];
@@ -44,7 +46,11 @@ function normalizeWithOffsets(value) {
     while (first < last && normalized[first] === ' ') first += 1;
     while (last > first && normalized[last - 1] === ' ') last -= 1;
 
-    return { text: normalized.slice(first, last), starts: starts.slice(first, last), ends: ends.slice(first, last) };
+    return {
+        text: normalized.slice(first, last),
+        starts: starts.slice(first, last),
+        ends: ends.slice(first, last),
+    };
 }
 
 export function normalizeDocsText(value) {
@@ -73,7 +79,8 @@ export function searchDocsArticles(articles, query) {
         .map((article, index) => {
             const fields = articleFields(article);
             const searchable = Object.values(fields).join(' ');
-            if (!tokens.every((token) => searchable.includes(token))) return null;
+            if (!tokens.every((token) => searchable.includes(token)))
+                return null;
 
             let score = 0;
             for (const token of tokens) {
@@ -88,7 +95,10 @@ export function searchDocsArticles(articles, query) {
             return { article, index, score };
         })
         .filter(Boolean)
-        .sort((left, right) => right.score - left.score || left.index - right.index)
+        .sort(
+            (left, right) =>
+                right.score - left.score || left.index - right.index,
+        )
         .map((entry) => entry.article);
 }
 
@@ -107,15 +117,19 @@ export function findDocsHighlightRanges(value, query) {
 
             const start = normalized.starts[index];
             const end = normalized.ends[index + token.length - 1];
-            if (Number.isInteger(start) && Number.isInteger(end) && end > start) ranges.push({ start, end });
+            if (Number.isInteger(start) && Number.isInteger(end) && end > start)
+                ranges.push({ start, end });
             searchFrom = index + Math.max(1, token.length);
         }
     }
 
-    ranges.sort((left, right) => left.start - right.start || left.end - right.end);
+    ranges.sort(
+        (left, right) => left.start - right.start || left.end - right.end,
+    );
     return ranges.reduce((merged, range) => {
         const previous = merged[merged.length - 1];
-        if (previous && range.start <= previous.end) previous.end = Math.max(previous.end, range.end);
+        if (previous && range.start <= previous.end)
+            previous.end = Math.max(previous.end, range.end);
         else merged.push({ ...range });
         return merged;
     }, []);
