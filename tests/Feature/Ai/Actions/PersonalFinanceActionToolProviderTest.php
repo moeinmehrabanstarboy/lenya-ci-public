@@ -1,0 +1,364 @@
+<?php
+
+namespace Tests\Feature\Ai\Actions;
+
+use App\Ai\Actions\ActionLifecycleService;
+use App\Ai\Actions\ActionsContextFactory;
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\Providers\PersonalFinanceActionToolProvider;
+use App\Ai\Core\Extensions\AiExtensionRegistry;
+use App\Models\AiConversation;
+use App\Models\FinancialAccount;
+use App\Models\FinancialBudget;
+use App\Models\PersonalSavingGoal;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class PersonalFinanceActionToolProviderTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app()->instance(CurrentTenant::class, new CurrentTenant);
+        app()->instance(CurrentWorkspace::class, new CurrentWorkspace);
+        app()->register(ActionsServiceProvider::class);
+    }
+
+    public function test_private_owner_can_create_a_budget_only_after_preview_and_approval(): void
+    {
+        [$owner, $tenant, $workspace, $conversation, $context, $categoryId] = $this->createPersonalContext();
+
+        $provider = app(PersonalFinanceActionToolProvider::class);
+        $definitions = $provider->definitions($context);
+        $this->assertContains(
+            'personal.finance.budget.create',
+            array_column($definitions, 'key'),
+        );
+
+        $read = app(AiExtensionRegistry::class)->preview(
+            'personal.finance.budgets.read',
+            [],
+            $context,
+        );
+        $this->assertContains(
+            $categoryId,
+            array_column($read['result']['available_categories'], 'selector_id'),
+        );
+
+        $budgetCountBefore = FinancialBudget::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $startsOn = now()->addDay()->toDateString();
+        $endsOn = now()->addDays(30)->toDateString();
+        $arguments = [
+            'name' => 'بودجه خوراک ماه آینده',
+            'category_id' => $categoryId,
+            'target_amount' => '2500000.0000',
+            'currency' => 'IRR',
+            'starts_on' => $startsOn,
+            'ends_on' => $endsOn,
+        ];
+
+        $preview = app(ActionLifecycleService::class)->createForChat(
+            'personal.finance.budget.create',
+            $arguments,
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $preview['status']);
+        $this->assertStringContainsString('بودجه خوراک ماه آینده', $preview['summary']);
+        $this->assertSame($budgetCountBefore, FinancialBudget::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertNull(app(CurrentTenant::class)->id());
+        $this->assertNull(app(CurrentWorkspace::class)->id());
+
+        $actionContext = $this->approvalContext($owner, $preview['id']);
+        try {
+            $lifecycle = app(ActionLifecycleService::class);
+            $approved = $lifecycle->approve(
+                $preview['id'],
+                $preview['snapshot_hash'],
+                $actionContext,
+            );
+            $this->assertSame('approved', $approved->status);
+
+            $completed = $lifecycle->execute(
+                $preview['id'],
+                $preview['snapshot_hash'],
+                $actionContext,
+            );
+
+            $this->assertSame('completed', $completed->status);
+            $this->assertSame('created', $completed->result['status']);
+            $this->assertSame('بودجه خوراک ماه آینده', $completed->result['name']);
+            $this->assertSame('IRR', $completed->result['currency']);
+            $this->assertDatabaseHas('financial_budgets', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'category_id' => $categoryId,
+                'name' => 'بودجه خوراک ماه آینده',
+                'target_amount' => '2500000.0000',
+                'currency' => 'IRR',
+                'starts_on' => $startsOn,
+                'ends_on' => $endsOn,
+                'is_active' => true,
+            ]);
+
+            $replayed = $lifecycle->execute(
+                $preview['id'],
+                $preview['snapshot_hash'],
+                $actionContext,
+            );
+            $this->assertSame('completed', $replayed->status);
+            $this->assertSame(1, FinancialBudget::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('name', 'بودجه خوراک ماه آینده')
+                ->count());
+        } finally {
+            app(CurrentWorkspace::class)->set(null);
+            app(CurrentTenant::class)->set(null);
+        }
+
+        $this->assertSame($ledgerCountBefore, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
+    public function test_private_owner_can_create_a_savings_goal_without_moving_money(): void
+    {
+        [$owner, $tenant, $workspace, $conversation, $context] = $this->createPersonalContext(true);
+
+        $read = app(AiExtensionRegistry::class)->preview(
+            'personal.finance.goals.read',
+            [],
+            $context,
+        );
+        $accounts = $read['result']['available_accounts'];
+        $this->assertNotEmpty($accounts);
+        $accountId = (int) $accounts[0]['selector_id'];
+
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $lineCountBefore = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $preview = app(ActionLifecycleService::class)->createForChat(
+            'personal.finance.goal.create',
+            [
+                'name' => 'پس‌انداز سفر',
+                'financial_account_id' => $accountId,
+                'target_amount' => '750.0000',
+                'target_date' => now()->addMonths(3)->toDateString(),
+            ],
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $preview['status']);
+        $this->assertStringContainsString('پس‌انداز سفر', $preview['summary']);
+        $this->assertDatabaseMissing('personal_saving_goals', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'financial_account_id' => $accountId,
+        ]);
+
+        $actionContext = $this->approvalContext($owner, $preview['id']);
+        try {
+            $lifecycle = app(ActionLifecycleService::class);
+            $lifecycle->approve($preview['id'], $preview['snapshot_hash'], $actionContext);
+            $completed = $lifecycle->execute($preview['id'], $preview['snapshot_hash'], $actionContext);
+
+            $this->assertSame('completed', $completed->status);
+            $this->assertSame('created', $completed->result['status']);
+            $this->assertSame('پس‌انداز سفر', $completed->result['name']);
+            $this->assertDatabaseHas('personal_saving_goals', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'financial_account_id' => $accountId,
+                'name' => 'پس‌انداز سفر',
+                'target_amount' => '750.0000',
+                'is_active' => true,
+            ]);
+        } finally {
+            app(CurrentWorkspace::class)->set(null);
+            app(CurrentTenant::class)->set(null);
+        }
+
+        $this->assertSame($ledgerCountBefore, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame($lineCountBefore, DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
+    public function test_private_finance_action_definitions_are_not_exposed_in_workspace_or_foreign_owner_context(): void
+    {
+        [$owner, $tenant, $workspace, $conversation, $context] = $this->createPersonalContext();
+        $provider = app(PersonalFinanceActionToolProvider::class);
+
+        $this->assertSame([], $provider->definitions([
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+        ]));
+
+        $outsider = User::factory()->create();
+        $outsiderConversation = AiConversation::query()->create([
+            'user_id' => $outsider->getKey(),
+            'tenant_id' => null,
+            'workspace_id' => null,
+            'scope' => 'private',
+            'title' => 'Outsider private finance action test',
+        ]);
+        $outsiderContext = [
+            ...$context,
+            'user' => $outsider,
+            'user_id' => (int) $outsider->getKey(),
+            'conversation_id' => (string) $outsiderConversation->getKey(),
+        ];
+
+        $this->assertSame([], $provider->definitions($outsiderContext));
+
+        $this->expectException(AuthorizationException::class);
+        $provider->preview('personal.finance.budget.create', [
+            'name' => 'بودجه غیرمجاز',
+            'category_id' => $categoryId = 1,
+            'target_amount' => '100.0000',
+            'currency' => 'IRR',
+            'starts_on' => now()->toDateString(),
+            'ends_on' => now()->addDay()->toDateString(),
+        ], $context);
+    }
+
+    public function test_action_context_factory_resolves_private_action_from_its_owner_only(): void
+    {
+        [$owner, $tenant, $workspace, $conversation, $context, $categoryId] = $this->createPersonalContext();
+
+        $preview = app(ActionLifecycleService::class)->createForChat(
+            'personal.finance.budget.create',
+            [
+                'name' => 'بودجه تأیید خصوصی',
+                'category_id' => $categoryId,
+                'target_amount' => '500.0000',
+                'currency' => 'IRR',
+                'starts_on' => now()->addDay()->toDateString(),
+                'ends_on' => now()->addDays(10)->toDateString(),
+            ],
+            $context,
+        );
+
+        $request = Request::create('/api/ai/v1/actions/'.$preview['id'].'/approve', 'POST');
+        $request->setUserResolver(static fn () => $owner);
+
+        $resolved = app(ActionsContextFactory::class)->fromRequest($request, $preview['id']);
+
+        $this->assertSame((int) $tenant->getKey(), (int) $resolved['tenant']->getKey());
+        $this->assertSame((int) $workspace->getKey(), (int) $resolved['workspace']->getKey());
+        $this->assertTrue($resolved['personal_finance_private_action']);
+
+        app(CurrentWorkspace::class)->set(null);
+        app(CurrentTenant::class)->set(null);
+
+        $outsider = User::factory()->create();
+        $foreignRequest = Request::create('/api/ai/v1/actions/'.$preview['id'].'/approve', 'POST');
+        $foreignRequest->setUserResolver(static fn () => $outsider);
+
+        $this->expectException(AuthorizationException::class);
+        app(ActionsContextFactory::class)->fromRequest($foreignRequest, $preview['id']);
+    }
+
+    private function createPersonalContext(bool $createAccount = false): array
+    {
+        $owner = User::factory()->create(['name' => 'مالک مالی شخصی']);
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $workspace = $tenant->personalWorkspace()->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($workspace);
+        app(EnsureDefaultFinancialCategories::class)->execute($workspace);
+
+        if ($createAccount) {
+            app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+                'name' => 'حساب هدف پس‌انداز',
+                'type' => 'bank',
+                'currency' => 'USD',
+            ]);
+        }
+
+        $categoryId = DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'expense')
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->value('id');
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => null,
+            'workspace_id' => null,
+            'scope' => 'private',
+            'title' => 'Personal Finance private action test',
+        ]);
+
+        app(CurrentWorkspace::class)->set(null);
+        app(CurrentTenant::class)->set(null);
+
+        $context = [
+            'request_id' => (string) Str::uuid(),
+            'user_id' => (int) $owner->getKey(),
+            'tenant_id' => null,
+            'workspace_id' => null,
+            'conversation_tenant_id' => null,
+            'conversation_workspace_id' => null,
+            'conversation_id' => (string) $conversation->getKey(),
+            'conversation_scope' => 'private',
+            'user' => $owner,
+            'tenant' => null,
+            'workspace' => null,
+            'user_message' => 'برای حساب شخصی من یک برنامه ایجاد کن.',
+        ];
+
+        return [$owner, $tenant, $workspace, $conversation, $context, $categoryId ? (int) $categoryId : null];
+    }
+
+    private function approvalContext(User $owner, string $actionPublicId): array
+    {
+        $request = Request::create('/api/ai/v1/actions/'.$actionPublicId.'/approve', 'POST');
+        $request->setUserResolver(static fn () => $owner);
+
+        return app(ActionsContextFactory::class)->fromRequest($request, $actionPublicId);
+    }
+}
