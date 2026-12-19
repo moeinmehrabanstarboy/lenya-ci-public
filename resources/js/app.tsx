@@ -9,6 +9,7 @@ import { registerPwa } from '@/pwa/register';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import PublicArticleLayout from '@/layouts/public-article-layout';
+import DocsLayout from '@/layouts/docs-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -23,6 +24,8 @@ void createInertiaApp({
                 return AuthLayout;
             case name.startsWith('articles/'):
                 return PublicArticleLayout;
+            case name.startsWith('docs/'):
+                return DocsLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout, AssistantShell];
             default:

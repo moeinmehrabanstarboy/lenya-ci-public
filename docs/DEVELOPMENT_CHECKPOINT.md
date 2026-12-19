@@ -1550,3 +1550,140 @@
   - `tests/Feature/Ai/MemoryIsolationTest.php` covers private-vs-workspace separation, invalid scope, user isolation, cross-Workspace denial and confidential-memory restrictions.
 - The latest post-merge exact code-validation runs on the parent merge commit `ee328bb1d67bb0df7780e4038e057f1760cfd883` are already recorded above: full SQLite/static/frontend suite `50489074516`, MySQL 8.4 suite `50489074564`, security audit `50489074624`, AI document intelligence `50489074672`, and AI browser/approval validation `50489074605` all completed successfully. The current `35c9c07` development commit only updates checkpoint documentation after that tested merge; no application code changed after the validated merge commit.
 - No code changes, new branch, PR, issue status mutation or merge were made in this re-verification. Next: continue from `development`; leave `feature/lenya-docs-platform` unintegrated unless explicit authorization is given. Keep `main` unchanged (`0339f608ea3055254128e7008210a1311838a14d` at verification time).
+
+
+## Lenya Docs platform — initial implementation — 2026-12-19
+
+- Mission branch: feature/lenya-docs-platform.
+- Branch created directly from development HEAD 44e43624dd034ae3d1b177ea879fe334cc0083cb; initial tree 3822b827e2a2b23df0240cc8586bff80f5999ad1.
+- Main observed before work: 0339f608ea3055254128e7008210a1311838a14d; no main changes made.
+- Initial repository review: Laravel + Inertia React + TypeScript + Tailwind; public landing page is Blade. Existing route/controller/page families include profile/security, activity, workspaces/branches/members, AI conversations/knowledge/actions, plans/subscriptions, personal finance, business verticals, growth/loyalty, announcements and data-exchange/integration endpoints.
+- Added public /docs and /docs/{slug} routes outside the authenticated application group, with a read-only request throttle.
+- Added file-backed Markdown catalogue with explicit category/article metadata; rendered with Laravel CommonMark HTML stripping and unsafe-link rejection. Search fields are built from the same source content.
+- Added standalone responsive Docs shell, category navigation, article layout, generated table of contents, code-copy controls, Persian/Arabic character normalization, English search, query URL support and Ctrl/Command+K plus / shortcuts.
+- Added landing page navigation links for desktop and mobile.
+- Initial guide coverage includes onboarding, account/security, activity, workspaces, member access, Flame, AI knowledge/actions, plans/subscriptions, personal finance, business operations, reports/data, loyalty/growth, announcements, API/data exchange and troubleshooting.
+- Technical documentation created under docs/lenya-docs/. Route/page presence is distinguished from universal availability; role, entitlement, provider and browser verification remain explicit follow-up work.
+- Feature tests added for guest access, article rendering, unknown slugs and query validation. PHP/Node tests, TypeScript, formatter, production build and visual browser review have not been executed in this GitHub-only environment. CI must be checked after push; no unrun test is reported as passing.
+- All work remains isolated to this feature branch. No merge, rebase, cherry-pick or update to development or main.
+
+### Next steps
+1. Inspect CI on the feature commit and address evidence-backed failures.
+2. Expand the feature inventory against every route/controller/page and validate role/entitlement access.
+3. Add detailed guides for remaining specialist modules and screenshots after real UI verification.
+4. Run PHP tests, frontend contracts, TypeScript, formatting, production build and browser checks for desktop/mobile, RTL, themes, keyboard and accessibility.
+5. Keep all follow-up commits on feature/lenya-docs-platform; do not merge without explicit owner approval.
+
+
+## Lenya Docs — specialist coverage and publication metadata — 2026-12-19
+
+- Follow-up commit base: 8696ee115d110285cb715c1fb3a2cd019c1a1805.
+- Expanded the catalogue to 13 categories and 21 public articles. Added route-backed guides for payroll, manufacturing, project accounting, tax invoices/cheques and controlled data import/export.
+- Added explicit publication date, last-updated date, publication status and access scope to every catalogue definition. DocsCatalog now only serves entries marked published + public; direct article lookup rejects draft/private entries.
+- Added feature coverage rows tied to routes/pages for payroll, manufacturing, project accounting, tax/cheques and import/export; customer CRM remains explicitly incomplete because customer-specific route/permission coverage still needs confirmation.
+- Added a feature test for structured metadata, reading-time minimum and related-article target integrity. It has not yet been executed locally; the current GitHub Actions run is still in progress.
+- At the time of this checkpoint update, CI for 8696ee115d110285cb715c1fb3a2cd019c1a1805: dependency security audit passed; quality/SQLite PHPUnit and MySQL 8.4 jobs were still in progress. Do not treat the whole run as green until all jobs conclude.
+- The branch was created from development 44e43624dd034ae3d1b177ea879fe334cc0083cb. Development has since advanced independently to 8eb3cfef1866c2359fdcf68231f7536e0c01b153 (one checkpoint-only commit). GitHub comparison currently reports this feature as 1 commit ahead and 1 behind development. To preserve the mission's no-rebase/no-development-write rule, no synchronization was attempted. This divergence is recorded for owner review.
+- Main remains 0339f608ea3055254128e7008210a1311838a14d. No action was made on main, and no integration was performed.
+
+
+## Lenya Docs — CI formatting correction — 2026-12-19
+
+- Latest feature commit before this correction: 546e01bb4777e7b3c7212ce5cc466b58030d7c0a.
+- CI for parent commit 8696ee115d110285cb715c1fb3a2cd019c1a1805: full SQLite PHPUnit suite passed; SQLite purchase-receipt and workflow regression suites passed; SQLite migration rollback/reapply passed; MySQL 8.4 workflow passed; dependency security audit passed.
+- The quality workflow did not complete successfully because its changed-PHP formatter check reported three style issues only: the empty DocsController constructor, DocsCatalog exception/unary formatting, and import ordering in routes/web.php. Later static quality steps were skipped after this failure. This was not a PHPUnit failure.
+- Those formatter findings are being corrected in this follow-up. The new 546e01bb4777e7b3c7212ce5cc466b58030d7c0a tree was queued for security and MySQL workflows; no completed test result for that commit was available at checkpoint update.
+
+
+## Lenya Docs — route import and formatter follow-up — 2026-12-19
+
+- CI run 50481591583 for 8696ee115d110285cb715c1fb3a2cd019c1a1805: all SQLite PHPUnit tests passed, including then-existing docs guest-route/article tests; formatter alone failed with three style findings.
+- The first formatting correction commit 48e0f0652b52d69270ef51cc8175f387aad616da is being amended by a subsequent fast-forward commit. During verification, the route import block was found to contain duplicated import declarations from the earlier reconstruction. routes/web.php has now been rebuilt from the exact mission fork-point file 44e43624dd034ae3d1b177ea879fe334cc0083cb, with only the DocsController import and public docs routes added; no newer development route changes were brought in.
+- DocsCatalog exception formatting and unary-operator spacing have also been aligned with the formatter findings.
+- CI for 48e0f0652b52d69270ef51cc8175f387aad616da: security, MySQL and tests runs were queued/pending at the time of this check. Results must be verified against the newest head, not inferred from queued jobs.
+
+
+## Lenya Docs — customer, vertical and mission guides — 2026-12-19
+
+- Follow-up parent: 9331653392fe287eb8f18e83632e4ce5610195b2 (catalog PHP formatter adjustment).
+- Expanded public catalog from 21 to 28 articles and from 13 to 14 categories.
+- Added separate guides for customer/business-party directory, store catalog and inventory, store purchasing and sales, restaurant operations, hospitality, gaming centers, and user missions/rewards.
+- Feature evidence was checked against routes/operations.php, routes/store-catalog.php, routes/restaurant.php, routes/hospitality.php, routes/gaming.php, routes/loyalty.php, routes/web.php, routes/growth.php and relevant Inertia pages.
+- Customer documentation is deliberately limited to the verified customer/supplier party directory. It does not claim a complete CRM timeline, automatic segmentation or customer follow-up feature without further verification.
+- User mission guidance reflects the authenticated /missions flow, submission evidence/consent controls and rewards redemption; platform mission authoring/review is marked as admin-only.
+- Feature tests now assert the 28 published public entries, metadata/related-link integrity, and that draft/private articles are excluded from both the public catalog and direct route access. These new assertions are pending exact-head CI.
+- CI on parent 9331653392fe287eb8f18e83632e4ce5610195b2 at last check: dependency security audit passed; quality/SQLite full suite and MySQL 8.4 workflow were still in progress. No final result is inferred from an in-progress workflow.
+- Mission branch remains independent; development and main were not updated by this feature work. main observed at 0339f608ea3055254128e7008210a1311838a14d. Development advanced independently from fork point 44e43624dd034ae3d1b177ea879fe334cc0083cb; no synchronization/rebase was attempted.
+
+
+
+## Lenya Docs — operational guide deepening and exact-head validation — 2026-12-19
+
+- Mission branch: `feature/lenya-docs-platform`.
+- Branch head after the guide expansion commit: `a5aa53a9c892f39203dfe115efd5adca0cb9bb46` (`docs: deepen operational and sensitive workflow guides`); parent: `274d84be541533c18b4f27cafbc2bfa40a5312d7`.
+- Base branch snapshot: `development=8eb3cfef1866c2359fdcf68231f7536e0c01b153`; mission fork point remains `44e43624dd034ae3d1b177ea879fe334cc0083cb`. Comparison is `feature/lenya-docs-platform` 18 commits ahead and 1 behind development. No rebase or synchronization was attempted.
+- `main=0339f608ea3055254128e7008210a1311838a14d`; no write, merge, PR or update was performed on main or development.
+- Expanded seven public Markdown guides: `ai-knowledge-and-actions.md`, `tax-invoices-and-cheques.md`, `api-and-data-exchange.md`, `payroll-and-workforce.md`, `hospitality-operations.md`, `gaming-center-operations.md` and `restaurant-operations.md`.
+- Verified details now explained include Flame action preview/snapshot/risk gating and server-confirmed approval/execution; branch-scoped specialist workflows; payroll rule drafts, time-entry approval, period/run lifecycle and ledger posting; hospitality reservation/cancellation/refund/check-in/check-out/Folio/housekeeping; gaming session start/end/bills/settlement/result correction; restaurant menu/recipe/order/kitchen/bill workflows; workspace-scoped API token scopes and one-time secrets; webhook HTTPS/allowlist/secret rotation/delivery/retry controls; tax profile drafts, internal review, Sandbox and the explicit current UI limitation that live external invoice send is not enabled.
+- Updated technical coverage, feature inventory, README and remaining-work documentation to reflect the expanded task guidance and remaining verification gaps.
+- Latest exact application/test candidate commit `274d84be541533c18b4f27cafbc2bfa40a5312d7` adds refreshed dashboard/activity frontend contracts and a Docs Markdown security test that exercises raw HTML and unsafe `javascript:` links. The subsequent `a5aa53a` commit changes only Markdown and technical documentation.
+- CI for exact test candidate `274d84b`: dependency security audit run `50487598512` completed successfully; SQLite full PHPUnit suite and SQLite purchase-receipt/workflow regression suites passed; SQLite migration rollback/reapply passed. The main tests job `50487598554` continued into frontend dependency installation and remaining static/type/frontend/build checks; these results were not yet available at checkpoint update.
+- MySQL 8.4 run `50487598438`: migrations passed; complete Laravel suite remained in progress at checkpoint update.
+- Docs browser/accessibility run `50487920746` targets exact latest docs commit `a5aa53a` and was in progress during dependency setup. An earlier Docs browser suite `50484919063` succeeded on the prior content candidate `01dcfa7fdf82b5ca4818046eaa8cf7d9b9b0e867`; the newer run must finish before the newest Markdown content is declared browser-verified.
+- No local WAMP build, local browser test or owner-side smoke test is claimed from this remote GitHub session.
+- Next: collect final results from runs `50487598554`, `50487598438` and `50487920746`; fix only concrete failures; update this checkpoint with completed results; continue remaining role/entitlement matrix, CRM evidence gap, manufacturing/project accounting guides and broken-link scan. Preserve feature-branch independence.
+
+
+
+## Lenya Docs — exact data-exchange limits and role-backed import/export guidance — 2026-12-19
+
+- Mission branch: `feature/lenya-docs-platform`.
+- Starting HEAD for this continuation: `02ac7af00a05aafa56584f961eaa564f34c4777d` (`docs: detail built-in workspace module permissions`).
+- Verified refs: `development=35c9c07de12f441c5ed5af15a55e9e89e87c7479`; `main=0339f608ea3055254128e7008210a1311838a14d`.
+- GitHub comparison remains diverged: feature is 32 commits ahead and 89 behind development; merge base `44e43624dd034ae3d1b177ea879fe334cc0083cb`. No rebase or synchronization was attempted.
+- No changes were made to `development` or `main`; no PR or merge was created.
+- Source-backed Data Exchange facts verified from DataExchangeController, DataImportService, DataExportService, Import/Export adapter registries, SpreadsheetReader, SpreadsheetWriter, console scheduler and DataExchange/SpreadsheetReader tests:
+  - Import adapters: parties, products and loyalty members; operations.manage write authority applies.
+  - Import formats CSV, TXT (parsed as CSV) and XLSX; upload cap 10 MiB; 50,000 rows and 100 columns; valid UTF-8 CSV; XLSX must contain exactly one worksheet, expanded input archive cap 50 MiB, formula cells/macros/external links rejected.
+  - Mapping requires at least one destination and supports up to 20 fields; duplicate policy is skip/update/reject. Dry Run is required; confirmation is allowed only after validated status and at least one valid row.
+  - Import source files and row details are pruned on the scheduled 90-day retention policy. The temporary error-report file is deleted after sending the download response.
+  - Export formats CSV/XLSX; export adapters enforce source-specific permissions and branch scope. Standard exports allow up to 40 selected columns; CSV and each XLSX worksheet are limited to 50,000 data rows. Workspace bundle is XLSX-only, capped at 20 sheets and 100 MiB expanded output.
+  - Export download expiry is 24 hours; download rechecks active Workspace membership, module permission and branch scope; response is private/no-store. CSV/Spreadsheet writer neutralizes formula-like text prefixes.
+- Updated `resources/docs/articles/data-import-export.md` to explain the exact limits, supported adapter categories, role requirements, dry-run/confirm, retention, private downloads and common errors.
+- Updated `docs/lenya-docs/FEATURE-COVERAGE.md`, `COVERAGE-STATUS.md` and `REMAINING-WORK.md` to align the inventory with verified source.
+- CI state at checkpoint update (do not infer green from earlier commits):
+  - Security audit run `50490720233` on commit `79879b520d08a278ecf477438915936ed9a9a610` completed successfully.
+  - SQLite/quality run `50490720214` on commit `79879b5` was in progress after starting full PHPUnit suite; MySQL 8.4 run `50490720287` on `79879b5` was in progress in complete Laravel suite.
+  - Docs browser run `50490790929` for current starting head `02ac7af` was pending. Earlier browser run `50490635880` on `b1c0eda` was still in progress at last poll; its parent run on `b29e6e1` failed from a malformed browser test RegExp string, subsequently corrected in commit `79879b5` by using `page.waitForFunction` to compare the location hash.
+  - Browser run `50489743253` on older commit `bee4fca` passed, but does not validate the current docs/test changes.
+- No local WAMP build, owner-side browser smoke test or local PHP/Node test is claimed from this remote GitHub session.
+- Next: verify current new HEAD and its browser/SQLite/MySQL/security workflows; inspect the full SQLite static quality output and fix only concrete failures; continue adapter-field and remaining role/entitlement verification; refresh this checkpoint with final outcomes. Preserve branch independence.
+
+
+
+## Lenya Docs — Store, Personal Finance and Loyalty workflow deepening — 2026-12-19
+
+- Follow-up parent: `bbf7227e48753901b3e56d44d3c6f5e9b3188b98`.
+- Source checks: `SharedOperationsController`, `SharedOperationsService`, `StoreCatalogExtensionController`, `routes/operations.php`, `routes/store-catalog.php`, `LoyaltyController`, `LoyaltyService`, `routes/loyalty.php`, Personal Finance controllers/models/services and `entitlement.personal-finance` routes.
+- Expanded `store-catalog-and-inventory.md`: product/service distinction (service cannot track inventory); units and purpose-based conversion; variants; price lists; warehouse/branch scoping; inbound/outbound and opening valuation rules; warehouse transfers; stocktakes (up to 100 items); sales-order stock reservation/release.
+- Expanded `store-purchasing-and-sales.md`: purchase draft/receipt/partial receive and received-quantity return limits; sales draft/final posting/POS payment; returns limited to posted sales and unreturned quantity; cash shift, cash movements and close reconciliation.
+- Expanded `personal-finance.md`: personal-owner entitlement boundary; account kinds and currencies; income/expense/transfer; immutable ledger and reversal workflow; categories, budgets, account-linked saving goals, recurring weekly/biweekly/monthly/yearly schedules with timezone preview and pause/resume/cancel; occurrence review/skip; calendar and CSV reports. The personal dashboard explicitly aggregates owned business spaces where authorized, while keeping currencies separate.
+- Expanded `loyalty-and-growth.md`: workspace-scoped loyalty program; points-per-base-amount, point value and expiry; tiers by points/lifetime spend; party enrollment and status; reward validity/usage/discount controls; points awarded from posted sales and redeemed only on eligible draft sales; audience-filtered draft campaigns, queued awards/cancellation and daily expiry.
+- No application code was changed in this follow-up; only public product-help articles and docs coverage/checkpoint files are updated.
+- Last verified branch HEAD before this follow-up: `bbf7227e48753901b3e56d44d3c6f5e9b3188b98`; development and main were previously observed at `35c9c07de12f441c5ed5af15a55e9e89e87c7479` and `0339f608ea3055254128e7008210a1311838a14d`. Feature branch remains 33 ahead / 89 behind development; no synchronization/integration attempted.
+- Local WAMP/build and manual role/vertical visual verification have not been performed from this remote session.
+- Next: verify current-head browser QA and collect outstanding SQLite/MySQL/security results; then continue remaining role-by-route matrix and approved screenshot/visual QA without merging.
+
+
+
+## Lenya Docs — conflict-resolved merge candidate prepared — 2026-12-19
+
+- Source feature HEAD: `350668248268cf738e97c5d33396189c9a137e48`; destination Development HEAD: `6e512289975b5d4008782dc8579ec26b788a114d`; common ancestor: `44e43624dd034ae3d1b177ea879fe334cc0083cb`.
+- Resolved the divergent branch tree without discarding recent Development work. The merged tree starts from current Development and adds the Docs branch's new controllers, catalogue, public pages, styles, guides, tests and workflow files.
+- Combined `resources/js/app.tsx` retains Development's `initializePlatformIntelligenceTracking()` and adds the Docs layout resolver.
+- Combined `routes/web.php` retains current Development dashboard/activity/Intelligence routes and adds only the public, throttled Docs routes plus the DocsController import.
+- Four overlapping frontend contract tests were taken from current Development because their feature-branch copies reflected superseded dashboard/design-system contracts; this avoids reverting newer Development tests.
+- `docs/DEVELOPMENT_CHECKPOINT.md` is reconciled as the latest Development checkpoint plus the Docs branch's append-only mission history.
+- Main observed before merge: `0339f608ea3055254128e7008210a1311838a14d`; it is not part of this merge.
+- The Docs branch exact-head validations before merge candidate: SQLite/static quality run `50494749650` passed; Docs browser `50494749575` passed; Oxfmt workflow `50494749512` passed; dependency security audit `50494749556` passed; MySQL 8.4 run `50494749538` was still running when the tree was prepared.
+- Next: wait for MySQL 8.4 final result, verify destination and source refs remain unchanged, then create the two-parent merge commit with Development as first parent and feature source as second parent. Run full post-merge CI on the exact merge commit and record final merge SHA.
