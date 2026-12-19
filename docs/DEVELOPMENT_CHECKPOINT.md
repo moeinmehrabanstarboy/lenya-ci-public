@@ -1862,3 +1862,15 @@
 - Next: validate exact commit CI and inspect real Visi motion; adjust only against observed issues. Keep work on this feature branch; do not merge/rebase/sync development or modify main.
 
 - Follow-up refinement: text-derived reactions now fire only when an assistant text message reaches `complete`, preventing expression resets on every streamed token. Explicit model expression events still take precedence and may update immediately.
+
+
+## Flame natural movement and response reactions — validation handoff — 2026-12-19
+
+- Application source/test implementation is committed through `c01eb7b35b61a422ef10288393d3fe28a8fc93fa`; this checkpoint-only commit follows it.
+- Confirmed root cause: Visi pointer-following was enabled. It is now disabled; idle state receives randomized, low-frequency gaze/tilt/nod accents with timer cleanup on state changes and disposal.
+- Lifecycle reactions are differentiated for listening, thinking, responding, working, speaking, success and error. Completed assistant text receives a deterministic Persian/English expression cue for greeting, empathy/apology, thanks, refusal, error/warning, success, question, explanation and creative content. Explicit model expression takes precedence. Text-derived reactions wait for message completion to avoid restarting on each streamed token.
+- Changed source/tests: `resources/js/components/ai/flame-avatar-adapter.ts`, `flame-avatar-controller.ts`, `flame-avatar-state.ts`, `assistant-chat.tsx`, `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`.
+- Exact-head GitHub Actions for source/test SHA `c01eb7b35b61a422ef10288393d3fe28a8fc93fa`: tests run `50553747007` was pending without a job assigned at last poll; security run `50553746993` and MySQL run `50553747043` were in progress. No exact-head test, typecheck, build, audit or MySQL success is claimed yet. Earlier parent run `50553583220` security passed on `77a80e8`, but is not the final SHA; its MySQL run was cancelled and its tests were still in progress at last poll.
+- The AI browser workflow is configured for development/PR only and did not trigger on this feature branch. Browser/WebGL, real Visi movement, mobile, microphone and TTS visual QA remain outstanding.
+- Latest observed independent refs: development `da090896ae49c07d472dd3ad81214db5a6338152`; main `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified; no merge, rebase, synchronization or PR merge was performed.
+- Next: poll the exact-head runs above, inspect and fix any real failure on this same feature branch, then ask the owner to pull the feature branch into WAMP for visual acceptance. Do not merge or sync with development/main.
