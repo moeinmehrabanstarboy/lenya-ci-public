@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -105,6 +106,8 @@ class BusinessWorkspaceCreationTest extends TestCase
             ->assertSessionHas('status', 'workspace-created')
             ->assertSessionHasNoErrors();
 
+        app(CurrentTenant::class)->set($tenant);
+
         $workspaceId = session('created_workspace_id');
         $installation = IndustryPackInstallation::query()
             ->where('tenant_id', $tenant->getKey())
@@ -157,6 +160,8 @@ class BusinessWorkspaceCreationTest extends TestCase
             ])
             ->assertRedirect(route('dashboard'))
             ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $workspaceId = session('created_workspace_id');
         $installation = IndustryPackInstallation::query()
