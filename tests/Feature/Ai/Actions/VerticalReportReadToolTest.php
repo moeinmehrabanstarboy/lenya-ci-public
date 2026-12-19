@@ -89,6 +89,7 @@ class VerticalReportReadToolTest extends TestCase
 
     public function test_hospitality_report_returns_per_currency_branch_scoped_financial_totals_only_to_finance_readers(): void
     {
+        $this->travelTo(now()->setTime(12, 0));
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext('hotel');
         $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه مجاز گزارش هتل',
@@ -688,6 +689,7 @@ class VerticalReportReadToolTest extends TestCase
 
     public function test_restaurant_report_returns_currency_separated_branch_scoped_settlements_only_to_finance_readers(): void
     {
+        $this->travelTo(now()->setTime(12, 0));
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext('restaurant');
         app(CurrentTenant::class)->set($tenant);
 

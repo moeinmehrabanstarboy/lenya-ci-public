@@ -190,12 +190,12 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                 'preview_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['operation', 'scope', 'workspace_name', 'title', 'character_count', 'byte_count', 'summary'],
+                    'required' => ['operation', 'scope', 'workspace_name', 'source_title', 'character_count', 'byte_count', 'summary'],
                     'properties' => [
                         'operation' => ['type' => 'string', 'enum' => ['text.create']],
                         'scope' => ['type' => 'string', 'enum' => ['workspace']],
                         'workspace_name' => ['type' => 'string', 'maxLength' => 180],
-                        'title' => ['type' => 'string', 'maxLength' => 180],
+                        'source_title' => ['type' => 'string', 'maxLength' => 180],
                         'character_count' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 2_400],
                         'byte_count' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 9_600],
                         'summary' => ['type' => 'string', 'maxLength' => 400],
@@ -435,10 +435,10 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
             'operation' => 'text.create',
             'scope' => 'workspace',
             'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
-            'title' => $data['title'],
+            'source_title' => $data['title'],
             'character_count' => mb_strlen($data['content'], 'UTF-8'),
             'byte_count' => strlen($data['content']),
-            'summary' => 'پس از تأیید جداگانه، متن ارائه‌شده در فضای کاری مشخص‌شده به‌صورت رمزگذاری‌شده ذخیره و برای جست‌وجو قطعه‌بندی می‌شود. محتوای سند در پیش‌نمایش نمایش داده نمی‌شود.',
+            'summary' => 'پس از تأیید جداگانه، متن با عنوان «'.$data['title'].'» در همین فضای کاری ذخیره و برای جست‌وجو نمایه‌سازی می‌شود؛ محتوای سند در پیش‌نمایش نمایش داده نمی‌شود.',
         ];
     }
 

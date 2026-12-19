@@ -151,13 +151,14 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $this->assertSame(0, AiKnowledgeSource::query()->count());
         $pendingJson = json_encode($pending, JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString($content, $pendingJson);
+        $this->assertStringContainsString('Warehouse receiving policy', $pending['summary']);
 
         $actionRun = AiActionRun::query()->where('public_id', $pending['id'])->firstOrFail();
         $preview = $actionRun->preview;
         $this->assertIsArray($preview);
         $previewJson = json_encode($preview, JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString($content, $previewJson);
-        $this->assertStringContainsString('Warehouse receiving policy', $previewJson);
+        $this->assertSame('Warehouse receiving policy', $preview['source_title']);
         $this->assertSame((string) $workspace->name, $preview['workspace_name']);
         $this->assertSame(mb_strlen($content, 'UTF-8'), $preview['character_count']);
         $this->assertSame(strlen($content), $preview['byte_count']);
@@ -187,6 +188,9 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $chunks = AiKnowledgeChunk::query()->where('source_id', $source->getKey())->get();
         $this->assertGreaterThan(0, $chunks->count());
         $this->assertStringContainsString($content, $chunks->pluck('content')->implode("\n"));
+        $chunk = $chunks->firstOrFail();
+        $this->assertStringNotContainsString($content, (string) $chunk->getRawOriginal('content'));
+        $this->assertSame($content, $chunk->content);
         $this->assertDatabaseHas('ai_knowledge_sources', [
             'id' => $source->getKey(),
             'tenant_id' => $tenant->getKey(),

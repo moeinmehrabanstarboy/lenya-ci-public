@@ -182,6 +182,7 @@ final class ChequeSummaryReadToolTest extends TestCase
 
     public function test_cheque_aging_summary_reuses_branch_scoped_service_and_gates_all_amount_fields(): void
     {
+        $this->travelTo(now()->setTime(12, 0));
         [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه گزارش سررسید',
@@ -306,6 +307,7 @@ final class ChequeSummaryReadToolTest extends TestCase
 
     public function test_reminder_summary_is_branch_scoped_and_never_returns_reminder_or_inbox_content(): void
     {
+        $this->travelTo(now()->setTime(12, 0));
         [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
         $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه مجاز یادآوری',
