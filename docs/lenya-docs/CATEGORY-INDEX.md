@@ -9,8 +9,11 @@
 | پلن‌ها و اشتراک | plans-and-subscriptions |
 | مالی و گزارش‌ها | personal-finance, financial-reports-and-data |
 | عملیات کسب‌وکار | business-operations |
+| حقوق و دستمزد | payroll-and-workforce |
+| تولید و مدیریت پروژه | manufacturing-and-production, project-accounting |
+| مالی پیشرفته و مالیات | tax-invoices-and-cheques |
 | رشد و ارتباط با مشتری | loyalty-and-growth, announcements |
-| API و یکپارچه‌سازی | api-and-data-exchange |
+| API و یکپارچه‌سازی | api-and-data-exchange, data-import-export |
 | رفع مشکل | troubleshooting |
 
 The category list is implemented in config/docs.php. Keep this reference synchronized with the catalogue.

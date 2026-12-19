@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Docs;
 
+use App\Services\Docs\DocsCatalog;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -41,6 +42,26 @@ class DocsPublicAccessTest extends TestCase
     public function test_invalid_slug_characters_are_not_routed_to_an_article(): void
     {
         $this->get('/docs/UPPER_CASE')->assertNotFound();
+    }
+
+    public function test_published_public_articles_expose_metadata_and_related_links_resolve(): void
+    {
+        $articles = app(DocsCatalog::class)->articles();
+        $slugs = array_column($articles, 'slug');
+
+        $this->assertCount(21, $articles);
+
+        foreach ($articles as $article) {
+            $this->assertSame('published', $article['status']);
+            $this->assertSame('public', $article['access']);
+            $this->assertNotEmpty($article['publishedAt']);
+            $this->assertNotEmpty($article['updatedAt']);
+            $this->assertGreaterThanOrEqual(1, $article['readingMinutes']);
+
+            foreach ($article['related'] as $relatedSlug) {
+                $this->assertContains($relatedSlug, $slugs, $article['slug'].' links to an unknown related article.');
+            }
+        }
     }
 
     public function test_search_query_is_validated_and_shared_as_a_page_prop(): void

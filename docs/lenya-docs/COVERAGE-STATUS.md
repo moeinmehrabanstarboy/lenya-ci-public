@@ -1,15 +1,16 @@
 # Coverage status
 
-## Implemented in the first platform slice
+## Implemented in this platform slice
 
 - Public /docs and article routes.
-- Ten category groups and fifteen initial articles.
+- Thirteen category groups and twenty-one initial public articles.
+- Structured article metadata: slug, title, description, category, tags, publication/update dates, publication status and access scope.
+- File-backed Markdown with safe rendering and restricted public-catalog filtering.
 - Search over public article metadata and body text.
 - Persian/Arabic normalization and English matching.
 - Keyboard search shortcuts and query URL.
 - Responsive sidebar, article TOC, previous/next and related links.
-- Markdown safe-rendering boundary and article slug validation.
-- Landing page links and technical references.
+- Landing-page links and technical references.
 
 ## Verification still required
 
@@ -20,4 +21,4 @@
 - Copy-button behavior in supported browsers.
 - Deep route coverage and broken-link scan.
 - PHP feature tests, frontend contracts, TypeScript, formatter and production build.
-- CI status for the pushed feature commit.
+- CI status for the latest pushed feature commit.

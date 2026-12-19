@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DocsSidebar, type DocsArticleSummary, type DocsCategory } from '@/components/docs-sidebar';
 
 type Article = DocsArticleSummary & {
-    categorySlug: string; category: string; tags: string[]; updatedAt: string;
+    categorySlug: string; category: string; tags: string[]; publishedAt: string; updatedAt: string;
     status: string; access: string; level: string; bodyHtml: string;
     toc: { id: string; title: string; level: number }[];
 };
@@ -69,7 +69,7 @@ export default function DocsShow({
                         <nav className="lenya-docs-breadcrumb" aria-label="مسیر صفحه"><Link href="/docs">مستندات</Link><span>/</span><span>{article.category}</span><span>/</span><strong>{article.title}</strong></nav>
                         <header className="lenya-docs-article-heading">
                             <span className="lenya-docs-article-category">{article.category}</span><h1>{article.title}</h1><p>{article.excerpt}</p>
-                            <div className="lenya-docs-article-meta"><span><Clock3 className="size-4" /> {article.readingMinutes} دقیقه مطالعه</span><span><FileText className="size-4" /> سطح {article.level}</span><span>به‌روزرسانی: {new Date(article.updatedAt + 'T12:00:00').toLocaleDateString('fa-IR')}</span></div>
+                            <div className="lenya-docs-article-meta"><span><Clock3 className="size-4" /> {article.readingMinutes} دقیقه مطالعه</span><span><FileText className="size-4" /> سطح {article.level}</span><span>انتشار: {new Date(article.publishedAt + 'T12:00:00').toLocaleDateString('fa-IR')}</span><span>به‌روزرسانی: {new Date(article.updatedAt + 'T12:00:00').toLocaleDateString('fa-IR')}</span></div>
                         </header>
                         <div className="lenya-docs-article-note"><BookOpen className="size-5" /><span>این راهنما بر اساس مسیرها و قابلیت‌های قابل مشاهده در نسخه فعلی لنیا نوشته شده است. دسترسی بعضی عملیات به نقش و پلن فعال وابسته است.</span></div>
                         <article ref={articleRef} className="lenya-docs-prose" dangerouslySetInnerHTML={{ __html: article.bodyHtml }} />

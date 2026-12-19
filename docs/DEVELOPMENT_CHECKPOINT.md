@@ -1500,3 +1500,15 @@
 3. Add detailed guides for remaining specialist modules and screenshots after real UI verification.
 4. Run PHP tests, frontend contracts, TypeScript, formatting, production build and browser checks for desktop/mobile, RTL, themes, keyboard and accessibility.
 5. Keep all follow-up commits on feature/lenya-docs-platform; do not merge without explicit owner approval.
+
+
+## Lenya Docs — specialist coverage and publication metadata — 2026-12-19
+
+- Follow-up commit base: 8696ee115d110285cb715c1fb3a2cd019c1a1805.
+- Expanded the catalogue to 13 categories and 21 public articles. Added route-backed guides for payroll, manufacturing, project accounting, tax invoices/cheques and controlled data import/export.
+- Added explicit publication date, last-updated date, publication status and access scope to every catalogue definition. DocsCatalog now only serves entries marked published + public; direct article lookup rejects draft/private entries.
+- Added feature coverage rows tied to routes/pages for payroll, manufacturing, project accounting, tax/cheques and import/export; customer CRM remains explicitly incomplete because customer-specific route/permission coverage still needs confirmation.
+- Added a feature test for structured metadata, reading-time minimum and related-article target integrity. It has not yet been executed locally; the current GitHub Actions run is still in progress.
+- At the time of this checkpoint update, CI for 8696ee115d110285cb715c1fb3a2cd019c1a1805: dependency security audit passed; quality/SQLite PHPUnit and MySQL 8.4 jobs were still in progress. Do not treat the whole run as green until all jobs conclude.
+- The branch was created from development 44e43624dd034ae3d1b177ea879fe334cc0083cb. Development has since advanced independently to 8eb3cfef1866c2359fdcf68231f7536e0c01b153 (one checkpoint-only commit). GitHub comparison currently reports this feature as 1 commit ahead and 1 behind development. To preserve the mission's no-rebase/no-development-write rule, no synchronization was attempted. This divergence is recorded for owner review.
+- Main remains 0339f608ea3055254128e7008210a1311838a14d. No action was made on main, and no integration was performed.

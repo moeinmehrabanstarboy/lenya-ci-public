@@ -10,6 +10,12 @@ class DocsCatalog
 {
     public function articles(): array
     {
+        $definitions = array_values(array_filter(
+            config('docs.articles', []),
+            fn (array $definition): bool => ($definition['status'] ?? 'draft') === 'published'
+                && ($definition['access'] ?? 'private') === 'public'
+        ));
+
         return array_map(function (array $definition): array {
             $markdown = $this->readMarkdown($definition['file']);
             $category = collect(config('docs.categories', []))->firstWhere('slug', $definition['category']);
@@ -25,13 +31,14 @@ class DocsCatalog
                 'featured' => (bool) ($definition['featured'] ?? false),
                 'related' => $definition['related'] ?? [],
                 'level' => $definition['level'] ?? 'مقدماتی',
-                'status' => 'published',
-                'access' => 'public',
-                'updatedAt' => '2026-12-19',
+                'publishedAt' => $definition['published_at'],
+                'updatedAt' => $definition['updated_at'],
+                'status' => $definition['status'],
+                'access' => $definition['access'],
                 'readingMinutes' => $this->readingMinutes($markdown),
                 'searchText' => $this->searchableText($markdown),
             ];
-        }, config('docs.articles', []));
+        }, $definitions);
     }
 
     public function categories(): array
@@ -55,7 +62,7 @@ class DocsCatalog
         }
 
         $definition = collect(config('docs.articles', []))->firstWhere('slug', $slug);
-        if (! $definition) {
+        if (! $definition || ($definition['status'] ?? 'draft') !== 'published' || ($definition['access'] ?? 'private') !== 'public') {
             throw new NotFoundHttpException();
         }
 
