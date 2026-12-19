@@ -275,7 +275,7 @@ return new class extends Migration
                     $path = (string) $progress->evidence_path;
                     $legacyPattern = '#^platform-missions/evidence/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.enc$#iD';
                     $scopedPattern = '#^platform-missions/evidence/'.(int) $tenant->id.'/'.(int) $workspace->id
-                        .'/' .'[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.enc$#iD';
+                        .'/'.'[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.enc$#iD';
 
                     if (preg_match($legacyPattern, $path) !== 1 && preg_match($scopedPattern, $path) !== 1) {
                         continue;
