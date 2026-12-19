@@ -5,15 +5,17 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsContextFactory;
 use App\Ai\Actions\ActionsServiceProvider;
-use App\Ai\Actions\Providers\PersonalFinancePageReadToolProvider;
 use App\Ai\Actions\Models\AiActionRun;
+use App\Ai\Actions\Providers\PersonalFinancePageReadToolProvider;
 use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Models\AiConversation;
 use App\Models\FinancialAccount;
 use App\Models\FinancialBudget;
 use App\Models\LedgerEntry;
 use App\Models\PersonalSavingGoal;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
@@ -343,7 +345,7 @@ final class PersonalFinanceActionLifecycleTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: AiConversation, 4: array<string, mixed>}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: AiConversation, 4: array<string, mixed>}
      */
     public function test_private_owner_can_activate_and_deactivate_budgets_and_saving_goals_only_after_approval(): void
     {
