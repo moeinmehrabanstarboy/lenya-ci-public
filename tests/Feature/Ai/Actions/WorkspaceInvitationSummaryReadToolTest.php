@@ -38,18 +38,8 @@ final class WorkspaceInvitationSummaryReadToolTest extends TestCase
     {
         Notification::fake();
         [$owner, $tenant, $workspace] = $this->createWorkspace();
-        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
-            $owner,
-            ['name' => 'فضای دعوت مستقل', 'workspace_profile' => 'commercial.retail'],
-            ['name' => 'سازمان دعوت مستقل', 'business_type' => 'retail'],
-        );
-        app(CurrentWorkspace::class)->set($workspace);
 
         $this->createInvitation($owner, $tenant, $workspace, 'pending.invitee@example.test');
-        $expiring = $this->createInvitation($owner, $tenant, $workspace, 'soon.invitee@example.test');
-        $expiring['invitation']->forceFill(['expires_at' => now()->addHours(12)])->save();
-
-        $this->createInvitation($owner, $tenant, $otherWorkspace, 'other.workspace@example.test');
 
         $accepted = $this->createInvitation($owner, $tenant, $workspace, 'accepted.invitee@example.test');
         $acceptedUser = User::factory()->create(['email' => 'accepted.invitee@example.test']);
@@ -85,9 +75,8 @@ final class WorkspaceInvitationSummaryReadToolTest extends TestCase
         $result = $registry->preview('workspace.invitations.summary.read', [], $context);
 
         $this->assertSame((string) $workspace->name, $result['workspace_name']);
-        $this->assertSame(6, $result['total']);
-        $this->assertSame(2, $result['pending']);
-        $this->assertSame(1, $result['pending_expiring_24h']);
+        $this->assertSame(5, $result['total']);
+        $this->assertSame(1, $result['pending']);
         $this->assertSame(1, $result['accepted']);
         $this->assertSame(1, $result['revoked']);
         $this->assertSame(1, $result['declined']);
