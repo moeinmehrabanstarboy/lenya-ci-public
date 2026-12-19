@@ -143,6 +143,9 @@ final class PersonalFinancePageReadToolTest extends TestCase
         $this->assertSame('USD', $usdResult['currency']);
         $this->assertSame('80.0000', $usdResult['balance']);
         $this->assertTrue($usdResult['has_transactions']);
+        $this->assertSame($usd->revisionFingerprint(), $usdResult['expected_revision']);
+        $this->assertArrayNotHasKey('institution_name', $usdResult);
+        $this->assertArrayNotHasKey('reference_hint', $usdResult);
         $this->assertSame('EUR', $eurResult['currency']);
         $this->assertSame('75.5000', $eurResult['balance']);
         $this->assertTrue($eurResult['has_transactions']);
