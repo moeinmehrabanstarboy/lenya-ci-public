@@ -263,6 +263,61 @@ final class WorkspaceSettingsReadToolTest extends TestCase
         $this->assertSame('نام تغییرکرده همزمان', $organization->fresh()->name);
     }
 
+    public function test_manager_can_read_sanitized_ai_configuration_without_endpoints_or_secrets(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $context = $this->trustedContext($owner, $tenant, $workspace);
+
+        config([
+            'ai.runtime.driver' => 'ollama',
+            'ai.runtime.model' => 'qwen3.5:4b',
+            'ai.runtime.model_discovery' => true,
+            'ai.runtime.max_tokens' => 2048,
+            'ai.runtime.context_tokens' => 16384,
+            'ai_voice.asr_endpoint' => 'http://127.0.0.1:8090/asr/private-endpoint',
+            'ai_voice.tts_endpoint' => 'http://127.0.0.1:8090/tts/private-endpoint',
+            'ai_voice.stream_secret' => 'private-live-voice-secret-value-at-least-32-chars',
+            'ai.document.sandbox_required' => true,
+        ]);
+
+        $registry = app(ToolRegistry::class);
+        $keys = array_column($registry->availableTo($context), 'key');
+        $this->assertContains('workspace.ai.configuration.read', $keys);
+
+        $result = $registry->preview('workspace.ai.configuration.read', [], $context);
+
+        $this->assertSame('ollama', $result['runtime_driver']);
+        $this->assertSame('configured', $result['model_selection']);
+        $this->assertSame('qwen3.5:4b', $result['model_name']);
+        $this->assertTrue($result['model_discovery_enabled']);
+        $this->assertSame(2048, $result['max_output_tokens']);
+        $this->assertSame(16384, $result['context_tokens']);
+        $this->assertTrue($result['voice_asr_configured']);
+        $this->assertTrue($result['voice_tts_configured']);
+        $this->assertTrue($result['live_voice_configured']);
+        $this->assertTrue($result['document_sandbox_required']);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR);
+        foreach ([
+            '127.0.0.1',
+            '8090',
+            'private-endpoint',
+            'private-live-voice-secret-value',
+            'AI_VOICE_STREAM_SECRET',
+            'base_url',
+            'hostname',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+
+        try {
+            $registry->execute('workspace.ai.configuration.read', [], $context);
+            $this->fail('The AI configuration diagnostic must remain read-only.');
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
+    }
+
     public function test_regular_workspace_member_cannot_discover_or_read_settings(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspace();
@@ -282,6 +337,7 @@ final class WorkspaceSettingsReadToolTest extends TestCase
         $this->assertNotContains('workspace.settings.name.update', $keys);
         $this->assertNotContains('workspace.organization.summary.read', $keys);
         $this->assertNotContains('workspace.organization.name.update', $keys);
+        $this->assertNotContains('workspace.ai.configuration.read', $keys);
 
         try {
             $registry->preview('workspace.settings.summary.read', [], $context);
