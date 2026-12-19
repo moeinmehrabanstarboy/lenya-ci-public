@@ -57,9 +57,9 @@ The approved plan limits are stored separately in \`plan_quotas\`; they are not 
 | \`business\` (B) | 10 | 3 |
 | \`growth\` (C) | 1,000 | 10 |
 
-**Current shared-workspace catalogue:** the newer public plans are `start` (1 business Workspace), `growth_3` (3) and `professional` (10). The Enterprise plan is unpublished by default. The older member/branch table above describes historical codes only; the new shared-workspace plans currently have no approved member/branch quota rows. A missing limit is not a promise of unlimited capacity and must be treated as unconfigured until a commercial policy is approved. The public plan page now shows this distinction.
+**Current shared-workspace catalogue:** `start` provides 1 business Workspace, 3 members and 3 branches per Workspace; `growth_3` provides 3 business Workspaces, 10 members and 5 branches per Workspace; `professional` provides 5 business Workspaces, 30 members and 5 branches per Workspace. These member/branch quotas are stored in `plan_quotas` and enforced server-side. The Enterprise offer is shown as a contact-led custom card, but remains unpublished for self-service checkout. The older table above describes historical plan codes only.
 
-The personal Workspace and Personal Finance remain free and permanent alongside the paid business-workspace plans. Current seed data gives the three public business plans the base modules from `WorkspaceProfileCatalog`; their actual `workspace_modules` entitlement remains centrally configurable and is what the public comparison page renders.
+The personal Workspace and Personal Finance remain free and permanent alongside the paid business-workspace plans. The finalized commercial migration configures prices and quotas for the three published business plans; each includes the 13 base modules from `WorkspaceProfileCatalog`; their actual `workspace_modules` entitlement remains centrally configurable and is what the public comparison page renders.
 
 Both limits are per Business Workspace, not shared across every Workspace in a Tenant.
 
@@ -70,6 +70,18 @@ Both limits are per Business Workspace, not shared across every Workspace in a T
 - Direct quota-row insert/update/delete operations are protected while a plan has an active subscriber. Changing quotas for an active plan requires an explicit, reviewed plan-change process rather than an ordinary application write.
 
 **Plan A compatibility note:** the existing \`personal\` plan still has \`business_workspaces.limit = 0\` and is personal-finance-only. Its 3-member/1-Branch quota values are configured, but they do not enable a Business Workspace. If Plan A is intended to include one Business Workspace, that is a separate product entitlement change and must be approved explicitly; the quotas alone must not silently change the plan's product scope.
+
+
+
+### Finalized commercial catalog (Iran)
+
+| Plan | Monthly | Annual upfront | Effective monthly on annual billing | Annual saving |
+|---|---:|---:|---:|---:|
+| Start | 319,000 Toman | 3,300,000 Toman | 275,000 Toman | 14% |
+| Growth | 590,000 Toman | 5,400,000 Toman | 450,000 Toman | 24% |
+| Professional | 780,000 Toman | 7,800,000 Toman | 650,000 Toman | 17% |
+
+Transactions, documents, receipts, cheques and financial turnover have no plan-level cap. Paid-plan Flame use is currently uncapped at the subscription tier; the Personal tier includes 30 requests, with reset cadence not yet defined. Online support is offered on every tier. Proposed per-Tenant storage capacities (10/25/50 GB) must not be marketed until storage usage is measured and enforced by the backend.
 
 ## Plan definition integrity
 
