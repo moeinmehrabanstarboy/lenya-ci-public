@@ -313,6 +313,102 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->missing('data.experiments.0.visitor_keys'));
     }
 
+
+    public function test_growth_intelligence_uses_aggregated_acquisition_and_lead_sources(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $visitor = str_repeat('e', 64);
+        $now = now();
+
+        \Illuminate\Support\Facades\DB::table('growth_tracking_events')->insert([
+            [
+                'event_uuid' => (string) Str::uuid(),
+                'event_name' => 'page_view',
+                'visitor_key' => $visitor,
+                'session_key' => null,
+                'industry_id' => null,
+                'campaign_id' => null,
+                'page_path' => '/pricing',
+                'referrer_host' => null,
+                'utm' => null,
+                'properties' => null,
+                'occurred_at' => $now->copy()->subMinutes(8),
+                'created_at' => $now->copy()->subMinutes(8),
+                'updated_at' => $now->copy()->subMinutes(8),
+            ],
+            [
+                'event_uuid' => (string) Str::uuid(),
+                'event_name' => 'cta_click',
+                'visitor_key' => $visitor,
+                'session_key' => null,
+                'industry_id' => null,
+                'campaign_id' => null,
+                'page_path' => '/pricing',
+                'referrer_host' => null,
+                'utm' => null,
+                'properties' => null,
+                'occurred_at' => $now->copy()->subMinutes(7),
+                'created_at' => $now->copy()->subMinutes(7),
+                'updated_at' => $now->copy()->subMinutes(7),
+            ],
+            [
+                'event_uuid' => (string) Str::uuid(),
+                'event_name' => 'lead_submit',
+                'visitor_key' => $visitor,
+                'session_key' => null,
+                'industry_id' => null,
+                'campaign_id' => null,
+                'page_path' => '/pricing',
+                'referrer_host' => null,
+                'utm' => null,
+                'properties' => null,
+                'occurred_at' => $now->copy()->subMinutes(6),
+                'created_at' => $now->copy()->subMinutes(6),
+                'updated_at' => $now->copy()->subMinutes(6),
+            ],
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('growth_leads')->insert([
+            'industry_id' => null,
+            'campaign_id' => null,
+            'name' => 'Private lead name',
+            'email' => 'private-lead@example.test',
+            'phone' => null,
+            'company' => null,
+            'source' => 'website',
+            'stage' => 'qualified',
+            'score' => 80,
+            'status' => 'open',
+            'lost_reason' => null,
+            'next_follow_up_at' => null,
+            'qualified_at' => $now,
+            'won_at' => null,
+            'lost_at' => null,
+            'attribution' => null,
+            'assigned_to' => null,
+            'created_by' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/growth')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/index')
+                ->where('data.summary.pricing_views', 1)
+                ->where('data.summary.pricing_visitors', 1)
+                ->where('data.summary.leads', 1)
+                ->where('data.public_funnel.0.event_name', 'lead_submit')
+                ->where('data.public_funnel.0.unique_visitors', 1)
+                ->where('data.lead_pipeline.0.stage', 'qualified')
+                ->where('data.lead_pipeline.0.total', 1)
+                ->missing('data.leads')
+                ->missing('data.private-lead@example.test'));
+    }
+
     public function test_flame_analytics_use_request_metadata_without_loading_private_message_content(): void
     {
         $admin = User::factory()->create();

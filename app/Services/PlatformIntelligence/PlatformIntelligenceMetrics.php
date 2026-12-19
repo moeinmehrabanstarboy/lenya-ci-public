@@ -178,13 +178,60 @@ final class PlatformIntelligenceMetrics
             ->where('page_path', 'like', '%pricing%');
 
         $pricingViews = (clone $pricingVisits)->count();
-        $pricingVisitors = (clone $pricingVisits)->whereNotNull('visitor_key')->distinct()->count('visitor_key');
+        $pricingVisitors = (clone $pricingVisits)
+            ->whereNotNull('visitor_key')
+            ->distinct()
+            ->count('visitor_key');
+
+        $publicFunnel = DB::table('growth_tracking_events')
+            ->whereBetween('occurred_at', [$from, $to])
+            ->select('event_name')
+            ->selectRaw('COUNT(*) as event_count')
+            ->selectRaw('COUNT(DISTINCT visitor_key) as unique_visitors')
+            ->groupBy('event_name')
+            ->orderByDesc('event_count')
+            ->get()
+            ->map(fn (object $row): array => [
+                'event_name' => (string) $row->event_name,
+                'event_count' => (int) $row->event_count,
+                'unique_visitors' => (int) $row->unique_visitors,
+            ])->all();
+
+        $conversionTypes = DB::table('growth_conversions')
+            ->whereBetween('converted_at', [$from, $to])
+            ->select('conversion_type')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('conversion_type')
+            ->orderByDesc('total')
+            ->get()
+            ->map(fn (object $row): array => [
+                'conversion_type' => (string) $row->conversion_type,
+                'total' => (int) $row->total,
+            ])->all();
+
+        $leadPipeline = DB::table('growth_leads')
+            ->whereBetween('created_at', [$from, $to])
+            ->select('stage', 'status')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('stage', 'status')
+            ->orderBy('stage')
+            ->orderBy('status')
+            ->get()
+            ->map(fn (object $row): array => [
+                'stage' => (string) $row->stage,
+                'status' => (string) $row->status,
+                'total' => (int) $row->total,
+            ])->all();
+
         $paymentCount = array_sum(array_column($paymentStatuses, 'total'));
         $eventCount = array_sum(array_column($subscriptionEvents, 'total'));
         $totalSubscriptions = array_sum(array_column($statuses, 'total'));
+        $leadCount = array_sum(array_column($leadPipeline, 'total'));
+        $conversionCount = array_sum(array_column($conversionTypes, 'total'));
 
         return [
-            'status' => $totalSubscriptions + $paymentCount + $eventCount + $pricingViews > 0
+            'status' => $totalSubscriptions + $paymentCount + $eventCount + $pricingViews
+                + $leadCount + $conversionCount > 0
                 ? 'available'
                 : 'insufficient_data',
             'summary' => [
@@ -194,11 +241,16 @@ final class PlatformIntelligenceMetrics
                 'pricing_visitors' => $pricingVisitors,
                 'payments' => $paymentCount,
                 'subscription_events' => $eventCount,
+                'leads' => $leadCount,
+                'conversions' => $conversionCount,
             ],
             'subscription_statuses' => $statuses,
             'subscription_events' => $subscriptionEvents,
             'payment_statuses' => $paymentStatuses,
-            'measurement_note' => 'بازدید صفحه قیمت، وضعیت پرداخت و تاریخچه اشتراک از منابع واقعی و جداگانه خوانده می‌شوند. تا زمان اتصال شناسه انتساب مشترک، نرخ تبدیل قیف به‌عنوان عدد قطعی محاسبه نمی‌شود.',
+            'public_funnel' => $publicFunnel,
+            'conversion_types' => $conversionTypes,
+            'lead_pipeline' => $leadPipeline,
+            'measurement_note' => 'بازدیدها، سرنخ‌ها، تبدیل‌ها، پرداخت‌ها و تاریخچه اشتراک از منابع واقعی و جداگانه خوانده می‌شوند. مراحل قیف به‌صورت شمارش مستقل گزارش می‌شوند؛ تا زمان اتصال شناسه انتساب مشترک، نرخ تبدیل کل قیف محاسبه نمی‌شود.',
         ];
     }
 

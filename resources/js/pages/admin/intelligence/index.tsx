@@ -46,6 +46,9 @@ type ModuleMetric = { module: string; views: number; users: number };
 type EventMetric = { event_name: string; total: number };
 type StatusMetric = { status: string; total: number };
 type SubscriptionEventMetric = { event_type: string; total: number };
+type FunnelMetric = { event_name: string; event_count: number; unique_visitors: number };
+type ConversionTypeMetric = { conversion_type: string; total: number };
+type LeadPipelineMetric = { stage: string; status: string; total: number };
 type ToolUsageMetric = { tool_key: string; total: number };
 type ExperimentVariantMetric = { key: string; name: string; allocation_basis_points: number; assigned: number; conversions: number; conversion_rate: number | null; confidence_interval_95: { lower: number; upper: number } | null; sample_size_status: string; minimum_sample_target: number };
 type ExperimentMetric = { id: number; name: string; goal_event: string; status: string; traffic_allocation: number; created_at: string; variants: ExperimentVariantMetric[]; assigned_total: number; conversion_total: number };
@@ -79,6 +82,8 @@ type IntelligenceData = {
         pricing_visitors?: number;
         payments?: number;
         subscription_events?: number;
+        leads?: number;
+        conversions?: number;
         requests?: number;
         request_users?: number;
         actions?: number;
@@ -97,6 +102,9 @@ type IntelligenceData = {
     subscription_statuses?: StatusMetric[];
     payment_statuses?: StatusMetric[];
     subscription_events?: SubscriptionEventMetric[];
+    public_funnel?: FunnelMetric[];
+    conversion_types?: ConversionTypeMetric[];
+    lead_pipeline?: LeadPipelineMetric[];
     request_statuses?: StatusMetric[];
     action_statuses?: StatusMetric[];
     tool_usage?: ToolUsageMetric[];
@@ -136,6 +144,12 @@ const labels: Record<string, string> = {
 };
 
 const eventLabels: Record<string, string> = {
+    'page_view': 'بازدید صفحه',
+    'cta_click': 'کلیک فراخوان',
+    'lead_submit': 'ارسال درخواست',
+    'demo_request': 'درخواست دمو',
+    'trial_activation': 'فعال‌سازی آزمایشی',
+    'purchase': 'خرید',
     'module.viewed': 'مشاهده ماژول',
     'feature.used': 'استفاده از قابلیت',
     'workflow.started': 'شروع گردش‌کار',
@@ -485,15 +499,21 @@ export default function LenyaIntelligenceCenter({
                             </>
                         ) : section === 'growth' ? (
                             <>
-                                <div className="intelligence-metrics-grid intelligence-metrics-grid--three">
-                                    <Metric title="اشتراک‌ها" value={data.summary?.subscriptions} note="رکوردهای موجود در سامانه" icon={<ChartNoAxesCombined />} tone="blue" />
+                                <div className="intelligence-metrics-grid">
+                                    <Metric title="اشتراک‌ها" value={data.summary?.subscriptions} note="تعداد فعلی رکوردهای اشتراک" icon={<ChartNoAxesCombined />} tone="blue" />
                                     <Metric title="بازدید صفحه قیمت" value={data.summary?.pricing_views} note={formatNumber(data.summary?.pricing_visitors) + " بازدیدکننده مستعار"} icon={<Activity />} tone="mint" />
-                                    <Metric title="سوابق پرداخت" value={data.summary?.payments} note="رکوردهای ایجادشده در بازه" icon={<Layers3 />} tone="violet" />
+                                    <Metric title="پرداخت‌ها" value={data.summary?.payments} note="رکوردهای ایجادشده در بازه" icon={<Layers3 />} tone="violet" />
+                                    <Metric title="سرنخ‌ها" value={data.summary?.leads} note="رکوردهای ایجادشده در بازه" icon={<Users />} tone="amber" />
+                                    <Metric title="تبدیل‌ها" value={data.summary?.conversions} note="تبدیل‌های ثبت‌شده در دفتر Growth" icon={<CheckCircle2 />} tone="slate" />
                                 </div>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel">
                                         <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">SUBSCRIPTION MIX</span><h3>وضعیت فعلی اشتراک‌ها</h3></div></div>
-                                        <div className="intelligence-status-list">{(data.subscription_statuses ?? []).map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                        {(data.subscription_statuses ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">اشتراکی در منبع ثبت نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.subscription_statuses?.map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                        )}
                                     </article>
                                     <article className="intelligence-panel">
                                         <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">PAYMENT STATES</span><h3>وضعیت پرداخت‌ها در بازه</h3></div></div>
@@ -504,15 +524,44 @@ export default function LenyaIntelligenceCenter({
                                         )}
                                     </article>
                                 </div>
-                                <article className="intelligence-panel">
-                                    <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">SUBSCRIPTION LIFECYCLE</span><h3>رویدادهای چرخه اشتراک</h3></div></div>
-                                    {(data.subscription_events ?? []).length === 0 ? (
-                                        <div className="intelligence-empty-inline">رویداد چرخه اشتراکی در این بازه ثبت نشده است.</div>
-                                    ) : (
-                                        <div className="intelligence-status-list">{data.subscription_events?.map((item) => <div key={item.event_type}><span>{item.event_type}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
-                                    )}
-                                    <p className="intelligence-inline-note">{data.measurement_note}</p>
-                                </article>
+                                <div className="intelligence-panel-grid">
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">PUBLIC ACQUISITION EVENTS</span><h3>مراحل مستقل جذب</h3></div></div>
+                                        {(data.public_funnel ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">رویداد جذب عمومی در این بازه ثبت نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.public_funnel?.map((item) => <div key={item.event_name}><span>{eventLabels[item.event_name] ?? item.event_name} · {formatNumber(item.unique_visitors)} بازدیدکننده یکتا</span><strong>{formatNumber(item.event_count)}</strong></div>)}</div>
+                                        )}
+                                        <p className="intelligence-inline-note">این مقادیر شمارش مستقل رویدادها هستند، نه نرخ تبدیل انتساب‌یافته بین مراحل.</p>
+                                    </article>
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">LEAD PIPELINE</span><h3>ترکیب سرنخ‌ها</h3></div></div>
+                                        {(data.lead_pipeline ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">سرنخی در این بازه ثبت نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.lead_pipeline?.map((item) => <div key={item.stage + item.status}><span>{item.stage} · {item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                        )}
+                                    </article>
+                                </div>
+                                <div className="intelligence-panel-grid">
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">CONVERSION LEDGER</span><h3>تبدیل‌های ثبت‌شده</h3></div></div>
+                                        {(data.conversion_types ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">تبدیلی در دفتر Growth ثبت نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.conversion_types?.map((item) => <div key={item.conversion_type}><span>{item.conversion_type}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                        )}
+                                    </article>
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">SUBSCRIPTION LIFECYCLE</span><h3>رویدادهای چرخه اشتراک</h3></div></div>
+                                        {(data.subscription_events ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">رویداد چرخه اشتراکی در این بازه ثبت نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.subscription_events?.map((item) => <div key={item.event_type}><span>{item.event_type}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                        )}
+                                    </article>
+                                </div>
+                                <p className="intelligence-inline-note">{data.measurement_note}</p>
                             </>
                         ) : section === 'privacy' ? (
                             <article className="intelligence-panel">

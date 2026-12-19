@@ -144,3 +144,11 @@
 - The report counts unique visitor assignments and unique post-assignment goal events within the requested date range, provides per-variant conversion rates and Wilson 95% confidence intervals, and marks fewer than 100 assignments as insufficient.
 - No visitor keys, variant content, lead details or raw attribution payloads are returned. The UI explicitly avoids declaring a winner.
 - Added a feature integration test for repeated goal events from one visitor, post-assignment timing, conversion uniqueness and insufficient sample labeling. Exact-head CI is pending.
+
+
+## Growth funnel data integration
+
+- Expanded platform Growth metrics using existing acquisition, lead pipeline and conversion ledger sources: aggregate public event counts and unique pseudonymous visitors, pricing-page views, lead stage/status counts, conversion-type counts, payment states and subscription lifecycle counts.
+- No lead names, emails, phone numbers, company fields, lead notes, payment amounts, raw visitor keys or attribution payloads are exposed.
+- Funnel steps are explicitly presented as independent counts. No end-to-end conversion percentage is claimed without a verified cross-stage attribution key.
+- Added a feature test using a pseudonymous visitor and private lead record to verify aggregate outputs and absence of lead content in the response. Exact-head tests are pending.
