@@ -217,7 +217,8 @@ class ShowPlansController extends Controller
         $planRecords = Plan::query()
             ->where('is_active', true)
             ->where(function ($query) use ($currentPlanId): void {
-                $query->where('is_published', true);
+                $query->where('is_published', true)
+                    ->orWhere('code', 'enterprise');
 
                 if ($currentPlanId !== null) {
                     $query->orWhereKey($currentPlanId);
