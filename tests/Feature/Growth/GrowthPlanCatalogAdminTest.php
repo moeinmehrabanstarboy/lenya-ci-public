@@ -86,7 +86,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
             'quota_limit' => 12,
         ]);
         $this->assertFalse($plan->fresh()->is_published);
-        $this->assertNull($plan->fresh()->price_amount);
+        $this->assertSame(3_190_000, $plan->fresh()->price_amount);
     }
 
     public function test_plan_with_an_active_subscriber_cannot_be_reconfigured(): void
@@ -268,8 +268,8 @@ class GrowthPlanCatalogAdminTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('admin/growth/plans/index')
-                ->where('plans.0.monthlyPriceAmount', null)
-                ->where('plans.0.yearlyPriceAmount', null)
+                ->where('plans.0.monthlyPriceAmount', 3_190_000)
+                ->where('plans.0.yearlyPriceAmount', 33_000_000)
                 ->where('plans.0.priceCurrency', 'IRR')
                 ->where('plans.0.isPublished', true)
             );
@@ -333,7 +333,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
             ->assertRedirect(route('admin.growth.plans.index'))
             ->assertSessionHasErrors('commercial');
 
-        $this->assertNull($plan->fresh()->price_amount);
+        $this->assertSame(3_190_000, $plan->fresh()->price_amount);
     }
 
     public function test_admin_can_unpublish_a_plan_with_active_subscribers_without_changing_their_billing_terms(): void
@@ -355,8 +355,8 @@ class GrowthPlanCatalogAdminTest extends TestCase
 
         $this->actingAs($admin)
             ->patch(route('admin.growth.plans.commercial.update', $plan), [
-                'monthly_price_amount' => null,
-                'yearly_price_amount' => null,
+                'monthly_price_amount' => 3_190_000,
+                'yearly_price_amount' => 33_000_000,
                 'price_currency' => 'IRR',
                 'stripe_monthly_price_id' => null,
                 'stripe_yearly_price_id' => null,
@@ -397,7 +397,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
 
             $this->fail('The database must reject billing-term changes for active plans.');
         } catch (\Illuminate\Database\QueryException) {
-            $this->assertNull($plan->fresh()->price_amount);
+            $this->assertSame(3_190_000, $plan->fresh()->price_amount);
         }
     }
 
@@ -437,7 +437,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
             ->assertRedirect(route('admin.growth.plans.index'))
             ->assertSessionHasErrors('is_published');
 
-        $this->assertNull($plan->fresh()->price_amount);
+        $this->assertSame(3_190_000, $plan->fresh()->price_amount);
     }
 
     public function test_enterprise_cannot_be_published_until_price_capacity_and_modules_are_configured(): void
@@ -462,7 +462,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
             ->assertSessionHasErrors('is_published');
 
         $this->assertFalse($plan->fresh()->is_published);
-        $this->assertNull($plan->fresh()->price_amount);
+        $this->assertSame(3_190_000, $plan->fresh()->price_amount);
 
         $this->actingAs($admin)
             ->patch(route('admin.growth.plans.update', $plan), [
@@ -545,7 +545,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
             $plan->forceFill(['price_amount' => 2_000_000])->save();
             $this->fail('The Eloquent model must reject billing changes while a payment is unresolved.');
         } catch (\Illuminate\Validation\ValidationException) {
-            $this->assertNull($plan->fresh()->price_amount);
+            $this->assertSame(3_190_000, $plan->fresh()->price_amount);
         }
 
         try {
@@ -555,7 +555,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
 
             $this->fail('The database trigger must reject billing changes while a payment is unresolved.');
         } catch (\Illuminate\Database\QueryException) {
-            $this->assertNull($plan->fresh()->price_amount);
+            $this->assertSame(3_190_000, $plan->fresh()->price_amount);
         }
     }
 
