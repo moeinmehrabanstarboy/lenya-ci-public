@@ -14,6 +14,7 @@ return new class extends Migration
             $table->unsignedBigInteger('workspace_id');
             $table->string('pack_id', 120);
             $table->string('pack_version', 40);
+            $table->string('platform_version', 40);
             $table->string('profile_id', 100);
             $table->char('manifest_hash', 64);
             $table->string('status', 20)->default('active');

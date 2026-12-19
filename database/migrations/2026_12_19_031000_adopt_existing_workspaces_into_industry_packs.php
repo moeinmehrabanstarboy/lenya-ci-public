@@ -68,6 +68,7 @@ return new class extends Migration
                         'workspace_id' => $workspace->id,
                         'pack_id' => $manifest->id(),
                         'pack_version' => $manifest->version(),
+                        'platform_version' => $platformVersion,
                         'profile_id' => $manifest->profileId(),
                         'manifest_hash' => $manifest->hash(),
                         'status' => 'active',
@@ -110,6 +111,8 @@ return new class extends Migration
                         'payload' => json_encode([
                             'profile_id' => $manifest->profileId(),
                             'migration' => 'legacy-workspace-adoption',
+                            'platform_version' => $platformVersion,
+                            'minimum_platform_version' => $manifest->toArray()['min_platform_version'],
                         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                         'idempotency_key' => $idempotencyKey,
                         'actor_id' => is_numeric($actorId) ? (int) $actorId : null,

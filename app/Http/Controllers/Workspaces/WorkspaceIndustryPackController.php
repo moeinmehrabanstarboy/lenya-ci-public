@@ -95,6 +95,7 @@ final class WorkspaceIndustryPackController extends Controller
             'installation' => $installation ? [
                 'id' => $installation->getKey(),
                 'version' => $installation->pack_version,
+                'platformVersion' => $installation->platform_version,
                 'status' => $installation->status,
                 'revision' => $installation->revision,
                 'installedAt' => $installation->installed_at?->toIso8601String(),

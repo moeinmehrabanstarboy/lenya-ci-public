@@ -41,6 +41,7 @@ final class IndustryPackInstallationTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'pack_id' => 'commercial.retail',
             'pack_version' => '1.0.0',
+            'platform_version' => '1.0.0',
             'profile_id' => 'commercial.retail',
             'status' => 'active',
             'revision' => 1,
@@ -112,6 +113,7 @@ final class IndustryPackInstallationTest extends TestCase
 
         $this->assertSame($first->getKey(), $second->getKey());
         $this->assertSame(1, (int) $second->revision);
+        $this->assertSame('1.0.0', $second->platform_version);
         $this->assertSame(1, $second->events()->count());
 
         $profileAccess = app(WorkspaceProfileAccess::class);

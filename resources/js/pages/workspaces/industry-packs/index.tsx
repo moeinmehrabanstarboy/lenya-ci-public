@@ -22,6 +22,7 @@ type Props = {
     installation: {
         id: number;
         version: string;
+        platformVersion: string;
         status: 'active' | 'disabled' | 'failed' | 'needs_repair';
         revision: number;
         installedAt: string | null;
@@ -137,7 +138,7 @@ export default function WorkspaceIndustryPackIndex({
                             )}
                             {installation && (
                                 <span className="text-xs text-muted-foreground">
-                                    نسخه نصب‌شده {installation.version} · بازبینی {installation.revision}
+                                    نسخه بسته {installation.version} · نسخه پلتفرم {installation.platformVersion} · بازبینی {installation.revision}
                                 </span>
                             )}
                         </div>

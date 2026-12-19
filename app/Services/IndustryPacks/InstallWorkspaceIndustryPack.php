@@ -81,6 +81,7 @@ final class InstallWorkspaceIndustryPack
                     'workspace_id' => $lockedWorkspace->getKey(),
                     'pack_id' => $manifest->id(),
                     'pack_version' => $manifest->version(),
+                    'platform_version' => (string) config('industry-packs.platform_version', '1.0.0'),
                     'profile_id' => $manifest->profileId(),
                     'manifest_hash' => $manifest->hash(),
                     'status' => 'active',
@@ -122,6 +123,7 @@ final class InstallWorkspaceIndustryPack
 
             $installation->forceFill([
                 'pack_version' => $manifest->version(),
+                'platform_version' => (string) config('industry-packs.platform_version', '1.0.0'),
                 'profile_id' => $manifest->profileId(),
                 'manifest_hash' => $manifest->hash(),
                 'status' => 'active',
@@ -237,6 +239,8 @@ final class InstallWorkspaceIndustryPack
                 'profile_id' => $manifest->profileId(),
                 'required_modules' => $manifest->requiredModules(),
                 'capabilities' => $manifest->toArray()['capabilities'],
+                'platform_version' => (string) config('industry-packs.platform_version', '1.0.0'),
+                'minimum_platform_version' => $manifest->toArray()['min_platform_version'],
             ],
             'idempotency_key' => $idempotencyKey,
             'actor_id' => $actor->getKey(),

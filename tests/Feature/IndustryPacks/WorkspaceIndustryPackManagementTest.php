@@ -27,6 +27,7 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
                 ->component('workspaces/industry-packs/index')
                 ->where('pack.id', 'commercial.retail')
                 ->where('installation.status', 'active')
+                ->where('installation.platformVersion', config('industry-packs.platform_version'))
                 ->where('canManage', true)
             );
 

@@ -16,6 +16,7 @@ class IndustryPackInstallation extends Model
         'workspace_id',
         'pack_id',
         'pack_version',
+        'platform_version',
         'profile_id',
         'manifest_hash',
         'status',
