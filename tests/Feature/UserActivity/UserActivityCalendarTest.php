@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\UserActivity\RecordUserActivityEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Carbon\CarbonImmutable;
@@ -251,6 +252,34 @@ class UserActivityCalendarTest extends TestCase
             Carbon::setTestNow();
             CarbonImmutable::setTestNow();
         }
+    }
+
+    public function test_failed_and_rejected_domain_outcomes_never_create_activity_events(): void
+    {
+        $owner = User::factory()->create();
+        $recorder = app(RecordUserActivityEvent::class);
+
+        foreach ([
+            'workspace.ownership_transfer.expired',
+            'workspace.invitation.delivery_failed',
+            'subscription.expired',
+            'projects.document.integrity_failed',
+            'branch.operation_transfer.rejected',
+            'tax_invoice.profile.rejected',
+            'payroll.run.correction.rejected',
+            'projects.progress.rejected',
+        ] as $eventKey) {
+            $recorder->execute(
+                $owner,
+                1,
+                $eventKey,
+                'Workspace',
+                1,
+                now(),
+            );
+        }
+
+        $this->assertDatabaseCount('user_activity_events', 0);
     }
 
     public function test_calendar_api_requires_authentication(): void

@@ -17,6 +17,10 @@ return new class extends Migration
         'workspace.ownership_transfer.expired',
         'subscription.expired',
         'projects.document.integrity_failed',
+        'branch.operation_transfer.rejected',
+        'tax_invoice.profile.rejected',
+        'payroll.run.correction.rejected',
+        'projects.progress.rejected',
     ];
 
     public function up(): void
