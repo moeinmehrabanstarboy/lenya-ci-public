@@ -33,7 +33,6 @@ This inventory is based on route, controller, model and frontend-page inspection
 - Complete customer lifecycle and CRM coverage across business verticals.
 - Every import/export file format, schema validation rule and maximum file size.
 - Exact provider support and runtime availability for AI, SMS, payments and webhooks.
-- Complete customer lifecycle and CRM coverage, including all customer screens and permissions.
 - Browser screenshots and user-tested procedures for each role and vertical.
 
 ## Planned or not asserted

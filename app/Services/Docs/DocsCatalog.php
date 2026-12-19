@@ -57,12 +57,12 @@ class DocsCatalog
 
     public function find(string $slug): array
     {
-        if (! preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/D', $slug)) {
-            throw new NotFoundHttpException();
+        if (!preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/D', $slug)) {
+            throw new NotFoundHttpException;
         }
 
         $definition = collect(config('docs.articles', []))->firstWhere('slug', $slug);
-        if (! $definition || ($definition['status'] ?? 'draft') !== 'published' || ($definition['access'] ?? 'private') !== 'public') {
+        if (!$definition || ($definition['status'] ?? 'draft') !== 'published' || ($definition['access'] ?? 'private') !== 'public') {
             throw new NotFoundHttpException();
         }
 

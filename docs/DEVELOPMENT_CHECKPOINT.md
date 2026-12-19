@@ -1512,3 +1512,11 @@
 - At the time of this checkpoint update, CI for 8696ee115d110285cb715c1fb3a2cd019c1a1805: dependency security audit passed; quality/SQLite PHPUnit and MySQL 8.4 jobs were still in progress. Do not treat the whole run as green until all jobs conclude.
 - The branch was created from development 44e43624dd034ae3d1b177ea879fe334cc0083cb. Development has since advanced independently to 8eb3cfef1866c2359fdcf68231f7536e0c01b153 (one checkpoint-only commit). GitHub comparison currently reports this feature as 1 commit ahead and 1 behind development. To preserve the mission's no-rebase/no-development-write rule, no synchronization was attempted. This divergence is recorded for owner review.
 - Main remains 0339f608ea3055254128e7008210a1311838a14d. No action was made on main, and no integration was performed.
+
+
+## Lenya Docs — CI formatting correction — 2026-12-19
+
+- Latest feature commit before this correction: 546e01bb4777e7b3c7212ce5cc466b58030d7c0a.
+- CI for parent commit 8696ee115d110285cb715c1fb3a2cd019c1a1805: full SQLite PHPUnit suite passed; SQLite purchase-receipt and workflow regression suites passed; SQLite migration rollback/reapply passed; MySQL 8.4 workflow passed; dependency security audit passed.
+- The quality workflow did not complete successfully because its changed-PHP formatter check reported three style issues only: the empty DocsController constructor, DocsCatalog exception/unary formatting, and import ordering in routes/web.php. Later static quality steps were skipped after this failure. This was not a PHPUnit failure.
+- Those formatter findings are being corrected in this follow-up. The new 546e01bb4777e7b3c7212ce5cc466b58030d7c0a tree was queued for security and MySQL workflows; no completed test result for that commit was available at checkpoint update.

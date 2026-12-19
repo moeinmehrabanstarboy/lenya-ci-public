@@ -9,9 +9,7 @@ use Inertia\Response;
 
 class DocsController extends Controller
 {
-    public function __construct(private readonly DocsCatalog $catalog)
-    {
-    }
+    public function __construct(private readonly DocsCatalog $catalog) {}
 
     public function index(Request $request): Response
     {
