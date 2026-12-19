@@ -217,3 +217,11 @@
 - Explicit \`missing_feature\` selections feed the reported-needs panel; observed module/feature usage remains a separate signal.
 - Added tests for direct submission without analytics consent, admin-only aggregate review and rejection of free-text/sensitive fields.
 - Exact-head CI is pending for this source and UI.
+
+
+## Shared-file isolation after Development drift review
+
+- The latest \`development\` added storage-quota endpoints and a matching \`GrowthPlanCatalogController\`/migration/service set. The feature branch had temporarily copied only the Growth route declarations, not the complete storage-quota implementation; runtime route inventory correctly identified the two unresolved controller methods.
+- Restored \`routes/growth.php\` and \`resources/js/pages/plans/index.tsx\` to the self-consistent feature versions. This keeps the Intelligence routes and feature cancellation-copy correction while leaving the Development-only storage-quota routes/UI/controller/migrations together on \`development\`.
+- The merge-base comparison remains diverged (feature 28 ahead / 14 behind on the last comparison). Shared-file content was reviewed to ensure the separate Growth plan and Intelligence route additions can be combined without dropping either side. No merge or rebase was performed.
+- Exact-head CI for the route inventory fix is pending.
