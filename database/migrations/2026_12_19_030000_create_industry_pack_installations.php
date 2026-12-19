@@ -22,8 +22,8 @@ return new class extends Migration
             $table->timestamp('installed_at');
             $table->timestamp('upgraded_at')->nullable();
             $table->timestamp('disabled_at')->nullable();
-            $table->unsignedBigInteger('installed_by');
-            $table->unsignedBigInteger('last_changed_by');
+            $table->unsignedBigInteger('installed_by')->nullable();
+            $table->unsignedBigInteger('last_changed_by')->nullable();
             $table->timestamps();
 
             $table->foreign(['tenant_id', 'workspace_id'], 'industry_pack_install_workspace_fk')
@@ -49,7 +49,7 @@ return new class extends Migration
             $table->char('manifest_hash', 64);
             $table->json('payload')->nullable();
             $table->char('idempotency_key', 64);
-            $table->unsignedBigInteger('actor_id');
+            $table->unsignedBigInteger('actor_id')->nullable();
             $table->timestamp('created_at');
 
             $table->foreign(['tenant_id', 'workspace_id'], 'industry_pack_event_workspace_fk')

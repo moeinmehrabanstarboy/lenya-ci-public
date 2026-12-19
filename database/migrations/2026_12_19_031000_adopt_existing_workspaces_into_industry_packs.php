@@ -16,19 +16,23 @@ return new class extends Migration
             ->orderBy('id')
             ->chunkById(100, function ($workspaces) use ($registry): void {
                 foreach ($workspaces as $workspace) {
-                    $actorId = DB::table('workspace_user')
-                        ->where('tenant_id', $workspace->tenant_id)
-                        ->where('workspace_id', $workspace->id)
-                        ->where('status', 'active')
-                        ->orderByRaw("CASE WHEN role = 'owner' THEN 0 ELSE 1 END")
-                        ->orderBy('user_id')
-                        ->value('user_id');
+                    $actorId = DB::table('workspace_user as workspace_member')
+                        ->join('tenant_user as tenant_member', function ($join): void {
+                            $join->on('tenant_member.tenant_id', '=', 'workspace_member.tenant_id')
+                                ->on('tenant_member.user_id', '=', 'workspace_member.user_id');
+                        })
+                        ->where('workspace_member.tenant_id', $workspace->tenant_id)
+                        ->where('workspace_member.workspace_id', $workspace->id)
+                        ->where('workspace_member.status', 'active')
+                        ->where('tenant_member.status', 'active')
+                        ->whereIn('workspace_member.role', ['owner', 'admin'])
+                        ->orderByRaw("CASE WHEN workspace_member.role = 'owner' THEN 0 ELSE 1 END")
+                        ->orderBy('workspace_member.user_id')
+                        ->value('workspace_member.user_id');
 
-                    // Do not attribute an installation to an unknown or inactive actor.
-                    // Such legacy workspaces remain intact and can be reconciled by an owner.
-                    if (! is_numeric($actorId)) {
-                        continue;
-                    }
+                    // An adoption is a system migration, not a user action. Keep
+                    // the installation even when no active owner/admin exists;
+                    // nullable actor columns distinguish that case from a real install.
 
                     $profileId = is_string($workspace->workspace_profile)
                         ? trim($workspace->workspace_profile)
@@ -70,8 +74,8 @@ return new class extends Migration
                         'revision' => 1,
                         'settings' => json_encode([], JSON_THROW_ON_ERROR),
                         'installed_at' => $timestamp,
-                        'installed_by' => $actorId,
-                        'last_changed_by' => $actorId,
+                        'installed_by' => is_numeric($actorId) ? (int) $actorId : null,
+                        'last_changed_by' => is_numeric($actorId) ? (int) $actorId : null,
                         'created_at' => $timestamp,
                         'updated_at' => $timestamp,
                     ]);
@@ -108,7 +112,7 @@ return new class extends Migration
                             'migration' => 'legacy-workspace-adoption',
                         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                         'idempotency_key' => $idempotencyKey,
-                        'actor_id' => $actorId,
+                        'actor_id' => is_numeric($actorId) ? (int) $actorId : null,
                         'created_at' => $timestamp,
                     ]);
                 }

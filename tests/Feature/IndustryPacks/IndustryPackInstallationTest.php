@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Workspaces\WorkspaceProfileAccess;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,8 +79,25 @@ final class IndustryPackInstallationTest extends TestCase
         $this->assertSame(1, (int) $second->revision);
         $this->assertSame(1, $second->events()->count());
 
+        $profileAccess = app(WorkspaceProfileAccess::class);
+        $profileAccess->assertSupportsModule($workspace, 'manufacturing');
+
         $disabled = $installer->disable($workspace, $owner);
         $this->assertSame('disabled', $disabled->status);
+
+        try {
+            $profileAccess->assertSupportsModule($workspace, 'manufacturing');
+            $this->fail('A disabled industry pack must block its modules.');
+        } catch (AuthorizationException) {
+            $this->assertSame('disabled', $disabled->status);
+        }
+
+        try {
+            $profileAccess->assertFamily($workspace, 'industrial');
+            $this->fail('A disabled industry pack must block its family routes.');
+        } catch (AuthorizationException) {
+            $this->assertSame('disabled', $disabled->status);
+        }
         $this->assertDatabaseHas('industry_pack_installations', [
             'id' => $first->getKey(),
             'tenant_id' => $tenant->getKey(),
@@ -92,6 +110,7 @@ final class IndustryPackInstallationTest extends TestCase
         $this->assertSame('active', $enabled->status);
         $this->assertSame(3, (int) $enabled->revision);
         $this->assertSame(3, $enabled->events()->count());
+        $profileAccess->assertSupportsModule($workspace, 'manufacturing');
 
         $this->assertDatabaseCount('industry_pack_installations', 1);
     }

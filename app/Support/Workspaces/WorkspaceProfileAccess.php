@@ -6,6 +6,8 @@ use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 final class WorkspaceProfileAccess
 {
@@ -53,6 +55,8 @@ final class WorkspaceProfileAccess
                 'The selected workspace profile does not support this activity family.'
             );
         }
+
+        $this->assertIndustryPackIsActive($workspace, $profile);
     }
 
     /**
@@ -93,6 +97,8 @@ final class WorkspaceProfileAccess
             );
         }
 
+        $this->assertIndustryPackIsActive($workspace, $profile);
+
         if ($this->currentTenant->id() !== (int) $workspace->tenant_id) {
             throw new AuthorizationException(
                 'The active Tenant does not match the module workspace.'
@@ -122,4 +128,30 @@ final class WorkspaceProfileAccess
             );
         }
     }
+    /**
+     * A disabled or unknown installation state blocks new module access.
+     * Missing rows remain compatible with workspaces created before the pack
+     * engine was deployed or provisioned through a legacy integration.
+     *
+     * @param  array<string, mixed>  $profile
+     */
+    private function assertIndustryPackIsActive(Workspace $workspace, array $profile): void
+    {
+        if (! Schema::hasTable('industry_pack_installations')) {
+            return;
+        }
+
+        $installation = DB::table('industry_pack_installations')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('pack_id', $profile['id'])
+            ->first(['status']);
+
+        if ($installation !== null && $installation->status !== 'active') {
+            throw new AuthorizationException(
+                'The industry pack installed for this Workspace is not active.'
+            );
+        }
+    }
+
 }
