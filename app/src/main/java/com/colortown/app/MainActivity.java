@@ -177,8 +177,8 @@ public class MainActivity extends Activity {
             area.setOnClickListener(v -> {
                 if (done[stage][character][p]) return;
                 if (selectedColor < 0) { Toast.makeText(this, "اول یک رنگ انتخاب کن", Toast.LENGTH_SHORT).show(); return; }
-                int expected = target(character, p);
-                if (selectedColor != expected) { Toast.makeText(this, "دوباره امتحان کن · Try again", Toast.LENGTH_SHORT).show(); return; }
+                int expectedColor = target(character, p);
+                if (selectedColor != expectedColor) { Toast.makeText(this, "دوباره امتحان کن · Try again", Toast.LENGTH_SHORT).show(); return; }
                 done[stage][character][p] = true; paintedColor[stage][character][p] = selectedColor; painted++;
                 stars++;
                 String key = stage + "_" + character + "_" + p;
