@@ -41,7 +41,7 @@ void test('the selected figure is persisted per user and validated against the s
 
 void test('settings preview and every assistant surface use the same selected character', () => {
     assert.match(settings, /figure=\{draftAvatar\}/);
-    assert.match(settings, /router\.patch\(['"]\/settings\/avatar/);
+    assert.match(settings, /router\.patch\(\s*['"]\/settings\/avatar/);
     assert.match(avatar, /usePage\(\)\.props/);
     assert.match(avatar, /normalizeFlameAvatarFigure/);
     assert.match(avatar, /setFigure\(selectedFigure\)/);
