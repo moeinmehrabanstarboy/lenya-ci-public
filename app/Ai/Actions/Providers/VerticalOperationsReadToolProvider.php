@@ -382,11 +382,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                         'type' => 'object',
                         'additionalProperties' => false,
                         'required' => [],
-                        'properties' => [
-                            'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
-                            'branch_city' => ['type' => 'string', 'maxLength' => 100],
-                            'branch_province' => ['type' => 'string', 'maxLength' => 100],
-                        ],
+                        'properties' => [],
                     ],
                 ];
             }
@@ -587,33 +583,9 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      */
     private function previewRestaurantInventorySettings(array $arguments, array $trustedContext): array
     {
-        foreach (array_keys($arguments) as $key) {
-            if (! is_string($key) || ! in_array($key, self::BRANCH_ARGUMENTS, true)) {
-                throw ValidationException::withMessages([
-                    'arguments' => 'فقط فیلترهای شعبه برای تنظیم انبار مجاز هستند.',
-                ]);
-            }
-        }
-
-        $branchName = $arguments['branch_name'] ?? null;
-        $branchCity = $arguments['branch_city'] ?? null;
-        $branchProvince = $arguments['branch_province'] ?? null;
-
-        foreach ([
-            'branch_name' => [$branchName, 150],
-            'branch_city' => [$branchCity, 100],
-            'branch_province' => [$branchProvince, 100],
-        ] as $field => [$value, $maximum]) {
-            if ($value !== null && (! is_string($value) || trim($value) === '' || mb_strlen($value) > $maximum)) {
-                throw ValidationException::withMessages([
-                    $field => 'مقدار فیلتر شعبه معتبر نیست.',
-                ]);
-            }
-        }
-
-        if (($branchCity !== null || $branchProvince !== null) && $branchName === null) {
+        if ($arguments !== []) {
             throw ValidationException::withMessages([
-                'branch_name' => 'برای استفاده از شهر یا استان، نام دقیق شعبه را نیز وارد کنید.',
+                'arguments' => 'این ابزار فقط تنظیم انبار شعبه فعال و پیش‌فرض قابل دسترس را می‌خواند.',
             ]);
         }
 
@@ -632,15 +604,12 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             throw new AuthorizationException('restaurant.manage is required to read inventory warehouse settings.');
         }
 
-        $branchId = $this->resolveBranchId(
-            'restaurant',
-            (int) $tenant->getKey(),
-            (int) $workspace->getKey(),
-            $actor,
-            $branchName,
-            $branchCity,
-            $branchProvince,
-        );
+        // Match the exact default accessible branch used by VerticalOperationsActionToolProvider.
+        $branchId = $this->restaurant->workspaceEntryBranchId((int) $workspace->getKey(), $actor);
+        if ($branchId === null) {
+            throw new AuthorizationException('An accessible active Restaurant branch is required.');
+        }
+
         $data = $this->restaurant->pageData((int) $workspace->getKey(), $branchId, $actor);
         $inventory = is_array($data['restaurantInventory'] ?? null)
             ? $data['restaurantInventory']
@@ -677,7 +646,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             'branch_name' => $this->safeLabel(data_get($data, 'branch.name')),
             'current_warehouse_name' => $this->safeLabel($currentWarehouseName),
             'setting_revision' => max(0, (int) ($inventory['settingRevision'] ?? 0)),
-            'total_warehouses' => min(count($inventory['warehouses'] ?? []), PHP_INT_MAX),
+            'total_warehouses' => count($inventory['warehouses'] ?? []),
             'truncated' => $truncated,
             'warehouses' => $warehouseOptions->map(static fn (array $warehouse): array => [
                 'selector_id' => (int) $warehouse['id'],
