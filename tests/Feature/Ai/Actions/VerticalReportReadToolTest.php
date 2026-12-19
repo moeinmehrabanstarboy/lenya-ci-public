@@ -475,13 +475,20 @@ class VerticalReportReadToolTest extends TestCase
             'plan_id' => $growthPlan->getKey(),
         ]);
 
+        $organization = [
+            'name' => 'سازمان گزارش عمودی AI',
+            'business_type' => $businessType,
+        ];
+        if ($businessType === 'hotel') {
+            // The real deposit-refund journal is posted in the organization's
+            // base currency; keep this fixture's USD refund journal valid.
+            $organization['currency'] = 'USD';
+        }
+
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
             ['name' => 'فضای گزارش عمودی AI'],
-            [
-                'name' => 'سازمان گزارش عمودی AI',
-                'business_type' => $businessType,
-            ],
+            $organization,
         );
         $this->workspaceContext->set($workspace);
 
