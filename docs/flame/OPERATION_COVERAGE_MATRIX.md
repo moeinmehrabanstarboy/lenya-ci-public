@@ -1,7 +1,7 @@
 # Flame AI — Application Operation Coverage Matrix
 
-**Updated:** 2026-12-18  
-**Source code revision:** `0464a19d4f9b4705fe80e9a9cb075af7ba129ec2`  
+**Updated:** 2026-12-19  
+**Source code revision:** `89b7aadac969d8f0afec9f3ff3fa734800cab732`  
 **Work branch:** feature/flame-full-application-intelligence  
 **Purpose:** Track every application domain and prevent navigation coverage from being mistaken for operational capability.
 
@@ -183,7 +183,7 @@ Status tools accept only `active` or `inactive`; the domain service remains auth
 
 The mission is not complete until every supported business operation is explicitly mapped to a tool or intentionally marked human-only, every exposed operation has an automated positive/negative authorization test, every write uses the correct domain service and approval policy, every output is bounded and privacy-reviewed, and the complete route/page inventory has no unexplained gaps. A route merely appearing in the navigation catalog does not count.
 
-**Current status: partial.** The current source inventory has 127 distinct model-facing keys, including 82 approval-gated business writes; 36 of those writes are in `VerticalOperationsActionToolProvider`. The 131-page map is complete at route/controller/operation-family level but many operations are partial or human-only. Exact-head SQLite, MySQL, static, frontend, browser and security validation must be green before readiness can be considered.
+**Current status: partial.** The registered provider source currently contains 205 unique keys across 28 providers: 90 read-only tools, 113 approval-gated business-write definitions, one form-draft helper and one navigation tool. The 131-page map is complete at route/controller/operation-family level only; many route operations remain partial, human-only or not service-verified. Exact-head SQLite, MySQL 8.4, migration, static, frontend, browser/API/accessibility and security validation must be green before readiness can be considered. This source count is not a per-user or per-turn catalog guarantee: `AiExtensionRegistry` applies the configured 192-definition / 192,000-byte cap and logs omissions.
 
 
 ## Newly exposed inventory operations
@@ -347,7 +347,7 @@ The model may update an existing Restaurant menu item through `restaurant.menu_i
 
 ## Personal finance page reads — 2026-12-18
 
-The personal-finance Accounts, Transactions, Budgets, Goals and Recurring pages have bounded private-conversation read tools. Account reads include posted per-account balance with explicit currency; transaction reads include linked account display name, amount, currency, type, date and description. Each read resolves only the authenticated actor's personal Tenant and Workspace; no model-supplied tenant/workspace selector is accepted. Reads are not write access. Transactions remain immutable ledger records and are not editable/deletable; corrections use explicit reversal semantics. Personal finance writes require a dedicated owner-scoped lifecycle and are not routed through the Workspace-only action lifecycle.
+The personal-finance Accounts, Transactions, Budgets, Goals and Recurring pages have bounded private-conversation reads. Account reads include posted per-account balance with explicit currency; transaction reads include linked account display name, amount, currency, type, date and description. Budget reads also expose active expense-category selectors and available currencies; goal reads expose unused active branchless account selectors. Every read resolves only the authenticated actor's personal Tenant and Workspace; no model-supplied tenant/workspace selector is accepted. `personal.finance.budget.create` and `personal.finance.goal.create` now use the same ActionLifecycleService preview, explicit approval, execution, revision snapshot and idempotency flow, but only in the authenticated owner's private conversation after server-side personal Tenant/Workspace resolution and entitlement checks. These writes create planning metadata only; they do not post ledger entries, transfer/deposit funds, edit accounts or change balances. Account mutations, recurring-rule writes, transaction posting/reversal, payments and money movement remain human-operated. Posted ledger transactions remain immutable and corrections use explicit reversal semantics.
 
 
 ## Personal finance calendar page read — 2026-12-18
