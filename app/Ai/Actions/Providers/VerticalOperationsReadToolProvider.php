@@ -19,6 +19,7 @@ use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -539,13 +540,13 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      * @return array{0: User, 1: Tenant, 2: Workspace}|null
      */
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewRestaurantTableAvailability(array $arguments, array $trustedContext): array
@@ -812,8 +813,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewHospitalityCalendarAvailability(array $arguments, array $trustedContext): array
@@ -933,8 +934,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      * @return array<string, mixed>
      */
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewGamingStationAvailability(array $arguments, array $trustedContext): array
@@ -1048,13 +1049,13 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewHospitalityFolioSummary(array $arguments, array $trustedContext): array
@@ -1168,8 +1169,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewRestaurantReports(array $arguments, array $trustedContext): array
@@ -1228,8 +1229,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array{actor: User, tenant: Tenant, workspace: Workspace, branch_id: int, from: string, to: string}
      */
     private function reportReadContext(array $arguments, array $trustedContext, string $module): array
@@ -1315,8 +1316,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewWorkspaceBranchReports(array $arguments, array $trustedContext): array
@@ -1363,7 +1364,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         $canViewFinancials = ($report['canViewFinancials'] ?? false) === true;
         $branchesPaginator = $report['branches'] ?? null;
 
-        if (! $branchesPaginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator) {
+        if (! $branchesPaginator instanceof LengthAwarePaginator) {
             throw new AuthorizationException('The branch report service returned an unsupported result.');
         }
 
@@ -1504,8 +1505,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      * Read the existing Store aggregate report without exposing the underlying
      * sales, purchase, customer or payment records.
      *
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewStoreReport(array $arguments, array $trustedContext): array
