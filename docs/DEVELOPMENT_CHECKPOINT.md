@@ -5767,3 +5767,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Added the missing comma after the `finance.accounts.read` guidance string. No tool behavior or access policy changed in this correction.
 - Current branch head before correction: `b6d98506fe30539160b2a40c7a00250f6dca8cbb`; the correction commit follows below. Re-run full SQLite, browser/API/action lifecycle, MySQL 8.4 and security jobs on the corrected exact head. Do not treat older partial/superseded workflow results as final.
 - PR #166 remains OPEN / Draft / unmerged; `development` and `main` were not modified. No merge/rebase performed.
+
+
+## Flame full-application intelligence — cheque summary finance gate — 2026-12-19
+
+- Branch: `feature/flame-full-application-intelligence`; implementation parent: `b84611b98edc4107b88b84e86ac87d0de7ce6110`.
+- Extended `finance.cheques.summary.read` with optional `sampled_amount_totals_by_currency`. The existing `ChequeManagementService::pageData` still performs `cheques.view`, branch visibility and payroll-cheque visibility filtering over at most 25 rows. The AI layer independently checks `finance.view` with `FinancialAccountAuthorization` and re-applies that service's assigned branch scope before aggregating amounts.
+- Totals are explicitly sample-only and grouped by currency with `Decimal::add`; no mixed-currency totals or full Workspace-total claims. No row amounts, cheque numbers, bank/party identities, account IDs, references or notes are returned. Without `finance.view`, the optional amount field is omitted entirely.
+- Regression test added: two currencies remain separate (USD 150.2500, EUR 75.5000), sensitive cheque fields are absent, and a branch member with `cheques.view` but no `finance.view` receives no sampled amount aggregate.
+- Files changed: `app/Ai/Actions/Providers/ActionsToolProvider.php`, `tests/Feature/Ai/Actions/ChequeSummaryReadToolTest.php`, and the three Flame inventory documents.
+- Exact-head GitHub Actions for implementation commit `b84611b98edc4107b88b84e86ac87d0de7ce6110` were queued/in progress at checkpoint time; results must be polled before acceptance. No local test result is claimed.
+- PR #166 stays OPEN / Draft / unmerged. `development` and `main` were untouched. Do not merge/rebase; continue the remaining safe page/domain gaps and final validation.
