@@ -125,12 +125,17 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
                 'workspace_id' => $workspace->getKey(),
                 'category_id' => $categoryId,
                 'name' => 'بودجه خوراک ماه آینده',
-                'target_amount' => '2500000.0000',
                 'currency' => 'IRR',
-                'starts_on' => $startsOn,
-                'ends_on' => $endsOn,
-                'is_active' => true,
             ]);
+            $createdBudget = FinancialBudget::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('name', 'بودجه خوراک ماه آینده')
+                ->firstOrFail();
+            $this->assertSame('2500000.0000', (string) $createdBudget->target_amount);
+            $this->assertSame($startsOn, $createdBudget->starts_on->toDateString());
+            $this->assertSame($endsOn, $createdBudget->ends_on->toDateString());
+            $this->assertTrue($createdBudget->is_active);
 
             $replayed = $lifecycle->execute(
                 $preview['id'],
