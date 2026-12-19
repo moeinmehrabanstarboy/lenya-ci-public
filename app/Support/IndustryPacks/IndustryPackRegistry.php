@@ -54,6 +54,7 @@ final class IndustryPackRegistry
                 'dashboard' => $primaryModule !== '' ? 'module.'.$primaryModule : null,
                 'permissions' => $contributions['permissions'],
                 'roles' => $contributions['roles'],
+                'role_permissions' => $contributions['role_permissions'],
                 'reports' => $contributions['reports'],
                 'settings_schema' => 'workspace.reporting_preferences',
                 'onboarding_guide' => 'workspace.setup',
