@@ -68,7 +68,7 @@ final class PlatformIntelligenceController extends Controller
             'customers' => $metrics->customers($validated['search'] ?? null),
             'behavior', 'trends' => $metrics->behavior($from, $to),
             'products' => $metrics->products($from, $to),
-            'growth' => $metrics->growth(),
+            'growth' => $metrics->growth($from, $to),
             'health' => [
                 'status' => 'insufficient_data',
                 'message' => 'برای امتیاز سلامت قابل‌اتکا، رویدادهای استفاده از قابلیت، تکمیل گردش‌کار، پشتیبانی و رضایت باید به‌صورت ساختاریافته ثبت شوند. بازدید صفحه به‌تنهایی مبنای امتیاز سلامت نیست.',
@@ -77,10 +77,7 @@ final class PlatformIntelligenceController extends Controller
                 'status' => 'insufficient_data',
                 'message' => 'داده ساختاریافته کافی از جست‌وجوهای بدون نتیجه، درخواست‌های پشتیبانی و نیازهای اعلام‌شده به این موتور متصل نشده است.',
             ],
-            'flame' => [
-                'status' => 'insufficient_data',
-                'message' => 'آمار شعله باید از شمارنده‌ها و رویدادهای ساختاریافته مصرف AI خوانده شود؛ محتوای خصوصی مکالمات وارد این مرکز نمی‌شود.',
-            ],
+            'flame' => $metrics->flame($from, $to),
             'opportunities' => [
                 'status' => 'insufficient_data',
                 'message' => 'فرصت‌های فروش پس از اتصال سیگنال‌های معتبر رفتار، وضعیت اشتراک و استفاده از قابلیت‌ها امتیازدهی خواهند شد.',

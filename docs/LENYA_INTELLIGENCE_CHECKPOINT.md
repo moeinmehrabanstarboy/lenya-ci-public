@@ -87,3 +87,11 @@
 - Added \`workspace.created\` collection inside the existing personal and business Workspace creation transactions. Event actor, Tenant and Workspace IDs are taken from the verified domain operation, not the browser.
 - Refactored the authenticated module/feature endpoint to use the same recorder. Client input remains restricted to \`module.viewed\` and \`feature.used\`; no arbitrary properties, identity fields, route paths or content are accepted.
 - Full test and static validation for this extension is pending; do not claim a pass before exact-head CI completes.
+
+
+## Flame and subscription reporting integration — 2026-12-19
+
+- Connected Flame analytics to existing \`ai_requests\` and \`ai_action_runs\`: request/action status counts, unique users, bounded response-latency sample and tool-key counts. Queries deliberately exclude \`ai_messages.content\` and encrypted action arguments, previews and results.
+- Connected Growth reporting to existing public pricing-page tracking, payment status counts and immutable subscription-event counts. A true attributed funnel conversion rate is not reported until source identities can be reconciled safely.
+- Added a feature test for aggregated Flame request metrics with a private AI conversation present; the response contract exposes aggregate status only.
+- Validation is pending for the exact updated commit. No full-suite or frontend pass is claimed until CI completes.

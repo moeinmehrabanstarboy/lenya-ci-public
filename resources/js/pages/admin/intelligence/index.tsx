@@ -9,11 +9,13 @@ import {
     CircleCheck,
     Clock3,
     Database,
+    Flame,
     LockKeyhole,
     Search,
     ShieldCheck,
     Sparkles,
     Users,
+    Workflow,
     Layers3,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -41,6 +43,9 @@ type NavigationItem = { key: Section; label: string };
 type TrendPoint = { date: string; count: number };
 type ModuleMetric = { module: string; views: number; users: number };
 type EventMetric = { event_name: string; total: number };
+type StatusMetric = { status: string; total: number };
+type SubscriptionEventMetric = { event_type: string; total: number };
+type ToolUsageMetric = { tool_key: string; total: number };
 type ActivityItem = { event_name: string; module: string | null; occurred_at: string };
 type Customer = {
     id: number;
@@ -67,13 +72,28 @@ type IntelligenceData = {
         events?: number;
         tracked_users?: number;
         plans?: number;
+        pricing_views?: number;
+        pricing_visitors?: number;
+        payments?: number;
+        subscription_events?: number;
+        requests?: number;
+        request_users?: number;
+        actions?: number;
+        action_users?: number;
+        average_response_ms?: number;
+        latency_sample_size?: number;
     };
     trend?: TrendPoint[];
     modules?: ModuleMetric[];
     event_breakdown?: EventMetric[];
     recent_activity?: ActivityItem[];
     customers?: Customer[];
-    subscription_statuses?: { status: string; total: number }[];
+    subscription_statuses?: StatusMetric[];
+    payment_statuses?: StatusMetric[];
+    subscription_events?: SubscriptionEventMetric[];
+    request_statuses?: StatusMetric[];
+    action_statuses?: StatusMetric[];
+    tool_usage?: ToolUsageMetric[];
     activity_status?: string;
     retention_days?: number;
     stored_fields?: string[];
@@ -413,15 +433,77 @@ export default function LenyaIntelligenceCenter({
                                 <ModuleList modules={data.modules ?? []} />
                                 <p className="intelligence-inline-note">{data.measurement_note}</p>
                             </article>
-                        ) : section === 'growth' ? (
+                        ) : section === 'flame' ? (
                             <>
+                                <div className="intelligence-metrics-grid intelligence-metrics-grid--three">
+                                    <Metric title="درخواست‌های شعله" value={data.summary?.requests} note="در بازه انتخاب‌شده" icon={<Flame />} tone="blue" />
+                                    <Metric title="کاربران درخواست‌دهنده" value={data.summary?.request_users} note="حساب‌های یکتای دارای درخواست" icon={<Users />} tone="mint" />
+                                    <Metric title="اجرای ابزارها" value={data.summary?.actions} note="عملیات ساختاریافته ثبت‌شده" icon={<Workflow />} tone="violet" />
+                                </div>
                                 <div className="intelligence-metrics-grid intelligence-metrics-grid--two">
-                                    <Metric title="اشتراک‌ها" value={data.summary?.subscriptions} note="رکوردهای ثبت‌شده" icon={<ChartNoAxesCombined />} tone="blue" />
-                                    <Metric title="پلن‌ها" value={data.summary?.plans} note="تعریف‌شده در کاتالوگ" icon={<Layers3 />} tone="violet" />
+                                    <Metric title="کاربران ابزارها" value={data.summary?.action_users} note="حساب‌های یکتای دارای اجرای ابزار" icon={<Users />} tone="amber" />
+                                    {(data.summary?.latency_sample_size ?? 0) > 0 ? (
+                                        <Metric title="میانگین زمان پاسخ" value={data.summary?.average_response_ms} note={formatNumber(data.summary?.latency_sample_size) + " نمونه · میلی‌ثانیه"} icon={<Clock3 />} tone="slate" />
+                                    ) : (
+                                        <article className="intelligence-metric"><span className="intelligence-metric-icon"><Clock3 /></span><div><p className="intelligence-muted">زمان پاسخ</p><p className="intelligence-metric-value">—</p><p className="intelligence-metric-note">داده زمانی کافی وجود ندارد</p></div></article>
+                                    )}
+                                </div>
+                                <div className="intelligence-panel-grid">
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">REQUEST STATUS</span><h3>وضعیت درخواست‌ها</h3></div></div>
+                                        {(data.request_statuses ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">درخواستی در این بازه ثبت نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.request_statuses?.map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                        )}
+                                    </article>
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">ACTION STATUS</span><h3>نتیجه اجرای ابزارها</h3></div></div>
+                                        {(data.action_statuses ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">اجرای ابزاری در این بازه ثبت نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.action_statuses?.map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                        )}
+                                    </article>
                                 </div>
                                 <article className="intelligence-panel">
-                                    <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">SUBSCRIPTION MIX</span><h3>ترکیب وضعیت اشتراک‌ها</h3></div></div>
-                                    <div className="intelligence-status-list">{(data.subscription_statuses ?? []).map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                    <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">STRUCTURED TOOL USAGE</span><h3>ابزارهای پرکاربرد</h3></div></div>
+                                    {(data.tool_usage ?? []).length === 0 ? (
+                                        <div className="intelligence-empty-inline">داده کافی برای رتبه‌بندی ابزارها وجود ندارد.</div>
+                                    ) : (
+                                        <div className="intelligence-status-list">{data.tool_usage?.map((item) => <div key={item.tool_key}><span>{item.tool_key}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                    )}
+                                    <p className="intelligence-inline-note">{data.measurement_note}</p>
+                                </article>
+                            </>
+                        ) : section === 'growth' ? (
+                            <>
+                                <div className="intelligence-metrics-grid intelligence-metrics-grid--three">
+                                    <Metric title="اشتراک‌ها" value={data.summary?.subscriptions} note="رکوردهای موجود در سامانه" icon={<ChartNoAxesCombined />} tone="blue" />
+                                    <Metric title="بازدید صفحه قیمت" value={data.summary?.pricing_views} note={formatNumber(data.summary?.pricing_visitors) + " بازدیدکننده مستعار"} icon={<Activity />} tone="mint" />
+                                    <Metric title="سوابق پرداخت" value={data.summary?.payments} note="رکوردهای ایجادشده در بازه" icon={<Layers3 />} tone="violet" />
+                                </div>
+                                <div className="intelligence-panel-grid">
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">SUBSCRIPTION MIX</span><h3>وضعیت فعلی اشتراک‌ها</h3></div></div>
+                                        <div className="intelligence-status-list">{(data.subscription_statuses ?? []).map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                    </article>
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">PAYMENT STATES</span><h3>وضعیت پرداخت‌ها در بازه</h3></div></div>
+                                        {(data.payment_statuses ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">پرداختی در این بازه ثبت نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.payment_statuses?.map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                        )}
+                                    </article>
+                                </div>
+                                <article className="intelligence-panel">
+                                    <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">SUBSCRIPTION LIFECYCLE</span><h3>رویدادهای چرخه اشتراک</h3></div></div>
+                                    {(data.subscription_events ?? []).length === 0 ? (
+                                        <div className="intelligence-empty-inline">رویداد چرخه اشتراکی در این بازه ثبت نشده است.</div>
+                                    ) : (
+                                        <div className="intelligence-status-list">{data.subscription_events?.map((item) => <div key={item.event_type}><span>{item.event_type}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                    )}
                                     <p className="intelligence-inline-note">{data.measurement_note}</p>
                                 </article>
                             </>

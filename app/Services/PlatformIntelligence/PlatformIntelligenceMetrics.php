@@ -144,19 +144,144 @@ final class PlatformIntelligenceMetrics
         ];
     }
 
-    public function growth(): array
+    public function growth(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $statuses = $this->subscriptionStatuses();
-        $total = array_sum(array_column($statuses, 'total'));
+        $subscriptionEvents = DB::table('subscription_events')
+            ->whereBetween('occurred_at', [$from, $to])
+            ->select('event_type')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('event_type')
+            ->orderByDesc('total')
+            ->get()
+            ->map(fn (object $row): array => [
+                'event_type' => (string) $row->event_type,
+                'total' => (int) $row->total,
+            ])->all();
+
+        $paymentStatuses = DB::table('payments')
+            ->whereBetween('created_at', [$from, $to])
+            ->select('status')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(fn (object $row): array => [
+                'status' => (string) $row->status,
+                'total' => (int) $row->total,
+            ])->all();
+
+        $pricingVisits = DB::table('growth_tracking_events')
+            ->whereBetween('occurred_at', [$from, $to])
+            ->where('event_name', 'page_view')
+            ->where('page_path', 'like', '%pricing%');
+
+        $pricingViews = (clone $pricingVisits)->count();
+        $pricingVisitors = (clone $pricingVisits)->whereNotNull('visitor_key')->distinct()->count('visitor_key');
+        $paymentCount = array_sum(array_column($paymentStatuses, 'total'));
+        $eventCount = array_sum(array_column($subscriptionEvents, 'total'));
+        $totalSubscriptions = array_sum(array_column($statuses, 'total'));
+
+        return [
+            'status' => $totalSubscriptions + $paymentCount + $eventCount + $pricingViews > 0
+                ? 'available'
+                : 'insufficient_data',
+            'summary' => [
+                'subscriptions' => $totalSubscriptions,
+                'plans' => DB::table('plans')->count(),
+                'pricing_views' => $pricingViews,
+                'pricing_visitors' => $pricingVisitors,
+                'payments' => $paymentCount,
+                'subscription_events' => $eventCount,
+            ],
+            'subscription_statuses' => $statuses,
+            'subscription_events' => $subscriptionEvents,
+            'payment_statuses' => $paymentStatuses,
+            'measurement_note' => 'بازدید صفحه قیمت، وضعیت پرداخت و تاریخچه اشتراک از منابع واقعی و جداگانه خوانده می‌شوند. تا زمان اتصال شناسه انتساب مشترک، نرخ تبدیل قیف به‌عنوان عدد قطعی محاسبه نمی‌شود.',
+        ];
+    }
+
+    public function flame(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $requests = DB::table('ai_requests')->whereBetween('created_at', [$from, $to]);
+        $requestStatuses = (clone $requests)
+            ->select('status')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(fn (object $row): array => [
+                'status' => (string) $row->status,
+                'total' => (int) $row->total,
+            ])->all();
+
+        $requestCount = array_sum(array_column($requestStatuses, 'total'));
+        $requestUsers = (clone $requests)->distinct()->count('user_id');
+
+        $actions = DB::table('ai_action_runs')->whereBetween('created_at', [$from, $to]);
+        $actionStatuses = (clone $actions)
+            ->select('status')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(fn (object $row): array => [
+                'status' => (string) $row->status,
+                'total' => (int) $row->total,
+            ])->all();
+
+        $actionCount = array_sum(array_column($actionStatuses, 'total'));
+        $actionUsers = (clone $actions)->distinct()->count('user_id');
+
+        $toolUsage = DB::table('ai_action_runs')
+            ->whereBetween('created_at', [$from, $to])
+            ->select('tool_key')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('tool_key')
+            ->orderByDesc('total')
+            ->limit(20)
+            ->get()
+            ->map(fn (object $row): array => [
+                'tool_key' => (string) $row->tool_key,
+                'total' => (int) $row->total,
+            ])->all();
+
+        // Latency is computed from a bounded sample of stored request timestamps.
+        // Message bodies and encrypted tool arguments/results are never queried.
+        $latencyRows = DB::table('ai_requests')
+            ->whereBetween('created_at', [$from, $to])
+            ->whereNotNull('started_at')
+            ->whereNotNull('completed_at')
+            ->orderByDesc('created_at')
+            ->limit(500)
+            ->get(['started_at', 'completed_at']);
+
+        $durations = [];
+        foreach ($latencyRows as $row) {
+            $started = strtotime((string) $row->started_at);
+            $completed = strtotime((string) $row->completed_at);
+
+            if ($started !== false && $completed !== false && $completed >= $started) {
+                $durations[] = ($completed - $started) * 1000;
+            }
+        }
+
+        $total = $requestCount + $actionCount;
 
         return [
             'status' => $total > 0 ? 'available' : 'insufficient_data',
             'summary' => [
-                'subscriptions' => $total,
-                'plans' => DB::table('plans')->count(),
+                'requests' => $requestCount,
+                'request_users' => $requestUsers,
+                'actions' => $actionCount,
+                'action_users' => $actionUsers,
+                'average_response_ms' => $durations === [] ? null : (int) round(array_sum($durations) / count($durations)),
+                'latency_sample_size' => count($durations),
             ],
-            'subscription_statuses' => $statuses,
-            'measurement_note' => 'وضعیت فعلی اشتراک‌ها از جدول اصلی اشتراک خوانده می‌شود؛ قیف مشاهده پلن تا پرداخت هنوز به رویدادهای انتها‌به‌انتها متصل نشده است.',
+            'request_statuses' => $requestStatuses,
+            'action_statuses' => $actionStatuses,
+            'tool_usage' => $toolUsage,
+            'measurement_note' => 'شاخص‌ها از وضعیت درخواست‌های AI و اجرای ابزارهای ساختاریافته محاسبه شده‌اند. متن مکالمه، محتوای پیام‌ها و آرگومان/نتیجه رمزگذاری‌شده ابزارها خوانده نمی‌شوند.',
         ];
     }
 

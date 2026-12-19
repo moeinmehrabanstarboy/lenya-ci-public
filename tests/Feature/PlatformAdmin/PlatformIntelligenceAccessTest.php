@@ -131,4 +131,50 @@ final class PlatformIntelligenceAccessTest extends TestCase
 
         $this->assertDatabaseCount('platform_intelligence_events', 0);
     }
+
+    public function test_flame_analytics_use_request_metadata_without_loading_private_message_content(): void
+    {
+        $admin = User::factory()->create();
+        $customer = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $now = now();
+        $conversationId = \Illuminate\Support\Facades\DB::table('ai_conversations')->insertGetId([
+            'user_id' => $customer->getKey(),
+            'tenant_id' => null,
+            'workspace_id' => null,
+            'scope' => 'private',
+            'title' => 'private conversation title',
+            'last_message_at' => $now,
+            'metadata' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('ai_requests')->insert([
+            'id' => (string) Str::uuid(),
+            'conversation_id' => $conversationId,
+            'user_id' => $customer->getKey(),
+            'client_request_id' => (string) Str::uuid(),
+            'status' => 'completed',
+            'failure_code' => null,
+            'started_at' => $now->copy()->subSecond(),
+            'completed_at' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/flame')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/index')
+                ->where('data.summary.requests', 1)
+                ->where('data.summary.request_users', 1)
+                ->where('data.summary.actions', 0)
+                ->where('data.request_statuses.0.status', 'completed')
+                ->missing('data.messages')
+                ->missing('data.conversation_title'));
+    }
+
 }
