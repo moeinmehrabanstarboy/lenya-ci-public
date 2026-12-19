@@ -4,6 +4,7 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Core\Extensions\AiExtensionRegistry;
+use App\Ai\Actions\Providers\WorkspaceKnowledgeSourcesReadToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Models\AiConversation;
@@ -121,7 +122,7 @@ final class WorkspaceKnowledgeSourcesReadToolTest extends TestCase
         $outsider = User::factory()->create();
         $outsiderContext = $this->trustedContext($outsider, $tenant, $workspace);
 
-        $provider = app(\\App\\Ai\\Actions\\Providers\\WorkspaceKnowledgeSourcesReadToolProvider::class);
+        $provider = app(WorkspaceKnowledgeSourcesReadToolProvider::class);
         $this->assertSame([], $provider->definitions($outsiderContext));
 
         $this->assertNotContains(
