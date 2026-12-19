@@ -15,9 +15,11 @@ import {
     Database,
     Factory,
     FileText,
+    Flame,
     FolderKanban,
     Gamepad2,
     GitBranch,
+    KeyRound,
     LayoutDashboard,
     MessageSquare,
     Package,
@@ -117,6 +119,13 @@ export function buildShortcutGroups(
                     '/dashboard',
                     LayoutDashboard,
                     'خانه نمای اصلی',
+                ),
+                shortcut(
+                    'دستیار هوشمند',
+                    'گفت‌وگو، تحلیل و اجرای کارهای هوشمند لنیا',
+                    '/ai',
+                    Flame,
+                    'هوش مصنوعی شعله دستیار',
                 ),
                 ...(canCreateWorkspace
                     ? [
@@ -289,6 +298,20 @@ export function buildShortcutGroups(
                 title: 'یکپارچه‌سازی‌ها',
                 description: 'تبادل امن داده و ارتباط با مخاطبان',
                 items: [
+                    shortcut(
+                        'توکن‌های API',
+                        'مدیریت دسترسی برنامه‌ها و اتصال‌های خارجی',
+                        workspaceBase + '/api-tokens',
+                        KeyRound,
+                        'API token کلید اتصال',
+                    ),
+                    shortcut(
+                        'وب‌هوک‌ها',
+                        'مدیریت رویدادها و تحویل‌های خودکار',
+                        workspaceBase + '/webhooks',
+                        Zap,
+                        'Webhook رویداد اتصال خودکار',
+                    ),
                     shortcut(
                         'تبادل داده‌ها',
                         'ورود و خروج کنترل‌شده اطلاعات فضای کاری',
