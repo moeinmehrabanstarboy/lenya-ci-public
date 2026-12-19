@@ -134,7 +134,9 @@
     color: var(--lenya-color-content);
     font-size: 0.78rem;
     font-weight: 750;
-    transition: background-color var(--lenya-duration-fast) var(--lenya-easing-standard), border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+    transition:
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
 .dashboard-profile-edit:hover {
@@ -184,7 +186,9 @@
     background: var(--lenya-color-surface-secondary);
     padding: 0.6rem;
     text-align: start;
-    transition: border-color var(--lenya-duration-fast) var(--lenya-easing-standard), background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
 .dashboard-achievement:hover,
@@ -405,7 +409,10 @@
     border-radius: var(--lenya-radius-control);
     background: var(--lenya-color-surface-secondary);
     padding: 0.7rem;
-    transition: border-color var(--lenya-duration-fast) var(--lenya-easing-standard), background-color var(--lenya-duration-fast) var(--lenya-easing-standard), transform var(--lenya-duration-fast) var(--lenya-easing-standard);
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        transform var(--lenya-duration-fast) var(--lenya-easing-standard);
 }
 
 .dashboard-quick-link:hover {

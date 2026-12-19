@@ -32,7 +32,10 @@ import WorkspaceEmptyState from '@/components/workspaces/core/WorkspaceEmptyStat
 import WorkspaceQuotaNotice from '@/components/workspaces/core/WorkspaceQuotaNotice';
 import WorkspaceOwnershipRequests from '@/components/workspaces/core/WorkspaceOwnershipRequests';
 import WorkspaceTenantSwitcher from '@/components/workspaces/core/WorkspaceTenantSwitcher';
-import { buildShortcutGroups, type ShortcutItem } from '@/components/app-top-navigation';
+import {
+    buildShortcutGroups,
+    type ShortcutItem,
+} from '@/components/app-top-navigation';
 import type { User } from '@/types/auth';
 import type { Tenancy, WorkspaceSummary } from '@/types';
 
@@ -234,12 +237,14 @@ function formatProfileDate(
 }
 
 function profileInitials(name: string): string {
-    return name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part.slice(0, 1))
-        .join('') || 'L';
+    return (
+        name
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part.slice(0, 1))
+            .join('') || 'L'
+    );
 }
 
 function PersonalProfileCard({
@@ -252,7 +257,9 @@ function PersonalProfileCard({
     achievements: DashboardAchievement[];
 }) {
     const [clock, setClock] = useState(() => new Date());
-    const [selectedAchievementId, setSelectedAchievementId] = useState<number | null>(null);
+    const [selectedAchievementId, setSelectedAchievementId] = useState<
+        number | null
+    >(null);
 
     useEffect(() => {
         const interval = window.setInterval(() => setClock(new Date()), 60_000);
@@ -291,7 +298,10 @@ function PersonalProfileCard({
                     )}
                 </div>
                 <div className="min-w-0">
-                    <h1 id="dashboard-profile-title" className="dashboard-profile-name">
+                    <h1
+                        id="dashboard-profile-title"
+                        className="dashboard-profile-name"
+                    >
                         {user.name}
                     </h1>
                     <p className="dashboard-profile-subtitle">
@@ -343,21 +353,37 @@ function PersonalProfileCard({
                                     key={achievement.id}
                                     type="button"
                                     className="dashboard-achievement"
-                                    title={achievement.description || achievement.title}
-                                    aria-label={'نمایش دستاورد ' + achievement.title}
-                                    aria-pressed={selectedAchievementId === achievement.id}
-                                    onClick={() => setSelectedAchievementId((current) => (
-                                        current === achievement.id ? null : achievement.id
-                                    ))}
+                                    title={
+                                        achievement.description ||
+                                        achievement.title
+                                    }
+                                    aria-label={
+                                        'نمایش دستاورد ' + achievement.title
+                                    }
+                                    aria-pressed={
+                                        selectedAchievementId === achievement.id
+                                    }
+                                    onClick={() =>
+                                        setSelectedAchievementId((current) =>
+                                            current === achievement.id
+                                                ? null
+                                                : achievement.id,
+                                        )
+                                    }
                                 >
                                     <span className="dashboard-achievement-icon">
-                                        <Trophy aria-hidden="true" className="size-4" />
+                                        <Trophy
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
                                     </span>
                                     <span className="dashboard-achievement-copy">
                                         <strong>{achievement.title}</strong>
                                         <small>
                                             {achievement.points > 0
-                                                ? achievement.points.toLocaleString('fa-IR') + ' امتیاز'
+                                                ? achievement.points.toLocaleString(
+                                                      'fa-IR',
+                                                  ) + ' امتیاز'
                                                 : 'تکمیل‌شده'}
                                         </small>
                                     </span>
@@ -365,13 +391,27 @@ function PersonalProfileCard({
                             ))}
                         </div>
                         {selectedAchievement && (
-                            <div className="dashboard-achievement-detail" aria-live="polite">
+                            <div
+                                className="dashboard-achievement-detail"
+                                aria-live="polite"
+                            >
                                 <strong>{selectedAchievement.title}</strong>
-                                <p>{selectedAchievement.description || 'این مأموریت با موفقیت تکمیل شده است.'}</p>
+                                <p>
+                                    {selectedAchievement.description ||
+                                        'این مأموریت با موفقیت تکمیل شده است.'}
+                                </p>
                                 <span>
-                                    تاریخ تکمیل: {formatProfileDate(selectedAchievement.completedAt, timezone)}
+                                    تاریخ تکمیل:{' '}
+                                    {formatProfileDate(
+                                        selectedAchievement.completedAt,
+                                        timezone,
+                                    )}
                                     {selectedAchievement.points > 0
-                                        ? ' · ' + selectedAchievement.points.toLocaleString('fa-IR') + ' امتیاز'
+                                        ? ' · ' +
+                                          selectedAchievement.points.toLocaleString(
+                                              'fa-IR',
+                                          ) +
+                                          ' امتیاز'
                                         : ''}
                                 </span>
                             </div>
@@ -379,7 +419,9 @@ function PersonalProfileCard({
                     </>
                 ) : (
                     <div className="dashboard-achievements-empty" role="status">
-                        هنوز دستاورد تأییدشده‌ای در حساب شما ثبت نشده است. با تکمیل مأموریت‌های لنیا، نشان‌های واقعی شما در این بخش نمایش داده می‌شوند.
+                        هنوز دستاورد تأییدشده‌ای در حساب شما ثبت نشده است. با
+                        تکمیل مأموریت‌های لنیا، نشان‌های واقعی شما در این بخش
+                        نمایش داده می‌شوند.
                     </div>
                 )}
             </div>
@@ -406,7 +448,9 @@ function MostActiveWorkspaces({
                         <Activity aria-hidden="true" className="size-4" />
                         تمرکز فعالیت‌ها
                     </span>
-                    <h2 id="most-active-workspaces-title">فعال‌ترین فضاهای کسب‌وکار من</h2>
+                    <h2 id="most-active-workspaces-title">
+                        فعال‌ترین فضاهای کسب‌وکار من
+                    </h2>
                     <p>بر پایه اقدام‌های واقعی و موفق شما در ۳۰ روز گذشته.</p>
                 </div>
                 <span className="dashboard-period-label">۳۰ روز اخیر</span>
@@ -415,17 +459,24 @@ function MostActiveWorkspaces({
             {workspaces.length > 0 ? (
                 <div className="dashboard-active-workspace-grid">
                     {workspaces.map((workspace) => {
-                        const Icon = workspace.family === 'industrial'
-                            ? Factory
-                            : workspace.family === 'contracting'
-                              ? FolderKanban
-                              : Store;
+                        const Icon =
+                            workspace.family === 'industrial'
+                                ? Factory
+                                : workspace.family === 'contracting'
+                                  ? FolderKanban
+                                  : Store;
 
                         return (
-                            <article className="dashboard-active-workspace" key={workspace.id}>
+                            <article
+                                className="dashboard-active-workspace"
+                                key={workspace.id}
+                            >
                                 <div className="dashboard-active-workspace-top">
                                     <span className="dashboard-active-workspace-icon">
-                                        <Icon aria-hidden="true" className="size-5" />
+                                        <Icon
+                                            aria-hidden="true"
+                                            className="size-5"
+                                        />
                                     </span>
                                     <div className="dashboard-active-workspace-copy">
                                         <h3>{workspace.name}</h3>
@@ -435,19 +486,37 @@ function MostActiveWorkspaces({
                                 <div className="dashboard-active-workspace-stats">
                                     <div className="dashboard-active-workspace-stat">
                                         <span>فعالیت معتبر</span>
-                                        <strong>{workspace.activityCount.toLocaleString('fa-IR')}</strong>
+                                        <strong>
+                                            {workspace.activityCount.toLocaleString(
+                                                'fa-IR',
+                                            )}
+                                        </strong>
                                     </div>
                                     <div className="dashboard-active-workspace-stat">
                                         <span>روز فعال</span>
-                                        <strong>{workspace.activeDays.toLocaleString('fa-IR')}</strong>
+                                        <strong>
+                                            {workspace.activeDays.toLocaleString(
+                                                'fa-IR',
+                                            )}
+                                        </strong>
                                     </div>
                                 </div>
                                 <p className="dashboard-active-workspace-last">
-                                    آخرین فعالیت: {formatProfileDate(workspace.lastActivityAt, timezone)}
+                                    آخرین فعالیت:{' '}
+                                    {formatProfileDate(
+                                        workspace.lastActivityAt,
+                                        timezone,
+                                    )}
                                 </p>
-                                <Link href={workspace.href} className="dashboard-active-workspace-link">
+                                <Link
+                                    href={workspace.href}
+                                    className="dashboard-active-workspace-link"
+                                >
                                     ورود به فضای کسب‌وکار
-                                    <ArrowLeft aria-hidden="true" className="size-4" />
+                                    <ArrowLeft
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                 </Link>
                             </article>
                         );
@@ -455,9 +524,16 @@ function MostActiveWorkspaces({
                 </div>
             ) : (
                 <div className="dashboard-active-workspace-empty" role="status">
-                    <Building2 aria-hidden="true" className="mx-auto size-7 text-muted-foreground" />
+                    <Building2
+                        aria-hidden="true"
+                        className="mx-auto size-7 text-muted-foreground"
+                    />
                     <strong>هنوز فعالیتی برای رتبه‌بندی ثبت نشده است</strong>
-                    <p>پس از انجام اقدام‌های معتبر در فضاهای کسب‌وکاری که به آن‌ها دسترسی دارید، فعال‌ترین فضاها در این قسمت نمایش داده می‌شوند.</p>
+                    <p>
+                        پس از انجام اقدام‌های معتبر در فضاهای کسب‌وکاری که به آن‌ها
+                        دسترسی دارید، فعال‌ترین فضاها در این قسمت نمایش داده
+                        می‌شوند.
+                    </p>
                 </div>
             )}
         </section>
@@ -466,7 +542,11 @@ function MostActiveWorkspaces({
 
 function DashboardInsights({ insights }: { insights: DashboardInsights }) {
     return (
-        <section className="space-y-4" aria-labelledby="dashboard-insights-title" data-dashboard-reveal>
+        <section
+            className="space-y-4"
+            aria-labelledby="dashboard-insights-title"
+            data-dashboard-reveal
+        >
             <div className="dashboard-section-heading">
                 <div>
                     <span className="dashboard-section-kicker">
@@ -475,7 +555,9 @@ function DashboardInsights({ insights }: { insights: DashboardInsights }) {
                     </span>
                     <h2 id="dashboard-insights-title">بینش‌های حساب من</h2>
                 </div>
-                <span className="dashboard-period-label">فعالیت ۳۰ روز اخیر</span>
+                <span className="dashboard-period-label">
+                    فعالیت ۳۰ روز اخیر
+                </span>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
                 <StatCard
@@ -497,7 +579,9 @@ function DashboardInsights({ insights }: { insights: DashboardInsights }) {
                     value={insights.activeDays}
                     caption="روزهای دارای اقدام معتبر"
                     tone="violet"
-                    icon={<CalendarDays aria-hidden="true" className="size-5" />}
+                    icon={
+                        <CalendarDays aria-hidden="true" className="size-5" />
+                    }
                 />
                 <StatCard
                     title="مأموریت تکمیل‌شده"
@@ -532,21 +616,36 @@ function QuickAccess({
         '/announcements',
         '/workspaces/business',
     ];
-    const workspaceItems = allItems.filter((item) => (
-        !globalPaths.includes(item.href)
-        && (!item.requiresActiveBranch || (workspace?.active_branches_count ?? 0) > 0)
-    ));
-    const globalPriority = ['/ai', '/missions', '/settings/profile', '/plans', '/workspaces/business'];
+    const workspaceItems = allItems.filter(
+        (item) =>
+            !globalPaths.includes(item.href) &&
+            (!item.requiresActiveBranch ||
+                (workspace?.active_branches_count ?? 0) > 0),
+    );
+    const globalPriority = [
+        '/ai',
+        '/missions',
+        '/settings/profile',
+        '/plans',
+        '/workspaces/business',
+    ];
     const globalItems = globalPriority
         .map((href) => allItems.find((item) => item.href === href))
         .filter((item): item is ShortcutItem => item !== undefined);
     const uniqueItems = [...workspaceItems, ...globalItems].filter(
-        (item, index, collection) => collection.findIndex((candidate) => candidate.href === item.href) === index,
+        (item, index, collection) =>
+            collection.findIndex(
+                (candidate) => candidate.href === item.href,
+            ) === index,
     );
     const items = uniqueItems.slice(0, 9);
 
     return (
-        <section className="dashboard-quick-access" aria-labelledby="dashboard-quick-access-title" data-dashboard-reveal>
+        <section
+            className="dashboard-quick-access"
+            aria-labelledby="dashboard-quick-access-title"
+            data-dashboard-reveal
+        >
             <div className="dashboard-section-heading">
                 <div>
                     <span className="dashboard-section-kicker">
@@ -554,7 +653,9 @@ function QuickAccess({
                         ابزارهای در دسترس
                     </span>
                     <h2 id="dashboard-quick-access-title">دسترسی سریع</h2>
-                    <p>میانبرها بر اساس مجوزهای فضای کاری فعال انتخاب شده‌اند.</p>
+                    <p>
+                        میانبرها بر اساس مجوزهای فضای کاری فعال انتخاب شده‌اند.
+                    </p>
                 </div>
             </div>
             <div className="dashboard-quick-link-grid">
@@ -562,7 +663,11 @@ function QuickAccess({
                     const Icon = item.icon;
 
                     return (
-                        <Link className="dashboard-quick-link" href={item.href} key={item.href}>
+                        <Link
+                            className="dashboard-quick-link"
+                            href={item.href}
+                            key={item.href}
+                        >
                             <span className="dashboard-quick-link-icon">
                                 <Icon aria-hidden="true" className="size-4" />
                             </span>
@@ -579,7 +684,14 @@ function QuickAccess({
 }
 
 export default function Dashboard() {
-    const { tenancy, userActivityTimezone, auth, achievements, mostActiveWorkspaces, dashboardInsights } = usePage<DashboardProps>().props;
+    const {
+        tenancy,
+        userActivityTimezone,
+        auth,
+        achievements,
+        mostActiveWorkspaces,
+        dashboardInsights,
+    } = usePage<DashboardProps>().props;
     const [workspaceFilter, setWorkspaceFilter] =
         useState<WorkspaceFilter>('all');
     const [workspaceSearch, setWorkspaceSearch] = useState('');
@@ -701,7 +813,10 @@ export default function Dashboard() {
         filteredBusiness.length +
         (workspaceFilter === 'all' ? filteredSharedBusiness.length : 0);
     const canCreate = quota?.canCreate ?? false;
-    const activeWorkspace = tenancy.workspaces.find((workspace) => workspace.id === tenancy.currentWorkspaceId) ?? null;
+    const activeWorkspace =
+        tenancy.workspaces.find(
+            (workspace) => workspace.id === tenancy.currentWorkspaceId,
+        ) ?? null;
 
     useEffect(() => {
         const root = document.querySelector<HTMLElement>(
@@ -924,7 +1039,10 @@ export default function Dashboard() {
                 dir="rtl"
                 className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"
             >
-                <section className="dashboard-profile-activity-grid" aria-label="پروفایل شخصی و تقویم فعالیت">
+                <section
+                    className="dashboard-profile-activity-grid"
+                    aria-label="پروفایل شخصی و تقویم فعالیت"
+                >
                     <PersonalProfileCard
                         user={auth.user}
                         timezone={userActivityTimezone ?? 'UTC'}
@@ -936,21 +1054,19 @@ export default function Dashboard() {
                     />
                 </section>
 
-
-
-
-
                 <MostActiveWorkspaces
                     workspaces={mostActiveWorkspaces ?? []}
                     timezone={userActivityTimezone ?? 'UTC'}
                 />
                 <DashboardInsights
-                    insights={dashboardInsights ?? {
-                        businessWorkspaces: 0,
-                        recentActivities: 0,
-                        activeDays: 0,
-                        completedMissions: 0,
-                    }}
+                    insights={
+                        dashboardInsights ?? {
+                            businessWorkspaces: 0,
+                            recentActivities: 0,
+                            activeDays: 0,
+                            completedMissions: 0,
+                        }
+                    }
                 />
                 <QuickAccess
                     workspace={activeWorkspace}

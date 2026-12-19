@@ -39,5 +39,8 @@ void test('dashboard insights, completed mission achievements and active workspa
 });
 
 void test('dashboard excludes GitHub README, repositories and project activity content', () => {
-    assert.doesNotMatch(dashboard, /github\.com\/|README\.md|repositories|GitHub Activity Feed/i);
+    assert.doesNotMatch(
+        dashboard,
+        /github\.com\/|README\.md|repositories|GitHub Activity Feed/i,
+    );
 });
