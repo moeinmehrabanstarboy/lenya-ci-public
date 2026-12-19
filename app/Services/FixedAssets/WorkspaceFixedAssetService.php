@@ -56,7 +56,7 @@ final class WorkspaceFixedAssetService
             $branchId = $this->nullableId($data['branch_id'] ?? null);
             $custodianId = $this->nullableId($data['custodian_user_id'] ?? null);
             $this->assertBranchAllowed($lockedWorkspace, $tenant, $actor, $branchId);
-            $this->assertCustodianAllowed($lockedWorkspace, $tenant, $custodianId);
+            $this->assertCustodianAllowed($lockedWorkspace, $tenant, $custodianId, $branchId, $actor);
 
             $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
             if (preg_match('/^[A-Z]{3}$/D', $currency) !== 1) {
@@ -149,7 +149,7 @@ final class WorkspaceFixedAssetService
             $branchId = $this->nullableId($data['branch_id'] ?? null);
             $custodianId = $this->nullableId($data['custodian_user_id'] ?? null);
             $this->assertBranchAllowed($lockedWorkspace, $tenant, $actor, $branchId);
-            $this->assertCustodianAllowed($lockedWorkspace, $tenant, $custodianId);
+            $this->assertCustodianAllowed($lockedWorkspace, $tenant, $custodianId, $branchId, $actor);
 
             $changes = [
                 'branch_id' => $branchId,
@@ -296,8 +296,13 @@ final class WorkspaceFixedAssetService
         }
     }
 
-    private function assertCustodianAllowed(Workspace $workspace, Tenant $tenant, ?int $userId): void
-    {
+    private function assertCustodianAllowed(
+        Workspace $workspace,
+        Tenant $tenant,
+        ?int $userId,
+        ?int $branchId,
+        User $actor,
+    ): void {
         if ($userId === null) {
             return;
         }
@@ -320,6 +325,26 @@ final class WorkspaceFixedAssetService
             throw ValidationException::withMessages([
                 'custodian_user_id' => 'مسئول انتخاب‌شده عضو فعال همین فضای کاری نیست.',
             ]);
+        }
+
+        $branchScope = $this->authorization->branchScope($workspace, $tenant, $actor);
+
+        if ($branchScope !== null) {
+            $assignedToBranch = $branchId !== null
+                && in_array($branchId, $branchScope, true)
+                && DB::table('branch_memberships')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branchId)
+                    ->where('user_id', $userId)
+                    ->where('status', 'active')
+                    ->exists();
+
+            if (! $assignedToBranch) {
+                throw ValidationException::withMessages([
+                    'custodian_user_id' => 'مسئول باید عضو فعال شعبهٔ مقصد باشد.',
+                ]);
+            }
         }
     }
 
