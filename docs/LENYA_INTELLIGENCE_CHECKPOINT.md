@@ -121,3 +121,10 @@
 - Product activity is limited to event names, modules and timestamps. The profile does not select full email addresses, payment records, staff records, messages, AI conversation content, action arguments/results or raw session identifiers.
 - Opening a customer profile writes a bounded intelligence.customer_profile.viewed entry to the existing platform Growth audit log: actor ID, subject user ID, screen key and aggregate Tenant/Workspace counts only. No raw IP or caller-supplied request ID is stored.
 - Next: verify detail route authorization, active membership joins, profile output, frontend type/build and audit event behavior in exact-head CI. Validate all sections and pagination boundaries with tests.
+
+
+## Customer 360 real-membership integration coverage
+
+- Added an integration scenario that provisions a real personal Tenant/Workspace, upgrades that Tenant's existing subscription to Growth, creates a commercial Business Workspace and active branch using the current domain services, then reads the Customer 360 detail through the guarded admin route.
+- The test asserts the actual workspace count, branch count, Growth plan, retail profile, licensed module, structured \`workspace.created\` telemetry and admin-view audit entry. It does not use seeded/demo analytical rows.
+- Exact-head test execution is pending; this test is not declared passing until CI reports its result.

@@ -3,7 +3,12 @@
 namespace Tests\Feature\PlatformAdmin;
 
 use App\Models\PlatformIntelligenceEvent;
+use App\Models\Plan;
 use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -151,6 +156,69 @@ final class PlatformIntelligenceAccessTest extends TestCase
         $this->actingAs($businessManager)
             ->get('/admin/intelligence/customers/'.$customer->getKey())
             ->assertForbidden();
+    }
+
+
+    public function test_customer_360_uses_real_tenant_workspace_profile_branch_and_plan_membership_data(): void
+    {
+        $admin = User::factory()->create();
+        $customer = User::factory()->create([
+            'name' => 'Customer 360 business owner',
+            'email' => 'customer-360-owner@lenya.test',
+        ]);
+
+        $tenant = app(ProvisionPersonalTenant::class)->execute($customer);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $customer,
+            ['name' => 'فضای فروشگاه نمایه مشتری'],
+            [
+                'name' => 'سازمان نمایه مشتری',
+                'business_type' => 'retail',
+            ],
+        );
+
+        app(CreateBranch::class)->execute($workspace, $customer, [
+            'name' => 'شعبه نمایه مشتری',
+            'code' => 'C360-BRANCH',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/customers/'.$customer->getKey())
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/customer')
+                ->where('data.user.name', 'Customer 360 business owner')
+                ->where('data.summary.tenants', 1)
+                ->where('data.summary.workspaces', 2)
+                ->where('data.summary.active_branches', 1)
+                ->where('data.summary.tracked_events', 2)
+                ->has('data.subscriptions', 1)
+                ->where('data.subscriptions.0.plan_code', 'growth')
+                ->where('data.workspaces', fn ($workspaces) => $workspaces
+                    ->where('1.type', 'business')
+                    ->where('1.profile_name', 'فروشگاه و خرده‌فروشی')
+                    ->where('1.active_branches', 1)
+                    ->where('1.licensed_modules', fn ($modules) => $modules->contains('فروشگاه'))
+                    ->etc())
+                ->where('data.recent_activity.0.event_name', 'workspace.created'));
+
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'actor_id' => $admin->getKey(),
+            'action' => 'intelligence.customer_profile.viewed',
+            'subject_type' => 'user',
+            'subject_id' => $customer->getKey(),
+        ]);
     }
 
     public function test_guests_cannot_submit_product_behavior_events(): void    {
