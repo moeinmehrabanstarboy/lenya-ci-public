@@ -162,7 +162,11 @@ function ChipList({
     }
 
     if (values.length === 0) {
-        return <p className="intelligence-inline-note">موردی در منبع داده ثبت نشده است.</p>;
+        return (
+            <p className="intelligence-inline-note">
+                موردی در منبع داده ثبت نشده است.
+            </p>
+        );
     }
 
     return (
@@ -199,8 +203,8 @@ export default function IntelligenceCustomerProfile({
                         </span>
                         <h1>{data.user.name}</h1>
                         <p>
-                            نمای تجمیعی حساب، عضویت‌ها، فضاهای کاری، پلن‌های
-                            متصل و تعاملات ساختاریافته ثبت‌شده در لنیا.
+                            نمای تجمیعی حساب، عضویت‌ها، فضاهای کاری، پلن‌های متصل
+                            و تعاملات ساختاریافته ثبت‌شده در لنیا.
                         </p>
                         <div className="intelligence-hero-meta">
                             <span>
@@ -290,23 +294,39 @@ export default function IntelligenceCustomerProfile({
                                     >
                                         <div className="intelligence-profile-item-heading">
                                             <div>
-                                                <strong>{item.tenant_name}</strong>
+                                                <strong>
+                                                    {item.tenant_name}
+                                                </strong>
                                                 <span>
-                                                    نقش: {roleLabels[item.tenant_role] ?? item.tenant_role}
+                                                    نقش:{' '}
+                                                    {roleLabels[
+                                                        item.tenant_role
+                                                    ] ?? item.tenant_role}
                                                 </span>
                                             </div>
                                             <span className="intelligence-profile-state">
                                                 {item.status
-                                                    ? subscriptionLabels[item.status] ?? item.status
+                                                    ? (subscriptionLabels[
+                                                          item.status
+                                                      ] ?? item.status)
                                                     : 'اشتراک ثبت نشده'}
                                             </span>
                                         </div>
                                         <div className="intelligence-profile-facts">
-                                            <span>پلن: {item.plan_name ?? 'تعریف نشده'}</span>
-                                            <span>شروع: {date(item.starts_at)}</span>
-                                            <span>پایان: {date(item.ends_at)}</span>
+                                            <span>
+                                                پلن:{' '}
+                                                {item.plan_name ?? 'تعریف نشده'}
+                                            </span>
+                                            <span>
+                                                شروع: {date(item.starts_at)}
+                                            </span>
+                                            <span>
+                                                پایان: {date(item.ends_at)}
+                                            </span>
                                             {item.cancel_at_period_end ? (
-                                                <span>تمدید بعدی متوقف شده است</span>
+                                                <span>
+                                                    تمدید بعدی متوقف شده است
+                                                </span>
                                             ) : null}
                                         </div>
                                     </article>
@@ -338,17 +358,26 @@ export default function IntelligenceCustomerProfile({
                                 {formattedRecentActivity.map((event, index) => (
                                     <div
                                         className="intelligence-activity-row"
-                                        key={event.event_name + event.occurred_at + index}
+                                        key={
+                                            event.event_name +
+                                            event.occurred_at +
+                                            index
+                                        }
                                     >
                                         <span className="intelligence-activity-dot" />
                                         <div>
                                             <strong>
-                                                {eventLabels[event.event_name] ?? event.event_name}
+                                                {eventLabels[
+                                                    event.event_name
+                                                ] ?? event.event_name}
                                             </strong>
                                             <span>
-                                                {event.feature_key ?? (event.module
-                                                    ? moduleLabels[event.module] ?? event.module
-                                                    : 'بدون ماژول')}
+                                                {event.feature_key ??
+                                                    (event.module
+                                                        ? (moduleLabels[
+                                                              event.module
+                                                          ] ?? event.module)
+                                                        : 'بدون ماژول')}
                                             </span>
                                         </div>
                                         <time>{event.date}</time>
@@ -373,7 +402,8 @@ export default function IntelligenceCustomerProfile({
                     </div>
                     {data.workspaces.length === 0 ? (
                         <div className="intelligence-empty-inline">
-                            فضای کاری فعالی با عضویت معتبر برای این حساب یافت نشد.
+                            فضای کاری فعالی با عضویت معتبر برای این حساب یافت
+                            نشد.
                         </div>
                     ) : (
                         <div className="intelligence-profile-workspaces">
@@ -393,32 +423,48 @@ export default function IntelligenceCustomerProfile({
                                             </span>
                                         </div>
                                         <span className="intelligence-profile-state">
-                                            {roleLabels[workspace.workspace_role] ?? workspace.workspace_role}
+                                            {roleLabels[
+                                                workspace.workspace_role
+                                            ] ?? workspace.workspace_role}
                                         </span>
                                     </div>
                                     <div className="intelligence-profile-facts">
                                         <span>
-                                            پروفایل: {workspace.profile_name ?? 'تعریف نشده'}
+                                            پروفایل:{' '}
+                                            {workspace.profile_name ??
+                                                'تعریف نشده'}
                                         </span>
                                         <span>
-                                            نقش سازمانی: {roleLabels[workspace.tenant_role] ?? workspace.tenant_role}
+                                            نقش سازمانی:{' '}
+                                            {roleLabels[
+                                                workspace.tenant_role
+                                            ] ?? workspace.tenant_role}
                                         </span>
                                         <span>
-                                            شعب فعال: {number(workspace.active_branches)}
+                                            شعب فعال:{' '}
+                                            {number(workspace.active_branches)}
                                         </span>
                                     </div>
                                     <div className="intelligence-profile-module-groups">
                                         <div>
-                                            <strong>ماژول‌های پایه پروفایل</strong>
+                                            <strong>
+                                                ماژول‌های پایه پروفایل
+                                            </strong>
                                             <ChipList
-                                                values={workspace.profile_modules}
+                                                values={
+                                                    workspace.profile_modules
+                                                }
                                                 empty="پروفایل استانداردی برای این فضا ثبت نشده است."
                                             />
                                         </div>
                                         <div>
-                                            <strong>ماژول‌های مجاز در پلن</strong>
+                                            <strong>
+                                                ماژول‌های مجاز در پلن
+                                            </strong>
                                             <ChipList
-                                                values={workspace.licensed_modules}
+                                                values={
+                                                    workspace.licensed_modules
+                                                }
                                                 empty="فهرست مجوز ماژول‌ها در پلن متصل ثبت نشده است؛ فعال بودن آن‌ها استنباط نمی‌شود."
                                             />
                                         </div>
@@ -431,7 +477,9 @@ export default function IntelligenceCustomerProfile({
 
                 <p className="intelligence-profile-privacy">
                     <LockKeyhole aria-hidden="true" />
-                    این نمای مدیریتی فقط از عضویت‌ها و رویدادهای مجاز استفاده می‌کند؛ متن مکالمات شعله، رمزها، اطلاعات پرداخت و پرونده‌های خصوصی کارکنان در آن نمایش داده نمی‌شود.
+                    این نمای مدیریتی فقط از عضویت‌ها و رویدادهای مجاز استفاده
+                    می‌کند؛ متن مکالمات شعله، رمزها، اطلاعات پرداخت و پرونده‌های
+                    خصوصی کارکنان در آن نمایش داده نمی‌شود.
                 </p>
             </main>
         </>
