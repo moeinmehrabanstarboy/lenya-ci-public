@@ -173,8 +173,8 @@ export default function PlansIndex({
     );
     const [showCancellationConfirmation, setShowCancellationConfirmation] =
         useState(false);
-    const cancelSubscription = useForm({});
-    const resumeSubscription = useForm({});
+    const cancelSubscription = useForm<{ subscription?: string }>({});
+    const resumeSubscription = useForm<{ subscription?: string }>({});
     const checkout = useForm<{
         plan: string;
         billing_interval: 'month' | 'year';
@@ -227,6 +227,8 @@ export default function PlansIndex({
                   ),
               )
             : 0;
+    const startMonthlyPrice =
+        plans.find((plan) => plan.code === 'start')?.monthlyPriceAmount ?? null;
 
     const chooseDowngrade = (planCode: string) => {
         const plan = plans.find((item) => item.code === planCode);
@@ -326,14 +328,25 @@ export default function PlansIndex({
                             پلن‌های لنیا
                         </div>
                         <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-                            پلنی متناسب با مرحله فعلی کارتان انتخاب کنید
+                            از فضای شخصی رایگان تا مدیریت چند کسب‌وکار؛ همه در لنیا
                         </h1>
                         <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
-                            می‌توانید با نیاز فعلی خود شروع کنید و هر زمان که
-                            امکانات بیشتری لازم داشتید، سطح مناسب‌تری را در نظر
-                            بگیرید؛ بدون اینکه از ابتدا درگیر امکانات غیرضروری
-                            شوید.
+                            با نیاز امروزتان شروع کنید و همراه رشد کسب‌وکارتان
+                            ظرفیت بیشتری بگیرید. در تمام پلن‌های تجاری، همه نقش‌ها،
+                            گزارش‌های پیشرفته و پشتیبانی برخط در دسترس‌اند؛ برای
+                            تراکنش‌ها، اسناد و گردش مالی نیز سقف اشتراکی ندارید.
                         </p>
+                        <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
+                            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/5 px-3 py-1.5 text-emerald-700 dark:text-emerald-300">
+                                فضای شخصی همیشه رایگان
+                            </span>
+                            <span className="rounded-full border px-3 py-1.5">
+                                ۱۳ ماژول پایه در پلن‌های تجاری
+                            </span>
+                            <span className="rounded-full border px-3 py-1.5">
+                                پشتیبانی برخط در همه پلن‌ها
+                            </span>
+                        </div>
                     </div>
                 </header>
 
@@ -745,11 +758,11 @@ export default function PlansIndex({
                             >
                                 پرداخت سالانه
                             </Button>
-                            <span className="text-xs text-muted-foreground">
-                                مبلغ سالانه هر پلن مطابق قیمت ثبت‌شده همان پلن نمایش داده می‌شود.
+                            <span className="text-xs leading-6 text-muted-foreground">
+                                پرداخت سالانه با تخفیف واقعی محاسبه می‌شود؛ مبلغ نهایی یک‌جا و معادل ماهانه شفاف نمایش داده خواهد شد.
                             </span>
                         </div>
-                        <section className="grid gap-5 md:grid-cols-3">
+                        <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                             {plans.map((plan) => {
                                 const isCurrent = plan.code === currentPlanCode;
                                 const isDowngrade = plan.isDowngrade;
@@ -762,6 +775,40 @@ export default function PlansIndex({
                                     plan.yearlyPriceAmount !== null
                                         ? plan.monthlyPriceAmount * 12 -
                                           plan.yearlyPriceAmount
+                                        : null;
+                                const annualDiscountPercent =
+                                    annualSavings !== null &&
+                                    plan.monthlyPriceAmount !== null &&
+                                    plan.monthlyPriceAmount > 0
+                                        ? Math.round(
+                                              (annualSavings /
+                                                  (plan.monthlyPriceAmount * 12)) *
+                                                  100,
+                                          )
+                                        : null;
+                                const isPersonal = plan.code === 'personal';
+                                const isEnterprise = plan.code === 'enterprise';
+                                const workspaceCount =
+                                    plan.businessWorkspaceLimit ?? 0;
+                                const workspaceUnitPrice =
+                                    plan.monthlyPriceAmount !== null &&
+                                    workspaceCount > 0
+                                        ? Math.round(
+                                              plan.monthlyPriceAmount /
+                                                  workspaceCount,
+                                          )
+                                        : null;
+                                const workspaceCostAdvantage =
+                                    workspaceUnitPrice !== null &&
+                                    startMonthlyPrice !== null &&
+                                    startMonthlyPrice > 0 &&
+                                    plan.code !== 'start'
+                                        ? Math.round(
+                                              (1 -
+                                                  workspaceUnitPrice /
+                                                      startMonthlyPrice) *
+                                                  100,
+                                          )
                                         : null;
                                 const vandarPurchasable =
                                     !isDowngrade &&
@@ -784,7 +831,11 @@ export default function PlansIndex({
                                     <Card
                                         key={plan.code}
                                         className={
-                                            isCurrent ? 'border-primary/60' : ''
+                                            isCurrent
+                                                ? 'border-primary/60 ring-1 ring-primary/15'
+                                                : plan.code === 'growth_3'
+                                                  ? 'border-primary/40 shadow-md shadow-primary/5'
+                                                  : ''
                                         }
                                     >
                                         <CardHeader>
@@ -795,6 +846,16 @@ export default function PlansIndex({
                                                 {isCurrent && (
                                                     <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
                                                         پلن فعلی شما
+                                                    </span>
+                                                )}
+                                                {!isCurrent && plan.code === 'growth_3' && (
+                                                    <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                                                        بیشترین تخفیف سالانه
+                                                    </span>
+                                                )}
+                                                {!isCurrent && plan.code === 'professional' && (
+                                                    <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
+                                                        کمترین هزینه هر فضا
                                                     </span>
                                                 )}
                                             </div>
@@ -817,20 +878,44 @@ export default function PlansIndex({
                                             <div className="space-y-3 border-t pt-4 text-sm">
                                                 <div className="rounded-lg bg-muted/50 p-3">
                                                     <p className="text-xl font-bold">
-                                                        {formatPlanPrice(
-                                                            selectedPrice,
-                                                            plan.priceCurrency,
-                                                        )}
+                                                        {isPersonal
+                                                            ? 'رایگان'
+                                                            : isEnterprise
+                                                              ? 'قیمت توافقی'
+                                                              : formatPlanPrice(
+                                                                    selectedPrice,
+                                                                    plan.priceCurrency,
+                                                                )}
                                                     </p>
-                                                    {selectedPrice !== null && (
-                                                        <p className="mt-1 text-xs text-muted-foreground">
-                                                            به‌ازای هر{' '}
-                                                            {billingInterval ===
-                                                            'year'
-                                                                ? 'سال'
-                                                                : 'ماه'}
-                                                        </p>
-                                                    )}
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        {isPersonal
+                                                            ? 'دائمی؛ پس از ثبت‌نام به‌صورت پیش‌فرض فعال می‌شود.'
+                                                            : isEnterprise
+                                                              ? 'پیشنهاد اختصاصی بر اساس نیاز سازمان'
+                                                              : billingInterval === 'year'
+                                                                ? 'مبلغ کل یک سال؛ پرداخت به‌صورت یک‌جا'
+                                                                : 'پرداخت ماهانه'}
+                                                    </p>
+                                                    {billingInterval === 'year' &&
+                                                        !isPersonal &&
+                                                        !isEnterprise &&
+                                                        plan.yearlyPriceAmount !== null && (
+                                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                                معادل ماهانه{' '}
+                                                                {formatPlanPrice(
+                                                                    Math.round(
+                                                                        plan.yearlyPriceAmount /
+                                                                            12,
+                                                                    ),
+                                                                    plan.priceCurrency,
+                                                                )}{' '}
+                                                                · مبلغ قابل پرداخت سالانه{' '}
+                                                                {formatPlanPrice(
+                                                                    plan.yearlyPriceAmount,
+                                                                    plan.priceCurrency,
+                                                                )}
+                                                            </p>
+                                                        )}
                                                     {selectedPrice !== null && (
                                                         <p className="mt-1 text-xs text-muted-foreground">
                                                             {plan.taxInclusive
@@ -840,15 +925,37 @@ export default function PlansIndex({
                                                     )}
                                                     {billingInterval === 'year' &&
                                                         annualSavings !== null &&
-                                                        annualSavings > 0 && (
-                                                            <p className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                                                                صرفه‌جویی نسبت به ۱۲ پرداخت ماهانه:{' '}
+                                                        annualSavings > 0 &&
+                                                        annualDiscountPercent !== null && (
+                                                            <div className="mt-2 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-2 text-xs text-emerald-800 dark:text-emerald-300">
+                                                                <p className="font-bold">
+                                                                    {annualDiscountPercent.toLocaleString('fa-IR')}٪ تخفیف واقعی پرداخت سالانه
+                                                                </p>
+                                                                <p className="mt-1">
+                                                                    {formatPlanPrice(
+                                                                        annualSavings,
+                                                                        plan.priceCurrency,
+                                                                    )}{' '}
+                                                                    صرفه‌جویی نسبت به ۱۲ پرداخت ماهانه
+                                                                </p>
+                                                            </div>
+                                                        )}
+                                                    {workspaceUnitPrice !== null && (
+                                                        <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                                                            میانگین هزینه ماهانه هر فضای کاری:{' '}
+                                                            <span className="font-semibold text-foreground">
                                                                 {formatPlanPrice(
-                                                                    annualSavings,
+                                                                    workspaceUnitPrice,
                                                                     plan.priceCurrency,
                                                                 )}
-                                                            </p>
-                                                        )}
+                                                            </span>
+                                                            {workspaceCostAdvantage !== null &&
+                                                                workspaceCostAdvantage > 0 &&
+                                                                ' · ' +
+                                                                    workspaceCostAdvantage.toLocaleString('fa-IR') +
+                                                                    '٪ اقتصادی‌تر از شروع'}
+                                                        </p>
+                                                    )}
                                                 </div>
                                                 <div className="flex items-start gap-2">
                                                     {plan.personalFinanceEnabled ? (
@@ -928,12 +1035,34 @@ export default function PlansIndex({
                                                         در تعریف تجاری این پلن هنوز نهایی نشده است؛ خالی بودن این مقدار به‌معنای نامحدود بودن نیست.
                                                     </p>
                                                 )}
-                                                <details className="rounded-lg border p-3">
-                                                    <summary className="cursor-pointer text-sm font-semibold">
-                                                        ماژول‌های همراه ({plan.workspaceModules.length.toLocaleString('fa-IR')})
-                                                    </summary>
-                                                    {plan.workspaceModules.length > 0 ? (
-                                                        <div className="mt-3 flex flex-wrap gap-2">
+                                                {isPersonal ? (
+                                                    <div className="space-y-2 rounded-lg border border-emerald-500/20 p-3 text-sm">
+                                                        <p className="font-semibold">امکانات فضای شخصی</p>
+                                                        <p>۳۰ درخواست Flame برای شروع</p>
+                                                        <p>ثبت تراکنش و گردش مالی شخصی بدون سقف اشتراکی</p>
+                                                        <p>فعال‌سازی خودکار پس از ثبت‌نام؛ بدون نیاز به خرید</p>
+                                                    </div>
+                                                ) : isEnterprise ? (
+                                                    <div className="space-y-2 rounded-lg border p-3 text-sm">
+                                                        <p className="font-semibold">پیکربندی اختصاصی سازمان</p>
+                                                        <p className="text-muted-foreground">
+                                                            تعداد فضاها، اعضا، شعب، ظرفیت ذخیره‌سازی، ماژول‌ها و خدمات بر اساس نیاز و قرارداد سازمان تعیین می‌شود.
+                                                        </p>
+                                                    </div>
+                                                ) : (
+                                                    <details className="rounded-lg border p-3" open>
+                                                        <summary className="cursor-pointer text-sm font-semibold">
+                                                            امکانات همراه پلن
+                                                        </summary>
+                                                        <ul className="mt-3 space-y-2 text-xs leading-6">
+                                                            <li>تمام نقش‌ها و سطح‌های دسترسی فعال</li>
+                                                            <li>گزارش‌های پیشرفته و ۱۳ ماژول پایه</li>
+                                                            <li>بدون سقف اشتراکی برای ثبت اسناد، رسیدها، چک‌ها و تراکنش‌ها</li>
+                                                            <li>بدون سقف اشتراکی برای عملیات روزانه و گردش مالی</li>
+                                                            <li>استفاده از Flame بدون سقف پلنی؛ مطابق سیاست فعلی لنیا</li>
+                                                            <li>پشتیبانی برخط در تمام روزهای استفاده از اشتراک</li>
+                                                        </ul>
+                                                        <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
                                                             {plan.workspaceModules.map((module) => (
                                                                 <span
                                                                     key={module.key}
@@ -943,17 +1072,21 @@ export default function PlansIndex({
                                                                 </span>
                                                             ))}
                                                         </div>
-                                                    ) : (
-                                                        <p className="mt-3 text-xs text-muted-foreground">
-                                                            برای این پلن هنوز ماژول کسب‌وکاری فعالی تعریف نشده است.
-                                                        </p>
-                                                    )}
-                                                </details>
+                                                    </details>
+                                                )}
                                             </div>
                                         </CardContent>
 
                                         <CardFooter className="flex-col items-stretch gap-2">
-                                            {isDowngrade &&
+                                            {isEnterprise ? (
+                                                <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-center text-sm leading-6">
+                                                    برای دریافت ظرفیت و قیمت اختصاصی، با پشتیبانی لنیا تماس بگیرید.
+                                                </div>
+                                            ) : isPersonal ? (
+                                                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-center text-sm font-medium text-emerald-800 dark:text-emerald-300">
+                                                    فضای شخصی رایگان شما به‌صورت پیش‌فرض فعال است.
+                                                </div>
+                                            ) : isDowngrade &&
                                             canManageSubscription ? (
                                                 <Button
                                                     type="button"
@@ -1155,7 +1288,9 @@ export default function PlansIndex({
                                                     </p>
                                                 </div>
                                             )}
-                                            {!vandarPurchasable &&
+                                            {!isEnterprise &&
+                                                !isPersonal &&
+                                                !vandarPurchasable &&
                                                 !stripePurchasable &&
                                                 !directDebitPurchasable && (
                                                     <p className="text-center text-xs leading-5 text-muted-foreground">
@@ -1330,17 +1465,19 @@ export default function PlansIndex({
                             چطور پلن مناسب را انتخاب کنیم؟
                         </h2>
                         <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                            هر حساب کاربری یک فضای شخصی رایگان و دائمی دارد و
-                            این فضا در هیچ پلنی از ظرفیت کسب‌وکار کم نمی‌کند.
-                            پلن‌های بالا فقط ظرفیت فضاهای کاری کسب‌وکاری را مشخص
-                            می‌کنند: شروع یک فضا، رشد سه فضا و حرفه‌ای ده فضا؛
-                            خانواده‌های تجاری، صنعتی و پیمانکاری همگی از همین
-                            سهمیه مشترک استفاده می‌کنند.
+                            هر حساب کاربری یک فضای شخصی رایگان و دائمی دارد که
+                            پس از ثبت‌نام به‌صورت پیش‌فرض فعال می‌شود و از سهمیه
+                            فضاهای تجاری کم نمی‌کند. ظرفیت پلن‌های تجاری به‌ترتیب
+                            یک، سه و پنج فضای کاری است؛ فضای تجاری، صنعتی و
+                            پیمانکاری از همین سهمیه مشترک استفاده می‌کنند.
+                            سقف اعضا و شعب برای هر فضای کاری جداگانه محاسبه می‌شود.
                         </p>
                         <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                            قیمت‌ها و دوره پرداخت از تنظیمات رسمی هر پلن خوانده
-                            می‌شوند و پیش از تأیید پرداخت در صفحه امن درگاه نمایش
-                            داده خواهند شد.
+                            پرداخت سالانه با مبلغ نهایی یک‌جا انجام می‌شود و
+                            تخفیف آن از مقایسه قیمت سالانه با ۱۲ ماه پرداخت
+                            ماهانه محاسبه شده است. عدد تخفیف فقط در صورت وجود
+                            اختلاف واقعی نمایش داده می‌شود. مالیات احتمالی نیز
+                            مطابق تنظیم صورتحساب مشخص خواهد شد.
                         </p>
                     </section>
                 )}
