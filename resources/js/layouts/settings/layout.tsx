@@ -1,5 +1,4 @@
 import { Link } from '@inertiajs/react';
-import { Sparkles } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -16,11 +15,6 @@ const sidebarNavItems: NavItem[] = [
         title: 'پروفایل',
         href: edit(),
         icon: null,
-    },
-    {
-        title: 'انتخاب آواتار',
-        href: '/settings/avatar',
-        icon: Sparkles,
     },
     {
         title: 'امنیت',

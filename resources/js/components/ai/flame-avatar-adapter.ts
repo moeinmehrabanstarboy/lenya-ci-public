@@ -1,4 +1,9 @@
-import { createVisi, expressTool, type VisiStore } from 'visi-react';
+import {
+    createVisi,
+    expressTool,
+    type FigureName,
+    type VisiStore,
+} from 'visi-react';
 
 export type FlameAvatarTheme = 'light' | 'dark';
 
@@ -43,9 +48,12 @@ export class FlameAvatarAdapter {
     readonly visi: VisiStore;
     readonly expressiveTool: ReturnType<typeof expressTool>;
 
-    constructor(theme: FlameAvatarTheme = 'dark') {
+    constructor(
+        theme: FlameAvatarTheme = 'dark',
+        figure: FigureName = 'flame',
+    ) {
         this.visi = createVisi({
-            figure: 'flame',
+            figure,
             restingMood: 'warm',
             ballWhileWorking: false,
             followPointer: false,
@@ -53,6 +61,10 @@ export class FlameAvatarAdapter {
             colours: flamePalettes[theme],
         });
         this.expressiveTool = expressTool(this.visi);
+    }
+
+    setFigure(figure: FigureName): void {
+        this.visi.character({ figure });
     }
 
     setVoice(level: number | null): void {

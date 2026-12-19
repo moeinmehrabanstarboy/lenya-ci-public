@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
-use App\Ai\Flame\FlameAvatarCatalog;
-use App\Http\Requests\Settings\FlameAvatarPreferenceRequest;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\User;
@@ -29,28 +27,6 @@ class ProfileController extends Controller
             'status' => $request->session()->get('status'),
             'canDeleteAccount' => $this->canDeleteAccount($request->user()),
         ]);
-    }
-
-    public function editAvatar(Request $request): Response
-    {
-        return Inertia::render('settings/avatar', [
-            'selectedAvatar' => $request->user()->flame_avatar_figure ?: 'flame',
-            'avatarOptions' => FlameAvatarCatalog::options(),
-        ]);
-    }
-
-    public function updateAvatar(FlameAvatarPreferenceRequest $request): RedirectResponse
-    {
-        $request->user()->forceFill([
-            'flame_avatar_figure' => $request->validated('flame_avatar_figure'),
-        ])->save();
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => 'آواتار دستیار شما ذخیره شد.',
-        ]);
-
-        return to_route('profile.avatar.edit');
     }
 
     public function update(ProfileUpdateRequest $request): RedirectResponse
