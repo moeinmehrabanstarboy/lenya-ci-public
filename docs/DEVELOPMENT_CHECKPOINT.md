@@ -1759,3 +1759,13 @@
 - At checkpoint update time: checkout, Java 17, Android SDK setup, Android 35 package installation, Gradle 8.9 setup, and `tests/colortown/smoke.test.mjs` all succeeded. The `assembleDebug` step is still running; no APK artifact is claimed until the job reports success and its output is downloaded and verified.
 - Current Development parent before this checkpoint update: `63ba75e6acee87ad0cd7c0a5d8cbb595b7acd44d`. Main remains `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: inspect run `50528116038`; diagnose any actual Gradle/compiler failure; on success retrieve `ColorTown-debug-apk`, inspect package and checksum, then hand over the APK.
+
+
+## ColorTown compiler fix and third APK build — 2026-12-19
+
+- Reviewed run `50528116038` logs: Java compilation failed because `addCharacter(int)` declared local variable `expected` twice in the click listener. This was an actual compiler error, not an SDK or dependency issue.
+- Fixed the listener variable name to `expectedColor` in `app/src/main/java/com/colortown/app/MainActivity.java`; committed as `29fe8ab76191e5a4d3d13bbeb2d5d3769d1a7e1c` on `development`.
+- Third exact-source build run: `50528244470` (job `155908649479`). At this checkpoint, Android SDK setup, Android 35 platform/build-tools installation, Gradle 8.9 configuration, and the ColorTown Node source test all passed. The native `assembleDebug` step was in progress; the APK artifact is not yet confirmed.
+- Source test output: “ColorTown source smoke tests passed: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress and no Internet permission.”
+- Main rechecked at `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Next: inspect run `50528244470` until terminal; on success retrieve and verify the APK artifact and checksum. Do not mark the branch APK-ready or report an APK link until the binary has been downloaded and validated.
