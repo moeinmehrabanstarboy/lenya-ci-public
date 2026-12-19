@@ -79,3 +79,16 @@ Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch
 - The appearance, render fallback, gesture and audio playback changes are committed in the next feature commit; exact-head CI for that commit remains pending. Do not copy the parent run results onto the next head.
 - Local Windows/WAMP browser/WebGL/microphone smoke test remains outstanding. `expressTool(visi)` remains a local validated adapter extension and is not exposed as a model tool because it is not registered through Lenya's server-authorized tool schema/allowlist.
 - Next: commit this implementation slice, then run/poll static quality, frontend contracts, TypeScript, build, security and MySQL workflows on the exact new SHA. Fix only new evidence-backed failures. No PR, merge, rebase or synchronization.
+
+
+## Oxfmt correction and exact-parent validation record — 2026-12-19
+
+- Starting feature HEAD for this correction: 5be716522d81567b549772515425a5d37563c8ac; the feature remains 2 commits ahead of development=5025b7206f11cd52b054680de421aea2e1bd0200. main=0339f608ea3055254128e7008210a1311838a14d.
+- Exact-parent CI on 5be7165:
+  - Security workflow 50522987317: succeeded.
+  - MySQL 8.4 workflow 50522987332: succeeded (migrations, complete Laravel suite and rollback/reapply).
+  - SQLite tests workflow 50522987323: full PHPUnit suite, purchase receipt tests, workflow regression tests and migration rollback/reapply succeeded.
+  - Static quality in 50522987323 failed only at the changed-file Oxfmt check for five files: assistant-chat.tsx, assistant-message.tsx, flame-living-avatar.css, flame-living-avatar.tsx, and flame-living-avatar-contract.test.mjs. Lint output reported no warnings/errors. Frontend contract tests and frontend build were skipped because static quality stopped at formatting; they are not reported as passed.
+- The next branch commit applies formatting to those five files, keeps the playback callback name short, moves the Flame status type import to the shared status module, and aligns the contract test assertions with the actual if-based status mapping. No application behavior is removed by these formatting changes.
+- No local npm install, TypeScript run, Vite build, or Windows/WAMP/WebGL/microphone smoke test is claimed from this session.
+- Next: verify static quality, frontend contract suite, TypeScript and build on the exact correction SHA; poll security and MySQL on that same head. Update this checkpoint with those exact results and only then continue remaining mission items. No PR, merge, rebase or synchronization is authorized.

@@ -186,7 +186,9 @@ export default function FlameLivingAvatar({
             import('./flame-avatar-controller'),
         ])
             .then(([visiModule, adapterModule, controllerModule]) => {
-                const adapter = new adapterModule.FlameAvatarAdapter(activeTheme);
+                const adapter = new adapterModule.FlameAvatarAdapter(
+                    activeTheme,
+                );
                 const controller = new controllerModule.FlameAvatarController(
                     adapter,
                 );
@@ -205,7 +207,7 @@ export default function FlameLivingAvatar({
             .catch(() => {
                 if (!cancelled) {
                     setFallbackReason(
-                        'بارگذاری آواتار سه‌بعدی ممکن نشد؛ حالت سازگار فعال شد.',
+                        'بارگذاری Visi انجام نشد؛ حالت سازگار فعال شد.',
                     );
                 }
             });
@@ -290,7 +292,10 @@ export default function FlameLivingAvatar({
                     onMicrophoneClick={onMicrophoneClick}
                     stageButtonRef={stageButtonRef}
                 />
-                <span className="flame-living-avatar__fallback-note" role="status">
+                <span
+                    className="flame-living-avatar__fallback-note"
+                    role="status"
+                >
                     {fallbackReason}
                 </span>
             </div>
@@ -300,11 +305,29 @@ export default function FlameLivingAvatar({
     const VisiComponent = runtime?.Visi;
     const reducedMotion =
         settings.reducedMotion || settings.lowPerformance;
+    const rootClassName = [
+        'flame-assistant-visual',
+        'flame-living-avatar',
+        `flame-assistant-visual--${variant}`,
+    ].join(' ');
+    const launcherShortcuts =
+        variant === 'launcher'
+            ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight'
+            : undefined;
+    const voiceWaveClassName = 'flame-assistant-visual__voice-wave';
+    const innerVoiceWaveClassName = [
+        voiceWaveClassName,
+        'flame-assistant-visual__voice-wave--inner',
+    ].join(' ');
+    const outerVoiceWaveClassName = [
+        voiceWaveClassName,
+        'flame-assistant-visual__voice-wave--outer',
+    ].join(' ');
 
     return (
         <div
             ref={rootRef}
-            className={`flame-assistant-visual flame-living-avatar flame-assistant-visual--${variant}`}
+            className={rootClassName}
             data-status={status}
             data-theme={activeTheme}
             data-engine="visi"
@@ -313,7 +336,10 @@ export default function FlameLivingAvatar({
                     '--flame-hue': 24,
                     '--flame-audio-level': Math.max(
                         0,
-                        Math.min(1, Number.isFinite(audioLevel) ? audioLevel : 0),
+                        Math.min(
+                            1,
+                            Number.isFinite(audioLevel) ? audioLevel : 0,
+                        ),
                     ),
                     '--flame-avatar-scale': settings.scale / 100,
                 } as CSSProperties
@@ -327,11 +353,7 @@ export default function FlameLivingAvatar({
                 aria-label={label}
                 aria-expanded={active}
                 aria-controls={voiceId}
-                aria-keyshortcuts={
-                    variant === 'launcher'
-                        ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight'
-                        : undefined
-                }
+                aria-keyshortcuts={launcherShortcuts}
                 title={
                     variant === 'launcher'
                         ? 'برای جابه‌جایی بکشید؛ با کلیک باز کنید'
@@ -448,11 +470,11 @@ export default function FlameLivingAvatar({
                             d="M43 29v3a17 17 0 0 0 34 0v-3M60 49v9"
                         />
                         <path
-                            className="flame-assistant-visual__voice-wave flame-assistant-visual__voice-wave--inner"
+                            className={innerVoiceWaveClassName}
                             d="M38 20a18 18 0 0 0 0 18M82 20a18 18 0 0 1 0 18"
                         />
                         <path
-                            className="flame-assistant-visual__voice-wave flame-assistant-visual__voice-wave--outer"
+                            className={outerVoiceWaveClassName}
                             d="M29 12a30 30 0 0 0 0 34M91 12a30 30 0 0 1 0 34"
                         />
                     </svg>
@@ -495,7 +517,8 @@ export default function FlameLivingAvatar({
                                     onChange={(event) =>
                                         setSettings((current) => ({
                                             ...current,
-                                            lowPerformance: event.target.checked,
+                                            lowPerformance:
+                                event.target.checked,
                                         }))
                                     }
                                 />

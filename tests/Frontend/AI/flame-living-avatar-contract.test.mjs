@@ -5,7 +5,9 @@ import test from 'node:test';
 const read = (path) => readFileSync(path, 'utf8');
 const avatar = read('resources/js/components/ai/flame-living-avatar.tsx');
 const adapter = read('resources/js/components/ai/flame-avatar-adapter.ts');
-const controller = read('resources/js/components/ai/flame-avatar-controller.ts');
+const controller = read(
+    'resources/js/components/ai/flame-avatar-controller.ts',
+);
 const host = read('resources/js/components/ai/assistant-host.tsx');
 const panel = read('resources/js/components/ai/assistant-floating-panel.tsx');
 const chat = read('resources/js/components/ai/assistant-chat.tsx');
@@ -14,78 +16,96 @@ const message = read('resources/js/components/ai/assistant-message.tsx');
 const packageJson = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 
-void test('Visi is lazy-loaded as the primary avatar; the original Flame remains the compatibility fallback', () => {
-    assert.match(avatar, /import\('visi-react'\)/);
-    assert.match(avatar, /<VisiComponent/);
-    assert.match(avatar, /fallbackReason/);
-    assert.match(avatar, /<FlameAssistantVisual/);
-    assert.match(avatar, /webglcontextlost/);
-    assert.match(avatar, /didNotRender/);
-    assert.match(avatar, /webGlSupportedRef/);
-    assert.match(adapter, /figure: 'flame'/);
-    assert.match(adapter, /ballWhileWorking: false/);
-    assert.match(adapter, /colours: flamePalettes\[theme\]/);
-});
+void test(
+    'Visi is lazy-loaded as the primary avatar; the original Flame remains the compatibility fallback',
+    () => {
+        assert.match(avatar, /import\('visi-react'\)/);
+        assert.match(avatar, /<VisiComponent/);
+        assert.match(avatar, /fallbackReason/);
+        assert.match(avatar, /<FlameAssistantVisual/);
+        assert.match(avatar, /webglcontextlost/);
+        assert.match(avatar, /didNotRender/);
+        assert.match(avatar, /webGlSupportedRef/);
+        assert.match(adapter, /figure: 'flame'/);
+        assert.match(adapter, /ballWhileWorking: false/);
+        assert.match(adapter, /colours: flamePalettes\[theme\]/);
+    },
+);
 
-void test('real assistant states map to the documented Visi activities and feelings', () => {
-    for (const activity of ['idle', 'listen', 'think', 'work', 'speak']) {
-        assert.ok(controller.includes('visi.' + activity + '()'));
-    }
-    for (const feeling of ['warm', 'curious', 'delighted', 'unsure']) {
-        assert.ok(controller.includes("visi.feel('" + feeling + "'"));
-    }
-    assert.match(controller, /status !== 'speaking'/);
-    assert.match(controller, /expressiveTool\.run\(input\)/);
-    assert.match(adapter, /Math\.min\(1, Math\.max\(0, level\)\)/);
-});
+void test(
+    'real assistant states map to the documented Visi activities and feelings',
+    () => {
+        for (const activity of ['idle', 'listen', 'think', 'work', 'speak']) {
+            assert.ok(controller.includes('visi.' + activity + '()'));
+        }
+        for (const feeling of ['warm', 'curious', 'delighted', 'unsure']) {
+            assert.ok(controller.includes("visi.feel('" + feeling + "'"));
+        }
+        assert.match(controller, /status !== 'speaking'/);
+        assert.match(controller, /expressiveTool\.run\(input\)/);
+        assert.match(adapter, /Math\.min\(1, Math\.max\(0, level\)\)/);
+    },
+);
 
-void test('launcher and full AI page share the Visi avatar and retain the established chat pipeline', () => {
-    assert.match(host, /<FlameLivingAvatar/);
-    assert.match(host, /audioLevel=\{audioLevel\}/);
-    assert.match(panel, /onAudioLevel=\{onAudioLevel\}/);
-    assert.match(chat, /onAudioLevel=\{onAudioLevel\}/);
-    assert.match(page, /<FlameLivingAvatar/);
-    assert.match(panel, /<AssistantChat/);
-    assert.match(page, /<AssistantChat/);
-    assert.match(avatar, /lenya-ai:flame-voice-start/);
-    assert.match(avatar, /lenya-ai:flame-voice-stop/);
-    assert.match(avatar, /lenya-ai:flame-voice-cancel/);
-    assert.match(chat, /hasRunningTool/);
-});
+void test(
+    'launcher and full AI page share the Visi avatar and retain the established chat pipeline',
+    () => {
+        assert.match(host, /<FlameLivingAvatar/);
+        assert.match(host, /audioLevel=\{audioLevel\}/);
+        assert.match(panel, /onAudioLevel=\{onAudioLevel\}/);
+        assert.match(chat, /onAudioLevel=\{onAudioLevel\}/);
+        assert.match(page, /<FlameLivingAvatar/);
+        assert.match(panel, /<AssistantChat/);
+        assert.match(page, /<AssistantChat/);
+        assert.match(avatar, /lenya-ai:flame-voice-start/);
+        assert.match(avatar, /lenya-ai:flame-voice-stop/);
+        assert.match(avatar, /lenya-ai:flame-voice-cancel/);
+        assert.match(chat, /hasRunningTool/);
+    },
+);
 
-void test('Visi follows the resolved Lenya theme and persists accessible performance settings', () => {
-    assert.match(avatar, /useAppearance/);
-    assert.match(avatar, /activeTheme/);
-    assert.match(avatar, /data-theme=\{activeTheme\}/);
-    assert.match(adapter, /FlameAvatarTheme/);
-    assert.match(adapter, /dark:/);
-    assert.match(adapter, /light:/);
-    assert.match(avatar, /SETTINGS_KEY/);
-    assert.match(avatar, /settings\.reducedMotion/);
-    assert.match(avatar, /settings\.lowPerformance/);
-    assert.match(avatar, /settings\.voiceSync/);
-    assert.match(avatar, /settings\.scale \/ 100/);
-    assert.match(avatar, /saveSettings\(settings\)/);
-    assert.match(avatar, /still=\{reducedMotion\}/);
-});
+void test(
+    'Visi follows the resolved Lenya theme and persists accessible performance settings',
+    () => {
+        assert.match(avatar, /useAppearance/);
+        assert.match(avatar, /activeTheme/);
+        assert.match(avatar, /data-theme=\{activeTheme\}/);
+        assert.match(adapter, /FlameAvatarTheme/);
+        assert.match(adapter, /dark:/);
+        assert.match(adapter, /light:/);
+        assert.match(avatar, /SETTINGS_KEY/);
+        assert.match(avatar, /settings\.reducedMotion/);
+        assert.match(avatar, /settings\.lowPerformance/);
+        assert.match(avatar, /settings\.voiceSync/);
+        assert.match(avatar, /settings\.scale \/ 100/);
+        assert.match(avatar, /saveSettings\(settings\)/);
+        assert.match(avatar, /still=\{reducedMotion\}/);
+    },
+);
 
-void test('Visi package version and React peer range are pinned consistently', () => {
-    assert.equal(packageJson.dependencies['visi-react'], '0.2.0');
-    assert.equal(lock.packages[''].dependencies['visi-react'], '0.2.0');
-    assert.equal(lock.packages['node_modules/visi-react'].version, '0.2.0');
-    assert.equal(
-        lock.packages['node_modules/visi-react'].peerDependencies.react,
-        '^18.0.0 || ^19.0.0',
-    );
-});
+void test(
+    'Visi package version and React peer range are pinned consistently',
+    () => {
+        assert.equal(packageJson.dependencies['visi-react'], '0.2.0');
+        assert.equal(lock.packages[''].dependencies['visi-react'], '0.2.0');
+        assert.equal(lock.packages['node_modules/visi-react'].version, '0.2.0');
+        assert.equal(
+            lock.packages['node_modules/visi-react'].peerDependencies.react,
+            '^18.0.0 || ^19.0.0',
+        );
+    },
+);
 
-void test('chat tool activity, playback, and outcomes are distinct visual states', () => {
-    assert.match(chat, /hasRunningTool\s*\?\s*'working'/);
-    assert.match(chat, /outputAudioSpeaking\s*\?\s*'speaking'/);
-    assert.match(chat, /replySucceeded\s*\?\s*'success'/);
-    assert.match(chat, /latestAssistantMessage\?\.status === 'error'/);
-    assert.match(message, /onPlaybackActiveChange/);
-    assert.match(message, /onPlaybackActiveChange\?\.\(message\.id, true\)/);
-    assert.match(message, /onPlaybackActiveChange\?\.\(message\.id, false\)/);
-    assert.match(message, /onEnded=\{stopOutputAudioAnalysis\}/);
-});
+void test(
+    'chat tool activity, playback, and outcomes are distinct visual states',
+    () => {
+        assert.match(chat, /if \(hasRunningTool\) return 'working';/);
+        assert.match(chat, /if \(outputAudioSpeaking\) return 'speaking';/);
+        assert.match(chat, /if \(replySucceeded\) return 'success';/);
+        assert.match(chat, /latestAssistantMessage\?\.status === 'error'/);
+        assert.match(message, /onPlaybackChange/);
+        assert.match(message, /onPlaybackChange\?\.\(message\.id, true\)/);
+        assert.match(message, /onPlaybackChange\?\.\(message\.id, false\)/);
+        assert.match(message, /onEnded=\{stopOutputAudioAnalysis\}/);
+    },
+);

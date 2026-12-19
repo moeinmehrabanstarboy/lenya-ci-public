@@ -1756,3 +1756,13 @@
 - The frontend static-quality defects from the parent run were corrected; new exact-head CI is still required. No local WAMP/browser/WebGL/microphone validation is claimed.
 - Owner-specified branch restriction was documented on this feature branch in `AGENTS.md` and `docs/coordination/branch-governance.md`; those files were not edited on development or main.
 - Next: validate the new feature commit at its exact SHA, record the current results in the mission checkpoint, and continue any remaining failures. Do not open a PR or merge/rebase/synchronize; leave `development` and `main` untouched.
+
+
+## Flame Living Avatar — formatter correction continuation — 2026-12-19
+
+- Correction work continues only on feature/flame-living-avatar-visi. Verified starting feature HEAD: 5be716522d81567b549772515425a5d37563c8ac; development=5025b7206f11cd52b054680de421aea2e1bd0200; main=0339f608ea3055254128e7008210a1311838a14d. No writes to development or main.
+- Exact CI for 5be7165: security audit 50522987317 succeeded; MySQL 8.4 50522987332 succeeded; SQLite full PHPUnit, purchase receipt regression, workflow regression and migration rollback/reapply succeeded in 50522987323.
+- The same tests workflow stopped at Oxfmt on five changed files: assistant-chat.tsx, assistant-message.tsx, flame-living-avatar.css, flame-living-avatar.tsx, and flame-living-avatar-contract.test.mjs. The logged lint step had no warnings or errors. Frontend contract tests and frontend build were skipped; no green result is inferred for those steps.
+- Formatter-only corrections have been prepared for the five files. Also corrected a source-contract assertion that still expected a ternary even though the implementation intentionally uses explicit state checks, and moved the type-only status import to the shared Flame status module.
+- New correction commit still needs exact-head CI. No local WAMP/browser/WebGL/microphone validation is claimed.
+- Next: validate the new branch SHA, record exact CI results, and resume the remaining visual and runtime acceptance checklist. Keep the work branch only; no PR, merge, rebase or development/main update.

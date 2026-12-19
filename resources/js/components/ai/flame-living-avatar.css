@@ -40,7 +40,12 @@
     width: 22%;
     aspect-ratio: 1;
     border-radius: 50% 50% 48% 12%;
-    background: radial-gradient(circle at 35% 25%, #fff6cf, #ffae46 48%, #e94d25 82%);
+    background: radial-gradient(
+        circle at 35% 25%,
+        #fff6cf,
+        #ffae46 48%,
+        #e94d25 82%
+    );
     filter: drop-shadow(0 0 18px rgb(255 111 42 / 70%));
     transform: rotate(45deg);
     animation: flame-living-avatar-pulse 1.8s ease-in-out infinite;
@@ -169,7 +174,6 @@
     }
 }
 
-
 /* Resolved appearance controls the Flame palette and its native controls. */
 .flame-living-avatar[data-theme='light'] {
     color: #783b1d;
@@ -182,7 +186,8 @@
         drop-shadow(0 0 13px rgb(210 96 35 / 35%));
 }
 
-.flame-living-avatar[data-theme='light'] .flame-living-avatar__settings-trigger {
+.flame-living-avatar[data-theme='light']
+    .flame-living-avatar__settings-trigger {
     border-color: rgb(137 75 37 / 22%);
     background: rgb(255 249 239 / 90%);
     color: #713715;
@@ -195,8 +200,10 @@
     box-shadow: 0 16px 48px rgb(70 39 15 / 16%);
 }
 
-.flame-living-avatar[data-theme='light'] .flame-living-avatar__settings input[type='checkbox'],
-.flame-living-avatar[data-theme='light'] .flame-living-avatar__settings input[type='range'] {
+.flame-living-avatar[data-theme='light']
+    .flame-living-avatar__settings input[type='checkbox'],
+.flame-living-avatar[data-theme='light']
+    .flame-living-avatar__settings input[type='range'] {
     accent-color: #b65b21;
 }
 
@@ -204,6 +211,7 @@
     color: #783b1d;
 }
 
-.flame-living-avatar__fallback[data-theme='light'] .flame-assistant-visual__voice-button {
+.flame-living-avatar__fallback[data-theme='light']
+    .flame-assistant-visual__voice-button {
     color: #783b1d;
 }

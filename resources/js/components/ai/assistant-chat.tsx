@@ -28,7 +28,7 @@ import type {
     AiNavigationTarget,
     AiScope,
 } from '@/lib/ai/types';
-import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visual';
+import type { FlameAssistantStatus } from '@/components/ai/flame-avatar-state';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -109,14 +109,16 @@ export default function AssistantChat({
         useState<FlameAssistantStatus>('ready');
     const [outputAudioSpeaking, setOutputAudioSpeaking] = useState(false);
     const activePlaybackMessageIdsRef = useRef(new Set<string>());
-    const handleMessagePlaybackActiveChange = useCallback(
+    const handlePlaybackStatus = useCallback(
         (messageId: string, speaking: boolean) => {
             if (speaking) {
                 activePlaybackMessageIdsRef.current.add(messageId);
             } else {
                 activePlaybackMessageIdsRef.current.delete(messageId);
             }
-            setOutputAudioSpeaking(activePlaybackMessageIdsRef.current.size > 0);
+            setOutputAudioSpeaking(
+                activePlaybackMessageIdsRef.current.size > 0,
+            );
         },
         [],
     );
@@ -361,7 +363,9 @@ export default function AssistantChat({
                 return 'error';
             }
             if (outputAudioSpeaking) return 'speaking';
-            if (runtimeStatus === 'loading' || chat.loading) return 'processing';
+            if (runtimeStatus === 'loading' || chat.loading) {
+                return 'processing';
+            }
             if (hasRunningTool) return 'working';
             if (chat.sending) return 'responding';
             if (replySucceeded) return 'success';
@@ -1219,7 +1223,9 @@ export default function AssistantChat({
                                                 chat.activeConversationId
                                             }
                                             onAudioLevel={onAudioLevel}
-                                            onPlaybackActiveChange={handleMessagePlaybackActiveChange}
+                                            onPlaybackChange={
+                                                handlePlaybackStatus
+                                            }
                                         />
                                     ))
                                 )}
