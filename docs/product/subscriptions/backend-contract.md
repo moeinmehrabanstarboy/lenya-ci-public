@@ -18,11 +18,24 @@
 
 ## Routeهای اشتراک
 
-| Method | Path | Name | دسترسی |
+| Method | Path | Name | دسترسی / کنترل |
 |---|---|---|---|
 | GET | `/plans` | `plans.index` | کاربر واردشده با Tenant فعال |
+| GET | `/api/subscription/current` | `subscription.current` | Tenant فعال؛ محدودیت ۶۰ درخواست در دقیقه |
+| POST | `/plans/checkout` | `payments.checkout` | مالک Tenant؛ Vandar؛ محدودیت ۵ درخواست در دقیقه |
+| POST | `/plans/checkout/stripe` | `payments.stripe.checkout` | مالک Tenant؛ Stripe؛ محدودیت ۵ درخواست در دقیقه |
+| POST | `/plans/checkout/direct-debit` | `payments.vandar.direct-debit.checkout` | مالک Tenant؛ مجوز برداشت صریح؛ محدودیت ۵ درخواست در دقیقه |
+| POST | `/subscription/downgrade` | `subscription.downgrade` | مالک Tenant؛ انتخاب صریح Workspaceهای باقی‌مانده؛ محدودیت ۵ درخواست در دقیقه |
 | POST | `/subscription/cancellation` | `subscription.cancellation.schedule` | مالک Tenant فعال؛ محدودیت ۵ درخواست در دقیقه |
 | POST | `/subscription/cancellation/resume` | `subscription.cancellation.resume` | مالک Tenant فعال؛ محدودیت ۵ درخواست در دقیقه |
+| GET | `/payments/vandar/callback` | `payments.vandar.callback` | Callback محدودشده؛ تأیید تراکنش در Backend |
+| GET | `/payments/vandar/authorization/callback` | `payments.vandar.authorization.callback` | Callback مجوز برداشت؛ تأیید سرور |
+| POST | `/payments/vandar/withdrawal/notify` | `payments.vandar.withdrawal.notify` | اعلان Provider؛ کنترل و تطبیق برداشت |
+| POST | `/webhooks/stripe` | `webhooks.stripe` | امضای Webhook Stripe؛ بدون CSRF؛ محدودیت نرخ |
+| POST | `/payments/{payment}/refund` | `payments.refund` | مسیر احراز هویت‌شده؛ مجوز و وضعیت سند در Backend بررسی می‌شود |
+| GET | `/payments/success` | `payments.success` | بازگشت مرورگر؛ صرفاً هدایت به صفحه پلن‌ها و نه اثبات پرداخت |
+
+Routeهای پرداخت در `routes/payments.php` و routeهای اشتراک در `routes/web.php` تعریف شده‌اند. هیچ‌یک از پارامترهای Tenant/Plan ارسالی مرورگر به‌تنهایی مجوز محسوب نمی‌شوند؛ Controller مالک Tenant و وضعیت Plan را از Context/Database سمت سرور بررسی می‌کند.
 
 هر دو عملیات لغو فقط از طریق Backend مجوزسنجی می‌شوند. تغییر Tenant، نبود عضویت مالک، نبود اشتراک فعال یا نداشتن تاریخ پایان دوره باعث رد درخواست می‌شود.
 
@@ -55,3 +68,24 @@
 - اطلاعات Sandbox معتبر، قرارداد Callback و مجوز فعال‌سازی Production.
 
 هیچ Redirect مرورگر یا ورودی Frontend به‌تنهایی وضعیت پرداخت موفق را اثبات نمی‌کند. فعال‌سازی و تمدید باید بر تأیید مستقل Provider تکیه کنند. برای Stripe، بازپرداخت جزئی با مبلغ تجمعی Charge ثبت می‌شود و تنها وقتی مبلغ تجمعی برابر مبلغ واقعی برداشت‌شده باشد وضعیت پرداخت `refunded` می‌شود. مبلغ واقعی برداشت‌شده ممکن است شامل مالیات و بیشتر از قیمت پایه پلن باشد.
+
+
+## کاتالوگ فعلی و مدیریت تجاری پلن‌ها
+
+کاتالوگ جدید از پلن‌های عمومی `start` (یک فضای کسب‌وکاری)، `growth_3` (سه فضا) و `professional` (ده فضا) استفاده می‌کند. فضای شخصی و امور مالی شخصی رایگان و دائمی در کنار این پلن‌ها باقی می‌ماند. پلن `enterprise` تا ثبت قیمت ماهانه/سالانه، ظرفیت محدود و دست‌کم یک ماژول مجاز در حالت پیش‌نویس می‌ماند و تازه پس از تکمیل این موارد قابل انتشار است.
+
+سه پلن عمومی در Seed اولیه تمام ماژول‌های پایه را دارند؛ `workspace_modules` و سهمیه‌های هر پلن همچنان از Entitlement سرور خوانده می‌شوند و مدیر پلتفرم می‌تواند آن‌ها را تنظیم کند. سقف اعضا و شعب برای پلن‌های جدید هنوز مصوب نشده است؛ نبود سطر `plan_quotas` به‌معنای نامحدود بودن نیست و صفحه مقایسه نیز این موضوع را آشکارا اعلام می‌کند. سهمیه قدیمی `personal` فقط برای سازگاری تاریخی است و مجوز ایجاد فضای کسب‌وکار نمی‌دهد.
+
+پنل مدیریت در مسیر `/admin/growth/plans` این دو عملیات مستقل را ارائه می‌دهد:
+- `PATCH /admin/growth/plans/{plan}/quotas`: ظرفیت فضای کسب‌وکاری، سهمیه اختیاری اعضا/شعب و مجموعه ماژول‌های مجاز.
+- `PATCH /admin/growth/plans/{plan}/commercial`: قیمت ماهانه/سالانه، کد ارز، Stripe Price IDهای ماهانه/سالانه، شمول مالیات، فعال بودن و انتشار کاتالوگ.
+
+هر دو مسیر فقط در گروه `auth + EnsureGrowthPlatformAdmin + throttle:growth-admin` هستند و عملیات تغییر کاتالوگ Audit می‌شود. انتشار یک پلن به‌تنهایی Provider را فعال نمی‌کند. اگر مبلغی ثبت نشده باشد، کارت قیمت «به‌زودی اعلام می‌شود» را نشان می‌دهد و Checkout آن دوره در دسترس نیست.
+
+تعریف قیمت از طریق Controller و Eloquent محافظت می‌شود. تغییر مبلغ، ارز، دوره، Stripe Price ID یا وضعیت شمول مالیات برای پلنی که اشتراک فعال یا Payment با وضعیت `pending`، `gateway_unknown` یا `refund_pending` دارد مسدود است. Migration `2026_12_18_235200_protect_plan_billing_terms.php` همین حفاظت را با Trigger در SQLite/MySQL برای تغییرات مستقیم SQL نیز اعمال می‌کند. خاموش‌کردن فروش جدید یا خارج‌کردن پلن از کاتالوگ، اشتراک‌های جاری را باطل نمی‌کند.
+
+قیمت‌های جدید هنوز نیازمند تصویب تجاری‌اند. مقدار `IRR` در DB به ریال و در UI به تومان نمایش داده می‌شود؛ سایر ارزها در کوچک‌ترین واحد ذخیره می‌شوند. مبلغ سالانه فیلد مستقل دارد و صرفه‌جویی فقط در صورت تفاوت واقعی با دوازده مبلغ ماهانه نمایش داده می‌شود. Priceهای Stripe در سمت سرور از Provider خوانده و اعتبارسنجی می‌شوند؛ مقدار آن‌ها می‌تواند با قیمت مرجع محلی تفاوت داشته باشد. هیچ کلید، Secret یا Token در فرم مدیریت ذخیره یا نمایش داده نمی‌شود.
+
+## فعال‌سازی واقعی Provider
+
+کدهای Adapter و Mock tests به‌معنای مجوز دریافت پول از مشتری نیستند. پیش از فعال‌سازی Production باید Provider/Merchant، کشور و حوزه قضایی، ارز، قیمت هر دوره، مالیات، Trial، تخفیف، Refund، قرارداد Callback و Sandbox معتبر توسط مالک تصویب شوند. مقدارهای محیط Production خاموش باقی می‌مانند تا این تأیید صریح انجام شود.
