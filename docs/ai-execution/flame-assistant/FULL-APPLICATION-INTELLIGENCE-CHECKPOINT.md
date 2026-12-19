@@ -2008,3 +2008,15 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Files changed in the implementation commit: `app/Ai/Actions/Providers/PersonalFinancePageReadToolProvider.php`, `app/Ai/Core/Orchestration/PromptComposer.php`, `tests/Feature/Ai/Actions/PersonalFinancePageReadToolTest.php`. Inventory docs updated in the following docs commit.
 - Verification required: check the exact implementation-commit CI for SQLite PHPUnit, MySQL 8.4, browser/API/action validation and security before marking this tranche complete. No local WAMP/phpunit result is claimed.
 - PR #166 stays OPEN / Draft / unmerged. `development` and `main` remain untouched; do not merge or rebase. Next: continue auditing mapped page/domain capabilities and complete the remaining safe reads, then run consolidated full validation.
+
+
+## Flame full-application intelligence — Workspace financial account balances — 2026-12-19
+
+- Branch: `feature/flame-full-application-intelligence`; implementation commit: `b43d9f6dcdb82871e8733dfdc45a1029627c5e98`; regression-test commit: `9cd60ecbcdd735f58c9b30edeacd48622079e94f`; inventory commit: `ce9438a744391eb26725b4d0d6e3195b5ceab1b5`.
+- Extended the existing `finance.accounts.read` contract with posted balance and `has_transactions` per visible account. It explicitly rechecks `finance.view`, active Tenant/Workspace membership and `FinancialAccountAuthorization::branchScope`; the balance aggregation only sees the returned account IDs.
+- Account balances use the debit-positive/credit-negative ledger-line convention and remain associated with their own currency. No mixed-currency totals are computed. Institution names, bank numbers, reference hints and ledger links remain excluded. Account create/update/status continue to use separate approved actions; no payment/transfer/posting action was added.
+- Regression changes: `FinancialAccountDirectoryReadToolTest` verifies an income+expense USD net balance, and a branch-only reader sees only the one assigned branch account (not another branch or a workspace-wide account). The test also retains bank/reference privacy exclusions.
+- Source and tests changed: `app/Ai/Actions/Providers/ActionsToolProvider.php`, `app/Ai/Core/Orchestration/PromptComposer.php`, `tests/Feature/Ai/Actions/FinancialAccountDirectoryReadToolTest.php`. Inventory changes: `docs/flame/ACTION_CATALOG.md`, `docs/flame/OPERATION_COVERAGE_MATRIX.md`, `docs/flame/PAGE_CAPABILITY_INVENTORY.md`.
+- Exact-head CI is required to accept this tranche. Prior code commit CI for `175c5137f8631476e7ed8ad38f12dc76bbd8f40c` still needs its SQLite/MySQL final status checked; the newer account balance source/test commits trigger a fresh exact-head set.
+- PR #166 remains OPEN / Draft / unmerged. `development` and `main` were last verified unchanged at `a14407a2d27e10a62b0741a39b0893875205ca70` and `0339f608ea3055254128e7008210a1311838a14d`, respectively. Do not merge or rebase.
+- Next: verify current branch CI and continue remaining page/domain gaps. Keep approval, currency separation, branch, tenant and field-level privacy boundaries fail-closed.
