@@ -2924,7 +2924,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'workspace.payroll.runs.read',
                 'version' => '1.0.0',
-                'description' => 'Read bounded payroll run status and period summaries using the existing payroll authorization and branch scope; compensation values and employee identities are excluded.',
+                'description' => 'Read bounded payroll run status and period summaries using the existing payroll authorization and branch scope. Optional per-run gross, deductions, tax, insurance and net totals are returned only after a separate payroll.compensation.view check and matching branch scope; currencies remain separate. Individual employee identities and payslip line details are not returned here.',
                 'operation' => 'read',
                 'permissions' => ['payroll.view'],
                 'scope' => 'workspace',
@@ -2976,6 +2976,22 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                     'employee_count' => ['type' => 'integer', 'minimum' => 0],
                                     'currency' => ['type' => 'string', 'maxLength' => 3],
                                     'created_at' => ['type' => 'string', 'maxLength' => 40],
+                                    'financial_totals' => [
+                                        'type' => 'object',
+                                        'additionalProperties' => false,
+                                        'required' => [
+                                            'gross_total', 'deduction_total', 'tax_total',
+                                            'employee_insurance_total', 'employer_insurance_total', 'net_total',
+                                        ],
+                                        'properties' => [
+                                            'gross_total' => ['type' => 'string', 'maxLength' => 40],
+                                            'deduction_total' => ['type' => 'string', 'maxLength' => 40],
+                                            'tax_total' => ['type' => 'string', 'maxLength' => 40],
+                                            'employee_insurance_total' => ['type' => 'string', 'maxLength' => 40],
+                                            'employer_insurance_total' => ['type' => 'string', 'maxLength' => 40],
+                                            'net_total' => ['type' => 'string', 'maxLength' => 40],
+                                        ],
+                                    ],
                                 ],
                             ],
                         ],
@@ -5494,6 +5510,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'branches.name as branch_name',
                 'runs.employee_count',
                 'runs.currency',
+                'runs.branch_id',
                 'runs.created_at',
             ])
             ->map(static fn (object $run): array => [
@@ -5504,9 +5521,53 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'branch_name' => (string) ($run->branch_name ?? 'همه شعب'),
                 'employee_count' => (int) $run->employee_count,
                 'currency' => strtoupper((string) $run->currency),
+                'branch_id' => $run->branch_id === null ? null : (int) $run->branch_id,
                 'created_at' => (string) $run->created_at,
             ])
             ->all();
+
+        // Run-level amounts are a separate field group. Recheck compensation
+        // access and filter again by its own branch scope before selecting totals.
+        $compensationByRun = collect();
+        try {
+            $compensationScope = $this->payrollAuthorization->branchScope(
+                $workspace,
+                $actor,
+                'payroll.compensation.view',
+            );
+            $runIds = array_column($recentRuns, 'id');
+            if ($runIds !== []) {
+                $compensationByRun = DB::table('payroll_runs')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereIn('id', $runIds)
+                    ->when($compensationScope !== null, fn ($runs) => $runs->whereIn('branch_id', $compensationScope))
+                    ->get([
+                        'id', 'gross_total', 'deduction_total', 'tax_total',
+                        'employee_insurance_total', 'employer_insurance_total', 'net_total',
+                    ])
+                    ->keyBy('id');
+            }
+        } catch (\\Illuminate\\Auth\\Access\\AuthorizationException) {
+            // payroll.view remains enough for operational run status, not amounts.
+        }
+
+        $recentRuns = collect($recentRuns)->map(static function (array $run) use ($compensationByRun): array {
+            $totals = $compensationByRun->get($run['id']);
+            unset($run['branch_id']);
+            if ($totals !== null) {
+                $run['financial_totals'] = [
+                    'gross_total' => (string) $totals->gross_total,
+                    'deduction_total' => (string) $totals->deduction_total,
+                    'tax_total' => (string) $totals->tax_total,
+                    'employee_insurance_total' => (string) $totals->employee_insurance_total,
+                    'employer_insurance_total' => (string) $totals->employer_insurance_total,
+                    'net_total' => (string) $totals->net_total,
+                ];
+            }
+
+            return $run;
+        })->all();
 
         return [
             'workspace_name' => (string) $workspace->name,
