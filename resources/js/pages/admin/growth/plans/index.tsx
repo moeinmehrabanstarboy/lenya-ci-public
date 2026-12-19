@@ -8,6 +8,12 @@ type PlanConfiguration = {
     name: string;
     isActive: boolean;
     isPublished: boolean;
+    monthlyPriceAmount: number | null;
+    yearlyPriceAmount: number | null;
+    priceCurrency: string;
+    stripeMonthlyPriceId: string | null;
+    stripeYearlyPriceId: string | null;
+    taxInclusive: boolean;
     businessWorkspaceLimit: number | null;
     memberLimit: number | null;
     branchLimit: number | null;
@@ -35,6 +41,17 @@ function PlanQuotaCard({
         modules: [...plan.modules],
     });
 
+    const commercialForm = useForm({
+        monthly_price_amount: plan.monthlyPriceAmount?.toString() ?? '',
+        yearly_price_amount: plan.yearlyPriceAmount?.toString() ?? '',
+        price_currency: plan.priceCurrency,
+        stripe_monthly_price_id: plan.stripeMonthlyPriceId ?? '',
+        stripe_yearly_price_id: plan.stripeYearlyPriceId ?? '',
+        tax_inclusive: plan.taxInclusive,
+        is_active: plan.isActive,
+        is_published: plan.isPublished,
+    });
+
     function toggleModule(key: string, checked: boolean) {
         const next = new Set(form.data.modules);
         if (checked) next.add(key);
@@ -47,6 +64,15 @@ function PlanQuotaCard({
         if (plan.isProtected || form.processing) return;
 
         form.patch('/admin/growth/plans/' + plan.id + '/quotas', {
+            preserveScroll: true,
+        });
+    }
+
+    function submitCommercial(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (commercialForm.processing) return;
+
+        commercialForm.patch('/admin/growth/plans/' + plan.id + '/commercial', {
             preserveScroll: true,
         });
     }
@@ -235,6 +261,163 @@ function PlanQuotaCard({
                         {form.processing
                             ? 'در حال ذخیره…'
                             : 'ذخیره ظرفیت و ماژول‌ها'}
+                    </button>
+                </footer>
+            </form>
+
+            <form
+                onSubmit={submitCommercial}
+                className="space-y-5 border-t pt-5"
+            >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h3 className="text-base font-black">قیمت‌گذاری و انتشار</h3>
+                        <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                            مبلغ‌ها را فقط پس از تصویب تجاری ثبت کنید. شناسه‌های Stripe از داشبورد پذیرنده
+                            خوانده می‌شوند؛ این فرم هیچ درگاه یا پرداخت زنده‌ای را فعال نمی‌کند.
+                        </p>
+                    </div>
+                    <span className="rounded-full border px-3 py-1 text-xs">
+                        {commercialForm.data.isPublished ? 'نمایش در کاتالوگ' : 'پیش‌نویس'}
+                    </span>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-3">
+                    <label className="grid gap-2 text-sm font-medium">
+                        قیمت ماهانه
+                        <input
+                            type="number"
+                            min="1"
+                            max="999999999999"
+                            inputMode="numeric"
+                            value={commercialForm.data.monthly_price_amount}
+                            disabled={plan.isProtected}
+                            onChange={(event) => commercialForm.setData('monthly_price_amount', event.target.value)}
+                            className="h-11 rounded-lg border bg-background px-3 tabular-nums disabled:opacity-60"
+                        />
+                        {commercialForm.errors.monthly_price_amount && (
+                            <span className="text-xs text-destructive">{commercialForm.errors.monthly_price_amount}</span>
+                        )}
+                    </label>
+                    <label className="grid gap-2 text-sm font-medium">
+                        قیمت سالانه
+                        <input
+                            type="number"
+                            min="1"
+                            max="999999999999"
+                            inputMode="numeric"
+                            value={commercialForm.data.yearly_price_amount}
+                            disabled={plan.isProtected}
+                            onChange={(event) => commercialForm.setData('yearly_price_amount', event.target.value)}
+                            className="h-11 rounded-lg border bg-background px-3 tabular-nums disabled:opacity-60"
+                        />
+                        {commercialForm.errors.yearly_price_amount && (
+                            <span className="text-xs text-destructive">{commercialForm.errors.yearly_price_amount}</span>
+                        )}
+                    </label>
+                    <label className="grid gap-2 text-sm font-medium">
+                        کد ارز (ISO)
+                        <input
+                            required
+                            maxLength={3}
+                            minLength={3}
+                            autoCapitalize="characters"
+                            value={commercialForm.data.price_currency}
+                            disabled={plan.isProtected}
+                            onChange={(event) => commercialForm.setData('price_currency', event.target.value.toUpperCase())}
+                            className="h-11 rounded-lg border bg-background px-3 uppercase disabled:opacity-60"
+                        />
+                        {commercialForm.errors.price_currency && (
+                            <span className="text-xs text-destructive">{commercialForm.errors.price_currency}</span>
+                        )}
+                    </label>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="grid gap-2 text-sm font-medium">
+                        شناسه قیمت ماهانه Stripe
+                        <input
+                            type="text"
+                            autoComplete="off"
+                            placeholder="price_..."
+                            value={commercialForm.data.stripe_monthly_price_id}
+                            disabled={plan.isProtected}
+                            onChange={(event) => commercialForm.setData('stripe_monthly_price_id', event.target.value.trim())}
+                            className="h-11 rounded-lg border bg-background px-3 font-mono text-xs disabled:opacity-60"
+                        />
+                        {commercialForm.errors.stripe_monthly_price_id && (
+                            <span className="text-xs text-destructive">{commercialForm.errors.stripe_monthly_price_id}</span>
+                        )}
+                    </label>
+                    <label className="grid gap-2 text-sm font-medium">
+                        شناسه قیمت سالانه Stripe
+                        <input
+                            type="text"
+                            autoComplete="off"
+                            placeholder="price_..."
+                            value={commercialForm.data.stripe_yearly_price_id}
+                            disabled={plan.isProtected}
+                            onChange={(event) => commercialForm.setData('stripe_yearly_price_id', event.target.value.trim())}
+                            className="h-11 rounded-lg border bg-background px-3 font-mono text-xs disabled:opacity-60"
+                        />
+                        {commercialForm.errors.stripe_yearly_price_id && (
+                            <span className="text-xs text-destructive">{commercialForm.errors.stripe_yearly_price_id}</span>
+                        )}
+                    </label>
+                </div>
+
+                <fieldset className="grid gap-3 rounded-xl border p-4 text-sm sm:grid-cols-3">
+                    <legend className="px-1 text-xs font-bold text-muted-foreground">وضعیت پلن</legend>
+                    <label className="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={commercialForm.data.tax_inclusive}
+                            disabled={plan.isProtected}
+                            onChange={(event) => commercialForm.setData('tax_inclusive', event.target.checked)}
+                        />
+                        قیمت شامل مالیات است
+                    </label>
+                    <label className="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={commercialForm.data.is_active}
+                            onChange={(event) => commercialForm.setData('is_active', event.target.checked)}
+                        />
+                        فعال برای انتخاب جدید
+                    </label>
+                    <label className="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={commercialForm.data.is_published}
+                            disabled={!commercialForm.data.is_active}
+                            onChange={(event) => commercialForm.setData('is_published', event.target.checked)}
+                        />
+                        انتشار در صفحه پلن‌ها
+                    </label>
+                </fieldset>
+
+                {(commercialForm.errors as Record<string, string | undefined>).commercial && (
+                    <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
+                        {(commercialForm.errors as Record<string, string | undefined>).commercial}
+                    </p>
+                )}
+                {(commercialForm.errors as Record<string, string | undefined>).is_published && (
+                    <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
+                        {(commercialForm.errors as Record<string, string | undefined>).is_published}
+                    </p>
+                )}
+
+                <footer className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                    <p className="text-xs leading-6 text-muted-foreground">
+                        واحد IRR ریال است؛ قیمت سایر ارزها در کوچک‌ترین واحد همان ارز ذخیره می‌شود.
+                        انتشار به‌تنهایی به‌معنای فعال بودن پرداخت نیست.
+                    </p>
+                    <button
+                        type="submit"
+                        disabled={commercialForm.processing}
+                        className="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        {commercialForm.processing ? 'در حال ذخیره…' : 'ذخیره قیمت و وضعیت انتشار'}
                     </button>
                 </footer>
             </form>
