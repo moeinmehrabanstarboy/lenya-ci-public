@@ -11,15 +11,17 @@ use App\Models\PayrollEmployee;
 use App\Models\PayrollPeriod;
 use App\Models\PayrollRun;
 use App\Models\PayrollSlip;
-use App\Models\WorkspaceRole;
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\WorkspaceRole;
 use App\Services\Tenancy\ProvisionPersonalTenant;
-use App\Support\Operations\Decimal;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -68,7 +70,6 @@ final class PayrollActionToolProviderTest extends TestCase
         $this->assertSame(0, DB::table('payroll_time_entries')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         $this->assertSame(0, DB::table('ai_action_runs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
     }
-
 
     public function test_payroll_component_directory_omits_default_amount_and_sensitive_calculation_fields(): void
     {
@@ -363,7 +364,7 @@ final class PayrollActionToolProviderTest extends TestCase
                 'employee_code' => 'BRANCH-DENIED',
             ], $memberContext);
             $this->fail('A payroll reader must not read an employee assigned to another branch.');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             $this->assertTrue(true);
         }
     }
@@ -385,7 +386,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $this->assertNotContains('workspace.payroll.employee.details.read', $keys);
         $this->assertNotContains('workspace.payroll.employee.slips.read', $keys);
 
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
         app(ToolRegistry::class)->preview('workspace.payroll.employees.read', [], $memberContext);
     }
 
