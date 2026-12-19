@@ -175,8 +175,7 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
                 'name' => 'پس‌انداز سفر',
                 'financial_account_id' => $accountId,
                 'target_amount' => '750.0000',
-                'target_date' => now()->addMonths(3)->toDateString(),
-            ],
+                ],
             $context,
         );
 
@@ -197,6 +196,7 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
             $this->assertSame('completed', $completed->status);
             $this->assertSame('created', $completed->result['status']);
             $this->assertSame('پس‌انداز سفر', $completed->result['name']);
+            $this->assertArrayNotHasKey('target_date', $completed->result);
             $this->assertDatabaseHas('personal_saving_goals', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -254,7 +254,6 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
         $this->expectException(AuthorizationException::class);
         $provider->preview('personal.finance.budget.create', [
             'name' => 'بودجه غیرمجاز',
-            'category_id' => $categoryId = 1,
             'target_amount' => '100.0000',
             'currency' => 'IRR',
             'starts_on' => now()->toDateString(),
