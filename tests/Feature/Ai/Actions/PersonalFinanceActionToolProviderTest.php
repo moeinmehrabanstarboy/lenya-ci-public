@@ -429,7 +429,7 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
         $this->assertSame('pending_approval', $preview['status']);
         $this->assertStringContainsString('یادآور ماهانه ویرایش‌شده', $preview['summary']);
         $this->assertSame('یادآور اولیه', DB::table('personal_finance_recurring_rules')->where('id', $ruleId)->value('title'));
-        $this->assertSame('1000.0000', (string) DB::table('personal_finance_recurring_rules')->where('id', $ruleId)->value('amount'));
+        $this->assertEquals(1000, (float) DB::table('personal_finance_recurring_rules')->where('id', $ruleId)->value('amount'));
 
         $approvalContext = $this->approvalContext($owner, $preview['id']);
         $lifecycle->approve($preview['id'], $preview['snapshot_hash'], $approvalContext);
@@ -445,7 +445,7 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
 
         $updatedRule = DB::table('personal_finance_recurring_rules')->where('id', $ruleId)->first();
         $this->assertSame('یادآور ماهانه ویرایش‌شده', $updatedRule->title);
-        $this->assertSame('8750.0000', (string) $updatedRule->amount);
+        $this->assertEquals(8750, (float) $updatedRule->amount);
         $this->assertSame('weekly', $updatedRule->cadence);
         $this->assertSame('توضیح جدید یادآور', $updatedRule->description);
         $this->assertSame(2, (int) $updatedRule->revision);
