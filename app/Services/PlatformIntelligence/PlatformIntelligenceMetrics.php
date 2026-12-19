@@ -136,11 +136,12 @@ final class PlatformIntelligenceMetrics
     public function products(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $modules = $this->moduleBreakdown($from, $to);
+        $features = $this->featureBreakdown($from, $to);
 
         return [
-            'status' => $modules === [] ? 'insufficient_data' : 'available',
+            'status' => $modules === [] && $features === [] ? 'insufficient_data' : 'available',
             'modules' => $modules,
-            'feature_usage' => $this->featureBreakdown($from, $to),
+            'feature_usage' => $features,
             'tracked_events' => DB::table('platform_intelligence_events')
                 ->whereBetween('occurred_at', [$from, $to])
                 ->count(),
@@ -641,11 +642,13 @@ final class PlatformIntelligenceMetrics
         $recentActivity = DB::table('platform_intelligence_events')
             ->where('user_id', $userId)
             ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
             ->limit(12)
-            ->get(['event_name', 'module', 'feature_key', 'occurred_at'])
+            ->get(['id', 'event_name', 'module', 'feature_key', 'occurred_at'])
             ->map(static fn (object $event): array => [
                 'event_name' => (string) $event->event_name,
                 'module' => $event->module,
+                'feature_key' => $event->feature_key,
                 'occurred_at' => (string) $event->occurred_at,
             ])->all();
 
@@ -756,8 +759,9 @@ final class PlatformIntelligenceMetrics
         return DB::table('platform_intelligence_events')
             ->whereBetween('occurred_at', [$from, $to])
             ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
             ->limit(10)
-            ->get(['event_name', 'module', 'occurred_at'])
+            ->get(['id', 'event_name', 'module', 'feature_key', 'occurred_at'])
             ->map(fn (object $row): array => [
                 'event_name' => (string) $row->event_name,
                 'module' => $row->module,

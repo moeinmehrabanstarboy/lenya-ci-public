@@ -169,3 +169,11 @@
 - Instrumented successful Personal/Business Workspace provisioning and Branch creation with structured feature keys. Failed operations never emit these success signals.
 - Customer 360 recent activity exposes the safe feature key, not arbitrary event properties.
 - Added a feature-ingestion test asserting the key is stored in the indexed field and not leaked into JSON properties. Customer 360 integration totals include the three real feature-use events.
+
+
+## Feature event detail and result-state correction
+
+- Recent activity queries now select the indexed \`feature_key\` field, order equal-timestamp events by descending event ID, and expose the key only as structured activity metadata.
+- Customer 360 verifies the newest branch-create feature event deterministically.
+- Product analytics now reports available data when feature-use events exist even if no module-view event has yet been collected.
+- The privacy inventory now explicitly lists \`feature_key\` as a stored telemetry field.

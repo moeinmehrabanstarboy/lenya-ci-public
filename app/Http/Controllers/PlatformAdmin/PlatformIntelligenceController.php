@@ -96,7 +96,7 @@ final class PlatformIntelligenceController extends Controller
                 'status' => 'available',
                 'retention_days' => (int) config('intelligence.retention_days', 180),
                 'stored_fields' => [
-                    'user_id', 'tenant_id', 'workspace_id', 'module',
+                    'user_id', 'tenant_id', 'workspace_id', 'module', 'feature_key',
                     'event_name', 'source', 'session_fingerprint',
                     'occurred_at', 'schema_version', 'allowlisted_properties',
                 ],

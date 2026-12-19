@@ -236,7 +236,8 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.workspaces.1.active_branches', 1)
                 ->where('data.workspaces.1.licensed_modules.1', 'فروشگاه')
                 ->has('data.recent_activity', 5)
-                ->where('data.recent_activity.0.event_name', 'workspace.created'));
+                ->where('data.recent_activity.0.event_name', 'feature.used')
+                ->where('data.recent_activity.0.feature_key', 'workspace.branch.create'));
 
         $this->assertDatabaseHas('growth_audit_logs', [
             'actor_id' => $admin->getKey(),
