@@ -6,7 +6,6 @@ import {
     type CSSProperties,
     type Ref,
 } from 'react';
-import { usePage } from '@inertiajs/react';
 import { Settings2 } from 'lucide-react';
 import type { VisiStore } from 'visi-react';
 import type { AiFlameExpression } from '@/lib/ai/types';
@@ -17,10 +16,6 @@ import {
     type FlameAssistantStatus,
 } from './flame-avatar-state';
 import type { FlameAvatarController } from './flame-avatar-controller';
-import {
-    normalizeFlameAvatarFigure,
-    type FlameAvatarFigure,
-} from './flame-avatar-catalog';
 import { useAppearance } from '@/hooks/use-appearance';
 import type { ResolvedAppearance } from '@/hooks/use-appearance';
 
@@ -46,7 +41,6 @@ type FlameLivingAvatarProps = {
     label?: string;
     audioLevel?: number;
     expression?: AiFlameExpression | null;
-    figure?: FlameAvatarFigure;
     onFlameClick?: () => void;
     onMicrophoneClick?: () => void;
     stageButtonRef?: Ref<HTMLButtonElement>;
@@ -127,23 +121,10 @@ export default function FlameLivingAvatar({
     label = 'شعله زنده دستیار هوشمند Lenya',
     audioLevel = 0,
     expression = null,
-    figure,
     onFlameClick,
     onMicrophoneClick,
     stageButtonRef,
 }: FlameLivingAvatarProps) {
-    const pageProps = usePage().props as {
-        auth?: {
-            user?: {
-                flame_avatar_figure?: unknown;
-            };
-        };
-    };
-    const selectedFigure =
-        figure ??
-        normalizeFlameAvatarFigure(
-            pageProps.auth?.user?.flame_avatar_figure,
-        );
     const { appearance } = useAppearance();
     const [systemThemeDark, setSystemThemeDark] = useState(false);
     const activeTheme: ResolvedAppearance =
@@ -209,7 +190,6 @@ export default function FlameLivingAvatar({
             .then(([visiModule, adapterModule, controllerModule]) => {
                 const adapter = new adapterModule.FlameAvatarAdapter(
                     activeTheme,
-                    selectedFigure,
                 );
                 const controller = new controllerModule.FlameAvatarController(
                     adapter,
@@ -249,11 +229,6 @@ export default function FlameLivingAvatar({
         }
         controllerRef.current?.setStatus(active, status);
     }, [active, status, runtime, fallbackReason]);
-
-    useEffect(() => {
-        if (!runtime || fallbackReason) return;
-        controllerRef.current?.setFigure(selectedFigure);
-    }, [selectedFigure, runtime, fallbackReason]);
 
     useEffect(() => {
         if (!active || !expression || fallbackReason) return;

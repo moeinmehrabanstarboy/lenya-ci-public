@@ -114,7 +114,7 @@ export default function AssistantFloatingPanel({
             <section
                 ref={panelRef}
                 id="lenya-ai-floating-panel"
-                className="flame-assistant-panel dark flex min-h-0 w-full max-w-[680px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
+                className="flame-assistant-panel dark flex min-h-0 w-full max-w-[760px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
                 aria-hidden={!open}
                 inert={!open}
                 dir="rtl"
