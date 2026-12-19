@@ -20,6 +20,8 @@ import {
 
 import '../../css/dashboard-experience.css';
 
+import UserActivityCalendar from '@/components/UserActivityCalendar';
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import WorkspaceCard from '@/components/workspaces/core/WorkspaceCard';
@@ -29,7 +31,7 @@ import WorkspaceOwnershipRequests from '@/components/workspaces/core/WorkspaceOw
 import WorkspaceTenantSwitcher from '@/components/workspaces/core/WorkspaceTenantSwitcher';
 import type { Tenancy, WorkspaceSummary } from '@/types';
 
-type DashboardProps = { tenancy: Tenancy };
+type DashboardProps = { tenancy: Tenancy; userActivityTimezone?: string };
 type WorkspaceFilter =
     | 'all'
     | 'commercial'
@@ -333,7 +335,7 @@ function DashboardHero({
 }
 
 export default function Dashboard() {
-    const { tenancy } = usePage<DashboardProps>().props;
+    const { tenancy, userActivityTimezone } = usePage<DashboardProps>().props;
     const [workspaceFilter, setWorkspaceFilter] =
         useState<WorkspaceFilter>('all');
     const [workspaceSearch, setWorkspaceSearch] = useState('');
@@ -728,6 +730,10 @@ export default function Dashboard() {
                         </Link>
                     </div>
                 </section>
+
+                <UserActivityCalendar
+                    initialTimezone={userActivityTimezone ?? 'UTC'}
+                />
 
                 <section
                     aria-label="خلاصه فضاهای کاری"

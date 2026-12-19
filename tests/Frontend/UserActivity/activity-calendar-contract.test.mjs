@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = process.cwd();
+const read = (path) => readFileSync(join(root, path), 'utf8');
+
+await test('dashboard mounts a private activity calendar near its account overview', () => {
+    const dashboard = read('resources/js/pages/dashboard.tsx');
+    const component = read('resources/js/components/UserActivityCalendar.tsx');
+
+    assert.match(dashboard, /<UserActivityCalendar/);
+    assert.match(dashboard, /initialTimezone=\{userActivityTimezone/);
+    assert.ok(dashboard.indexOf('<UserActivityCalendar') < dashboard.indexOf('aria-label="خلاصه فضاهای کاری"'));
+    assert.match(component, /fetch\('\/dashboard\/activity\?/);
+    assert.match(component, /fetch\('\/dashboard\/activity\/day\?/);
+    assert.match(component, /router\.patch\('\/dashboard\/activity\/timezone'/);
+});
+
+await test('activity graph renders five levels, Persian calendar labels and accessible controls', () => {
+    const component = read('resources/js/components/UserActivityCalendar.tsx');
+    const css = read('resources/css/user-activity-calendar.css');
+
+    for (const level of [0, 1, 2, 3, 4]) {
+        assert.match(component, /data-level=\{day\.level\}/);
+        assert.match(css, new RegExp("data-level='" + level + "'"));
+    }
+    assert.match(component, /fa-IR-u-ca-persian/);
+    assert.match(component, /dir="ltr"/);
+    assert.match(component, /aria-pressed=\{selectedDate === day\.date\}/);
+    assert.match(component, /onClick=\{\(\) => setSelectedDate\(day\.date\)\}/);
+    assert.match(css, /overflow-x: auto/);
+    assert.match(css, /prefers-reduced-motion: reduce/);
+});
+
+await test('activity details do not expose audit subject IDs, metadata or money fields', () => {
+    const controller = read('app/Http/Controllers/UserActivity/UserActivityController.php');
+
+    assert.match(controller, /where\('user_id', \$user->getKey\(\)\)/);
+    assert.match(controller, /get\(\['event_key', 'occurred_at'\]\)/);
+    assert.doesNotMatch(controller, /subject_id|metadata|amount|customer|email/);
+});
