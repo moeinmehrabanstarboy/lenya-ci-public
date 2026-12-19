@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `63698f9f2afaff2dc0d9dcdc738fec5c0a59f0e2`  
+**Source revision audited:** `951b2c33bc6eb1342d5933a1140d0a8ac20cff7f`  
 **Audit date:** 2026-12-19
 
 ## Model-facing catalog and context limits
@@ -296,7 +296,7 @@ Both use Preview → explicit Approval → snapshot verification → Execute. Th
 |---|---|---|---|
 | `navigation.open` | Workspace or private account | Exact registered target only. Workspace targets use current Workspace visibility and `WorkspacePermission`; private targets require ownership of the authenticated user's personal Tenant/Workspace. | Returns a navigation event. It does not write business data or accept arbitrary URLs. |
 | `hospitality.overview.read` | Workspace | Active Workspace must support the Hospitality profile; the existing Hospitality service must resolve a branch accessible to the current user. | Bounded operational summary; guest personal details and individual payment amounts are excluded. |
-| `hospitality.reports.read` | Workspace / active branch | Active Hospitality profile, accessible branch and `reports.view`; exact inclusive date range up to 93 days. | Read-only aggregate room/reservation/actual check-in/check-out/housekeeping counts only. No guest, room, reservation, folio, deposit or payment details. |
+| `hospitality.reports.read` | Workspace / active branch | Active Hospitality profile, accessible branch and `reports.view`; exact inclusive date range up to 93 days. | Read-only aggregate room/reservation/actual check-in/check-out/housekeeping counts. When the domain report confirms `finance.view` or `finance.manage`, it additionally returns gross deposit/payment totals, deposit-refund totals and net recorded cash flow per currency. No guest, room, reservation, folio/payment row, account or note details. |
 | `restaurant.overview.read` | Workspace | Active Workspace must support the Restaurant profile; the Restaurant service resolves an accessible branch. | Bounded orders/menu/table/reservation/inventory summary; guest and payment details are excluded. |
 | `restaurant.reports.read` | Workspace / active branch | Active Restaurant profile, accessible branch and `reports.view`; exact inclusive date range up to 93 days. | Read-only aggregate order status/channel, reservation, waitlist and current table status counts only. No guest, order contents, bill, settlement or payment details. |
 | `restaurant.table.availability.read` | Workspace / active branch | Active Restaurant profile, accessible branch and `restaurant.view`; party size 1–100; exact future ISO-8601 window up to 24 hours. | Read-only list of capacity-compatible tables after confirmed/arrived/seated reservation overlap and active-order checks. Table selectors are model-only; no reservation or table hold is created. |
@@ -655,7 +655,7 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 
 ## Hospitality operational aggregate report — 2026-12-18
 
-- Added `hospitality.reports.read` to `VerticalOperationsReadToolProvider`, backed by `HospitalityService::reportData`.
+- Added `hospitality.reports.read` to `VerticalOperationsReadToolProvider`, backed by `HospitalityService::reportData`; its optional financial aggregates reuse `BuildVerticalOperationalReport::execute('hospitality', ...)` so the operational and financial summaries share the existing domain report rules.
 - The tool is exposed only when the current active Hospitality profile, branch context and `reports.view` permission are all present. The domain service independently rechecks active Workspace membership, branch access and `reports.view`.
 - The required inclusive `from`/`to` window is strict ISO date-only, non-reversed and no longer than 93 days. The report returns room operational-status counts, scheduled reservation-status counts, actual check-in/check-out counts and housekeeping task-status counts.
 - Guest identities/contacts, private notes, room numbers, reservation IDs, folio amounts, deposits and payment records are never queried into the report output. No individual row is returned.
@@ -814,3 +814,8 @@ The owner-only `personal.finance.transactions.read` output now includes the disp
 - `finance.cheques.reminders.summary.read` reuses `ChequeManagementService::remindersPageData`, retaining its `cheques.view`, active Workspace, assigned-branch, payroll-cheque and actor-specific inbox checks.
 - The AI DTO emits only bounded reminder counts by status and due window, plus sampled inbox and unread counts. Truncation flags are conservative at the underlying 200-reminder/100-inbox sample limits.
 - It never returns reminder titles/bodies, notes, cheque numbers or IDs, party/bank names, account identifiers, amounts, references, or per-reminder/inbox rows. No reminder create/complete/cancel/read mutation is exposed.
+
+
+## Hospitality finance-gated report totals and deposit refunds — 2026-12-19
+
+The existing `hospitality.reports.read` now returns currency-separated gross recorded deposits/payments, immutable deposit-refund totals and net cash movement when the report builder confirms `finance.view` or `finance.manage`. The amount calculation is reused from `BuildVerticalOperationalReport`, constrained to the exact active branch and inclusive 93-day date range. Deposit refunds are queried from the immutable, branch-scoped refund register and subtracted from gross receipts with fixed-precision Decimal arithmetic; no mixed-currency totals are computed. Net cash movement is not represented as recognized revenue or profit. Roles without financial permission receive an empty financial totals collection and no amount fields. Guest identity/contact data, room numbers, reservation/folio/payment rows, account details, notes and ledger references remain excluded.
