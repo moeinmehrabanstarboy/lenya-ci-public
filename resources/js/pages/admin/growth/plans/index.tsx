@@ -163,7 +163,7 @@ function PlanQuotaCard({
                             className="h-11 rounded-lg border bg-background px-3 tabular-nums disabled:opacity-60"
                         />
                         <span className="text-xs font-normal text-muted-foreground">
-                            خالی بماند تا زمانی که سیاست آن مشخص شود
+                            تعداد اعضای مجاز در هر فضای کاری؛ مالک نیز در این ظرفیت محاسبه می‌شود
                         </span>
                         {form.errors.workspace_members_limit && (
                             <span className="text-xs text-destructive">
@@ -189,7 +189,7 @@ function PlanQuotaCard({
                             className="h-11 rounded-lg border bg-background px-3 tabular-nums disabled:opacity-60"
                         />
                         <span className="text-xs font-normal text-muted-foreground">
-                            خالی بماند تا زمانی که سیاست آن مشخص شود
+                            تعداد شعب مجاز برای هر فضای کاری
                         </span>
                         {form.errors.workspace_branches_limit && (
                             <span className="text-xs text-destructive">
@@ -278,7 +278,7 @@ function PlanQuotaCard({
                         </p>
                     </div>
                     <span className="rounded-full border px-3 py-1 text-xs">
-                        {commercialForm.data.isPublished ? 'نمایش در کاتالوگ' : 'پیش‌نویس'}
+                        {commercialForm.data.is_published ? 'نمایش در کاتالوگ' : 'پیش‌نویس'}
                     </span>
                 </div>
 
