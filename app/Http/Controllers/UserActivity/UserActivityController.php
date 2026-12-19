@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Http\Controllers\UserActivity;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\UserActivity\BuildUserActivityCalendar;
+use Carbon\CarbonImmutable;
+use DateTimeZone;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+
+final class UserActivityController extends Controller
+{
+    public function index(
+        Request $request,
+        BuildUserActivityCalendar $calendar,
+    ): JsonResponse {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        $timezone = $this->timezone($user->activity_timezone);
+        $today = CarbonImmutable::now($timezone)->startOfDay();
+
+        if (! Schema::hasTable('user_activity_events')) {
+            return response()->json([
+                'setupRequired' => true,
+                'timezone' => $timezone,
+                'days' => [],
+                'summary' => $this->emptySummary(),
+            ]);
+        }
+
+        $validated = $request->validate([
+            'from' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'required', 'date_format:Y-m-d'],
+        ]);
+
+        $to = isset($validated['to'])
+            ? CarbonImmutable::createFromFormat('!Y-m-d', $validated['to'], $timezone)
+            : $today;
+        $from = isset($validated['from'])
+            ? CarbonImmutable::createFromFormat('!Y-m-d', $validated['from'], $timezone)
+            : $to->subDays(364);
+
+        if (
+            $from === false
+            || $to === false
+            || $from->greaterThan($to)
+            || $to->greaterThan($today)
+            || $from->diffInDays($to) >= 366
+        ) {
+            throw ValidationException::withMessages([
+                'from' => 'بازه انتخاب‌شده معتبر نیست.',
+            ]);
+        }
+
+        return response()->json([
+            'setupRequired' => false,
+            'timezone' => $timezone,
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            ...$calendar->execute($user, $from, $to, $timezone),
+        ]);
+    }
+
+    public function showDay(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        $timezone = $this->timezone($user->activity_timezone);
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        if (! Schema::hasTable('user_activity_events')) {
+            return response()->json(['date' => $validated['date'], 'events' => []]);
+        }
+
+        $events = DB::table('user_activity_events')
+            ->where('user_id', $user->getKey())
+            ->where('activity_date', $validated['date'])
+            ->orderBy('occurred_at')
+            ->orderBy('id')
+            ->get(['event_key', 'occurred_at'])
+            ->map(static fn (object $event): array => [
+                'type' => (string) $event->event_key,
+                'occurredAt' => CarbonImmutable::parse($event->occurred_at, 'UTC')
+                    ->setTimezone($timezone)
+                    ->toIso8601String(),
+            ])
+            ->values();
+
+        return response()->json([
+            'date' => $validated['date'],
+            'timezone' => $timezone,
+            'events' => $events,
+        ]);
+    }
+
+    private function timezone(?string $timezone): string
+    {
+        $candidate = $timezone ?: (string) config('app.timezone', 'UTC');
+
+        try {
+            return (new DateTimeZone($candidate))->getName();
+        } catch (\Exception) {
+            return 'UTC';
+        }
+    }
+
+    /**
+     * @return array{activeDays: int, totalActivities: int, currentStreak: int, longestStreak: int, currentMonthActivities: int, activeDayPercentage: float, rangeDays: int}
+     */
+    private function emptySummary(): array
+    {
+        return [
+            'activeDays' => 0,
+            'totalActivities' => 0,
+            'currentStreak' => 0,
+            'longestStreak' => 0,
+            'currentMonthActivities' => 0,
+            'activeDayPercentage' => 0.0,
+            'rangeDays' => 365,
+        ];
+    }
+}

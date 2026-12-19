@@ -34,6 +34,8 @@ use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
 use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
 use App\Http\Controllers\Workspaces\WorkspaceMembersController;
+use App\Http\Controllers\UserActivity\UserActivityController;
+use App\Http\Controllers\UserActivity\UpdateUserActivityTimezoneController;
 use App\Http\Controllers\Workspaces\WorkspaceOwnershipTransferController;
 use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +51,16 @@ if (config('auth.email_verification_required', true)) {
 
 Route::middleware($dashboardMiddleware)->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    Route::get('/dashboard/activity', [UserActivityController::class, 'index'])
+        ->middleware('throttle:60,1')
+        ->name('dashboard.activity.index');
+    Route::get('/dashboard/activity/day', [UserActivityController::class, 'showDay'])
+        ->middleware('throttle:60,1')
+        ->name('dashboard.activity.day');
+    Route::patch('/dashboard/activity/timezone', UpdateUserActivityTimezoneController::class)
+        ->middleware('throttle:10,1')
+        ->name('dashboard.activity.timezone');
 
     Route::get('/announcements', [AnnouncementInboxController::class, 'index'])->name('announcements.index');
     Route::patch('/announcements/{announcement}/read', [AnnouncementInboxController::class, 'markRead'])->whereNumber('announcement')->middleware('throttle:60,1')->name('announcements.read');

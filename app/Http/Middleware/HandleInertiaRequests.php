@@ -591,6 +591,9 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => ['user' => $user],
+            'userActivityTimezone' => $user && Schema::hasColumn('users', 'activity_timezone')
+                ? ($user->activity_timezone ?: config('app.timezone', 'UTC'))
+                : config('app.timezone', 'UTC'),
             'growth' => [
                 'isPlatformAdmin' => $isGrowthPlatformAdmin,
             ],
