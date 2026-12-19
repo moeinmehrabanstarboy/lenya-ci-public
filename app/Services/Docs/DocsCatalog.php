@@ -63,7 +63,7 @@ class DocsCatalog
 
         $definition = collect(config('docs.articles', []))->firstWhere('slug', $slug);
         if (!$definition || ($definition['status'] ?? 'draft') !== 'published' || ($definition['access'] ?? 'private') !== 'public') {
-            throw new NotFoundHttpException();
+            throw new NotFoundHttpException;
         }
 
         $article = collect($this->articles())->firstWhere('slug', $slug);
@@ -102,7 +102,7 @@ class DocsCatalog
     private function readMarkdown(string $filename): string
     {
         $path = resource_path('docs/articles/'.$filename);
-        if (! File::isFile($path)) {
+        if (!File::isFile($path)) {
             throw new NotFoundHttpException('محتوای این راهنما در دسترس نیست.');
         }
 

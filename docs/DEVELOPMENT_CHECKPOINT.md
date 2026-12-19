@@ -1520,3 +1520,11 @@
 - CI for parent commit 8696ee115d110285cb715c1fb3a2cd019c1a1805: full SQLite PHPUnit suite passed; SQLite purchase-receipt and workflow regression suites passed; SQLite migration rollback/reapply passed; MySQL 8.4 workflow passed; dependency security audit passed.
 - The quality workflow did not complete successfully because its changed-PHP formatter check reported three style issues only: the empty DocsController constructor, DocsCatalog exception/unary formatting, and import ordering in routes/web.php. Later static quality steps were skipped after this failure. This was not a PHPUnit failure.
 - Those formatter findings are being corrected in this follow-up. The new 546e01bb4777e7b3c7212ce5cc466b58030d7c0a tree was queued for security and MySQL workflows; no completed test result for that commit was available at checkpoint update.
+
+
+## Lenya Docs — route import and formatter follow-up — 2026-12-19
+
+- CI run 50481591583 for 8696ee115d110285cb715c1fb3a2cd019c1a1805: all SQLite PHPUnit tests passed, including then-existing docs guest-route/article tests; formatter alone failed with three style findings.
+- The first formatting correction commit 48e0f0652b52d69270ef51cc8175f387aad616da is being amended by a subsequent fast-forward commit. During verification, the route import block was found to contain duplicated import declarations from the earlier reconstruction. routes/web.php has now been rebuilt from the exact mission fork-point file 44e43624dd034ae3d1b177ea879fe334cc0083cb, with only the DocsController import and public docs routes added; no newer development route changes were brought in.
+- DocsCatalog exception formatting and unary-operator spacing have also been aligned with the formatter findings.
+- CI for 48e0f0652b52d69270ef51cc8175f387aad616da: security, MySQL and tests runs were queued/pending at the time of this check. Results must be verified against the newest head, not inferred from queued jobs.
