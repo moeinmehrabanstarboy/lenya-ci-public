@@ -3,8 +3,8 @@
 namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
-use App\Ai\Actions\ToolRegistry;
 use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
+use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -13,6 +13,7 @@ use App\Models\WorkspaceRole;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Hospitality\HospitalityService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -326,7 +327,7 @@ class VerticalReportReadToolTest extends TestCase
                 'deposit_refundable_amount' => '15.0000',
                 'updated_at' => now(),
             ]);
-        app(\App\Services\Hospitality\HospitalityService::class)->refundReservationDeposit(
+        app(HospitalityService::class)->refundReservationDeposit(
             (int) $workspace->getKey(),
             (int) $branchA->getKey(),
             $refundReservationId,

@@ -5859,3 +5859,19 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Corrected the feature test to call VerticalOperationsReadToolProvider directly with a trusted workspace conversation context (conversation_scope=workspace, matching tenant_id/workspace_id) and to assert the contextual definitions include the report key for both the owner and the reports-only branch reader. This preserves the runtime separation between read-only context tools and approved write actions.
 - The MySQL 8.4 full suite was still running when the SQLite failure was identified; exact current-head test and MySQL results must be polled after this fix. The current a3b run's security audit passed.
 - Branch is feature/flame-full-application-intelligence; PR #166 remains OPEN / Draft / unmerged. development and main remain untouched.
+
+
+## Flame Hospitality report final validation — Pint-only correction — 2026-12-19
+
+- Exact code/test commit 58b631226ab06a5375dc22fbbd06a561c66ed495:
+  - Full SQLite PHPUnit: 1,392 tests / 13,287 assertions / 13 skipped, all test cases passed.
+  - SQLite purchase-receipt integrity tests: passed.
+  - SQLite workflow regression tests: passed.
+  - SQLite migration rollback/reapply: passed.
+  - Full MySQL 8.4 Laravel suite: passed.
+  - MySQL migration rollback/reapply: passed.
+  - Security dependency audit: passed.
+- The aggregate tests workflow was red only because Pint requested import ordering and removal of one fully-qualified inline class reference in tests/Feature/Ai/Actions/VerticalReportReadToolTest.php. Corrected the import order and changed the refund test call to the imported HospitalityService alias. Runtime code and test behavior are unchanged.
+- Exact browser run on the prior code commit 39f266da00f99fffdd5715da19dec40d6fed6a55 passed Assistant 4 browser/accessibility, browser-to-Laravel API validation and the real approval lifecycle. The 58b commit only updates the test harness and the security audit passed on it.
+- Branch feature/flame-full-application-intelligence; PR #166 remains OPEN / Draft / unmerged. Latest protected refs: development 01e9e6c3c090559078574ef179ae4d97ea23cae8; main 0339f608ea334db1a9d4c89b1adb380a08eaf424. Neither changed.
+- Next: rerun the exact-head tests/quality workflow on this Pint correction, then continue with a complete read-only Hospitality folio aggregate (status counts for authorized branch members; per-currency billed/paid/deposit-applied/outstanding amounts only for finance viewers). Do not expose folio/guest/account/ledger rows or add financial writes.
