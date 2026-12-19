@@ -104,6 +104,7 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
         $update = $actions->createForChat('personal.memory.update', [
             'memory_id' => $memoryId,
             'expected_updated_at' => $memory['updated_at'],
+            'expected_revision' => $memory['revision'],
             'title' => 'Project review schedule',
             'content' => 'The project review is scheduled for Monday.',
             'consent' => true,
@@ -124,6 +125,7 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
         $delete = $actions->createForChat('personal.memory.delete', [
             'memory_id' => $memoryId,
             'expected_updated_at' => $current['updated_at'],
+            'expected_revision' => $current['revision'],
             'confirm_delete' => true,
         ], [...$context, 'request_id' => (string) Str::uuid()]);
 
