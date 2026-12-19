@@ -5,6 +5,7 @@ namespace Tests\Feature\Growth;
 use App\Models\Plan;
 use App\Models\PlanEntitlement;
 use App\Models\User;
+use App\Services\Storage\TenantStorageQuotaService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -597,7 +598,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
 
         $this->assertSame(
             5 * 1024 * 1024 * 1024,
-            app(\App\Services\Storage\TenantStorageQuotaService::class)
+            app(TenantStorageQuotaService::class)
                 ->snapshot((int) $tenantOne->getKey())['limitBytes'],
         );
         $this->assertSame(
