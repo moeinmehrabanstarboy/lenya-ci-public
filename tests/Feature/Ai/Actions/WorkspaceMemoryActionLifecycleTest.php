@@ -173,15 +173,28 @@ final class WorkspaceMemoryActionLifecycleTest extends TestCase
         $provider = app(WorkspaceMemoryActionToolProvider::class);
         $this->assertSame([], $provider->definitions($memberContext));
 
-        $this->assertSame(
-            [],
-            app(ToolRegistry::class)->availableTo($memberContext) === []
-                ? []
-                : array_values(array_filter(
-                    array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key'),
-                    static fn (string $key): bool => str_starts_with($key, 'workspace.memory.'),
-                )),
+        $memberToolKeys = array_column(
+            app(ToolRegistry::class)->availableTo($memberContext),
+            'key',
         );
+        foreach ([
+            'workspace.memory.create',
+            'workspace.memory.update',
+            'workspace.memory.delete',
+        ] as $key) {
+            $this->assertNotContains($key, $memberToolKeys);
+        }
+
+        try {
+            $provider->preview('workspace.memory.create', [
+                'title' => 'Member must not create this',
+                'content' => 'No manager permission.',
+                'consent' => true,
+            ], $memberContext);
+            $this->fail('A regular member must not preview Workspace memory mutations.');
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
 
         $visible = $memories->list($member, 'workspace')['items'];
         $this->assertCount(1, $visible);
