@@ -9,6 +9,8 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class GrowthPlanCatalogAdminTest extends TestCase
@@ -396,7 +398,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
                 ->update(['price_amount' => 2_000_000]);
 
             $this->fail('The database must reject billing-term changes for active plans.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->assertSame(3_190_000, $plan->fresh()->price_amount);
         }
     }
@@ -544,7 +546,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
         try {
             $plan->forceFill(['price_amount' => 2_000_000])->save();
             $this->fail('The Eloquent model must reject billing changes while a payment is unresolved.');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertSame(3_190_000, $plan->fresh()->price_amount);
         }
 
@@ -554,7 +556,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
                 ->update(['price_amount' => 2_000_000]);
 
             $this->fail('The database trigger must reject billing changes while a payment is unresolved.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->assertSame(3_190_000, $plan->fresh()->price_amount);
         }
     }
