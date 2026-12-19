@@ -1270,7 +1270,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'from_warehouse_id' => null,
             'to_warehouse_id' => $warehouseId,
             'revision' => 1,
-            'idempotency_key' => 'restaurant-inventory-warehouse-default-0001',
+            'idempotency_key' => 'ai-action:'.$action->public_id,
         ]);
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
@@ -1295,7 +1295,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $this->assertSame(1, DB::table('restaurant_inventory_setting_events')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('idempotency_key', 'restaurant-inventory-warehouse-default-0001')
+            ->where('idempotency_key', 'ai-action:'.$action->public_id)
             ->count());
 
         $freshSettings = $reader->preview('restaurant.inventory.settings.read', [], $context);
