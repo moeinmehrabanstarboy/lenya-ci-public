@@ -1497,3 +1497,4 @@ class CoreChatApiTest extends TestCase
     }
 
 }
+
