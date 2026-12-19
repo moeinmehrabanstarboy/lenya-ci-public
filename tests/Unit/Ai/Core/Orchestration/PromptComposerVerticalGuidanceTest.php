@@ -98,6 +98,6 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('payroll.compensation.view', $system);
         self::assertStringContainsString('Contact details and birth date appear only with payroll.manage', $system);
         self::assertStringContainsString('a full national identity number, internal database IDs, payroll calculation snapshots and journal links are never returned', $system);
-        self::assertStringContainsString('Every employee and contract read is rechecked against the active Tenant, Workspace and exact PayrollAuthorization branch scope', $system);
+        self::assertStringContainsString('Every employee, contract, payslip and run read is rechecked against the active Tenant, Workspace and exact PayrollAuthorization branch scope', $system);
     }
 }
