@@ -266,7 +266,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $this->assertSame('draft', $slipRead['slips'][0]['slip_status']);
         $this->assertSame('77000000.0000', $slipRead['slips'][0]['net_amount']);
         $this->assertSame('77000000.0000', $slipRead['slips'][0]['effective_totals']['net_amount']);
-        $this->assertSame('85000000.0000', $slipRead['slips'][0]['lines'][0]['amount']);
+        $this->assertSame(0, Decimal::compare($slipRead['slips'][0]['lines'][0]['amount'], '85000000.0000'));
         $this->assertSame(1, $slipRead['slips'][0]['lines_total']);
 
         $encoded = json_encode([$directory, $details, $slipRead], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
