@@ -1,7 +1,13 @@
 import type { FlameAssistantStatus } from './flame-avatar-state';
 import type { FlameAvatarAdapter } from './flame-avatar-adapter';
 
-const idleGestures = ['glance', 'look-away', 'tilt', 'eye-lead', 'soft-nod'] as const;
+const idleGestures = [
+    'glance',
+    'look-away',
+    'tilt',
+    'eye-lead',
+    'soft-nod',
+] as const;
 
 /**
  * Maps verified application lifecycle events to the avatar's independent

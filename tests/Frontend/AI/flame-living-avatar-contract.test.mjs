@@ -152,7 +152,17 @@ void test('Visi no longer tracks the pointer and receives gentle autonomous idle
 void test('assistant text is mapped to a distinct safe visual reaction when no explicit model expression exists', () => {
     const state = read('resources/js/components/ai/flame-avatar-state.ts');
     assert.match(state, /inferFlameExpressionFromText/);
-    for (const gesture of ['soft-nod', 'glance', 'small-beat', 'shake', 'look-away', 'up-nod', 'tilt', 'eye-lead', 'lean-in']) {
+    for (const gesture of [
+        'soft-nod',
+        'glance',
+        'small-beat',
+        'shake',
+        'look-away',
+        'up-nod',
+        'tilt',
+        'eye-lead',
+        'lean-in',
+    ]) {
         assert.ok(state.includes(`gesture: '${gesture}'`));
     }
     assert.match(chat, /latestAssistantMessage\\?\\.status === 'complete'/);
