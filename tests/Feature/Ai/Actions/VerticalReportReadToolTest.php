@@ -156,7 +156,7 @@ class VerticalReportReadToolTest extends TestCase
             $now,
             $today,
             $tomorrow,
-        ): void {
+        ): int {
             $account = $currencyAccounts[$branch->getKey().':'.$currency];
             $roomId = DB::table('hospitality_rooms')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -188,28 +188,32 @@ class VerticalReportReadToolTest extends TestCase
                 'updated_at' => $now,
             ]);
 
-            $depositEntry = $transactions->execute($workspace, $owner, [
-                'type' => 'income',
-                'amount' => $depositAmount,
-                'currency' => $currency,
-                'branch_id' => $branch->getKey(),
-                'financial_account_id' => $account->getKey(),
-                'category_id' => $incomeCategory->getKey(),
-                'idempotency_key' => 'hotel-ai-deposit-'.$key.'-0001',
-                'occurred_at' => $now->toDateTimeString(),
-                'description' => 'PRIVATE_HOTEL_DEPOSIT_LEDGER',
-            ]);
-            $paymentEntry = $transactions->execute($workspace, $owner, [
-                'type' => 'income',
-                'amount' => $paymentAmount,
-                'currency' => $currency,
-                'branch_id' => $branch->getKey(),
-                'financial_account_id' => $account->getKey(),
-                'category_id' => $incomeCategory->getKey(),
-                'idempotency_key' => 'hotel-ai-payment-'.$key.'-0001',
-                'occurred_at' => $now->toDateTimeString(),
-                'description' => 'PRIVATE_HOTEL_PAYMENT_LEDGER',
-            ]);
+            $depositEntry = $depositAmount !== '0.0000'
+                ? $transactions->execute($workspace, $owner, [
+                    'type' => 'income',
+                    'amount' => $depositAmount,
+                    'currency' => $currency,
+                    'branch_id' => $branch->getKey(),
+                    'financial_account_id' => $account->getKey(),
+                    'category_id' => $incomeCategory->getKey(),
+                    'idempotency_key' => 'hotel-ai-deposit-'.$key.'-0001',
+                    'occurred_at' => $now->toDateTimeString(),
+                    'description' => 'PRIVATE_HOTEL_DEPOSIT_LEDGER',
+                ])
+                : null;
+            $paymentEntry = $paymentAmount !== '0.0000'
+                ? $transactions->execute($workspace, $owner, [
+                    'type' => 'income',
+                    'amount' => $paymentAmount,
+                    'currency' => $currency,
+                    'branch_id' => $branch->getKey(),
+                    'financial_account_id' => $account->getKey(),
+                    'category_id' => $incomeCategory->getKey(),
+                    'idempotency_key' => 'hotel-ai-payment-'.$key.'-0001',
+                    'occurred_at' => $now->toDateTimeString(),
+                    'description' => 'PRIVATE_HOTEL_PAYMENT_LEDGER',
+                ])
+                : null;
 
             $reservationId = DB::table('hospitality_reservations')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -237,8 +241,8 @@ class VerticalReportReadToolTest extends TestCase
                 'tax_rate' => '0.0000',
                 'tax_amount' => '0.0000',
                 'deposit_amount' => $depositAmount,
-                'deposit_financial_account_id' => $account->getKey(),
-                'deposit_ledger_entry_id' => $depositEntry->getKey(),
+                'deposit_financial_account_id' => $depositEntry ? $account->getKey() : null,
+                'deposit_ledger_entry_id' => $depositEntry?->getKey(),
                 'penalty_amount' => '0.0000',
                 'penalty_ledger_entry_id' => null,
                 'deposit_refundable_amount' => $depositAmount,
@@ -246,65 +250,89 @@ class VerticalReportReadToolTest extends TestCase
                 'updated_at' => $now,
             ]);
 
-            $stayId = DB::table('hospitality_stays')->insertGetId([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'branch_id' => $branch->getKey(),
-                'reservation_id' => $reservationId,
-                'room_id' => $roomId,
-                'guest_name' => 'PRIVATE_HOTEL_GUEST',
-                'status' => 'active',
-                'revision' => 1,
-                'checked_in_at' => $now,
-                'checked_out_at' => null,
-                'check_in_idempotency_key' => 'hotel-ai-checkin-'.$key.'-0001',
-                'check_out_idempotency_key' => null,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-            $folioId = DB::table('hospitality_folios')->insertGetId([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'branch_id' => $branch->getKey(),
-                'stay_id' => $stayId,
-                'status' => 'partial',
-                'currency' => $currency,
-                'total_amount' => '100.0000',
-                'subtotal_amount' => '100.0000',
-                'tax_amount' => '0.0000',
-                'paid_amount' => $paymentAmount,
-                'deposit_applied' => '0.0000',
-                'ledger_entry_id' => null,
-                'settled_at' => null,
-                'recognized_at' => null,
-                'recognition_ledger_entry_id' => null,
-                'settlement_idempotency_key' => null,
-                'settlement_payload_hash' => null,
-                'revision' => 1,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-            DB::table('hospitality_folio_payments')->insert([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'branch_id' => $branch->getKey(),
-                'folio_id' => $folioId,
-                'payment_type' => 'payment',
-                'amount' => $paymentAmount,
-                'currency' => $currency,
-                'financial_account_id' => $account->getKey(),
-                'ledger_entry_id' => $paymentEntry->getKey(),
-                'idempotency_key' => 'hotel-ai-folio-payment-'.$key.'-0001',
-                'payload_hash' => hash('sha256', 'hotel-ai-folio-payment-'.$key),
-                'created_by' => $owner->getKey(),
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+            if ($paymentEntry !== null) {
+                $stayId = DB::table('hospitality_stays')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $branch->getKey(),
+                    'reservation_id' => $reservationId,
+                    'room_id' => $roomId,
+                    'guest_name' => 'PRIVATE_HOTEL_GUEST',
+                    'status' => 'active',
+                    'revision' => 1,
+                    'checked_in_at' => $now,
+                    'checked_out_at' => null,
+                    'check_in_idempotency_key' => 'hotel-ai-checkin-'.$key.'-0001',
+                    'check_out_idempotency_key' => null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+                $folioId = DB::table('hospitality_folios')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $branch->getKey(),
+                    'stay_id' => $stayId,
+                    'status' => 'partial',
+                    'currency' => $currency,
+                    'total_amount' => '100.0000',
+                    'subtotal_amount' => '100.0000',
+                    'tax_amount' => '0.0000',
+                    'paid_amount' => $paymentAmount,
+                    'deposit_applied' => '0.0000',
+                    'ledger_entry_id' => null,
+                    'settled_at' => null,
+                    'recognized_at' => null,
+                    'recognition_ledger_entry_id' => null,
+                    'settlement_idempotency_key' => null,
+                    'settlement_payload_hash' => null,
+                    'revision' => 1,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+                DB::table('hospitality_folio_payments')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $branch->getKey(),
+                    'folio_id' => $folioId,
+                    'payment_type' => 'payment',
+                    'amount' => $paymentAmount,
+                    'currency' => $currency,
+                    'financial_account_id' => $account->getKey(),
+                    'ledger_entry_id' => $paymentEntry->getKey(),
+                    'idempotency_key' => 'hotel-ai-folio-payment-'.$key.'-0001',
+                    'payload_hash' => hash('sha256', 'hotel-ai-folio-payment-'.$key),
+                    'created_by' => $owner->getKey(),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+
+            return (int) $reservationId;
         };
 
-        $seedReceipt($branchA, 'USD', '40.0000', '20.0000', 'A-USD');
+        $refundReservationId = $seedReceipt($branchA, 'USD', '40.0000', '0.0000', 'A-USD-DEPOSIT');
+        $seedReceipt($branchA, 'USD', '0.0000', '20.0000', 'A-USD-PAYMENT');
         $seedReceipt($branchA, 'EUR', '10.0000', '5.0000', 'A-EUR');
         $seedReceipt($branchB, 'EUR', '900.0000', '400.0000', 'B-EUR');
+
+        DB::table('hospitality_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchA->getKey())
+            ->where('id', $refundReservationId)
+            ->update([
+                'status' => 'cancelled',
+                'deposit_refundable_amount' => '15.0000',
+                'updated_at' => now(),
+            ]);
+        app(\App\Services\Hospitality\HospitalityService::class)->refundReservationDeposit(
+            (int) $workspace->getKey(),
+            (int) $branchA->getKey(),
+            $refundReservationId,
+            $owner,
+            (int) $currencyAccounts[$branchA->getKey().':USD']->getKey(),
+            'hotel-ai-refund-A-USD-0001',
+        );
 
         $ownerResult = app(ToolRegistry::class)->preview(
             'hospitality.reports.read',
@@ -319,8 +347,22 @@ class VerticalReportReadToolTest extends TestCase
         $this->assertSame('hospitality', $ownerResult['module']);
         $this->assertTrue($ownerResult['financial_details_available']);
         $this->assertSame([
-            ['currency' => 'EUR', 'amount' => '15.0000', 'count' => 2],
-            ['currency' => 'USD', 'amount' => '60.0000', 'count' => 2],
+            [
+                'currency' => 'EUR',
+                'gross_amount' => '15.0000',
+                'gross_count' => 2,
+                'refund_amount' => '0.0000',
+                'refund_count' => 0,
+                'net_amount' => '15.0000',
+            ],
+            [
+                'currency' => 'USD',
+                'gross_amount' => '60.0000',
+                'gross_count' => 2,
+                'refund_amount' => '15.0000',
+                'refund_count' => 1,
+                'net_amount' => '45.0000',
+            ],
         ], $ownerResult['financial_totals']);
         $ownerJson = json_encode($ownerResult, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         foreach ([
@@ -374,6 +416,7 @@ class VerticalReportReadToolTest extends TestCase
         $this->assertFalse($readerResult['financial_details_available']);
         $this->assertSame([], $readerResult['financial_totals']);
         $this->assertStringContainsString('finance.view', $readerResult['financial_note']);
+        $this->assertStringNotContainsString('financial_totals', json_encode($readerResult, JSON_THROW_ON_ERROR));
     }
 
     public function test_branch_required_vertical_report_rejects_missing_branch_id(): void

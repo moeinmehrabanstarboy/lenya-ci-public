@@ -1066,8 +1066,11 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 ->filter(static fn (array $total): bool => preg_match('/^[A-Z]{3}$/', strtoupper((string) ($total['currency'] ?? ''))) === 1)
                 ->map(static fn (array $total): array => [
                     'currency' => strtoupper((string) $total['currency']),
-                    'amount' => (string) ($total['amount'] ?? '0.0000'),
-                    'count' => max(0, (int) ($total['count'] ?? 0)),
+                    'gross_amount' => (string) ($total['amount'] ?? '0.0000'),
+                    'gross_count' => max(0, (int) ($total['count'] ?? 0)),
+                    'refund_amount' => (string) ($total['refund_amount'] ?? '0.0000'),
+                    'refund_count' => max(0, (int) ($total['refund_count'] ?? 0)),
+                    'net_amount' => (string) ($total['net_amount'] ?? $total['amount'] ?? '0.0000'),
                 ])
                 ->values()
                 ->all()
@@ -1079,8 +1082,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             'financial_details_available' => $financialDetailsAvailable,
             'financial_totals' => $financialTotals,
             'financial_note' => $financialDetailsAvailable
-                ? (string) ($financialReport['financialNote'] ?? 'فقط مبالغ ثبت‌شده در دفتر مالی، به تفکیک ارز، نمایش داده می‌شوند.')
-                : 'برای مشاهده جمع‌های مالی گزارش هتل، مجوز finance.view لازم است.',
+                ? 'مبالغ ناخالص شامل پیش‌پرداخت‌ها و دریافت‌های ثبت‌شده است؛ بازپرداخت‌های ثبت‌شده کسر شده‌اند. خالص جریان نقد ثبت‌شده، درآمد شناسایی‌شده یا سود خالص نیست. ارزها جدا هستند.'
+                : 'برای مشاهده جمع‌های مالی گزارش هتل، مجوز finance.view یا finance.manage لازم است.',
             'privacy' => 'گزارش عملیاتی و مالی فقط به شعبه و بازه درخواستی محدود است. جمع‌های مالی در صورت وجود مجوز، فقط به تفکیک ارز برگردانده می‌شوند؛ هویت و اطلاعات تماس مهمان، شماره اتاق، شناسه رزرو/دفتر، ردیف‌های پرداخت، اطلاعات حساب و یادداشت خصوصی هرگز برگردانده نمی‌شوند.',
         ];
     }
