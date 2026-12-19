@@ -861,3 +861,12 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 - The allowlisted output is limited to display name, business type, country code, timezone, base currency and status. Legal name, registration/tax identifiers, email, phone, website, exact address, postal code and internal IDs are excluded.
 - The tool is read-only. Organization edits remain in the human-operated form; the tool does not update legal, tax, currency or contact settings.
 - Regression tests cover manager access, ordinary-member tool invisibility and field minimization.
+
+
+## Organization display-name update
+
+- `workspace.organization.name.update` allows a `workspace.manage` user to propose a change to the Organization display name only.
+- It reuses the existing `UpdateOrganization` domain service, which locks the Workspace and Organization, rechecks active Tenant/Workspace membership, authorization and write entitlement, then records `workspace.organization.updated` in the audit log.
+- The tool is medium risk and requires explicit preview, approval, idempotency and execution. ActionLifecycleService re-runs the preview before execution and resets approval if the Organization changes concurrently.
+- Only the `name` field is accepted. Legal name, registration/tax identifiers, email, phone, website, address, currency, business type and status cannot be changed through this action.
+- Feature regressions cover successful owner-approved rename, audit creation, stale approval reset and ordinary-member tool invisibility.
