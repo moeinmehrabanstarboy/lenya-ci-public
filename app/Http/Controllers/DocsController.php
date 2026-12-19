@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Services\Docs\DocsCatalog;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,9 +24,44 @@ class DocsController extends Controller
         ]);
     }
 
-    public function show(string $slug): Response
+    public function feedback(Request $request, string $slug): RedirectResponse
+    {
+        $validated = $request->validate(['helpful' => ['required', 'boolean']]);
+
+        $this->catalog->find($slug);
+
+        $now = now();
+        DB::table('docs_article_feedback')->upsert(
+            [[
+                'article_slug' => $slug,
+                'session_fingerprint' => $this->sessionFingerprint($request),
+                'helpful' => (bool) $validated['helpful'],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]],
+            ['article_slug', 'session_fingerprint'],
+            ['helpful', 'updated_at'],
+        );
+
+        return redirect()->route('docs.show', ['slug' => $slug]);
+    }
+
+    private function sessionFingerprint(Request $request): string
+    {
+        $key = (string) config('app.key');
+        abort_if($key === '', 503);
+
+        return hash_hmac('sha256', $request->session()->getId(), $key);
+    }
+
+    public function show(Request $request, string $slug): Response
     {
         $article = $this->catalog->find($slug);
+        $feedback = DB::table('docs_article_feedback')
+            ->where('article_slug', $slug)
+            ->where('session_fingerprint', $this->sessionFingerprint($request))
+            ->value('helpful');
+        $article['feedback'] = $feedback === null ? null : ((bool) $feedback ? 'yes' : 'no');
         $allArticles = $this->catalog->articles();
         $position = array_search($slug, array_column($allArticles, 'slug'), true);
 

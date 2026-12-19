@@ -23,3 +23,10 @@ Published Lenya Docs articles are public and do not require login. They must not
 ## Search
 
 The index page receives article metadata and text from the same source used by article pages. The browser filters that content locally and submits the query through the q URL parameter for sharing and direct navigation.
+
+## Article feedback
+
+- Public article pages accept one helpful/not-helpful vote per article and browser session.
+- The server stores only the article slug, vote value and an HMAC fingerprint of the session identifier, protected by the application key.
+- Raw session identifiers, account IDs and IP addresses are not stored in the feedback table.
+- The feedback endpoint is CSRF-protected by the web middleware and rate-limited. Only published public articles can receive votes.

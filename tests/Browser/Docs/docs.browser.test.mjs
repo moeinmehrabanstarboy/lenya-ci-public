@@ -13,6 +13,7 @@ let context;
 let page;
 let pageErrors = [];
 let mutatingRequests = [];
+let allowFeedbackSubmission = false;
 
 async function openDocs(path = '/docs', viewport = { width: 1365, height: 900 }, appearance = 'light') {
     context = await browser.newContext({ viewport, colorScheme: 'light' });
@@ -71,17 +72,24 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
     beforeEach(() => {
         pageErrors = [];
         mutatingRequests = [];
+        allowFeedbackSubmission = false;
         page = undefined;
     });
 
     afterEach(async () => {
         if (page) {
             assert.deepEqual(pageErrors, [], 'Lenya Docs raised an uncaught browser error.');
-            assert.deepEqual(
-                mutatingRequests,
-                [],
-                'Public documentation browsing must not submit a mutating request.',
-            );
+            if (allowFeedbackSubmission) {
+                assert.equal(mutatingRequests.length, 1);
+                assert.equal(mutatingRequests[0].method, 'POST');
+                assert.match(mutatingRequests[0].url, /\/docs\/flame-assistant\/feedback$/);
+            } else {
+                assert.deepEqual(
+                    mutatingRequests,
+                    [],
+                    'Public documentation browsing must not submit a mutating request.',
+                );
+            }
         }
 
         await context?.close();
@@ -157,6 +165,24 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
         await firstLink.click();
         await page.waitForURL(new RegExp(hash.replace(/[.*+?^{}()|[\]\\]/g, '\\$&') + '$'));
         await assertNoHorizontalOverflow();
+    });
+
+    void it('stores an article helpfulness vote without requiring sign-in', async () => {
+        await openDocs('/docs/flame-assistant');
+
+        allowFeedbackSubmission = true;
+        const responsePromise = page.waitForResponse(
+            (response) =>
+                response.request().method() === 'POST' &&
+                response.url().endsWith('/docs/flame-assistant/feedback'),
+        );
+
+        await page.getByRole('button', { name: 'بله' }).click();
+
+        const response = await responsePromise;
+        assert.ok(response.status() >= 200 && response.status() < 400);
+        await page.getByText('ممنون از بازخوردت').waitFor({ state: 'visible' });
+        await assertNoSeriousAccessibilityViolations();
     });
 
     void it('keeps article navigation usable on a narrow mobile viewport', async () => {

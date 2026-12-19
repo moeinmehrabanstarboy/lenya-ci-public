@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, Clock3, FileText, MessageCircle, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DocsSidebar, type DocsArticleSummary, type DocsCategory } from '@/components/docs-sidebar';
@@ -7,6 +7,7 @@ type Article = DocsArticleSummary & {
     categorySlug: string; category: string; tags: string[]; publishedAt: string; updatedAt: string;
     status: string; access: string; level: string; bodyHtml: string;
     toc: { id: string; title: string; level: number }[];
+    feedback: 'yes' | 'no' | null;
 };
 
 export default function DocsShow({
@@ -21,7 +22,13 @@ export default function DocsShow({
 }) {
     const articleRef = useRef<HTMLElement>(null);
     const [activeHeading, setActiveHeading] = useState(article.toc[0]?.id ?? '');
-    const [feedback, setFeedback] = useState<'yes' | 'no' | null>(null);
+    const [feedback, setFeedback] = useState<'yes' | 'no' | null>(article.feedback);
+    const [feedbackBusy, setFeedbackBusy] = useState(false);
+    const [feedbackError, setFeedbackError] = useState('');
+
+    useEffect(() => {
+        setFeedback(article.feedback);
+    }, [article.slug, article.feedback]);
 
     useEffect(() => {
         const root = articleRef.current;
@@ -59,6 +66,24 @@ export default function DocsShow({
         });
     }, [article.slug, article.bodyHtml]);
 
+    const submitFeedback = (value: 'yes' | 'no') => {
+        if (feedbackBusy || feedback) return;
+
+        setFeedbackBusy(true);
+        setFeedbackError('');
+
+        router.post(
+            '/docs/' + article.slug + '/feedback',
+            { helpful: value === 'yes' },
+            {
+                preserveScroll: true,
+                onSuccess: () => setFeedback(value),
+                onError: () => setFeedbackError('ثبت بازخورد انجام نشد. دوباره تلاش کن.'),
+                onFinish: () => setFeedbackBusy(false),
+            },
+        );
+    };
+
     return (
         <>
             <Head title={article.title + ' | Lenya Docs'}><meta name="description" content={article.excerpt} /><meta property="og:type" content="article" /><meta property="og:title" content={article.title} /><meta property="og:description" content={article.excerpt} /></Head>
@@ -75,8 +100,33 @@ export default function DocsShow({
                         <article ref={articleRef} className="lenya-docs-prose" dangerouslySetInnerHTML={{ __html: article.bodyHtml }} />
                         {article.tags.length > 0 && <div className="lenya-docs-tags">{article.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
                         <section className="lenya-docs-feedback" aria-live="polite">
-                            <div><strong>این راهنما برایت مفید بود؟</strong><span>بازخوردت به بهبود راهنماها کمک می‌کند.</span></div>
-                            {feedback ? <span className="lenya-docs-feedback-thanks"><Check className="size-4" /> ممنون از بازخوردت</span> : <div className="lenya-docs-feedback-actions"><button type="button" onClick={() => setFeedback('yes')}><ThumbsUp className="size-4" /> بله</button><button type="button" onClick={() => setFeedback('no')}><ThumbsDown className="size-4" /> نه</button></div>}
+                            <div><strong>این راهنما برایت مفید بود؟</strong><span>بازخورد بدون ثبت شناسه حساب یا نشانی IP ذخیره می‌شود.</span></div>
+                            {feedback ? (
+                                <span className="lenya-docs-feedback-thanks">
+                                    <Check className="size-4" />
+                                    ممنون از بازخوردت
+                                </span>
+                            ) : (
+                                <div className="lenya-docs-feedback-actions">
+                                    <button
+                                        type="button"
+                                        disabled={feedbackBusy}
+                                        onClick={() => submitFeedback('yes')}
+                                    >
+                                        <ThumbsUp className="size-4" />
+                                        {feedbackBusy ? 'در حال ثبت…' : 'بله'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={feedbackBusy}
+                                        onClick={() => submitFeedback('no')}
+                                    >
+                                        <ThumbsDown className="size-4" />
+                                        {feedbackBusy ? 'در حال ثبت…' : 'نه'}
+                                    </button>
+                                </div>
+                            )}
+                            {feedbackError ? <p className="lenya-docs-feedback-error" role="alert">{feedbackError}</p> : null}
                         </section>
                         {(previousArticle || nextArticle) && <nav className="lenya-docs-pagination" aria-label="ناوبری مقاله">
                             {previousArticle ? <Link href={'/docs/' + previousArticle.slug}><small><ArrowRight className="size-4" /> مقاله قبلی</small><strong>{previousArticle.title}</strong></Link> : <span />}

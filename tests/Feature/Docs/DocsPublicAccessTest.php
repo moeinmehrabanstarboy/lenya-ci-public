@@ -4,7 +4,9 @@ namespace Tests\Feature\Docs;
 
 use App\Services\Docs\DocsCatalog;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -104,6 +106,61 @@ class DocsPublicAccessTest extends TestCase
         $this->assertNotContains('private-guide', $slugs);
         $this->get('/docs/unpublished-draft')->assertNotFound();
         $this->get('/docs/private-guide')->assertNotFound();
+    }
+
+    public function test_guest_feedback_is_session_scoped_and_does_not_store_account_or_ip_identifiers(): void
+    {
+        $url = '/docs/flame-assistant/feedback';
+
+        $this->from('/docs/flame-assistant')
+            ->post($url, ['helpful' => true])
+            ->assertRedirect(route('docs.show', ['slug' => 'flame-assistant']));
+
+        $this->assertDatabaseCount('docs_article_feedback', 1);
+
+        $row = DB::table('docs_article_feedback')->first();
+        $this->assertNotNull($row);
+        $this->assertSame('flame-assistant', $row->article_slug);
+        $this->assertTrue((bool) $row->helpful);
+        $this->assertMatchesRegularExpression('/\\A[a-f0-9]{64}\\z/', $row->session_fingerprint);
+        $this->assertFalse(Schema::hasColumn('docs_article_feedback', 'user_id'));
+        $this->assertFalse(Schema::hasColumn('docs_article_feedback', 'ip_address'));
+
+        $this->get('/docs/flame-assistant')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('docs/show')
+                ->where('article.feedback', 'yes')
+            );
+
+        $this->post($url, ['helpful' => false])->assertRedirect(route('docs.show', ['slug' => 'flame-assistant']));
+        $this->assertDatabaseCount('docs_article_feedback', 1);
+        $this->assertDatabaseHas('docs_article_feedback', [
+            'article_slug' => 'flame-assistant',
+            'helpful' => false,
+        ]);
+    }
+
+    public function test_private_or_draft_articles_cannot_receive_public_feedback(): void
+    {
+        Config::set('docs.articles', [
+            ...config('docs.articles'),
+            [
+                'slug' => 'unpublished-feedback-draft',
+                'title' => 'پیش‌نویس بازخورد',
+                'excerpt' => 'نباید عمومی باشد.',
+                'category' => 'getting-started',
+                'file' => 'start-with-lenya.md',
+                'published_at' => '2026-12-19',
+                'updated_at' => '2026-12-19',
+                'status' => 'draft',
+                'access' => 'public',
+                'tags' => [],
+                'related' => [],
+            ],
+        ]);
+
+        $this->post('/docs/unpublished-feedback-draft/feedback', ['helpful' => true])->assertNotFound();
     }
 
     public function test_markdown_renderer_strips_raw_html_and_rejects_unsafe_links(): void
