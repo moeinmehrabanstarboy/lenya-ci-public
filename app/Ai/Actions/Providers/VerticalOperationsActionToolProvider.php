@@ -109,6 +109,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     || str_ends_with($key, '.arrive')
                     || str_ends_with($key, '.assign')
                     || str_ends_with($key, '.attach')
+                    || str_ends_with($key, '.set')
                     ? 'Update an existing scoped operational record through the existing '
                     : 'Create a scoped operational record through the existing ').$tool['module'].' domain service. Requires explicit preview and approval; branch and workspace authorization are rechecked at execution.',
                 'risk' => 'medium',
