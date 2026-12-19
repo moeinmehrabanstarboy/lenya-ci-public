@@ -12,6 +12,8 @@ use App\Ai\Core\Runtime\UnavailableRuntime;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\AiRequest;
+use App\Models\Plan;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -1391,4 +1393,101 @@ class CoreChatApiTest extends TestCase
         ])->assertUnprocessable()
             ->assertJsonPath('errors.0.code', 'validation_failed');
     }
+
+    public function test_personal_plan_allows_thirty_initial_flame_requests_and_then_blocks_new_requests(): void
+    {
+        $runtime = new FakeAiRuntime;
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        DB::table('ai_usage_counters')->insert([
+            'user_id' => $user->getKey(),
+            'meter_key' => 'personal_flame_requests',
+            'used_count' => 29,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $url = '/api/ai/v1/conversations/'.$conversation->getKey().'/messages';
+        $first = $this->post($url, [
+            'content' => 'آخرین درخواست رایگان من',
+            'client_request_id' => (string) Str::uuid(),
+        ], ['Accept' => 'text/event-stream']);
+
+        $first->assertOk();
+        $first->streamedContent();
+
+        $this->assertDatabaseHas('ai_usage_counters', [
+            'user_id' => $user->getKey(),
+            'meter_key' => 'personal_flame_requests',
+            'used_count' => 30,
+        ]);
+
+        $this->postJson($url, [
+            'content' => 'درخواست اضافه پس از اتمام سهمیه',
+            'client_request_id' => (string) Str::uuid(),
+        ])->assertStatus(429)
+            ->assertJsonPath('errors.0.code', 'personal_flame_quota_exceeded');
+
+        $this->assertSame(1, AiRequest::query()->count());
+        $this->assertSame(1, $runtime->calls);
+    }
+
+    public function test_active_commercial_subscription_is_not_limited_by_personal_flame_allowance(): void
+    {
+        $runtime = new FakeAiRuntime;
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $commercialPlanId = Plan::query()
+            ->where('code', 'start')
+            ->value('id');
+
+        DB::table('subscriptions')
+            ->where('tenant_id', $tenant->getKey())
+            ->update(['plan_id' => $commercialPlanId]);
+
+        DB::table('ai_usage_counters')->insert([
+            'user_id' => $user->getKey(),
+            'meter_key' => 'personal_flame_requests',
+            'used_count' => 30,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($user);
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'درخواست در پلن تجاری',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $response->assertOk();
+        $response->streamedContent();
+
+        $this->assertDatabaseHas('ai_usage_counters', [
+            'user_id' => $user->getKey(),
+            'meter_key' => 'personal_flame_requests',
+            'used_count' => 30,
+        ]);
+        $this->assertSame(1, AiRequest::query()->count());
+        $this->assertSame(1, $runtime->calls);
+    }
+
 }
