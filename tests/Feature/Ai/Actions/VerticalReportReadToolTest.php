@@ -416,7 +416,7 @@ class VerticalReportReadToolTest extends TestCase
         $this->assertFalse($readerResult['financial_details_available']);
         $this->assertSame([], $readerResult['financial_totals']);
         $this->assertStringContainsString('finance.view', $readerResult['financial_note']);
-        $this->assertStringNotContainsString('financial_totals', json_encode($readerResult, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('gross_amount', json_encode($readerResult, JSON_THROW_ON_ERROR));
     }
 
     public function test_branch_required_vertical_report_rejects_missing_branch_id(): void

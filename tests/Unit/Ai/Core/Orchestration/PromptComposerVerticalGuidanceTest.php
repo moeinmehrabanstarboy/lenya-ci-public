@@ -83,7 +83,8 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('hospitality.reports.read', $system);
         self::assertStringContainsString('inclusive from/to dates no longer than 93 days', $system);
         self::assertStringContainsString('room operational-status counts, reservation-status counts, actual check-in/check-out counts and housekeeping-status counts', $system);
-        self::assertStringContainsString('Never infer occupancy percentages, revenue, folio/deposit values', $system);
+        self::assertStringContainsString('Treat net_amount as recorded cash movement, not recognized revenue or profit', $system);
+        self::assertStringContainsString('gross recorded deposits/payments, recorded deposit refunds and net cash movement grouped by currency', $system);
         self::assertStringContainsString('restaurant.reports.read', $system);
         self::assertStringContainsString('order status/channel counts, reservation-status counts, waitlist-status counts and current table-status counts', $system);
         self::assertStringContainsString('Never infer sales revenue, item popularity, order contents', $system);
