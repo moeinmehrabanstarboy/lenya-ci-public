@@ -9,6 +9,7 @@ const adapter = read('resources/js/components/ai/flame-avatar-adapter.ts');
 const settings = read('resources/js/pages/settings/avatar.tsx');
 const settingsCss = read('resources/css/settings-avatar.css');
 const controller = read('app/Http/Controllers/Settings/ProfileController.php');
+const serverCatalog = read('app/Ai/Flame/FlameAvatarCatalog.php');
 const request = read('app/Http/Requests/Settings/FlameAvatarPreferenceRequest.php');
 const migration = read(
     'database/migrations/2026_12_19_021000_add_flame_avatar_figure_to_users.php',
@@ -25,7 +26,7 @@ void test('the seven official Visi figures are available in the user avatar cata
         'warden',
     ]) {
         assert.match(catalog, new RegExp(`id: '${figure}'`));
-        assert.match(controller, new RegExp(`'${figure}' =>`));
+        assert.match(serverCatalog, new RegExp(`'${figure}' =>`));
     }
     assert.match(catalog, /DEFAULT_FLAME_AVATAR/);
     assert.match(catalog, /normalizeFlameAvatarFigure/);
