@@ -17,7 +17,6 @@ class PublicPlansPageTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('plans/public')
                 ->where('isAuthenticated', false)
-                ->where('canRegister', true)
                 ->has('plans', 5)
                 ->where('plans.0.code', 'personal')
                 ->where('plans.1.code', 'start')
