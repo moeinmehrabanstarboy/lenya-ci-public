@@ -13,7 +13,9 @@ void test('dashboard mounts a private activity calendar near its account overvie
     assert.match(dashboard, /<UserActivityCalendar/);
     assert.match(dashboard, /key=\{tenancy\.currentTenant\?\.id \?\? 'none'\}/);
     assert.match(dashboard, /initialTimezone=\{userActivityTimezone/);
-    const profileGridPosition = dashboard.indexOf('className="dashboard-profile-activity-grid"');
+    const profileGridPosition = dashboard.indexOf(
+        'className="dashboard-profile-activity-grid"',
+    );
     const calendarPosition = dashboard.indexOf('<UserActivityCalendar');
     const workspaceDirectoryPosition = dashboard.indexOf('id="workspaces"');
     assert.ok(profileGridPosition >= 0);
