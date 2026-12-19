@@ -196,3 +196,14 @@ Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch
 - Changed files: `resources/js/components/ai/assistant-floating-panel.css`, `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`, and both checkpoint documents.
 - Validation at commit preparation: source-level review only. Frontend contracts, Oxfmt, TypeScript, Vite build and real desktop/mobile browser review remain to be run on the committed HEAD; no passing result is claimed.
 - Next: run exact-head CI and visually inspect desktop, narrow mobile and short landscape layouts. Keep this work on the feature branch; do not merge, rebase or synchronize with development/main.
+
+
+## Natural Flame motion and response-aware reactions — 2026-12-19
+
+- Starting feature HEAD: `f839b1fcfdc179c922091f0f245992a6817f135f`; `development` observed at `da090896ae49c07d472dd3ad81214db5a6338152`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`. No development/main updates or merges performed.
+- Root cause confirmed: Visi was configured with `followPointer: true`, making eye direction pointer-led. Changed to `false`.
+- Added low-frequency autonomous idle accents while ready (glance, look-away, tilt, eye-lead, soft-nod), with randomized intervals and explicit timer cleanup on state changes/disposal. Added distinct gestures for listening, thinking, responding, working, speaking, success and error.
+- Added deterministic Persian/English response-text classification for greeting, empathy/apology, thanks, refusal, error/warning, success, question, explanation and creative responses. Existing explicit model-supplied expression takes precedence; text-derived cues only affect transient avatar emotion/gesture and never operational status.
+- Expanded frontend contract tests. Exact-head tests, TypeScript, Oxfmt, Vite build and browser/WebGL review are pending; no test result is claimed until run on this commit.
+- Files changed: flame-avatar-adapter.ts, flame-avatar-controller.ts, flame-avatar-state.ts, assistant-chat.tsx, flame-living-avatar-contract.test.mjs, this checkpoint and docs/DEVELOPMENT_CHECKPOINT.md.
+- Next: validate exact commit CI and inspect real Visi motion; adjust only against observed issues. Keep work on this feature branch; do not merge/rebase/sync development or modify main.

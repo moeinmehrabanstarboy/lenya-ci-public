@@ -138,3 +138,23 @@ void test('floating assistant opens as a compact top dock over a softened page w
     assert.match(styles, /#ai-message-composer[\s\S]*?border:\s*0 !important/);
     assert.match(styles, /prefers-reduced-motion:\s*reduce/);
 });
+
+
+void test('Visi no longer tracks the pointer and receives gentle autonomous idle gestures', () => {
+    assert.match(adapter, /followPointer:\s*false/);
+    assert.match(controller, /idleGestures = \['glance', 'look-away', 'tilt', 'eye-lead', 'soft-nod'\]/);
+    assert.match(controller, /scheduleIdleMotion\(\)/);
+    assert.match(controller, /clearTimeout\(this\.idleMotionTimer\)/);
+    assert.match(controller, /visi\.accent\(gesture\)/);
+    assert.match(controller, /visi\.accent\('eye-lead'\)/);
+});
+
+void test('assistant text is mapped to a distinct safe visual reaction when no explicit model expression exists', () => {
+    const state = read('resources/js/components/ai/flame-avatar-state.ts');
+    assert.match(state, /inferFlameExpressionFromText/);
+    for (const gesture of ['soft-nod', 'glance', 'small-beat', 'shake', 'look-away', 'up-nod', 'tilt', 'eye-lead', 'lean-in']) {
+        assert.ok(state.includes(`gesture: '${gesture}'`));
+    }
+    assert.match(chat, /inferFlameExpressionFromText\(latestAssistantMessage\?\.content/);
+    assert.match(chat, /latestAssistantMessage\?\.flameExpression \?\?/);
+});

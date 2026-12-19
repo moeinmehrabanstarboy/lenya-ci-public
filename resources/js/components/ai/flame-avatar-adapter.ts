@@ -48,7 +48,7 @@ export class FlameAvatarAdapter {
             figure: 'flame',
             restingMood: 'warm',
             ballWhileWorking: false,
-            followPointer: true,
+            followPointer: false,
             spikiness: 0.38,
             colours: flamePalettes[theme],
         });
