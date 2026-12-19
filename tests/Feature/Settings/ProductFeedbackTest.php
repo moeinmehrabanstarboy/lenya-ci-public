@@ -103,6 +103,17 @@ final class ProductFeedbackTest extends TestCase
             ])
             ->assertSessionHasErrors('category');
 
+        $this->actingAs($user)
+            ->post('/settings/feedback', [
+                'rating' => 5,
+                'category' => 'other',
+                'user_id' => 999,
+                'tenant_id' => 999,
+                'workspace_id' => 999,
+                'status' => 'reviewed',
+            ])
+            ->assertSessionHasErrors(['user_id', 'tenant_id', 'workspace_id', 'status']);
+
         $this->assertDatabaseCount('platform_product_feedback', 0);
     }
 }

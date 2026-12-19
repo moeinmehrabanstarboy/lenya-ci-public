@@ -6,6 +6,20 @@ import { Button } from '@/components/ui/button';
 import Heading from '@/components/heading';
 
 type Option = { value: string; label: string };
+
+const moduleLabels: Record<string, string> = {
+    dashboard: 'داشبورد', subscriptions: 'اشتراک‌ها', growth: 'رشد',
+    'personal-finance': 'مالی شخصی', workspace: 'فضای کاری', projects: 'پروژه‌ها',
+    store: 'فروشگاه', operations: 'عملیات', manufacturing: 'تولید', restaurant: 'رستوران',
+    hospitality: 'مهمان‌داری', gaming: 'گیمینگ', payroll: 'حقوق و دستمزد',
+    reports: 'گزارش‌ها', settings: 'تنظیمات', members: 'اعضا', integrations: 'یکپارچه‌سازی‌ها',
+};
+
+const featureLabels: Record<string, string> = {
+    'workspace.personal.provision': 'راه‌اندازی فضای شخصی',
+    'workspace.business.create': 'ایجاد فضای کسب‌وکاری',
+    'workspace.branch.create': 'ایجاد شعبه',
+};
 type Props = {
     status: string | null;
     categories: Option[];
@@ -98,7 +112,7 @@ export default function ProductFeedback({
                             >
                                 <option value="">بدون انتخاب</option>
                                 {modules.map((module) => (
-                                    <option key={module} value={module}>{module}</option>
+                                    <option key={module} value={module}>{moduleLabels[module] ?? module}</option>
                                 ))}
                             </select>
                         </label>
@@ -113,7 +127,7 @@ export default function ProductFeedback({
                         >
                             <option value="">بدون انتخاب</option>
                             {featureKeys.map((feature) => (
-                                <option key={feature} value={feature}>{feature}</option>
+                                <option key={feature} value={feature}>{featureLabels[feature] ?? feature}</option>
                             ))}
                         </select>
                     </label>

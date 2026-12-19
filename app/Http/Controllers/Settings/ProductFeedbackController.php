@@ -79,6 +79,13 @@ final class ProductFeedbackController extends Controller
             'email' => ['prohibited'],
             'phone' => ['prohibited'],
             'ip_address' => ['prohibited'],
+            'user_id' => ['prohibited'],
+            'tenant_id' => ['prohibited'],
+            'workspace_id' => ['prohibited'],
+            'status' => ['prohibited'],
+            'submitted_at' => ['prohibited'],
+            'created_at' => ['prohibited'],
+            'updated_at' => ['prohibited'],
         ]);
 
         $tenant = app(CurrentTenant::class)->get();
