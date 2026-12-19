@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Security;
 
-use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Manufacturing\ManufacturingService;
