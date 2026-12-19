@@ -2,17 +2,18 @@
 
 namespace Tests\Feature\PlatformAdmin;
 
-use App\Models\PlatformIntelligenceEvent;
 use App\Models\Growth\GrowthExperiment;
 use App\Models\Growth\GrowthExperimentAssignment;
 use App\Models\Growth\GrowthTrackingEvent;
 use App\Models\Plan;
+use App\Models\PlatformIntelligenceEvent;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -82,7 +83,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
         $this->assertNotSame(session()->getId(), $event->session_fingerprint);
         $this->assertSame(64, strlen((string) $event->session_fingerprint));
     }
-
 
     public function test_feature_usage_events_store_allowlisted_keys_in_the_structured_column(): void
     {
@@ -185,7 +185,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ->assertForbidden();
     }
 
-
     public function test_customer_360_uses_real_tenant_workspace_profile_branch_and_plan_membership_data(): void
     {
         $admin = User::factory()->create();
@@ -259,7 +258,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
         ]);
     }
 
-
     public function test_customer_health_needs_and_personalization_use_only_consented_telemetry(): void
     {
         $admin = User::factory()->create();
@@ -283,7 +281,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
 
         // Simulate a legacy event from before consent existed. It must not be
         // visible in any current analytics aggregate for a non-consenting user.
-        \Illuminate\Support\Facades\DB::table('platform_intelligence_events')->insert([
+        DB::table('platform_intelligence_events')->insert([
             'event_uuid' => (string) Str::uuid(),
             'event_name' => 'module.viewed',
             'user_id' => $notConsented->getKey(),
@@ -337,7 +335,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
 
         $this->assertDatabaseCount('platform_intelligence_events', 0);
     }
-
 
     public function test_experiment_insights_use_existing_pseudonymous_assignments_and_goal_events(): void
     {
@@ -416,7 +413,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->missing('data.experiments.0.visitor_keys'));
     }
 
-
     public function test_growth_intelligence_uses_aggregated_acquisition_and_lead_sources(): void
     {
         $admin = User::factory()->create();
@@ -425,7 +421,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
         $visitor = str_repeat('e', 64);
         $now = now();
 
-        \Illuminate\Support\Facades\DB::table('growth_tracking_events')->insert([
+        DB::table('growth_tracking_events')->insert([
             [
                 'event_uuid' => (string) Str::uuid(),
                 'event_name' => 'page_view',
@@ -473,7 +469,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ],
         ]);
 
-        \Illuminate\Support\Facades\DB::table('growth_leads')->insert([
+        DB::table('growth_leads')->insert([
             'industry_id' => null,
             'campaign_id' => null,
             'name' => 'Private lead name',
@@ -519,7 +515,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
         config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
 
         $now = now();
-        $conversationId = \Illuminate\Support\Facades\DB::table('ai_conversations')->insertGetId([
+        $conversationId = DB::table('ai_conversations')->insertGetId([
             'user_id' => $customer->getKey(),
             'tenant_id' => null,
             'workspace_id' => null,
@@ -531,7 +527,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        \Illuminate\Support\Facades\DB::table('ai_requests')->insert([
+        DB::table('ai_requests')->insert([
             'id' => (string) Str::uuid(),
             'conversation_id' => $conversationId,
             'user_id' => $customer->getKey(),
@@ -556,5 +552,4 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->missing('data.messages')
                 ->missing('data.conversation_title'));
     }
-
 }

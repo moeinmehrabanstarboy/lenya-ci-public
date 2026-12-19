@@ -247,3 +247,11 @@
 - Extended the real Tenant/Business Workspace/Plan/Branch integration scenario to verify the Opportunity engine only reports profile-compatible, plan-licensed modules that lack a view in the selected window.
 - The voluntary ProductFeedback feature test already verifies that an explicit \`missing_feature\` submission is surfaced as a reported need, independently from behavioral analytics consent.
 - Validation for the new exact head is pending. Previous CI evidence on the immediately preceding code: SQLite full suite 1,388 passed / 13 skipped, receipt integrity 4 passed, workflow regressions 10 passed; MySQL 8.4 full suite 1,387 passed / 1 skipped, 11,794 assertions; SQLite/MySQL migration rollback/reapply passed; dependency audit passed. The previous static quality step failed only on the now-corrected Pint whitespace issue, so frontend lint/contracts/build were skipped and remain pending.
+
+
+## Pint final test-file formatting correction
+
+- The latest exact-head quality run found no application-style issue; Pint requested the PlatformIntelligenceEvent model import after Plan, a shared DB facade import for the direct query-builder test fixtures, and removal of extra blank lines between test methods and before the class closing brace.
+- Applied only those formatting/import updates. Test behavior and assertions remain unchanged.
+- Latest exact-head SQLite evidence before this style-only correction: 1,388 tests passed, 12,376 assertions, 13 skipped; purchase receipt integrity and workflow regression suites passed; SQLite migrations rolled back and reapplied; Route Inventory recorded 635 paths with zero unresolved targets; dependency audit passed.
+- The MySQL 8.4 run for the same head had completed migrations and was running the full Laravel suite; its final exact result is checked separately. Latest frontend contract tests and production build had been skipped because Pint stopped the quality chain early.

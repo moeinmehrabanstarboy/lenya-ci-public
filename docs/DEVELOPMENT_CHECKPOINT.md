@@ -1401,3 +1401,10 @@
 - Static quality stopped only on one Pint whitespace finding in \`PlatformIntelligenceMetrics.php\`; that whitespace is corrected in the current feature head. Frontend contract tests and production build must still complete successfully on the new exact head.
 - Route inventory is 635 routes with zero unresolved controllers/methods.
 - Feature branch remains \`feature/lenya-intelligence-platform\`; no merge or rebase. \`development\` and \`main\` were not changed.
+
+
+## Intelligence branch formatting follow-up
+
+- Corrected the final Pint-only import ordering and blank-line differences in tests/Feature/PlatformAdmin/PlatformIntelligenceAccessTest.php. Assertions and behavior were not changed.
+- Exact-head CI is re-running after this change. Check docs/LENYA_INTELLIGENCE_CHECKPOINT.md for current SQLite, MySQL, OpenAPI, frontend contract and build results.
+- No merge/rebase; development and main remain untouched.
