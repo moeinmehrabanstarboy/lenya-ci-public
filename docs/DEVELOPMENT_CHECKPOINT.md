@@ -1522,3 +1522,31 @@
 - No application follow-up is blocking the merge. The user-side WAMP/local smoke test is still a separate local verification and was not performed by this remote GitHub workflow.
 - Next action: keep `main` untouched; continue any further development from the now-updated `development` head and preserve this checkpoint.
 
+
+
+
+## Issue #82 — Assistant 3 Memory/RAG Core handshake re-verified — 2026-12-19
+
+- Reviewed against the current `development` code at parent HEAD `35c9c07de12f441c5ed5af15a55e9e89e87c7479`; no application-code changes were required.
+- The open Issue #82 described the Core handshake for optional Assistant 3 Memory/RAG provider registration, authenticated API routes, Tenant/Workspace context, server-derived conversation scope, and untrusted citation provenance. The required implementation is already present on Development; the GitHub issue itself was left open and unchanged.
+- Provider registration:
+  - `app/Providers/AiServiceProvider.php` includes `KnowledgeServiceProvider::class` in the optional provider list and registers providers only when the class exists.
+  - `app/Ai/Knowledge/KnowledgeServiceProvider.php` registers scoped Memory/Knowledge providers, tags them under `lenya.ai.context-providers`, and registers pruning/recovery commands.
+- API route/middleware handshake:
+  - `routes/ai.php` mounts Core, Actions, Knowledge and Voice route fragments under `/api/ai/v1` inside the session-backed `web` middleware group, then applies the AI API rate limiter and `AiApiSessionAuth`.
+  - `bootstrap/app.php` appends `SetCurrentTenant` and `SetCurrentWorkspace` to the Web group after session setup. Thus AI API requests execute the same context middleware before the AI session-auth controller path; this is intentionally inherited through the outer `web` group, not duplicated in the nested group.
+  - `routes/ai/knowledge.php` is mounted as a relative route fragment under the shared prefix, so its endpoints inherit the same middleware.
+- Server-derived context and fail-closed scope:
+  - `AiMessageController` resolves the conversation with `ConversationAccess::findFor` before calling `ChatGateway`.
+  - `ChatGateway::runStream` builds trusted context from the authenticated User, current server Tenant/Workspace context, the persisted `AiConversation` row, and the persisted current user message. The `conversation_scope` is copied from that database record, not from request input or model output.
+  - `AiExtensionRegistry::assertTrustedContext` re-fetches the persisted conversation via `ConversationAccess`, verifies User identity, scope, Tenant/Workspace IDs and object identity, and rejects incomplete or mismatched context before invoking any provider.
+  - Private conversations require private scope and null Tenant/Workspace context. Workspace memory and RAG require Workspace scope and active server-authorized Tenant/Workspace access. Unknown or invalid scope fails closed.
+- Untrusted provenance:
+  - Memory results are tagged `untrusted_memory_data`; knowledge results are tagged `untrusted_source_data`.
+  - Orchestrator removes internal source/chunk IDs before model prompt injection, while ChatGateway validates citations, stores provenance separately from public citation fields, and replays citations from stored metadata.
+- Regression evidence in the current tree:
+  - `tests/Feature/Ai/CoreChatApiTest.php::test_tenant_and_workspace_context_are_restored_during_deferred_sse_execution` proves request session context is restored for deferred SSE and cleared after stream completion.
+  - `tests/Feature/Ai/KnowledgeLifecycleTest.php::test_real_workspace_knowledge_provider_flows_through_chat_citation_history_and_replay` exercises real ingestion/retrieval through ChatGateway, Citation SSE, History and idempotent replay, while asserting internal IDs/provenance are not exposed publicly.
+  - `tests/Feature/Ai/MemoryIsolationTest.php` covers private-vs-workspace separation, invalid scope, user isolation, cross-Workspace denial and confidential-memory restrictions.
+- The latest post-merge exact code-validation runs on the parent merge commit `ee328bb1d67bb0df7780e4038e057f1760cfd883` are already recorded above: full SQLite/static/frontend suite `50489074516`, MySQL 8.4 suite `50489074564`, security audit `50489074624`, AI document intelligence `50489074672`, and AI browser/approval validation `50489074605` all completed successfully. The current `35c9c07` development commit only updates checkpoint documentation after that tested merge; no application code changed after the validated merge commit.
+- No code changes, new branch, PR, issue status mutation or merge were made in this re-verification. Next: continue from `development`; leave `feature/lenya-docs-platform` unintegrated unless explicit authorization is given. Keep `main` unchanged (`0339f608ea3055254128e7008210a1311838a14d` at verification time).
