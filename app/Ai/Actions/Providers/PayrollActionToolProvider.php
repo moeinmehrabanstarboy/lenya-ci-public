@@ -257,7 +257,7 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -348,12 +348,12 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             'operation' => $toolKey,
             'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
             'subject_name' => 'پرسنل شماره '.(int) $arguments['employee_id'].' — '.$date,
-            'summary' => 'ثبت '. $type .' برای دوره حقوق شماره '.(int) $arguments['period_id'].' به مدت '.$minutes.' دقیقه',
+            'summary' => 'ثبت '.$type.' برای دوره حقوق شماره '.(int) $arguments['period_id'].' به مدت '.$minutes.' دقیقه',
         ];
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
@@ -380,7 +380,6 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             'status' => 'submitted',
         ];
     }
-
 
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
@@ -1073,7 +1072,7 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
     private function previewComponents(array $trustedContext): array
     {

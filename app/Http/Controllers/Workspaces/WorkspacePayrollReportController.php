@@ -130,7 +130,6 @@ final class WorkspacePayrollReportController extends Controller
         ]);
     }
 
-
     /**
      * Return the finalized, currency-separated report data for an authorized
      * assistant reader. This intentionally reuses the same base query and
