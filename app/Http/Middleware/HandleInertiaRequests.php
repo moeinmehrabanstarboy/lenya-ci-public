@@ -33,6 +33,44 @@ class HandleInertiaRequests extends Middleware
             );
         $tenant = $user ? app(CurrentTenant::class)->get() : null;
 
+        // This cross-Tenant projection is deliberately membership-only: it lists
+        // a Workspace only when the authenticated user has both an active
+        // Workspace membership and a Tenant membership for that same Tenant.
+        $availableWorkspaces = $user
+            ? DB::table('workspaces')
+                ->join('workspace_user as workspace_membership', function ($join) use ($user): void {
+                    $join->on('workspace_membership.workspace_id', '=', 'workspaces.id')
+                        ->on('workspace_membership.tenant_id', '=', 'workspaces.tenant_id')
+                        ->where('workspace_membership.user_id', '=', $user->getKey())
+                        ->where('workspace_membership.status', '=', 'active');
+                })
+                ->join('tenant_user as tenant_membership', function ($join) use ($user): void {
+                    $join->on('tenant_membership.tenant_id', '=', 'workspaces.tenant_id')
+                        ->where('tenant_membership.user_id', '=', $user->getKey());
+                })
+                ->join('tenants', 'tenants.id', '=', 'workspaces.tenant_id')
+                ->whereNull('workspaces.archived_at')
+                ->orderBy('tenants.name')
+                ->orderBy('workspaces.type')
+                ->orderBy('workspaces.name')
+                ->get([
+                    'workspaces.id',
+                    'workspaces.tenant_id',
+                    'workspaces.type',
+                    'workspaces.name',
+                    'workspace_membership.role',
+                    'tenants.name as tenant_name',
+                ])
+                ->map(fn ($workspace) => [
+                    'id' => (int) $workspace->id,
+                    'tenantId' => (int) $workspace->tenant_id,
+                    'tenantName' => $workspace->tenant_name,
+                    'type' => $workspace->type,
+                    'name' => $workspace->name,
+                    'role' => $workspace->role,
+                ])->values()
+            : collect();
+
         $tenants = $user
             ? $user->tenants()->get(['tenants.id', 'tenants.name'])
                 ->map(fn ($item) => [
@@ -504,6 +542,7 @@ class HandleInertiaRequests extends Middleware
                 'tenants' => $tenants,
                 'personalWorkspace' => $personalWorkspace,
                 'workspaces' => $workspaces,
+                'availableWorkspaces' => $availableWorkspaces,
                 'archivedWorkspaces' => $archivedWorkspaces,
                 'currentWorkspaceId' => $currentWorkspaceId,
                 'currentWorkspace' => $currentWorkspace ? [

@@ -33,26 +33,35 @@ class LocalBusinessCohortCommandTest extends TestCase
         'contracting.project_team',
     ];
 
-    public function test_it_creates_ten_isolated_business_workspaces_with_a_member_and_employee_for_each_and_is_idempotent(): void
+    public function test_it_creates_one_admin_ten_isolated_business_owners_and_one_employee_for_each(): void
     {
         $password = bin2hex(random_bytes(24));
-        $firstCommandOutput = new BufferedOutput;
-        $firstExitCode = Artisan::call('lenya:seed-business-cohort', [
+        $commandOutput = new BufferedOutput;
+        $exitCode = Artisan::call('lenya:seed-business-cohort', [
             '--password' => $password,
-        ], $firstCommandOutput);
+        ], $commandOutput);
 
-        $firstOutput = $firstCommandOutput->fetch();
-        $this->assertSame(0, $firstExitCode, $firstOutput);
-        $this->assertStringNotContainsString($password, $firstOutput);
-        $this->assertStringContainsString('30 accounts', $firstOutput);
+        $output = $commandOutput->fetch();
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringNotContainsString($password, $output);
+        $this->assertStringContainsString('21 accounts', $output);
+        $this->assertStringContainsString('GROWTH_PLATFORM_ADMIN_IDS=', $output);
+
+        $admin = User::query()->where('email', 'review.admin@lenya.test')->firstOrFail();
+        $this->assertTrue(Hash::check($password, $admin->password));
+        $this->assertNotNull($admin->email_verified_at);
+        $this->assertSame(0, $admin->tenants()->count());
+
+        $expectedEmails = ['review.admin@lenya.test'];
 
         foreach (self::PROFILES as $index => $profileId) {
             $number = str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT);
             $owner = User::query()->where('email', "review.business.{$number}@lenya.test")->firstOrFail();
-            $member = User::query()->where('email', "review.member.{$number}@lenya.test")->firstOrFail();
             $employee = User::query()->where('email', "review.employee.{$number}@lenya.test")->firstOrFail();
+            $expectedEmails[] = $owner->email;
+            $expectedEmails[] = $employee->email;
 
-            foreach ([$owner, $member, $employee] as $user) {
+            foreach ([$owner, $employee] as $user) {
                 $this->assertTrue(Hash::check($password, $user->password));
                 $this->assertNotNull($user->email_verified_at);
                 $this->assertDatabaseHas('tenants', [
@@ -66,8 +75,7 @@ class LocalBusinessCohortCommandTest extends TestCase
             $subscription = Subscription::withoutGlobalScopes()
                 ->where('tenant_id', $ownerTenant->getKey())
                 ->firstOrFail();
-            $businessPlan = Plan::query()->findOrFail($subscription->plan_id);
-            $this->assertSame('business', $businessPlan->code);
+            $this->assertSame('business', Plan::query()->findOrFail($subscription->plan_id)->code);
 
             $workspaces = Workspace::withoutGlobalScopes()
                 ->where('tenant_id', $ownerTenant->getKey())
@@ -94,29 +102,26 @@ class LocalBusinessCohortCommandTest extends TestCase
                 ->where('status', 'active')
                 ->firstOrFail();
 
-            foreach ([$member, $employee] as $staff) {
-                $staffTenant = Tenant::query()
-                    ->where('personal_owner_id', $staff->getKey())
-                    ->firstOrFail();
-                $staffSubscription = Subscription::withoutGlobalScopes()
-                    ->where('tenant_id', $staffTenant->getKey())
-                    ->firstOrFail();
-                $this->assertSame('personal', Plan::query()->findOrFail($staffSubscription->plan_id)->code);
+            $employeeTenant = Tenant::query()
+                ->where('personal_owner_id', $employee->getKey())
+                ->firstOrFail();
+            $employeeSubscription = Subscription::withoutGlobalScopes()
+                ->where('tenant_id', $employeeTenant->getKey())
+                ->firstOrFail();
+            $this->assertSame('personal', Plan::query()->findOrFail($employeeSubscription->plan_id)->code);
 
-                $this->assertDatabaseHas('tenant_user', [
-                    'tenant_id' => $ownerTenant->getKey(),
-                    'user_id' => $staff->getKey(),
-                    'role' => 'member',
-                ]);
-                $this->assertDatabaseHas('workspace_user', [
-                    'tenant_id' => $ownerTenant->getKey(),
-                    'workspace_id' => $workspace->getKey(),
-                    'user_id' => $staff->getKey(),
-                    'role' => 'member',
-                    'status' => 'active',
-                ]);
-            }
-
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $ownerTenant->getKey(),
+                'user_id' => $employee->getKey(),
+                'role' => 'member',
+            ]);
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $ownerTenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $employee->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
             $this->assertDatabaseHas('branch_memberships', [
                 'tenant_id' => $ownerTenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -125,26 +130,9 @@ class LocalBusinessCohortCommandTest extends TestCase
                 'role' => 'employee',
                 'status' => 'active',
             ]);
-
-            $this->assertDatabaseMissing('branch_memberships', [
-                'tenant_id' => $ownerTenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'branch_id' => $branch->getKey(),
-                'user_id' => $member->getKey(),
-                'status' => 'active',
-            ]);
         }
 
-        $expectedEmails = [];
-
-        for ($index = 1; $index <= 10; $index++) {
-            $number = str_pad((string) $index, 2, '0', STR_PAD_LEFT);
-            $expectedEmails[] = "review.business.{$number}@lenya.test";
-            $expectedEmails[] = "review.member.{$number}@lenya.test";
-            $expectedEmails[] = "review.employee.{$number}@lenya.test";
-        }
-
-        $this->assertSame(30, User::query()->whereIn('email', $expectedEmails)->count());
+        $this->assertSame(21, User::query()->whereIn('email', $expectedEmails)->count());
         $this->assertSame(10, DB::table('branch_memberships')
             ->whereIn('user_id', User::query()
                 ->where('email', 'like', 'review.employee.%@lenya.test')
@@ -152,31 +140,77 @@ class LocalBusinessCohortCommandTest extends TestCase
             ->where('role', 'employee')
             ->where('status', 'active')
             ->count());
+        $this->assertSame(0, User::query()->where('email', 'like', 'review.member.%@lenya.test')->count());
+    }
 
-        $retryPassword = bin2hex(random_bytes(24));
-        $secondCommandOutput = new BufferedOutput;
-        $secondExitCode = Artisan::call('lenya:seed-business-cohort', [
-            '--password' => $retryPassword,
-        ], $secondCommandOutput);
+    public function test_reset_recreates_only_the_managed_review_cohort_and_is_transactional(): void
+    {
+        $firstPassword = bin2hex(random_bytes(24));
+        $firstOutput = new BufferedOutput;
+        $firstExitCode = Artisan::call('lenya:seed-business-cohort', [
+            '--password' => $firstPassword,
+        ], $firstOutput);
+        $this->assertSame(0, $firstExitCode, $firstOutput->fetch());
 
-        $secondOutput = $secondCommandOutput->fetch();
-        $this->assertSame(0, $secondExitCode, $secondOutput);
-        $this->assertStringNotContainsString($retryPassword, $secondOutput);
-        $this->assertSame(30, User::query()->whereIn('email', $expectedEmails)->count());
+        $oldOwnerId = User::query()
+            ->where('email', 'review.business.01@lenya.test')
+            ->value('id');
+        $oldAdminId = User::query()
+            ->where('email', 'review.admin@lenya.test')
+            ->value('id');
 
-        foreach ($expectedEmails as $email) {
-            $user = User::query()->where('email', $email)->firstOrFail();
-            $this->assertTrue(Hash::check($retryPassword, $user->password));
-        }
+        $nextPassword = bin2hex(random_bytes(24));
+        $resetOutput = new BufferedOutput;
+        $exitCode = Artisan::call('lenya:seed-business-cohort', [
+            '--password' => $nextPassword,
+            '--reset' => true,
+        ], $resetOutput);
+        $output = $resetOutput->fetch();
 
-        for ($index = 1; $index <= 10; $index++) {
-            $number = str_pad((string) $index, 2, '0', STR_PAD_LEFT);
-            $owner = User::query()->where('email', "review.business.{$number}@lenya.test")->firstOrFail();
-            $tenant = Tenant::query()->where('personal_owner_id', $owner->getKey())->firstOrFail();
-            $this->assertSame(1, Workspace::withoutGlobalScopes()
-                ->where('tenant_id', $tenant->getKey())
-                ->where('type', 'business')
-                ->count());
-        }
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringNotContainsString($nextPassword, $output);
+        $this->assertNotSame($oldOwnerId, User::query()
+            ->where('email', 'review.business.01@lenya.test')
+            ->value('id'));
+        $this->assertNotSame($oldAdminId, User::query()
+            ->where('email', 'review.admin@lenya.test')
+            ->value('id'));
+        $this->assertSame(0, User::query()->where('email', 'like', 'review.member.%@lenya.test')->count());
+        $this->assertTrue(Hash::check($nextPassword, User::query()
+            ->where('email', 'review.business.01@lenya.test')
+            ->firstOrFail()->password));
+        $this->assertSame(10, Workspace::withoutGlobalScopes()
+            ->where('type', 'business')
+            ->where('slug', 'like', 'lenya-review-business-%')
+            ->count());
+    }
+
+    public function test_reset_refuses_to_delete_a_review_tenant_that_has_an_unmanaged_member(): void
+    {
+        $password = bin2hex(random_bytes(24));
+        $seedOutput = new BufferedOutput;
+        $seedExitCode = Artisan::call('lenya:seed-business-cohort', [
+            '--password' => $password,
+        ], $seedOutput);
+        $this->assertSame(0, $seedExitCode, $seedOutput->fetch());
+
+        $owner = User::query()->where('email', 'review.business.01@lenya.test')->firstOrFail();
+        $tenant = Tenant::query()->where('personal_owner_id', $owner->getKey())->firstOrFail();
+        $outsider = User::factory()->create();
+        $tenant->users()->attach($outsider->getKey(), ['role' => 'member']);
+        $userCount = User::query()->count();
+
+        $resetOutput = new BufferedOutput;
+        $exitCode = Artisan::call('lenya:seed-business-cohort', [
+            '--password' => bin2hex(random_bytes(24)),
+            '--reset' => true,
+        ], $resetOutput);
+
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('outside the managed review cohort', $resetOutput->fetch());
+        $this->assertSame($userCount, User::query()->count());
+        $this->assertDatabaseHas('users', ['id' => $owner->getKey()]);
+        $this->assertDatabaseHas('users', ['id' => $outsider->getKey()]);
+        $this->assertDatabaseHas('tenants', ['id' => $tenant->getKey()]);
     }
 }

@@ -1,10 +1,11 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     Activity,
     Bell,
     Bot,
     CirclePlay,
     BookOpen,
+    Check,
     Building2,
     TrendingUp,
     ChevronDown,
@@ -22,6 +23,7 @@ import {
     ShieldCheck,
     Target,
     Users,
+    UserRound,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -100,9 +102,12 @@ export function AppWorkspaceNavigation({
         growth: { isPlatformAdmin: boolean };
     }>().props;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
+    const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState<number | null>(null);
     const [openGroupId, setOpenGroupId] = useState<string | null>('core');
 
     const currentWorkspaceId = tenancy?.currentWorkspaceId;
+    const currentTenantId = tenancy?.currentTenant?.id ?? null;
+    const availableWorkspaces = tenancy?.availableWorkspaces ?? [];
     const activeWorkspace =
         tenancy?.workspaces?.find(
             (workspace) => workspace.id === currentWorkspaceId,
@@ -152,6 +157,27 @@ export function AppWorkspaceNavigation({
 
     function toggleGroup(groupId: string) {
         setOpenGroupId((current) => (current === groupId ? null : groupId));
+    }
+
+    function switchWorkspace(workspaceId: number) {
+        const target = availableWorkspaces.find((workspace) => workspace.id === workspaceId);
+        if (
+            !target ||
+            (target.id === currentWorkspaceId && target.tenantId === currentTenantId) ||
+            switchingWorkspaceId !== null
+        ) {
+            return;
+        }
+
+        setSwitchingWorkspaceId(workspaceId);
+        router.post(
+            '/workspace/switch',
+            { workspace_id: workspaceId },
+            {
+                preserveScroll: true,
+                onFinish: () => setSwitchingWorkspaceId(null),
+            },
+        );
     }
 
     return (
@@ -278,6 +304,70 @@ export function AppWorkspaceNavigation({
                         </span>
                     )}
                 </Link>
+
+                {availableWorkspaces.length > 0 && (
+                    <section
+                        className="lenya-workspace-access-section"
+                        aria-label="فضاهای کاری در دسترس"
+                    >
+                        {!collapsed && (
+                            <div className="lenya-workspace-access-heading">
+                                <strong>فضاهای کاری من</strong>
+                                <span>{availableWorkspaces.length.toLocaleString('fa-IR')}</span>
+                            </div>
+                        )}
+                        <div className="lenya-workspace-access-items">
+                            {availableWorkspaces.map((workspace) => {
+                                const selected =
+                                    workspace.id === currentWorkspaceId &&
+                                    workspace.tenantId === currentTenantId;
+                                const switching = switchingWorkspaceId === workspace.id;
+                                const WorkspaceIcon =
+                                    workspace.type === 'business' ? Building2 : UserRound;
+                                const accessibleName =
+                                    workspace.name + ' · ' + workspace.tenantName;
+
+                                return (
+                                    <button
+                                        key={workspace.tenantId + ':' + workspace.id}
+                                        type="button"
+                                        className="lenya-workspace-access-item"
+                                        data-active={selected}
+                                        aria-current={selected ? 'page' : undefined}
+                                        aria-pressed={selected}
+                                        aria-label={accessibleName}
+                                        title={collapsed ? accessibleName : undefined}
+                                        disabled={selected || switchingWorkspaceId !== null}
+                                        onClick={() => switchWorkspace(workspace.id)}
+                                    >
+                                        <span className="lenya-workspace-access-icon">
+                                            <WorkspaceIcon aria-hidden="true" />
+                                        </span>
+                                        {!collapsed && (
+                                            <span className="lenya-workspace-access-copy">
+                                                <strong>{workspace.name}</strong>
+                                                <small>
+                                                    {workspace.tenantName}
+                                                    {' · '}
+                                                    {workspace.type === 'business' ? 'کسب‌وکار' : 'شخصی'}
+                                                </small>
+                                            </span>
+                                        )}
+                                        {!collapsed && selected && (
+                                            <Check
+                                                aria-hidden="true"
+                                                className="lenya-workspace-access-current"
+                                            />
+                                        )}
+                                        {!collapsed && switching && (
+                                            <span className="lenya-workspace-access-spinner" aria-hidden="true" />
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </section>
+                )}
 
                 {growth.isPlatformAdmin && (
                     <section

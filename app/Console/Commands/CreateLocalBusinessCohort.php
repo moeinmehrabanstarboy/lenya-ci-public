@@ -21,14 +21,15 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use RuntimeException;
 
 class CreateLocalBusinessCohort extends Command
 {
-    protected $signature = 'lenya:seed-business-cohort {--password= : Password shared by all 30 local review accounts}';
+    protected $signature = 'lenya:seed-business-cohort {--password= : Password shared by all local review accounts} {--reset : Safely remove only the existing managed review cohort before rebuilding it}';
 
-    protected $description = 'Create ten local business owners, each with a business workspace, one member and one branch employee';
+    protected $description = 'Create a local platform admin and ten isolated business owners with one employee each';
 
     /**
      * Ten profiles across all three supported families. The cohort has one
@@ -106,9 +107,12 @@ class CreateLocalBusinessCohort extends Command
             }
         }
 
+        $reset = (bool) $this->option('reset');
+
         try {
             $cohorts = DB::transaction(function () use (
                 $password,
+                $reset,
                 $plans,
                 $personalTenants,
                 $subscriptionPlans,
@@ -119,6 +123,16 @@ class CreateLocalBusinessCohort extends Command
                 $currentTenant,
                 $entitlements,
             ): array {
+                if ($reset) {
+                    $this->resetExistingReviewCohort();
+                }
+
+                $admin = $this->upsertUser(
+                    'مدیر پلتفرم آزمایشی لنیا',
+                    'review.admin@lenya.test',
+                    $password,
+                );
+
                 $rows = [];
 
                 foreach (self::PROFILE_IDS as $index => $profileId) {
@@ -126,17 +140,12 @@ class CreateLocalBusinessCohort extends Command
                     $profile = WorkspaceProfileCatalog::find($profileId);
 
                     if ($profile === null) {
-                        throw new RuntimeException("Workspace profile [{$profileId}] disappeared during seeding.");
+                        throw new RuntimeException("Required workspace profile [{$profileId}] disappeared.");
                     }
 
                     $owner = $this->upsertUser(
                         "مالک آزمایشی کسب‌وکار {$number}",
                         "review.business.{$number}@lenya.test",
-                        $password,
-                    );
-                    $member = $this->upsertUser(
-                        "عضو آزمایشی کسب‌وکار {$number}",
-                        "review.member.{$number}@lenya.test",
                         $password,
                     );
                     $employee = $this->upsertUser(
@@ -146,21 +155,12 @@ class CreateLocalBusinessCohort extends Command
                     );
 
                     $ownerTenant = $personalTenants->execute($owner);
-                    $memberTenant = $personalTenants->execute($member);
                     $employeeTenant = $personalTenants->execute($employee);
 
                     $this->ensurePlan(
                         $ownerTenant,
                         $owner,
                         $plans['business'],
-                        $subscriptionPlans,
-                        $currentTenant,
-                        $entitlements,
-                    );
-                    $this->ensurePlan(
-                        $memberTenant,
-                        $member,
-                        $plans['personal'],
                         $subscriptionPlans,
                         $currentTenant,
                         $entitlements,
@@ -193,16 +193,7 @@ class CreateLocalBusinessCohort extends Command
                         $currentTenant,
                     );
 
-                    $this->ensureTenantMembership($ownerTenant, $member);
                     $this->ensureTenantMembership($ownerTenant, $employee);
-
-                    $this->ensureWorkspaceMember(
-                        $ownerTenant,
-                        $owner,
-                        $workspace,
-                        $member,
-                        $workspaceMembers,
-                    );
                     $this->ensureWorkspaceMember(
                         $ownerTenant,
                         $owner,
@@ -222,14 +213,13 @@ class CreateLocalBusinessCohort extends Command
                         'profile' => $profile['name'],
                         'profile_id' => $profileId,
                         'owner' => $owner,
-                        'member' => $member,
                         'employee' => $employee,
                         'workspace' => $workspace,
                         'branch' => $branch,
                     ];
                 }
 
-                return $rows;
+                return ['admin' => $admin, 'businesses' => $rows];
             }, 3);
         } catch (\Throwable $exception) {
             report($exception);
@@ -238,29 +228,114 @@ class CreateLocalBusinessCohort extends Command
             return self::FAILURE;
         }
 
+        $admin = $cohorts['admin'];
+        $businesses = $cohorts['businesses'];
+
         $this->newLine();
         $this->table(
-            ['#', 'پروفایل شغلی', 'مالک', 'عضو', 'کارمند', 'Workspace ID', 'Branch ID'],
+            ['#', 'پروفایل شغلی', 'مالک', 'کارمند', 'Workspace ID', 'Branch ID'],
             array_map(
                 static fn (array $row): array => [
                     $row['number'],
                     $row['profile'],
                     $row['owner']->email,
-                    $row['member']->email,
                     $row['employee']->email,
                     $row['workspace']->getKey(),
                     $row['branch']->getKey(),
                 ],
-                $cohorts,
+                $businesses,
             ),
         );
+        $configuredAdminIds = array_values(array_unique(array_filter(
+            array_map('intval', (array) config('growth.platform_admin_ids', [])),
+            static fn (int $id): bool => $id > 0,
+        )));
+        $existingAdminIds = User::query()->whereIn('id', $configuredAdminIds)->pluck('id')
+            ->map(static fn ($id): int => (int) $id)->all();
+        $adminIds = implode(',', array_values(array_unique([...$existingAdminIds, (int) $admin->getKey()])));
+
         $this->newLine();
-        $this->info('Created or verified: 10 business owners + 10 workspace members + 10 branch employees (30 accounts).');
-        $this->info('Each owner has exactly one seeded business workspace and one active main branch.');
-        $this->info('The shared password was accepted securely and is intentionally not printed.');
+        $this->info('Created or verified: 1 platform-admin account + 10 business owners + 10 branch employees (21 accounts).');
+        $this->info('Each business owner has one isolated business workspace, one main branch, and one separate employee.');
+        $this->line('Platform admin: '.$admin->email.' (user ID '.$admin->getKey().')');
+        $this->line('Add this value to your local .env, preserving any other legitimate admin IDs:');
+        $this->line('GROWTH_PLATFORM_ADMIN_IDS='.$adminIds);
         $this->comment('Local review accounts only. Do not use this shared password in a public or production environment.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Remove only the deterministic local review accounts and their demo
+     * tenants/workspaces. Unexpected membership aborts the transaction.
+     */
+    private function resetExistingReviewCohort(): void
+    {
+        $emails = ['review.business@lenya.test', 'review.admin@lenya.test'];
+
+        for ($index = 1; $index <= 10; $index++) {
+            $number = str_pad((string) $index, 2, '0', STR_PAD_LEFT);
+            $emails[] = "review.business.{$number}@lenya.test";
+            $emails[] = "review.member.{$number}@lenya.test";
+            $emails[] = "review.employee.{$number}@lenya.test";
+        }
+
+        $userIds = User::query()
+            ->whereIn('email', $emails)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        if ($userIds === []) {
+            return;
+        }
+
+        $tenantIds = DB::table('tenants')
+            ->whereIn('created_by', $userIds)
+            ->orWhereIn('personal_owner_id', $userIds)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        if ($tenantIds !== []) {
+            $unexpectedMembership = DB::table('tenant_user')
+                ->whereIn('user_id', $userIds)
+                ->whereNotIn('tenant_id', $tenantIds)
+                ->exists();
+
+            if ($unexpectedMembership) {
+                throw new RuntimeException(
+                    'A managed review account is attached to a Tenant outside the review cohort. No accounts or workspaces were removed.'
+                );
+            }
+
+            $unexpectedTenantMember = DB::table('tenant_user')
+                ->whereIn('tenant_id', $tenantIds)
+                ->whereNotIn('user_id', $userIds)
+                ->exists();
+
+            if ($unexpectedTenantMember) {
+                throw new RuntimeException(
+                    'A review Tenant contains a user outside the managed review cohort. No accounts or workspaces were removed.'
+                );
+            }
+
+            foreach (['workspace_invitations', 'workspace_ownership_transfers', 'workspace_roles'] as $table) {
+                if (Schema::hasTable($table) && Schema::hasColumn($table, 'tenant_id')) {
+                    DB::table($table)->whereIn('tenant_id', $tenantIds)->delete();
+                }
+            }
+
+            DB::table('branch_memberships')->whereIn('tenant_id', $tenantIds)->delete();
+            DB::table('branches')->whereIn('tenant_id', $tenantIds)->delete();
+            DB::table('organizations')->whereIn('tenant_id', $tenantIds)->delete();
+            DB::table('workspace_user')->whereIn('tenant_id', $tenantIds)->delete();
+            DB::table('workspaces')->whereIn('tenant_id', $tenantIds)->delete();
+            DB::table('tenant_user')->whereIn('tenant_id', $tenantIds)->delete();
+            DB::table('tenants')->whereIn('id', $tenantIds)->delete();
+        }
+
+        DB::table('users')->whereIn('id', $userIds)->delete();
     }
 
     private function upsertUser(string $name, string $email, string $password): User

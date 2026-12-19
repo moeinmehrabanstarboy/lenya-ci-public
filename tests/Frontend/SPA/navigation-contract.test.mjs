@@ -275,6 +275,20 @@ void test('workspace navigation is a contextual, keyboard-accessible information
     );
 });
 
+void test('workspace sidebar lists only membership-approved workspaces and switches them through the guarded route', () => {
+    assert.match(workspaceNavigation, /availableWorkspaces/);
+    assert.match(workspaceNavigation, /lenya-workspace-access-section/);
+    assert.match(workspaceNavigation, /aria-current=\{selected \? 'page' : undefined\}/);
+    assert.match(workspaceNavigation, /aria-pressed=\{selected\}/);
+    assert.match(workspaceNavigation, /router\.post\(/);
+    assert.ok(workspaceNavigation.includes("'/workspace/switch'"));
+    assert.match(
+        workspaceSidebarStyles,
+        /\.lenya-workspace-access-item\[data-active='true'\]/,
+    );
+    assert.match(workspaceSidebarStyles, /lenya-workspace-access-items/);
+});
+
 void test('workspace status and command triggers keep valid accessible names in expanded and collapsed modes', () => {
     assert.match(
         workspaceNavigation,

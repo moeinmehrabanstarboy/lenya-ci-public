@@ -3,31 +3,48 @@
 namespace App\Services\Workspaces;
 
 use App\Models\User;
-use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SwitchCurrentWorkspace
 {
-    public function __construct(
-        private readonly CurrentTenant $currentTenant,
-    ) {}
-
-    public function execute(User $user, int $workspaceId, Request $request): void
+    /**
+     * Switch to any active workspace the user is legitimately attached to,
+     * including one in a different Tenant. Both membership edges are checked
+     * in the same query before either session scope is changed.
+     *
+     * @return bool Whether the active Tenant changed.
+     */
+    public function execute(User $user, int $workspaceId, Request $request): bool
     {
-        $tenant = $this->currentTenant->require();
-
-        $workspace = $user->workspaces()
-            ->wherePivot('tenant_id', $tenant->getKey())
-            ->wherePivot('status', 'active')
+        $workspace = DB::table('workspaces')
+            ->join('workspace_user as workspace_membership', function ($join) use ($user): void {
+                $join->on('workspace_membership.workspace_id', '=', 'workspaces.id')
+                    ->on('workspace_membership.tenant_id', '=', 'workspaces.tenant_id')
+                    ->where('workspace_membership.user_id', '=', $user->getKey())
+                    ->where('workspace_membership.status', '=', 'active');
+            })
+            ->join('tenant_user as tenant_membership', function ($join) use ($user): void {
+                $join->on('tenant_membership.tenant_id', '=', 'workspaces.tenant_id')
+                    ->where('tenant_membership.user_id', '=', $user->getKey());
+            })
+            ->where('workspaces.id', $workspaceId)
             ->whereNull('workspaces.archived_at')
-            ->whereKey($workspaceId)
+            ->select(['workspaces.id', 'workspaces.tenant_id'])
             ->first();
 
-        if (! $workspace || (int) $workspace->tenant_id !== (int) $tenant->getKey()) {
-            throw new AuthorizationException('The selected workspace is not available in the active tenant.');
+        if (! $workspace) {
+            throw new AuthorizationException('The selected workspace is not available to this user.');
         }
 
-        $request->session()->put('current_workspace_id', (int) $workspace->getKey());
+        $previousTenantId = (int) $request->session()->get('current_tenant_id', 0);
+        $nextTenantId = (int) $workspace->tenant_id;
+        $tenantChanged = $previousTenantId !== $nextTenantId;
+
+        $request->session()->put('current_tenant_id', $nextTenantId);
+        $request->session()->put('current_workspace_id', (int) $workspace->id);
+
+        return $tenantChanged;
     }
 }

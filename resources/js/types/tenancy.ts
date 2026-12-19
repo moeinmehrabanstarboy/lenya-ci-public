@@ -91,6 +91,15 @@ export type SubscriptionSummary = {
     };
 };
 
+export type AccessibleWorkspaceSummary = {
+    id: number;
+    tenantId: number;
+    tenantName: string;
+    type: 'personal' | 'business';
+    name: string;
+    role: string;
+};
+
 export type WorkspaceOwnershipTransferSummary = {
     id: number;
     tenantId: number;
@@ -106,6 +115,7 @@ export type Tenancy = {
     tenants: TenantSummary[];
     personalWorkspace?: WorkspaceSummary | null;
     workspaces: WorkspaceSummary[];
+    availableWorkspaces?: AccessibleWorkspaceSummary[];
     archivedWorkspaces?: WorkspaceSummary[];
     currentWorkspaceId: number | null;
     currentWorkspace: {
