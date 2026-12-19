@@ -159,6 +159,9 @@ class LocalBusinessCohortCommandTest extends TestCase
             ->where('email', 'review.business.01@lenya.test')
             ->firstOrFail();
         $oldOwnerId = (int) $oldOwner->getKey();
+        $oldEmployeeId = (int) User::query()
+            ->where('email', 'review.employee.01@lenya.test')
+            ->value('id');
         $oldAdminId = (int) User::query()
             ->where('email', 'review.admin@lenya.test')
             ->value('id');
@@ -195,6 +198,21 @@ class LocalBusinessCohortCommandTest extends TestCase
         $this->assertNull($retiredOwner->email_verified_at);
         $this->assertFalse(Hash::check($firstPassword, $retiredOwner->password));
         $this->assertNotNull(Workspace::withoutGlobalScopes()->findOrFail($oldWorkspace->getKey())->archived_at);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $oldTenant->getKey(),
+            'workspace_id' => $oldWorkspace->getKey(),
+            'user_id' => $oldOwnerId,
+            'status' => 'inactive',
+        ]);
+        $this->assertSame('inactive', DB::table('branch_memberships')
+            ->where('tenant_id', $oldTenant->getKey())
+            ->where('workspace_id', $oldWorkspace->getKey())
+            ->where('user_id', $oldEmployeeId)
+            ->value('status'));
+        $this->assertDatabaseMissing('tenant_user', [
+            'tenant_id' => $oldTenant->getKey(),
+            'user_id' => $oldOwnerId,
+        ]);
         $this->assertSame(
             $oldAuditCount,
             DB::table('audit_events')

@@ -353,6 +353,26 @@ class CreateLocalBusinessCohort extends Command
                 ->whereIn('tenant_id', $tenantIds)
                 ->whereNull('archived_at')
                 ->update(['archived_at' => now()]);
+            // Revoke the retired identities' live authorization edges while
+            // retaining their historical membership rows for auditability.
+            DB::table('branch_memberships')
+                ->whereIn('tenant_id', $tenantIds)
+                ->whereIn('user_id', $userIds)
+                ->update([
+                    'status' => 'inactive',
+                    'is_default' => false,
+                ]);
+
+            DB::table('workspace_user')
+                ->whereIn('tenant_id', $tenantIds)
+                ->whereIn('user_id', $userIds)
+                ->update(['status' => 'inactive']);
+
+            DB::table('tenant_user')
+                ->whereIn('tenant_id', $tenantIds)
+                ->whereIn('user_id', $userIds)
+                ->delete();
+
         }
 
         foreach ($legacyUsers as $user) {
