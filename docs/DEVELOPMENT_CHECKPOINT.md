@@ -1528,3 +1528,16 @@
 - The first formatting correction commit 48e0f0652b52d69270ef51cc8175f387aad616da is being amended by a subsequent fast-forward commit. During verification, the route import block was found to contain duplicated import declarations from the earlier reconstruction. routes/web.php has now been rebuilt from the exact mission fork-point file 44e43624dd034ae3d1b177ea879fe334cc0083cb, with only the DocsController import and public docs routes added; no newer development route changes were brought in.
 - DocsCatalog exception formatting and unary-operator spacing have also been aligned with the formatter findings.
 - CI for 48e0f0652b52d69270ef51cc8175f387aad616da: security, MySQL and tests runs were queued/pending at the time of this check. Results must be verified against the newest head, not inferred from queued jobs.
+
+
+## Lenya Docs — customer, vertical and mission guides — 2026-12-19
+
+- Follow-up parent: 9331653392fe287eb8f18e83632e4ce5610195b2 (catalog PHP formatter adjustment).
+- Expanded public catalog from 21 to 28 articles and from 13 to 14 categories.
+- Added separate guides for customer/business-party directory, store catalog and inventory, store purchasing and sales, restaurant operations, hospitality, gaming centers, and user missions/rewards.
+- Feature evidence was checked against routes/operations.php, routes/store-catalog.php, routes/restaurant.php, routes/hospitality.php, routes/gaming.php, routes/loyalty.php, routes/web.php, routes/growth.php and relevant Inertia pages.
+- Customer documentation is deliberately limited to the verified customer/supplier party directory. It does not claim a complete CRM timeline, automatic segmentation or customer follow-up feature without further verification.
+- User mission guidance reflects the authenticated /missions flow, submission evidence/consent controls and rewards redemption; platform mission authoring/review is marked as admin-only.
+- Feature tests now assert the 28 published public entries, metadata/related-link integrity, and that draft/private articles are excluded from both the public catalog and direct route access. These new assertions are pending exact-head CI.
+- CI on parent 9331653392fe287eb8f18e83632e4ce5610195b2 at last check: dependency security audit passed; quality/SQLite full suite and MySQL 8.4 workflow were still in progress. No final result is inferred from an in-progress workflow.
+- Mission branch remains independent; development and main were not updated by this feature work. main observed at 0339f608ea3055254128e7008210a1311838a14d. Development advanced independently from fork point 44e43624dd034ae3d1b177ea879fe334cc0083cb; no synchronization/rebase was attempted.

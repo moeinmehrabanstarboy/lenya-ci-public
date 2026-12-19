@@ -3,7 +3,7 @@
 ## Implemented in this platform slice
 
 - Public /docs and article routes.
-- Thirteen category groups and twenty-one initial public articles.
+- Fourteen category groups and twenty-eight initial public articles.
 - Structured article metadata: slug, title, description, category, tags, publication/update dates, publication status and access scope.
 - File-backed Markdown with safe rendering and restricted public-catalog filtering.
 - Search over public article metadata and body text.

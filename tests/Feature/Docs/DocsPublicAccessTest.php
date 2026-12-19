@@ -3,6 +3,7 @@
 namespace Tests\Feature\Docs;
 
 use App\Services\Docs\DocsCatalog;
+use Illuminate\Support\Facades\Config;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -49,7 +50,7 @@ class DocsPublicAccessTest extends TestCase
         $articles = app(DocsCatalog::class)->articles();
         $slugs = array_column($articles, 'slug');
 
-        $this->assertCount(21, $articles);
+        $this->assertCount(28, $articles);
 
         foreach ($articles as $article) {
             $this->assertSame('published', $article['status']);
@@ -62,6 +63,46 @@ class DocsPublicAccessTest extends TestCase
                 $this->assertContains($relatedSlug, $slugs, $article['slug'].' links to an unknown related article.');
             }
         }
+    }
+
+    public function test_draft_and_private_articles_are_not_listed_or_accessible(): void
+    {
+        Config::set('docs.articles', [
+            ...config('docs.articles'),
+            [
+                'slug' => 'unpublished-draft',
+                'title' => 'پیش‌نویس منتشرنشده',
+                'excerpt' => 'این محتوا نباید عمومی باشد.',
+                'category' => 'getting-started',
+                'file' => 'start-with-lenya.md',
+                'published_at' => '2026-12-19',
+                'updated_at' => '2026-12-19',
+                'status' => 'draft',
+                'access' => 'public',
+                'tags' => [],
+                'related' => [],
+            ],
+            [
+                'slug' => 'private-guide',
+                'title' => 'راهنمای خصوصی',
+                'excerpt' => 'این محتوا نباید عمومی باشد.',
+                'category' => 'getting-started',
+                'file' => 'start-with-lenya.md',
+                'published_at' => '2026-12-19',
+                'updated_at' => '2026-12-19',
+                'status' => 'published',
+                'access' => 'private',
+                'tags' => [],
+                'related' => [],
+            ],
+        ]);
+
+        $slugs = array_column(app(DocsCatalog::class)->articles(), 'slug');
+
+        $this->assertNotContains('unpublished-draft', $slugs);
+        $this->assertNotContains('private-guide', $slugs);
+        $this->get('/docs/unpublished-draft')->assertNotFound();
+        $this->get('/docs/private-guide')->assertNotFound();
     }
 
     public function test_search_query_is_validated_and_shared_as_a_page_prop(): void
