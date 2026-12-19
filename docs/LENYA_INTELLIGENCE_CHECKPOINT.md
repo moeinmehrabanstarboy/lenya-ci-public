@@ -442,3 +442,27 @@
 - Temporary Pint workflow run `50481294018` completed successfully and generated formatting commits `c47e55aec21b794e96c01c7b78d33d1c138707ff` and `b3fa1cc9c38ceca7c5b0063a36bcac99f670c14e`. Its one-off workflow had `contents: write` permission and is removed from the feature branch after use; it must not be retained as a permanent workflow.
 - A fresh pull-request validation on the cleaned feature head is required before merge. Do not treat the earlier Pint-failed workflow as an exact-head pass. Final CI results and the merge commit must be recorded here and in `docs/DEVELOPMENT_CHECKPOINT.md`.
 - Main verified before final preparation at `0339f608ea3055254128e7008210a1311838a14d`; no operation has been made on it.
+
+
+## Merge and post-merge completion — 2026-12-19
+
+- Mission branch `feature/lenya-intelligence-platform` was merged into `development` through PR #170: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/170
+- Merge commit: `ee328bb1d67bb0df7780e4038e057f1760cfd883`. PR state: closed/merged. Feature source branch remains available at `e8a29d4a9daab93aae2d4f60d5912886fd0c727a`.
+- `development` at merge: `ee328bb1d67bb0df7780e4038e057f1760cfd883`. `main` remained unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact source-head validation:
+  - Tests workflow `50488565417`: success; SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI, frontend contracts, Vite build and loyalty regression all passed.
+  - Assistant3 Memory-RAG workflow `50488563410`: success; private/workspace isolation, knowledge ingestion/retrieval/citations/expiry, navigation registry, pruning, PHP syntax/Pint and migration rollback/reapply passed.
+- Exact merge-commit validation on `development`:
+  - Tests workflow `50489074516`: success; SQLite suite and regression tests, static checks, OpenAPI, frontend contracts, Vite production build, loyalty regression, Assistant4 browser/axe, Persian Piper/Whisper round trip and Qwen3.5 Persian inference/tool calls passed.
+  - MySQL 8.4 workflow `50489074564`: success; migrations, complete Laravel suite and rollback/reapply passed.
+  - Security audit `50489074624`: success.
+  - Workspace/pricing browser QA `50489074621`: success.
+  - Settings RTL/responsive/accessibility browser QA `50489074678`: success.
+  - AI browser/approval lifecycle `50489074605`: success.
+  - AI document intelligence `50489074672`: success.
+  - Development Oxfmt runs `50489074524` and `50489074663`: success.
+  - Growth validation `50489074604`: success.
+- One-time helper workflows for Oxfmt and Pint were deleted before merge; no helper workflow remains in the merged tree.
+- The latest Development dashboard, activity calendar, quotas, routes and associated tests were preserved. Intelligence telemetry remains consent-aware, scoped and structured; exports remain aggregate-only and audited.
+- Mission status: completed and merged. No additional feature-branch work is pending. Keep `main` untouched.
+
