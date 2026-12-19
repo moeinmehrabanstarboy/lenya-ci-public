@@ -23,9 +23,9 @@ This catalog records the tool definitions found in the current provider source f
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **12** approved configuration, draft and production-order workflow writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
-- `PayrollActionToolProvider`: **5** definitions (4 read, 1 approved write).
+- `PayrollActionToolProvider`: **6** definitions (5 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read (VerticalOperationsReadToolProvider), 1 Store aggregate report read (VerticalOperationsReadToolProvider), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Restaurant reports read, 1 private platform-admin Growth dashboard read (GrowthPlatformAdminToolProvider), 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard, Payroll employee and payslip read tranches: **161**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard, Payroll employee, payslip and period-read tranches: **162**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -76,6 +76,7 @@ This catalog records the tool definitions found in the current provider source f
 | `operations.inventory.read` | خواندن | `operations.view` | هر نقش دارای مجوز | inventory | — | خیر |
 | `workspace.tax.submissions.read` | خواندن | `tax_invoices.view` | هر نقش دارای مجوز | tax_operations | — | خیر |
 | `workspace.payroll.runs.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
+| `workspace.payroll.periods.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
 | `workspace.payroll.time.entries.summary.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
 | `workspace.payroll.employees.read` | خواندن | `payroll.view` | هر نقش دارای مجوز و محدوده شعب | payroll_operational | — | خیر |
 | `workspace.payroll.employee.details.read` | خواندن | `payroll.view`؛ مبالغ با `payroll.compensation.view`؛ تماس با `payroll.manage` | هر نقش دارای مجوز و محدوده شعب | payroll_sensitive | — | خیر |
@@ -726,3 +727,11 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 - The second query re-pins Tenant and Workspace and filters by the compensation permission's own branch scope. If compensation permission is absent, the optional block is omitted rather than returning zeros.
 - Amounts remain tied to each run's currency. No mixed-currency totals, employee rows, payslip line items, calculation hashes or journal IDs are exposed.
 - Feature regression coverage verifies the workspace owner sees totals and a custom branch-limited role with only `payroll.view` sees run status but not amount fields. Exact-head CI is pending.
+
+
+## Payroll period directory read — 2026-12-19
+
+- `workspace.payroll.periods.read` returns up to 100 workspace-level period records with period code/title, start/end/payable dates, frequency, status, lock timestamp and a count of the runs visible to the current Payroll branch scope.
+- The period directory requires `payroll.view`; each run count uses the same branch IDs returned by `PayrollAuthorization::branchScope`. It never returns salary, totals, employee identities or internal database IDs.
+- The periods themselves are workspace-level operational metadata, so authorized Workspace payroll readers can see the calendar even when a period has no run yet; branch-only users receive counts only for their assigned branches.
+- Regression coverage verifies owner and branch-reader counts, period status metadata, and denial for a member without `payroll.view`.
