@@ -686,6 +686,203 @@ class VerticalReportReadToolTest extends TestCase
         );
     }
 
+    public function test_restaurant_report_returns_currency_separated_branch_scoped_settlements_only_to_finance_readers(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext('restaurant');
+        app(CurrentTenant::class)->set($tenant);
+
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز گزارش رستوران',
+            'code' => 'RESTAURANT-REPORT-A',
+            'status' => 'active',
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از گزارش رستوران',
+            'code' => 'RESTAURANT-REPORT-B',
+            'status' => 'active',
+        ]);
+
+        $accounts = [];
+        foreach ([
+            ['branch' => $branchA, 'currency' => 'USD', 'name' => 'صندوق دلار رستوران الف'],
+            ['branch' => $branchA, 'currency' => 'EUR', 'name' => 'صندوق یورو رستوران الف'],
+            ['branch' => $branchB, 'currency' => 'USD', 'name' => 'صندوق دلار رستوران ب'],
+        ] as $accountData) {
+            $accounts[$accountData['branch']->getKey().':'.$accountData['currency']] = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+                'name' => $accountData['name'],
+                'type' => 'cash',
+                'currency' => $accountData['currency'],
+                'branch_id' => $accountData['branch']->getKey(),
+            ]);
+        }
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد تسویه رستوران',
+        );
+
+        $seedSettlement = function (
+            $branch,
+            string $key,
+            string $currency,
+            string $amount,
+            $account,
+        ) use ($tenant, $workspace, $owner, $incomeCategory): void {
+            $now = now();
+            $orderId = DB::table('restaurant_orders')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'table_id' => null,
+                'created_by' => $owner->getKey(),
+                'channel' => 'takeaway',
+                'status' => 'completed',
+                'revision' => 1,
+                'currency' => $currency,
+                'idempotency_key' => 'restaurant-report-order-'.$key,
+                'payload_hash' => hash('sha256', 'restaurant-report-order-'.$key),
+                'notes' => 'PRIVATE_RESTAURANT_ORDER_NOTE',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $ledgerEntry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+                'type' => 'income',
+                'amount' => $amount,
+                'currency' => $currency,
+                'branch_id' => $branch->getKey(),
+                'financial_account_id' => $account->getKey(),
+                'category_id' => $incomeCategory->getKey(),
+                'description' => 'PRIVATE_RESTAURANT_LEDGER_DESCRIPTION',
+                'idempotency_key' => 'restaurant-report-settlement-'.$key,
+                'occurred_at' => $now->toDateTimeString(),
+            ]);
+
+            DB::table('restaurant_order_settlements')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'order_id' => $orderId,
+                'financial_account_id' => $account->getKey(),
+                'category_id' => $incomeCategory->getKey(),
+                'ledger_entry_id' => $ledgerEntry->getKey(),
+                'amount' => $amount,
+                'currency' => $currency,
+                'idempotency_key' => 'restaurant-report-settlement-'.$key,
+                'payload_hash' => hash('sha256', 'restaurant-report-settlement-'.$key),
+                'created_by' => $owner->getKey(),
+                'settled_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        };
+
+        $seedSettlement($branchA, 'A-USD-01', 'USD', '120.5000', $accounts[$branchA->getKey().':USD']);
+        $seedSettlement($branchA, 'A-EUR-01', 'EUR', '45.2500', $accounts[$branchA->getKey().':EUR']);
+        $seedSettlement($branchB, 'B-USD-01', 'USD', '900.0000', $accounts[$branchB->getKey().':USD']);
+
+        $readProvider = app(VerticalOperationsReadToolProvider::class);
+        $readContext = [
+            ...$context,
+            'conversation_scope' => 'workspace',
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+        ];
+        $availableReadKeys = array_column($readProvider->definitions($readContext), 'key');
+        $this->assertContains('restaurant.reports.read', $availableReadKeys);
+
+        $today = today()->toDateString();
+        $ownerResult = $readProvider->preview(
+            'restaurant.reports.read',
+            [
+                'from' => $today,
+                'to' => $today,
+                'branch_name' => 'شعبه مجاز گزارش رستوران',
+            ],
+            $readContext,
+        );
+
+        $this->assertSame('restaurant', $ownerResult['module']);
+        $this->assertTrue($ownerResult['financial_details_available']);
+        $this->assertSame([
+            [
+                'currency' => 'EUR',
+                'settled_amount' => '45.2500',
+                'settlement_count' => 1,
+            ],
+            [
+                'currency' => 'USD',
+                'settled_amount' => '120.5000',
+                'settlement_count' => 1,
+            ],
+        ], $ownerResult['financial_totals']);
+        $ownerJson = json_encode($ownerResult, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            '900.0000',
+            'PRIVATE_RESTAURANT_ORDER_NOTE',
+            'PRIVATE_RESTAURANT_LEDGER_DESCRIPTION',
+            'restaurant-report-settlement',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $ownerJson);
+        }
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'restaurant-report-reader',
+            'name' => 'مشاهده‌گر گزارش رستوران بدون اطلاعات مالی',
+            'permissions' => ['reports.view', 'restaurant.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role' => 'restaurant-report-reader',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branchA->getKey(),
+            'user_id' => $reader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $readerContext = [...$readContext, 'user' => $reader];
+        $readerKeys = array_column($readProvider->definitions($readerContext), 'key');
+        $this->assertContains('restaurant.reports.read', $readerKeys);
+        $readerResult = $readProvider->preview(
+            'restaurant.reports.read',
+            [
+                'from' => $today,
+                'to' => $today,
+                'branch_name' => 'شعبه مجاز گزارش رستوران',
+            ],
+            $readerContext,
+        );
+
+        $this->assertFalse($readerResult['financial_details_available']);
+        $this->assertSame([], $readerResult['financial_totals']);
+        $this->assertStringNotContainsString('settled_amount', json_encode($readerResult, JSON_THROW_ON_ERROR));
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $readProvider->preview(
+            'restaurant.reports.read',
+            [
+                'from' => $today,
+                'to' => $today,
+                'branch_name' => 'شعبه خارج از گزارش رستوران',
+            ],
+            $readerContext,
+        );
+    }
+
     public function test_branch_required_vertical_report_rejects_missing_branch_id(): void
     {
         [, , , $context] = $this->createBusinessContext();

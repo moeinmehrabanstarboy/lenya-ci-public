@@ -343,7 +343,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         if ($canViewReports && isset($availableModules['restaurant'])) {
             $definitions[] = [
                 'key' => 'restaurant.reports.read',
-                'description' => 'Read a branch-scoped aggregate Restaurant operations report for a date range of at most 93 days. Requires reports.view. Includes order counts by status/channel, reservation counts by status, waitlist counts by status and current table status counts only. Guest identities, contacts, private notes, order contents, bills, settlement and payment amounts are excluded.',
+                'description' => 'Read a branch-scoped aggregate Restaurant operations report for a date range of at most 93 days. Requires reports.view. Includes order counts by status/channel, reservation counts by status, waitlist counts by status and current table status counts. When the established vertical report builder confirms finance.view or finance.manage, it also returns recorded settlement totals grouped by currency. Guest identities, contacts, private notes, order contents, bill rows and payment records are always excluded.',
                 'operation' => 'read',
                 'requires_approval' => false,
                 'parameters' => [
@@ -1175,16 +1175,55 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     private function previewRestaurantReports(array $arguments, array $trustedContext): array
     {
         $context = $this->reportReadContext($arguments, $trustedContext, 'restaurant');
+        $workspace = $context['workspace'];
+        $actor = $context['actor'];
+        $workspaceId = (int) $workspace->getKey();
+        $branchId = (int) $context['branch_id'];
+
+        $report = $this->restaurant->reportData(
+            $workspaceId,
+            $branchId,
+            $actor,
+            $context['from'],
+            $context['to'],
+        );
+
+        // Reuse the report page's settled-payment aggregation and its independent
+        // finance/branch authorization. Never derive financial values from order
+        // or bill rows inside the AI provider.
+        $financialReport = app(BuildVerticalOperationalReport::class)->execute(
+            'restaurant',
+            $workspaceId,
+            $branchId,
+            $actor,
+            [
+                'from' => $context['from'],
+                'to' => $context['to'],
+            ],
+        );
+        $financialDetailsAvailable = (bool) ($financialReport['canViewFinancials'] ?? false);
+        $financialTotals = $financialDetailsAvailable
+            ? collect($financialReport['financialTotals'] ?? [])
+                ->take(20)
+                ->filter(static fn (array $total): bool => preg_match('/^[A-Z]{3}$/', strtoupper((string) ($total['currency'] ?? ''))) === 1)
+                ->map(static fn (array $total): array => [
+                    'currency' => strtoupper((string) $total['currency']),
+                    'settled_amount' => (string) ($total['amount'] ?? '0.0000'),
+                    'settlement_count' => max(0, (int) ($total['count'] ?? 0)),
+                ])
+                ->values()
+                ->all()
+            : [];
 
         return [
             'module' => 'restaurant',
-            ...$this->restaurant->reportData(
-                (int) $context['workspace']->getKey(),
-                $context['branch_id'],
-                $context['actor'],
-                $context['from'],
-                $context['to'],
-            ),
+            ...$report,
+            'financial_details_available' => $financialDetailsAvailable,
+            'financial_totals' => $financialTotals,
+            'financial_note' => $financialDetailsAvailable
+                ? 'مبالغ فقط جمع تسویه‌های ثبت‌شده در بازه و شعبهٔ گزارش هستند؛ این جمع‌ها لزوماً درآمد شناسایی‌شده یا سود خالص نیستند. ارزها جدا هستند.'
+                : 'برای مشاهده جمع تسویه‌های مالی گزارش رستوران، مجوز finance.view یا finance.manage لازم است.',
+            'privacy' => 'گزارش فقط به شعبه و بازه درخواستی محدود است. در صورت مجوز مالی فقط جمع تسویه‌های ثبت‌شده به تفکیک ارز برگردانده می‌شوند؛ هویت و اطلاعات تماس مهمان، یادداشت خصوصی، محتوای سفارش، ردیف فاکتور/پرداخت، اطلاعات حساب و شناسه‌های داخلی هرگز برگردانده نمی‌شوند.',
         ];
     }
 
