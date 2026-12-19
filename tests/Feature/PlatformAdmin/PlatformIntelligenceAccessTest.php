@@ -17,8 +17,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use RuntimeException;
 use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
 use Tests\TestCase;
 
 final class PlatformIntelligenceAccessTest extends TestCase
@@ -179,7 +179,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
 
         $this->assertDatabaseCount('platform_intelligence_events', 0);
     }
-
 
     public function test_analytics_persistence_failure_does_not_interrupt_product_operation_or_log_exception_details(): void
     {
