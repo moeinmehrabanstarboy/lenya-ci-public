@@ -232,9 +232,12 @@ class ShowPlansController extends Controller
             ->get()
             ->groupBy('plan_id');
 
+        $moduleLabels = collect(WorkspaceProfileCatalog::moduleOptions())->keyBy('key');
+
         $plans = $planRecords
             ->map(function (Plan $plan) use (
                 $quotaDefinitions,
+                $moduleLabels,
                 $vandarCheckoutEnabled,
                 $directDebitEnabled,
                 $currentPlan,
@@ -244,6 +247,18 @@ class ShowPlansController extends Controller
                 $quotas = $quotaDefinitions->get($plan->getKey(), collect())->keyBy('quota_key');
                 $businessEntitlement = $plan->entitlements
                     ->firstWhere('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)?->value ?? [];
+                $moduleEntitlement = $plan->entitlements
+                    ->firstWhere('feature_key', 'workspace_modules')?->value ?? [];
+                $moduleIds = is_array($moduleEntitlement) && is_array($moduleEntitlement['modules'] ?? null)
+                    ? array_values(array_intersect(WorkspaceProfileCatalog::moduleIds(), $moduleEntitlement['modules']))
+                    : [];
+                $workspaceModules = array_map(
+                    static fn (string $key): array => [
+                        'key' => $key,
+                        'label' => $moduleLabels->get($key)['label'] ?? $key,
+                    ],
+                    $moduleIds,
+                );
                 $businessWorkspaceMode = ($businessEntitlement['mode'] ?? null) === 'multi'
                     ? 'multi'
                     : (((int) ($businessEntitlement['limit'] ?? 0)) > 0 ? 'limited' : 'none');
@@ -269,6 +284,8 @@ class ShowPlansController extends Controller
                     'monthlyPriceAmount' => $plan->price_amount,
                     'yearlyPriceAmount' => $plan->yearly_price_amount,
                     'priceCurrency' => strtoupper((string) ($plan->price_currency ?: 'IRR')),
+                    'taxInclusive' => (bool) $plan->tax_inclusive,
+                    'workspaceModules' => $workspaceModules,
                     'purchasable' => $vandarMonthlyPurchasable,
                     'yearlyPurchasable' => $vandarYearlyPurchasable,
                     'directDebitPurchasable' => $directDebitPurchasable,
