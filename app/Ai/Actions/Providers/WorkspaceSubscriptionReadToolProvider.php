@@ -217,7 +217,8 @@ final class WorkspaceSubscriptionReadToolProvider implements ExecutableAiToolPro
         $subscription = is_array($snapshot['subscription'] ?? null)
             ? $snapshot['subscription']
             : [];
-        $plan = is_array($subscription['plan'] ?? null)
+        $isEffective = ($subscription['is_effective'] ?? false) === true;
+        $plan = $isEffective && is_array($subscription['plan'] ?? null)
             ? $subscription['plan']
             : [];
         $quota = is_array($snapshot['quotas'][EntitlementService::QUOTA_BUSINESS_WORKSPACES] ?? null)
@@ -235,7 +236,7 @@ final class WorkspaceSubscriptionReadToolProvider implements ExecutableAiToolPro
 
         return [
             'has_subscription' => $subscription !== [],
-            'is_effective' => ($subscription['is_effective'] ?? false) === true,
+            'is_effective' => $isEffective,
             'plan_code' => mb_substr((string) ($plan['code'] ?? ''), 0, 80, 'UTF-8'),
             'plan_name' => mb_substr((string) ($plan['name'] ?? ''), 0, 160, 'UTF-8'),
             'plan_tagline' => mb_substr((string) ($plan['tagline'] ?? ''), 0, 240, 'UTF-8'),
@@ -258,9 +259,16 @@ final class WorkspaceSubscriptionReadToolProvider implements ExecutableAiToolPro
      */
     private function publishedPlansSummary(array $snapshot): array
     {
-        $currentPlanCode = (string) ($snapshot['subscription']['plan']['code'] ?? '');
-        $currentPlanId = isset($snapshot['subscription']['plan']['id'])
-            ? (int) $snapshot['subscription']['plan']['id']
+        $subscription = is_array($snapshot['subscription'] ?? null)
+            ? $snapshot['subscription']
+            : [];
+        $isEffective = ($subscription['is_effective'] ?? false) === true;
+        $currentPlan = $isEffective && is_array($subscription['plan'] ?? null)
+            ? $subscription['plan']
+            : [];
+        $currentPlanCode = (string) ($currentPlan['code'] ?? '');
+        $currentPlanId = isset($currentPlan['id'])
+            ? (int) $currentPlan['id']
             : null;
 
         $query = Plan::query()
