@@ -1001,7 +1001,7 @@ await test('dashboard workspace family filters keep the personal entry pinned an
     );
     assert.match(
         dashboard,
-        /revealImmediately=\{hasActiveWorkspaceFilters\}/,
+        /revealImmediately=\{\s*hasActiveWorkspaceFilters\s*\}/,
         'only groups refreshed by active workspace filters should skip the initial reveal',
     );
     assert.match(
