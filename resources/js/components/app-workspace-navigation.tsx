@@ -103,6 +103,9 @@ export function AppWorkspaceNavigation({
         workspaceBrand?: {
             displayName: string;
             logoUrl: string | null;
+            lightLogoUrl: string | null;
+            darkLogoUrl: string | null;
+            symbolLogoUrl: string | null;
             slogan: string | null;
         } | null;
     }>().props;
@@ -225,12 +228,26 @@ export function AppWorkspaceNavigation({
 
             <div className="lenya-workspace-context">
                 <span className="lenya-workspace-context-mark" aria-hidden="true">
-                    {workspaceBrand?.logoUrl ? (
-                        <img
-                            src={workspaceBrand.logoUrl}
-                            alt=""
-                            className="size-full rounded-lg object-contain"
-                        />
+                    {workspaceBrand?.logoUrl
+                    || workspaceBrand?.lightLogoUrl
+                    || workspaceBrand?.darkLogoUrl
+                    || workspaceBrand?.symbolLogoUrl ? (
+                        <>
+                            <img
+                                src={collapsed
+                                    ? (workspaceBrand.symbolLogoUrl ?? workspaceBrand.darkLogoUrl ?? workspaceBrand.logoUrl ?? '')
+                                    : (workspaceBrand.darkLogoUrl ?? workspaceBrand.logoUrl ?? '')}
+                                alt=""
+                                className="block size-full rounded-lg object-contain dark:hidden"
+                            />
+                            <img
+                                src={collapsed
+                                    ? (workspaceBrand.symbolLogoUrl ?? workspaceBrand.lightLogoUrl ?? workspaceBrand.logoUrl ?? '')
+                                    : (workspaceBrand.lightLogoUrl ?? workspaceBrand.logoUrl ?? '')}
+                                alt=""
+                                className="hidden size-full rounded-lg object-contain dark:block"
+                            />
+                        </>
                     ) : (
                         <Building2 />
                     )}

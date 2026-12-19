@@ -579,6 +579,24 @@ class HandleInertiaRequests extends Middleware
                         'asset' => $brandRow->primary_logo_asset_id,
                     ])
                     : null,
+                'lightLogoUrl' => $brandRow?->light_logo_asset_id
+                    ? route('workspaces.branding.assets.show', [
+                        'workspace' => $currentWorkspaceId,
+                        'asset' => $brandRow->light_logo_asset_id,
+                    ])
+                    : null,
+                'darkLogoUrl' => $brandRow?->dark_logo_asset_id
+                    ? route('workspaces.branding.assets.show', [
+                        'workspace' => $currentWorkspaceId,
+                        'asset' => $brandRow->dark_logo_asset_id,
+                    ])
+                    : null,
+                'symbolLogoUrl' => $brandRow?->symbol_logo_asset_id
+                    ? route('workspaces.branding.assets.show', [
+                        'workspace' => $currentWorkspaceId,
+                        'asset' => $brandRow->symbol_logo_asset_id,
+                    ])
+                    : null,
             ];
         }
 
