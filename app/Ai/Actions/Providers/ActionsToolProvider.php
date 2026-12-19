@@ -2206,7 +2206,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'finance.cheques.summary.read',
                 'version' => '1.0.0',
-                'description' => 'Read a privacy-preserving aggregate of cheque records in the authorized Workspace/branch scope. ChequeManagementService enforces cheques.view and branch/payroll-cheque visibility. Output includes counts by direction/status and sampled due-date buckets only; cheque numbers, bank/party names, account IDs, amounts, references and notes are excluded.',
+                'description' => 'Read a privacy-preserving aggregate of cheque records in the authorized Workspace/branch scope. ChequeManagementService enforces cheques.view and branch/payroll-cheque visibility. Output includes counts by direction/status and sampled due-date buckets; sampled amount totals by currency are included only after a separate finance.view check and assigned-branch check. Cheque numbers, bank/party names, account IDs, references and notes are never returned.',
                 'operation' => 'read',
                 'permissions' => ['cheques.view'],
                 'scope' => 'workspace',
@@ -2264,6 +2264,20 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                 'past_due_date' => ['type' => 'integer', 'minimum' => 0],
                                 'due_within_7_days' => ['type' => 'integer', 'minimum' => 0],
                                 'later' => ['type' => 'integer', 'minimum' => 0],
+                            ],
+                        ],
+                        'sampled_amount_totals_by_currency' => [
+                            'type' => 'array',
+                            'maxItems' => 20,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['currency', 'sampled_count', 'sampled_amount_total'],
+                                'properties' => [
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'sampled_count' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 25],
+                                    'sampled_amount_total' => ['type' => 'string', 'maxLength' => 40],
+                                ],
                             ],
                         ],
                     ],
@@ -5754,7 +5768,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
      */
     private function previewFinanceChequeSummary(array $trustedContext): array
     {
-        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
         $this->assertCurrentWorkspace($workspace);
 
         $data = $this->chequeManagement->pageData(
@@ -5766,7 +5780,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         $today = today()->toDateString();
         $nextWeek = today()->addDays(7)->toDateString();
 
-        return [
+        $result = [
             'workspace_name' => (string) $workspace->name,
             'total_records' => (int) data_get($data, 'pagination.total', 0),
             'sampled_records' => $cheques->count(),
@@ -5795,6 +5809,36 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'later' => $cheques->filter(static fn (array $cheque): bool => (string) ($cheque['due_date'] ?? '') > $nextWeek)->count(),
             ],
         ];
+
+        try {
+            $this->financialAccountAuthorization->assertCanView($workspace, $tenant, $actor);
+            $financeBranchScope = $this->financialAccountAuthorization->branchScope($workspace, $tenant, $actor);
+            $financiallyVisibleCheques = $financeBranchScope === null
+                ? $cheques
+                : $cheques->filter(static fn (array $cheque): bool => isset($cheque['branch_id'])
+                    && in_array((int) $cheque['branch_id'], $financeBranchScope, true));
+
+            $result['sampled_amount_totals_by_currency'] = $financiallyVisibleCheques
+                ->groupBy(static fn (array $cheque): string => strtoupper((string) ($cheque['currency'] ?? '')))
+                ->filter(static fn ($group, string $currency): bool => preg_match('/^[A-Z]{3}$/', $currency) === 1)
+                ->map(static fn ($group, string $currency): array => [
+                    'currency' => $currency,
+                    'sampled_count' => $group->count(),
+                    'sampled_amount_total' => $group->reduce(
+                        static fn (string $total, array $cheque): string => Decimal::add(
+                            $total,
+                            (string) ($cheque['amount'] ?? '0'),
+                        ),
+                        '0.0000',
+                    ),
+                ])
+                ->values()
+                ->all();
+        } catch (AuthorizationException) {
+            // Cheque status remains visible with cheques.view; amounts require finance.view.
+        }
+
+        return $result;
     }
 
     /** @param array<string, mixed> $trustedContext
