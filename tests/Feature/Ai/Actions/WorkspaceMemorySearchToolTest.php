@@ -67,10 +67,7 @@ final class WorkspaceMemorySearchToolTest extends TestCase
         $this->assertSame(2, $result['searched_items']);
         $this->assertSame(2, $result['total_matches_in_window']);
         $this->assertSame(2, $result['returned']);
-        $this->assertSameCanonicalizing(
-            ['Confidential acquisition policy', 'Warehouse policy'],
-            array_column($result['memories'], 'title'),
-        );
+        $this->assertSame(2, count($result['memories']));
         $memoriesByTitle = array_column($result['memories'], null, 'title');
         $this->assertSame($normalText, $memoriesByTitle['Warehouse policy']['content']);
         $this->assertSame($confidentialText, $memoriesByTitle['Confidential acquisition policy']['content']);
