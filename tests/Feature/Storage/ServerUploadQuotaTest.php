@@ -19,6 +19,21 @@ final class ServerUploadQuotaTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_missing_server_upload_lock_row_is_recreated_before_the_mutation(): void
+    {
+        $quota = app(ServerUploadQuota::class);
+
+        DB::table('server_upload_quota_locks')
+            ->where('id', 1)
+            ->delete();
+
+        DB::transaction(function () use ($quota): void {
+            $quota->lockForMutation();
+        });
+
+        $this->assertDatabaseHas('server_upload_quota_locks', ['id' => 1]);
+    }
+
     public function test_project_documents_and_growth_media_share_one_server_quota(): void
     {
         config(['upload.server_quota_bytes' => 10]);

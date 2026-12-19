@@ -216,9 +216,16 @@ final class TenantStorageQuotaTest extends TestCase
             $this->assertArrayHasKey('file', $exception->errors());
         }
 
-        DB::table('plan_storage_quotas')
-            ->where('plan_id', $enterprise->getKey())
-            ->update(['quota_bytes' => 3 * 1024 * 1024]);
+        DB::table('plan_storage_quotas')->updateOrInsert(
+            ['plan_id' => $enterprise->getKey()],
+            [
+                'quota_bytes' => 3 * 1024 * 1024,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        );
+
+        $this->assertSame(3 * 1024 * 1024, $service->quotaBytesForPlan($enterprise));
 
         $reservation = $service->reserve(
             (int) $tenant->getKey(),

@@ -81,6 +81,18 @@ final class ServerUploadQuota
             throw new LogicException('Server upload quota mutations require an active database transaction.');
         }
 
+        if (! Schema::hasTable('server_upload_quota_locks')) {
+            throw new RuntimeException('The server upload quota lock table is missing; uploads are disabled until migrations are repaired.');
+        }
+
+        // Recreate the singleton sentinel if a partial restore or interrupted
+        // maintenance removed its row. insertOrIgnore is atomic under concurrent requests.
+        DB::table('server_upload_quota_locks')->insertOrIgnore([
+            'id' => self::LOCK_ROW_ID,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $lock = DB::table('server_upload_quota_locks')
             ->where('id', self::LOCK_ROW_ID)
             ->lockForUpdate()
