@@ -135,6 +135,7 @@
 .lenya-docs-footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:90rem;margin:0 auto;padding:1.5rem;border-top:1px solid var(--border);color:var(--muted-foreground)}
 .lenya-docs-footer>div{display:grid;gap:.2rem}.lenya-docs-footer strong{color:var(--foreground);font-size:.8rem}
 .lenya-docs-footer span,.lenya-docs-footer-link{font-size:.68rem}.lenya-docs-footer-link{color:#2b8050;font-weight:800;text-decoration:none}
+.dark .lenya-docs-sidebar-home,.dark .lenya-docs-feature-card em,.dark .lenya-docs-category-card em,.dark .lenya-docs-footer-link{color:#a7d8b2}
 @media(max-width:1180px){.lenya-docs-article-grid{grid-template-columns:14rem minmax(0,1fr);gap:1.5rem}.lenya-docs-toc{display:none}}
 @media(max-width:920px){.lenya-docs-layout-grid{grid-template-columns:minmax(0,1fr);gap:1.3rem}.lenya-docs-sidebar{position:static;max-height:none;overflow:visible}.lenya-docs-sidebar-heading,.lenya-docs-side-desktop{display:none}.lenya-docs-side-mobile{display:block}
 .lenya-docs-side-mobile>summary{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem;border:1px solid var(--border);border-radius:.8rem;background:var(--card);font-size:.75rem;font-weight:850;cursor:pointer;list-style:none}
