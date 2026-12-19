@@ -290,8 +290,6 @@ final class PersonalMemoryActionToolProvider implements ExecutableAiToolProvider
     private function executeUpdate(User $actor, array $arguments): array
     {
         $data = $this->validatedUpdate($arguments);
-        $this->currentMemory($actor, $data['memory_id'], $data['expected_updated_at'], $data['expected_revision']);
-
         $updates = ['consent' => true];
         if (isset($data['title'])) {
             $updates['title'] = $data['title'];
@@ -300,7 +298,14 @@ final class PersonalMemoryActionToolProvider implements ExecutableAiToolProvider
             $updates['content'] = $data['content'];
         }
 
-        $memory = $this->memories->update($actor, $data['memory_id'], 'private', $updates);
+        $memory = $this->memories->updateIfRevision(
+            $actor,
+            $data['memory_id'],
+            'private',
+            $data['expected_updated_at'],
+            $data['expected_revision'],
+            $updates,
+        );
 
         return [
             'status' => 'updated',
@@ -318,8 +323,13 @@ final class PersonalMemoryActionToolProvider implements ExecutableAiToolProvider
     private function executeDelete(User $actor, array $arguments): array
     {
         $data = $this->validatedDelete($arguments);
-        $memory = $this->currentMemory($actor, $data['memory_id'], $data['expected_updated_at'], $data['expected_revision']);
-        $this->memories->delete($actor, $data['memory_id'], 'private');
+        $memory = $this->memories->deleteIfRevision(
+            $actor,
+            $data['memory_id'],
+            'private',
+            $data['expected_updated_at'],
+            $data['expected_revision'],
+        );
 
         return [
             'status' => 'deleted',
