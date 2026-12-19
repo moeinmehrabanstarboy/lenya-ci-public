@@ -814,7 +814,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         }
 
         $details = match ($toolKey) {
-            'restaurant.menu_category.update' => (function () use ($arguments, $definition, $name, $record): array {
+            'restaurant.menu_category.update' => (function () use ($arguments, $name, $record): array {
                 $sortOrder = (int) ($arguments['sort_order'] ?? -1);
                 if ($sortOrder < 0 || $sortOrder > 65535) {
                     throw ValidationException::withMessages(['sort_order' => 'ترتیب دسته‌بندی معتبر نیست.']);
@@ -829,7 +829,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'subject_name' => $name,
                 'summary' => 'نام گروه افزودنی «'.(string) $record->name.'» به «'.$name.'» تغییر می‌کند؛ محدودیت‌های انتخاب فعلی حفظ می‌شوند.',
             ],
-            'restaurant.modifier.update' => (function () use ($tenant, $workspace, $name, $record): array {
+            'restaurant.modifier.update' => (function () use ($tenant, $workspace, $name, $record, $arguments): array {
                 $group = DB::table('restaurant_modifier_groups')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -847,7 +847,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
 
                 return [
                     'subject_name' => $name,
-                    'summary' => 'افزودنی «'.(string) $record->name.'» به «'.$name.'» در گروه «'.(string) $group->name.'» منتقل می‌شود؛ تغییر قیمت '.$priceDelta.'.',
+                    'summary' => 'نام افزودنی «'.(string) $record->name.'» به «'.$name.'» تغییر می‌کند؛ گروه «'.(string) $group->name.'» حفظ می‌شود و تغییر قیمت '.$priceDelta.' اعمال می‌شود.',
                 ];
             })(),
         };
