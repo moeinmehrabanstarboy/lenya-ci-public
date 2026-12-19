@@ -78,6 +78,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(WorkspaceSmsStatusReadToolProvider::class);
         $this->app->singleton(WorkspaceApiTokenStatusReadToolProvider::class);
         $this->app->singleton(WorkspaceSettingsReadToolProvider::class);
+        $this->app->singleton(WorkspaceKnowledgeSourcesReadToolProvider::class);
         $this->app->singleton(WorkspaceSubscriptionReadToolProvider::class);
         $this->app->singleton(FinancialDocumentService::class);
         $this->app->singleton(PayrollActionToolProvider::class);
@@ -114,6 +115,7 @@ final class ActionsServiceProvider extends ServiceProvider
                 WorkspaceSmsStatusReadToolProvider::class,
                 WorkspaceApiTokenStatusReadToolProvider::class,
                 WorkspaceSettingsReadToolProvider::class,
+                WorkspaceKnowledgeSourcesReadToolProvider::class,
                 WorkspaceSubscriptionReadToolProvider::class,
                 PayrollActionToolProvider::class,
                 WorkflowSequenceToolProvider::class,
