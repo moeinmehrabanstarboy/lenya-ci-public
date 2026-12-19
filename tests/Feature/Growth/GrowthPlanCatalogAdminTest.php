@@ -51,6 +51,8 @@ class GrowthPlanCatalogAdminTest extends TestCase
                 ->where('plans.3.code', 'enterprise')
                 ->where('plans.3.businessWorkspaceLimit', null)
                 ->where('plans.3.isPublished', false)
+                ->where('plans.3.storageLimitBytes', null)
+                ->where('plans.3.storageQuotaLocked', false)
             );
 
         $this->actingAs($admin)
@@ -495,6 +497,135 @@ class GrowthPlanCatalogAdminTest extends TestCase
             'plan_id' => $plan->getKey(),
             'feature_key' => 'business_workspaces',
         ]);
+    }
+
+    public function test_enterprise_storage_can_be_assigned_once_for_an_active_contract_and_then_is_locked(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $plan = Plan::query()->where('code', 'enterprise')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $plan->getKey(),
+            'status' => 'active',
+            'starts_at' => now(),
+            'ends_at' => null,
+        ]);
+
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.growth.plans.index'))
+            ->patch(route('admin.growth.plans.storage', $plan), [
+                'storage_quota_mb' => 5120,
+            ])
+            ->assertRedirect(route('admin.growth.plans.index'));
+
+        $this->assertDatabaseHas('plan_storage_quotas', [
+            'plan_id' => $plan->getKey(),
+            'quota_bytes' => 5 * 1024 * 1024 * 1024,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.growth.plans.index'))
+            ->patch(route('admin.growth.plans.storage', $plan), [
+                'storage_quota_mb' => 6144,
+            ])
+            ->assertRedirect(route('admin.growth.plans.index'))
+            ->assertSessionHasErrors('storage_quota_mb');
+
+        try {
+            DB::table('plan_storage_quotas')
+                ->where('plan_id', $plan->getKey())
+                ->update(['quota_bytes' => 6 * 1024 * 1024 * 1024]);
+
+            $this->fail('The database trigger must freeze Enterprise capacity after its first active assignment.');
+        } catch (QueryException) {
+            $this->assertSame(
+                5 * 1024 * 1024 * 1024,
+                (int) DB::table('plan_storage_quotas')
+                    ->where('plan_id', $plan->getKey())
+                    ->value('quota_bytes'),
+            );
+        }
+    }
+
+    public function test_enterprise_storage_quota_can_be_customized_per_active_tenant_and_is_frozen_after_assignment(): void
+    {
+        $ownerOne = User::factory()->create();
+        $tenantOne = app(ProvisionPersonalTenant::class)->execute($ownerOne);
+        $ownerTwo = User::factory()->create();
+        $tenantTwo = app(ProvisionPersonalTenant::class)->execute($ownerTwo);
+        $enterprise = Plan::query()->where('code', 'enterprise')->firstOrFail();
+
+        foreach ([$tenantOne, $tenantTwo] as $tenant) {
+            $tenant->subscription()->firstOrFail()->update([
+                'plan_id' => $enterprise->getKey(),
+                'status' => 'active',
+                'starts_at' => now(),
+                'ends_at' => null,
+            ]);
+        }
+
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.growth.plans.tenants.storage', $tenantOne), [
+                'storage_quota_mb' => 5120,
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.growth.plans.tenants.storage', $tenantTwo), [
+                'storage_quota_mb' => 10240,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('tenant_storage_quotas', [
+            'tenant_id' => $tenantOne->getKey(),
+            'quota_bytes' => 5 * 1024 * 1024 * 1024,
+        ]);
+        $this->assertDatabaseHas('tenant_storage_quotas', [
+            'tenant_id' => $tenantTwo->getKey(),
+            'quota_bytes' => 10 * 1024 * 1024 * 1024,
+        ]);
+
+        $this->assertSame(
+            5 * 1024 * 1024 * 1024,
+            app(\App\Services\Storage\TenantStorageQuotaService::class)
+                ->snapshot((int) $tenantOne->getKey())['limitBytes'],
+        );
+        $this->assertSame(
+            10 * 1024 * 1024 * 1024,
+            app(\App\Services\Storage\TenantStorageQuotaService::class)
+                ->snapshot((int) $tenantTwo->getKey())['limitBytes'],
+        );
+
+        try {
+            DB::table('tenant_storage_quotas')
+                ->where('tenant_id', $tenantOne->getKey())
+                ->update(['quota_bytes' => 6 * 1024 * 1024 * 1024]);
+
+            $this->fail('The database trigger must freeze an assigned Enterprise tenant quota while its contract is active.');
+        } catch (QueryException) {
+            $this->assertSame(
+                5 * 1024 * 1024 * 1024,
+                (int) DB::table('tenant_storage_quotas')
+                    ->where('tenant_id', $tenantOne->getKey())
+                    ->value('quota_bytes'),
+            );
+        }
+
+        $this->actingAs($admin)
+            ->get(route('admin.growth.plans.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('enterpriseTenants.0.storageLimitBytes', 5 * 1024 * 1024 * 1024)
+                ->where('enterpriseTenants.0.hasCustomQuota', true)
+                ->where('enterpriseTenants.1.storageLimitBytes', 10 * 1024 * 1024 * 1024)
+                ->where('enterpriseTenants.1.hasCustomQuota', true)
+            );
     }
 
     public function test_price_changes_are_blocked_by_unresolved_payments_in_controller_model_and_database(): void

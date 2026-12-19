@@ -12,6 +12,7 @@ use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Storage\ServerUploadQuota;
+use App\Services\Storage\TenantStorageQuotaService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
@@ -41,6 +42,7 @@ final class ProjectAccountingService
         private readonly ChartOfAccounts $chart,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
         private readonly ServerUploadQuota $uploadQuota,
+        private readonly TenantStorageQuotaService $tenantStorageQuota,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = false, bool $finance = false): array
@@ -4170,9 +4172,10 @@ final class ProjectAccountingService
     public function attachDocument(int $workspaceId, int $projectId, User $actor, UploadedFile $file, string $idempotencyKey, ?int $progressReportId = null): int
     {
         $storedPath = null;
+        $reservationId = null;
 
         try {
-            return DB::transaction(function () use ($workspaceId, $projectId, $actor, $file, $idempotencyKey, $progressReportId, &$storedPath): int {
+            return DB::transaction(function () use ($workspaceId, $projectId, $actor, $file, $idempotencyKey, $progressReportId, &$storedPath, &$reservationId): int {
                 [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
                 $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
 
@@ -4248,6 +4251,14 @@ final class ProjectAccountingService
                 $extension = strtolower((string) ($file->guessExtension() ?: 'bin'));
                 $filename = Str::uuid()->toString().'.'.$extension;
                 $storedPath = $directory.'/'.$filename;
+                $reservationId = $this->tenantStorageQuota->reserve(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $actor->getKey(),
+                    'local',
+                    $storedPath,
+                    $fileSize,
+                );
                 $writtenPath = Storage::disk('local')->putFileAs($directory, $file, $filename);
 
                 if (! is_string($writtenPath) || $writtenPath !== $storedPath) {
@@ -4290,6 +4301,13 @@ final class ProjectAccountingService
                     'updated_at' => now(),
                 ]);
 
+                $this->tenantStorageQuota->commitReservation(
+                    $reservationId,
+                    'project_accounting_document',
+                    $id,
+                    $storedSize,
+                );
+
                 $this->audit($tenant, $workspace, $actor, 'projects.document.uploaded', $id, [
                     'mime_type' => $mime,
                     'size_bytes' => $storedSize,
@@ -4298,6 +4316,10 @@ final class ProjectAccountingService
                 return $id;
             });
         } catch (\Throwable $exception) {
+            if ($reservationId !== null) {
+                $this->tenantStorageQuota->releaseReservation($reservationId);
+            }
+
             if (is_string($storedPath) && $storedPath !== '') {
                 try {
                     Storage::disk('local')->delete($storedPath);

@@ -6,6 +6,7 @@ use App\Models\PlatformMission;
 use App\Models\PlatformMissionAuditEvent;
 use App\Models\User;
 use App\Models\UserMissionProgress;
+use App\Services\Storage\TenantStorageQuotaService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -13,7 +14,10 @@ use Illuminate\Validation\ValidationException;
 
 final class MissionSubmissionService
 {
-    public function __construct(private readonly PointsLedgerService $points) {}
+    public function __construct(
+        private readonly PointsLedgerService $points,
+        private readonly TenantStorageQuotaService $storageQuota,
+    ) {}
 
     public function submit(
         User $user,
@@ -21,10 +25,23 @@ final class MissionSubmissionService
         ?string $evidenceText,
         ?array $evidence,
         bool $consent,
+        ?int $storageTenantId = null,
+        ?int $storageReservationId = null,
+        ?int $storageSizeBytes = null,
     ): UserMissionProgress {
         $previousEvidencePath = null;
 
-        $submitted = DB::transaction(function () use ($user, $mission, $evidenceText, $evidence, $consent, &$previousEvidencePath): UserMissionProgress {
+        $submitted = DB::transaction(function () use (
+            $user,
+            $mission,
+            $evidenceText,
+            $evidence,
+            $consent,
+            $storageTenantId,
+            $storageReservationId,
+            $storageSizeBytes,
+            &$previousEvidencePath,
+        ): UserMissionProgress {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
             $lockedMission = PlatformMission::query()->whereKey($mission->getKey())->lockForUpdate()->firstOrFail();
 
@@ -122,6 +139,15 @@ final class MissionSubmissionService
                 'completed_at' => null,
             ])->save();
 
+            if ($storageReservationId !== null) {
+                $this->storageQuota->commitReservation(
+                    $storageReservationId,
+                    'mission_evidence',
+                    (int) $progress->getKey(),
+                    $storageSizeBytes,
+                );
+            }
+
             PlatformMissionAuditEvent::query()->create([
                 'subject_user_id' => $lockedUser->getKey(),
                 'event_key' => 'mission.submitted',
@@ -135,19 +161,30 @@ final class MissionSubmissionService
         }, 3);
 
         if ($previousEvidencePath !== null && $previousEvidencePath !== ($evidence['path'] ?? null)) {
-            $this->deleteReplacedEvidence($previousEvidencePath);
+            $previousEvidenceDeleted = $this->deleteReplacedEvidence($previousEvidencePath);
+
+            if ($previousEvidenceDeleted && $storageTenantId !== null) {
+                $this->storageQuota->releaseStoredFile(
+                    $storageTenantId,
+                    'mission_evidence',
+                    (int) $submitted->getKey(),
+                    $previousEvidencePath,
+                );
+            }
         }
 
         return $submitted;
     }
 
-    private function deleteReplacedEvidence(string $path): void
+    private function deleteReplacedEvidence(string $path): bool
     {
         if (! str_starts_with($path, 'platform-missions/evidence/') || str_contains($path, '..')) {
-            return;
+            return false;
         }
 
-        Storage::disk('local')->delete($path);
+        $disk = Storage::disk('local');
+
+        return ! $disk->exists($path) || $disk->delete($path);
     }
 
     public function review(

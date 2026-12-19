@@ -3,6 +3,8 @@
 namespace Tests\Feature\PlatformMissions;
 
 use App\Models\PlatformMission;
+use App\Models\Plan;
+use Illuminate\Support\Facades\DB;
 use App\Models\User;
 use App\Models\UserMissionProgress;
 use App\Services\PlatformMissions\PointsLedgerService;
@@ -16,6 +18,35 @@ use Tests\TestCase;
 class MissionEvidenceStorageTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function assertEvidenceIsCountedForThePersonalTenant(User $user, UserMissionProgress $progress): void
+    {
+        $tenant = DB::table('tenants')
+            ->where('personal_owner_id', $user->getKey())
+            ->first(['id']);
+        $this->assertNotNull($tenant);
+
+        $workspace = DB::table('workspaces')
+            ->where('tenant_id', $tenant->id)
+            ->where('type', 'personal')
+            ->where('personal_tenant_id', $tenant->id)
+            ->first(['id']);
+        $this->assertNotNull($workspace);
+
+        $this->assertStringStartsWith(
+            'platform-missions/evidence/'.$tenant->id.'/'.$workspace->id.'/',
+            (string) $progress->evidence_path,
+        );
+        $this->assertDatabaseHas('tenant_storage_files', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'created_by' => $user->getKey(),
+            'source_type' => 'mission_evidence',
+            'source_id' => $progress->getKey(),
+            'size_bytes' => Storage::disk('local')->size($progress->evidence_path),
+            'status' => 'stored',
+        ]);
+    }
 
     public function test_video_mission_evidence_is_accepted_and_encrypted_with_the_video_limit(): void
     {
@@ -46,11 +77,49 @@ class MissionEvidenceStorageTest extends TestCase
         $this->assertSame('video/mp4', $progress->evidence_mime_type);
         $this->assertNotNull($progress->evidence_path);
         $this->assertTrue(Storage::disk('local')->exists($progress->evidence_path));
+        $this->assertEvidenceIsCountedForThePersonalTenant($user, $progress);
         $this->assertNotSame(
             Storage::disk('local')->get($progress->evidence_path),
             Crypt::decryptString(Storage::disk('local')->get($progress->evidence_path)),
         );
         $this->assertNull($progress->evidence_retention_until);
+    }
+
+    public function test_personal_mission_evidence_upload_is_rejected_when_the_tenant_storage_quota_is_full(): void
+    {
+        Storage::fake('local');
+        $personalPlan = Plan::query()->where('code', 'personal')->firstOrFail();
+        DB::table('plan_storage_quotas')
+            ->where('plan_id', $personalPlan->getKey())
+            ->update(['quota_bytes' => 1]);
+
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'storage-full-'.str()->random(8),
+            'title' => 'مدرک با سهمیه تکمیل‌شده',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 30,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
+            'evidence_file' => UploadedFile::fake()->createWithContent('proof.pdf', "%PDF-1.4
+proof
+%%EOF"),
+            'evidence_consent' => '1',
+        ])->assertRedirect()->assertSessionHasErrors('file');
+
+        $this->assertDatabaseMissing('user_mission_progress', [
+            'user_id' => $user->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+        ]);
+        $this->assertSame([], Storage::disk('local')->allFiles('platform-missions/evidence'));
     }
 
     public function test_mission_rejects_a_proof_format_that_the_admin_did_not_enable(): void
@@ -226,6 +295,7 @@ class MissionEvidenceStorageTest extends TestCase
         $progress = $user->missionProgress()->where('platform_mission_id', $mission->getKey())->firstOrFail();
         $this->assertNotNull($progress->evidence_path);
         $this->assertTrue(Storage::disk('local')->exists($progress->evidence_path));
+        $this->assertEvidenceIsCountedForThePersonalTenant($user, $progress);
 
         $stored = Storage::disk('local')->get($progress->evidence_path);
         $this->assertNotSame($expectedContent, $stored);

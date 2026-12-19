@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\PlatformMissionAuditEvent;
 use App\Models\UserMissionProgress;
+use App\Services\Storage\TenantStorageQuotaService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -48,15 +49,49 @@ final class PurgeExpiredPlatformMissionEvidence extends Command
                     return false;
                 }
 
+                $tenantId = DB::table('tenants')
+                    ->where('personal_owner_id', (int) $progress->user_id)
+                    ->value('id');
+
                 $path = $progress->evidence_path;
+                $disk = Storage::disk('local');
+
                 if ($path !== null) {
                     if (! Str::startsWith($path, 'platform-missions/evidence/') || str_contains($path, '..')) {
                         return false;
                     }
+                }
 
-                    if (Storage::disk('local')->exists($path) && ! Storage::disk('local')->delete($path)) {
-                        return false;
+                if ($tenantId !== null) {
+                    $storedEvidenceFiles = DB::table('tenant_storage_files')
+                        ->where('tenant_id', (int) $tenantId)
+                        ->where('source_type', 'mission_evidence')
+                        ->where('source_id', $progress->getKey())
+                        ->where('status', 'stored')
+                        ->get(['disk', 'path']);
+
+                    foreach ($storedEvidenceFiles as $storedFile) {
+                        $storedPath = (string) $storedFile->path;
+                        if (
+                            $storedFile->disk !== 'local'
+                            || ! Str::startsWith($storedPath, 'platform-missions/evidence/')
+                            || str_contains($storedPath, '..')
+                        ) {
+                            return false;
+                        }
+
+                        if ($disk->exists($storedPath) && ! $disk->delete($storedPath)) {
+                            return false;
+                        }
                     }
+                }
+
+                if (
+                    $path !== null
+                    && $disk->exists($path)
+                    && ! $disk->delete($path)
+                ) {
+                    return false;
                 }
 
                 $progress->forceFill([
@@ -67,6 +102,14 @@ final class PurgeExpiredPlatformMissionEvidence extends Command
                     'evidence_size_bytes' => null,
                     'evidence_purged_at' => now(),
                 ])->save();
+
+                if ($tenantId !== null) {
+                    app(TenantStorageQuotaService::class)->releaseStoredFile(
+                        (int) $tenantId,
+                        'mission_evidence',
+                        (int) $progress->getKey(),
+                    );
+                }
 
                 PlatformMissionAuditEvent::query()->create([
                     'subject_user_id' => $progress->user_id,

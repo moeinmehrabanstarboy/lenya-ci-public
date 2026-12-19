@@ -86,6 +86,14 @@ Route::prefix('admin/growth')
             ->whereNumber('plan')
             ->middleware('throttle:10,1')
             ->name('plans.update');
+        Route::patch('/plans/{plan}/storage', [GrowthPlanCatalogController::class, 'updateStorageQuota'])
+            ->whereNumber('plan')
+            ->middleware('throttle:10,1')
+            ->name('plans.storage');
+        Route::patch('/plans/tenants/{tenant}/storage', [GrowthPlanCatalogController::class, 'updateTenantStorageQuota'])
+            ->whereNumber('tenant')
+            ->middleware('throttle:10,1')
+            ->name('plans.tenants.storage');
         Route::patch('/plans/{plan}/commercial', [GrowthPlanCatalogController::class, 'updateCommercial'])
             ->whereNumber('plan')
             ->middleware('throttle:10,1')

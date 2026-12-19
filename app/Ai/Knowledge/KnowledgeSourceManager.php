@@ -6,6 +6,7 @@ use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
 use App\Jobs\ProcessAiKnowledgeSourceJob;
 use App\Models\User;
+use App\Services\Storage\TenantStorageQuotaService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
@@ -36,6 +37,7 @@ final class KnowledgeSourceManager
         private readonly AiWorkspaceAccess $access,
         private readonly AiTextSearch $search,
         private readonly DocumentParser $parser,
+        private readonly TenantStorageQuotaService $storageQuota,
     ) {}
 
     /** @return Collection<int, AiKnowledgeSource> */
@@ -189,15 +191,31 @@ final class KnowledgeSourceManager
             }
 
             $storagePath = 'ai-knowledge/'.$tenantId.'/'.$workspaceId.'/'.Str::uuid().'.'.$extension.'.enc';
-            if (! Storage::disk('local')->put($storagePath, Crypt::encryptString($raw))) {
+            $encryptedContent = Crypt::encryptString($raw);
+            $reservationId = $this->storageQuota->reserve(
+                $tenantId,
+                $workspaceId,
+                (int) $user->getKey(),
+                'local',
+                $storagePath,
+                strlen($encryptedContent),
+            );
+
+            if (! Storage::disk('local')->put($storagePath, $encryptedContent)) {
+                $this->storageQuota->releaseReservation($reservationId);
                 throw new RuntimeException('The private knowledge file could not be stored.');
             }
 
             try {
+                $storedSize = (int) Storage::disk('local')->size($storagePath);
+                if ($storedSize < 1 || $storedSize !== strlen($encryptedContent)) {
+                    throw new RuntimeException('The private knowledge file size could not be verified.');
+                }
+
                 return DB::transaction(function () use (
                     $user, $file, $title, $tenantId, $workspaceId, $storagePath,
                     $raw, $mimeType, $checksum, $extension, $preparedChunks,
-                    $characterCount, $extractionMetadata,
+                    $characterCount, $extractionMetadata, $reservationId, $storedSize,
                 ): AiKnowledgeSource {
                     $clientName = str_replace('\\', '/', $file->getClientOriginalName());
                     $originalName = mb_substr(basename($clientName), 0, 180, 'UTF-8');
@@ -252,11 +270,18 @@ final class KnowledgeSourceManager
                     }
 
                     $source->forceFill(['status' => 'ready', 'processed_at' => now()])->save();
+                    $this->storageQuota->commitReservation(
+                        $reservationId,
+                        'ai_knowledge_source',
+                        (int) $source->getKey(),
+                        $storedSize,
+                    );
 
                     return $source->fresh();
                 });
             } catch (Throwable $exception) {
                 Storage::disk('local')->delete($storagePath);
+                $this->storageQuota->releaseReservation($reservationId);
                 throw $exception;
             }
         } finally {
@@ -279,11 +304,27 @@ final class KnowledgeSourceManager
         $cleanTitle = trim((string) $title);
         $storagePath = 'ai-knowledge/'.$tenantId.'/'.$workspaceId.'/'.Str::uuid().'.'.strtolower(pathinfo($originalName, PATHINFO_EXTENSION)).'.enc';
 
-        if (! Storage::disk('local')->put($storagePath, Crypt::encryptString($raw))) {
+        $encryptedContent = Crypt::encryptString($raw);
+        $reservationId = $this->storageQuota->reserve(
+            $tenantId,
+            $workspaceId,
+            (int) $user->getKey(),
+            'local',
+            $storagePath,
+            strlen($encryptedContent),
+        );
+
+        if (! Storage::disk('local')->put($storagePath, $encryptedContent)) {
+            $this->storageQuota->releaseReservation($reservationId);
             throw new RuntimeException('The private knowledge file could not be stored.');
         }
 
         try {
+            $storedSize = (int) Storage::disk('local')->size($storagePath);
+            if ($storedSize < 1 || $storedSize !== strlen($encryptedContent)) {
+                throw new RuntimeException('The private knowledge file size could not be verified.');
+            }
+
             $source = DB::transaction(function () use (
                 $user,
                 $originalName,
@@ -294,8 +335,10 @@ final class KnowledgeSourceManager
                 $storagePath,
                 $tenantId,
                 $workspaceId,
+                $reservationId,
+                $storedSize,
             ): AiKnowledgeSource {
-                return AiKnowledgeSource::query()->create([
+                $source = AiKnowledgeSource::query()->create([
                     'tenant_id' => $tenantId,
                     'workspace_id' => $workspaceId,
                     'created_by' => $user->getKey(),
@@ -322,9 +365,19 @@ final class KnowledgeSourceManager
                         'processor' => 'local-document-worker',
                     ],
                 ]);
+
+                $this->storageQuota->commitReservation(
+                    $reservationId,
+                    'ai_knowledge_source',
+                    (int) $source->getKey(),
+                    $storedSize,
+                );
+
+                return $source;
             });
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($storagePath);
+            $this->storageQuota->releaseReservation($reservationId);
             throw $exception;
         }
 
@@ -375,6 +428,12 @@ final class KnowledgeSourceManager
             'deleted_at' => now(),
             'storage_path' => '',
         ])->save();
+
+        $this->storageQuota->releaseStoredFile(
+            (int) $workspace->tenant_id,
+            'ai_knowledge_source',
+            (int) $source->getKey(),
+        );
     }
 
     /** @return array{0: string, 1: string, 2: string} */

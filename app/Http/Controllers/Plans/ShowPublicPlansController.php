@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Plans;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Services\Storage\TenantStorageQuotaService;
 use App\Support\Plans\PlanPresentation;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ use Inertia\Response;
 
 class ShowPublicPlansController extends Controller
 {
-    public function __invoke(): Response
+    public function __invoke(TenantStorageQuotaService $storageQuota): Response
     {
         $planRecords = Plan::query()
             ->where('is_active', true)
@@ -33,7 +34,7 @@ class ShowPublicPlansController extends Controller
         $moduleLabels = collect(WorkspaceProfileCatalog::moduleOptions())->keyBy('key');
 
         $plans = $planRecords
-            ->map(function (Plan $plan) use ($quotaDefinitions, $moduleLabels): array {
+            ->map(function (Plan $plan) use ($quotaDefinitions, $moduleLabels, $storageQuota): array {
                 $presentation = PlanPresentation::resolve($plan);
                 $quotas = $quotaDefinitions->get($plan->getKey(), collect())->keyBy('quota_key');
                 $businessEntitlement = $plan->entitlements
@@ -78,6 +79,7 @@ class ShowPublicPlansController extends Controller
                     'branchLimit' => $quotas->has('workspace_branches')
                         ? (int) $quotas->get('workspace_branches')->quota_limit
                         : null,
+                    'storageLimitBytes' => $storageQuota->quotaBytesForPlan($plan),
                 ];
             })
             ->values();
