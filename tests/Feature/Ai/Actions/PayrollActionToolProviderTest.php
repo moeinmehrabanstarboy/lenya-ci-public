@@ -6,9 +6,13 @@ use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\PayrollActionToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\PayrollComponent;
+use App\Models\PayrollContract;
+use App\Models\PayrollEmployee;
+use App\Models\WorkspaceRole;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -37,7 +41,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $provider = app(PayrollActionToolProvider::class);
         $definitions = $provider->definitions($context);
 
-        $this->assertCount(2, $definitions);
+        $this->assertCount(4, $definitions);
         $this->assertSame('payroll.time_entry.create', $definitions[0]['key']);
         $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
         $this->assertContains('payroll.time_entry.create', $registryKeys);
@@ -102,6 +106,190 @@ final class PayrollActionToolProviderTest extends TestCase
         foreach (['250000.0000', 'default_amount', 'is_taxable', 'is_insurable', 'employee_id'] as $sensitiveField) {
             $this->assertStringNotContainsString($sensitiveField, $encoded);
         }
+    }
+
+    public function test_employee_directory_and_details_separate_basic_compensation_and_personal_permissions(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency']);
+
+        $employee = PayrollEmployee::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => null,
+            'cost_center_id' => null,
+            'employee_code' => 'EMP-READ-001',
+            'full_name' => 'کارمند نمونه',
+            'national_id' => '1234567890',
+            'mobile_phone' => '+989121234567',
+            'work_email' => 'employee@example.test',
+            'birth_date' => '1990-04-12',
+            'hired_at' => '2025-01-15',
+            'terminated_at' => null,
+            'employment_status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        PayrollContract::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'employee_id' => $employee->getKey(),
+            'branch_id' => null,
+            'cost_center_id' => null,
+            'contract_number' => 'CTR-READ-001',
+            'employment_type' => 'permanent',
+            'job_title' => 'حسابدار',
+            'department_name' => 'مالی',
+            'starts_on' => '2025-01-15',
+            'ends_on' => null,
+            'pay_frequency' => 'monthly',
+            'base_salary' => '85000000.0000',
+            'currency' => strtoupper((string) $organization->currency),
+            'weekly_working_hours' => '44.0000',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $provider = app(PayrollActionToolProvider::class);
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertContains('workspace.payroll.employees.read', $keys);
+        $this->assertContains('workspace.payroll.employee.details.read', $keys);
+
+        $directory = app(ToolRegistry::class)->preview('workspace.payroll.employees.read', [], $context);
+        $this->assertSame(1, $directory['total']);
+        $this->assertSame('EMP-READ-001', $directory['employees'][0]['employee_code']);
+        $this->assertSame('کارمند نمونه', $directory['employees'][0]['name']);
+        $this->assertSame('active', $directory['employees'][0]['employment_status']);
+
+        $details = app(ToolRegistry::class)->preview('workspace.payroll.employee.details.read', [
+            'employee_code' => 'EMP-READ-001',
+        ], $context);
+        $this->assertSame('کارمند نمونه', $details['employee']['name']);
+        $this->assertSame('CTR-READ-001', $details['contracts'][0]['contract_number']);
+        $this->assertSame('حسابدار', $details['contracts'][0]['job_title']);
+        $this->assertSame('85000000.0000', $details['compensation']['contracts'][0]['base_salary']);
+        $this->assertSame('+989121234567', $details['personal']['mobile_phone']);
+        $this->assertSame('employee@example.test', $details['personal']['work_email']);
+        $this->assertTrue($details['personal']['has_national_id']);
+
+        $encoded = json_encode([$directory, $details], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('1234567890', $encoded);
+        $this->assertStringNotContainsString('national_id_fingerprint', $encoded);
+        $this->assertStringNotContainsString('created_by', $encoded);
+        $this->assertStringNotContainsString('workspace_id', $encoded);
+    }
+
+    public function test_employee_reads_are_limited_to_the_payroll_reader_branch_scope(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $primaryBranch = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('is_main', true)
+            ->first(['id']);
+        $this->assertNotNull($primaryBranch);
+
+        $secondaryBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم تست حقوق',
+            'status' => 'active',
+        ]);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'payroll-branch-reader-test',
+            'name' => 'مشاهده‌گر حقوق شعبه',
+            'permissions' => ['payroll.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'payroll-branch-reader-test',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $primaryBranch->id,
+            'user_id' => $member->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        PayrollEmployee::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $primaryBranch->id,
+            'employee_code' => 'BRANCH-ALLOWED',
+            'full_name' => 'کارمند شعبه مجاز',
+            'hired_at' => '2025-02-01',
+            'employment_status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+        PayrollEmployee::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $secondaryBranch->getKey(),
+            'employee_code' => 'BRANCH-DENIED',
+            'full_name' => 'کارمند شعبه غیرمجاز',
+            'hired_at' => '2025-02-01',
+            'employment_status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $memberContext = [...$context, 'user' => $member];
+        $directory = app(ToolRegistry::class)->preview(
+            'workspace.payroll.employees.read',
+            [],
+            $memberContext,
+        );
+
+        $this->assertSame(1, $directory['total']);
+        $this->assertSame('BRANCH-ALLOWED', $directory['employees'][0]['employee_code']);
+        $this->assertStringNotContainsString('BRANCH-DENIED', json_encode($directory, JSON_THROW_ON_ERROR));
+
+        $details = app(ToolRegistry::class)->preview('workspace.payroll.employee.details.read', [
+            'employee_code' => 'BRANCH-ALLOWED',
+        ], $memberContext);
+        $this->assertArrayNotHasKey('compensation', $details);
+        $this->assertArrayNotHasKey('personal', $details);
+
+        try {
+            app(ToolRegistry::class)->preview('workspace.payroll.employee.details.read', [
+                'employee_code' => 'BRANCH-DENIED',
+            ], $memberContext);
+            $this->fail('A payroll reader must not read an employee assigned to another branch.');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            $this->assertTrue(true);
+        }
+    }
+
+    public function test_payroll_employee_reads_are_not_available_to_members_without_payroll_view(): void
+    {
+        [, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $memberContext = [...$context, 'user' => $member];
+        $keys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
+        $this->assertNotContains('workspace.payroll.employees.read', $keys);
+        $this->assertNotContains('workspace.payroll.employee.details.read', $keys);
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(ToolRegistry::class)->preview('workspace.payroll.employees.read', [], $memberContext);
     }
 
     public function test_payroll_write_tool_is_filtered_for_members_without_payroll_manage(): void
