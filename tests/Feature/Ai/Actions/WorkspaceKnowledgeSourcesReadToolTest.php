@@ -97,6 +97,21 @@ final class WorkspaceKnowledgeSourcesReadToolTest extends TestCase
             $this->assertTrue(true);
         }
 
+        $outsider = User::factory()->create();
+        $outsiderContext = $this->trustedContext($outsider, $tenant, $workspace);
+
+        $this->assertNotContains(
+            'workspace.knowledge.sources.read',
+            array_column($registry->availableTo($outsiderContext), 'key'),
+        );
+
+        try {
+            $registry->preview('workspace.knowledge.sources.read', [], $outsiderContext);
+            $this->fail('A user without active Workspace membership must not read the catalog.');
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
+
         $context['conversation_scope'] = 'workspace';
         app(CurrentWorkspace::class)->set(null);
 
