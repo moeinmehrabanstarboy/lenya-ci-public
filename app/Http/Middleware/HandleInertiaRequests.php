@@ -549,6 +549,38 @@ class HandleInertiaRequests extends Middleware
         $currentWorkspace = $currentWorkspaceId === null
             ? null
             : $workspaces->firstWhere('id', $currentWorkspaceId);
+        $workspaceBrand = null;
+
+        if ($user !== null && $tenant !== null
+            && $currentWorkspace !== null
+            && $currentWorkspace['type'] === 'business') {
+            $brandRow = Schema::hasTable('workspace_brands')
+                ? DB::table('workspace_brands')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $currentWorkspaceId)
+                    ->first()
+                : null;
+            $organizationName = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $currentWorkspaceId)
+                ->value('name');
+
+            $workspaceBrand = [
+                'workspaceId' => (int) $currentWorkspaceId,
+                'displayName' => filled($brandRow?->display_name)
+                    ? $brandRow->display_name
+                    : (is_string($organizationName) && $organizationName !== ''
+                        ? $organizationName
+                        : $currentWorkspace['name']),
+                'slogan' => $brandRow?->slogan,
+                'logoUrl' => $brandRow?->primary_logo_asset_id
+                    ? route('workspaces.branding.assets.show', [
+                        'workspace' => $currentWorkspaceId,
+                        'asset' => $brandRow->primary_logo_asset_id,
+                    ])
+                    : null,
+            ];
+        }
 
         $pendingOwnershipTransfers = $user
             ? WorkspaceOwnershipTransfer::withoutGlobalScopes()
@@ -596,6 +628,7 @@ class HandleInertiaRequests extends Middleware
                 : config('app.timezone', 'UTC'),
             'intelligenceAnalyticsEnabled' => $user !== null
                 && $user->intelligence_analytics_consent_at !== null,
+            'workspaceBrand' => $workspaceBrand,
             'growth' => [
                 'isPlatformAdmin' => $isGrowthPlatformAdmin,
             ],

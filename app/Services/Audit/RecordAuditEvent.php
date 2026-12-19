@@ -20,6 +20,8 @@ class RecordAuditEvent
         'workspace.archived' => 'workspace',
         'workspace.restored' => 'workspace',
         'workspace.organization.updated' => 'organization',
+        'workspace.brand.updated' => 'workspace_brand',
+        'workspace.brand.logo_uploaded' => 'workspace_brand_asset',
         'workspace.role.created' => 'workspace_role',
         'workspace.role.deleted' => 'workspace_role',
         'workspace.member.added' => 'user',
@@ -196,6 +198,8 @@ class RecordAuditEvent
         'workspace.archived' => [],
         'workspace.restored' => [],
         'workspace.organization.updated' => ['changed_fields'],
+        'workspace.brand.updated' => ['changed_fields'],
+        'workspace.brand.logo_uploaded' => ['variant', 'mime_type', 'size_bytes'],
         'workspace.role.created' => ['name', 'permission_count'],
         'workspace.role.deleted' => ['name'],
         'workspace.member.added' => ['role', 'status'],
@@ -443,6 +447,16 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'organization' => DB::table('organizations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'workspace_brand' => DB::table('workspace_brands')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'workspace_brand_asset' => DB::table('workspace_brand_assets')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -977,6 +991,28 @@ class RecordAuditEvent
         if ($eventKey === 'workspace.organization.updated') {
             return [
                 'changed_fields' => $this->organizationChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.brand.updated') {
+            return [
+                'changed_fields' => $this->workspaceBrandChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.brand.logo_uploaded') {
+            $variant = $metadata['variant'] ?? null;
+            $mimeType = $metadata['mime_type'] ?? null;
+
+            if (! is_string($variant) || ! in_array($variant, ['primary', 'light', 'dark', 'symbol'], true)
+                || ! is_string($mimeType) || ! in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                throw new InvalidArgumentException('Invalid Workspace brand asset audit metadata.');
+            }
+
+            return [
+                'variant' => $variant,
+                'mime_type' => $mimeType,
+                'size_bytes' => $this->boundedCount($metadata['size_bytes'] ?? null, 1, 5_242_880),
             ];
         }
 
@@ -2867,6 +2903,18 @@ class RecordAuditEvent
     /**
      * @return list<string>
      */
+    private function workspaceBrandChangedFields(mixed $fields): array
+    {
+        if (! is_array($fields) || ! array_is_list($fields)) {
+            return [];
+        }
+
+        return array_values(array_intersect(
+            array_unique(array_filter($fields, 'is_string')),
+            ['display_name', 'slogan', 'description'],
+        ));
+    }
+
     private function workspaceChangedFields(mixed $fields): array
     {
         $allowed = ['name', 'slug'];

@@ -28,7 +28,10 @@ final class ServerUploadQuota
         $growthBytes = Schema::hasTable('growth_media_assets')
             ? (int) DB::table('growth_media_assets')->sum('size_bytes')
             : 0;
-        $used = max(0, $projectBytes) + max(0, $growthBytes);
+        $workspaceBrandBytes = Schema::hasTable('workspace_brand_assets')
+            ? (int) DB::table('workspace_brand_assets')->sum('size_bytes')
+            : 0;
+        $used = max(0, $projectBytes) + max(0, $growthBytes) + max(0, $workspaceBrandBytes);
         $available = max(0, $limit - $used);
 
         return [
