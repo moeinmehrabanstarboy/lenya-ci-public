@@ -131,7 +131,7 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
             throw new AuthorizationException('A trusted private conversation with no Workspace context is required for personal finance actions.');
         }
 
-        $conversation = app(\App\Ai\Core\Gateway\ConversationAccess::class)->findFor($actor, $conversationId);
+        $conversation = app(ConversationAccess::class)->findFor($actor, $conversationId);
         if ($conversation->scope !== 'private' || (int) $conversation->user_id !== (int) $actor->getKey()) {
             throw new AuthorizationException('The private conversation does not belong to the authenticated owner.');
         }
