@@ -8,6 +8,15 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! Schema::hasIndex('branches', 'branches_fixed_asset_scope_unique')) {
+            Schema::table('branches', function (Blueprint $table): void {
+                $table->unique(
+                    ['tenant_id', 'workspace_id', 'id'],
+                    'branches_fixed_asset_scope_unique',
+                );
+            });
+        }
+
         Schema::create('fixed_assets', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('tenant_id');
@@ -34,9 +43,13 @@ return new class extends Migration
 
             $table->foreign(['tenant_id', 'workspace_id'], 'fixed_assets_workspace_fk')
                 ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
-            // The service validates branch ownership against Tenant + Workspace.
-            $table->foreign('branch_id', 'fixed_assets_branch_fk')
-                ->references('id')->on('branches')->restrictOnDelete();
+            $table->foreign(
+                ['tenant_id', 'workspace_id', 'branch_id'],
+                'fixed_assets_branch_scope_fk',
+            )
+                ->references(['tenant_id', 'workspace_id', 'id'])
+                ->on('branches')
+                ->restrictOnDelete();
             $table->foreign('custodian_user_id', 'fixed_assets_custodian_fk')
                 ->references('id')->on('users')->restrictOnDelete();
             $table->foreign('created_by', 'fixed_assets_creator_fk')
@@ -86,5 +99,11 @@ return new class extends Migration
     {
         Schema::dropIfExists('fixed_asset_events');
         Schema::dropIfExists('fixed_assets');
+
+        if (Schema::hasIndex('branches', 'branches_fixed_asset_scope_unique')) {
+            Schema::table('branches', function (Blueprint $table): void {
+                $table->dropUnique('branches_fixed_asset_scope_unique');
+            });
+        }
     }
 };
