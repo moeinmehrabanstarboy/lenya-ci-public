@@ -157,10 +157,19 @@ final class PlatformArticlesTest extends TestCase
         $article->refresh();
         $this->assertSame('/growth/media/'.$assetId.'/published-preview', $article->cover_image_url);
 
-        $this->get('/growth/media/'.$assetId.'/published-preview')
+        $publicArticlePage = $this->get('/articles/private-cover-article')->assertOk();
+        $publicArticlePage->assertSee('/growth/media/'.$assetId.'/published-preview', false);
+
+        $publishedImage = $this->get('/growth/media/'.$assetId.'/published-preview')
             ->assertOk()
             ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Content-Disposition', 'inline; filename="lenya-media.png"')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->assertSame(
+            Storage::disk('local')->get($asset->path),
+            $publishedImage->streamedContent(),
+        );
 
         $this->delete('/admin/growth/media/'.$assetId)->assertConflict();
     }
@@ -208,11 +217,19 @@ final class PlatformArticlesTest extends TestCase
             'published_at' => now(),
         ])->save();
 
-        $this->get($imageUrl)
+        $publicArticlePage = $this->get('/articles/article-with-inline-image')->assertOk();
+        $publicArticlePage->assertSee($imageUrl, false);
+
+        $publishedImage = $this->get($imageUrl)
             ->assertOk()
             ->assertHeader('Content-Type', 'image/png')
             ->assertHeader('Content-Disposition', 'inline; filename="lenya-media.png"')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->assertSame(
+            Storage::disk('local')->get($asset->path),
+            $publishedImage->streamedContent(),
+        );
     }
 
     public function test_legacy_cover_images_are_streamed_without_a_public_storage_symlink(): void
