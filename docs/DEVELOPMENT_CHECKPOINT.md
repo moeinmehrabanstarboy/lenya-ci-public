@@ -5812,3 +5812,11 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Fixed both missing PromptComposer commas and added prompt contract assertions for the paired cheque permissions.
 - Exact-head tests on 885870e recorded 1,390 tests / 12,924 assertions / 6 errors / 21 failures / 13 skipped, mostly from the ParseError plus invalid cheque permission fixtures. Full tests and browser/API validation must rerun on this correction; no new green status is claimed here.
 - The development SHA last verified before this correction was 2a1cd998d9b73cb9dd65a94399a58e061b574783; main was 0339f608ea334db1a9d4c89b1adb380a08eaf424. Neither branch is changed. PR #166 remains Draft/open/unmerged.
+
+ 
+## Flame SQLite regression correction — personal transaction account labels — 2026-12-19
+
+- Exact-head full SQLite result on commit 135608d7b8c8c8dfb6994ec54eae185cedbe3adf: 1,391 tests, 13,248 assertions, 2 failures, 0 errors, 13 skipped. Security audit and browser/API validation succeeded on this head; MySQL 8.4 was still running.
+- Failure 1: the PromptComposer unit contract still expected an older wording for cheque weighted-maturity finance gating after the permission contract was clarified. Updated the assertion to match the current currency-separated, finance-branch-rechecked guidance.
+- Failure 2: the personal transaction account label mapper used a collection firstWhere operator on eager-loaded ledger lines and returned an empty label. Replaced that relationship extraction with one bounded, explicitly tenant/workspace-scoped join over the account-linked ledger lines for the sampled 30 entries; only the account display name is returned. Internal entry/account IDs remain absent from the DTO, and bank/reference fields remain excluded.
+- Re-run full SQLite, browser/API/action lifecycle, MySQL and security on the new exact head; no passing status is claimed until these complete.

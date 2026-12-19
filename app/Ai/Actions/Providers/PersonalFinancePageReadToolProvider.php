@@ -96,25 +96,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                     'personal.finance.transactions.read' => [
                         'module' => 'personal_finance',
                         'resource' => 'transactions',
-                        'items' => LedgerEntry::query()
-                            ->with([
-                                'lines:id,tenant_id,workspace_id,ledger_entry_id,financial_account_id',
-                                'lines.financialAccount:id,name',
-                            ])
-                            ->where('tenant_id', $tenant->getKey())
-                            ->where('workspace_id', $workspace->getKey())
-                            ->orderByDesc('occurred_at')
-                            ->orderByDesc('id')
-                            ->limit(30)
-                            ->get(['type', 'amount', 'currency', 'description', 'occurred_at'])
-                            ->map(fn (LedgerEntry $entry): array => [
-                                'type' => (string) $entry->type,
-                                'amount' => (string) $entry->amount,
-                                'currency' => (string) $entry->currency,
-                                'description' => mb_substr((string) ($entry->description ?? ''), 0, 180, 'UTF-8'),
-                                'account_name' => mb_substr((string) ($entry->lines->firstWhere('financial_account_id', '!=', null)?->financialAccount?->name ?? ''), 0, 120, 'UTF-8'),
-                                'occurred_at' => $entry->occurred_at?->toIso8601String(),
-                            ])->all(),
+                        'items' => $this->personalTransactionsRead($tenant, $workspace),
                         'limit' => 30,
                     ],
                     'personal.finance.budgets.read' => [
@@ -133,6 +115,42 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                 };
             },
         );
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function personalTransactionsRead(Tenant $tenant, Workspace $workspace): array
+    {
+        $entries = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get(['id', 'type', 'amount', 'currency', 'description', 'occurred_at']);
+
+        $accountNames = DB::table('ledger_lines as lines')
+            ->join('financial_accounts as accounts', function ($join): void {
+                $join->on('accounts.id', '=', 'lines.financial_account_id')
+                    ->on('accounts.tenant_id', '=', 'lines.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('lines.tenant_id', $tenant->getKey())
+            ->where('lines.workspace_id', $workspace->getKey())
+            ->whereIn('lines.ledger_entry_id', $entries->modelKeys())
+            ->whereNotNull('lines.financial_account_id')
+            ->orderBy('lines.line_number')
+            ->get(['lines.ledger_entry_id', 'accounts.name'])
+            ->groupBy('ledger_entry_id')
+            ->map(static fn ($rows): string => (string) ($rows->first()->name ?? ''));
+
+        return $entries->map(fn (LedgerEntry $entry): array => [
+            'type' => (string) $entry->type,
+            'amount' => (string) $entry->amount,
+            'currency' => (string) $entry->currency,
+            'description' => mb_substr((string) ($entry->description ?? ''), 0, 180, 'UTF-8'),
+            'account_name' => mb_substr((string) ($accountNames->get($entry->getKey()) ?? ''), 0, 120, 'UTF-8'),
+            'occurred_at' => $entry->occurred_at?->toIso8601String(),
+        ])->all();
     }
 
     /** @return list<array<string, mixed>> */

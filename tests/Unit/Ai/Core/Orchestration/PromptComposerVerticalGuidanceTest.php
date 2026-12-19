@@ -102,7 +102,7 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('private entry notes and reviewer notes', $system);
         self::assertStringContainsString('finance.cheques.aging.summary.read', $system);
         self::assertStringContainsString('requires finance.view and cheques.view', $system);
-        self::assertStringContainsString('weighted maturity amounts/dates are present only when a separate finance.view check succeeds', $system);
+        self::assertStringContainsString('bucket amount totals and weighted maturity amounts/dates remain currency-separated and are rechecked against the finance branch scope', $system);
         self::assertStringContainsString('finance.cheques.reminders.summary.read', $system);
         self::assertStringContainsString('requires finance.view and cheques.view', $system);
         self::assertStringContainsString('reminder counts by status/due window and sampled unread inbox counts', $system);
