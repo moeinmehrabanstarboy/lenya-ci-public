@@ -377,7 +377,7 @@ The page inventory now maps all 131 of 131 React page modules to route/controlle
 
 ## Financial-account directory read — 2026-12-18
 
-The Workspace Financial Accounts page now has a read-only `finance.accounts.read` directory capability. It requires finance.view, is Tenant/Workspace scoped, filters branch members to their active branch assignments and omits workspace-wide accounts for branch-only roles. Bank institution names, account reference hints, numbers and balances are excluded. Account mutations remain UI-only; the test is authored but not executed until final verification.
+The Workspace Financial Accounts page now has a read-only `finance.accounts.read` directory capability. It requires finance.view, is Tenant/Workspace scoped, filters branch members to their active branch assignments and omits workspace-wide accounts for branch-only roles. Each visible account includes its posted balance and has_transactions flag, calculated from ledger lines restricted to the visible account set; values remain per-currency and are not combined. Bank institution names, account reference hints and numbers remain excluded. Account create/update/status continue through the existing finance.manage preview/approval lifecycle; hard-delete is not exposed.
 
 
 ## Payroll component configuration read — 2026-12-18
@@ -702,3 +702,8 @@ The Payroll time-entry page now has a dedicated read-only `workspace.payroll.tim
 ## Personal finance account balance read — 2026-12-19
 
 The existing private-only `personal.finance.accounts.read` capability includes posted balance per account and an explicit `has_transactions` signal. The calculation uses the same debit-positive/credit-negative ledger-line convention as the personal account UI, with explicit owner personal Tenant/Workspace scope. Currency stays account-local; no cross-currency totals are computed. Institution name, bank reference hints, credentials and payment detail remain excluded. This does not add financial write capability.
+
+
+## Workspace financial account balances — 2026-12-19
+
+The existing `finance.accounts.read` now returns posted balance and `has_transactions` per authorized visible account. The provider explicitly calls `FinancialAccountAuthorization::assertCanView` and resolves the assigned branch scope before both the directory and ledger-line queries. Only visible account IDs participate in aggregation; branch-only users cannot see workspace-wide or another branch’s account balances. Each value stays with its account currency, and the calculation follows the same debit-positive/credit-negative convention used by the account ledger UI. Bank institution, account number and reference hints remain excluded. No payment, transfer, account write or ledger mutation capability is added.
