@@ -43,6 +43,18 @@ type Props = {
         disabledAt: string | null;
     } | null;
     enabledModules: string[];
+    settings: Record<string, string | boolean>;
+    settingsSchema: {
+        id: string;
+        label: string;
+        fields: {
+            key: string;
+            label: string;
+            type: 'enum' | 'boolean';
+            values?: string[];
+            default: string | boolean;
+        }[];
+    } | null;
     events: {
         id: number;
         revision: number;
@@ -69,6 +81,7 @@ const eventLabel: Record<string, string> = {
     enabled: 'دوباره فعال شد',
     disabled: 'غیرفعال شد',
     configured: 'ماژول‌های اختیاری تغییر کرد',
+    settings_updated: 'تنظیمات بسته تغییر کرد',
 };
 
 export default function WorkspaceIndustryPackIndex({
@@ -78,6 +91,8 @@ export default function WorkspaceIndustryPackIndex({
     events,
     canManage,
     enabledModules,
+    settings,
+    settingsSchema,
 }: Props) {
     const isActive = installation?.status === 'active';
     const optionalModuleForm = useForm<{ optional_modules: string[] }>({
@@ -87,7 +102,31 @@ export default function WorkspaceIndustryPackIndex({
     });
     const canEnable = canManage && !isActive && pack.platformCompatible;
     const canDisable = canManage && isActive;
+    const settingsForm = useForm<{ settings: Record<string, string | boolean> }>({
+        settings,
+    });
 
+
+
+    function submitSettings(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (!canManage || !isActive || settingsForm.processing) {
+            return;
+        }
+
+        settingsForm.patch(
+            `/workspaces/${workspace.id}/industry-pack/settings`,
+            { preserveScroll: true },
+        );
+    }
+
+    function updateSetting(key: string, value: string | boolean) {
+        settingsForm.setData('settings', {
+            ...settingsForm.data.settings,
+            [key]: value,
+        });
+    }
 
     function submitOptionalModules(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -277,6 +316,71 @@ export default function WorkspaceIndustryPackIndex({
                         </p>
                     )}
                 </OrganizationSection>
+
+
+                {settingsSchema && (
+                    <OrganizationSection
+                        title={settingsSchema.label}
+                        description="مقادیر از Schema محدود و معتبر سمت سرور خوانده می‌شوند؛ کلید یا نوع ناشناخته ذخیره نخواهد شد."
+                    >
+                        <form onSubmit={submitSettings} className="space-y-4">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                {settingsSchema.fields.map((field) => (
+                                    <div key={field.key} className="space-y-2 rounded-xl border p-4">
+                                        {field.type === 'boolean' ? (
+                                            <label className="flex items-center gap-3">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={settingsForm.data.settings[field.key] === true}
+                                                    disabled={!canManage || !isActive || settingsForm.processing}
+                                                    onChange={(event) => updateSetting(field.key, event.target.checked)}
+                                                    className="size-4 rounded border-input"
+                                                />
+                                                <span className="text-sm font-medium">{field.label}</span>
+                                            </label>
+                                        ) : (
+                                            <>
+                                                <label htmlFor={`pack-setting-${field.key}`} className="block text-sm font-medium">
+                                                    {field.label}
+                                                </label>
+                                                <select
+                                                    id={`pack-setting-${field.key}`}
+                                                    value={String(settingsForm.data.settings[field.key] ?? field.default)}
+                                                    disabled={!canManage || !isActive || settingsForm.processing}
+                                                    onChange={(event) => updateSetting(field.key, event.target.value)}
+                                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                >
+                                                    {(field.values ?? []).map((value) => (
+                                                        <option key={value} value={value}>
+                                                            {value === 'week' ? 'هفتگی' : value === 'month' ? 'ماهانه' : value === 'quarter' ? 'سه‌ماهه' : value}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                            {canManage && isActive && (
+                                <div className="flex justify-end">
+                                    <Button type="submit" disabled={settingsForm.processing}>
+                                        {settingsForm.processing ? 'در حال ذخیره...' : 'ذخیره تنظیمات بسته'}
+                                    </Button>
+                                </div>
+                            )}
+                            {!isActive && (
+                                <p className="text-xs text-muted-foreground">
+                                    برای تغییر تنظیمات، ابتدا بسته صنفی را فعال کنید.
+                                </p>
+                            )}
+                            {settingsForm.errors.settings && (
+                                <p role="alert" className="text-sm text-destructive">
+                                    {settingsForm.errors.settings}
+                                </p>
+                            )}
+                        </form>
+                    </OrganizationSection>
+                )}
 
                 <OrganizationSection
                     title="ماژول‌های مورد نیاز"

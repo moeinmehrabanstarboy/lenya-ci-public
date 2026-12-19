@@ -95,6 +95,33 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
         ]);
     }
 
+
+    public function test_workspace_owner_can_update_schema_validated_pack_settings_through_the_management_route(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.industry-packs.settings', $workspace), [
+                'settings' => [
+                    'default_period' => 'quarter',
+                    'compare_previous_period' => true,
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-pack-settings-updated')
+            ->assertSessionHasNoErrors();
+
+        $installation = $workspace->industryPackInstallations()->firstOrFail()->refresh();
+
+        $this->assertSame('quarter', $installation->settings['default_period']);
+        $this->assertTrue($installation->settings['compare_previous_period']);
+        $this->assertDatabaseHas('industry_pack_installation_events', [
+            'installation_id' => $installation->getKey(),
+            'event_type' => 'settings_updated',
+        ]);
+    }
+
     public function test_legacy_workspace_without_persisted_profile_uses_business_type_fallback(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();

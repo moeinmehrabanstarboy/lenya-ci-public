@@ -167,6 +167,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->name('workspaces.restore');
     Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
     Route::get('/workspaces/{workspace}/industry-pack', [WorkspaceIndustryPackController::class, 'index'])->name('workspaces.industry-packs.index');
+    Route::patch('/workspaces/{workspace}/industry-pack/settings', [WorkspaceIndustryPackController::class, 'updateSettings'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.industry-packs.settings');
     Route::patch('/workspaces/{workspace}/industry-pack/configure', [WorkspaceIndustryPackController::class, 'configure'])
         ->middleware('throttle:10,1')
         ->name('workspaces.industry-packs.configure');

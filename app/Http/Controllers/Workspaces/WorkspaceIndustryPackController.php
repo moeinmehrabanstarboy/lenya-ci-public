@@ -8,6 +8,7 @@ use App\Models\IndustryPackInstallationEvent;
 use App\Models\Workspace;
 use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Support\IndustryPacks\IndustryPackRegistry;
+use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
@@ -69,6 +70,21 @@ final class WorkspaceIndustryPackController extends Controller
             $manifest->optionalModules(),
         );
 
+        $settingsSchemaId = $manifest->toArray()['settings_schema'];
+        $settingsSchema = is_string($settingsSchemaId)
+            ? IndustryPackSettingsSchemaRegistry::find($settingsSchemaId)
+            : null;
+        $settings = is_string($settingsSchemaId)
+            ? ($installation?->settings ?? IndustryPackSettingsSchemaRegistry::defaults($settingsSchemaId))
+            : [];
+        $settingsFields = $settingsSchema === null
+            ? []
+            : array_map(
+                static fn (string $key, array $field): array => ['key' => $key, ...$field],
+                array_keys($settingsSchema['fields']),
+                array_values($settingsSchema['fields']),
+            );
+
         $events = $installation
             ? IndustryPackInstallationEvent::query()
                 ->with('actor:id,name')
@@ -127,6 +143,12 @@ final class WorkspaceIndustryPackController extends Controller
                 'disabledAt' => $installation->disabled_at?->toIso8601String(),
             ] : null,
             'enabledModules' => $enabledModules,
+            'settings' => $settings,
+            'settingsSchema' => $settingsSchema === null ? null : [
+                'id' => $settingsSchemaId,
+                'label' => $settingsSchema['label'],
+                'fields' => $settingsFields,
+            ],
             'events' => $events,
             'canManage' => $permissions->allows(
                 $membership->pivot->role,
@@ -154,6 +176,25 @@ final class WorkspaceIndustryPackController extends Controller
         );
 
         return back()->with('status', 'industry-pack-configured');
+    }
+
+
+    public function updateSettings(
+        Request $request,
+        Workspace $workspace,
+        InstallWorkspaceIndustryPack $installer,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'settings' => ['required', 'array'],
+        ]);
+
+        $installer->configureSettings(
+            $workspace,
+            $request->user(),
+            $validated['settings'],
+        );
+
+        return back()->with('status', 'industry-pack-settings-updated');
     }
 
     public function enable(
