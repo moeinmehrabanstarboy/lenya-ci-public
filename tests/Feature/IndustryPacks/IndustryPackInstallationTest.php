@@ -134,6 +134,11 @@ final class IndustryPackInstallationTest extends TestCase
             $this->assertSame('disabled', $disabled->status);
         }
 
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.manufacturing.index', $workspace))
+            ->assertForbidden();
+
         try {
             $profileAccess->assertFamily($workspace, 'industrial');
             $this->fail('A disabled industry pack must block its family routes.');
