@@ -144,11 +144,22 @@ function persianDateLabel(date: string, timezone: string, options?: Intl.DateTim
     }).format(new Date(year, month - 1, day, 12, 0, 0));
 }
 
-function calendarLevel(count: number): number {
+function calendarThresholds(byDate: Map<string, ActivityDay>): [number, number, number] {
+    const activeCounts = Array.from(byDate.values())
+        .map((day) => day.count)
+        .filter((count) => count > 0)
+        .sort((left, right) => left - right);
+    const quartile = (position: number) =>
+        activeCounts[Math.floor((activeCounts.length - 1) * position)] ?? 0;
+
+    return [quartile(0.25), quartile(0.5), quartile(0.75)];
+}
+
+function calendarLevel(count: number, thresholds: [number, number, number]): number {
     if (count < 1) return 0;
-    if (count < 3) return 1;
-    if (count < 6) return 2;
-    if (count < 10) return 3;
+    if (count <= thresholds[0]) return 1;
+    if (count <= thresholds[1]) return 2;
+    if (count <= thresholds[2]) return 3;
     return 4;
 }
 
@@ -159,6 +170,7 @@ function activityIntensityLabel(level: number): string {
 function buildWeeks(from: string, to: string, byDate: Map<string, ActivityDay>) {
     const start = shiftIsoDate(from, -weekdayRow(from));
     const end = shiftIsoDate(to, 6 - weekdayRow(to));
+    const thresholds = calendarThresholds(byDate);
     const weeks: Array<Array<{ date: string; inRange: boolean; count: number; level: number; types: ActivityTypeCount[] }>> = [];
 
     for (let weekStart = start; weekStart <= end; weekStart = shiftIsoDate(weekStart, 7)) {
@@ -171,7 +183,7 @@ function buildWeeks(from: string, to: string, byDate: Map<string, ActivityDay>) 
                 date,
                 inRange,
                 count,
-                level: calendarLevel(count),
+                level: calendarLevel(count, thresholds),
                 types: day?.types ?? [],
             };
         });
