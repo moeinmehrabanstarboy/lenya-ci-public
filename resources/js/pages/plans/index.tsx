@@ -22,6 +22,8 @@ type Plan = {
     monthlyPriceAmount: number | null;
     yearlyPriceAmount: number | null;
     priceCurrency: string;
+    taxInclusive: boolean;
+    workspaceModules: { key: string; label: string }[];
     purchasable: boolean;
     yearlyPurchasable: boolean;
     directDebitPurchasable: boolean;
@@ -709,6 +711,13 @@ export default function PlansIndex({
                                                                 : 'ماه'}
                                                         </p>
                                                     )}
+                                                    {selectedPrice !== null && (
+                                                        <p className="mt-1 text-xs text-muted-foreground">
+                                                            {plan.taxInclusive
+                                                                ? 'قیمت ثبت‌شده شامل مالیات است.'
+                                                                : 'مالیات، در صورت تعلق، جداگانه در صورتحساب مشخص می‌شود.'}
+                                                        </p>
+                                                    )}
                                                 </div>
                                                 <div className="flex items-start gap-2">
                                                     {plan.personalFinanceEnabled ? (
@@ -779,6 +788,36 @@ export default function PlansIndex({
                                                         </span>
                                                     </div>
                                                 )}
+                                                {(plan.memberLimit === null || plan.branchLimit === null) && (
+                                                    <p className="rounded-lg border border-dashed p-3 text-xs leading-6 text-muted-foreground">
+                                                        {[
+                                                            plan.memberLimit === null ? 'سقف اعضا' : null,
+                                                            plan.branchLimit === null ? 'سقف شعب' : null,
+                                                        ].filter(Boolean).join(' و ')}{' '}
+                                                        در تعریف تجاری این پلن هنوز نهایی نشده است؛ خالی بودن این مقدار به‌معنای نامحدود بودن نیست.
+                                                    </p>
+                                                )}
+                                                <details className="rounded-lg border p-3">
+                                                    <summary className="cursor-pointer text-sm font-semibold">
+                                                        ماژول‌های همراه ({plan.workspaceModules.length.toLocaleString('fa-IR')})
+                                                    </summary>
+                                                    {plan.workspaceModules.length > 0 ? (
+                                                        <div className="mt-3 flex flex-wrap gap-2">
+                                                            {plan.workspaceModules.map((module) => (
+                                                                <span
+                                                                    key={module.key}
+                                                                    className="rounded-full bg-muted px-2.5 py-1 text-xs"
+                                                                >
+                                                                    {module.label}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    ) : (
+                                                        <p className="mt-3 text-xs text-muted-foreground">
+                                                            برای این پلن هنوز ماژول کسب‌وکاری فعالی تعریف نشده است.
+                                                        </p>
+                                                    )}
+                                                </details>
                                             </div>
                                         </CardContent>
 
