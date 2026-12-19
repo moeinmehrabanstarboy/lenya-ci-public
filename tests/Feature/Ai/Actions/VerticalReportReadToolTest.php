@@ -70,8 +70,13 @@ class VerticalReportReadToolTest extends TestCase
         $this->assertSame('اقلام دارای موجودی', $result['metrics'][2]['label']);
         $this->assertSame('1', $result['metrics'][2]['value']);
         $this->assertArrayNotHasKey('reportUrl', $result);
-        $this->assertArrayNotHasKey('details', $result);
-        $this->assertArrayNotHasKey('breakdown', $result);
+        $this->assertSame('فروش ناخالص ثبت‌شده؛ مبالغ برگشت از این شاخص کسر نشده‌اند.', $result['financial_note']);
+        $this->assertSame('کالاهای پرفروش بر اساس تعداد', $result['breakdown_title']);
+        $this->assertSame([], $result['breakdown']);
+        $this->assertSame('', $result['details_title']);
+        $this->assertSame([], $result['details']);
+        $this->assertArrayNotHasKey('product_id', $result);
+        $this->assertArrayNotHasKey('customer_name', $result);
     }
 
     public function test_branch_required_vertical_report_rejects_missing_branch_id(): void
@@ -86,7 +91,25 @@ class VerticalReportReadToolTest extends TestCase
         );
     }
 
-    public function test_vertical_report_rejects_ranges_longer_than_one_year(): void
+    public function test_vertical_report_accepts_the_maximum_ninety_three_calendar_days(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+
+        $result = app(ToolRegistry::class)->preview(
+            'vertical.report.read',
+            [
+                'vertical' => 'store',
+                'from' => '2026-01-01',
+                'to' => '2026-04-03',
+            ],
+            $context,
+        );
+
+        $this->assertSame('2026-01-01', $result['from']);
+        $this->assertSame('2026-04-03', $result['to']);
+    }
+
+    public function test_vertical_report_rejects_ranges_longer_than_ninety_three_days(): void
     {
         [, , , $context] = $this->createBusinessContext();
 
@@ -95,8 +118,8 @@ class VerticalReportReadToolTest extends TestCase
             'vertical.report.read',
             [
                 'vertical' => 'store',
-                'from' => '2024-01-01',
-                'to' => '2026-01-02',
+                'from' => '2026-01-01',
+                'to' => '2026-04-04',
             ],
             $context,
         );
@@ -135,3 +158,4 @@ class VerticalReportReadToolTest extends TestCase
         ];
     }
 }
+

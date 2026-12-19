@@ -5612,3 +5612,21 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Test fix commit: `40cdbb07414014de147cc7ae48a4af3f9c82b1d3`. Current code, tests and docs remain on `feature/flame-full-application-intelligence`; no changes to `main` or `development`.
 - Next: append this actual-status expectation fix to this checkpoint, inspect the new exact-head SQLite/MySQL 8.4/security runs, and only then attach the prepared Payroll finalized-report tranche. The finalized-report work exists as a detached commit `40106a5390e69aba28702a0f09c56d4191bf8a52` parented to the previous feature head; it has not moved the branch ref.
 - Branch safety: keep `main` and `development` untouched; do not merge PR #166.
+
+
+## Flame continuation — Complete vertical business dashboard report aggregates — 2026-12-19
+
+- Base feature head verified before this tranche: `330d91bc187c9f4ec3fa378ce5b0462c05e1e6a1` on `feature/flame-full-application-intelligence`.
+- Exact-head baseline validation on that head: SQLite full tests `50420449179` SUCCESS; MySQL 8.4 full tests plus migration rollback/reapply `50420449174` SUCCESS; Security Audit `50420449239` SUCCESS. Browser and optional live staging/inference jobs were skipped, so no browser/live inference pass is claimed.
+- Audited the business report services and found `BuildVerticalOperationalReport` already calculates `breakdown` and `details` for Store, Restaurant, Gaming and Hospitality, but `ActionsToolProvider::previewVerticalReport` discarded them.
+- Extended the existing `vertical.report.read` schema and mapper to return KPI cards, daily trend points, up to 8 top-product/item/station/room-type aggregate rows, up to 20 detail aggregates where supported (for example restaurant order-channel counts), and a bounded `financial_note` from the domain report.
+- The mapper allowlists only `name` and `quantity` per aggregate. It does not expose product IDs, order/guest/customer/player rows, settlement rows, payment identifiers, internal IDs or private notes.
+- Aligned the vertical report window to 93 calendar days inclusive (maximum difference 92 days), matching the existing report-page contract and keeping the daily trend bounded.
+- Expanded `VerticalReportReadToolTest` to assert the complete safe DTO and 93-day range acceptance/rejection. Expanded PromptComposer guidance and prompt regression assertions so Flame reads KPI/trend/breakdown/details and honors `can_view_financials` plus `financial_note`.
+- Updated `ACTION_CATALOG.md`, `OPERATION_COVERAGE_MATRIX.md` and `PAGE_CAPABILITY_INVENTORY.md` for the four vertical business dashboards.
+- The main workspace route `dashboard.tsx` remains a tenancy/workspace switcher (not an active business dashboard). Its visual inventory still lists the broader UI redesign work separately; no UI page has been marked as redesigned by this data-contract change.
+- The prepared Payroll finalized-report improvement `f9c04dc6545bb5d79f6e62b91f1bfe9fbf846bb1` remains detached and unmerged/unattached; it is not part of this vertical dashboard tranche.
+- `main` was observed at `0339f608ea3055254128e7008210a1311838a14d`; `development` was observed at `7a7bcf3a438f2b229112cff4e6594f97f635bd54`. Neither ref was changed. PR #166 remains OPEN / Draft / unmerged.
+- Next: run exact-head SQLite, MySQL 8.4, migration rollback/reapply, static checks and Security Audit; repair any issues. Then continue remaining Operations, Finance, Projects, Store, Manufacturing and profile-specific dashboard gaps and separately tracked visual page-inventory work.
+- Branch safety: keep `main` and `development` untouched; do not merge PR #166.
+

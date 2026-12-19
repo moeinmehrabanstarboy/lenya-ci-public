@@ -22,6 +22,10 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('Never claim to have performed a business operation', $system);
         self::assertStringContainsString('source sample may be truncated', $system);
         self::assertStringContainsString('Use vertical overview tools for aggregate status', $system);
+        self::assertStringContainsString('vertical.report.read when it is present in the current tool catalog', $system);
+        self::assertStringContainsString('aggregate label/quantity values in breakdown and details', $system);
+        self::assertStringContainsString('follow financial_note when describing those totals', $system);
+        self::assertStringContainsString('at most 93 calendar days', $system);
         self::assertStringContainsString('opaque internal selectors such as party_id, table_id, area_id, station_id, selector_id, group_selector_id or revision', $system);
         self::assertStringContainsString('same default accessible branch', $system);
         self::assertStringContainsString('store.order.items.read', $system);
@@ -101,3 +105,4 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('Every employee, contract, payslip and run read is rechecked against the active Tenant, Workspace and exact PayrollAuthorization branch scope', $system);
     }
 }
+

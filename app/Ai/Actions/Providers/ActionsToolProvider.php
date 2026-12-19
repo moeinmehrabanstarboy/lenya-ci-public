@@ -768,7 +768,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'vertical.report.read',
                 'version' => '1.0.0',
-                'description' => 'Read a permission-scoped operational report for the active workspace: store, restaurant, gaming or hospitality.',
+                'description' => 'Read a permission-scoped Store, Restaurant, Gaming or Hospitality dashboard report for the active workspace. Returns bounded KPI cards, a daily trend, safe aggregate top-item/category breakdowns and channel details where supported. Financial totals are returned only when the domain service confirms finance.view; follow financial_note to interpret each total. No customer/guest/player identities, order rows, payment records or internal IDs are returned.',
                 'operation' => 'read',
                 'permissions' => ['workspace.view'],
                 'scope' => 'workspace',
@@ -805,7 +805,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                         'can_view_financials',
                         'metrics',
                         'financial_totals',
+                        'financial_note',
                         'trend',
+                        'breakdown_title',
+                        'breakdown',
+                        'details_title',
+                        'details',
                     ],
                     'properties' => [
                         'vertical' => ['type' => 'string', 'enum' => ['store', 'restaurant', 'gaming', 'hospitality']],
@@ -854,6 +859,35 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                 'properties' => [
                                     'label' => ['type' => 'string', 'maxLength' => 20],
                                     'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'financial_note' => ['type' => 'string', 'maxLength' => 220],
+                        'breakdown_title' => ['type' => 'string', 'maxLength' => 180],
+                        'breakdown' => [
+                            'type' => 'array',
+                            'maxItems' => 8,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['name', 'quantity'],
+                                'properties' => [
+                                    'name' => ['type' => 'string', 'maxLength' => 150],
+                                    'quantity' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                        'details_title' => ['type' => 'string', 'maxLength' => 180],
+                        'details' => [
+                            'type' => 'array',
+                            'maxItems' => 20,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['name', 'quantity'],
+                                'properties' => [
+                                    'name' => ['type' => 'string', 'maxLength' => 150],
+                                    'quantity' => ['type' => 'string', 'maxLength' => 40],
                                 ],
                             ],
                         ],
@@ -3774,9 +3808,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ]);
         }
 
-        if ($fromDate->addDays(366)->lessThan($toDate)) {
+        // Dashboard report pages use a bounded inclusive 93-calendar-day window.
+        if ($fromDate->addDays(92)->lessThan($toDate)) {
             throw ValidationException::withMessages([
-                'from' => 'بازه گزارش نباید بیشتر از ۳۶۶ روز باشد.',
+                'from' => 'بازه گزارش نباید بیشتر از ۹۳ روز باشد.',
             ]);
         }
 
@@ -3816,9 +3851,20 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'count' => (int) $total['count'],
             ], $report['financialTotals'] ?? []), 0, 30),
             'trend' => array_slice(array_map(static fn (array $point): array => [
-                'label' => (string) $point['label'],
-                'count' => (int) $point['count'],
+                'label' => (string) ($point['label'] ?? ''),
+                'count' => max(0, (int) ($point['count'] ?? 0)),
             ], $report['trend'] ?? []), 0, 31),
+            'financial_note' => mb_substr((string) ($report['financialNote'] ?? ''), 0, 220, 'UTF-8'),
+            'breakdown_title' => mb_substr((string) ($report['breakdownTitle'] ?? ''), 0, 180, 'UTF-8'),
+            'breakdown' => array_slice(array_map(static fn (array $item): array => [
+                'name' => mb_substr((string) ($item['name'] ?? ''), 0, 150, 'UTF-8'),
+                'quantity' => mb_substr((string) ($item['quantity'] ?? '0'), 0, 40, 'UTF-8'),
+            ], $report['breakdown'] ?? []), 0, 8),
+            'details_title' => mb_substr((string) ($report['detailsTitle'] ?? ''), 0, 180, 'UTF-8'),
+            'details' => array_slice(array_map(static fn (array $item): array => [
+                'name' => mb_substr((string) ($item['name'] ?? ''), 0, 150, 'UTF-8'),
+                'quantity' => mb_substr((string) ($item['quantity'] ?? '0'), 0, 40, 'UTF-8'),
+            ], $report['details'] ?? []), 0, 20),
         ];
     }
 
@@ -7112,3 +7158,4 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         };
     }
 }
+
