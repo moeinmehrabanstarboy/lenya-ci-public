@@ -33,6 +33,7 @@ use App\Http\Controllers\Workspaces\StoreBusinessWorkspaceController;
 use App\Http\Controllers\Workspaces\SwitchCurrentWorkspaceController;
 use App\Http\Controllers\Workspaces\UpdateBranchController;
 use App\Http\Controllers\Workspaces\UpdateOrganizationController;
+use App\Http\Controllers\Workspaces\WorkspaceBrandController;
 use App\Http\Controllers\Workspaces\WorkspaceBudgetController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
@@ -164,6 +165,16 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->middleware('throttle:5,1')
         ->name('workspaces.restore');
     Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
+    Route::get('/workspaces/{workspace}/branding', [WorkspaceBrandController::class, 'edit'])->name('workspaces.branding.edit');
+    Route::patch('/workspaces/{workspace}/branding', [WorkspaceBrandController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.branding.update');
+    Route::post('/workspaces/{workspace}/branding/assets', [WorkspaceBrandController::class, 'uploadLogo'])
+        ->middleware('throttle:6,1')
+        ->name('workspaces.branding.assets.store');
+    Route::get('/workspaces/{workspace}/branding/assets/{asset}', [WorkspaceBrandController::class, 'asset'])
+        ->whereNumber('asset')
+        ->name('workspaces.branding.assets.show');
     Route::get('/branches/{branch}/transfers', [BranchOperationTransferController::class, 'index'])->name('branches.transfers.index');
     Route::post('/branches/{branch}/transfers', [BranchOperationTransferController::class, 'store'])->middleware('throttle:10,1')->name('branches.transfers.store');
     Route::post('/branches/{branch}/transfers/{transfer}/request', [BranchOperationTransferController::class, 'requestTransfer'])->middleware('throttle:15,1')->name('branches.transfers.request');

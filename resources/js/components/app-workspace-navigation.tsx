@@ -96,10 +96,15 @@ export function AppWorkspaceNavigation({
     onOpenCommandCenter,
 }: Props) {
     const { currentUrl } = useCurrentUrl();
-    const { tenancy, announcements, growth } = usePage<{
+    const { tenancy, announcements, growth, workspaceBrand } = usePage<{
         tenancy?: Tenancy | null;
         announcements: { unreadCount: number };
         growth: { isPlatformAdmin: boolean };
+        workspaceBrand?: {
+            displayName: string;
+            logoUrl: string | null;
+            slogan: string | null;
+        } | null;
     }>().props;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState<
@@ -219,11 +224,16 @@ export function AppWorkspaceNavigation({
             </div>
 
             <div className="lenya-workspace-context">
-                <span
-                    className="lenya-workspace-context-mark"
-                    aria-hidden="true"
-                >
-                    <Building2 />
+                <span className="lenya-workspace-context-mark" aria-hidden="true">
+                    {workspaceBrand?.logoUrl ? (
+                        <img
+                            src={workspaceBrand.logoUrl}
+                            alt=""
+                            className="size-full rounded-lg object-contain"
+                        />
+                    ) : (
+                        <Building2 />
+                    )}
                 </span>
                 {!collapsed && (
                     <span className="lenya-workspace-context-copy">
@@ -232,11 +242,14 @@ export function AppWorkspaceNavigation({
                                 ? 'سطح دسترسی'
                                 : 'فضای فعال'}
                         </small>
-                        <strong title={activeWorkspace?.name ?? 'مرکز مدیریت'}>
+                        <strong title={workspaceBrand?.displayName ?? activeWorkspace?.name ?? 'مرکز مدیریت'}>
                             {growth.isPlatformAdmin && !activeWorkspace
                                 ? 'مدیر کل پلتفرم'
-                                : (activeWorkspace?.name ?? 'مرکز مدیریت')}
+                                : (workspaceBrand?.displayName ?? activeWorkspace?.name ?? 'مرکز مدیریت')}
                         </strong>
+                        {workspaceBrand?.slogan && (
+                            <small className="truncate">{workspaceBrand.slogan}</small>
+                        )}
                     </span>
                 )}
                 {!collapsed && (

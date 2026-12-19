@@ -1,0 +1,256 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowRight, ImagePlus, Save, Upload } from 'lucide-react';
+import type { FormEvent } from 'react';
+
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import OrganizationSection from '@/components/workspaces/core/OrganizationSection';
+
+type Logo = {
+    id: number;
+    url: string;
+    mimeType: string;
+    revision: number;
+    width: number;
+    height: number;
+} | null;
+
+type Props = {
+    workspace: { id: number; name: string };
+    organization: {
+        name: string | null;
+        email: string | null;
+        phone: string | null;
+        website: string | null;
+        address: string | null;
+    };
+    brand: {
+        displayName: string | null;
+        slogan: string | null;
+        description: string | null;
+        revision: number;
+        logos: {
+            primary: Logo;
+            light: Logo;
+            dark: Logo;
+            symbol: Logo;
+        };
+    };
+};
+
+type BrandForm = {
+    display_name: string;
+    slogan: string;
+    description: string;
+};
+
+type LogoForm = {
+    variant: 'primary' | 'light' | 'dark' | 'symbol';
+    file: File | null;
+};
+
+const logoVariants: { value: LogoForm['variant']; label: string }[] = [
+    { value: 'primary', label: 'لوگوی اصلی' },
+    { value: 'light', label: 'لوگوی زمینه روشن' },
+    { value: 'dark', label: 'لوگوی زمینه تاریک' },
+    { value: 'symbol', label: 'نشان فشرده' },
+];
+
+export default function EditWorkspaceBrand({ workspace, organization, brand }: Props) {
+    const form = useForm<BrandForm>({
+        display_name: brand.displayName ?? '',
+        slogan: brand.slogan ?? '',
+        description: brand.description ?? '',
+    });
+    const logoForm = useForm<LogoForm>({
+        variant: 'primary',
+        file: null,
+    });
+
+    function submitBrand(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (!form.processing) {
+            form.patch(`/workspaces/${workspace.id}/branding`, {
+                preserveScroll: true,
+            });
+        }
+    }
+
+    function submitLogo(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (!logoForm.processing && logoForm.data.file) {
+            logoForm.post(`/workspaces/${workspace.id}/branding/assets`, {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => logoForm.setData('file', null),
+            });
+        }
+    }
+
+    return (
+        <>
+            <Head title="هویت برند فضای کاری" />
+            <main dir="rtl" className="workspace-command-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-2">
+                        <p className="text-sm text-muted-foreground">Lenya · Powered by Lenya</p>
+                        <h1 className="text-2xl font-bold">هویت برند کسب‌وکار</h1>
+                        <p className="text-sm text-muted-foreground">فضای کاری: {workspace.name}</p>
+                        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+                            نام نمایشی، شعار و لوگو را مدیریت کنید. اطلاعات حقوقی و تماس از پرونده رسمی سازمان خوانده می‌شود و نشان Lenya در محیط پلتفرم باقی می‌ماند.
+                        </p>
+                    </div>
+                    <Button variant="outline" asChild>
+                        <Link href={`/workspaces/${workspace.id}/organization`}>
+                            <ArrowRight className="ml-2 size-4" aria-hidden="true" />
+                            تنظیمات سازمان
+                        </Link>
+                    </Button>
+                </header>
+
+                <OrganizationSection
+                    title="پروفایل برند"
+                    description="این اطلاعات در فضای کاری و بخش‌های مجاز نمایش داده می‌شوند."
+                >
+                    <form onSubmit={submitBrand} className="space-y-4">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="space-y-2">
+                                <Label htmlFor="display_name">نام تجاری نمایشی</Label>
+                                <Input
+                                    id="display_name"
+                                    maxLength={150}
+                                    value={form.data.display_name}
+                                    onChange={(event) => form.setData('display_name', event.target.value)}
+                                    aria-invalid={Boolean(form.errors.display_name)}
+                                />
+                                <InputError message={form.errors.display_name} />
+                                <p className="text-xs text-muted-foreground">نام رسمی سازمان: {organization.name ?? 'ثبت نشده'}</p>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="slogan">شعار برند</Label>
+                                <Input
+                                    id="slogan"
+                                    maxLength={180}
+                                    value={form.data.slogan}
+                                    onChange={(event) => form.setData('slogan', event.target.value)}
+                                    aria-invalid={Boolean(form.errors.slogan)}
+                                />
+                                <InputError message={form.errors.slogan} />
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="description">معرفی کوتاه کسب‌وکار</Label>
+                            <textarea
+                                id="description"
+                                rows={4}
+                                maxLength={1000}
+                                value={form.data.description}
+                                onChange={(event) => form.setData('description', event.target.value)}
+                                aria-invalid={Boolean(form.errors.description)}
+                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            />
+                            <InputError message={form.errors.description} />
+                        </div>
+                        <div className="flex justify-end">
+                            <Button type="submit" disabled={form.processing}>
+                                <Save className="ml-2 size-4" aria-hidden="true" />
+                                {form.processing ? 'در حال ذخیره...' : 'ذخیره هویت برند'}
+                            </Button>
+                        </div>
+                    </form>
+                </OrganizationSection>
+
+                <OrganizationSection
+                    title="لوگو و نشان"
+                    description="تصویرها در فضای خصوصی ذخیره و هنگام بارگذاری بازرمزگذاری می‌شوند. نسخه‌های قبلی برای حفظ تاریخچه حذف نمی‌شوند."
+                >
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {logoVariants.map((variant) => {
+                            const logo = brand.logos[variant.value];
+                            return (
+                                <div key={variant.value} className="rounded-xl border p-4">
+                                    <div className="mb-3 flex items-center justify-between gap-2">
+                                        <h2 className="text-sm font-semibold">{variant.label}</h2>
+                                        {logo && <span className="text-xs text-muted-foreground">نسخه {logo.revision}</span>}
+                                    </div>
+                                    <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed bg-muted/30 p-4">
+                                        {logo ? (
+                                            <img src={logo.url} alt={variant.label} className="max-h-24 max-w-full object-contain" />
+                                        ) : (
+                                            <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                                <ImagePlus className="size-7" aria-hidden="true" />
+                                                <span className="text-xs">هنوز تصویری ثبت نشده است</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                    {logo && (
+                                        <p className="mt-2 text-xs text-muted-foreground">
+                                            {logo.width} × {logo.height} · {logo.mimeType}
+                                        </p>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    <form onSubmit={submitLogo} className="mt-6 grid gap-4 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
+                        <div className="space-y-2">
+                            <Label htmlFor="variant">نوع فایل</Label>
+                            <select
+                                id="variant"
+                                value={logoForm.data.variant}
+                                onChange={(event) => logoForm.setData('variant', event.target.value as LogoForm['variant'])}
+                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                            >
+                                {logoVariants.map((variant) => <option key={variant.value} value={variant.value}>{variant.label}</option>)}
+                            </select>
+                            <InputError message={logoForm.errors.variant} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="logo-file">تصویر لوگو (JPEG، PNG یا WebP · حداکثر ۵ مگابایت)</Label>
+                            <Input
+                                id="logo-file"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                onChange={(event) => logoForm.setData('file', event.target.files?.[0] ?? null)}
+                                aria-invalid={Boolean(logoForm.errors.file)}
+                            />
+                            <InputError message={logoForm.errors.file} />
+                        </div>
+                        <Button type="submit" disabled={logoForm.processing || !logoForm.data.file}>
+                            <Upload className="ml-2 size-4" aria-hidden="true" />
+                            {logoForm.processing ? 'در حال بارگذاری...' : 'بارگذاری نسخه جدید'}
+                        </Button>
+                    </form>
+                </OrganizationSection>
+
+                <OrganizationSection
+                    title="اطلاعات رسمی سازمان"
+                    description="برای جلوگیری از چندمنبعی شدن داده، اطلاعات حقوقی و تماس از پرونده اصلی سازمان خوانده می‌شود."
+                >
+                    <dl className="grid gap-3 sm:grid-cols-2">
+                        {[
+                            ['ایمیل کاری', organization.email],
+                            ['تلفن', organization.phone],
+                            ['وب‌سایت', organization.website],
+                            ['نشانی', organization.address],
+                        ].map(([label, value]) => (
+                            <div key={label} className="rounded-lg border p-3">
+                                <dt className="text-xs text-muted-foreground">{label}</dt>
+                                <dd className="mt-1 break-words text-sm">{value || 'ثبت نشده'}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </OrganizationSection>
+
+                <footer className="text-center text-xs text-muted-foreground">
+                    LENYA · Powered by Lenya
+                </footer>
+            </main>
+        </>
+    );
+}
