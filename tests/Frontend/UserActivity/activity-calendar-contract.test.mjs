@@ -22,7 +22,9 @@ void test('dashboard mounts a private activity calendar near its account overvie
     assert.match(component, /router\.patch\('\/dashboard\/activity\/timezone'/);
 });
 
-void test('activity graph renders five levels, Persian calendar labels and accessible controls', () => {
+void test(
+    'activity graph renders five levels, Persian calendar labels and accessible controls',
+    () => {
     const component = read('resources/js/components/UserActivityCalendar.tsx');
     const controller = read('app/Http/Controllers/UserActivity/UserActivityController.php');
     const css = read('resources/css/user-activity-calendar.css');
@@ -56,11 +58,15 @@ void test('activity graph renders five levels, Persian calendar labels and acces
 
 void test('activity details do not expose audit subject IDs, metadata or money fields', () => {
     const controller = read('app/Http/Controllers/UserActivity/UserActivityController.php');
-    const timezoneController = read('app/Http/Controllers/UserActivity/UpdateUserActivityTimezoneController.php');
+    const timezoneController = read(
+        'app/Http/Controllers/UserActivity/UpdateUserActivityTimezoneController.php',
+    );
     const streakCalculator = read('app/Services/UserActivity/ActivityStreakCalculator.php');
     const calendarService = read('app/Services/UserActivity/BuildUserActivityCalendar.php');
     const activityRecorder = read('app/Services/UserActivity/RecordUserActivityEvent.php');
-    const migration = read('database/migrations/2026_12_19_010000_create_user_activity_events_table.php');
+    const migration = read(
+        'database/migrations/2026_12_19_010000_create_user_activity_events_table.php',
+    );
 
     assert.match(controller, /where\('user_id', \$user->getKey\(\)\)/);
     assert.match(controller, /currentTenant->id\(\)/);
@@ -73,4 +79,5 @@ void test('activity details do not expose audit subject IDs, metadata or money f
     assert.doesNotMatch(controller, /subject_id|metadata|amount|customer|email/);
     assert.match(timezoneController, /\\DateTimeZone::ALL_WITH_BC/);
     assert.match(streakCalculator, /new \\DateTimeImmutable\(\$today\)/);
-});
+    },
+);
