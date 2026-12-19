@@ -13,10 +13,12 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreatePersonalSavingGoal;
+use App\Services\Financial\PersonalFinanceRecurringService;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Carbon\CarbonImmutable;
+use DateTimeZone;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -28,10 +30,17 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
 
     private const GOAL_CREATE = 'personal.finance.goal.create';
 
+    private const RECURRING_CREATE = 'personal.finance.recurring.create';
+
+    private const RECURRING_STATUS_UPDATE = 'personal.finance.recurring.status.update';
+
+    private const RECURRING_OCCURRENCE_REVIEW = 'personal.finance.recurring.occurrence.review';
+
     public function __construct(
         private readonly ConversationAccess $conversations,
         private readonly CreateFinancialBudget $createBudget,
         private readonly CreatePersonalSavingGoal $createGoal,
+        private readonly PersonalFinanceRecurringService $recurring,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
@@ -72,6 +81,9 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         return match ($toolKey) {
             self::BUDGET_CREATE => $this->previewBudgetCreate($tenant, $workspace, $arguments),
             self::GOAL_CREATE => $this->previewGoalCreate($tenant, $workspace, $arguments),
+            self::RECURRING_CREATE => $this->previewRecurringCreate($tenant, $workspace, $arguments),
+            self::RECURRING_STATUS_UPDATE => $this->previewRecurringStatus($actor, $arguments),
+            self::RECURRING_OCCURRENCE_REVIEW => $this->previewRecurringOccurrence($actor, $arguments),
             default => throw new AuthorizationException('The requested personal finance action is unavailable.'),
         };
     }
@@ -87,6 +99,9 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         return match ($toolKey) {
             self::BUDGET_CREATE => $this->executeBudgetCreate($actor, $tenant, $workspace, $arguments),
             self::GOAL_CREATE => $this->executeGoalCreate($actor, $tenant, $workspace, $arguments),
+            self::RECURRING_CREATE => $this->executeRecurringCreate($actor, $arguments, $trustedContext),
+            self::RECURRING_STATUS_UPDATE => $this->executeRecurringStatus($actor, $arguments, $trustedContext),
+            self::RECURRING_OCCURRENCE_REVIEW => $this->executeRecurringOccurrence($actor, $arguments, $trustedContext),
             default => throw new AuthorizationException('The requested personal finance action is unavailable.'),
         };
     }
@@ -184,6 +199,105 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
                     ],
                 ],
             ],
+            [
+                ...$common,
+                'key' => self::RECURRING_CREATE,
+                'title' => 'ایجاد یادآور مالی تکرارشونده',
+                'description' => 'Create an income or expense reminder in the authenticated owner’s private Personal Finance workspace. Only reminder metadata is stored: this never pays, transfers, reserves money or posts ledger entries. Transfers and automatic posting are not available. Requires exact account/category selectors from personal.finance.recurring.read and explicit owner approval of the preview.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['title', 'type', 'amount', 'currency', 'cadence', 'start_date', 'timezone', 'financial_account_id', 'category_id'],
+                    'properties' => [
+                        'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                        'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
+                        'amount' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$'],
+                        'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
+                        'cadence' => ['type' => 'string', 'enum' => ['weekly', 'biweekly', 'monthly', 'yearly']],
+                        'start_date' => ['type' => 'string', 'format' => 'date'],
+                        'end_date' => ['type' => 'string', 'format' => 'date'],
+                        'timezone' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64],
+                        'financial_account_id' => ['type' => 'integer', 'minimum' => 1],
+                        'category_id' => ['type' => 'integer', 'minimum' => 1],
+                        'description' => ['type' => 'string', 'maxLength' => 255],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['status', 'title', 'type', 'amount', 'currency', 'cadence', 'next_due_date', 'automatic_payment_enabled', 'ledger_entry_created'],
+                    'properties' => [
+                        'status' => ['type' => 'string', 'enum' => ['created']],
+                        'title' => ['type' => 'string', 'maxLength' => 120],
+                        'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
+                        'amount' => ['type' => 'string', 'maxLength' => 24],
+                        'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
+                        'cadence' => ['type' => 'string', 'enum' => ['weekly', 'biweekly', 'monthly', 'yearly']],
+                        'next_due_date' => ['type' => 'string', 'format' => 'date'],
+                        'automatic_payment_enabled' => ['type' => 'boolean'],
+                        'ledger_entry_created' => ['type' => 'boolean'],
+                    ],
+                ],
+            ],
+            [
+                ...$common,
+                'key' => self::RECURRING_STATUS_UPDATE,
+                'title' => 'توقف یا فعال‌سازی یادآور مالی',
+                'description' => 'Pause an active or resume a paused reminder belonging to the authenticated owner. Cancellation is deliberately unavailable to AI. The operation changes reminder status only and never creates a transaction or moves money. Use the exact rule selector and revision from the owner’s private recurring-read tool, then require explicit approval.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['rule_selector_id', 'expected_revision', 'status'],
+                    'properties' => [
+                        'rule_selector_id' => ['type' => 'integer', 'minimum' => 1],
+                        'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                        'status' => ['type' => 'string', 'enum' => ['paused', 'active']],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['status', 'title', 'automatic_payment_enabled', 'ledger_entry_created'],
+                    'properties' => [
+                        'status' => ['type' => 'string', 'enum' => ['paused', 'active']],
+                        'title' => ['type' => 'string', 'maxLength' => 120],
+                        'next_due_date' => ['type' => 'string', 'format' => 'date'],
+                        'automatic_payment_enabled' => ['type' => 'boolean'],
+                        'ledger_entry_created' => ['type' => 'boolean'],
+                    ],
+                ],
+            ],
+            [
+                ...$common,
+                'key' => self::RECURRING_OCCURRENCE_REVIEW,
+                'title' => 'بازبینی موعد یادآور مالی',
+                'description' => 'Mark the currently due reminder occurrence as reviewed or skipped only after the owner explicitly reports that choice. It advances the reminder schedule but never pays, transfers, reserves money or creates ledger entries. Use the exact rule selector and next due date from the private recurring-read tool and require explicit approval.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['rule_selector_id', 'due_date', 'action'],
+                    'properties' => [
+                        'rule_selector_id' => ['type' => 'integer', 'minimum' => 1],
+                        'due_date' => ['type' => 'string', 'format' => 'date'],
+                        'action' => ['type' => 'string', 'enum' => ['reviewed', 'skipped']],
+                        'note' => ['type' => 'string', 'maxLength' => 255],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['status', 'title', 'due_date', 'automatic_payment_enabled', 'ledger_entry_created'],
+                    'properties' => [
+                        'status' => ['type' => 'string', 'enum' => ['reviewed', 'skipped']],
+                        'title' => ['type' => 'string', 'maxLength' => 120],
+                        'due_date' => ['type' => 'string', 'format' => 'date'],
+                        'next_due_date' => ['type' => 'string', 'format' => 'date'],
+                        'automatic_payment_enabled' => ['type' => 'boolean'],
+                        'ledger_entry_created' => ['type' => 'boolean'],
+                    ],
+                ],
+            ],
+
         ];
     }
 
@@ -441,6 +555,263 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         }
 
         return $result;
+    }
+
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function previewRecurringCreate(Tenant $tenant, Workspace $workspace, array $arguments): array
+    {
+        $title = $this->requiredName($arguments['title'] ?? null, 'title');
+        $type = $arguments['type'] ?? null;
+        if (! in_array($type, ['income', 'expense'], true)) {
+            throw ValidationException::withMessages(['type' => 'یادآور هوشمند فقط برای درآمد یا هزینه در دسترس است.']);
+        }
+
+        $amount = $this->validatedAmount($arguments['amount'] ?? null);
+        $currency = $this->validatedCurrency($arguments['currency'] ?? null);
+        $cadence = $arguments['cadence'] ?? null;
+        if (! in_array($cadence, ['weekly', 'biweekly', 'monthly', 'yearly'], true)) {
+            throw ValidationException::withMessages(['cadence' => 'تناوب یادآور معتبر نیست.']);
+        }
+
+        $startDate = $this->strictDate($arguments['start_date'] ?? null, 'start_date');
+        $endDate = ($arguments['end_date'] ?? null) === null || ($arguments['end_date'] ?? '') === ''
+            ? null
+            : $this->strictDate($arguments['end_date'], 'end_date');
+        if ($endDate !== null && $endDate < $startDate) {
+            throw ValidationException::withMessages(['end_date' => 'تاریخ پایان نمی‌تواند پیش از تاریخ شروع باشد.']);
+        }
+
+        $timezone = $arguments['timezone'] ?? null;
+        if (! is_string($timezone) || ! in_array($timezone, DateTimeZone::listIdentifiers(), true)) {
+            throw ValidationException::withMessages(['timezone' => 'منطقه زمانی یادآور معتبر نیست.']);
+        }
+
+        $accountId = $arguments['financial_account_id'] ?? null;
+        $categoryId = $arguments['category_id'] ?? null;
+        if (! is_int($accountId) || $accountId < 1 || ! is_int($categoryId) || $categoryId < 1) {
+            throw ValidationException::withMessages(['financial_account_id' => 'یک حساب و دسته‌بندی معتبر انتخاب کنید.']);
+        }
+
+        $account = FinancialAccount::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNull('branch_id')
+            ->where('is_active', true)
+            ->whereKey($accountId)
+            ->first();
+        if (! $account || (string) $account->currency !== $currency) {
+            throw ValidationException::withMessages(['financial_account_id' => 'حساب فعال شخصی با واحد پول انتخاب‌شده پیدا نشد.']);
+        }
+
+        $category = FinancialCategory::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('is_active', true)
+            ->where('type', $type)
+            ->whereKey($categoryId)
+            ->first();
+        if (! $category) {
+            throw ValidationException::withMessages(['category_id' => 'دسته‌بندی فعال و هم‌نوع با یادآور پیدا نشد.']);
+        }
+
+        $description = $arguments['description'] ?? '';
+        if (! is_string($description) || mb_strlen(trim($description), 'UTF-8') > 255) {
+            throw ValidationException::withMessages(['description' => 'توضیح باید حداکثر ۲۵۵ نویسه باشد.']);
+        }
+
+        $cadenceLabel = match ($cadence) {
+            'weekly' => 'هفتگی',
+            'biweekly' => 'هر دو هفته',
+            'monthly' => 'ماهانه',
+            'yearly' => 'سالانه',
+        };
+        $endLabel = $endDate === null ? 'بدون تاریخ پایان' : 'تا '.$endDate;
+
+        return [
+            'operation' => self::RECURRING_CREATE,
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'subject_name' => $title,
+            'summary' => mb_substr(
+                'یادآور '.$type.' «'.$title.'» با مبلغ '.$amount.' '.$currency.' به‌صورت '.$cadenceLabel.' از '.$startDate.' '.$endLabel.' برای حساب «'.$account->name.'» و دسته «'.$category->name.'» ثبت می‌شود. این فقط یادآور است و هیچ پرداخت یا تراکنشی انجام نمی‌دهد.',
+                0,
+                400,
+                'UTF-8',
+            ),
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function previewRecurringStatus(User $actor, array $arguments): array
+    {
+        $ruleId = $arguments['rule_selector_id'] ?? null;
+        $revision = $arguments['expected_revision'] ?? null;
+        $status = $arguments['status'] ?? null;
+        if (! is_int($ruleId) || $ruleId < 1 || ! is_int($revision) || $revision < 1
+            || ! in_array($status, ['paused', 'active'], true)) {
+            throw ValidationException::withMessages(['rule' => 'یادآور، نسخه و وضعیت معتبر لازم است.']);
+        }
+
+        $snapshot = $this->recurring->preview($actor, $ruleId);
+        $rule = $snapshot['rule'] ?? [];
+        $current = $rule['status'] ?? null;
+        if ((int) ($rule['revision'] ?? 0) !== $revision) {
+            throw ValidationException::withMessages(['expected_revision' => 'یادآور تغییر کرده است؛ فهرست را دوباره بخوانید.']);
+        }
+        $allowed = match ($current) {
+            'active' => ['paused'],
+            'paused' => ['active'],
+            default => [],
+        };
+        if (! in_array($status, $allowed, true)) {
+            throw ValidationException::withMessages(['status' => 'تغییر وضعیت انتخاب‌شده مجاز نیست.']);
+        }
+
+        $title = mb_substr((string) ($rule['title'] ?? ''), 0, 120, 'UTF-8');
+
+        return [
+            'operation' => self::RECURRING_STATUS_UPDATE,
+            'workspace_name' => mb_substr((string) ($snapshot['rule']['workspace_name'] ?? 'فضای مالی شخصی'), 0, 180, 'UTF-8'),
+            'subject_name' => $title,
+            'summary' => $status === 'paused'
+                ? 'یادآور «'.$title.'» متوقف می‌شود؛ هیچ پرداخت یا ثبت تراکنشی انجام نخواهد شد.'
+                : 'یادآور «'.$title.'» دوباره فعال می‌شود؛ اجرای آن همچنان فقط یادآوری است و پرداخت خودکار ندارد.',
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function previewRecurringOccurrence(User $actor, array $arguments): array
+    {
+        $ruleId = $arguments['rule_selector_id'] ?? null;
+        $action = $arguments['action'] ?? null;
+        $dueDate = $this->strictDate($arguments['due_date'] ?? null, 'due_date');
+        if (! is_int($ruleId) || $ruleId < 1 || ! in_array($action, ['reviewed', 'skipped'], true)) {
+            throw ValidationException::withMessages(['rule' => 'یادآور و عملیات بازبینی معتبر لازم است.']);
+        }
+
+        $note = $arguments['note'] ?? '';
+        if (! is_string($note) || mb_strlen(trim($note), 'UTF-8') > 255) {
+            throw ValidationException::withMessages(['note' => 'یادداشت باید حداکثر ۲۵۵ نویسه باشد.']);
+        }
+
+        $snapshot = $this->recurring->preview($actor, $ruleId);
+        $rule = $snapshot['rule'] ?? [];
+        if (($rule['status'] ?? null) !== 'active' || ($snapshot['nextOccurrence'] ?? null) !== $dueDate) {
+            throw ValidationException::withMessages(['due_date' => 'این تاریخ، موعد بعدی فعال یادآور نیست؛ فهرست را دوباره بررسی کنید.']);
+        }
+        $title = mb_substr((string) ($rule['title'] ?? ''), 0, 120, 'UTF-8');
+        $label = $action === 'reviewed' ? 'بازبینی‌شده' : 'ردشده/انجام‌نشده';
+
+        return [
+            'operation' => self::RECURRING_OCCURRENCE_REVIEW,
+            'workspace_name' => 'فضای مالی شخصی',
+            'subject_name' => $title,
+            'summary' => 'موعد '.$dueDate.' از یادآور «'.$title.'» به‌عنوان '.$label.' ثبت می‌شود. این کار هیچ پرداخت یا تراکنشی ایجاد نمی‌کند.',
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function executeRecurringCreate(User $actor, array $arguments, array $trustedContext): array
+    {
+        $ruleId = $this->recurring->create($actor, [
+            ...$arguments,
+            'idempotency_key' => $this->recurringIdempotencyKey(self::RECURRING_CREATE, $trustedContext),
+        ]);
+        $snapshot = $this->recurring->preview($actor, $ruleId);
+        $rule = $snapshot['rule'];
+
+        return [
+            'status' => 'created',
+            'title' => mb_substr((string) $rule['title'], 0, 120, 'UTF-8'),
+            'type' => (string) $rule['type'],
+            'amount' => (string) $rule['amount'],
+            'currency' => (string) $rule['currency'],
+            'cadence' => (string) $rule['cadence'],
+            'next_due_date' => (string) $snapshot['nextOccurrence'],
+            'automatic_payment_enabled' => false,
+            'ledger_entry_created' => false,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function executeRecurringStatus(User $actor, array $arguments, array $trustedContext): array
+    {
+        $ruleId = (int) $arguments['rule_selector_id'];
+        $this->recurring->updateStatus(
+            $actor,
+            $ruleId,
+            (int) $arguments['expected_revision'],
+            (string) $arguments['status'],
+            $this->recurringIdempotencyKey(self::RECURRING_STATUS_UPDATE, $trustedContext),
+        );
+        $snapshot = $this->recurring->preview($actor, $ruleId);
+        $rule = $snapshot['rule'];
+        $result = [
+            'status' => (string) $rule['status'],
+            'title' => mb_substr((string) $rule['title'], 0, 120, 'UTF-8'),
+            'automatic_payment_enabled' => false,
+            'ledger_entry_created' => false,
+        ];
+        if (is_string($snapshot['nextOccurrence'] ?? null)) {
+            $result['next_due_date'] = $snapshot['nextOccurrence'];
+        }
+
+        return $result;
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function executeRecurringOccurrence(User $actor, array $arguments, array $trustedContext): array
+    {
+        $ruleId = (int) $arguments['rule_selector_id'];
+        $dueDate = (string) $arguments['due_date'];
+        $action = (string) $arguments['action'];
+        $this->recurring->reviewOccurrence(
+            $actor,
+            $ruleId,
+            $dueDate,
+            $action,
+            $this->recurringIdempotencyKey(self::RECURRING_OCCURRENCE_REVIEW, $trustedContext),
+            isset($arguments['note']) ? (string) $arguments['note'] : null,
+        );
+        $snapshot = $this->recurring->preview($actor, $ruleId);
+        $result = [
+            'status' => $action,
+            'title' => mb_substr((string) $snapshot['rule']['title'], 0, 120, 'UTF-8'),
+            'due_date' => $dueDate,
+            'automatic_payment_enabled' => false,
+            'ledger_entry_created' => false,
+        ];
+        if (is_string($snapshot['nextOccurrence'] ?? null)) {
+            $result['next_due_date'] = $snapshot['nextOccurrence'];
+        }
+
+        return $result;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function recurringIdempotencyKey(string $toolKey, array $trustedContext): string
+    {
+        $actionId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($actionId) || trim($actionId) === '' || strlen($actionId) > 128) {
+            throw new AuthorizationException('A trusted action identifier is required for recurring reminder idempotency.');
+        }
+
+        return hash('sha256', 'lenya-ai-recurring:'.$toolKey.':'.$actionId);
     }
 
     private function requiredName(mixed $value, string $attribute): string
