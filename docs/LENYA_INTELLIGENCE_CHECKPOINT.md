@@ -432,3 +432,13 @@
 - Preserved the latest DashboardController, profile styling, expanded dashboard page, Dashboard feature test and personal-profile Frontend contract, as well as UserActivity migration/timezone/routes.
 - Explicitly retained latest Development `routes/web.php`; the previous feature branch had an older dashboard route form that would have bypassed DashboardController. The latest Development UserActivity migration is also retained.
 - The new merge candidate has Development `8c0b982a2d3e7f80706a70d47ba61d344783d48b` as first parent and feature `8b2e538fa8e062e7f69fefa09f2764d95f49fe01` as second parent. Exact candidate CI is required before Development is advanced.
+
+
+## Final merge preparation — 2026-12-19
+
+- Explicit owner authorization received to finish this feature and merge it into `development`; `main` remains excluded from all operations.
+- Reconciliation base: `development` at `8c0b982a2d3e7f80706a70d47ba61d344783d48b`; the feature candidate already contains the Development reconciliation merge and preserves the personal dashboard, UserActivityCalendar, tenant storage quota and related tests. At the final pre-cleanup comparison, remote Development was `8eb3cfef1866c2359fdcf68231f7536e0c01b153` (two docs-only commits beyond the common base); feature HEAD was `b3fa1cc9c38ceca7c5b0063a36bcac99f670c14e`.
+- The full SQLite PHPUnit suite, receipt/workflow regressions and SQLite migration rollback/reapply passed on candidate `2921509d8476c75fb30d23b87e42e81b94b4deb7`; MySQL 8.4 operations run `50480713984` and security audit `50480713981` also succeeded. The tests workflow stopped only at Pint's changed-file formatting check for the shared Development migration, routes and Dashboard feature test; those formatting-only changes were applied by the pinned formatter.
+- Temporary Pint workflow run `50481294018` completed successfully and generated formatting commits `c47e55aec21b794e96c01c7b78d33d1c138707ff` and `b3fa1cc9c38ceca7c5b0063a36bcac99f670c14e`. Its one-off workflow had `contents: write` permission and is removed from the feature branch after use; it must not be retained as a permanent workflow.
+- A fresh pull-request validation on the cleaned feature head is required before merge. Do not treat the earlier Pint-failed workflow as an exact-head pass. Final CI results and the merge commit must be recorded here and in `docs/DEVELOPMENT_CHECKPOINT.md`.
+- Main verified before final preparation at `0339f608ea3055254128e7008210a1311838a14d`; no operation has been made on it.
