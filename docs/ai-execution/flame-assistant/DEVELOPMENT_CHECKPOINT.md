@@ -1173,3 +1173,14 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - Next: verify static on the import-order correction and finish exact-head MySQL/browser runs; then continue finance-gated project portfolio dashboard metrics.
 - \`main\` unchanged; \`development\` is not being edited; PR #166 stays open/draft/unmerged.
 
+
+
+## Flame continuation — Workspace settings summary reader — 2026-12-19
+
+- Feature branch HEAD before this checkpoint update: `4eb5af67c25b60c8818e4bdea7366d73d4ff82f0`; implementation/test source validated by CI is at `a151803d0f1ee2942f29610d6afedfda9d993a71`.
+- Added the read-only tool `workspace.settings.summary.read` for the existing `workspaces/settings/edit.tsx` page. It uses `WorkspaceAuthorization::assertCanManage`, verifies trusted active business Tenant/Workspace context, and returns only name, slug, type and owner-only archive capability. Organization legal/tax/contact/address data and internal identifiers are excluded; update/archive/restore remain human-operated.
+- Added `WorkspaceSettingsReadToolTest` for owner success, regular-member denial, mismatched active Workspace denial and output minimization. Registered the provider, updated PromptComposer and reconciled the three Flame inventory documents.
+- Exact implementation-head runs on `a151803d0f1ee2942f29610d6afedfda9d993a71`: Security Audit `50477786794` succeeded; Tests `50477786825` pending; MySQL 8.4 `50477786797` in progress; Browser/API `50477786789` in progress at checkpoint time. Do not mark this tranche validated until all required runs finish.
+- Current protected refs observed: `development` `ed8c1e52d4dffffed4293c93ff3bad62ffa79143`; `main` `0339f608ea3055254128e7008210a1311838a14d`. PR #166 remains OPEN / Draft / unmerged. No protected branch was modified.
+- Existing aggregate key counts in the Flame documents are inconsistent (126/81, 127/82 and 169/94 variants); reconcile directly from all registered provider definitions before publishing totals.
+- Next: inspect exact-head test/MySQL/browser logs, fix only verified issues, complete key-count reconciliation and continue safe, service-backed page coverage. WAMP acceptance remains pending owner-side validation.
