@@ -409,6 +409,246 @@ final class KnowledgeSourceManager
      *
      * @return array{source_id: int, title: string, status: string}
      */
+    /**
+     * Replace the content of a ready text source after exact revision revalidation.
+     *
+     * @return array{source_id: int, title: string, status: string, chunk_count: int, cleanup_pending: bool}
+     */
+    public function replaceTextIfRevision(
+        User $user,
+        int $sourceId,
+        string $expectedUpdatedAt,
+        string $expectedRevision,
+        string $content,
+    ): array {
+        if (trim($content) === ''
+            || ! mb_check_encoding($content, 'UTF-8')
+            || mb_strlen($content, 'UTF-8') > 2_400
+            || strlen($content) > 9_600) {
+            throw ValidationException::withMessages([
+                'content' => 'Replacement text must be valid, non-empty UTF-8 between 1 and 2,400 characters (maximum 9,600 bytes).',
+            ]);
+        }
+
+        $normalized = $this->decodeSafeText($content);
+        $preparedChunks = $this->splitIntoChunks($normalized);
+        if ($preparedChunks === [] || count($preparedChunks) > self::MAX_CHUNKS) {
+            throw ValidationException::withMessages([
+                'content' => 'The replacement text does not produce a valid searchable document.',
+            ]);
+        }
+
+        $workspace = $this->access->assertCanManage($user);
+        $tenantId = (int) $workspace->tenant_id;
+        $workspaceId = (int) $workspace->getKey();
+        $lock = Cache::lock('ai-knowledge-lifecycle:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
+
+        try {
+            $lock->block(10);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([
+                'source_id' => 'This knowledge source is undergoing another lifecycle change. Check its status before retrying.',
+            ]);
+        }
+
+        try {
+            $newStoragePath = null;
+            try {
+                $source = $this->findForManagement($user, $sourceId);
+                $actualUpdatedAt = $source->updated_at?->toISOString() ?? '';
+                if ($actualUpdatedAt === ''
+                    || ! hash_equals($actualUpdatedAt, $expectedUpdatedAt)
+                    || ! hash_equals($this->managementRevision($source), $expectedRevision)) {
+                    throw ValidationException::withMessages([
+                        'expected_revision' => 'The knowledge source changed after it was reviewed. Request a new preview.',
+                    ]);
+                }
+
+                $extension = strtolower(pathinfo((string) $source->original_filename, PATHINFO_EXTENSION));
+                if ($source->status !== 'ready' || ! in_array($extension, self::TEXT_EXTENSIONS, true)) {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'Only ready TXT, Markdown and CSV knowledge sources can be replaced through this text action. Binary document replacement is not supported.',
+                    ]);
+                }
+
+                $checksum = hash('sha256', $content);
+                if (hash_equals((string) $source->checksum, $checksum)) {
+                    return [
+                        'source_id' => (int) $source->getKey(),
+                        'title' => (string) $source->title,
+                        'status' => 'unchanged',
+                        'chunk_count' => max(0, (int) (($source->metadata ?? [])['chunk_count'] ?? 0)),
+                        'cleanup_pending' => false,
+                    ];
+                }
+
+                $oldStoragePath = (string) $source->storage_path;
+                if ($oldStoragePath === '' || ! Storage::disk('local')->exists($oldStoragePath)) {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'The existing encrypted source file is unavailable and cannot be replaced safely.',
+                    ]);
+                }
+
+                $oldCiphertext = Storage::disk('local')->get($oldStoragePath);
+                if (! is_string($oldCiphertext) || $oldCiphertext === '') {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'The existing encrypted source file could not be verified.',
+                    ]);
+                }
+
+                try {
+                    $oldRaw = Crypt::decryptString($oldCiphertext);
+                } catch (Throwable) {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'The existing encrypted source file failed its integrity check.',
+                    ]);
+                }
+
+                if (! hash_equals((string) $source->checksum, hash('sha256', $oldRaw))) {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'The existing source content checksum does not match its stored revision.',
+                    ]);
+                }
+
+                $mimeType = match ($extension) {
+                    'md' => 'text/markdown',
+                    'csv' => 'text/csv',
+                    default => 'text/plain',
+                };
+                $newStoragePath = 'ai-knowledge/'.$tenantId.'/'.$workspaceId.'/'.Str::uuid().'.'.$extension.'.enc';
+                if (! Storage::disk('local')->put($newStoragePath, Crypt::encryptString($content))) {
+                    throw new RuntimeException('The replacement knowledge file could not be stored.');
+                }
+
+                $result = DB::transaction(function () use (
+                    $tenantId,
+                    $workspaceId,
+                    $sourceId,
+                    $expectedUpdatedAt,
+                    $expectedRevision,
+                    $newStoragePath,
+                    $mimeType,
+                    $content,
+                    $checksum,
+                    $preparedChunks,
+                    $normalized,
+                ): array {
+                    $lockedSource = AiKnowledgeSource::query()
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->whereNull('deleted_at')
+                        ->where('retention_until', '>', now())
+                        ->lockForUpdate()
+                        ->findOrFail($sourceId);
+
+                    $actualUpdatedAt = $lockedSource->updated_at?->toISOString() ?? '';
+                    $extension = strtolower(pathinfo((string) $lockedSource->original_filename, PATHINFO_EXTENSION));
+                    if ($actualUpdatedAt === ''
+                        || ! hash_equals($actualUpdatedAt, $expectedUpdatedAt)
+                        || ! hash_equals($this->managementRevision($lockedSource), $expectedRevision)
+                        || $lockedSource->status !== 'ready'
+                        || ! in_array($extension, self::TEXT_EXTENSIONS, true)) {
+                        throw ValidationException::withMessages([
+                            'expected_revision' => 'The knowledge source changed or left the ready state after it was reviewed. Request a new preview.',
+                        ]);
+                    }
+
+                    AiKnowledgeChunk::query()
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('source_id', $sourceId)
+                        ->delete();
+
+                    foreach ($preparedChunks as $index => $chunkContent) {
+                        $tokens = $this->search->tokens($chunkContent, 500);
+                        AiKnowledgeChunk::query()->create([
+                            'tenant_id' => $tenantId,
+                            'workspace_id' => $workspaceId,
+                            'source_id' => $sourceId,
+                            'chunk_index' => $index,
+                            'page_number' => null,
+                            'content' => $chunkContent,
+                            'search_terms' => $this->search->hashes($tokens, $tenantId, $workspaceId),
+                            'token_count' => count($tokens),
+                            'content_hash' => hash('sha256', $chunkContent),
+                            'metadata' => [
+                                'trust_boundary' => 'untrusted_source_data',
+                                'extraction_method' => 'text',
+                                'table_count' => 0,
+                            ],
+                        ]);
+                    }
+
+                    $metadata = is_array($lockedSource->metadata) ? $lockedSource->metadata : [];
+                    $lockedSource->forceFill([
+                        'mime_type' => $mimeType,
+                        'file_size' => strlen($content),
+                        'checksum' => $checksum,
+                        'storage_path' => $newStoragePath,
+                        'status' => 'ready',
+                        'processing_started_at' => null,
+                        'processing_error_code' => null,
+                        'processed_at' => now(),
+                        'metadata' => array_merge($metadata, [
+                            'character_count' => mb_strlen($normalized, 'UTF-8'),
+                            'chunk_count' => count($preparedChunks),
+                            'page_count' => null,
+                            'ocr_pages' => 0,
+                            'table_count' => 0,
+                            'extraction_method' => 'text',
+                            'processor' => 'approved-text-replacement',
+                        ]),
+                    ])->save();
+
+                    return [
+                        'source_id' => (int) $lockedSource->getKey(),
+                        'title' => (string) $lockedSource->title,
+                        'chunk_count' => count($preparedChunks),
+                    ];
+                }, 3);
+            } catch (Throwable $exception) {
+                if (is_string($newStoragePath) && $newStoragePath !== '') {
+                    Storage::disk('local')->delete($newStoragePath);
+                }
+                throw $exception;
+            }
+
+            try {
+                $cleanupPending = ! Storage::disk('local')->delete($oldStoragePath);
+            } catch (Throwable) {
+                $cleanupPending = true;
+            }
+
+            if ($cleanupPending) {
+                try {
+                    $updatedSource = AiKnowledgeSource::query()
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->find($result['source_id']);
+                    if ($updatedSource) {
+                        $metadata = is_array($updatedSource->metadata) ? $updatedSource->metadata : [];
+                        $retiredPaths = is_array($metadata['retired_storage_paths'] ?? null)
+                            ? array_values(array_filter($metadata['retired_storage_paths'], 'is_string'))
+                            : [];
+                        $retiredPaths[] = $oldStoragePath;
+                        $metadata['retired_storage_paths'] = array_slice(array_values(array_unique($retiredPaths)), -10);
+                        $updatedSource->forceFill(['metadata' => $metadata])->save();
+                    }
+                } catch (Throwable) {
+                    // The replacement is already committed; surface pending cleanup without rolling it back.
+                }
+            }
+
+            return [
+                ...$result,
+                'status' => 'updated',
+                'cleanup_pending' => $cleanupPending,
+            ];
+        } finally {
+            $lock->release();
+        }
+    }
+
     public function updateTitleIfRevision(
         User $user,
         int $sourceId,
