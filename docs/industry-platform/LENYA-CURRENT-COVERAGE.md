@@ -51,7 +51,7 @@ The following domains were absent from the original audit baseline and have sinc
 |---|---|---|
 | Auto-service repair orders and vehicle service history | Vehicle intake, service order, odometer, inspection/estimate/customer-approval references, technician and service/quality/delivery lifecycle | Inventory parts consumption, labor time/cost, customer approval evidence, vehicle history and accounting integration. |
 | Sports memberships, class schedules and attendance | Membership lifecycle and facility/class bookings with trainer, capacity and duration references | Attendance capture, capacity-overlap enforcement, renewal billing, trainer payroll/commission and resource-calendar tests. |
-| Medical appointments and rooms | Administrative-only appointment scheduling and practitioner assignment; generic system title; direct contact fields are prohibited | Clinical records are intentionally out of scope until separate legal/privacy/security and clinical-governance approval. |
+| Medical appointments and rooms | Administrative-only appointment scheduling and practitioner assignment; fixed generic system title; no direct contact-name/phone; UUID-only opaque reference; allow-listed appointment type | Clinical records are intentionally out of scope until separate legal/privacy/security and clinical-governance approval. |
 | Beauty treatment appointments | Service appointment and package/session lifecycle with specialist and room references | Consent, treatment records, privacy design, staff commission, resource conflicts and provider integrations. |
 | Rental asset reservation, contract, delivery and return | Separate Rental Goods V1 service with asset register, overlap-protected bookings, contract, handover/return, deposits, late/damage settlement and ledger-backed balance/refund | Exact-head CI, owner WAMP/browser acceptance and full product-level vendor kit/manual parity. |
 | Insurance-policy lifecycle | Administrative policy references, insurer/type, effective/expiry dates, renewal reminder references and commission/premium references | No premium rating, legal issuance, coverage determination, claim processing or insurer settlement integration. |
@@ -189,6 +189,9 @@ Medical workflows are administrative-only and minimize personal data; the engine
 
 
 ## Workflow integrity delta — 2026-12-20
+- HTTP-level medical appointment creation is covered by `test_medical_appointment_can_be_created_through_the_http_route_without_patient_contact_fields`; the UI hides title and direct contact fields in administrative-only mode, and the server remains the enforcing boundary.
+- `PayrollFoundationSchemaTest::test_payroll_correction_cancellation_migration_can_be_reapplied_when_fields_already_exist` now exercises the idempotent payroll-cancellation migration twice on both SQLite and MySQL, rather than skipping MySQL.
+
 
 - Workflow event rows are append-only at the Eloquent model boundary: event updates and deletions throw, while item lifecycle changes append a new revisioned event.
 - Creation idempotency is bound to the tenant, Workspace, branch, profile-domain, record type and canonical payload. Transition idempotency is bound to the specific item and branch so a key cannot replay across records.
