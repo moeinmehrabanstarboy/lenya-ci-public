@@ -370,6 +370,15 @@ final class WorkspaceProcurementService
             ->orderByDesc('version')
             ->first(['version', 'approval_steps', 'require_budget']);
 
+        $organizationType = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('business_type');
+        $profile = $this->profileAccess->profile($workspace);
+        $orderPermission = ($profile['family'] ?? null) === 'contracting'
+            ? 'projects.manage'
+            : (in_array($organizationType, ['retail', 'store', 'shop', 'market'], true) ? 'store.manage' : 'operations.manage');
+
         return [
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
@@ -395,6 +404,7 @@ final class WorkspaceProcurementService
                 'canApprove' => $this->permissions->allows($role, 'procurement.approve', (int) $workspace->getKey()),
                 'canEvaluate' => $this->permissions->allows($role, 'procurement.evaluate', (int) $workspace->getKey()),
                 'canManage' => $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey()),
+                'canConvert' => $this->permissions->allows($role, $orderPermission, (int) $workspace->getKey()),
                 'canManagePolicy' => $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey())
                     && $branchScope === null,
             ],
