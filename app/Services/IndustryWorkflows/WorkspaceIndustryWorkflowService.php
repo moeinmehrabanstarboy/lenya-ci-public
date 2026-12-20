@@ -104,10 +104,16 @@ final class WorkspaceIndustryWorkflowService
             $details = $item->details ?? [];
             $detailRows = [];
             foreach ($details as $key => $value) {
+                $field = $record['fields'][$key] ?? [];
+                $optionLabels = $field['option_labels'] ?? [];
+                $displayValue = is_string($value) && array_key_exists($value, $optionLabels)
+                    ? $optionLabels[$value]
+                    : $value;
+
                 $detailRows[] = [
                     'key' => (string) $key,
-                    'label' => $record['fields'][$key]['label'] ?? (string) $key,
-                    'value' => $value,
+                    'label' => $field['label'] ?? (string) $key,
+                    'value' => $displayValue,
                 ];
             }
 
