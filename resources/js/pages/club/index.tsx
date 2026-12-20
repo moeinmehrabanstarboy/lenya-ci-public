@@ -41,6 +41,9 @@ type Mission = {
     xpReward: number;
     status: string;
     recurrence: string;
+    progressValue: number;
+    targetValue: number;
+    progressPercent: number;
 };
 type Badge = {
     id: number;
@@ -68,6 +71,7 @@ type Props = {
         nextLevel: { key: string; title: string; minXp: number } | null;
         remainingXp: number;
         progressPercent: number;
+        activityStreakDays: number;
         levels: Level[];
     };
     history: HistoryEntry[];
@@ -77,6 +81,10 @@ type Props = {
     personalSpace: { exists: boolean };
 };
 const number = (value: number) => value.toLocaleString('fa-IR');
+const recurrenceLabel = (value: string) =>
+    ({ daily: 'روزانه', weekly: 'هفتگی', monthly: 'ماهانه', once: 'یک‌بار' })[
+        value
+    ] ?? 'ویژه';
 const date = (value: string | null) =>
     value
         ? new Intl.DateTimeFormat('fa-IR', {
@@ -245,6 +253,11 @@ export default function LenyaClub({
                                 icon: <Sparkles className="size-5" />,
                             },
                             {
+                                label: 'روزهای پیاپی کسب XP',
+                                value: profile.activityStreakDays + ' روز',
+                                icon: <Flame className="size-5" />,
+                            },
+                            {
                                 label: 'فضای شخصی',
                                 value: personalSpace.exists
                                     ? 'فعال'
@@ -359,6 +372,7 @@ export default function LenyaClub({
                                             </p>
                                             <p className="mt-1 text-xs text-primary">
                                                 +{number(mission.xpReward)} XP ·{' '}
+                                                {recurrenceLabel(mission.recurrence)} ·{' '}
                                                 {mission.status === 'completed'
                                                     ? 'تکمیل‌شده'
                                                     : mission.status ===
@@ -366,6 +380,24 @@ export default function LenyaClub({
                                                       ? 'در انتظار بررسی'
                                                       : 'قابل انجام'}
                                             </p>
+                                            <div className="mt-2 flex items-center gap-2">
+                                                <div
+                                                    className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+                                                    role="progressbar"
+                                                    aria-label={'پیشرفت مأموریت ' + mission.title}
+                                                    aria-valuemin={0}
+                                                    aria-valuemax={100}
+                                                    aria-valuenow={mission.progressPercent}
+                                                >
+                                                    <div
+                                                        className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none"
+                                                        style={{ width: mission.progressPercent + '%' }}
+                                                    />
+                                                </div>
+                                                <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
+                                                    {number(mission.progressValue)} / {number(mission.targetValue)}
+                                                </span>
+                                            </div>
                                         </div>
                                         <Link
                                             href="/missions"

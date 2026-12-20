@@ -23,13 +23,30 @@ final class LenyaClubController extends Controller
             ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
             ->where(fn ($query) => $query->whereNull('target_user_ids')->orWhereJsonLength('target_user_ids', 0)->orWhereJsonContains('target_user_ids', $user->getKey()))
             ->with(['progress' => fn ($query) => $query->where('user_id', $user->getKey())])
-            ->orderBy('category')->orderBy('points_reward')->limit(8)->get()
-            ->map(fn (PlatformMission $mission): array => [
-                'id' => (int) $mission->getKey(), 'title' => $mission->title,
-                'description' => $mission->description, 'xpReward' => (int) $mission->xp_reward,
-                'status' => $mission->progress->firstWhere('period_key', $this->periodKey($mission))?->status ?? 'available',
-                'recurrence' => $mission->recurrence,
-            ])->values()->all();
+            ->orderByRaw("CASE recurrence WHEN 'daily' THEN 0 WHEN 'weekly' THEN 1 WHEN 'monthly' THEN 2 ELSE 3 END")
+            ->orderBy('category')
+            ->orderBy('points_reward')
+            ->limit(8)
+            ->get()
+            ->map(function (PlatformMission $mission): array {
+                $progress = $mission->progress->firstWhere('period_key', $this->periodKey($mission));
+                $progressValue = max(0, (int) ($progress?->progress_value ?? 0));
+                $targetValue = max(1, (int) ($progress?->target_value ?? 1));
+
+                return [
+                    'id' => (int) $mission->getKey(),
+                    'title' => $mission->title,
+                    'description' => $mission->description,
+                    'xpReward' => (int) $mission->xp_reward,
+                    'status' => $progress?->status ?? 'available',
+                    'recurrence' => $mission->recurrence,
+                    'progressValue' => $progressValue,
+                    'targetValue' => $targetValue,
+                    'progressPercent' => $progress?->status === 'completed'
+                        ? 100
+                        : min(100, (int) floor(($progressValue / $targetValue) * 100)),
+                ];
+            })->values()->all();
 
         return Inertia::render('club/index', [
             'enabled' => $experience->isEnabled(),
