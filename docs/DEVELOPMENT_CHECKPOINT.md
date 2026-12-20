@@ -3733,3 +3733,25 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - PR #166 remains open and unmerged. Comparison against current development is 1,700 commits ahead / 0 behind with merge base `4abfec3d804688cd7e00721346ae2904976e0114`. GitHub had not yet returned a final mergeability result while checks were active.
 
 **Next:** collect the exact-head live Ollama result; if green, refresh all PR checks and mergeability, then complete the PR integration into `development`. Never alter `main`.
+
+
+## Flame full-application intelligence — PR #166 merged to development — 2026-12-20
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Source branch: `feature/flame-full-application-intelligence`, validated code/test head `bb6847ca78f55b5c6b04b7cb18204dbb8deeabe4`.
+- Integration target: `development`, pre-merge head `4abfec3d804688cd7e00721346ae2904976e0114`.
+- PR #166 was successfully merged with a merge commit: `30f92ff2ee383271d30364aac37eadf8fc37ab00`. Its parents are the pre-merge development head and the validated feature head. PR state is CLOSED / MERGED; base is `development`.
+- Root-cause corrections completed:
+  - The live CI workflow uses `qwen3:4b-instruct` with `AI_RUNTIME_CONTEXT_TOKENS=32768`. The previous `qwen3:4b` thinking tag emitted internal reasoning even with `think=false`; the instruct tag passed the live response and structured tool-call validations.
+  - The Workspace RAG/citation integration test now keeps real Workspace ingestion, active-Workspace retrieval, trust-boundary citation emission, provenance persistence, conversation history and idempotent replay. Only the LLM generation boundary is deterministic in this test; real Qwen generation and tool-calling remain covered by separate live tests. This removes a long, unstable CPU model-prefill dependency without weakening the application RAG or authorization assertions.
+  - Updated live-model test names to identify the exact Qwen instruct model and retained the canonical Pint format fix in `tests/Unit/Ai/PromptComposerTest.php`.
+- Exact validated code/test head: `bb6847ca78f55b5c6b04b7cb18204dbb8deeabe4`. All four branch-push workflows for that exact SHA passed:
+  - Tests / SQLite quality run `50676993799`: SUCCESS. Full SQLite PHPUnit: **1,671 tests, 16,690 assertions, 13 skipped, 0 failures**. SQLite purchase-receipt integrity and workflow-regression tests passed; migration rollback/reapply passed; static quality/Pint, OpenAPI lint, frontend contracts, frontend build and separately owned SQLite Loyalty regression passed.
+  - Operations MySQL run `50676993796`: SUCCESS. MySQL 8.4 migrations passed; complete Laravel suite: **1,670 passed, 1 skipped, 16,100 assertions**; MySQL migration rollback/reapply passed.
+  - Security audit run `50676993801`: SUCCESS. Composer and npm dependency audits passed.
+  - Live AI validation run `50676993792`: SUCCESS. **4 tests, 32 assertions**. Real `qwen3:4b-instruct` Persian generation and structured tool call passed; Workspace RAG citation/history/replay integration passed (1 citation); unconfigured-runtime contract passed.
+- Browser validation remains based on the successful AI browser run `50674034418` at `bc6b368235537201f9f0199033fbf147b7694309`. The complete diff from that browser-validated application tree to the final feature head contains only the live-validation workflow, checkpoint documentation and test files; no browser-facing application/UI source changed in that interval.
+- Final branch verification immediately after merge: `development=30f92ff2ee383271d30364aac37eadf8fc37ab00`; `main=0339f608ea3055254128e7008210a1311838a14d`. Main was not modified.
+- Owner-side Windows/WAMP visual and local acceptance were not run in this environment. The existing `C:\\wamp64\\www\\lenya` checkout was not modified; local acceptance remains a separate owner-side step.
+
+**Next:** pull `origin/development` into the isolated local test checkout and perform the Windows/WAMP smoke test. Do not edit or merge `main`.
