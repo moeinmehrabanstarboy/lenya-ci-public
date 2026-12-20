@@ -139,7 +139,9 @@ export function initializeLenyaPalette(): void {
     });
 }
 
-async function persistPaletteForAccount(palette: LenyaPalette): Promise<boolean> {
+async function persistPaletteForAccount(
+    palette: LenyaPalette,
+): Promise<boolean> {
     if (typeof window === 'undefined') {
         return false;
     }

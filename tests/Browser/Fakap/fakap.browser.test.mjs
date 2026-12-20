@@ -22,10 +22,7 @@ async function openFixture(
     page = await context.newPage();
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.goto(
-        fixtureUrl +
-            '?page=' +
-            name +
-            (firstRun ? '&first-run=1' : ''),
+        fixtureUrl + '?page=' + name + (firstRun ? '&first-run=1' : ''),
     );
     try {
         await page.locator('#app > *').first().waitFor({

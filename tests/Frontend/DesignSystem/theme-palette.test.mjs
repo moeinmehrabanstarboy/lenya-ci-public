@@ -34,7 +34,10 @@ void test('palette preferences use an explicit whitelist and safe browser persis
     assert.match(paletteHook, /SameSite=Lax/);
     assert.match(paletteHook, /addEventListener\('storage'/);
     assert.match(paletteHook, /dataset\.lenyaPalette = palette/);
-    assert.match(paletteHook, /readServerPalette\(\) \?\? readStoredPalette\(\)/);
+    assert.match(
+        paletteHook,
+        /readServerPalette\(\) \?\? readStoredPalette\(\)/,
+    );
     assert.match(paletteHook, /fetch\('\/settings\/preferences\/palette'/);
     assert.match(paletteHook, /X-CSRF-TOKEN/);
 });

@@ -29,7 +29,8 @@ const GUIDES: Record<string, ContextualGuide> = {
     dashboard: {
         id: 'dashboard',
         title: 'داشبورد شخصی',
-        description: 'نمای کلی فضای کاری، فعالیت‌ها و میان‌برهای پرکاربردت را از اینجا مدیریت کن.',
+        description:
+            'نمای کلی فضای کاری، فعالیت‌ها و میان‌برهای پرکاربردت را از اینجا مدیریت کن.',
         tips: [
             'کارت‌های مهم را برای دسترسی سریع در اولویت قرار بده.',
             'برای انجام کارهای پرتکرار از میان‌برها و جست‌وجوی فرمان استفاده کن.',
@@ -38,15 +39,18 @@ const GUIDES: Record<string, ContextualGuide> = {
         steps: [
             {
                 title: 'نمای کلی را مرور کن',
-                description: 'وضعیت فعالیت‌ها، اعلان‌ها و خلاصه اطلاعات را از کارت‌های داشبورد بخوان.',
+                description:
+                    'وضعیت فعالیت‌ها، اعلان‌ها و خلاصه اطلاعات را از کارت‌های داشبورد بخوان.',
             },
             {
                 title: 'مسیرهای سریع را پیدا کن',
-                description: 'برای رسیدن به ابزارها از منوی ناوبری یا جست‌وجوی فرمان استفاده کن.',
+                description:
+                    'برای رسیدن به ابزارها از منوی ناوبری یا جست‌وجوی فرمان استفاده کن.',
             },
             {
                 title: 'چیدمان را متناسب کن',
-                description: 'در بخش‌هایی که شخصی‌سازی فعال است، کارت‌ها و ویجت‌ها را مطابق نیاز مرتب کن.',
+                description:
+                    'در بخش‌هایی که شخصی‌سازی فعال است، کارت‌ها و ویجت‌ها را مطابق نیاز مرتب کن.',
             },
         ],
     },
@@ -62,22 +66,26 @@ const GUIDES: Record<string, ContextualGuide> = {
         steps: [
             {
                 title: 'حالت نمایش را انتخاب کن',
-                description: 'از بخش انتخاب ظاهر، روشن، تاریک یا حالت سیستم را فعال کن.',
+                description:
+                    'از بخش انتخاب ظاهر، روشن، تاریک یا حالت سیستم را فعال کن.',
             },
             {
                 title: 'رنگ‌بندی را بررسی کن',
-                description: 'یکی از پالت‌ها را انتخاب کن و اثر آن را روی دکمه‌ها و عناصر تعاملی ببین.',
+                description:
+                    'یکی از پالت‌ها را انتخاب کن و اثر آن را روی دکمه‌ها و عناصر تعاملی ببین.',
             },
             {
                 title: 'نتیجه را نگه دار',
-                description: 'پس از تأیید ذخیره در حساب، تنظیمات در مراجعات بعدی قابل بازیابی است.',
+                description:
+                    'پس از تأیید ذخیره در حساب، تنظیمات در مراجعات بعدی قابل بازیابی است.',
             },
         ],
     },
     assistant: {
         id: 'assistant',
         title: 'دستیار هوشمند',
-        description: 'درخواستت را روشن بیان کن و قبل از اجرای کارهای مهم، جزئیات خروجی را بررسی کن.',
+        description:
+            'درخواستت را روشن بیان کن و قبل از اجرای کارهای مهم، جزئیات خروجی را بررسی کن.',
         tips: [
             'برای نتیجه دقیق‌تر، هدف، محدودیت‌ها و خروجی مورد انتظار را مشخص کن.',
             'پیشنهادهای هوش مصنوعی را قبل از ثبت یا ارسال بازبینی کن.',
@@ -90,11 +98,13 @@ const GUIDES: Record<string, ContextualGuide> = {
             },
             {
                 title: 'مراحل را مرور کن',
-                description: 'برنامه اقدام و مواردی را که نیاز به تأیید دارند بررسی کن.',
+                description:
+                    'برنامه اقدام و مواردی را که نیاز به تأیید دارند بررسی کن.',
             },
             {
                 title: 'خروجی را تأیید کن',
-                description: 'نتیجه را ویرایش یا تأیید کن و در صورت نیاز از مسیر دستی استفاده کن.',
+                description:
+                    'نتیجه را ویرایش یا تأیید کن و در صورت نیاز از مسیر دستی استفاده کن.',
             },
         ],
     },
@@ -114,7 +124,8 @@ const GUIDES: Record<string, ContextualGuide> = {
             },
             {
                 title: 'بازه را تنظیم کن',
-                description: 'فیلتر تاریخ و دسته‌بندی را برای بازه مورد بررسی تنظیم کن.',
+                description:
+                    'فیلتر تاریخ و دسته‌بندی را برای بازه مورد بررسی تنظیم کن.',
             },
             {
                 title: 'نتیجه را بررسی کن',
@@ -125,7 +136,8 @@ const GUIDES: Record<string, ContextualGuide> = {
     workspace: {
         id: 'workspace',
         title: 'فضای کاری',
-        description: 'پروژه‌ها، اعضا و ابزارهای فضای کاری را بر اساس نقش و مجوز مدیریت کن.',
+        description:
+            'پروژه‌ها، اعضا و ابزارهای فضای کاری را بر اساس نقش و مجوز مدیریت کن.',
         tips: [
             'دسترسی‌ها را فقط به افراد و نقش‌های موردنیاز بده.',
             'پیش از تغییر مالکیت یا حذف، پیامد عملیات را بررسی کن.',
@@ -134,7 +146,8 @@ const GUIDES: Record<string, ContextualGuide> = {
         steps: [
             {
                 title: 'فضای فعال را بررسی کن',
-                description: 'از منوی فضای کاری، محیط فعال و بخش‌های مجاز را پیدا کن.',
+                description:
+                    'از منوی فضای کاری، محیط فعال و بخش‌های مجاز را پیدا کن.',
             },
             {
                 title: 'اعضا و وظایف را ببین',
@@ -142,14 +155,16 @@ const GUIDES: Record<string, ContextualGuide> = {
             },
             {
                 title: 'تغییرات را بازبینی کن',
-                description: 'پیش از ثبت تغییرات مهم، اطلاعات و سطح دسترسی را دوباره بررسی کن.',
+                description:
+                    'پیش از ثبت تغییرات مهم، اطلاعات و سطح دسترسی را دوباره بررسی کن.',
             },
         ],
     },
     admin: {
         id: 'admin',
         title: 'مرکز مدیریت',
-        description: 'ابزارهای مدیریتی و گزارش‌های پلتفرم را فقط در محدوده مجوز خود استفاده کن.',
+        description:
+            'ابزارهای مدیریتی و گزارش‌های پلتفرم را فقط در محدوده مجوز خود استفاده کن.',
         tips: [
             'گزارش‌ها و فیلترها را با بازه زمانی و دامنه مشخص بررسی کن.',
             'اطلاعات کاربران را فقط در محدوده مجوز و هدف عملیاتی مشاهده کن.',
@@ -158,22 +173,26 @@ const GUIDES: Record<string, ContextualGuide> = {
         steps: [
             {
                 title: 'دامنه را انتخاب کن',
-                description: 'بخش مدیریتی موردنیاز و محدوده حساب یا فضای کاری را مشخص کن.',
+                description:
+                    'بخش مدیریتی موردنیاز و محدوده حساب یا فضای کاری را مشخص کن.',
             },
             {
                 title: 'گزارش را فیلتر کن',
-                description: 'بازه و شاخص‌های موردنیاز را پیش از تحلیل انتخاب کن.',
+                description:
+                    'بازه و شاخص‌های موردنیاز را پیش از تحلیل انتخاب کن.',
             },
             {
                 title: 'اقدام را بازبینی کن',
-                description: 'مجوز و پیامد تغییر را بررسی کن و سپس اقدام مجاز را انجام بده.',
+                description:
+                    'مجوز و پیامد تغییر را بررسی کن و سپس اقدام مجاز را انجام بده.',
             },
         ],
     },
     general: {
         id: 'general',
         title: 'راهنمای این صفحه',
-        description: 'برای پیدا کردن قابلیت‌ها و انجام امن‌تر عملیات از نکات این راهنما استفاده کن.',
+        description:
+            'برای پیدا کردن قابلیت‌ها و انجام امن‌تر عملیات از نکات این راهنما استفاده کن.',
         tips: [
             'عنوان صفحه و مسیر بالای آن، موقعیت فعلی را مشخص می‌کند.',
             'برای گزینه‌های بیشتر از منوهای زمینه‌ای و جست‌وجوی فرمان کمک بگیر.',
@@ -186,11 +205,13 @@ const GUIDES: Record<string, ContextualGuide> = {
             },
             {
                 title: 'عملیات را انتخاب کن',
-                description: 'از کنترل‌های موجود و دارای مجوز برای انجام کار استفاده کن.',
+                description:
+                    'از کنترل‌های موجود و دارای مجوز برای انجام کار استفاده کن.',
             },
             {
                 title: 'نتیجه را تأیید کن',
-                description: 'پیام موفقیت یا خطا را بخوان و در صورت نیاز عملیات را اصلاح کن.',
+                description:
+                    'پیام موفقیت یا خطا را بخوان و در صورت نیاز عملیات را اصلاح کن.',
             },
         ],
     },
@@ -220,9 +241,9 @@ function resolveGuide(url: string): ContextualGuide {
     }
 
     if (
-        path.startsWith('/workspace')
-        || path.startsWith('/workspaces')
-        || path.startsWith('/projects')
+        path.startsWith('/workspace') ||
+        path.startsWith('/workspaces') ||
+        path.startsWith('/projects')
     ) {
         return GUIDES.workspace;
     }
@@ -242,9 +263,7 @@ export default function ContextualHelp() {
         | ContextualHelpProps['uxPreferences']
         | undefined;
     const guide = resolveGuide(url);
-    const serverDismissed = Array.isArray(
-        preferences?.contextualHelpDismissed,
-    )
+    const serverDismissed = Array.isArray(preferences?.contextualHelpDismissed)
         ? preferences.contextualHelpDismissed
         : [];
     const [sessionDismissed, setSessionDismissed] = useState<string[]>([]);
@@ -254,8 +273,8 @@ export default function ContextualHelp() {
         null,
     );
     const dismissed =
-        serverDismissed.includes(guide.id)
-        || sessionDismissed.includes(guide.id);
+        serverDismissed.includes(guide.id) ||
+        sessionDismissed.includes(guide.id);
     const currentStep = guide.steps[step];
 
     useEffect(() => {
@@ -344,9 +363,7 @@ export default function ContextualHelp() {
                             <Sparkles className="size-5" aria-hidden="true" />
                         </div>
                         <SheetTitle>{guide.title}</SheetTitle>
-                        <SheetDescription>
-                            {guide.description}
-                        </SheetDescription>
+                        <SheetDescription>{guide.description}</SheetDescription>
                     </SheetHeader>
 
                     <div className="space-y-6 p-6">
@@ -414,19 +431,36 @@ export default function ContextualHelp() {
                                     variant="outline"
                                     size="sm"
                                     disabled={step === 0}
-                                    onClick={() => setStep((current) => Math.max(0, current - 1))}
+                                    onClick={() =>
+                                        setStep((current) =>
+                                            Math.max(0, current - 1),
+                                        )
+                                    }
                                 >
-                                    <ChevronRight className="size-4" aria-hidden="true" />
+                                    <ChevronRight
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
                                     قبلی
                                 </Button>
                                 {step < guide.steps.length - 1 ? (
                                     <Button
                                         type="button"
                                         size="sm"
-                                        onClick={() => setStep((current) => Math.min(guide.steps.length - 1, current + 1))}
+                                        onClick={() =>
+                                            setStep((current) =>
+                                                Math.min(
+                                                    guide.steps.length - 1,
+                                                    current + 1,
+                                                ),
+                                            )
+                                        }
                                     >
                                         بعدی
-                                        <ChevronLeft className="size-4" aria-hidden="true" />
+                                        <ChevronLeft
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
                                     </Button>
                                 ) : (
                                     <Button
@@ -435,7 +469,10 @@ export default function ContextualHelp() {
                                         onClick={() => void saveDismissal()}
                                     >
                                         پایان راهنما
-                                        <Check className="size-4" aria-hidden="true" />
+                                        <Check
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
                                     </Button>
                                 )}
                             </div>
@@ -454,7 +491,10 @@ export default function ContextualHelp() {
                                 href="/docs"
                                 className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
                             >
-                                <BookOpen className="size-4" aria-hidden="true" />
+                                <BookOpen
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
                                 مشاهده مرکز آموزش
                             </Link>
                             <p

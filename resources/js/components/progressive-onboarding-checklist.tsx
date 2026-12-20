@@ -162,8 +162,8 @@ export default function ProgressiveOnboardingChecklist() {
                             شروع هوشمند با لنیا
                         </h2>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                            چند قدم کوتاه برای آشنایی با فضای شخصی‌ات؛ می‌توانی
-                            هر مرحله را انجام بدهی یا به بعد موکول کنی.
+                            چند قدم کوتاه برای آشنایی با فضای شخصی‌ات؛ می‌توانی هر
+                            مرحله را انجام بدهی یا به بعد موکول کنی.
                         </p>
                     </div>
                 </div>
@@ -174,9 +174,7 @@ export default function ProgressiveOnboardingChecklist() {
             </div>
 
             <div className="mt-5">
-                <div
-                    className="mb-2 flex items-center justify-between text-xs text-muted-foreground"
-                >
+                <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
                     <span>پیشرفت راه‌اندازی</span>
                     <span>{progress.toLocaleString('fa-IR')}٪</span>
                 </div>
@@ -234,7 +232,10 @@ export default function ProgressiveOnboardingChecklist() {
                                         className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
                                     >
                                         {step.action}
-                                        <ArrowUpLeft className="size-3.5" aria-hidden="true" />
+                                        <ArrowUpLeft
+                                            className="size-3.5"
+                                            aria-hidden="true"
+                                        />
                                     </Link>
                                 </div>
                             </div>
@@ -244,9 +245,17 @@ export default function ProgressiveOnboardingChecklist() {
                                         type="button"
                                         size="sm"
                                         disabled={pendingStep !== null}
-                                        onClick={() => void updateStep(step.id, 'completed')}
+                                        onClick={() =>
+                                            void updateStep(
+                                                step.id,
+                                                'completed',
+                                            )
+                                        }
                                     >
-                                        <Check className="size-3.5" aria-hidden="true" />
+                                        <Check
+                                            className="size-3.5"
+                                            aria-hidden="true"
+                                        />
                                         انجام شد
                                     </Button>
                                 )}
@@ -256,7 +265,9 @@ export default function ProgressiveOnboardingChecklist() {
                                         size="sm"
                                         variant="ghost"
                                         disabled={pendingStep !== null}
-                                        onClick={() => void updateStep(step.id, 'skipped')}
+                                        onClick={() =>
+                                            void updateStep(step.id, 'skipped')
+                                        }
                                     >
                                         بعداً
                                     </Button>
@@ -267,7 +278,9 @@ export default function ProgressiveOnboardingChecklist() {
                                         size="sm"
                                         variant="ghost"
                                         disabled={pendingStep !== null}
-                                        onClick={() => void updateStep(step.id, 'pending')}
+                                        onClick={() =>
+                                            void updateStep(step.id, 'pending')
+                                        }
                                     >
                                         بازگردانی
                                     </Button>
