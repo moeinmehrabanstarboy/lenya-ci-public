@@ -72,7 +72,7 @@ export default function LenyaClubFlameLab({ dailySuggestion, prompts, quota: ini
     return (
         <AppLayout breadcrumbs={[
             { title: 'Lenya Club', href: '/club' },
-            { title: 'آزمایشگاه شعله' },
+            { title: 'آزمایشگاه شعله', href: '/club/flame' },
         ]}>
             <Head title="آزمایشگاه هوشمند شعله" />
             <main dir="rtl" className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
