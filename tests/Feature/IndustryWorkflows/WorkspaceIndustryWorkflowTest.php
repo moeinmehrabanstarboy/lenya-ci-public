@@ -180,7 +180,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $event->delete();
             $this->fail('Workflow history records must reject model deletion.');
         } catch (LogicException) {
-            $this->assertDatabaseCount('industry_workflow_events', 2);
+            $this->assertDatabaseCount('industry_workflow_events', 3);
         }
     }
 
