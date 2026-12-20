@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Growth;
 
 use App\Http\Controllers\Controller;
 use App\Models\LenyaClubLevel;
+use App\Models\LenyaClubBadge;
 use App\Models\LenyaClubGameScenario;
 use App\Models\LenyaClubPosterTemplate;
 use App\Models\LenyaClubXpLedger;
@@ -23,6 +24,23 @@ final class LenyaClubAdminController extends Controller
 {
     public function index(): Response
     {
+        $badges = LenyaClubBadge::query()
+            ->withCount('awards')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (LenyaClubBadge $badge): array => [
+                'id' => (int) $badge->getKey(),
+                'key' => $badge->badge_key,
+                'title' => $badge->title,
+                'description' => $badge->description,
+                'icon' => $badge->icon,
+                'criteria' => $badge->criteria,
+                'sortOrder' => (int) $badge->sort_order,
+                'isActive' => (bool) $badge->is_active,
+                'awardsCount' => (int) $badge->awards_count,
+            ]);
+
         $levels = LenyaClubLevel::query()->orderBy('min_xp')->orderBy('sort_order')->get()
             ->map(fn (LenyaClubLevel $level): array => [
                 'id' => (int) $level->getKey(), 'key' => $level->level_key,
@@ -67,6 +85,7 @@ final class LenyaClubAdminController extends Controller
             ]);
         return Inertia::render('admin/growth/club/index', [
             'levels' => $levels,
+            'badges' => $badges,
             'posterTemplates' => $posterTemplates,
             'gameScenarios' => $gameScenarios,
             'settings' => [
@@ -332,6 +351,88 @@ final class LenyaClubAdminController extends Controller
                 'correct_option' => 'گزینه صحیح باید یکی از گزینه‌های یکتای همین سناریو باشد.',
             ]);
         }
+    }
+
+    public function storeBadge(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'key' => ['required', 'string', 'min:2', 'max:80', 'regex:/^[a-z][a-z0-9_-]*$/', 'unique:lenya_club_badges,badge_key'],
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'description' => ['required', 'string', 'min:5', 'max:500'],
+            'icon' => ['required', 'string', 'min:2', 'max:60', 'regex:/^[a-z0-9-]+$/'],
+            'criteria' => ['required', 'string', 'max:1000', 'json'],
+        ]);
+
+        $criteria = $this->decodeBadgeCriteria($data['criteria']);
+        $badge = LenyaClubBadge::query()->create([
+            'badge_key' => $data['key'],
+            'title' => $data['title'],
+            'description' => $data['description'],
+            'icon' => $data['icon'],
+            'criteria' => $criteria,
+            'sort_order' => (int) LenyaClubBadge::query()->max('sort_order') + 1,
+            'is_active' => true,
+        ]);
+
+        $this->audit($request, 'club.badge.created', $badge, ['criteria' => $criteria]);
+
+        return back()->with('success', 'نشان جدید به باشگاه اضافه شد.');
+    }
+
+    public function updateBadge(Request $request, LenyaClubBadge $badge): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'description' => ['required', 'string', 'min:5', 'max:500'],
+            'icon' => ['required', 'string', 'min:2', 'max:60', 'regex:/^[a-z0-9-]+$/'],
+            'criteria' => ['required', 'string', 'max:1000', 'json'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:1000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $criteria = $this->decodeBadgeCriteria($data['criteria']);
+        $badge->fill([...$data, 'criteria' => $criteria])->save();
+        $this->audit($request, 'club.badge.updated', $badge, $data);
+
+        return back()->with('success', 'تنظیمات نشان به‌روزرسانی شد.');
+    }
+
+    private function decodeBadgeCriteria(string $raw): array
+    {
+        try {
+            $criteria = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw ValidationException::withMessages([
+                'criteria' => 'شرط نشان باید JSON معتبر باشد.',
+            ]);
+        }
+
+        $allowed = [
+            'min_xp',
+            'completed_missions',
+            'correct_games',
+            'inventory_correct',
+            'financial_correct',
+        ];
+
+        if (! is_array($criteria) || array_is_list($criteria) || $criteria === [] || count($criteria) > count($allowed)) {
+            throw ValidationException::withMessages([
+                'criteria' => 'شرط نشان باید یک شیء JSON با حداقل یک معیار داشته باشد.',
+            ]);
+        }
+
+        foreach ($criteria as $key => $threshold) {
+            if (! in_array($key, $allowed, true)
+                || ! is_int($threshold)
+                || $threshold < 1
+                || $threshold > 1000000000) {
+                throw ValidationException::withMessages([
+                    'criteria' => 'معیار نشان یا مقدار آن معتبر نیست.',
+                ]);
+            }
+        }
+
+        return $criteria;
     }
 
     private function setting(string $key, mixed $default): mixed
