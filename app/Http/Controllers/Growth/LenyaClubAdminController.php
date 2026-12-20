@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Growth;
 
 use App\Http\Controllers\Controller;
-use App\Models\LenyaClubLevel;
 use App\Models\LenyaClubBadge;
 use App\Models\LenyaClubGameScenario;
+use App\Models\LenyaClubLevel;
 use App\Models\LenyaClubPosterTemplate;
 use App\Models\LenyaClubXpLedger;
 use App\Models\PlatformMission;
