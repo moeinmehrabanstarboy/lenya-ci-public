@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocsController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\LenyaClubController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
@@ -64,6 +65,7 @@ if (config('auth.email_verification_required', true)) {
 
 Route::middleware($dashboardMiddleware)->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/club', LenyaClubController::class)->middleware('throttle:60,1')->name('club.index');
 
     Route::get('/dashboard/activity', [UserActivityController::class, 'index'])
         ->middleware('throttle:60,1')
