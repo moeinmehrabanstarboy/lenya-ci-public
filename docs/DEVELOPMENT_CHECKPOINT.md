@@ -1734,6 +1734,160 @@
 - Next: confirm this checkpoint commit, poll exact-head SQLite/static/frontend build, MySQL 8.4, security and relevant browser workflows; fix only evidence-backed failures. Keep all further work on `development` and leave `main` unchanged.
 
 
+## ColorTown native Android game — 2026-12-19
+
+- Starting Development HEAD before this task: `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- Current implementation branch: `development`. Current application source commit: `38ea5d57a163a1e658b042556416a5ab20a3f1b0`; checkpoint update follows separately.
+- Main was re-checked and remains `0339f608ea3055254128e7008210a1311838a14d`; no main changes, merge, PR merge or release publication were performed.
+- Added a standalone native Android Studio project at repository root for ColorTown, package `com.colortown.app`, minSdk 24, targetSdk 35, Gradle Android plugin 8.7.3.
+- Game catalogue contains 12 themed districts, with three emoji characters per district and three paintable areas per character (nine successful color matches complete one level). Themes: football, animals, vehicles, fruit, jobs, food, sports, space, family, nature, music and celebrations.
+- Implemented English color names with Persian translations, color selection and correctness validation, progress/stars, unlockable sequential districts, local SharedPreferences persistence, and spoken color words via Android TextToSpeech.
+- Android manifest declares no Internet permission and disables backup and cleartext traffic. The app is designed to work offline.
+- Added Node source smoke tests at `tests/colortown/smoke.test.mjs`; local run passed: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress, and no Internet permission. Android manifest XML parse passed.
+- Added `.github/workflows/colortown-android.yml`, triggered only for relevant commits on `development` or manual dispatch. The workflow provisions Java 17, Android SDK 35 and Gradle 8.9, runs source checks, builds `assembleDebug`, calculates APK SHA-256, and uploads artifact `ColorTown-debug-apk` for 30 days.
+- Files added: `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `app/src/main/java/com/colortown/app/MainActivity.java`, `tests/colortown/smoke.test.mjs`, `README-FA.md`, `.github/workflows/colortown-android.yml`.
+- Container did not have Android SDK/Gradle; native APK compile has not been claimed locally. The first actual Android build must be verified via the GitHub Actions run on the application commit.
+- APK will be debug-signed for direct install/testing, not release-signed for Play Store. Do not configure or publish a public release without explicit approval.
+- Next: verify GitHub Actions run for app commit `38ea5d57a163a1e658b042556416a5ab20a3f1b0`; resolve any actual workflow/build failures; retrieve artifact, check ZIP/APK type and SHA-256, then provide the real installable APK. Keep `main` unchanged.
+
+
+## ColorTown Android CI retry — 2026-12-19
+
+- First workflow run `50528052138` failed before build: the pinned Android SDK setup action attempted to install the retired SDK package named `tools` (SDK Manager reported “Failed to find package 'tools'”).
+- Corrected `.github/workflows/colortown-android.yml` to install only the supported `platform-tools` package through the action; Android platform 35 and build tools 35.0.0 are installed in the next explicit sdkmanager step.
+- Retry workflow run: `50528116038`, associated with commit `63ba75e6acee87ad0cd7c0a5d8cbb595b7acd44d`.
+- At checkpoint update time: checkout, Java 17, Android SDK setup, Android 35 package installation, Gradle 8.9 setup, and `tests/colortown/smoke.test.mjs` all succeeded. The `assembleDebug` step is still running; no APK artifact is claimed until the job reports success and its output is downloaded and verified.
+- Current Development parent before this checkpoint update: `63ba75e6acee87ad0cd7c0a5d8cbb595b7acd44d`. Main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: inspect run `50528116038`; diagnose any actual Gradle/compiler failure; on success retrieve `ColorTown-debug-apk`, inspect package and checksum, then hand over the APK.
+
+
+## ColorTown compiler fix and third APK build — 2026-12-19
+
+- Reviewed run `50528116038` logs: Java compilation failed because `addCharacter(int)` declared local variable `expected` twice in the click listener. This was an actual compiler error, not an SDK or dependency issue.
+- Fixed the listener variable name to `expectedColor` in `app/src/main/java/com/colortown/app/MainActivity.java`; committed as `29fe8ab76191e5a4d3d13bbeb2d5d3769d1a7e1c` on `development`.
+- Third exact-source build run: `50528244470` (job `155908649479`). At this checkpoint, Android SDK setup, Android 35 platform/build-tools installation, Gradle 8.9 configuration, and the ColorTown Node source test all passed. The native `assembleDebug` step was in progress; the APK artifact is not yet confirmed.
+- Source test output: “ColorTown source smoke tests passed: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress and no Internet permission.”
+- Main rechecked at `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Next: inspect run `50528244470` until terminal; on success retrieve and verify the APK artifact and checksum. Do not mark the branch APK-ready or report an APK link until the binary has been downloaded and validated.
+
+
+## ColorTown Android APK successfully built and verified — 2026-12-19
+
+- Successful GitHub Actions run: `50528244470`, commit built: `29fe8ab76191e5a4d3d13bbeb2d5d3769d1a7e1c`; conclusion: `success`.
+- All workflow steps succeeded: checkout, Java 17, Android SDK setup, Android 35 platform/build-tools, Gradle 8.9, Node smoke tests, `assembleDebug`, and artifact upload.
+- Node test output: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress and no Internet permission — passed.
+- GitHub Actions artifact: `ColorTown-debug-apk`, ID `17325762856`, available at verification time, retention 30 days.
+- Downloaded `ColorTown-debug.apk` (15,133 bytes). File identification reports Android package (APK) with APK Signing Block; internal ZIP integrity test passes; SHA-256 verified against the workflow-generated checksum: `bc2ca4aa2bd20a71927340147377c2796310e9350ff94f2ba4ea49ac75e9fc70`.
+- APK copied to the user delivery path `/mnt/data/ColorTown-debug.apk` after verification.
+- Current Development parent for this checkpoint update: `4cbfd644b1412632d29b69ab093e4ba7a520defa`; Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- The APK is a debug-signed test build intended for direct installation; it is not a Play Store release. No public Release was published and no merge or PR was performed.
+- Next: install and manually test on a physical Android device; refine original character illustrations and coloring interactions based on feedback. Keep working only on `development`.
+
+
+## Lenya Industry Pack continuation handoff — 2026-12-19
+
+- This is a handoff note on `development` only. No application code from the separate mission branch was merged, cherry-picked, rebased or copied into this branch.
+- The previous session's active mission branch was `feature/lenya-industry-pack-platform`. Its observed HEAD during this continuation is `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; at verification it was 55 commits ahead and 15 behind `development`. This divergent history must not be reconciled without explicit authorization.
+- Added on the mission branch (not yet integrated): optional `branches` module selection with persisted `enabled_modules`, immutable configuration events, settings schema registry with strict enum/boolean validation, persisted reporting preferences, manager UI and routes, bounded semantic-version dependency ranges, and module enforcement on all branch-related web routes.
+- Added regression coverage for optional-module access (including direct branch URLs), installation/configuration lifecycle, settings validation, manifest dependency ranges and workspace manager routes.
+- Exact-head security audit for mission HEAD `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`: **success** (run `50535477515`).
+- Exact-head MySQL 8.4 run `50535477530`: migrations passed; full Laravel suite was still in progress at checkpoint time.
+- Exact-head test run `50535477517`: full SQLite PHPUnit suite was still in progress at checkpoint time. Do not claim either full suite green until terminal success is observed on this exact SHA.
+- Previous SQLite run on parent `699b23acea823557034f9763a2d55751424e8e02` exposed three test errors and one outdated assertion. The causes were: Inertia collection assertion used `in_array`, tests queried tenant-scoped models after HTTP requests without restoring CurrentTenant, and workspace creation preview tests still expected branches to be required. These were corrected in the later mission commit `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; verify via exact-head CI.
+- `development` before this handoff note: `509d29f64eb01c2ac112a4fc832494fa960ce25f`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No local WAMP/browser visual test was run.
+- Next: verify terminal CI results for mission HEAD `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`. Follow the standing rule to make all further source development on `development`; do not merge/rebase/cherry-pick the diverged mission branch or touch `main` without explicit authorization.
+
+
+## Lenya Industry Pack CI result update — 2026-12-19
+
+- Mission branch at verification: `feature/lenya-industry-pack-platform`, HEAD `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; 55 commits ahead / 16 behind the current `development`. This remains a separate, diverged workstream and must not be merged/rebased/cherry-picked without explicit authorization.
+- Exact-head security audit run `50535477515`: **success** (Composer and npm audits passed).
+- Exact-head SQLite suite in run `50535477517`: PHPUnit full suite **success** — 1,464 tests, 13,297 assertions, 13 skipped. Purchase receipt integrity and workflow regression suites passed. SQLite migration rollback/reapply passed.
+- The same test workflow failed afterwards at static quality/format only: Pint reported two formatting issues in `tests/Feature/IndustryPacks/WorkspaceIndustryPackManagementTest.php` (extra blank lines) and `tests/Feature/Workspaces/BusinessWorkspaceCreationTest.php` (import order and extra blank line). Frontend/OpenAPI/format-dependent stages were skipped after that failure.
+- Exact-head MySQL run `50535477530`: MySQL 8.4 migrations passed; the complete Laravel suite was still running when last checked. No success is claimed for the full MySQL suite.
+- Latest mission SHA remains `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; no further source changes were made after that SHA.
+- Next: obey the standing development-only rule. Obtain explicit authorization before continuing source fixes on a feature branch or integrating this diverged mission branch. If approved to continue on `development`, first design a safe reconciliation plan for the 55-ahead/16-behind history; do not merge/rebase automatically. Keep `main` unchanged.
+
+
+## AI document versioning — checkpoint update 2026-12-20
+
+- Active development branch: `development`. Current code/test HEAD: `a80b3922b9a577d7453feac5745302129a548d0c` (`test(ai): isolate superseded knowledge content search`).
+- Added manager-only knowledge source catalog and approval-gated PDF/image document version promotion through the existing `ActionsToolProvider` and ActionLifecycleService. Binary upload remains exclusively in the authenticated Workspace knowledge UI; the AI action links a separately uploaded candidate only after processing has completed and status is `ready`.
+- Manager-only catalog `workspace.knowledge.sources.manage.read` returns a bounded (maximum 20) active-business-Workspace list with safe title/MIME/status/counts/timestamps/version metadata and an opaque HMAC revision. It never returns original filenames, checksums, storage paths, ciphertext or internal version-group IDs.
+- `workspace.knowledge.source.promote_version` requires `workspace.manage`, separate preview and explicit approval, exact current and candidate timestamps/revisions, and like-for-like PDF→PDF or supported-image→supported-image replacement. It validates encrypted files/checksums and both searchable indexes under a per-document cache lock and database row locks, preserves previous encrypted files and chunks as `superseded`, and activates the candidate with the next version number. Retrieval excludes the superseded source because it is no longer `ready`.
+- The authenticated knowledge API now exposes only `version_number` and `is_current_version`. Prompt guidance explicitly requires normal authenticated file upload first, waiting for `ready`, selecting the exact candidate and getting approval; it prohibits claiming the JSON tool accepts binary bytes or guessing candidate identity.
+- Changed files: `app/Ai/Knowledge/KnowledgeSourceManager.php`, `app/Http/Controllers/Ai/Knowledge/KnowledgeController.php`, `app/Ai/Actions/Providers/ActionsToolProvider.php`, `app/Ai/Core/Orchestration/PromptComposer.php`, `tests/Feature/Ai/Actions/WorkspaceKnowledgeVersionToolTest.php`, `tests/Unit/Ai/Core/Orchestration/KnowledgeVersionPromptTest.php`.
+- Exact-head CI for code/test SHA `a80b3922b9a577d7453feac5745302129a548d0c`:
+  - SQLite/quality run `50557364991`, job `155999744124`: **1,431 tests, 12,976 assertions, 13 skipped, 0 failures**. Purchase-receipt integrity, SQLite workflow regression, migration rollback/reapply, static quality/Pint, OpenAPI lint, frontend contract tests, frontend build and separately owned SQLite loyalty regressions passed.
+  - Security audit run `50557365044`, job `155999719683`: passed.
+  - MySQL 8.4 run `50557364993`, job `155999807025`: migrations passed; full Laravel suite was still running at checkpoint time. Do not claim MySQL suite green until its exact-head job completes.
+  - Tests workflow's live Persian Piper/Faster-Whisper round-trip `155999743718` passed. Live Qwen3.5 Persian generation/tool-call job `155999744045` was in progress. Assistant4 browser/API/action approval job `155999744017` had passed accessibility and unmocked API validation; final browser action/form E2E step was still being checked.
+  - Authenticated external staging load is intentionally skipped by the CI environment; no external staging load result is claimed.
+- Failure history on the way to this verified SQLite run: (1) the first assertion incorrectly searched for English “version 2” inside a Persian summary; fixed by asserting structured `next_version === 2`. (2) a retrieval assertion used overlapping words shared by the old and new PDFs; fixed by using the old-version-only query “blue signed”. The exact-head SQLite suite now passes with both fixes.
+- `main` stayed at `0339f608ea3055254128e7008210a1311838a14d`; `feature/flame-full-application-intelligence` stayed at `d346be08246c21ad9b32f451885a106097677dad`. Neither was modified. No merge, cherry-pick, rebase or PR action occurred. PR #166 remains separate and unmerged.
+- Local Windows/WAMP visual and user acceptance were not run. Existing `C:\\wamp64\\www\\lenya` checkout was not modified.
+- Next: verify the exact-head MySQL full-suite/rollback result and final browser/Qwen job conclusions, then append their results. Continue remaining capability work only on `development`; keep `main` unchanged.
+
+
+## AI document versioning — exact-head CI completion 2026-12-20
+
+- Code/test commit verified: a80b3922b9a577d7453feac5745302129a548d0c on development. This is the source SHA tested by every result below; this checkpoint is a documentation-only follow-up.
+- Exact-head SQLite/quality run 50557364991, job 155999744124: **1,431 tests, 12,976 assertions, 13 skipped, 0 failures**. Purchase-receipt integrity, SQLite workflow regression, SQLite migration rollback/reapply, static quality/Pint, OpenAPI lint, frontend contract tests, frontend build and separately owned SQLite loyalty regressions all passed.
+- Exact-head MySQL 8.4 run 50557364993, job 155999807025: **1,430 passed, 1 skipped, 12,390 assertions**. MySQL 8.4 migrations and migration rollback/reapply passed.
+- Exact-head browser/API run 50557364991, job 155999744017: Assistant 4 browser and axe page/floating-panel scans passed; authenticated browser chat reached the real Laravel API and persisted history; real workspace action/form Preview → Approval → Execute browser lifecycle passed.
+- Exact-head live Qwen3.5 run 50557364991, job 155999744045: **4 tests, 33 assertions**, including real Persian generation and function-call/tool use; passed.
+- Exact-head Piper/Faster-Whisper run 50557364991, job 155999743718: **1 test, 23 assertions**, real Persian Piper → Whisper round trip; passed.
+- Exact-head dependency security audit run 50557365044, job 155999719683: passed.
+- The authenticated external staging load job was intentionally skipped by its environment gate. No external staging load result is claimed.
+- Final CI has no failing jobs. Formatting was exercised by static quality/Pint in the quality job.
+- Latest source/test changes remain the commits through a80b3922b9a577d7453feac5745302129a548d0c; the two subsequent commits update only durable checkpoints.
+- Confirmed protected references: main remains 0339f608ea3055254128e7008210a1311838a14d; feature/flame-full-application-intelligence remains d346be08246c21ad9b32f451885a106097677dad; PR #166 remains OPEN / Draft / unmerged. Neither main nor the feature branch was changed; no merge, cherry-pick or rebase occurred.
+- Existing C:\\wamp64\\www\\lenya development checkout was not modified. Windows/WAMP local visual and user acceptance remain pending.
+- Next: continue remaining audited capability gaps on development, then prepare isolated local Windows/WAMP acceptance. Never merge/rebase the separate feature branch or touch main without explicit authorization.
+
+
+## Flame Visi responsive-avatar integration — 2026-12-20
+
+- Feature branch `feature/flame-living-avatar-visi` was reconciled with current `development` commit `b9baadd1589bb9bd9cba2076caa8b13ffdcc02c1` by creating a two-parent merge commit on the feature branch only. Feature parent before reconciliation: `1785b535c37e86c37cc7863858b68a56afe11495`.
+- PR #172 targets `development`: <https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/172>. PR #166 is a different branch and remains untouched.
+- Reconciliation preserves the current development checkpoint and adds the standalone `docs/checkpoints/FLAME_LIVING_AVATAR.md` feature checkpoint. The only overlap detected was this checkpoint file; there were no overlapping application-code paths.
+- The Visi avatar selection, user persistence, shared emotion/gesture behavior, frosted chat styling, and container-responsive Settings preview are included in the feature tree.
+- Exact pre-reconciliation merge-commit CI (SHA `1785b535c37e86c37cc7863858b68a56afe11495`): security audit `50558054449` SUCCESS; tests `50558054453` pending; MySQL `50558054460` queued at last poll. These results are not final for the new merge commit.
+- Current base `development` snapshot is `b9baadd1589bb9bd9cba2076caa8b13ffdcc02c1`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No direct commit or write has been made to main or development.
+- Next: verify current PR mergeability and exact-head CI on the reconciled feature commit; merge PR #172 into development only after required checks pass. Browser/WAMP visual review remains outstanding.
+
+
+## Flame Visi responsive avatar — PR #172 merged (2026-12-20)
+
+- Owner explicitly authorized merging `feature/flame-living-avatar-visi` into `development` after requesting the Settings avatar preview responsive repair.
+- The responsive repair uses a named inline-size container in `resources/css/settings-avatar.css`: stacked preview for constrained Settings columns, balanced two-column layout only when the actual content container is wide enough, container-scaled avatar stage, safe text wrapping, collapsing gallery columns, and wrapping footer actions.
+- Added responsive layout contract coverage in `tests/Frontend/AI/avatar-selection-contract.test.mjs`.
+- PR #172 (base: `development`, head: `feature/flame-living-avatar-visi`) was successfully merged with a merge commit: `a39b7a12e5844ab7e42336c0237f47f0991a5e1d`.
+- Post-merge workflow snapshot for that exact merge commit: tests, security-audit, operations-mysql, settings-browser, AI browser, WAMP validation, and other workflows were queued or in progress at the time of this checkpoint. No post-merge green result is claimed yet.
+- Repository-pinned Oxfmt validation for the responsive CSS and frontend contract passed on the feature branch. Browser/WAMP visual review on the owner's local machine remains outstanding.
+- Verification after merge: PR #172 is closed with `merged_at` set; `development` contains the merge commit and is one commit ahead of the feature branch. `main` remains at `0339f608ea3055254128e7008210a1311838a14d` and was not modified.
+- Next: poll exact merge-commit CI, record final results, and have the owner pull `development` for local visual confirmation. Do not merge any other branch or modify `main`.
+
+
+## Final responsive avatar repair and integration — 2026-12-20
+
+- User-reported issue: the selected-avatar hero card did not adapt to the constrained Settings content column. Root cause was viewport-based breakpoints applied inside a narrower `max-w-xl` settings area.
+- Fixed in PR #172 using a named inline-size container in `resources/css/settings-avatar.css`: stack the preview below 46rem actual content width, use a balanced two-column card only above that threshold, scale the Visi stage with container units, wrap text/actions and collapse the gallery at narrow widths.
+- Added real Playwright coverage in `tests/Browser/Settings/harness.tsx` and `tests/Browser/Settings/settings.browser.test.mjs`: 375px phone, 768px tablet and 1440px desktop viewports; checks live Visi stage bounds, constrained-column stacking, no horizontal overflow, live avatar selection, and serious WCAG A/AA violations. Settings browser run `50559776007` SUCCESS; screenshots were uploaded.
+- PR #172 merged into development at `a39b7a12e5844ab7e42336c0237f47f0991a5e1d` (2026-12-20T00:40:34Z). It integrated the seven Visi figures, per-user avatar preference, emotion/gesture mapping, and tinted chat surfaces along with the responsive repair.
+- A follow-up identified two formatting-sensitive assertions in the frontend contracts. They were rewritten to accept CSS whitespace and independently assert the five idle gesture names. The follow-up PR #173 changed only `tests/Frontend/AI/avatar-selection-contract.test.mjs` and `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`; no app runtime or visual CSS changed.
+- PR #173 merged into development at `4d9b9d6a7258d19939c256bbeb6afba8c8b1791f` (2026-12-20T00:48:08Z).
+- Exact follow-up validation SHA `e6e239808956d58587406322893f2bd4b36d57ea`:
+  - tests run `50560650651`: SUCCESS — full SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contract suite, Vite build, loyalty regression all passed.
+  - security audit run `50560650649`: SUCCESS.
+  - MySQL 8.4 run `50560650698`: SUCCESS — migrations, complete Laravel suite, and migration rollback/reapply passed.
+- Browser QA run `50559776007` passed on the app tree preceding the tests-only PR #173; the UI/CSS and Playwright fixture did not change in PR #173. The exact browser scenario validated the avatar hero in all three viewports, no horizontal overflow, responsive gallery behavior and accessibility checks.
+- Temporary formatter workflows were all removed; there are no `temporary-*` workflows remaining in the development or final feature tree.
+- Final protected refs at the time of checkpoint: `development=4d9b9d6a7258d19939c256bbeb6afba8c8b1791f`; `main=0339f608ea3055254128e7008210a1311838a14d`. Main was never modified.
+- Owner-side Windows/WAMP local visual smoke test remains to be done after pulling development; this CI browser test ran in isolated Chromium, not on the owner's local WAMP environment.
+
+
 ## Lenya Industry Pack Platform — initial audit baseline — 2026-12-19
 
 - Mission branch: `feature/lenya-industry-pack-platform`.
@@ -1948,3 +2102,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Draft PR #174 remains open for validation only. Feature branch remains divergent and is not ready to merge: current exact-head validation, owner WAMP/browser acceptance, wider route/role/permission/ledger traceability and remaining industry domains are incomplete.
 - `development` was not changed and is still `4abfec3d804688cd7e00721346ae2904976e0114`. `main` was not changed; comparison still reports `0339f608ea3055254128e7008210a1311838a14d` as main and `1140` commits of development ahead, with zero behind.
 - Preserve both append-only root checkpoint histories in a future integration. No merge, rebase or force update has been performed.
+
+
+## Shared append-only checkpoint reconciliation — 2026-12-20
+
+- This feature-branch checkpoint copy contains the common base followed by the exact append-only Development checkpoint tail and the exact append-only Industry Platform feature checkpoint tail. Neither tail was discarded, rewritten or summarized.
+- This is a file-content conflict preparation only. No Development commit, merge, rebase or force update was performed.
+- Common base: `5025b7206f11cd52b054680de421aea2e1bd0200`; Development checkpoint snapshot: `329cbee4d496b1a8b074a70ce4102e2417289f69`; previous feature checkpoint blob: `3df7a02544d20f7de54c051f6326968aa1a08001`.
+- Reconstructed content lengths: base 272534, Development append 24096, feature append 27465; both source blobs were verified by recreating their Git blob hashes before this write.
+- During later PR integration, retain both ordered histories and review the resulting root checkpoint. `main` remains untouched.
