@@ -498,8 +498,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                         'version_number' => ['type' => 'integer', 'minimum' => 2, 'maximum' => 999999],
                     ],
                 ],
-            ]
-
+            ],
             [
                 'key' => self::RESTORE_VERSION,
                 'version' => '1.0.0',
