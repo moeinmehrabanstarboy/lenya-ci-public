@@ -688,13 +688,17 @@ final class WorkspaceIndustryWorkflowService
             }
 
             $policyDetails = $policy->details ?? [];
-            $reportedOn = (string) ($details['reported_on'] ?? '');
-            $effectiveDate = (string) ($policyDetails['effective_date'] ?? '');
-            $expiresOn = (string) ($policyDetails['expires_on'] ?? '');
+            $reportedOn = CarbonImmutable::parse((string) ($details['reported_on'] ?? ''))->startOfDay();
+            $effectiveDate = isset($policyDetails['effective_date'])
+                ? CarbonImmutable::parse((string) $policyDetails['effective_date'])->startOfDay()
+                : null;
+            $expiresOn = isset($policyDetails['expires_on'])
+                ? CarbonImmutable::parse((string) $policyDetails['expires_on'])->startOfDay()
+                : null;
 
             if (
-                ($effectiveDate !== '' && $reportedOn < $effectiveDate)
-                || ($expiresOn !== '' && $reportedOn > $expiresOn)
+                ($effectiveDate !== null && $reportedOn->lt($effectiveDate))
+                || ($expiresOn !== null && $reportedOn->gt($expiresOn))
             ) {
                 throw ValidationException::withMessages([
                     'details.reported_on' => 'تاریخ گزارش خسارت خارج از بازه اعتبار بیمه‌نامه ثبت‌شده است.',
