@@ -119,7 +119,7 @@ final class LenyaClubExperienceService
     {
         $timezone = (string) config('platform_missions.timezone', 'UTC');
         $now = now($timezone);
-        $startUtc = $now->copy()->subDays(90)->startOfDay()->utc();
+        $startUtc = $now->copy()->subDays(365)->startOfDay()->utc();
 
         $dates = LenyaClubXpLedger::query()
             ->where('user_id', $user->getKey())
