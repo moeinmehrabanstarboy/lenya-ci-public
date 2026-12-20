@@ -123,6 +123,13 @@ final class WorkspacePermissionCatalog
                 'hospitality.manage' => 'مدیریت اتاق‌ها، رزروها و پذیرش',
             ],
         ],
+        'industry_workflows' => [
+            'label' => 'گردش‌کارهای تخصصی مشاغل',
+            'permissions' => [
+                'industry_workflows.view' => 'مشاهده گردش‌کارهای تخصصی شغل',
+                'industry_workflows.manage' => 'ثبت و مدیریت گردش‌کارهای تخصصی شغل',
+            ],
+        ],
         'rental' => [
             'label' => 'اجاره کالا',
             'permissions' => [
