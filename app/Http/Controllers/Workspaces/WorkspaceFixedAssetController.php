@@ -28,6 +28,23 @@ final class WorkspaceFixedAssetController extends Controller
         abort_unless(! $workspace->isArchived(), 404);
         $authorization->assertCanView($workspace, $tenant, $request->user());
         $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $viewerBranchIds = $branchScope === null
+            ? []
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $request->user()->getKey())
+                ->where('role', 'viewer')
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+        $manageableBranchScope = $branchScope === null
+            ? null
+            : array_values(array_diff($branchScope, $viewerBranchIds));
+        $canManageFinance = $authorization->canManage($workspace, $tenant, $request->user());
+        $canManage = $canManageFinance
+            && ($manageableBranchScope === null || $manageableBranchScope !== []);
         $search = trim((string) $request->query('search', ''));
         $categoryFilter = trim((string) $request->query('category', ''));
         $requestedStatus = trim((string) $request->query('status', ''));
@@ -92,6 +109,9 @@ final class WorkspaceFixedAssetController extends Controller
                 'acquisitionCost' => $asset->acquisition_cost,
                 'currency' => $asset->currency,
                 'sourceReference' => $asset->source_reference,
+                'canManage' => $canManageFinance
+                    && ($manageableBranchScope === null
+                        || ($asset->branch_id !== null && in_array((int) $asset->branch_id, $manageableBranchScope, true))),
                 'branchId' => $asset->branch_id,
                 'branchName' => $asset->branch?->name,
                 'location' => $asset->location,
@@ -138,6 +158,14 @@ final class WorkspaceFixedAssetController extends Controller
             ->pluck('category')
             ->values();
 
+        $manageableBranches = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->when($manageableBranchScope !== null, fn ($query) => $query->whereIn('id', $manageableBranchScope))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
         $custodians = DB::table('tenant_user as tenant_members')
             ->join('workspace_user as workspace_members', function ($join): void {
                 $join->on('workspace_members.tenant_id', '=', 'tenant_members.tenant_id')
@@ -149,21 +177,22 @@ final class WorkspaceFixedAssetController extends Controller
             ->where('workspace_members.workspace_id', $workspace->getKey())
             ->where('workspace_members.status', 'active')
             ->whereNull('users.disabled_at')
-            ->when($branchScope !== null, function ($query) use ($branchScope, $tenant, $workspace): void {
-                if ($branchScope === []) {
+            ->when($manageableBranchScope !== null, function ($query) use ($manageableBranchScope, $tenant, $workspace): void {
+                if ($manageableBranchScope === []) {
                     $query->whereRaw('1 = 0');
 
                     return;
                 }
 
-                $query->whereExists(function ($memberships) use ($branchScope, $tenant, $workspace): void {
+                $query->whereExists(function ($memberships) use ($manageableBranchScope, $tenant, $workspace): void {
                     $memberships->selectRaw('1')
                         ->from('branch_memberships')
                         ->whereColumn('branch_memberships.tenant_id', 'tenant_members.tenant_id')
                         ->whereColumn('branch_memberships.user_id', 'tenant_members.user_id')
                         ->where('branch_memberships.tenant_id', $tenant->getKey())
                         ->where('branch_memberships.workspace_id', $workspace->getKey())
-                        ->whereIn('branch_memberships.branch_id', $branchScope)
+                        ->whereIn('branch_memberships.branch_id', $manageableBranchScope)
+                        ->whereIn('branch_memberships.role', ['branch_manager', 'supervisor', 'employee', 'operator', 'organization_manager'])
                         ->where('branch_memberships.status', 'active');
                 });
             })
@@ -199,8 +228,6 @@ final class WorkspaceFixedAssetController extends Controller
                 'createdAt' => $event->created_at?->toIso8601String(),
             ]);
 
-        $canManage = $authorization->canManage($workspace, $tenant, $request->user());
-
         return Inertia::render('workspaces/fixed-assets/index', [
             'workspace' => [
                 'id' => $workspace->getKey(),
@@ -215,6 +242,7 @@ final class WorkspaceFixedAssetController extends Controller
                 'disposed' => (int) ($statusCounts['disposed'] ?? 0),
             ],
             'branches' => $branches,
+            'manageableBranches' => $manageableBranches,
             'categories' => $categories,
             'filters' => [
                 'category' => $categoryFilter,
