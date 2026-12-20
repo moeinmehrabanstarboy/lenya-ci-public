@@ -193,10 +193,13 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - `PayrollFoundationSchemaTest::test_payroll_correction_cancellation_migration_can_be_reapplied_when_fields_already_exist` now exercises the idempotent payroll-cancellation migration twice on both SQLite and MySQL, rather than skipping MySQL.
 
 
-- Workflow event rows are append-only at the Eloquent model boundary: event updates and deletions throw, while item lifecycle changes append a new revisioned event.
+- Workflow event rows are append-only at both the Eloquent model boundary and the SQLite/MySQL database boundary: model guards reject Eloquent writes and database triggers reject direct SQL updates/deletes; item lifecycle changes append a new revisioned event.
 - Creation idempotency is bound to the tenant, Workspace, branch, profile-domain, record type and canonical payload. Transition idempotency is bound to the specific item and branch so a key cannot replay across records.
 - Currency-service cases are administrative compliance/referral records only. Transaction amount, unit, quantity and currency fields are prohibited; an organization default currency is not copied into the currency-service item.
 - Medical-practice appointment records use a fixed generic title, reject direct contact-name/phone fields, accept only a non-identifying opaque reference, and reject free-form transition notes. No diagnosis, prescription or clinical-history schema is provided.
+- A data-driven Feature test now creates a valid first record in every one of the 57 workflow-bound selectable Workspace profiles (not only the nine requested new verticals). The catalogue Unit test separately checks every registered domain and every record type's state graph and field schema.
+- Select-type field values are still stored as stable catalogue keys but are rendered in read models using the corresponding server-owned localized option labels.
+- The Industry Workflow suite now contains 13 catalogue Unit tests and 20 Feature tests. The payroll schema Feature suite contains a migration replay check that invokes the correction-cancellation migration twice.
 - These are code/test additions on the mission branch. They remain unverified by exact-head CI until the full workflow matrix runs.
 
 
