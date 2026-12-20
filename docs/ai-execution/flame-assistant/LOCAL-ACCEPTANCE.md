@@ -214,3 +214,10 @@ php artisan test tests/Feature/Ai/Actions/WorkspaceCostCenterToolProviderTest.ph
 ```
 
 Latest code/test commit: `68e1b533124b29d0a8827f64185911d8e51544d8`. Exact-head CI is still running: SQLite suite `50562721092`, MySQL 8.4 suite `50562721177`, security audit `50562721136` (passed). Do not mark the branch ready until both full test suites finish successfully. After that, use the existing isolated-checkout instructions below; do not overwrite the current `C:\\wamp64\\www\\lenya` development checkout.
+
+
+## Latest cost-center audit correction
+
+The cost-center rename audit event `financial.cost_center.renamed` is now registered in the audit allowlist and normalizes only the previous/new display names (each 1–120 characters). The focused test asserts that the audit row is stored against the cost-center subject with the expected names. Code/test commit: `d85c0faf82cd79e2e4641994a524c6f2913f6a15`.
+
+Latest CI: security audit passed; MySQL 8.4 suite in progress; full SQLite PHPUnit suite queued. Do not start local acceptance until exact-head SQLite and MySQL are green.
