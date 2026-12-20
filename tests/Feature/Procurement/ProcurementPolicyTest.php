@@ -165,11 +165,6 @@ class ProcurementPolicyTest extends TestCase
             'role' => 'member',
             'status' => 'active',
         ]);
-        $workspace->users()->attach($operator->getKey(), [
-            'tenant_id' => $tenant->getKey(),
-            'role' => $roleKey,
-            'status' => 'active',
-        ]);
         WorkspaceRole::query()->create([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -181,6 +176,11 @@ class ProcurementPolicyTest extends TestCase
                 'store.view',
             ],
             'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($operator->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
         ]);
 
         $payload = app(WorkspaceProcurementService::class)->pageData($workspace, $operator);
