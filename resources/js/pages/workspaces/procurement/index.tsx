@@ -181,6 +181,7 @@ const statusLabels: Record<string, string> = {
 const eventLabels: Record<string, string> = {
     created: 'ثبت پیش‌نویس',
     revised: 'اصلاح درخواست',
+    stock_snapshot_refreshed: 'به‌روزرسانی تصویر موجودی پیش از ارسال',
     submitted: 'ارسال برای تأیید',
     approval_approved: 'تأیید مرحله',
     approval_rejected: 'رد درخواست',
@@ -418,7 +419,7 @@ function RequestCard({
                             <Package className="size-4 text-muted-foreground" />
                             اقلام درخواستی
                         </h4>
-                        <SectionHint>{request.items.length} قلم · موجودی صرفاً تصویر لحظهٔ ثبت است</SectionHint>
+                        <SectionHint>{request.items.length} قلم · موجودی هنگام ثبت پیش‌نویس و هر ارسال تازه می‌شود؛ رزرو واقعی نیست</SectionHint>
                     </div>
                     <div className="overflow-x-auto rounded-xl border">
                         <table className="w-full min-w-[680px] text-sm">
