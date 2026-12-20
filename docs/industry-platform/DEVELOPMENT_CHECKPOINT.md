@@ -243,3 +243,44 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 6. Continue product-level Holoo/Spad manual mapping and remaining route/role/ledger coverage matrix.
 7. Keep this branch isolated; do not reconcile the 92 newer Development commits without an explicit reviewed integration plan. Keep \`main\` untouched.
 
+
+
+## Optimistic requisition edit concurrency — 2026-12-20
+
+### Git state
+- Active mission branch: `feature/lenya-industry-pack-platform`.
+- Pre-change verified baseline: `c88abcf14e0dd5c6131146babae2b8e399050af1`.
+- Latest completed implementation commits:
+  - `8f87acf9a235ea354fe0ecb5de18e055e2655f5f`: reject stale requisition revision in the service before mutating a locked draft.
+  - `ef770987c425c83b381be565228a8ecf43ef4674`: require the expected revision on PATCH updates; creation remains unchanged.
+  - `b016ec4929ba95e94ad209251cfd043cba638a21`: submit the visible revision from the edit form and advance the local expected revision after a successful save.
+  - `623a42a458228e5113dd2db94b4d48c1fdfdddce`: add a regression test that proves a stale editor cannot overwrite the latest purpose or line price; update the existing budget-resubmission test to submit its current revision.
+  - `46b69d5e472d570d960c3647585e40157d4deb2d` and `80fb26725d70ad48172f69c29dd3923ce5c4ca49`: document the concurrency contract and acceptance condition.
+- Current pre-checkpoint branch tip: `80fb26725d70ad48172f69c29dd3923ce5c4ca49`.
+- Current `development`: `4abfec3d804688cd7e00721346ae2904976e0114`.
+- Current `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Live compare: diverged, 185 commits ahead / 97 behind; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- No development/main updates, PR, merge, rebase or force update were performed.
+
+### Delivered
+- Draft update now requires the exact numeric `revision` observed by the editor.
+- The service compares the expected revision against the locked current row before validating/replacing warehouse, budget, request fields or line items. A mismatch returns a field-level validation error and leaves all data/history unchanged.
+- Create-draft contract is unchanged. The edit form carries its current revision; after a successful edit its local token advances so the same open component can be edited again without a stale-token false positive.
+- Added a feature regression covering first-save success, stale second-save rejection, preservation of the newer purpose and item price, unchanged revision after the rejected write, and no extra event.
+- The budget-release/re-hold scenario now submits the actual revision token for its draft edit.
+
+### Validation
+- Previous baseline exact-head `c88abcf14e0dd5c6131146babae2b8e399050af1`:
+  - Tests / quality run `50566007626`: success; SQLite PHPUnit **1,494 tests, 13,625 assertions, 13 skipped**; receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality/Pint, OpenAPI lint, frontend contracts, Vite build and loyalty regression all passed.
+  - MySQL 8.4 run `50566007625`: success; migrations, complete Laravel suite, rollback and reapply passed.
+  - Dependency audit `50566007632`: success; Composer and npm audits passed.
+- New concurrency implementation at `80fb26725d70ad48172f69c29dd3923ce5c4ca49` had just been pushed; exact-head Actions results were not yet verified at this checkpoint. Do not claim the new regression or current code as CI-green until current-head runs finish.
+- Browser/WAMP, RTL, keyboard and visual acceptance remain outstanding; no local machine test is claimed.
+
+### Next
+1. Poll exact current-head SQLite/quality, MySQL 8.4 and dependency security workflows. Fix only failures confirmed by logs.
+2. Continue procurement gaps with explicit tests: quote/policy concurrency, request consolidation, stock refresh/shortage handling, delivery acceptance, category/cost-centre crosswalk and held-commitment reconciliation after the existing purchase/payables lifecycle.
+3. Keep monetary thresholds, quorum and depreciation/asset journal rules unimplemented until source/policy evidence is approved.
+4. Continue official Holoo/Spad source-to-route/role/permission/ledger mapping without inferring workflows from product labels.
+5. Keep local WAMP visual/browser acceptance separate and outstanding.
+6. Keep `development` and `main` untouched; do not reconcile this diverged history without an explicit reviewed integration plan.
