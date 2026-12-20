@@ -99,3 +99,16 @@ These direct public order pages were inspected on 2026-12-20. They document the 
 - Specialized workflow definitions are available for the occupational profiles listed in the [profile route/permission matrix](PROFILE-ROUTE-PERMISSION-MATRIX.md). They use a common service, UI and tenant/Workspace/branch controls.
 - This is broad category support on Lenya's own model. It is not a claim that every one of the vendor's exact features, kits, workflows, manuals or accounting methods has already been reproduced.
 - Exact-head CI, MySQL 8.4 concurrency, dependency audits, real-browser RTL/responsive/keyboard/accessibility and owner WAMP acceptance remain mandatory before the mission is merge-ready.
+
+
+## Live official-source verification — 2026-12-20
+
+The official [Holoo APEX menu](https://holoo.co.ir/products/) was opened on 2026-12-20. It currently exposes exactly 27 visible occupational links across six menu headings: Food and restaurant (3), Building services and property (7), Fashion and clothing (6), Vehicle services (4), Electronics and digital (5), and Gold/currency/coins (2). The 27 rows above are a transcription of that visible menu, not a count of the whole Store catalogue or every product.
+
+The same-day [Holoo Academy occupational-training list](https://holooacademy.com/courses?category=holoo-apex-business-types-training-category) shows 11 APEX occupational training courses. The [guidebook list](https://holooacademy.com/courses?category=user-guides-category) shows five guidebook items. These are useful training and discovery sources, but not a full technical specification for every product or edition.
+
+The direct official [Bread and Grain](https://holoostore.com/product/نرم-افزار-حسابداری-نان-و-غلات), [Scrap and Salvage](https://holoostore.com/product/نرم-افزار-حسابداری-ضایعات-و-اوراقی-هلو), and [Insurance Agency](https://holoostore.com/product/نرم-افزار-حسابداری-بیمه) order pages were successfully captured on 2026-12-20. They expose a software-level selector and state that kit options are filtered by the selected software level and that multiple kits may be selected. The static capture does not reveal the complete level-to-kit matrix; no edition-specific kit eligibility is therefore inferred.
+
+The live [Holoo online-help landing page](https://help.holoo.co.ir/) identifies APEX, Spad and Android help areas and links text/video learning resources. It does not itself constitute the product-level manual for each occupational product.
+
+Auto-service, sports, medical-practice, beauty-clinic, Wood/MDF and distribution product URLs remain recorded as official references, but their product bodies were not retrievable in this particular web verification pass. Their detailed edition/kit/manual evidence remains open rather than being marked as verified.
