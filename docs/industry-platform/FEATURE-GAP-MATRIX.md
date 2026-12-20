@@ -60,3 +60,14 @@ The current 12-system Spad menu has been compared with the inspected Lenya codeb
 | Safe deactivation | Historical data preservation policy not implemented for generic packs | Disable/reactivation state and immutable events implemented without deleting Workspace history; domain-specific archival rules remain pending |
 | Workspace branding | No dedicated branding service/model detected | Workspace-scoped brand, versioned private logo assets, audit/quota and themed shell integration implemented; browser acceptance pending |
 | API / connectors | Existing data exchange and API/webhook foundations need review | Existing foundations; each provider integration separate |
+
+
+## Occupational profile and workflow implementation snapshot — 2026-12-20
+
+The new [Occupational Domain Matrix](OCCUPATIONAL-DOMAIN-MATRIX.md) maps all 27 visible APEX menu categories to Lenya Workspace profiles and official source links. It separately records standalone official product listings outside that menu; menu entries, store results, product IDs, edition/kit choices and the “150 specialist software” marketing statement are not interchangeable counts.
+
+The server-owned profile catalogue now contains 66 selectable profiles plus one compatibility-only `commercial.legacy` entry. 57 profiles declare a dedicated workflow-domain key, resolved by 23 server-owned workflow domain definitions (profile counts and domain counts are intentionally different because profiles reuse common engines). Existing dedicated Store/Restaurant/Gaming/Hospitality/Rental modules remain authoritative where a dedicated workflow already exists.
+
+The new workflow layer covers the following product families with V1 administrative and operational schemas: auto service, sports facilities, medical appointments (administrative-only), beauty clinic, bakery/grains, produce/food lots, recycling (non-hazardous only), insurance policy administration, wood/MDF order tracking, distribution runs, stone orders, currency-service compliance cases (no transaction), retail specialization, contracting/project administration, print/copy, HVAC service, catering, general service and general manufacturing. Domain/profile bindings are listed in [PROFILE-ROUTE-PERMISSION-MATRIX.md](PROFILE-ROUTE-PERMISSION-MATRIX.md).
+
+**Status:** profile and baseline workflow coverage is implemented on the mission branch. Exact-head CI, MySQL 8.4 concurrency, dependency audits, real-browser RTL/responsive/keyboard/accessibility and owner WAMP acceptance are not yet verified. Detailed vendor kit/edition eligibility and manuals are also not complete; therefore these domains must not be described as full Holoo parity.
