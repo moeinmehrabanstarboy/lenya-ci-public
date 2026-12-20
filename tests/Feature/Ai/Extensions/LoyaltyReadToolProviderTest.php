@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Ai\Extensions;
 
-use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Ai\Actions\Providers\LoyaltyReadToolProvider;
+use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
