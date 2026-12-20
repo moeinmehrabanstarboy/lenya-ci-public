@@ -14,6 +14,7 @@
 
 - [x] Add a strict, data-only, versioned manifest contract.
 - [x] Add a server-owned registry for 65 Workspace profile definitions (64 selectable profiles plus the `commercial.legacy` compatibility profile).
+- [x] Add a Registry Unit regression for all 64 selectable profiles, ensuring each commercial, industrial or contracting profile resolves to the corresponding organization type catalogue (22 Registry Unit methods).
 - [x] Add versioned Workspace installation records and append-only lifecycle events.
 - [x] Implement idempotent install, upgrade, disable and reactivation with transaction/row locking.
 - [x] Adopt existing business Workspaces through a non-destructive data migration.
