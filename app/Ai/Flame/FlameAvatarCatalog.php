@@ -43,7 +43,22 @@ final class FlameAvatarCatalog
      *
      * @var array<string, int>
      */
-    private const REQUIRED_XP = [
+    private const LEVEL_REQUIREMENTS = [
+        'keeper' => 'builder',
+        'visitor' => 'builder',
+        'sprout' => 'explorer',
+        'sentinel' => 'entrepreneur',
+        'lantern' => 'entrepreneur',
+        'warden' => 'lenya_master',
+    ];
+
+    /**
+     * Fallbacks keep unlocks predictable if an administrator temporarily
+     * disables or renames a seeded level.
+     *
+     * @var array<string, int>
+     */
+    private const REQUIRED_XP_FALLBACKS = [
         'keeper' => 300,
         'visitor' => 300,
         'sprout' => 100,
@@ -56,7 +71,7 @@ final class FlameAvatarCatalog
     /**
      * @return list<array{key: string, name: string, description: string, requiredXp: int}>
      */
-    public static function options(): array
+    public static function options(array $levels = []): array
     {
         $options = [];
 
@@ -65,16 +80,31 @@ final class FlameAvatarCatalog
                 'key' => $key,
                 'name' => $figure['name'],
                 'description' => $figure['description'],
-                'requiredXp' => self::requiredXp($key),
+                'requiredXp' => self::requiredXp($key, $levels),
             ];
         }
 
         return $options;
     }
 
-    public static function requiredXp(string $figure): int
+    /**
+     * @param  list<array{key: string, minXp: int}>  $levels
+     */
+    public static function requiredXp(string $figure, array $levels = []): int
     {
-        return self::REQUIRED_XP[$figure] ?? PHP_INT_MAX;
+        $levelKey = self::LEVEL_REQUIREMENTS[$figure] ?? null;
+
+        if ($levelKey === null) {
+            return $figure === 'flame' ? 0 : PHP_INT_MAX;
+        }
+
+        foreach ($levels as $level) {
+            if (($level['key'] ?? null) === $levelKey) {
+                return max(0, (int) $level['minXp']);
+            }
+        }
+
+        return self::REQUIRED_XP_FALLBACKS[$figure] ?? PHP_INT_MAX;
     }
 
     /**
