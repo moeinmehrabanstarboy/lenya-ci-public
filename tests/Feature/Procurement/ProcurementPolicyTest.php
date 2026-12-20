@@ -319,6 +319,92 @@ class ProcurementPolicyTest extends TestCase
         );
     }
 
+    public function test_branch_viewer_can_read_requisitions_but_cannot_create_them(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مشاهده تدارکات',
+            'code' => 'PROC-VIEWER',
+            'is_main' => true,
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $unitId = $operations->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'procurement-viewer-product-01',
+            'name' => 'کالای قابل مشاهده',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار قابل مشاهده',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $procurement = app(WorkspaceProcurementService::class);
+        $requestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'درخواست برای مشاهده شعبه',
+            'justification' => 'این درخواست باید برای نقش مشاهده‌گر قابل رؤیت باشد.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '3.0000',
+            ]],
+        ]);
+
+        $viewer = User::factory()->create();
+        $tenant->users()->attach($viewer->getKey(), ['role' => 'member']);
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'procurement-branch-viewer',
+            'name' => 'Procurement branch viewer',
+            'permissions' => json_encode(['procurement.view'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $workspace->users()->attach($viewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'procurement-branch-viewer',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $viewer->getKey(),
+            'role' => 'viewer',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $payload = $procurement->pageData($workspace, $viewer);
+        $this->assertCount(1, $payload['requests']);
+        $this->assertSame($requestId, $payload['requests'][0]['id']);
+        $this->assertCount(1, $payload['warehouses']);
+        $this->assertSame($warehouseId, (int) $payload['warehouses'][0]->id);
+        $this->assertFalse($payload['permissions']['canRequest']);
+        $this->assertFalse($payload['permissions']['canManage']);
+
+        try {
+            $procurement->createDraft($workspace, $viewer, [
+                'warehouse_id' => $warehouseId,
+                'required_by' => now()->addWeek()->toDateString(),
+                'purpose' => 'ثبت غیرمجاز مشاهده‌گر',
+                'justification' => 'نقش مشاهده‌گر فقط مجوز خواندن دارد.',
+                'items' => [],
+            ]);
+            $this->fail('A branch viewer must not create procurement requests.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('procurement_requests', 1);
+        }
+    }
+
     public function test_branch_scoped_manager_cannot_view_other_branch_or_change_workspace_policy(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
