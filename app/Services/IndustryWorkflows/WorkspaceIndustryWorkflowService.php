@@ -367,6 +367,171 @@ final class WorkspaceIndustryWorkflowService
         }, 3);
     }
 
+    /**
+     * Updates an allow-listed detail payload with revision and idempotency protection.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    public function updateDetails(
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        User $actor,
+        array $details,
+        int $expectedRevision,
+        string $idempotencyKey,
+    ): IndustryWorkflowItem {
+        return DB::transaction(function () use (
+            $workspace,
+            $branch,
+            $item,
+            $actor,
+            $details,
+            $expectedRevision,
+            $idempotencyKey,
+        ): IndustryWorkflowItem {
+            [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, true);
+            $definition = IndustryWorkflowCatalog::forProfile($profile);
+            $lockedItem = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('domain_key', $definition['key'])
+                ->whereKey($item->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $lockedItem->record_type);
+            $unknownFields = array_diff(array_keys($details), array_keys($record['fields']));
+
+            if ($unknownFields !== []) {
+                throw ValidationException::withMessages([
+                    'details' => 'فیلدهای خارج از تعریف گردش‌کار ارسال شده‌اند.',
+                ]);
+            }
+
+            $this->assertDetailsUpdateWindow(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $lockedItem,
+                $details,
+            );
+
+            $mergedDetails = array_replace($lockedItem->details ?? [], $details);
+            $allRules = IndustryWorkflowCatalog::createRules($definition['key'], $lockedItem->record_type);
+            $detailRules = array_filter(
+                $allRules,
+                static fn (string $key): bool => $key === 'details' || str_starts_with($key, 'details.'),
+                ARRAY_FILTER_USE_KEY,
+            );
+            $validated = Validator::make(['details' => $mergedDetails], $detailRules)->validate();
+            $normalizedDetails = $this->normalizeDetails(
+                $definition['key'],
+                $lockedItem->record_type,
+                $validated['details'] ?? [],
+            );
+
+            $updatedScheduledAt = array_key_exists('scheduled_at', $normalizedDetails)
+                ? $normalizedDetails['scheduled_at']
+                : $lockedItem->scheduled_at;
+            $normalizedPayload = [
+                'item_id' => (int) $lockedItem->getKey(),
+                'branch_id' => (int) $lockedBranch->getKey(),
+                'revision' => $expectedRevision,
+                'details' => $normalizedDetails,
+                'scheduled_at' => $updatedScheduledAt,
+            ];
+            $payloadHash = $this->payloadHash($normalizedPayload);
+            $eventKey = 'update-'.hash('sha256', $idempotencyKey);
+            $existing = IndustryWorkflowEvent::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('item_id', $lockedItem->getKey())
+                ->where('idempotency_key', $eventKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'کلید تکرار با اطلاعات متفاوت قابل استفاده نیست.',
+                    ]);
+                }
+
+                return $lockedItem;
+            }
+
+            if ((int) $lockedItem->revision !== $expectedRevision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'این پرونده توسط کاربر دیگری تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $currentDetails = $lockedItem->details ?? [];
+
+            if ($normalizedDetails === $currentDetails && $updatedScheduledAt == $lockedItem->scheduled_at) {
+                throw ValidationException::withMessages([
+                    'details' => 'هیچ تغییری برای ثبت وجود ندارد.',
+                ]);
+            }
+
+            $this->assertScheduleAvailability(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $definition['key'],
+                $lockedItem->record_type,
+                $normalizedDetails,
+                (int) $lockedItem->getKey(),
+            );
+            $this->assertLinkedRecordReferences(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $definition['key'],
+                $lockedItem->record_type,
+                $normalizedDetails,
+                (int) $lockedItem->getKey(),
+            );
+            $this->assertDependentRecordsRemainValid(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $lockedItem,
+                $normalizedDetails,
+            );
+
+            $changedFields = array_values(array_unique(array_merge(
+                array_keys(array_diff_assoc($currentDetails, $normalizedDetails)),
+                array_keys(array_diff_assoc($normalizedDetails, $currentDetails)),
+            )));
+            sort($changedFields);
+
+            $lockedItem->forceFill([
+                'details' => $normalizedDetails,
+                'scheduled_at' => $updatedScheduledAt,
+                'revision' => $expectedRevision + 1,
+                'updated_by' => $actor->getKey(),
+            ])->save();
+
+            $this->appendEvent(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $lockedItem,
+                $actor,
+                'details_updated',
+                $lockedItem->status,
+                $lockedItem->status,
+                $eventKey,
+                $payloadHash,
+                ['changed_fields' => $changedFields],
+            );
+
+            return $lockedItem->refresh();
+        }, 3);
+    }
+
     public function transition(
         Workspace $workspace,
         Branch $branch,
@@ -561,6 +726,7 @@ final class WorkspaceIndustryWorkflowService
         string $domain,
         string $recordType,
         array $details,
+        ?int $excludeItemId = null,
     ): void {
         $resourceFields = match ([$domain, $recordType]) {
             ['sports_facility', 'facility_booking'] => ['facility_name', 'instructor_name'],
@@ -608,6 +774,10 @@ final class WorkspaceIndustryWorkflowService
             ->whereNotNull('scheduled_at')
             ->where('scheduled_at', '<', $end)
             ->where('scheduled_at', '>=', $start->subHours(24))
+            ->when(
+                $excludeItemId !== null,
+                static fn ($query) => $query->where('id', '<>', $excludeItemId),
+            )
             ->lockForUpdate()
             ->get();
 
@@ -658,6 +828,7 @@ final class WorkspaceIndustryWorkflowService
         string $domain,
         string $recordType,
         array $details,
+        ?int $excludeItemId = null,
     ): void {
         if ($domain === 'insurance_agency' && $recordType === 'policy_record') {
             $policyReference = trim((string) ($details['policy_reference'] ?? ''));
@@ -669,6 +840,10 @@ final class WorkspaceIndustryWorkflowService
                 ->where('domain_key', 'insurance_agency')
                 ->where('record_type', 'policy_record')
                 ->where('details->policy_reference', $policyReference)
+                ->when(
+                    $excludeItemId !== null,
+                    static fn ($query) => $query->where('id', '<>', $excludeItemId),
+                )
                 ->lockForUpdate()
                 ->exists()) {
                 throw ValidationException::withMessages([
@@ -749,12 +924,151 @@ final class WorkspaceIndustryWorkflowService
                 ->where('record_type', 'delivery_stop')
                 ->where('details->run_reference', $runReference)
                 ->where('details->stop_sequence', $sequence)
+                ->when(
+                    $excludeItemId !== null,
+                    static fn ($query) => $query->where('id', '<>', $excludeItemId),
+                )
                 ->lockForUpdate()
                 ->exists();
 
             if ($duplicateSequence) {
                 throw ValidationException::withMessages([
                     'details.stop_sequence' => 'برای این ترتیب توقف در سری ارسال، پرونده دیگری ثبت شده است.',
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Prevents edits to identities and operational details once a related process has started.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    private function assertDetailsUpdateWindow(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        array $details,
+    ): void {
+        if ($item->domain_key === 'distribution' && $item->record_type === 'delivery_run') {
+            if (! in_array($item->status, ['draft', 'planned'], true)) {
+                throw ValidationException::withMessages([
+                    'details' => 'جزئیات سری ارسال پس از اعزام قابل ویرایش نیست.',
+                ]);
+            }
+        }
+
+        if ($item->domain_key === 'distribution' && $item->record_type === 'delivery_stop') {
+            $runReference = trim((string) ($item->details['run_reference'] ?? ''));
+            $run = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'distribution')
+                ->where('record_type', 'delivery_run')
+                ->where('reference', $runReference)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $run || ! in_array($run->status, ['draft', 'planned'], true)) {
+                throw ValidationException::withMessages([
+                    'details' => 'جزئیات توقف فقط پیش از اعزام سری ارسال قابل ویرایش است.',
+                ]);
+            }
+        }
+
+        if ($item->domain_key === 'insurance_agency' && $item->record_type === 'policy_record') {
+            $protectedFields = ['policy_reference', 'effective_date', 'expires_on'];
+            $current = $item->details ?? [];
+            $changesProtectedIdentity = false;
+
+            foreach ($protectedFields as $field) {
+                if (
+                    array_key_exists($field, $details)
+                    && ($details[$field] ?? null) !== ($current[$field] ?? null)
+                ) {
+                    $changesProtectedIdentity = true;
+
+                    break;
+                }
+            }
+
+            if ($changesProtectedIdentity) {
+                $hasClaims = IndustryWorkflowItem::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->getKey())
+                    ->where('domain_key', 'insurance_agency')
+                    ->where('record_type', 'claim_case')
+                    ->where('details->policy_reference', (string) ($current['policy_reference'] ?? ''))
+                    ->exists();
+
+                if ($hasClaims) {
+                    throw ValidationException::withMessages([
+                        'details' => 'شناسه و بازه اعتبار بیمه‌نامه پس از ثبت پرونده خسارت وابسته قابل تغییر نیست.',
+                    ]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Prevents edits from invalidating child references or date constraints.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    private function assertDependentRecordsRemainValid(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        array $details,
+    ): void {
+        if ($item->domain_key === 'distribution' && $item->record_type === 'delivery_run') {
+            $stopCount = (int) ($details['stop_count'] ?? 0);
+            $existingStopCount = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'distribution')
+                ->where('record_type', 'delivery_stop')
+                ->where('details->run_reference', $item->reference)
+                ->count();
+
+            if ($stopCount < $existingStopCount) {
+                throw ValidationException::withMessages([
+                    'details.stop_count' => 'تعداد توقف‌های سری ارسال نمی‌تواند کمتر از توقف‌های ثبت‌شده باشد.',
+                ]);
+            }
+        }
+
+        if ($item->domain_key === 'insurance_agency' && $item->record_type === 'claim_case') {
+            $policyReference = trim((string) ($details['policy_reference'] ?? ''));
+            $policy = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'insurance_agency')
+                ->where('record_type', 'policy_record')
+                ->where('details->policy_reference', $policyReference)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $policy) {
+                throw ValidationException::withMessages([
+                    'details.policy_reference' => 'پرونده خسارت باید به بیمه‌نامه ثبت‌شده در همین شعبه متصل باشد.',
+                ]);
+            }
+
+            $policyDetails = $policy->details ?? [];
+            $reportedOn = CarbonImmutable::parse((string) ($details['reported_on'] ?? ''))->startOfDay();
+            $effectiveDate = CarbonImmutable::parse((string) ($policyDetails['effective_date'] ?? ''))->startOfDay();
+            $expiresOn = CarbonImmutable::parse((string) ($policyDetails['expires_on'] ?? ''))->startOfDay();
+
+            if ($reportedOn->lt($effectiveDate) || $reportedOn->gt($expiresOn)) {
+                throw ValidationException::withMessages([
+                    'details.reported_on' => 'تاریخ گزارش خسارت خارج از بازه اعتبار بیمه‌نامه ثبت‌شده است.',
                 ]);
             }
         }
