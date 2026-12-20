@@ -4,6 +4,7 @@ name: ai-live-validation
   push:
     branches:
       - feat/ai-live-inference-e2e-final-2026-12-10
+      - feature/flame-full-application-intelligence
     paths:
       - 'app/Ai/Core/**'
       - 'config/ai.php'

@@ -117,7 +117,12 @@ class LiveOllamaRuntimeTest extends TestCase
 
     public function test_live_qwen_uses_real_workspace_rag_and_persists_citations_through_history_and_replay(): void
     {
-        config(['ai.runtime.timeout' => 180]);
+        config([
+            'ai.runtime.timeout' => 180,
+            'ai.runtime.max_tokens' => 96,
+            'ai.runtime.temperature' => 0,
+            'ai.runtime.think' => false,
+        ]);
 
         [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
         Storage::fake('local');
@@ -184,7 +189,7 @@ class LiveOllamaRuntimeTest extends TestCase
         ]);
 
         $requestId = (string) Str::uuid();
-        $question = 'According to the warehouse receiving policy, what is the exact verification code? Reply with only the code.';
+        $question = 'طبق سیاست دریافت انبار، کد تأیید دقیق چیست؟ فقط خود کد را بدون هیچ توضیحی بنویس.';
         $response = $this->post(
             '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
             [
