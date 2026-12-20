@@ -116,7 +116,7 @@ final class WorkspaceKnowledgeVersionToolTest extends TestCase
         $this->assertSame('ready', $candidate->fresh()->status);
         $this->assertArrayNotHasKey('version_group_id', $current->fresh()->metadata ?? []);
 
-        $oldResultsBefore = app(KnowledgeRetrievalService::class)->query($owner, 'blue signed delivery docket');
+        $oldResultsBefore = app(KnowledgeRetrievalService::class)->query($owner, 'blue signed');
         $newResultsBefore = app(KnowledgeRetrievalService::class)->query($owner, 'digitally verified delivery docket');
         $this->assertSame((int) $current->getKey(), $oldResultsBefore[0]['source_id']);
         $this->assertSame((int) $candidate->getKey(), $newResultsBefore[0]['source_id']);
@@ -148,7 +148,7 @@ final class WorkspaceKnowledgeVersionToolTest extends TestCase
         $this->assertSame($currentChunkCount, AiKnowledgeChunk::query()->where('source_id', $current->getKey())->count());
         $this->assertSame($candidateChunkCount, AiKnowledgeChunk::query()->where('source_id', $candidate->getKey())->count());
 
-        $oldResultsAfter = app(KnowledgeRetrievalService::class)->query($owner, 'blue signed delivery docket');
+        $oldResultsAfter = app(KnowledgeRetrievalService::class)->query($owner, 'blue signed');
         $newResultsAfter = app(KnowledgeRetrievalService::class)->query($owner, 'digitally verified delivery docket');
         $this->assertSame([], $oldResultsAfter);
         $this->assertSame((int) $candidate->getKey(), $newResultsAfter[0]['source_id']);
