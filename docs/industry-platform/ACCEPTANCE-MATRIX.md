@@ -58,13 +58,14 @@ Implemented V1 capabilities:
 - Ledger-backed deposit receipt, return settlement, balance receipt and deposit refund, with bounded amounts and idempotency.
 - Branch access checks, active membership, module/plan permission gates and write denial for branch viewers.
 
-Focused feature coverage currently includes six tests:
+Focused feature coverage currently includes seven tests:
 1. Asset registration, booking idempotency, overlap rejection and payload-mismatch rejection.
 2. Preventing retirement while a booking is active, then successful cancellation/retirement with an event.
 3. Branch-scoped manager isolation for read and write.
 4. Handover/return, late and damage charges, deposit application, partial payment and balanced journals.
 5. Single/idempotent deposit refund with a ledger-backed journal.
 6. Full-scope inventory summary: 201 branch assets remain summarized as 201 even though the visible asset list is intentionally capped at 200.
+7. HTTP route-level tenant/workspace isolation: non-members are denied, foreign-tenant Workspaces return not found, and foreign-tenant asset IDs cannot be updated through a valid local route.
 
 The first five focused tests and SQLite migration rollback/reapply passed as part of the full SQLite test workflow on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`. The sixth summary-regression test and the corresponding aggregate-query correction were added later in `ce198b58ee9b1f476895d2f7ef3dbbc1c7ae82ba` and `ae6d9d190d32edce0722c5199edfe30bc956c9bd`; they have not yet been executed by a confirmed CI run. The predecessor run later failed at Pint import ordering in two unrelated Plans test files; the import order was corrected in `9540cf6cee9cd517afcdcca6b272a2b7ae2951aa` and `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`. Security audit passed on the predecessor, but MySQL 8.4 was cancelled and the latest code head has no confirmed run in the available status query. Do not mark the overall acceptance Passed until exact-head SQLite/static/frontend, MySQL 8.4 and dependency-audit workflows are green.
 
