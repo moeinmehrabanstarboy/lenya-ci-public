@@ -539,8 +539,14 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($builder) => $builder->whereIn('branch_id', $branchScope))
             ->with([
-                'period:id,tenant_id,workspace_id,period_code,title',
-                'branch:id,name',
+                'period' => fn ($periods) => $periods
+                    ->where('tenant_id', $workspace->tenant_id)
+                    ->where('workspace_id', $workspace->getKey())
+                    ->select('id', 'tenant_id', 'workspace_id', 'period_code', 'title'),
+                'branch' => fn ($branches) => $branches
+                    ->where('tenant_id', $workspace->tenant_id)
+                    ->where('workspace_id', $workspace->getKey())
+                    ->select('id', 'tenant_id', 'workspace_id', 'name'),
             ]);
 
         $total = (clone $query)->count();
