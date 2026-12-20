@@ -1,11 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Award, Flame, Gamepad2, ImagePlus, QrCode, Sparkles, Target, Trophy, Zap } from 'lucide-react';
+import { ArrowLeft, Award, BadgeCheck, Boxes, Calculator, Crown, Flame, Footprints, Gamepad2, ImagePlus, QrCode, Sparkles, Star, Target, Trophy, Zap } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 type Level = { key: string; title: string; minXp: number; isCurrent: boolean; isUnlocked: boolean };
 type HistoryEntry = { id: number; xp: number; description: string; source: string; createdAt: string | null };
 type Mission = { id: number; title: string; description: string | null; xpReward: number; status: string; recurrence: string };
+type Badge = { id: number; key: string; title: string; description: string; icon: string; earned: boolean; earnedAt: string | null };
 type Props = {
     enabled: boolean;
     profile: {
@@ -14,14 +15,14 @@ type Props = {
         nextLevel: { key: string; title: string; minXp: number } | null;
         remainingXp: number; progressPercent: number; levels: Level[];
     };
-    history: HistoryEntry[]; missions: Mission[];
+    history: HistoryEntry[]; missions: Mission[]; badges: Badge[];
     stats: { completedMissions: number; totalMissions: number };
     personalSpace: { exists: boolean };
 };
 const number = (value: number) => value.toLocaleString('fa-IR');
 const date = (value: string | null) => value ? new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
 
-export default function LenyaClub({ enabled, profile, history, missions, stats, personalSpace }: Props) {
+export default function LenyaClub({ enabled, profile, history, missions, badges, stats, personalSpace }: Props) {
     return <AppLayout breadcrumbs={[{ title: 'Lenya Club', href: '/club' }]}>
         <Head title="Lenya Club" />
         <main dir="rtl" className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
@@ -69,18 +70,6 @@ export default function LenyaClub({ enabled, profile, history, missions, stats, 
                 </div>
             </section>
 
-            <section className="grid gap-3 sm:grid-cols-2">
-                <Link href="/club/qr" className="group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><QrCode className="size-5" /></span>
-                    <span className="min-w-0 flex-1"><span className="block font-bold">سازنده QR</span><span className="mt-1 block text-xs text-muted-foreground">ساخت، شخصی‌سازی و دریافت خروجی برداری</span></span>
-                    <ArrowLeft className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
-                </Link>
-                <Link href="/club/posters" className="group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><ImagePlus className="size-5" /></span>
-                    <span className="min-w-0 flex-1"><span className="block font-bold">استودیوی پوستر</span><span className="mt-1 block text-xs text-muted-foreground">طراحی قالب و خروجی PNG یا SVG</span></span>
-                    <ArrowLeft className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
-                </Link>
-            </section>
 
             <section className="grid gap-6 lg:grid-cols-2">
                 <Card><CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-5 text-primary" /> مأموریت‌های پیشنهادی</CardTitle></CardHeader><CardContent className="space-y-3">
@@ -103,6 +92,44 @@ export default function LenyaClub({ enabled, profile, history, missions, stats, 
                     <span className="min-w-0 flex-1"><span className="block font-bold">استودیوی پوستر</span><span className="mt-1 block text-xs text-muted-foreground">طراحی قالب و خروجی PNG یا SVG</span></span>
                     <ArrowLeft className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
                 </Link>
+            </section>
+
+            <section className="space-y-3">
+                <div className="flex items-end justify-between gap-3">
+                    <div><h2 className="text-xl font-black">نشان‌های افتخار</h2><p className="mt-1 text-sm text-muted-foreground">نشان‌ها پس از ثبت فعالیت معتبر در سرور باز می‌شوند.</p></div>
+                    <span className="text-xs text-muted-foreground">{badges.filter((badge) => badge.earned).length.toLocaleString('fa-IR')} از {badges.length.toLocaleString('fa-IR')} نشان</span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {badges.map((badge) => {
+                        const icons: Record<string, typeof Award> = {
+                            award: Award,
+                            footprints: Footprints,
+                            target: Target,
+                            boxes: Boxes,
+                            calculator: Calculator,
+                            'gamepad-2': Gamepad2,
+                            star: Star,
+                            crown: Crown,
+                        };
+                        const Icon = icons[badge.icon] ?? BadgeCheck;
+                        return (
+                            <Card key={badge.key} className={badge.earned ? 'border-primary/30 bg-primary/[0.03]' : 'opacity-75'}>
+                                <CardContent className="flex min-h-32 gap-3 p-4">
+                                    <span className={'flex size-11 shrink-0 items-center justify-center rounded-xl ' + (badge.earned ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}>
+                                        <Icon className="size-5" />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <p className="font-bold">{badge.title}</p>
+                                        <p className="mt-1 text-xs leading-6 text-muted-foreground">{badge.description}</p>
+                                        <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold">
+                                            {badge.earned ? <><BadgeCheck className="size-3.5 text-primary" /> دریافت‌شده</> : 'هنوز باز نشده'}
+                                        </p>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        );
+                    })}
+                </div>
             </section>
             <Card><CardHeader><CardTitle className="flex items-center gap-2"><Zap className="size-5 text-primary" /> تاریخچه XP</CardTitle></CardHeader><CardContent className="space-y-3">
                 {history.length ? history.map((entry) => <div key={entry.id} className="flex items-center justify-between gap-3 border-b pb-3 last:border-0 last:pb-0"><div className="min-w-0"><p className="truncate text-sm font-semibold">{entry.description}</p><p className="mt-1 text-xs text-muted-foreground">{date(entry.createdAt)}</p></div><span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-sm font-black text-primary">+{number(entry.xp)} XP</span></div>) : <p className="text-sm text-muted-foreground">هنوز XP ثبت نشده است. با تکمیل یک مأموریت شروع کن.</p>}
