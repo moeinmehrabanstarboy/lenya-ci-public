@@ -181,4 +181,79 @@ class SetFinancialReferenceStatus
             return $lockedCostCenter->refresh();
         });
     }
+
+    public function renameCostCenter(
+        Workspace $workspace,
+        CostCenter $costCenter,
+        User $actor,
+        string $name,
+        string $expectedRevision,
+    ): CostCenter {
+        $tenant = $this->currentTenant->require();
+        $name = trim($name);
+
+        if ($name === '' || mb_strlen($name, 'UTF-8') > 120) {
+            throw ValidationException::withMessages([
+                'name' => 'نام مرکز هزینه باید بین ۱ تا ۱۲۰ نویسه باشد.',
+            ]);
+        }
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $costCenter,
+            $actor,
+            $name,
+            $expectedRevision,
+        ): CostCenter {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+
+            $lockedCostCenter = CostCenter::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($costCenter->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $lockedCostCenter->branch_id === null ? null : (int) $lockedCostCenter->branch_id,
+            );
+
+            if (preg_match('/^[a-f0-9]{64}$/D', $expectedRevision) !== 1
+                || ! hash_equals(
+                    self::costCenterRevisionFingerprint($lockedCostCenter),
+                    $expectedRevision,
+                )) {
+                throw ValidationException::withMessages([
+                    'expected_revision' => 'اطلاعات مرکز هزینه پس از پیش‌نمایش تغییر کرده است؛ فهرست را دوباره بخوانید.',
+                ]);
+            }
+
+            if (! hash_equals((string) $lockedCostCenter->name, $name)) {
+                $before = (string) $lockedCostCenter->name;
+                $lockedCostCenter->update(['name' => $name]);
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $lockedWorkspace,
+                    $actor,
+                    'financial.cost_center.renamed',
+                    (int) $lockedCostCenter->getKey(),
+                    ['name_before' => $before, 'name_after' => $name],
+                );
+            }
+
+            return $lockedCostCenter->refresh();
+        });
+    }
+
 }
