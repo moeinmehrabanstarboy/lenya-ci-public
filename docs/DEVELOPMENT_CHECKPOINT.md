@@ -3878,3 +3878,22 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - توسعه بعدی متوقف نشده است؛ زیرساخت ترجیحات و onboarding در حال بازبینی است اما هنوز زبان/تقویم پیاده‌سازی نشده.
 - آخرین refs فعلی: feature=`5348b6723e9a265a10379b192cb4a624d2eca5b8`, development=`fa8a71376b593bd6c5781dd41de530bb9f337eec`, main=`0339f608ea3055254128e7008210a1311838a14d`.
 - اقدام بعدی: منتظر نتیجه jobs همین SHA بمان، frontend contracts/build و کامل شدن MySQL suite را بررسی کن؛ پس از تثبیت این زیرسیستم، ترجیح locale/جهت رابط را از همان UserPreferenceService پیاده‌سازی کن.
+
+
+## یافته‌های CI و اصلاحات پیش‌نیاز (2026-12-20)
+- Run `50684345252` روی SHA `0f20d7d`:
+  - full SQLite PHPUnit: success.
+  - SQLite receipt integrity: success.
+  - SQLite workflow regression: success.
+  - SQLite migration rollback/reapply: success.
+  - npm ci: success؛ 0 vulnerability.
+  - Wayfinder generation: success.
+  - static quality: failure فقط برای دو style issue PHP:
+    1. یک blank line اضافی پیش از docblock متد `setOnboardingStepState` در `app/Services/UserPreferences/UserPreferenceService.php`.
+    2. ترتیب importها در `routes/settings.php`: `UpdateContextualHelpPreferenceController`, `UpdateOnboardingStepController`, سپس `UpdatePalettePreferenceController`.
+  - OpenAPI lint، frontend contracts، build و loyalty tests به‌علت static failure اجرا نشدند.
+- این دو مورد قالب‌بندی هنوز روی شاخه رفع نشده‌اند؛ ابتدا اجازه داده می‌شود موج CI مربوط به Commit `5348b67` (که تست regex را اصلاح می‌کند) تمام شود، سپس هر دو style issue اصلاح و موج نهایی دوباره اجرا می‌شود.
+- MySQL 8.4 run `50684531474` روی SHA `5348b67`: migrations success؛ full Laravel suite در حال اجرا؛ rollback/reapply هنوز pending.
+- Tests run `50684531498` روی SHA `5348b67`: quality job `156398267236` در حال اجراست؛ در حال حاضر setup، PHP deps و route inventory موفق و validation tooling در حال اجراست.
+- Dependency audit روی SHA `5348b67` موفق است (run `50684531472`).
+- نکته: runهای 0f20 و 5348 دو SHA جدا هستند؛ نتیجه success تست‌های SQLite در 0f20 را باید با نتیجه frontend/static روی 5348 جمع‌بندی کرد، نه اینکه یک SHA را green اعلام کنیم.
