@@ -20,7 +20,7 @@ const number = (value: number) => value.toLocaleString('fa-IR');
 
 export default function LenyaClubGamesIndex({ games }: Props) {
     return (
-        <AppLayout breadcrumbs={[{ title: 'Lenya Club', href: '/club' }, { title: 'بازی‌های آموزشی' }]}>
+        <AppLayout breadcrumbs={[{ title: 'Lenya Club', href: '/club' }, { title: 'بازی‌های آموزشی', href: '/club/games' }]}>
             <Head title="بازی‌های آموزشی Lenya Club" />
             <main dir="rtl" className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="space-y-2">
