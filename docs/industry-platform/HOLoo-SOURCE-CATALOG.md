@@ -200,3 +200,60 @@ The official [Rental Goods product page](https://holoostore.com/product/%D9%86%D
 5. Review the official help portal, API/Web-service descriptions, tax-interface conditions and hardware compatibility manuals.
 6. Verify whether wood/MDF has an official current product page; the inspected official navigation did not expose a distinct wood/MDF product in this pass.
 7. Mark inaccessible, ambiguous or non-documented items as **Research required**, not verified features.
+
+
+## Official APEX and occupational refresh — 2026-12-20
+
+### Catalogue scope and count
+
+- Official index reviewed: [Holoo APEX products](https://holoo.co.ir/products/).
+- The visible APEX occupational menu is grouped into six public categories with 27 visible entries: Food (3), Building/property (7), Fashion/personal services (6), Vehicles (4), Digital/electronics (5), and Valuable items/services (2).
+- The 27 entries are menu categories, not a count of the complete public store, manuals, optional kits, or all products.
+- APEX and Holoo Store pages expose different catalogue scopes. Product-result counts from one page must not be added to or used as a substitute for the menu count.
+- The detailed 27-entry profile map, page links and Lenya coverage are maintained in [OCCUPATIONAL-DOMAIN-MATRIX.md](OCCUPATIONAL-DOMAIN-MATRIX.md).
+- Marketing copy refers to 150 specialist/occupational software packages. That number is not treated as 150 unique verified product URLs, product SKUs, manuals or active software licences.
+
+### Visible APEX menu map
+
+| Group | Visible category labels | Lenya mapping |
+|---|---|---|
+| Food (3) | Cafe/restaurant; confectionery/nuts/dried fruit; supermarket | `commercial.restaurant`, `commercial.cafe`, `commercial.confectionery`, `commercial.supermarket` |
+| Building/property (7) | Iron; stone; tile/ceramic; glass; paint/tools; building/sanitary materials; real estate | `commercial.iron`, `industrial.stone_processing`, `commercial.tile_ceramic`, `commercial.glass`, `commercial.paint_tools`, `commercial.building_materials`, `commercial.property_agency` |
+| Fashion/personal services (6) | Clothing; bags/shoes; eyewear; textile wholesaler; hair salon; cosmetics | `commercial.clothing`, `commercial.bags_shoes`, `commercial.eyewear`, `commercial.textile_trade`, `commercial.hair_salon`, `commercial.cosmetics` |
+| Vehicles (4) | Auto parts; tire; car wash; battery | `commercial.auto_parts`, `commercial.tire`, `commercial.car_wash`, `commercial.battery` |
+| Digital/electronics (5) | Computer/mobile/office machinery; home appliances; electronics; after-sales service; watch | `commercial.computer_mobile`, `commercial.home_appliances`, `commercial.electronics`, `commercial.after_sales`, `commercial.watch` |
+| Valuable items/services (2) | Currency exchange; gold/jewellery | `commercial.currency_exchange`, `commercial.gold_jewelry` |
+
+### Standalone official product pages outside the 27-entry menu
+
+The product IDs below are the public catalogue identifiers as observed in the official product/source review. A product listing or selector does not establish that its software-level kits are available in every edition.
+
+| Product | Public source identifier | Publicly visible scope | Lenya mapping / evidence boundary |
+|---|---|---|---|
+| Auto Service | `WP-PRODUCT-47821` | Vehicle intake, service categories, service invoice and related inventory/finance references | `commercial.auto_service` / `auto_service`; Lenya V1 service order/estimate/approval state machine; full parts consumption, technician costing and invoice handoff pending. |
+| Sports Facilities | `WP-PRODUCT-47811` | Customers/members, courses/classes, trainers and sports-facility services | `commercial.sports_facility` / `sports_facility`; membership and facility/class booking V1; payroll/commission and advanced facility scheduling pending. |
+| Medical Practice | `WP-PRODUCT-47792` | Appointment and medical-office management functions | `commercial.medical_practice` / `medical_practice`; administrative-only appointment log; no clinical record, diagnosis, prescription or direct patient contact fields. |
+| Beauty Clinic | `WP-PRODUCT-47774` | Customers, staff, services/packages and scheduling/commission claims | `commercial.beauty_clinic` / `beauty_clinic`; appointment/service-package V1; sensitive treatment records, consent and commission policy pending legal/privacy review. |
+| Bread and Grain | `WP-PRODUCT-35191` | Ingredient/formula, batch production, waste/shortage and specialist production reporting claims | `industrial.bakery_grains` / `bakery_grains`; batch, planned/actual and waste V1; formula costing, scale/barcode and ledger handoff pending. |
+| Wood and MDF | Product-specific page on the official APEX catalogue | Product/order/production and formula claims visible; exact manual/kit matrix still requires validation | `industrial.wood_mdf` / `wood_mdf`; administrative material/dimension/waste tracking only; no machine-control or cutting instructions. |
+| Distribution | Product-specific page on the official APEX catalogue | Field sales/dispatch, unit-of-measure and collection features are advertised | `commercial.distribution` / `distribution`; delivery run and stop references V1; mobile agent app, live route optimisation and collection settlement pending. |
+| Scrap and Recycling | `WP-PRODUCT-25348` | Weighing, material/grade, broker/party and settlement-related claims | `industrial.recycling` / `recycling`; non-hazardous material lot only; dangerous materials are outside scope. |
+| Insurance Agency | `WP-PRODUCT-25344` | Policy administration, renewal, commission and accounting claims | `commercial.insurance_agency` / `insurance_agency`; administrative policy lifecycle only; no insurer API, premium rating or automatic commission posting. |
+| Rental Goods | `WP-PRODUCT-34463` | Product page exposes software-level selection and separately grouped kit options; exact edition eligibility and detailed manual semantics remain unverified | `commercial.rental_goods` / existing Rental Goods V1; full vendor parity not claimed. |
+| Medical/Laboratory Supplies | `83611`, `83612`, `83613`, `83641`, `83644` | Multiple product/edition identifiers, stock, supplier and inventory claims | `commercial.medical_supplies` / `retail_trade`; general product/serial/stock references only; no patient, prescription, controlled medication or clinical service workflow. |
+| Tannery | `22532`, `22533` | Inventory, sales/purchases and production-related claims | `industrial.tannery` / `general_manufacturing`; generic manufacturing workflow only; no hazardous chemical/process instructions or vendor parity claim. |
+| Print/Copy Centre | Official APEX menu/product listing | Specialist print/copy centre listing | `commercial.print_copy_center` / `print_service`; print-job, copies, paper and finishing references V1; exact manual and kit eligibility pending. |
+| HVAC service | Official APEX menu/product listing | Specialist heating/cooling service listing | `commercial.heating_cooling` / `hvac_service`; administrative service request/visit V1; no equipment installation/manipulation guidance. |
+| Catering | Official APEX menu/product listing | Specialist catering/product listing | `commercial.catering` / `catering_service`; event, guest count and preparation references V1. |
+| Produce market | Official APEX menu/product listing | Specialist fruit/vegetable retail listing | `commercial.produce_market` / `food_retail`; lot/expiry/quality references V1. |
+
+### Kit, edition and manual verification policy
+
+For every product, the evidence record must separate:
+1. the official product listing and its product identifier;
+2. the exact software level/edition selector options;
+3. the kit options displayed for that specific level;
+4. the official help/manual section that confirms each detailed workflow;
+5. the actual Lenya route, service, permission, report and ledger effect.
+
+Where any one of these is missing, the evidence remains “listed / partially verified” and must not be upgraded to “full parity”. An optional kit is not enabled for a profile until the product-level eligibility and operational requirements are verified.
