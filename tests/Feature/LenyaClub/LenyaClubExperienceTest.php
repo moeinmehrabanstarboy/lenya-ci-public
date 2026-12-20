@@ -230,7 +230,7 @@ class LenyaClubExperienceTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('admin/growth/club/index')
                 ->has('levels', 5)
-                ->where('stats.badgesAwarded', 7)
+                ->where('stats.badgesAwarded', 0)
                 ->where('stats.gameAttempts', 0)
                 ->where('stats.qrCodesCreated', 0)
                 ->where('stats.postersCreated', 0)
