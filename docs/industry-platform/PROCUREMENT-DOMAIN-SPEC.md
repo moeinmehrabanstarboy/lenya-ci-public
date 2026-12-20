@@ -18,7 +18,7 @@ The existing purchase flow is not a departmental requisition or approval system.
 
 1. Reuse the current operations_purchase_orders, operations_purchase_order_items, receipt, return, warehouse, product, stock and financial services. Do not fork the stock or ledger posting logic.
 2. Every procurement record is scoped by tenant_id and workspace_id; branch and warehouse references must also resolve inside the same scope.
-3. Requesters cannot approve their own requisition. Every approval decision is an append-only event, not an update to historical decision data.
+3. Requesters cannot approve their own requisition. A decision advances the relevant round-scoped approval step and appends a procurement event; previous rounds and their decisions are retained and never deleted.
 4. Approval policy is Workspace-controlled and versioned. No universal monetary thresholds, department hierarchy or approver chain is hard-coded into a business pack.
 5. Supplier price, quality and delivery scores remain separate evidence. No opaque weighted “best supplier” formula is assumed until Workspace scoring weights are explicitly configured.
 6. Budget commitments must be distinct from ledger actuals. A commitment is not an expense and must never create a journal line by itself.
@@ -134,7 +134,7 @@ Pack contributions must be registered server-side for the relevant operations, i
 - A branch-scoped requester cannot submit a request for another branch or a Workspace-wide warehouse.
 - A request cannot be approved by its requester.
 - Out-of-order approval steps, stale policy revisions and unauthorized approver roles are rejected.
-- Duplicate submission, vote, quote and conversion idempotency keys do not create duplicate state or duplicate purchase orders.
+- Reusing a requisition creation idempotency key is rejected before duplicate draft creation. Submission and decision retries are guarded by locked request status and cannot advance the same step twice, but do not expose a caller-supplied action idempotency key in V1. Duplicate supplier quote references are rejected by a Workspace-scoped unique constraint. Conversion uses a stable internal idempotency key and retry returns the already-linked purchase order.
 - Any invalid item, budget or selected quote rolls back the complete transaction.
 - Quotes with missing/extra products, mismatched quantities, expired validity or incompatible currencies cannot be awarded.
 - Supplier selection records its actor, reason, comparison and immutable evaluation snapshot.
