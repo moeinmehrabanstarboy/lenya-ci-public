@@ -361,21 +361,27 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Drop dependent tables first. This also removes the circular request -> quote FK
-        // without relying on SQLite's unsupported dropForeign-by-name operation.
-        Schema::dropIfExists('procurement_budget_commitments');
-        Schema::dropIfExists('procurement_supplier_quote_items');
-        Schema::dropIfExists('procurement_events');
-        Schema::dropIfExists('procurement_approval_steps');
-        Schema::dropIfExists('procurement_request_items');
-        Schema::dropIfExists('procurement_requests');
-        Schema::dropIfExists('procurement_supplier_quotes');
-        Schema::dropIfExists('procurement_approval_policies');
+        // The request and quote tables reference each other. Temporarily disable FK
+        // enforcement while rolling back this isolated schema unit on SQLite/MySQL.
+        Schema::disableForeignKeyConstraints();
 
-        if (Schema::hasIndex('financial_budgets', 'financial_budgets_procurement_scope_unique')) {
-            Schema::table('financial_budgets', function (Blueprint $table): void {
-                $table->dropUnique('financial_budgets_procurement_scope_unique');
-            });
+        try {
+            Schema::dropIfExists('procurement_budget_commitments');
+            Schema::dropIfExists('procurement_supplier_quote_items');
+            Schema::dropIfExists('procurement_events');
+            Schema::dropIfExists('procurement_approval_steps');
+            Schema::dropIfExists('procurement_request_items');
+            Schema::dropIfExists('procurement_requests');
+            Schema::dropIfExists('procurement_supplier_quotes');
+            Schema::dropIfExists('procurement_approval_policies');
+
+            if (Schema::hasIndex('financial_budgets', 'financial_budgets_procurement_scope_unique')) {
+                Schema::table('financial_budgets', function (Blueprint $table): void {
+                    $table->dropUnique('financial_budgets_procurement_scope_unique');
+                });
+            }
+        } finally {
+            Schema::enableForeignKeyConstraints();
         }
     }
 };
