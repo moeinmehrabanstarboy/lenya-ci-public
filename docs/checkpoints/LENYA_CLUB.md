@@ -208,3 +208,17 @@ Before continuing, re-fetch GitHub refs and this checkpoint, confirm current bra
 - Feature vs development remains highly diverged (73 commits ahead / 1,731 behind, merge base `4abfec3d804688cd7e00721346ae2904976e0114`, 65 changed paths). Development already contains the baseline Club port. Do not merge this old branch wholesale; integrate only reviewed deltas onto a fresh development-based review branch when authorized.
 - No PR, merge, rebase or cherry-pick was performed. Development and main were not modified by this task; main remains untouched.
 - Next: poll runs `50692011048`, `50692011008`, and `50692011143` against exact SHA `c0e2780...`; fix any remaining exact-head failures, record final results in both checkpoint files, then use the local acceptance guide. Do not mark merge-ready until all CI stages and owner-side local acceptance are done.
+
+
+## Final activity-streak fixture follow-up — 2026-12-20
+
+- Exact SQLite run `50692011048` on SHA `c0e2780c25c9d00f3ffd51429569e3c12aa8bf8e`: 1,474 tests, 13,298 assertions, 13 skipped, 1 failure. The only failure was `LenyaClubExperienceTest::test_activity_streak_uses_local_calendar_days` (expected 2, actual 1). The daily/weekly XP-boundary, avatar-lock and all other PHPUnit assertions passed in this run.
+- Root of the remaining failure was the synthetic streak fixture mixing a local-time Carbon test clock and near-midnight raw timestamp strings. The fixture was made deterministic with two consecutive midday activity timestamps, then the test clock was pinned to UTC to match the application's default DB datetime casting:
+  - `23a8ead2adb0fc5fc6bad2496ff8a79e0d2bf4f5`: midday fixture values.
+  - `6d63b483687f60e55c4d2add478b2f9ef820219c`: UTC test clock.
+- Current code/test SHA: `6d63b483687f60e55c4d2add478b2f9ef820219c`.
+- Exact-head security audit on `6d63b48...`: SUCCESS, run `50692420400`.
+- Exact-head tests run `50692420427`: PENDING at last poll.
+- Exact-head MySQL run `50692420370`: IN PROGRESS at last poll, still initializing MySQL containers. No migration/suite/rollback success is claimed yet.
+- A tests run for immediately prior fixture SHA `23a8ead...` remained in progress at last poll; its result is not used as final evidence for `6d63b48...`.
+- Next: poll exact SHA `6d63b48...` tests and MySQL runs. If the streak test still fails, inspect the final database-cast/timezone values rather than weakening the assertion. Do not mark the candidate merge-ready until exact-head quality, full MySQL and migration rollback/reapply all pass.
