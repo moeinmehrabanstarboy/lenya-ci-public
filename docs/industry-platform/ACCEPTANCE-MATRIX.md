@@ -37,6 +37,7 @@ No row should be marked Passed until the exact implementation and its tests exis
 
 Detailed workflow scope and known limits are in [PROCUREMENT-DOMAIN-SPEC.md](PROCUREMENT-DOMAIN-SPEC.md). The first implementation adds:
 - Workspace-scoped requisition drafts/revisions, stock snapshots, versioned role-chain policy and retained approval rounds.
+- Optimistic edit concurrency: stale revision submissions are rejected without overwriting newer request fields or line items.
 - Requester/approver separation, branch-scoped read/write access, and workspace-wide policy controls.
 - Supplier quote line matching, same-currency comparison, separate price/quality/delivery scores, award reason and quote validity checks.
 - Budget commitment holds/releases separate from ledger actuals, and transactional conversion into existing purchase orders.
