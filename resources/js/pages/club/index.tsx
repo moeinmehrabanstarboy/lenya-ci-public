@@ -1,0 +1,140 @@
+import { Head, Link } from '@inertiajs/react';
+import { ArrowLeft, Award, BadgeCheck, Boxes, Calculator, Crown, Flame, Footprints, Gamepad2, ImagePlus, QrCode, Sparkles, Star, Target, Trophy, Zap } from 'lucide-react';
+import AppLayout from '@/layouts/app-layout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+type Level = { key: string; title: string; minXp: number; isCurrent: boolean; isUnlocked: boolean };
+type HistoryEntry = { id: number; xp: number; description: string; source: string; createdAt: string | null };
+type Mission = { id: number; title: string; description: string | null; xpReward: number; status: string; recurrence: string };
+type Badge = { id: number; key: string; title: string; description: string; icon: string; earned: boolean; earnedAt: string | null };
+type Props = {
+    enabled: boolean;
+    profile: {
+        totalXp: number; dailyXp: number; weeklyXp: number; dailyCap: number; weeklyCap: number;
+        currentLevel: { key: string; title: string; minXp: number; sortOrder: number } | null;
+        nextLevel: { key: string; title: string; minXp: number } | null;
+        remainingXp: number; progressPercent: number; levels: Level[];
+    };
+    history: HistoryEntry[]; missions: Mission[]; badges: Badge[];
+    stats: { completedMissions: number; totalMissions: number };
+    personalSpace: { exists: boolean };
+};
+const number = (value: number) => value.toLocaleString('fa-IR');
+const date = (value: string | null) => value ? new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
+
+export default function LenyaClub({ enabled, profile, history, missions, badges, stats, personalSpace }: Props) {
+    return <AppLayout breadcrumbs={[{ title: 'Lenya Club', href: '/club' }]}>
+        <Head title="Lenya Club" />
+        <main dir="rtl" className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+            <section className="relative overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-6 shadow-sm sm:p-8">
+                <div className="pointer-events-none absolute -left-16 -top-20 size-64 rounded-full bg-primary/10 blur-3xl" />
+                <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="max-w-2xl">
+                        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-background/70 px-3 py-1.5 text-xs font-bold text-primary"><Sparkles className="size-4" /> فضای شخصی رشد و تجربه</div>
+                        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">به Lenya Club خوش آمدی</h1>
+                        <p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">هر تجربه معتبر، یک قدم به سطح بعدی نزدیک‌ترت می‌کند. پیشرفتت به حساب خودت متصل است و به اشتراک یا عضویت در Workspace وابسته نیست.</p>
+                        <div className="mt-5 flex flex-wrap gap-3">
+                            <Link href="/missions" className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">مشاهده مأموریت‌ها <ArrowLeft className="size-4" /></Link>
+                            <Link href="/settings/avatar" className="inline-flex h-11 items-center gap-2 rounded-xl border bg-background/80 px-4 text-sm font-semibold transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">شخصیت شعله <Flame className="size-4" /></Link>
+                        </div>
+                    </div>
+                    <div className="grid min-w-0 grid-cols-2 gap-3 sm:min-w-[280px]">
+                        <div className="rounded-2xl border bg-background/75 p-4 backdrop-blur"><Trophy className="mb-3 size-5 text-amber-500" /><p className="text-xs text-muted-foreground">سطح فعلی</p><p className="mt-1 text-xl font-black">{profile.currentLevel?.title ?? 'جوانه'}</p></div>
+                        <div className="rounded-2xl border bg-background/75 p-4 backdrop-blur"><Zap className="mb-3 size-5 text-primary" /><p className="text-xs text-muted-foreground">XP کل</p><p className="mt-1 text-xl font-black tabular-nums">{number(profile.totalXp)}</p></div>
+                    </div>
+                </div>
+            </section>
+            {!enabled && <div role="status" className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm">مرکز Lenya Club موقتاً توسط مدیریت غیرفعال شده است. اطلاعات پیشرفت قبلی تو حفظ شده‌اند.</div>}
+            <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+                <Card className="overflow-hidden">
+                    <CardHeader className="pb-2"><CardTitle className="flex items-center justify-between gap-3"><span className="flex items-center gap-2"><Award className="size-5 text-primary" /> مسیر پیشرفت</span><span className="text-xs font-medium text-muted-foreground">{profile.nextLevel ? 'تا ' + profile.nextLevel.title : 'بالاترین سطح فعلی'}</span></CardTitle></CardHeader>
+                    <CardContent>
+                        <div className="flex items-end justify-between gap-3"><div><p className="text-2xl font-black">{number(profile.totalXp)} <span className="text-sm font-semibold text-muted-foreground">XP</span></p><p className="mt-1 text-xs text-muted-foreground">{profile.currentLevel?.title ?? 'جوانه'}</p></div><p className="text-sm font-bold text-primary tabular-nums">{number(profile.progressPercent)}٪</p></div>
+                        <div className="mt-4 h-3 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="پیشرفت تا سطح بعد" aria-valuemin={0} aria-valuemax={100} aria-valuenow={profile.progressPercent}><div className="h-full rounded-full bg-gradient-to-l from-primary/70 to-primary transition-[width] duration-700 motion-reduce:transition-none" style={{ width: profile.progressPercent + '%' }} /></div>
+                        <div className="mt-3 flex justify-between gap-3 text-xs text-muted-foreground"><span>{profile.nextLevel ? number(profile.remainingXp) + ' XP تا سطح بعد' : 'همه سطح‌های فعلی باز شده‌اند'}</span><span>{profile.nextLevel ? number(profile.nextLevel.minXp) + ' XP' : 'MAX'}</span></div>
+                    </CardContent>
+                </Card>
+                <div className="grid grid-cols-2 gap-3">
+                    {[
+                        { label: 'مأموریت‌های تکمیل‌شده', value: stats.completedMissions, icon: <Target className="size-5" /> },
+                        { label: 'XP امروز', value: profile.dailyXp, icon: <Zap className="size-5" /> },
+                        { label: 'XP این هفته', value: profile.weeklyXp, icon: <Sparkles className="size-5" /> },
+                        { label: 'فضای شخصی', value: personalSpace.exists ? 'فعال' : 'در انتظار ایجاد', icon: <Flame className="size-5" /> },
+                    ].map((item) => <Card key={item.label}><CardContent className="flex h-full min-h-28 flex-col justify-between p-4"><span className="text-primary">{item.icon}</span><div><p className="text-lg font-black tabular-nums">{typeof item.value === 'number' ? number(item.value) : item.value}</p><p className="mt-1 text-xs text-muted-foreground">{item.label}</p></div></CardContent></Card>)}
+                </div>
+            </section>
+            <section className="space-y-3">
+                <div className="flex items-end justify-between gap-3"><div><h2 className="text-xl font-black">مسیر سطح‌ها</h2><p className="mt-1 text-sm text-muted-foreground">سطح‌ها با ثبت XP واقعی در سرور باز می‌شوند.</p></div><span className="text-xs text-muted-foreground">{profile.levels.filter((level) => level.isUnlocked).length} از {profile.levels.length} سطح</span></div>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                    {profile.levels.map((level) => <Card key={level.key} className={level.isCurrent ? 'border-primary/50 bg-primary/[0.04] shadow-sm' : ''}><CardContent className="p-4"><div className="flex items-center justify-between gap-2"><span className={'flex size-10 items-center justify-center rounded-xl ' + (level.isUnlocked ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}><Trophy className="size-5" /></span>{level.isCurrent && <span className="text-[11px] font-bold text-primary">سطح فعلی</span>}{!level.isUnlocked && <span className="text-[11px] text-muted-foreground">قفل</span>}</div><h3 className="mt-3 font-bold">{level.title}</h3><p className="mt-1 text-xs text-muted-foreground">{number(level.minXp)} XP</p></CardContent></Card>)}
+                </div>
+            </section>
+
+
+            <section className="grid gap-6 lg:grid-cols-2">
+                <Card><CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-5 text-primary" /> مأموریت‌های پیشنهادی</CardTitle></CardHeader><CardContent className="space-y-3">
+                    {missions.length ? missions.map((mission) => <div key={mission.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{mission.title}</p><p className="mt-1 truncate text-xs text-muted-foreground">{mission.description || 'یک قدم کوچک برای رشد بردار.'}</p><p className="mt-1 text-xs text-primary">+{number(mission.xpReward)} XP · {mission.status === 'completed' ? 'تکمیل‌شده' : mission.status === 'submitted' ? 'در انتظار بررسی' : 'قابل انجام'}</p></div><Link href="/missions" aria-label={'مشاهده مأموریت ' + mission.title} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" /></Link></div>) : <p className="text-sm text-muted-foreground">در حال حاضر مأموریت فعالی وجود ندارد.</p>}
+                    <Link href="/missions" className="inline-flex items-center gap-2 pt-1 text-sm font-bold text-primary">همه مأموریت‌ها <ArrowLeft className="size-4" /></Link>
+                </CardContent></Card>
+                <Card><CardHeader><CardTitle className="flex items-center gap-2"><Gamepad2 className="size-5 text-primary" /> فعالیت‌های باشگاه</CardTitle></CardHeader><CardContent className="space-y-3">
+                    <div className="rounded-xl border p-4"><p className="font-bold">چالش انبار و هوش مالی</p><p className="mt-1 text-sm leading-6 text-muted-foreground">تصمیم‌های تمرینی را در محیط جداگانه بررسی کن؛ اطلاعات واقعی کسب‌وکارت تغییر نمی‌کند.</p><Link href="/club/games" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">ورود به مرکز بازی‌ها <ArrowLeft className="size-4" /></Link></div>
+                    <div className="rounded-xl border p-4"><p className="font-bold">آزمایشگاه هوشمند شعله</p><p className="mt-1 text-sm leading-6 text-muted-foreground">برای ایده‌پردازی، تبلیغات، معرفی محصول و حل مسئله با شعله گفت‌وگو کن.</p><div className="mt-3 flex flex-wrap gap-3"><Link href="/club/flame" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">ورود به آزمایشگاه <ArrowLeft className="size-4" /></Link><Link href="/settings/avatar" className="inline-flex items-center gap-1 text-xs text-muted-foreground">شخصی‌سازی آواتار</Link></div></div>
+                </CardContent></Card>
+            </section>
+            <section className="grid gap-3 sm:grid-cols-2">
+                <Link href="/club/qr" className="group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><QrCode className="size-5" /></span>
+                    <span className="min-w-0 flex-1"><span className="block font-bold">سازنده QR</span><span className="mt-1 block text-xs text-muted-foreground">ساخت، شخصی‌سازی و دریافت خروجی برداری</span></span>
+                    <ArrowLeft className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
+                </Link>
+                <Link href="/club/posters" className="group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><ImagePlus className="size-5" /></span>
+                    <span className="min-w-0 flex-1"><span className="block font-bold">استودیوی پوستر</span><span className="mt-1 block text-xs text-muted-foreground">طراحی قالب و خروجی PNG یا SVG</span></span>
+                    <ArrowLeft className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
+                </Link>
+            </section>
+
+            <section className="space-y-3">
+                <div className="flex items-end justify-between gap-3">
+                    <div><h2 className="text-xl font-black">نشان‌های افتخار</h2><p className="mt-1 text-sm text-muted-foreground">نشان‌ها پس از ثبت فعالیت معتبر در سرور باز می‌شوند.</p></div>
+                    <span className="text-xs text-muted-foreground">{badges.filter((badge) => badge.earned).length.toLocaleString('fa-IR')} از {badges.length.toLocaleString('fa-IR')} نشان</span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {badges.map((badge) => {
+                        const icons: Record<string, typeof Award> = {
+                            award: Award,
+                            footprints: Footprints,
+                            target: Target,
+                            boxes: Boxes,
+                            calculator: Calculator,
+                            'gamepad-2': Gamepad2,
+                            star: Star,
+                            crown: Crown,
+                        };
+                        const Icon = icons[badge.icon] ?? BadgeCheck;
+                        return (
+                            <Card key={badge.key} className={badge.earned ? 'border-primary/30 bg-primary/[0.03]' : 'opacity-75'}>
+                                <CardContent className="flex min-h-32 gap-3 p-4">
+                                    <span className={'flex size-11 shrink-0 items-center justify-center rounded-xl ' + (badge.earned ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}>
+                                        <Icon className="size-5" />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <p className="font-bold">{badge.title}</p>
+                                        <p className="mt-1 text-xs leading-6 text-muted-foreground">{badge.description}</p>
+                                        <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold">
+                                            {badge.earned ? <><BadgeCheck className="size-3.5 text-primary" /> دریافت‌شده</> : 'هنوز باز نشده'}
+                                        </p>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        );
+                    })}
+                </div>
+            </section>
+            <Card><CardHeader><CardTitle className="flex items-center gap-2"><Zap className="size-5 text-primary" /> تاریخچه XP</CardTitle></CardHeader><CardContent className="space-y-3">
+                {history.length ? history.map((entry) => <div key={entry.id} className="flex items-center justify-between gap-3 border-b pb-3 last:border-0 last:pb-0"><div className="min-w-0"><p className="truncate text-sm font-semibold">{entry.description}</p><p className="mt-1 text-xs text-muted-foreground">{date(entry.createdAt)}</p></div><span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-sm font-black text-primary">+{number(entry.xp)} XP</span></div>) : <p className="text-sm text-muted-foreground">هنوز XP ثبت نشده است. با تکمیل یک مأموریت شروع کن.</p>}
+            </CardContent></Card>
+        </main>
+    </AppLayout>;
+}
+LenyaClub.layout = { breadcrumbs: [{ title: 'Lenya Club' }] };

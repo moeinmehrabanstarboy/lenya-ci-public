@@ -29,6 +29,7 @@ type Mission = {
     evidence_retention_days: number;
     category: string;
     points_reward: number;
+    xp_reward: number;
     recurrence: string;
     evidence_required: boolean;
     ends_at: string | null;
@@ -156,9 +157,10 @@ function MissionCard({ mission }: { mission: Mission }) {
                             )}
                         </div>
                     </div>
-                    <span className="shrink-0 rounded-full bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-700">
-                        +{number(mission.points_reward)}
-                    </span>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="rounded-full bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-700">+{number(mission.points_reward)} امتیاز</span>
+                        {mission.xp_reward > 0 && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">+{number(mission.xp_reward)} XP</span>}
+                    </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground">
                     <span>

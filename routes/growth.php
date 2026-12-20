@@ -15,6 +15,7 @@ use App\Http\Controllers\Growth\GrowthMarketingAgentController;
 use App\Http\Controllers\Growth\GrowthMediaController;
 use App\Http\Controllers\Growth\GrowthPlanCatalogController;
 use App\Http\Controllers\Growth\GrowthTrackingController;
+use App\Http\Controllers\Growth\LenyaClubAdminController;
 use App\Http\Controllers\Growth\PlatformAnnouncementController;
 use App\Http\Controllers\Growth\PlatformArticleAdminController;
 use App\Http\Controllers\Growth\PlatformMissionsAdminController;
@@ -162,6 +163,17 @@ Route::prefix('admin/growth')
         Route::post('/leads/reminders/{notification}/read', [GrowthLeadController::class, 'markReminderRead'])->middleware('throttle:30,1')->name('leads.reminders.read');
         Route::patch('/leads/{lead}/stage', [GrowthLeadController::class, 'updateStage'])->middleware('throttle:30,1')->name('leads.stage');
         Route::post('/leads/{lead}/notes', [GrowthLeadController::class, 'addNote'])->middleware('throttle:20,1')->name('leads.notes.store');
+
+        Route::get('/club', [LenyaClubAdminController::class, 'index'])->name('club.index');
+        Route::post('/club/levels', [LenyaClubAdminController::class, 'storeLevel'])->middleware('throttle:10,1')->name('club.levels.store');
+        Route::patch('/club/levels/{level}', [LenyaClubAdminController::class, 'updateLevel'])->whereNumber('level')->middleware('throttle:20,1')->name('club.levels.update');
+        Route::patch('/club/settings', [LenyaClubAdminController::class, 'updateSettings'])->middleware('throttle:10,1')->name('club.settings.update');
+        Route::post('/club/badges', [LenyaClubAdminController::class, 'storeBadge'])->middleware('throttle:10,1')->name('club.badges.store');
+        Route::patch('/club/badges/{badge}', [LenyaClubAdminController::class, 'updateBadge'])->whereNumber('badge')->middleware('throttle:20,1')->name('club.badges.update');
+        Route::post('/club/game-scenarios', [LenyaClubAdminController::class, 'storeGameScenario'])->middleware('throttle:10,1')->name('club.game-scenarios.store');
+        Route::patch('/club/game-scenarios/{scenario}', [LenyaClubAdminController::class, 'updateGameScenario'])->whereNumber('scenario')->middleware('throttle:20,1')->name('club.game-scenarios.update');
+        Route::post('/club/poster-templates', [LenyaClubAdminController::class, 'storePosterTemplate'])->middleware('throttle:10,1')->name('club.poster-templates.store');
+        Route::patch('/club/poster-templates/{template}', [LenyaClubAdminController::class, 'updatePosterTemplate'])->whereNumber('template')->middleware('throttle:20,1')->name('club.poster-templates.update');
 
         Route::get('/missions', [PlatformMissionsAdminController::class, 'index'])->name('missions.index');
         Route::post('/missions', [PlatformMissionsAdminController::class, 'storeMission'])->middleware('throttle:10,1')->name('missions.store');

@@ -1,0 +1,453 @@
+<?php
+
+namespace App\Http\Controllers\Growth;
+
+use App\Http\Controllers\Controller;
+use App\Models\LenyaClubLevel;
+use App\Models\LenyaClubBadge;
+use App\Models\LenyaClubGameScenario;
+use App\Models\LenyaClubPosterTemplate;
+use App\Models\LenyaClubXpLedger;
+use App\Models\PlatformMission;
+use App\Models\PlatformMissionAuditEvent;
+use App\Models\UserMissionProgress;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class LenyaClubAdminController extends Controller
+{
+    public function index(): Response
+    {
+        $badges = LenyaClubBadge::query()
+            ->withCount('awards')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (LenyaClubBadge $badge): array => [
+                'id' => (int) $badge->getKey(),
+                'key' => $badge->badge_key,
+                'title' => $badge->title,
+                'description' => $badge->description,
+                'icon' => $badge->icon,
+                'criteria' => $badge->criteria,
+                'sortOrder' => (int) $badge->sort_order,
+                'isActive' => (bool) $badge->is_active,
+                'awardsCount' => (int) $badge->awards_count,
+            ]);
+
+        $levels = LenyaClubLevel::query()->orderBy('min_xp')->orderBy('sort_order')->get()
+            ->map(fn (LenyaClubLevel $level): array => [
+                'id' => (int) $level->getKey(), 'key' => $level->level_key,
+                'title' => $level->title, 'minXp' => (int) $level->min_xp,
+                'sortOrder' => (int) $level->sort_order, 'isActive' => (bool) $level->is_active,
+            ]);
+        $gameScenarios = LenyaClubGameScenario::query()
+            ->orderBy('game_key')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (LenyaClubGameScenario $scenario): array => [
+                'id' => (int) $scenario->getKey(),
+                'key' => $scenario->scenario_key,
+                'gameKey' => $scenario->game_key,
+                'difficulty' => $scenario->difficulty,
+                'title' => $scenario->title,
+                'description' => $scenario->description,
+                'question' => $scenario->question,
+                'scenarioData' => $scenario->scenario_data,
+                'options' => $scenario->options,
+                'correctOption' => $scenario->correct_option,
+                'explanation' => $scenario->explanation,
+                'xpReward' => (int) $scenario->xp_reward,
+                'isActive' => (bool) $scenario->is_active,
+                'sortOrder' => (int) $scenario->sort_order,
+                'attemptsCount' => (int) $scenario->attempts()->count(),
+            ]);
+
+        $posterTemplates = LenyaClubPosterTemplate::query()
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn (LenyaClubPosterTemplate $template): array => [
+                'id' => (int) $template->getKey(),
+                'key' => $template->template_key,
+                'title' => $template->title,
+                'description' => $template->description,
+                'accentColor' => $template->accent_color,
+                'isActive' => (bool) $template->is_active,
+                'sortOrder' => (int) $template->sort_order,
+                'postersCount' => $template->posters()->count(),
+            ]);
+        return Inertia::render('admin/growth/club/index', [
+            'levels' => $levels,
+            'badges' => $badges,
+            'posterTemplates' => $posterTemplates,
+            'gameScenarios' => $gameScenarios,
+            'settings' => [
+                'enabled' => $this->setting('enabled', true),
+                'dailyXpCap' => $this->setting('daily_xp_cap', 500),
+                'weeklyXpCap' => $this->setting('weekly_xp_cap', 2000),
+                'flameLabEnabled' => $this->setting('flame_lab_enabled', true),
+                'qrEnabled' => $this->setting('qr_enabled', true),
+                'posterEnabled' => $this->setting('poster_enabled', true),
+                'dailyFlameLabLimit' => $this->setting('daily_flame_lab_limit', 20),
+                'inventoryGameEnabled' => $this->setting('inventory_game_enabled', true),
+                'financialGameEnabled' => $this->setting('financial_game_enabled', true),
+            ],
+            'stats' => [
+                'activeUsers30d' => LenyaClubXpLedger::query()->where('created_at', '>=', now()->subDays(30))->distinct('user_id')->count('user_id'),
+                'xpDistributed' => (int) LenyaClubXpLedger::query()->where('xp_delta', '>', 0)->sum('xp_delta'),
+                'xpToday' => (int) LenyaClubXpLedger::query()->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfDay())->sum('xp_delta'),
+                'activeMissions' => PlatformMission::query()->where('status', 'active')->count(),
+                'completedMissions' => UserMissionProgress::query()->where('status', 'completed')->count(),
+                'gameScenarios' => LenyaClubGameScenario::query()->count(),
+                'activeGameScenarios' => LenyaClubGameScenario::query()->where('is_active', true)->count(),
+            ],
+        ]);
+    }
+
+    public function storeLevel(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'key' => ['required', 'string', 'min:2', 'max:80', 'regex:/^[a-z][a-z0-9_]*$/', 'unique:lenya_club_levels,level_key'],
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'min_xp' => ['required', 'integer', 'min:0', 'max:1000000000', 'unique:lenya_club_levels,min_xp'],
+        ]);
+        $level = LenyaClubLevel::query()->create([
+            'level_key' => $data['key'], 'title' => $data['title'],
+            'min_xp' => $data['min_xp'], 'sort_order' => (int) LenyaClubLevel::query()->max('sort_order') + 1,
+            'is_active' => true,
+        ]);
+        $this->audit($request, 'club.level.created', $level, ['min_xp' => $level->min_xp]);
+        return back()->with('success', 'سطح جدید به Lenya Club اضافه شد.');
+    }
+
+    public function updateLevel(Request $request, LenyaClubLevel $level): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'min_xp' => ['required', 'integer', 'min:0', 'max:1000000000', Rule::unique('lenya_club_levels', 'min_xp')->ignore($level->getKey())],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:1000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+        if ((int) $level->min_xp === 0 && ! $data['is_active']) {
+            throw ValidationException::withMessages(['is_active' => 'سطح پایه با XP صفر باید فعال بماند.']);
+        }
+        if ((int) $level->min_xp === 0 && (int) $data['min_xp'] !== 0) {
+            throw ValidationException::withMessages(['min_xp' => 'سطح پایه باید حداقل XP صفر داشته باشد.']);
+        }
+        $level->fill($data)->save();
+        $this->audit($request, 'club.level.updated', $level, $data);
+        return back()->with('success', 'تنظیمات سطح ذخیره شد.');
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'daily_xp_cap' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'weekly_xp_cap' => ['required', 'integer', 'min:0', 'max:5000000', 'gte:daily_xp_cap'],
+            'flame_lab_enabled' => ['required', 'boolean'],
+            'qr_enabled' => ['required', 'boolean'],
+            'poster_enabled' => ['required', 'boolean'],
+            'daily_flame_lab_limit' => ['required', 'integer', 'min:0', 'max:500'],
+            'inventory_game_enabled' => ['required', 'boolean'],
+            'financial_game_enabled' => ['required', 'boolean'],
+        ]);
+        DB::transaction(function () use ($data, $request): void {
+            foreach ($data as $key => $value) {
+                $setting = [
+                    'setting_value' => json_encode($value, JSON_THROW_ON_ERROR),
+                    'updated_by' => $request->user()->getKey(),
+                    'updated_at' => now(),
+                ];
+                if (DB::table('lenya_club_settings')->where('setting_key', $key)->exists()) {
+                    DB::table('lenya_club_settings')->where('setting_key', $key)->update($setting);
+                } else {
+                    DB::table('lenya_club_settings')->insert([
+                        'setting_key' => $key,
+                        ...$setting,
+                        'created_at' => now(),
+                    ]);
+                }
+            }
+        });
+        $this->audit($request, 'club.settings.updated', new LenyaClubLevel, $data);
+        return back()->with('success', 'تنظیمات Lenya Club ذخیره شد.');
+    }
+
+    public function storePosterTemplate(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'key' => ['required', 'string', 'min:2', 'max:60', 'regex:/^[a-z][a-z0-9_-]*$/', 'unique:lenya_club_poster_templates,template_key'],
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'description' => ['required', 'string', 'min:5', 'max:500'],
+            'accent_color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+        ]);
+
+        $template = LenyaClubPosterTemplate::query()->create([
+            'template_key' => $data['key'],
+            'title' => $data['title'],
+            'description' => $data['description'],
+            'category' => 'general',
+            'accent_color' => strtoupper($data['accent_color']),
+            'sort_order' => (int) LenyaClubPosterTemplate::query()->max('sort_order') + 1,
+            'is_active' => true,
+        ]);
+
+        $this->audit($request, 'club.poster_template.created', $template, ['template_key' => $template->template_key]);
+
+        return back()->with('success', 'قالب پوستر به کتابخانه اضافه شد.');
+    }
+
+    public function updatePosterTemplate(Request $request, LenyaClubPosterTemplate $template): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'description' => ['required', 'string', 'min:5', 'max:500'],
+            'accent_color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:1000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        if (! $data['is_active'] && $template->is_active
+            && LenyaClubPosterTemplate::query()->where('is_active', true)->count() <= 1) {
+            throw ValidationException::withMessages([
+                'is_active' => 'حداقل یک قالب پوستر باید فعال باقی بماند.',
+            ]);
+        }
+
+        $template->fill([
+            ...$data,
+            'accent_color' => strtoupper($data['accent_color']),
+        ])->save();
+
+        $this->audit($request, 'club.poster_template.updated', $template, $data);
+
+        return back()->with('success', 'قالب پوستر به‌روزرسانی شد.');
+    }
+
+    public function storeGameScenario(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'scenario_key' => ['required', 'string', 'min:2', 'max:100', 'regex:/^[a-z0-9][a-z0-9_-]*$/', 'unique:lenya_club_game_scenarios,scenario_key'],
+            'game_key' => ['required', Rule::in(['inventory', 'financial'])],
+            'difficulty' => ['required', Rule::in(['easy', 'medium', 'advanced'])],
+            'title' => ['required', 'string', 'min:2', 'max:160'],
+            'description' => ['required', 'string', 'min:5', 'max:1000'],
+            'question' => ['required', 'string', 'min:10', 'max:3000'],
+            'scenario_data' => ['required', 'string', 'max:12000', 'json'],
+            'options' => ['required', 'string', 'max:8000', 'json'],
+            'correct_option' => ['required', 'string', 'min:1', 'max:80'],
+            'explanation' => ['required', 'string', 'min:5', 'max:3000'],
+            'xp_reward' => ['required', 'integer', 'min:0', 'max:500'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:10000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $scenarioData = json_decode($data['scenario_data'], true, 32, JSON_THROW_ON_ERROR);
+        $options = json_decode($data['options'], true, 16, JSON_THROW_ON_ERROR);
+
+        $this->validateScenarioStructure($options, $scenarioData, $data['correct_option']);
+
+        $scenario = LenyaClubGameScenario::query()->create([
+            ...$data,
+            'scenario_data' => $scenarioData,
+            'options' => $options,
+        ]);
+
+        $this->audit($request, 'club.game_scenario.created', $scenario, [
+            'game_key' => $scenario->game_key,
+            'scenario_key' => $scenario->scenario_key,
+        ]);
+
+        return back()->with('success', 'سناریوی آموزشی ساخته شد.');
+    }
+
+    public function updateGameScenario(Request $request, LenyaClubGameScenario $scenario): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:2', 'max:160'],
+            'description' => ['required', 'string', 'min:5', 'max:1000'],
+            'question' => ['required', 'string', 'min:10', 'max:3000'],
+            'scenario_data' => ['required', 'string', 'max:12000', 'json'],
+            'options' => ['required', 'string', 'max:8000', 'json'],
+            'correct_option' => ['required', 'string', 'min:1', 'max:80'],
+            'explanation' => ['required', 'string', 'min:5', 'max:3000'],
+            'xp_reward' => ['required', 'integer', 'min:0', 'max:500'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:10000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $scenarioData = json_decode($data['scenario_data'], true, 32, JSON_THROW_ON_ERROR);
+        $options = json_decode($data['options'], true, 16, JSON_THROW_ON_ERROR);
+        $this->validateScenarioStructure($options, $scenarioData, $data['correct_option']);
+
+        if ($scenario->attempts()->exists()) {
+            $contentChanged = $scenario->title !== $data['title']
+                || $scenario->description !== $data['description']
+                || $scenario->question !== $data['question']
+                || $scenario->scenario_data !== $scenarioData
+                || $scenario->options !== $options
+                || $scenario->correct_option !== $data['correct_option']
+                || $scenario->explanation !== $data['explanation']
+                || (int) $scenario->xp_reward !== (int) $data['xp_reward'];
+
+            if ($contentChanged) {
+                throw ValidationException::withMessages([
+                    'scenario' => 'محتوای سناریویی که اجرا شده است برای حفظ صحت سوابق تغییرناپذیر است؛ سناریوی جدیدی با کلید تازه بسازید.',
+                ]);
+            }
+        }
+
+        $scenario->fill([
+            ...$data,
+            'scenario_data' => $scenarioData,
+            'options' => $options,
+        ])->save();
+
+        $this->audit($request, 'club.game_scenario.updated', $scenario, $data);
+
+        return back()->with('success', 'سناریوی آموزشی به‌روزرسانی شد.');
+    }
+
+    private function validateScenarioStructure(mixed $options, mixed $scenarioData, string $correctOption): void
+    {
+        if (! is_array($scenarioData) || array_is_list($scenarioData)) {
+            throw ValidationException::withMessages([
+                'scenario_data' => 'اطلاعات سناریو باید یک شیء JSON معتبر باشد.',
+            ]);
+        }
+
+        if (! is_array($options) || ! array_is_list($options) || count($options) < 2 || count($options) > 6) {
+            throw ValidationException::withMessages([
+                'options' => 'هر سناریو باید بین ۲ تا ۶ گزینه داشته باشد.',
+            ]);
+        }
+
+        $keys = [];
+        foreach ($options as $option) {
+            if (! is_array($option)
+                || ! is_string($option['key'] ?? null)
+                || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $option['key'])
+                || ! is_string($option['label'] ?? null)
+                || trim($option['label']) === ''
+                || mb_strlen($option['label']) > 500) {
+                throw ValidationException::withMessages([
+                    'options' => 'هر گزینه باید کلید یکتا و متن معتبر داشته باشد.',
+                ]);
+            }
+
+            $keys[] = $option['key'];
+        }
+
+        if (count($keys) !== count(array_unique($keys)) || ! in_array($correctOption, $keys, true)) {
+            throw ValidationException::withMessages([
+                'correct_option' => 'گزینه صحیح باید یکی از گزینه‌های یکتای همین سناریو باشد.',
+            ]);
+        }
+    }
+
+    public function storeBadge(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'key' => ['required', 'string', 'min:2', 'max:80', 'regex:/^[a-z][a-z0-9_-]*$/', 'unique:lenya_club_badges,badge_key'],
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'description' => ['required', 'string', 'min:5', 'max:500'],
+            'icon' => ['required', 'string', 'min:2', 'max:60', 'regex:/^[a-z0-9-]+$/'],
+            'criteria' => ['required', 'string', 'max:1000', 'json'],
+        ]);
+
+        $criteria = $this->decodeBadgeCriteria($data['criteria']);
+        $badge = LenyaClubBadge::query()->create([
+            'badge_key' => $data['key'],
+            'title' => $data['title'],
+            'description' => $data['description'],
+            'icon' => $data['icon'],
+            'criteria' => $criteria,
+            'sort_order' => (int) LenyaClubBadge::query()->max('sort_order') + 1,
+            'is_active' => true,
+        ]);
+
+        $this->audit($request, 'club.badge.created', $badge, ['criteria' => $criteria]);
+
+        return back()->with('success', 'نشان جدید به باشگاه اضافه شد.');
+    }
+
+    public function updateBadge(Request $request, LenyaClubBadge $badge): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'description' => ['required', 'string', 'min:5', 'max:500'],
+            'icon' => ['required', 'string', 'min:2', 'max:60', 'regex:/^[a-z0-9-]+$/'],
+            'criteria' => ['required', 'string', 'max:1000', 'json'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:1000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $criteria = $this->decodeBadgeCriteria($data['criteria']);
+        $badge->fill([...$data, 'criteria' => $criteria])->save();
+        $this->audit($request, 'club.badge.updated', $badge, $data);
+
+        return back()->with('success', 'تنظیمات نشان به‌روزرسانی شد.');
+    }
+
+    private function decodeBadgeCriteria(string $raw): array
+    {
+        try {
+            $criteria = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw ValidationException::withMessages([
+                'criteria' => 'شرط نشان باید JSON معتبر باشد.',
+            ]);
+        }
+
+        $allowed = [
+            'min_xp',
+            'completed_missions',
+            'correct_games',
+            'inventory_correct',
+            'financial_correct',
+        ];
+
+        if (! is_array($criteria) || array_is_list($criteria) || $criteria === [] || count($criteria) > count($allowed)) {
+            throw ValidationException::withMessages([
+                'criteria' => 'شرط نشان باید یک شیء JSON با حداقل یک معیار داشته باشد.',
+            ]);
+        }
+
+        foreach ($criteria as $key => $threshold) {
+            if (! in_array($key, $allowed, true)
+                || ! is_int($threshold)
+                || $threshold < 1
+                || $threshold > 1000000000) {
+                throw ValidationException::withMessages([
+                    'criteria' => 'معیار نشان یا مقدار آن معتبر نیست.',
+                ]);
+            }
+        }
+
+        return $criteria;
+    }
+
+    private function setting(string $key, mixed $default): mixed
+    {
+        $value = DB::table('lenya_club_settings')->where('setting_key', $key)->value('setting_value');
+        $decoded = is_string($value) ? json_decode($value, true) : null;
+        return $decoded ?? $default;
+    }
+
+    private function audit(Request $request, string $event, Model $subject, array $metadata = []): void
+    {
+        PlatformMissionAuditEvent::query()->create([
+            'actor_user_id' => $request->user()->getKey(), 'event_key' => $event,
+            'subject_type' => $subject::class, 'subject_id' => $subject->exists ? $subject->getKey() : null,
+            'metadata' => $metadata, 'occurred_at' => now(),
+        ]);
+    }
+}

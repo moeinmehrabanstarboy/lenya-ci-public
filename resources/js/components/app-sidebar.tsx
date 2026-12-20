@@ -8,6 +8,7 @@ import {
     FolderGit2,
     LayoutGrid,
     Megaphone,
+    Sparkles,
     Trophy,
 } from 'lucide-react';
 
@@ -63,6 +64,7 @@ export function AppSidebar() {
     }>().props;
     const navItems: NavItem[] = [
         ...mainNavItems,
+        { title: 'Lenya Club', href: '/club', icon: Sparkles },
         { title: 'مأموریت‌ها و پاداش‌ها', href: '/missions', icon: Trophy },
         ...(growth.isPlatformAdmin
             ? [
@@ -70,6 +72,11 @@ export function AppSidebar() {
                       title: 'مأموریت‌ها و پاداش‌ها (مدیریت)',
                       href: '/admin/growth/missions',
                       icon: ClipboardList,
+                  },
+                  {
+                      title: 'مدیریت Lenya Club',
+                      href: '/admin/growth/club',
+                      icon: Sparkles,
                   },
                   {
                       title: 'بازاریابی',

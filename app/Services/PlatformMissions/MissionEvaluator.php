@@ -6,6 +6,7 @@ use App\Models\PlatformMission;
 use App\Models\PlatformMissionAuditEvent;
 use App\Models\User;
 use App\Models\UserMissionProgress;
+use App\Services\LenyaClub\LenyaClubExperienceService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -19,7 +20,10 @@ final class MissionEvaluator
         'user.personal_workspace_provisioned',
     ];
 
-    public function __construct(private readonly PointsLedgerService $points) {}
+    public function __construct(
+        private readonly PointsLedgerService $points,
+        private readonly LenyaClubExperienceService $experience,
+    ) {}
 
     public function evaluate(User $user, string $eventKey, ?int $sourceId = null): int
     {
@@ -172,6 +176,15 @@ final class MissionEvaluator
                 'mission_award',
                 ['event_key' => $lockedMission->event_key, 'source_id' => $sourceId],
             );
+
+            $this->experience->awardMissionCompletion(
+                $lockedUser,
+                $lockedMission,
+                $periodKey,
+                metadata: ['event_key' => $lockedMission->event_key, 'source_id' => $sourceId],
+            );
+
+            app(\App\Services\LenyaClub\LenyaClubAchievementService::class)->sync($lockedUser);
 
             PlatformMissionAuditEvent::query()->create([
                 'subject_user_id' => $lockedUser->getKey(),

@@ -29,6 +29,7 @@ type Mission = {
     } | null;
     category: string;
     points_reward: number;
+    xp_reward: number;
     recurrence: string;
     cooldown_hours: number;
     per_user_limit: number;
@@ -333,6 +334,7 @@ function MissionRow({ item }: { item: Mission }) {
         ],
         category: item.category,
         points_reward: String(item.points_reward),
+        xp_reward: String(item.xp_reward),
         recurrence: item.recurrence,
         cooldown_hours: String(item.cooldown_hours),
         per_user_limit: String(item.per_user_limit),
@@ -414,6 +416,10 @@ function MissionRow({ item }: { item: Mission }) {
                                 form.setData('points_reward', e.target.value)
                             }
                         />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>XP پیشرفت (مستقل از امتیاز قابل‌مصرف)</span>
+                        <input type="number" min="0" max="1000000" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.xp_reward} onChange={(e) => form.setData('xp_reward', e.target.value)} />
                     </label>
                     <label className="space-y-1 text-sm sm:col-span-2">
                         <span>توضیحات</span>
@@ -902,6 +908,7 @@ export default function MissionsAdminIndex({
         verification_method: 'manual',
         event_key: '',
         points_reward: '100',
+        xp_reward: '50',
         recurrence: 'once',
         cooldown_hours: '0',
         per_user_limit: '1',
@@ -1069,6 +1076,10 @@ export default function MissionsAdminIndex({
                                             )
                                         }
                                     />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>XP پیشرفت (مستقل از امتیاز قابل‌مصرف)</span>
+                                    <input type="number" min="0" max="1000000" className="h-10 w-full rounded-xl border bg-background px-3" value={mission.data.xp_reward} onChange={(e) => mission.setData('xp_reward', e.target.value)} />
                                 </label>
                                 <label className="space-y-1 text-sm">
                                     <span>دسته</span>

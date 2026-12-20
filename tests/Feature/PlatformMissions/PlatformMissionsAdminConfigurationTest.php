@@ -148,6 +148,7 @@ class PlatformMissionsAdminConfigurationTest extends TestCase
         $mission = PlatformMission::query()
             ->where('title', 'مأموریت زمان‌بندی‌شده')
             ->firstOrFail();
+        $this->assertSame(0, (int) $mission->xp_reward);
 
         $this->assertSame(125, (int) $mission->max_completions);
         $this->assertNotNull($mission->starts_at);

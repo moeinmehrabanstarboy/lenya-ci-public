@@ -62,9 +62,17 @@ export default function AssistantChat({
     onAssistantExpressionChange,
     navigationSection = 'assistant',
     hideHeader = false,
+    lockPrivateScope = false,
+    promptRequest = null,
+    onPromptRequestComplete,
+    onBeforeSend,
 }: {
     variant?: 'page' | 'panel';
     hideHeader?: boolean;
+    lockPrivateScope?: boolean;
+    promptRequest?: { id: string; content: string } | null;
+    onPromptRequestComplete?: (id: string) => void;
+    onBeforeSend?: () => Promise<boolean>;
     experienceMode?: AiExperienceMode;
     navigationSection?:
         | 'assistant'
@@ -81,7 +89,24 @@ export default function AssistantChat({
 }) {
     const chat = useAiChat();
     const { tenancy } = usePage<SharedProps>().props;
-    const currentWorkspace = tenancy?.currentWorkspace ?? null;
+    const currentWorkspace = lockPrivateScope ? null : tenancy?.currentWorkspace ?? null;
+    const handledPromptRequestRef = useRef<string | null>(null);
+    const handleSend = useCallback(async (content: string): Promise<boolean> => {
+        if (onBeforeSend && !(await onBeforeSend())) {
+            return false;
+        }
+
+        return chat.sendMessage(content);
+    }, [chat.sendMessage, onBeforeSend]);
+    const handleVoiceSend = useCallback(async (
+        ...args: Parameters<typeof chat.sendVoiceMessage>
+    ): Promise<string | null> => {
+        if (onBeforeSend && !(await onBeforeSend())) {
+            return null;
+        }
+
+        return chat.sendVoiceMessage(...args);
+    }, [chat.sendVoiceMessage, onBeforeSend]);
     const scrollRef = useRef<HTMLDivElement>(null);
     const scrollContentRef = useRef<HTMLDivElement>(null);
     const shouldFollowRef = useRef(true);
@@ -144,6 +169,35 @@ export default function AssistantChat({
         currentWorkspace?.id ?? null,
     );
     currentWorkspaceIdRef.current = currentWorkspace?.id ?? null;
+
+    useEffect(() => {
+        if (lockPrivateScope && chat.scope !== 'private') {
+            chat.newConversation();
+            chat.setScope('private');
+        }
+    }, [chat.newConversation, chat.scope, chat.setScope, lockPrivateScope]);
+
+    useEffect(() => {
+        if (!promptRequest || (lockPrivateScope && chat.scope !== 'private')) {
+            return;
+        }
+
+        if (handledPromptRequestRef.current === promptRequest.id) {
+            return;
+        }
+
+        handledPromptRequestRef.current = promptRequest.id;
+        void handleSend(promptRequest.content).finally(() => {
+            onPromptRequestComplete?.(promptRequest.id);
+        });
+    }, [
+        chat.scope,
+        handleSend,
+        lockPrivateScope,
+        onPromptRequestComplete,
+        promptRequest?.content,
+        promptRequest?.id,
+    ]);
 
     useLayoutEffect(() => {
         toolsRequestVersionRef.current += 1;
@@ -615,7 +669,12 @@ export default function AssistantChat({
                                     ].join(' ')}
                                 />
                             </button>
-                            <select
+                            {lockPrivateScope ? (
+                                <span className="rounded-lg border border-slate-700/80 px-2 py-2 text-xs text-slate-200">
+                                    گفتگوی خصوصی
+                                </span>
+                            ) : (
+<select
                                 aria-label="محدوده گفتگو"
                                 value={chat.scope}
                                 onChange={(event) =>
@@ -631,6 +690,7 @@ export default function AssistantChat({
                                     فضای کاری جاری
                                 </option>
                             </select>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => {
@@ -732,7 +792,12 @@ export default function AssistantChat({
                                 </p>
                             ) : null}
                         </div>
-                        <select
+                        {lockPrivateScope ? (
+                                <span className="shrink-0 rounded-lg border border-slate-700/80 px-2 py-2 text-[10px] text-slate-200">
+                                    گفتگوی خصوصی
+                                </span>
+                            ) : (
+<select
                             aria-label="محدوده گفتگو"
                             value={chat.scope}
                             onChange={(event) =>
@@ -748,6 +813,7 @@ export default function AssistantChat({
                                 فضای کاری جاری
                             </option>
                         </select>
+                            )}
                         <button
                             type="button"
                             onClick={() => {
@@ -1207,7 +1273,7 @@ export default function AssistantChat({
                                                         key={suggestion}
                                                         type="button"
                                                         onClick={() =>
-                                                            void chat.sendMessage(
+                                                            void handleSend(
                                                                 suggestion,
                                                             )
                                                         }
@@ -1269,8 +1335,8 @@ export default function AssistantChat({
                         <AssistantComposer
                             sending={chat.sending}
                             disabled={chat.loading}
-                            onSubmit={chat.sendMessage}
-                            onVoiceSubmit={chat.sendVoiceMessage}
+                            onSubmit={handleSend}
+                            onVoiceSubmit={handleVoiceSend}
                             onVoiceAudioReady={saveVoiceReplyAudio}
                             onAudioLevel={onAudioLevel}
                             onLiveVoiceActiveChange={setLiveVoiceActive}
