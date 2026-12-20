@@ -88,3 +88,21 @@
 - Owner-side Windows/WAMP visual/local acceptance remains outstanding; no local WAMP checkout was modified in this work.
 
 **Next:** confirm MySQL full-suite and rollback/reapply results; fix only an evidenced failure, rerun on the resulting code head, then finalize this checkpoint. Keep `main` untouched.
+
+
+## Final test evidence and acceptance handoff — 2026-12-20
+
+- Application/test commit under validation: `ec988735c8f012b1c37bc9fcf5fcbe6e9aac48f4`.
+- Checkpoint-only commit after successful validation: `7279d5abf09aa10bea6ec6ef745c0aa77bde640e`.
+- SQLite full quality suite (`50688239558`): SUCCESS — **1,699 tests, 16,872 assertions, 13 skipped**. SQLite purchase-receipt integrity, workflow regression and migration rollback/reapply passed; static quality, OpenAPI lint, frontend contracts, production build and SQLite Loyalty regression passed.
+- MySQL 8.4 suite (`50688239528`): SUCCESS — migrations passed; complete Laravel suite **1,698 passed, 1 skipped, 16,271 assertions**; final migration rollback and reapply passed.
+- Assistant 4 browser + accessibility (`50688239508`): SUCCESS — **14/14 browser tests**, Axe page and floating-panel scans passed; unmocked browser-to-Laravel API and real tool/form approval lifecycle passed.
+- Live Qwen3.5 Persian generation and function-call validation (job in `50688239558`): SUCCESS.
+- Live Piper + Faster-Whisper Persian round trip and local WebSocket/replay-protection validation (`50688239538`): SUCCESS.
+- Security audit (`50688239499`): SUCCESS.
+- Frontend formatter (`50688239525`): SUCCESS.
+- No outstanding CI failure remains on the validated application/test head.
+- Remaining acceptance is owner-side Windows/WAMP local smoke testing only; this environment did not modify the local WAMP checkout.
+- `development` before this documentation commit: `7279d5abf09aa10bea6ec6ef745c0aa77bde640e`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. No changes or merge were made to `main`; no PR or feature branch was merged.
+
+**Next:** pull the current `origin/development` into the isolated Windows/WAMP checkout, review pending migrations before applying them (preserve/backup the existing local database), then run the dashboard/Club/Flame/QR/poster/game smoke tests. Keep `main` untouched.
