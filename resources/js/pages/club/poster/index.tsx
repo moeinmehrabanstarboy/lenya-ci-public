@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Download, ImageDown, Palette, Plus, Trash2 } from 'lucide-react';
+import { Download, ImageDown, Plus, Trash2 } from 'lucide-react';
 
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
