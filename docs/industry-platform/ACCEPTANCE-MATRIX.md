@@ -44,3 +44,27 @@ Detailed workflow scope and known limits are in [PROCUREMENT-DOMAIN-SPEC.md](PRO
 - Budget commitment holds/releases separate from ledger actuals; after complete receipt and ledger posting of every supplier payable, the commitment is reconciled with the actual payable total and variance without duplicating journal or inventory work. Reconciled payable amounts continue consuming budget capacity and cannot be committed a second time.
 
 Before marking Passed, exact-head SQLite and MySQL 8.4 runs must pass. Test at least sequential approval ordering, requester self-approval denial, return/resubmit history, branch isolation, budget over-commit prevention and release/re-hold, quote expiry/currency/item mismatch, atomic PO conversion retry, multiple partial receipts, no reconciliation before full receipt, no reconciliation while any receipt payable is unposted, posted-payable reconciliation with variance capture, idempotent reconciliation retry, post-reconciliation budget over-commit prevention, and zero duplicate stock/ledger posting. UI/browser, RTL/accessibility and owner WAMP acceptance remain separate checks. Monetary thresholds, vote quorum, request consolidation and category crosswalk remain outside V1.
+
+
+## Rental Goods V1 acceptance — 2026-12-20
+
+Detailed scope is implemented in the mission branch by `WorkspaceRentalService`, `RentalFinancialService`, `WorkspaceRentalController`, `routes/rental.php`, and the rental domain migration.
+
+Implemented V1 capabilities:
+- Workspace, tenant and branch-scoped rentable-asset register with revision-aware edits, lifecycle transitions and immutable event history.
+- Booking creation with future-date/range validation, same-asset overlap prevention, snapshot rates/deposits, idempotent replay and payload mismatch rejection.
+- Booking cancellation and controlled handover into a unique rental contract.
+- Return settlement from snapshotted daily/late-fee rates, damage assessment with a required reason, deposit application/refundable balance and outstanding receivable.
+- Ledger-backed deposit receipt, return settlement, balance receipt and deposit refund, with bounded amounts and idempotency.
+- Branch access checks, active membership, module/plan permission gates and write denial for branch viewers.
+
+Focused feature coverage currently includes five tests:
+1. Asset registration, booking idempotency, overlap rejection and payload-mismatch rejection.
+2. Preventing retirement while a booking is active, then successful cancellation/retirement with an event.
+3. Branch-scoped manager isolation for read and write.
+4. Handover/return, late and damage charges, deposit application, partial payment and balanced journals.
+5. Single/idempotent deposit refund with a ledger-backed journal.
+
+The five tests and SQLite migration rollback/reapply passed as part of the full SQLite test workflow on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`. That run later failed at Pint import ordering in two unrelated Plans test files; the import order was corrected in `9540cf6cee9cd517afcdcca6b272a2b7ae2951aa` and `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`. Security audit passed on the predecessor, but MySQL 8.4 was cancelled and the current exact head has no confirmed run in the available status query. Do not mark the overall acceptance Passed until exact-head SQLite/static/frontend, MySQL 8.4 and dependency-audit workflows are green.
+
+Remaining: real-browser RTL/responsive/keyboard/accessibility/visual acceptance in WAMP; verified vendor manuals and software-level eligibility; contract print/signature, maintenance/inspection and reporting depth as separately scoped follow-up. This implementation is Lenya V1, not a claim of full vendor parity.
