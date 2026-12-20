@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -75,11 +76,68 @@ return new class extends Migration
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'industry_workflow_events_idempotency_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'created_at'], 'industry_workflow_events_branch_created_index');
         });
+
+        $this->createImmutableEventTriggers();
     }
 
     public function down(): void
     {
+        $this->dropImmutableEventTriggers();
+
         Schema::dropIfExists('industry_workflow_events');
         Schema::dropIfExists('industry_workflow_items');
+    }
+
+    private function createImmutableEventTriggers(): void
+    {
+        $this->dropImmutableEventTriggers();
+
+        if (DB::getDriverName() === 'mysql') {
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER industry_workflow_events_immutable_update
+                BEFORE UPDATE ON industry_workflow_events
+                FOR EACH ROW
+                BEGIN
+                    SIGNAL SQLSTATE '45000'
+                        SET MESSAGE_TEXT = 'Industry workflow events are immutable';
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER industry_workflow_events_immutable_delete
+                BEFORE DELETE ON industry_workflow_events
+                FOR EACH ROW
+                BEGIN
+                    SIGNAL SQLSTATE '45000'
+                        SET MESSAGE_TEXT = 'Industry workflow events cannot be deleted';
+                END
+            SQL);
+        } elseif (DB::getDriverName() === 'sqlite') {
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER industry_workflow_events_immutable_update
+                BEFORE UPDATE ON industry_workflow_events
+                FOR EACH ROW
+                BEGIN
+                    SELECT RAISE(ABORT, 'Industry workflow events are immutable');
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER industry_workflow_events_immutable_delete
+                BEFORE DELETE ON industry_workflow_events
+                FOR EACH ROW
+                BEGIN
+                    SELECT RAISE(ABORT, 'Industry workflow events cannot be deleted');
+                END
+            SQL);
+        }
+    }
+
+    private function dropImmutableEventTriggers(): void
+    {
+        if (DB::getDriverName() === 'mysql' || DB::getDriverName() === 'sqlite') {
+            DB::unprepared('DROP TRIGGER IF EXISTS industry_workflow_events_immutable_update');
+            DB::unprepared('DROP TRIGGER IF EXISTS industry_workflow_events_immutable_delete');
+        }
     }
 };
