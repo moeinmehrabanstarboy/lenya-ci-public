@@ -1969,3 +1969,13 @@
 - Feature branch remains materially behind development (73 ahead, 1,731 behind; merge base `4abfec3d804688cd7e00721346ae2904976e0114`; 65 changed paths). The development checkpoint confirms the Club baseline was already ported to development. Do not merge the feature branch wholesale; only review/port incremental deltas onto a fresh base after authorization.
 - No PR, merge, rebase, cherry-pick or development/main write occurred. Main remains untouched. Windows/WAMP local acceptance is pending.
 - Next: poll exact-head CI, fix only evidence-backed failures, update `docs/checkpoints/LENYA_CLUB.md` and this document with final results, then owner-side local acceptance. No merge without explicit authorization.
+
+
+## Lenya Club CI follow-up — 2026-12-20
+
+- Latest code/test SHA: `6d63b483687f60e55c4d2add478b2f9ef820219c`.
+- The preceding exact SQLite run `50692011048` on `c0e2780...` had 1,474 tests, 13,298 assertions, 13 skipped and one remaining activity-streak fixture failure. That fixture has been stabilized in commits `23a8ead...` and `6d63b48...`.
+- Exact-head security audit `50692420400`: SUCCESS.
+- Exact-head tests `50692420427`: PENDING at last poll.
+- Exact-head MySQL `50692420370`: IN PROGRESS, still initializing containers at last poll; no MySQL pass is claimed.
+- Keep merge blocked until exact-head tests/quality/frontend/build and MySQL migrations/full suite/rollback-reapply succeed. Owner-side Windows/WAMP review is also pending.
