@@ -441,7 +441,10 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         );
 
         $this->assertSame('pending_approval', $pending['status']);
-        $this->assertSame(2, $pending['preview']['next_version']);
+        $promotionRun = AiActionRun::query()->where('public_id', $pending['id'])->firstOrFail();
+        $promotionPreview = $promotionRun->preview;
+        $this->assertIsArray($promotionPreview);
+        $this->assertSame(2, $promotionPreview['next_version']);
         $this->assertSame('ready', $current->fresh()->status);
         $this->assertSame('ready', $candidate->fresh()->status);
 
@@ -501,8 +504,11 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         );
 
         $this->assertSame('pending_approval', $restorePending['status']);
-        $this->assertSame(1, $restorePending['preview']['historical_version']);
-        $this->assertSame(3, $restorePending['preview']['next_version']);
+        $restoreRun = AiActionRun::query()->where('public_id', $restorePending['id'])->firstOrFail();
+        $restorePreview = $restoreRun->preview;
+        $this->assertIsArray($restorePreview);
+        $this->assertSame(1, $restorePreview['historical_version']);
+        $this->assertSame(3, $restorePreview['next_version']);
         $this->assertSame('ready', $candidate->fresh()->status);
         $this->assertSame('superseded', $current->fresh()->status);
 
