@@ -132,6 +132,86 @@ class StoreCatalogExtensionService
         ];
     }
 
+    /**
+     * Return a bounded, branch-scoped count-only summary of Store stock reservations.
+     *
+     * @return array{
+     *   total: int,
+     *   truncated: bool,
+     *   branches: list<array{
+     *     branch_name: string,
+     *     total_reservations: int,
+     *     reserved_count: int,
+     *     released_count: int,
+     *     consumed_count: int
+     *   }>
+     * }
+     */
+    public function assistantStockReservationSummary(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace, $allowedBranchIds] = $this->context($workspaceId, $actor);
+
+        $reservations = DB::table('operations_stock_reservations as reservations')
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.id', '=', 'reservations.warehouse_id')
+                    ->on('warehouses.tenant_id', '=', 'reservations.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'reservations.workspace_id');
+            })
+            ->where('reservations.tenant_id', $tenant->getKey())
+            ->where('reservations.workspace_id', $workspace->getKey())
+            ->when($allowedBranchIds !== null, fn ($builder) => $builder->where(
+                fn ($scope) => $scope->whereNull('warehouses.branch_id')
+                    ->orWhereIn('warehouses.branch_id', $allowedBranchIds),
+            ));
+
+        $branchGroups = (clone $reservations)
+            ->select('warehouses.branch_id')
+            ->groupBy('warehouses.branch_id');
+
+        $total = (int) DB::query()
+            ->fromSub($branchGroups, 'reservation_branch_groups')
+            ->count();
+
+        $rows = (clone $reservations)
+            ->leftJoin('branches', function ($join): void {
+                $join->on('branches.id', '=', 'warehouses.branch_id')
+                    ->on('branches.tenant_id', '=', 'warehouses.tenant_id')
+                    ->on('branches.workspace_id', '=', 'warehouses.workspace_id');
+            })
+            ->select('warehouses.branch_id')
+            ->selectRaw("COALESCE(MAX(branches.name), 'همه شعب') AS branch_name")
+            ->selectRaw('COUNT(*) AS total_reservations')
+            ->selectRaw(
+                "SUM(CASE WHEN reservations.status = 'reserved' AND reservations.released_at IS NULL AND reservations.consumed_at IS NULL THEN 1 ELSE 0 END) AS reserved_count",
+            )
+            ->selectRaw(
+                "SUM(CASE WHEN reservations.status = 'released' OR reservations.released_at IS NOT NULL THEN 1 ELSE 0 END) AS released_count",
+            )
+            ->selectRaw(
+                "SUM(CASE WHEN reservations.status = 'consumed' OR reservations.consumed_at IS NOT NULL THEN 1 ELSE 0 END) AS consumed_count",
+            )
+            ->groupBy('warehouses.branch_id')
+            ->orderBy('branch_name')
+            ->limit(51)
+            ->get()
+            ->take(50)
+            ->map(static fn (object $row): array => [
+                'branch_name' => mb_substr((string) $row->branch_name, 0, 150, 'UTF-8'),
+                'total_reservations' => (int) $row->total_reservations,
+                'reserved_count' => (int) $row->reserved_count,
+                'released_count' => (int) $row->released_count,
+                'consumed_count' => (int) $row->consumed_count,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'total' => $total,
+            'truncated' => $total > count($rows),
+            'branches' => $rows,
+        ];
+    }
+
     private function context(
         int $workspaceId,
         User $actor,
