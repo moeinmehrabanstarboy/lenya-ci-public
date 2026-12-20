@@ -6,6 +6,7 @@ import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
 import { initializeTheme } from '@/hooks/use-appearance';
 import SettingsLayout from '@/layouts/settings/layout';
 import Appearance from '@/pages/settings/appearance';
+import AvatarSettings from '@/pages/settings/avatar';
 import Profile from '@/pages/settings/profile';
 import Security from '@/pages/settings/security';
 
@@ -18,6 +19,7 @@ const fixturePageByPath: Record<string, string> = {
     '/settings/profile': 'profile',
     '/settings/appearance': 'appearance',
     '/settings/security': 'security',
+    '/settings/avatar': 'avatar',
 };
 
 const selectedPage =
@@ -80,6 +82,11 @@ const pageDefinitions = {
         url: '/settings/security',
         page: Security,
     },
+    avatar: {
+        component: 'settings/avatar',
+        url: '/settings/avatar',
+        page: AvatarSettings,
+    },
     'two-factor-recovery': {
         component: 'settings/two-factor-recovery-fixture',
         url: '/settings/security',
@@ -110,7 +117,50 @@ const user = {
 };
 
 const pageProps = {
-    auth: { user },
+    auth: {
+        user: {
+            ...user,
+            flame_avatar_figure: 'sprout',
+        },
+    },
+    selectedAvatar: 'sprout',
+    avatarOptions: [
+        {
+            key: 'keeper',
+            name: 'نگهبان',
+            description: 'فرمی آرام با سر کوچک و بدنه‌ای پهن.',
+        },
+        {
+            key: 'visitor',
+            name: 'همراه',
+            description: 'چهره‌ای نرم و متعادل برای گفت‌وگو.',
+        },
+        {
+            key: 'sprout',
+            name: 'جوانه',
+            description: 'شخصیتی دوستانه با چهره‌ای برجسته‌تر.',
+        },
+        {
+            key: 'sentinel',
+            name: 'دیده‌بان',
+            description: 'ساختاری هندسی و استوار.',
+        },
+        {
+            key: 'lantern',
+            name: 'فانوس',
+            description: 'چهره‌ای جمع‌وجور با فرم ستونی.',
+        },
+        {
+            key: 'flame',
+            name: 'شعله',
+            description: 'شخصیت آشنای شعله با فرم پویا.',
+        },
+        {
+            key: 'warden',
+            name: 'پاسدار',
+            description: 'فرمی گنبدی با حضوری محکم.',
+        },
+    ],
     errors: {},
     sidebarOpen: true,
     mustVerifyEmail: false,

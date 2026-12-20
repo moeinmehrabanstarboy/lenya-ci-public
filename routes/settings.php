@@ -20,6 +20,10 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('throttle:10,1')
         ->name('privacy.intelligence-consent.update');
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('settings/avatar', [ProfileController::class, 'editAvatar'])->name('profile.avatar.edit');
+    Route::patch('settings/avatar', [ProfileController::class, 'updateAvatar'])
+        ->middleware('throttle:10,1')
+        ->name('profile.avatar.update');
     Route::patch('settings/profile', [ProfileController::class, 'update'])
         ->middleware('throttle:10,1')
         ->name('profile.update');

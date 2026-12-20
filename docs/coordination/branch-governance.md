@@ -243,3 +243,17 @@ The owner explicitly authorized integration of `feature/reservation-booking-wiza
 ## Monica user activity calendar integration — 2026-12-19
 
 The owner explicitly authorized integration of `feature/github-style-user-activity` into `development`. PR #169 is the integration vehicle. The reconciliation retains the latest development dashboard IntersectionObserver/reveal implementation and CoreWorkspace regression contract, while bringing forward the private audit-backed UserActivity calendar, timezone preference, migration/backfill, API, Persian UI and dedicated tests. After successful merge, the source feature branch remains preserved for audit/recovery and all future work continues only on `development`. `main` is not a target and remains untouched.
+
+
+## Owner-assigned Jozi Flame Living Avatar Visi workstream (2026-12-19)
+
+The owner-provided Jozi mission explicitly assigns the Visi-based Flame Living Avatar implementation to `feature/flame-living-avatar-visi`, created from the verified `development` head `5025b7206f11cd52b054680de421aea2e1bd0200`. This is a narrow exception to the frozen-`feature/*` rule and applies only to the Flame avatar engine and its integration with the existing Flame launcher and `/ai` experience.
+
+Scope and boundaries:
+- Make `FlameLivingAvatar` the primary presentation; keep the existing Canvas Flame only as a compatibility fallback when WebGL/package/render initialization fails.
+- Use the existing Flame/Lenya chat, workspace authorization, server-side tools, voice capture, playback and output analyser. Visi does not capture audio, make model calls or execute tools.
+- Keep activity/status derived from real application lifecycle events. Do not let model-supplied presentation or emotion values forge the success/failure of a business operation.
+- Keep Visi expression tooling unregistered until it can be exposed through the server-authorized tool registry and schema pipeline without client-side privilege escalation.
+- Maintain the mission and root checkpoints on this branch.
+
+All new work belongs only on `feature/flame-living-avatar-visi`. Do not push commits to `development` or `main`. The owner explicitly forbids creating a Pull Request or performing a merge, rebase or synchronization as part of this mission. Preserve this branch and all other source histories; no force-push, branch deletion or history rewrite.

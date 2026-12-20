@@ -25,10 +25,14 @@ import { aiClient } from '@/lib/ai/client';
 import { normalizeNavigationTargets } from '@/lib/ai/navigation';
 import type {
     AiExperienceMode,
+    AiFlameExpression,
     AiNavigationTarget,
     AiScope,
 } from '@/lib/ai/types';
-import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visual';
+import {
+    inferFlameExpressionFromText,
+    type FlameAssistantStatus,
+} from '@/components/ai/flame-avatar-state';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -55,6 +59,7 @@ export default function AssistantChat({
     onAudioLevel,
     onAssistantTextChange,
     onAssistantStatusChange,
+    onAssistantExpressionChange,
     navigationSection = 'assistant',
     hideHeader = false,
 }: {
@@ -70,6 +75,9 @@ export default function AssistantChat({
     onAudioLevel?: (level: number) => void;
     onAssistantTextChange?: (text: string) => void;
     onAssistantStatusChange?: (status: FlameAssistantStatus) => void;
+    onAssistantExpressionChange?: (
+        expression: AiFlameExpression | null,
+    ) => void;
 }) {
     const chat = useAiChat();
     const { tenancy } = usePage<SharedProps>().props;
@@ -107,6 +115,21 @@ export default function AssistantChat({
     >('loading');
     const [composerStatus, setComposerStatus] =
         useState<FlameAssistantStatus>('ready');
+    const [outputAudioSpeaking, setOutputAudioSpeaking] = useState(false);
+    const activePlaybackMessageIdsRef = useRef(new Set<string>());
+    const handlePlaybackStatus = useCallback(
+        (messageId: string, speaking: boolean) => {
+            if (speaking) {
+                activePlaybackMessageIdsRef.current.add(messageId);
+            } else {
+                activePlaybackMessageIdsRef.current.delete(messageId);
+            }
+            setOutputAudioSpeaking(
+                activePlaybackMessageIdsRef.current.size > 0,
+            );
+        },
+        [],
+    );
     const [runtimeModel, setRuntimeModel] = useState('');
     const [runtimeDriver, setRuntimeDriver] = useState('');
     const [externalProcessingApproved, setExternalProcessingApproved] =
@@ -310,21 +333,79 @@ export default function AssistantChat({
         void refreshRuntimeStatus();
     }, [refreshRuntimeStatus]);
 
+    const latestAssistantMessage = [...chat.messages]
+        .reverse()
+        .find((message) => message.role === 'assistant');
+
     useEffect(() => {
-        const status: FlameAssistantStatus =
-            runtimeStatus === 'error' || runtimeStatus === 'unavailable'
-                ? 'error'
-                : runtimeStatus === 'loading' || chat.loading
-                  ? 'processing'
-                  : chat.sending
-                    ? 'responding'
-                    : composerStatus;
+        const responseExpression =
+            latestAssistantMessage?.flameExpression ??
+            (latestAssistantMessage?.status === 'complete'
+                ? inferFlameExpressionFromText(latestAssistantMessage.content)
+                : null);
+        onAssistantExpressionChange?.(responseExpression);
+    }, [
+        latestAssistantMessage?.flameExpression,
+        latestAssistantMessage?.content,
+        latestAssistantMessage?.status,
+        latestAssistantMessage?.id,
+        onAssistantExpressionChange,
+    ]);
+    const hasRunningTool = chat.messages.some((message) =>
+        message.timeline?.some((item) => item.status === 'running'),
+    );
+    const [replySucceeded, setReplySucceeded] = useState(false);
+    const wasSendingRef = useRef(false);
+
+    useEffect(() => {
+        if (chat.sending) {
+            wasSendingRef.current = true;
+            setReplySucceeded(false);
+            return;
+        }
+
+        if (!wasSendingRef.current) return;
+        wasSendingRef.current = false;
+        setReplySucceeded(latestAssistantMessage?.status === 'complete');
+    }, [chat.messages, chat.sending, latestAssistantMessage?.status]);
+
+    useEffect(() => {
+        if (!replySucceeded) return;
+        const timeout = window.setTimeout(() => setReplySucceeded(false), 2200);
+        return () => window.clearTimeout(timeout);
+    }, [replySucceeded]);
+
+    useEffect(() => {
+        const status: FlameAssistantStatus = (() => {
+            if (
+                runtimeStatus === 'error' ||
+                runtimeStatus === 'unavailable' ||
+                Boolean(chat.error) ||
+                latestAssistantMessage?.status === 'error'
+            ) {
+                return 'error';
+            }
+            if (outputAudioSpeaking) return 'speaking';
+            if (runtimeStatus === 'loading' || chat.loading) {
+                return 'processing';
+            }
+            if (hasRunningTool) return 'working';
+            if (chat.sending) return 'responding';
+            if (replySucceeded) return 'success';
+            return composerStatus;
+        })();
         onAssistantStatusChange?.(status);
     }, [
+        outputAudioSpeaking,
+        chat.error,
         chat.loading,
+        chat.messages,
         chat.sending,
         composerStatus,
+        hasRunningTool,
+        latestAssistantMessage?.status,
         onAssistantStatusChange,
+        replySucceeded,
         runtimeStatus,
     ]);
 
@@ -1165,6 +1246,9 @@ export default function AssistantChat({
                                                 chat.activeConversationId
                                             }
                                             onAudioLevel={onAudioLevel}
+                                            onPlaybackChange={
+                                                handlePlaybackStatus
+                                            }
                                         />
                                     ))
                                 )}

@@ -192,7 +192,7 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.match(pageMotion, /prefers-reduced-motion/);
     assert.doesNotMatch(routeTransitionStyles, /nth-child\(/);
 });
-void test('assistant workspace participates in the shared shell without being altered', () => {
+void test('assistant workspace preserves the shared shell and its home navigation', () => {
     const rootRule =
         aiExperienceStyles.match(/\.lenya-ai-experience\s*\{([^}]+)\}/)?.[1] ??
         '';
@@ -211,7 +211,7 @@ void test('assistant workspace participates in the shared shell without being al
         aiExperienceStyles,
         /body:has\(\.lenya-ai-experience\)/,
     );
-    assert.ok(aiExperience.includes('<Link href="/ai"'));
+    assert.match(aiExperience, /<Link\s+href="\/ai"/);
 });
 
 void test('workspace navigation is a contextual, keyboard-accessible information architecture', () => {

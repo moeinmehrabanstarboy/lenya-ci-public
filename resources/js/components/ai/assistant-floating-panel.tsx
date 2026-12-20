@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 
 import AssistantChat from '@/components/ai/assistant-chat';
 import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visual';
-import type { AiExperienceMode } from '@/lib/ai/types';
+import type { AiExperienceMode, AiFlameExpression } from '@/lib/ai/types';
 
 import './assistant-floating-panel.css';
 
@@ -21,6 +21,8 @@ export default function AssistantFloatingPanel({
     experienceMode,
     onModeChange,
     onStatusChange,
+    onAudioLevel,
+    onAssistantExpressionChange,
     launcher,
 }: {
     open: boolean;
@@ -28,6 +30,8 @@ export default function AssistantFloatingPanel({
     experienceMode: AiExperienceMode;
     onModeChange: (mode: AiExperienceMode) => void;
     onStatusChange: (status: FlameAssistantStatus) => void;
+    onAudioLevel: (level: number) => void;
+    onAssistantExpressionChange: (expression: AiFlameExpression | null) => void;
     launcher: ReactNode;
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
@@ -110,7 +114,7 @@ export default function AssistantFloatingPanel({
             <section
                 ref={panelRef}
                 id="lenya-ai-floating-panel"
-                className="flame-assistant-panel dark flex min-h-0 w-full max-w-[680px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
+                className="flame-assistant-panel dark flex min-h-0 w-full max-w-[760px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
                 aria-hidden={!open}
                 inert={!open}
                 dir="rtl"
@@ -170,6 +174,10 @@ export default function AssistantFloatingPanel({
                         hideHeader
                         experienceMode={experienceMode}
                         onAssistantStatusChange={onStatusChange}
+                        onAudioLevel={onAudioLevel}
+                        onAssistantExpressionChange={
+                            onAssistantExpressionChange
+                        }
                     />
                 </div>
             </section>
