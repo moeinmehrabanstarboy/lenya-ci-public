@@ -113,7 +113,7 @@ final class WorkspacePermission
             return false;
         }
 
-        if (in_array($role, ['member', 'manager', 'admin'], true)) {
+        if (in_array($role, ['owner', 'member', 'manager', 'admin'], true)) {
             return true;
         }
 
