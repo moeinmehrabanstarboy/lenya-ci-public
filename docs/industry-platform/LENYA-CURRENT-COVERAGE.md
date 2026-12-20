@@ -198,3 +198,12 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - Currency-service cases are administrative compliance/referral records only. Transaction amount, unit, quantity and currency fields are prohibited; an organization default currency is not copied into the currency-service item.
 - Medical-practice appointment records use a fixed generic title, reject direct contact-name/phone fields, accept only a non-identifying opaque reference, and reject free-form transition notes. No diagnosis, prescription or clinical-history schema is provided.
 - These are code/test additions on the mission branch. They remain unverified by exact-head CI until the full workflow matrix runs.
+
+
+## Current CI regression corrections — 2026-12-20
+
+- Candidate `5efbe343be988b68939b3ecb88e18a056c7425aa` ran the full SQLite suite: 1,544 tests, 16,693 assertions, 1 failure, 13 skipped. The failure was an outdated event-count expectation in `test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely`: a second item creates its own immutable event, so the correct count after that item is created is three. The current test asserts three.
+- The same candidate's security-audit workflow succeeded. Its MySQL 8.4 workflow completed the initial migrations, then the full suite was cancelled; rollback/reapply subsequently failed because the old payroll-correction migration unconditionally re-added cancellation columns.
+- The current branch migration `2026_12_05_304000_add_payroll_correction_draft_cancellation.php` now checks existing columns and the named foreign key before adding anything; `down()` checks existence before dropping. `PayrollFoundationSchemaTest::test_payroll_correction_cancellation_migration_can_be_reapplied_when_fields_already_exist` now runs `up()` twice on both SQLite and MySQL, rather than skipping the MySQL path.
+- Current workflow counts: 13 catalogue Unit tests and 16 specialist workflow Feature tests. The payroll schema Feature suite also includes the migration replay test.
+- These corrections post-date the failed candidate and are **not yet confirmed by CI on the current branch head**. No local PHPUnit, MySQL, WAMP or browser test is claimed.
