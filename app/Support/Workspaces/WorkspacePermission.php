@@ -27,6 +27,7 @@ final class WorkspacePermission
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
             'payroll.view', 'payroll.compensation.view', 'payroll.manage', 'tax_invoices.view', 'tax_invoices.manage',
             'cheques.view', 'cheques.manage',
+            'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'manufacturing.manage', 'projects.view', 'projects.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
             'hospitality.view', 'hospitality.manage', 'reports.view', 'audit.view',
