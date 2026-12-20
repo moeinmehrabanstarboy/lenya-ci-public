@@ -20,7 +20,7 @@ class PlatformMission extends Model
 
     protected $fillable = [
         'code', 'title', 'description', 'category', 'mission_type', 'verification_method',
-        'event_key', 'points_reward', 'recurrence', 'cooldown_hours', 'max_completions',
+        'event_key', 'points_reward', 'xp_reward', 'recurrence', 'cooldown_hours', 'max_completions',
         'per_user_limit', 'target_user_ids', 'requirements', 'points_expire_days',
         'evidence_required', 'evidence_retention_days', 'starts_at', 'ends_at',
         'status', 'published_at', 'created_by', 'updated_by',
@@ -30,6 +30,7 @@ class PlatformMission extends Model
     {
         return [
             'points_reward' => 'integer',
+            'xp_reward' => 'integer',
             'cooldown_hours' => 'integer',
             'max_completions' => 'integer',
             'per_user_limit' => 'integer',
