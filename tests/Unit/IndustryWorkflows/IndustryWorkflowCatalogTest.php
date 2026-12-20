@@ -355,6 +355,29 @@ final class IndustryWorkflowCatalogTest extends TestCase
     }
 
     #[Test]
+    public function retail_profiles_expose_only_trade_relevant_record_types(): void
+    {
+        $clothing = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.clothing'));
+        $this->assertSame(['item_specification', 'special_order'], array_keys($clothing['record_types']));
+
+        $autoParts = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.auto_parts'));
+        $this->assertSame(
+            ['auto_part', 'item_specification', 'special_order'],
+            array_keys($autoParts['record_types']),
+        );
+        $this->assertArrayNotHasKey('valuable_item', $autoParts['record_types']);
+
+        $jewelry = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.gold_jewelry'));
+        $this->assertSame(['valuable_item'], array_keys($jewelry['record_types']));
+
+        $iron = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.iron'));
+        $this->assertSame(
+            ['item_specification', 'measured_goods', 'special_order'],
+            array_keys($iron['record_types']),
+        );
+    }
+
+    #[Test]
     public function unsupported_domain_and_record_type_fail_closed(): void
     {
         try {
