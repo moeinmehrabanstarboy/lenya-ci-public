@@ -553,7 +553,7 @@ The Gaming reports page now has a dedicated bounded aggregate read for completed
 
 ## Tool catalog count reconciliation — 2026-12-19
 
-The current source inventory contains **239 unique keys across 37 tagged providers**: **98 read-only tools, 139 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool**. Counts were regenerated from the registered provider definitions and cross-checked against `ActionsServiceProvider`. They are static source-level counts, not a claim that every key is visible in one conversation. `AiExtensionRegistry::toolDefinitions` filters each provider using trusted context and applies the configured 192-definition / 192,000-byte bounds; it records omitted-definition telemetry when a conversation exceeds either bound. The 131-page inventory remains a route/controller/operation-family map and does not imply full CRUD coverage or service-level verification for every page.
+The current source inventory contains **238 unique keys across 37 tagged providers**: **97 read-only tools, 139 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool**. Counts were regenerated from the registered provider definitions and cross-checked against `ActionsServiceProvider`. They are static source-level counts, not a claim that every key is visible in one conversation. `AiExtensionRegistry::toolDefinitions` filters each provider using trusted context and applies the configured 192-definition / 192,000-byte bounds; it records omitted-definition telemetry when a conversation exceeds either bound. The 131-page inventory remains a route/controller/operation-family map and does not imply full CRUD coverage or service-level verification for every page.
 
 
 ## Hospitality read-to-action selectors — 2026-12-18
@@ -886,6 +886,6 @@ The AI core/knowledge page exposes `workspace.knowledge.source.history.read` to 
 The Ledger page now exposes `finance.cost_center.update` for manager-approved display-name changes. It requires the selected cost center's latest revision, revalidates the Workspace and branch access under lock and records an audit event. Only the name changes; code, branch, balances, transactions and ledger entries remain intact. A stale revision is rejected. Deletion, code changes and branch reassignment remain human-controlled/unexposed.
 
 
-## Payroll run-level summaries — 2026-12-20
+## Payroll run read capability audit — 2026-12-20
 
-The Payroll overview now has `workspace.payroll.runs.read`, a bounded read of up to 100 recent payroll runs. It is gated by `payroll.compensation.view` and the reader's exact authorized branch scope. Output is limited to period/branch labels, status, currency, employee count, per-currency run totals and timestamps; internal IDs, journal references, calculation hashes, idempotency fields and employee identities are excluded. Payroll calculations, approvals, posting, disbursement and corrections remain human/reviewer-controlled.
+The existing `workspace.payroll.runs.read` action is registered in `ActionsToolProvider` and covered by `PayrollTimeEntrySummaryReadToolTest`. It reuses PayrollAuthorization, scopes operational summaries to authorized branches and only returns run-level amounts after a separate `payroll.compensation.view` check with branch-scope revalidation. This audit found no missing unique key; no duplicate registration should be added to PayrollActionToolProvider. Payroll calculations, approvals, posting, disbursement and corrections remain human/reviewer-controlled.
