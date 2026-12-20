@@ -27,6 +27,7 @@ type FixedAsset = {
     acquiredOn: string;
     acquisitionCost: string;
     currency: string;
+    sourceReference: string | null;
     branchId: number | null;
     branchName: string | null;
     location: string | null;
@@ -56,6 +57,8 @@ type Props = {
     assets: FixedAsset[];
     statusCounts: Record<Status, number>;
     branches: Option[];
+    categories: string[];
+    filters: { category: string; branchId: string; status: Status | '' };
     custodians: Option[];
     recentEvents: AssetEvent[];
     search: string;
@@ -278,6 +281,8 @@ export default function WorkspaceFixedAssets({
     assets,
     statusCounts,
     branches,
+    categories,
+    filters,
     custodians,
     recentEvents,
     search: initialSearch,
@@ -285,6 +290,9 @@ export default function WorkspaceFixedAssets({
     canManageWorkspaceWide,
 }: Props) {
     const [search, setSearch] = useState(initialSearch);
+    const [categoryFilter, setCategoryFilter] = useState(filters.category);
+    const [branchFilter, setBranchFilter] = useState(filters.branchId);
+    const [statusFilter, setStatusFilter] = useState<Status | ''>(filters.status);
     const form = useForm({
         asset_code: '',
         name: '',
@@ -295,6 +303,7 @@ export default function WorkspaceFixedAssets({
         acquired_on: new Date().toISOString().slice(0, 10),
         acquisition_cost: '',
         currency: workspace.defaultCurrency || 'USD',
+        source_reference: '',
         branch_id: branches.length > 0 ? String(branches[0].id) : '',
         location: '',
         custodian_user_id: '',
@@ -310,13 +319,18 @@ export default function WorkspaceFixedAssets({
         }));
         form.post('/workspaces/' + workspace.id + '/fixed-assets', {
             preserveScroll: true,
-            onSuccess: () => form.reset('asset_code', 'name', 'category', 'manufacturer', 'model', 'serial_number', 'acquisition_cost', 'location', 'custodian_user_id', 'notes'),
+            onSuccess: () => form.reset('asset_code', 'name', 'category', 'manufacturer', 'model', 'serial_number', 'acquisition_cost', 'source_reference', 'location', 'custodian_user_id', 'notes'),
         });
     }
 
     function submitSearch(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        router.get('/workspaces/' + workspace.id + '/fixed-assets', { search }, {
+        router.get('/workspaces/' + workspace.id + '/fixed-assets', {
+            search,
+            category: categoryFilter,
+            branch_id: branchFilter,
+            status: statusFilter,
+        }, {
             preserveScroll: true,
             preserveState: true,
             replace: true,
@@ -414,6 +428,11 @@ export default function WorkspaceFixedAssets({
                                 <InputError message={form.errors.currency} />
                             </div>
                             <div className="space-y-1.5">
+                                <Label htmlFor="source_reference">مرجع خرید / سند منبع</Label>
+                                <Input id="source_reference" value={form.data.source_reference} onChange={(event) => form.setData('source_reference', event.target.value)} maxLength={150} placeholder="شماره سفارش خرید یا فاکتور" />
+                                <InputError message={form.errors.source_reference} />
+                            </div>
+                            <div className="space-y-1.5">
                                 <Label htmlFor="branch_id">شعبه</Label>
                                 <select id="branch_id" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.data.branch_id} onChange={(event) => form.setData('branch_id', event.target.value)}>
                                     {canManageWorkspaceWide && <option value="">کل فضای کاری / بدون شعبه</option>}
@@ -453,13 +472,43 @@ export default function WorkspaceFixedAssets({
                 )}
 
                 <BusinessTaskSection title="فهرست دارایی‌ها" description="جست‌وجو بر اساس شناسه، نام یا شماره سریال.">
-                    <form onSubmit={submitSearch} className="mb-4 flex flex-wrap gap-2">
-                        <div className="min-w-[220px] flex-1">
+                    <form onSubmit={submitSearch} className="mb-4 grid gap-2 md:grid-cols-2 xl:grid-cols-[minmax(220px,2fr)_1fr_1fr_1fr_auto_auto]">
+                        <div className="min-w-[220px]">
                             <Label htmlFor="asset-search" className="sr-only">جست‌وجوی دارایی</Label>
                             <Input id="asset-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="جست‌وجوی شناسه، نام یا سریال..." />
                         </div>
-                        <Button type="submit" variant="outline"><Search className="size-4" /> جست‌وجو</Button>
-                        {search !== '' && <Button type="button" variant="ghost" onClick={() => { setSearch(''); router.get('/workspaces/' + workspace.id + '/fixed-assets', {}, { preserveScroll: true, replace: true }); }}>پاک‌کردن</Button>}
+                        <div className="space-y-1">
+                            <Label htmlFor="asset-filter-category" className="sr-only">دسته‌بندی</Label>
+                            <select id="asset-filter-category" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+                                <option value="">همه دسته‌بندی‌ها</option>
+                                {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                            </select>
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="asset-filter-branch" className="sr-only">شعبه</Label>
+                            <select id="asset-filter-branch" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={branchFilter} onChange={(event) => setBranchFilter(event.target.value)}>
+                                <option value="">همه شعب مجاز</option>
+                                {canManageWorkspaceWide && <option value="unassigned">بدون شعبه / کل فضای کاری</option>}
+                                {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                            </select>
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="asset-filter-status" className="sr-only">وضعیت</Label>
+                            <select id="asset-filter-status" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as Status | '')}>
+                                <option value="">همه وضعیت‌ها</option>
+                                {(Object.keys(statusLabels) as Status[]).map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
+                            </select>
+                        </div>
+                        <Button type="submit" variant="outline"><Search className="size-4" /> اعمال فیلتر</Button>
+                        {(search !== '' || categoryFilter !== '' || branchFilter !== '' || statusFilter !== '') && (
+                            <Button type="button" variant="ghost" onClick={() => {
+                                setSearch('');
+                                setCategoryFilter('');
+                                setBranchFilter('');
+                                setStatusFilter('');
+                                router.get('/workspaces/' + workspace.id + '/fixed-assets', {}, { preserveScroll: true, preserveState: true, replace: true });
+                            }}>پاک‌کردن فیلترها</Button>
+                        )}
                     </form>
                     {assets.length === 0 ? (
                         <div className="rounded-2xl border border-dashed p-8 text-center">
@@ -490,6 +539,7 @@ export default function WorkspaceFixedAssets({
                                         <div><dt className="text-xs text-muted-foreground">محل استقرار</dt><dd className="mt-1 font-medium">{asset.location || 'ثبت نشده'}</dd></div>
                                         <div><dt className="text-xs text-muted-foreground">مسئول</dt><dd className="mt-1 font-medium">{asset.custodianName || 'تعیین نشده'}</dd></div>
                                         <div><dt className="text-xs text-muted-foreground">شماره سریال</dt><dd className="mt-1 font-medium">{asset.serialNumber || 'ثبت نشده'}</dd></div>
+                                        {asset.sourceReference && <div><dt className="text-xs text-muted-foreground">مرجع خرید / سند منبع</dt><dd className="mt-1 font-medium">{asset.sourceReference}</dd></div>}
                                     </dl>
                                     {asset.status === 'disposed' && <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">اسقاط در {asset.disposedAt ?? 'تاریخ ثبت‌نشده'} · {asset.disposedReason}</p>}
                                     {canManage && <AssetManagement asset={asset} workspaceId={workspace.id} branches={branches} custodians={custodians} canManageWorkspaceWide={canManageWorkspaceWide} />}
