@@ -34,6 +34,21 @@ final class WorkspaceProcurementService
         [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.view', false);
         $branchScope = $this->branchScope($tenant, $workspace, $actor, $role, false);
 
+        $canWriteWorkspace = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if ($canWriteWorkspace) {
+            try {
+                $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+            } catch (AuthorizationException) {
+                // Keep the procurement read model available while hiding all write actions.
+                $canWriteWorkspace = false;
+            }
+        }
+
         $requests = DB::table('procurement_requests as requests')
             ->join('users as requesters', 'requesters.id', '=', 'requests.requested_by')
             ->join('operations_warehouses as warehouses', function ($join): void {
@@ -410,12 +425,12 @@ final class WorkspaceProcurementService
             ] : null,
             'approvalRoles' => $approvalRoles,
             'permissions' => [
-                'canRequest' => $this->permissions->allows($role, 'procurement.request', (int) $workspace->getKey()),
-                'canApprove' => $this->permissions->allows($role, 'procurement.approve', (int) $workspace->getKey()),
-                'canEvaluate' => $this->permissions->allows($role, 'procurement.evaluate', (int) $workspace->getKey()),
-                'canManage' => $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey()),
-                'canConvert' => $this->permissions->allows($role, $orderPermission, (int) $workspace->getKey()),
-                'canManagePolicy' => $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey())
+                'canRequest' => $canWriteWorkspace && $this->permissions->allows($role, 'procurement.request', (int) $workspace->getKey()),
+                'canApprove' => $canWriteWorkspace && $this->permissions->allows($role, 'procurement.approve', (int) $workspace->getKey()),
+                'canEvaluate' => $canWriteWorkspace && $this->permissions->allows($role, 'procurement.evaluate', (int) $workspace->getKey()),
+                'canManage' => $canWriteWorkspace && $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey()),
+                'canConvert' => $canWriteWorkspace && $this->permissions->allows($role, $orderPermission, (int) $workspace->getKey()),
+                'canManagePolicy' => $canWriteWorkspace && $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey())
                     && $branchScope === null,
             ],
             'currentUserId' => (int) $actor->getKey(),
