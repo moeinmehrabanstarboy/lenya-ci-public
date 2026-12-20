@@ -43,6 +43,8 @@ Detailed workflow scope and known limits are in [PROCUREMENT-DOMAIN-SPEC.md](PRO
 - Supplier quote line matching, same-currency comparison, separate price/quality/delivery scores, award reason and quote validity checks.
 - Budget commitment holds/releases separate from ledger actuals; after complete receipt and ledger posting of every supplier payable, the commitment is reconciled with the actual payable total and variance without duplicating journal or inventory work. Reconciled payable amounts continue consuming budget capacity and cannot be committed a second time.
 
+The procurement read model must also hide every mutation permission (request, approve, evaluate, manage, policy and conversion) when the active Workspace is read-only due to subscription quota; this is covered by `test_read_only_quota_hides_all_procurement_mutation_permissions`.
+
 Before marking Passed, exact-head SQLite and MySQL 8.4 runs must pass. Test at least sequential approval ordering, requester self-approval denial, return/resubmit history, branch isolation, budget over-commit prevention and release/re-hold, quote expiry/currency/item mismatch, atomic PO conversion retry, multiple partial receipts, no reconciliation before full receipt, no reconciliation while any receipt payable is unposted, posted-payable reconciliation with variance capture, idempotent reconciliation retry, post-reconciliation budget over-commit prevention, and zero duplicate stock/ledger posting. UI/browser, RTL/accessibility and owner WAMP acceptance remain separate checks. Monetary thresholds, vote quorum, request consolidation and category crosswalk remain outside V1.
 
 
