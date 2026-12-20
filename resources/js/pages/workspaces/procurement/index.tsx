@@ -28,7 +28,13 @@ type Option = { id: number; name: string };
 type ProductOption = Option & { sku: string | null; unit_id: number; unit_name: string };
 type BudgetOption = Option & { currency: string; starts_on: string; ends_on: string; branch_id: number | null };
 type ApprovalRole = { role: string; name: string };
-type PermissionSet = { canRequest: boolean; canApprove: boolean; canEvaluate: boolean; canManage: boolean };
+type PermissionSet = {
+    canRequest: boolean;
+    canApprove: boolean;
+    canEvaluate: boolean;
+    canManage: boolean;
+    canManagePolicy: boolean;
+};
 type RequestItem = {
     productId: number;
     productName: string;
@@ -875,7 +881,7 @@ export default function WorkspaceProcurement({
                                 {showNewRequest ? 'بستن فرم درخواست' : 'ثبت درخواست خرید'}
                             </Button>
                         )}
-                        {permissions.canManage && (
+                        {permissions.canManagePolicy && (
                             <Button variant="outline" onClick={() => setShowPolicy((visible) => !visible)}>
                                 <ShieldCheck className="size-4" />
                                 {showPolicy ? 'بستن سیاست تأیید' : 'تنظیم زنجیرهٔ تأیید'}
@@ -885,7 +891,7 @@ export default function WorkspaceProcurement({
                     </div>
                 </header>
 
-                {showPolicy && permissions.canManage && (
+                {showPolicy && permissions.canManagePolicy && (
                     <BusinessTaskSection title="سیاست مرحله‌ای تأیید" description="هر نسخه از سیاست برای درخواست‌های بعدی اعمال می‌شود؛ نسخهٔ ذخیره‌شدهٔ درخواست‌های قبلی تغییر نمی‌کند.">
                         <form onSubmit={submitPolicy} className="space-y-4">
                             <div className="space-y-3">
