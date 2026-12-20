@@ -692,6 +692,130 @@ class ProcurementPolicyTest extends TestCase
         ]);
     }
 
+    public function test_submission_refreshes_stock_snapshot_after_inventory_changes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $operations = app(SharedOperationsService::class);
+        $unitId = $operations->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'procurement-stock-refresh-product',
+            'name' => 'کالای تصویر موجودی',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار تصویر موجودی',
+        ]);
+
+        $procurement = app(WorkspaceProcurementService::class);
+        $procurement->configurePolicy($workspace, $owner, [
+            'approval_steps' => ['manager'],
+            'require_budget' => false,
+        ]);
+        $requestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'بررسی موجودی پیش از تأیید',
+            'justification' => 'موجودی باید در لحظه ارسال دوباره خوانده شود.',
+            'idempotency_key' => 'procurement-stock-refresh-request',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '2.0000',
+                'estimated_unit_price' => '4.0000',
+            ]],
+        ]);
+
+        $lineBeforeSubmission = DB::table('procurement_request_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('procurement_request_id', $requestId)
+            ->first();
+        $this->assertSame('0.0000', (string) $lineBeforeSubmission->stock_on_hand_snapshot);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'unit_id' => $unitId,
+            'direction' => 'in',
+            'quantity' => '8.0000',
+            'reason' => 'ورود موجودی برای آزمون به‌روزرسانی تصویر درخواست',
+            'idempotency_key' => 'procurement-stock-refresh-adjustment',
+        ]);
+
+        $procurement->submit($workspace, $requestId, $owner);
+
+        $lineAfterSubmission = DB::table('procurement_request_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('procurement_request_id', $requestId)
+            ->first();
+
+        $this->assertSame('8.0000', Decimal::add((string) $lineAfterSubmission->stock_on_hand_snapshot, '0'));
+        $this->assertSame('0.0000', Decimal::add((string) $lineAfterSubmission->stock_reserved_snapshot, '0'));
+        $this->assertNotNull($lineAfterSubmission->stock_checked_at);
+        $this->assertDatabaseHas('procurement_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'procurement_request_id' => $requestId,
+            'event_type' => 'stock_snapshot_refreshed',
+        ]);
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'status' => 'awaiting_approval',
+        ]);
+    }
+
+    public function test_submission_rejects_a_warehouse_deactivated_after_draft_creation(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $operations = app(SharedOperationsService::class);
+        $unitId = $operations->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'procurement-inactive-warehouse-product',
+            'name' => 'کالای انبار غیرفعال',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار غیرفعال‌شده',
+        ]);
+
+        $procurement = app(WorkspaceProcurementService::class);
+        $requestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'آزمون وضعیت انبار',
+            'justification' => 'انبار ممکن است پس از ثبت پیش‌نویس غیرفعال شود.',
+            'idempotency_key' => 'procurement-inactive-warehouse-request',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '1.0000',
+            ]],
+        ]);
+        $operations->setWarehouseStatus($workspace->getKey(), $warehouseId, $owner, 'inactive');
+
+        try {
+            $procurement->submit($workspace, $requestId, $owner);
+            $this->fail('A request must not be submitted to an inactive warehouse.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('warehouse_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'draft',
+        ]);
+        $this->assertDatabaseCount('procurement_approval_steps', 0);
+        $this->assertDatabaseCount('procurement_events', 1);
+    }
+
     public function test_stale_requisition_revision_is_rejected_without_overwriting_newer_draft(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
