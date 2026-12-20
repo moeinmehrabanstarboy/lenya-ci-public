@@ -232,6 +232,87 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_retail_and_contracting_profiles_create_their_specialized_records(): void
+    {
+        [$retailOwner, $retailTenant, $retailWorkspace, $retailBranch] = $this->industryWorkspace('commercial.confectionery');
+        $retailItem = app(WorkspaceIndustryWorkflowService::class)->create(
+            $retailWorkspace,
+            $retailBranch,
+            $retailOwner,
+            [
+                'record_type' => 'item_specification',
+                'title' => 'مشخصات کالای فروشگاهی',
+                'idempotency_key' => 'industry-workflow.retail-item.0000001',
+                'details' => [
+                    'sku_reference' => 'SKU-CAKE-001',
+                    'brand' => 'برند نمونه',
+                    'variant' => 'بسته‌بندی متوسط',
+                    'unit' => 'بسته',
+                    'expires_on' => '2027-06-30',
+                ],
+            ],
+        );
+
+        $this->assertSame('retail_trade', $retailItem->domain_key);
+        $this->assertSame('item_specification', $retailItem->record_type);
+        $this->assertSame('SKU-CAKE-001', $retailItem->details['sku_reference']);
+
+        [$projectOwner, $projectTenant, $projectWorkspace, $projectBranch] = $this->industryWorkspace('contracting.company');
+        $contract = app(WorkspaceIndustryWorkflowService::class)->create(
+            $projectWorkspace,
+            $projectBranch,
+            $projectOwner,
+            [
+                'record_type' => 'contract_record',
+                'title' => 'پیمان نمونه',
+                'idempotency_key' => 'industry-workflow.contract.0000001',
+                'details' => [
+                    'contract_reference' => 'CTR-2026-001',
+                    'contract_type' => 'پیمان اجرایی',
+                    'progress_percent' => 25,
+                    'valuation_reference' => 'VAL-001',
+                    'approval_reference' => 'APP-001',
+                ],
+            ],
+        );
+
+        $this->assertSame('contracting_projects', $contract->domain_key);
+        $this->assertSame('draft', $contract->status);
+        $this->assertSame('VAL-001', $contract->details['valuation_reference']);
+    }
+
+    public function test_currency_service_rejects_base_amount_currency_and_settlement_fields(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.currency_exchange');
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $branch,
+                $owner,
+                [
+                    'record_type' => 'exchange_service_case',
+                    'title' => 'درخواست بررسی خدمات ارزی',
+                    'amount' => '1000.0000',
+                    'currency' => 'EUR',
+                    'idempotency_key' => 'industry-workflow.currency-prohibited.0001',
+                    'details' => [
+                        'service_reference' => 'FX-CASE-001',
+                        'requested_service' => 'information',
+                        'compliance_reference' => 'COMPLIANCE-REVIEW-001',
+                    ],
+                ],
+            );
+            $this->fail('Currency exchange administrative cases must not accept transaction amounts or currencies.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+            $this->assertArrayHasKey('currency', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
+    }
+
     public function test_medical_workflow_exposes_administration_only_without_clinical_data_fields(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
