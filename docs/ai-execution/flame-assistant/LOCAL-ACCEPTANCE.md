@@ -186,3 +186,8 @@ The feature code/test commit containing version restoration is `c0cf31d80640eb2a
 ## Latest syntax fix
 
 An initial full SQLite run exposed a missing comma between the two document-version tool definitions. This prevented `WorkspaceKnowledgeSourceManagementToolProvider` from loading and caused a large set of cascading failures. The separator is fixed in commit `c0cf31d80640eb2a1051a68b499023e8b051ddfd`; fresh SQLite, MySQL 8.4, browser/API and security workflows for this SHA must pass before local acceptance.
+## Manager-only version history read acceptance
+
+The manager-only action `workspace.knowledge.source.history.read` returns a maximum of 20 version entries for a source ID. It exposes safe history metadata and opaque revision selectors only; original filenames, checksums, storage paths, raw metadata and document contents remain private. Non-manager users cannot discover this action.
+
+The latest feature branch code HEAD when this section was written is `8c8751dfb6b9905f3071369a680b684cf1774724`. Fetch this exact feature branch before local testing and confirm current-head CI is green.
