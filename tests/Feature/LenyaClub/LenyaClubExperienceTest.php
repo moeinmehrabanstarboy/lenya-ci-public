@@ -110,7 +110,7 @@ class LenyaClubExperienceTest extends TestCase
     {
         $user = User::factory()->create();
         config(['platform_missions.timezone' => 'Europe/Berlin']);
-        Carbon::setTestNow(Carbon::parse('2026-12-21 12:30:00', 'Europe/Berlin'));
+        Carbon::setTestNow(Carbon::parse('2026-12-21 12:30:00', 'UTC'));
 
         try {
             DB::table('lenya_club_xp_ledger')->insert([
