@@ -6457,3 +6457,21 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Commit metadata/PR checks for the newest Gate/Regression commits currently show no attached status checks. Available GitHub Actions connector is read-only for workflow dispatch; local WAMP acceptance was not run and the existing checkout remains untouched.
 
 **Next:** run/obtain exact-head SQLite, MySQL 8.4 and real browser/API checks for the reports-only gate correction; investigate the repository's workflow trigger configuration rather than claiming validation. Continue only after verified results.
+
+
+## Store stock-reservation aggregate read — 2026-12-20
+
+- Added `StoreCatalogExtensionService::assistantStockReservationSummary` and model-facing read `store.stock.reservations.summary.read` in the existing Store read provider.
+- It reports only counts, grouped by authorized branch: total reservation records and reserved/released/consumed lifecycle counts. It does not expose reservation/order/product/warehouse identifiers, quantities, stock balances, customer/contact data or financial values. The query is Tenant/Workspace constrained, joins reservations to their warehouse by Tenant/Workspace identity, then reapplies the same branch visibility contract as the Store catalog reads. Global/no-branch warehouses are labelled `همه شعب`.
+- The output is capped at 50 branch groups. Caller-selected filters are rejected. Discovery and execution reuse the Store profile plus `operations.view` or active branch-membership gate; reservation mutations remain outside the AI action surface.
+- Added regression `test_store_stock_reservation_summary_is_bounded_and_count_only` covering discovery, empty bounded output, no caller filters and sensitive-field exclusion. This test currently has not yet been confirmed green against exact-head CI.
+- Provider source inventory is now **241 unique keys / 37 providers** (**100 reads, 139 approval-gated business writes, one form-draft helper and one navigation helper**). `VerticalOperationsReadToolProvider` now has 17 reads. This is a static source count, not full CRUD parity across all 131 page modules.
+- Latest PR #166 head at checkpoint: `ad0508ae1823bba35caf1cf3ddbe59b9df2bf7cf`; base `development`; state `open`; Draft `true`; merged `false`.
+- No exact-head push workflow run was returned at checkpoint time; trigger configuration and the latest GitHub Actions branch list must be inspected before claiming validation.
+- Feature/development comparison: 1664 ahead / 1140 behind, merge base `0339f608ea3055254128e7008210a1311838a14d`; development `4abfec3d804688cd7e00721346ae2904976e0114`.
+- Main/development comparison: main `0339f608ea3055254128e7008210a1311838a14d`, development `development`, 1140 ahead / 0 behind. No changes were made to development or main. PR #166 remains unmerged; no merge/rebase/force update was performed.
+- Existing Windows/WAMP checkout remains untouched and local acceptance is pending. Use the separate clone/database instructions in `docs/ai-execution/flame-assistant/LOCAL-ACCEPTANCE.md`.
+
+**Estimated Flame completion:** 72% (rough working estimate, not a measured acceptance metric). The increase reflects the additional Store read and page/action inventory closure; full page CRUD parity, live runtime/voice acceptance and local readiness are not claimed.
+
+**Next:** verify exact-head SQLite, MySQL 8.4, security and browser/API workflows for this new read; correct any genuine failures; then continue the next audited page-operation gaps and isolated Windows/WAMP acceptance.
