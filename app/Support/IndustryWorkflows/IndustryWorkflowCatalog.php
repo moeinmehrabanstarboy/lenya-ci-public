@@ -421,10 +421,18 @@ final class IndustryWorkflowCatalog
             'contact_phone' => ['nullable', 'string', 'max:40'],
             'scheduled_at' => ['nullable', 'date'],
             'due_on' => ['nullable', 'date'],
-            'quantity' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
-            'unit' => ['nullable', 'string', 'max:24'],
-            'amount' => ['nullable', 'numeric', 'min:0', 'max:100000000000'],
-            'currency' => ['nullable', 'string', 'size:3'],
+            'quantity' => $domain === 'currency_exchange'
+                ? ['prohibited']
+                : ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'unit' => $domain === 'currency_exchange'
+                ? ['prohibited']
+                : ['nullable', 'string', 'max:24'],
+            'amount' => $domain === 'currency_exchange'
+                ? ['prohibited']
+                : ['nullable', 'numeric', 'min:0', 'max:100000000000'],
+            'currency' => $domain === 'currency_exchange'
+                ? ['prohibited']
+                : ['nullable', 'string', 'size:3'],
             'idempotency_key' => ['required', 'string', 'min:20', 'max:100'],
             'details' => ['sometimes', 'array'],
         ];
