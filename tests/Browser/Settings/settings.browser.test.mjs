@@ -526,6 +526,114 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
             .waitFor();
     });
 
+    void it('keeps the live avatar preview responsive inside the constrained Settings column', async () => {
+        for (const viewport of [
+            { width: 375, height: 812 },
+            { width: 768, height: 1024 },
+            { width: 1440, height: 900 },
+        ]) {
+            await openSettings('avatar', { viewport });
+
+            const preview = page.locator('.lenya-avatar-preview');
+            await preview.waitFor({ state: 'visible' });
+            await page
+                .locator('.lenya-avatar-gallery__grid')
+                .waitFor({ state: 'visible' });
+            await page
+                .locator('.flame-assistant-visual__stage')
+                .waitFor({ state: 'visible' });
+
+            const metrics = await preview.evaluate((element) => {
+                const figure = element.querySelector(
+                    '.lenya-avatar-preview__figure',
+                );
+                const stage = element.querySelector(
+                    '.flame-assistant-visual__stage',
+                );
+                const gallery = element.querySelector(
+                    '.lenya-avatar-gallery__grid',
+                );
+                const firstOption = gallery?.children.item(0);
+                const secondOption = gallery?.children.item(1);
+                const figureBounds = figure?.getBoundingClientRect();
+                const stageBounds = stage?.getBoundingClientRect();
+                const firstBounds = firstOption?.getBoundingClientRect();
+                const secondBounds = secondOption?.getBoundingClientRect();
+
+                return {
+                    cardWidth: element.clientWidth,
+                    cardScrollWidth: element.scrollWidth,
+                    columnCount: getComputedStyle(element)
+                        .gridTemplateColumns.trim()
+                        .split(/\\s+/).length,
+                    figureWidth: figure?.clientWidth ?? 0,
+                    figureScrollWidth: figure?.scrollWidth ?? 0,
+                    figureRight: figureBounds?.right ?? 0,
+                    stageRight: stageBounds?.right ?? 0,
+                    viewportWidth: document.documentElement.clientWidth,
+                    galleryColumns:
+                        firstBounds && secondBounds &&
+                        Math.abs(firstBounds.left - secondBounds.left) > 1
+                            ? 2
+                            : 1,
+                };
+            });
+
+            assert.ok(
+                metrics.cardWidth > 0,
+                'The avatar preview card must have a measurable width.',
+            );
+            assert.ok(
+                metrics.cardScrollWidth <= metrics.cardWidth + 1,
+                'The avatar preview card must not overflow its own width.',
+            );
+            assert.equal(
+                metrics.columnCount,
+                1,
+                'The constrained Settings column must stack the preview on every viewport.',
+            );
+            assert.ok(
+                metrics.figureWidth > 0 &&
+                    metrics.figureScrollWidth <= metrics.figureWidth + 1,
+                'The live Visi stage must fit inside the avatar figure column.',
+            );
+            assert.ok(
+                metrics.stageRight <= metrics.figureRight + 1,
+                'The live Visi stage must stay inside its preview area.',
+            );
+            assert.ok(
+                metrics.figureRight <= metrics.viewportWidth + 1,
+                'The avatar illustration must stay inside the viewport.',
+            );
+
+            if (viewport.width <= 420) {
+                assert.equal(
+                    metrics.galleryColumns,
+                    1,
+                    'The avatar gallery must use a single column on narrow phones.',
+                );
+            }
+
+            await page.locator('.lenya-avatar-option').first().click();
+            await page.waitForFunction(
+                () =>
+                    document
+                        .querySelector('.lenya-avatar-preview__copy h2')
+                        ?.textContent?.trim() === 'نگهبان',
+            );
+
+            await assertNoHorizontalOverflow();
+            await assertNoSeriousAccessibilityViolations();
+            await captureSettingsScreenshot(
+                'avatar-responsive-' + viewport.width,
+            );
+
+            await context.close();
+            context = undefined;
+            page = undefined;
+        }
+    });
+
     void it('passes serious WCAG A/AA checks on Profile, Appearance and Security', async () => {
         for (const pageName of ['profile', 'appearance', 'security']) {
             await openSettings(pageName);
