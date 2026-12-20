@@ -103,3 +103,10 @@ The shared workflow layer currently has 15 catalog unit tests and 22 feature tes
 See [OCCUPATIONAL-DOMAIN-MATRIX.md](OCCUPATIONAL-DOMAIN-MATRIX.md) for official source links and per-category boundaries, and [INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md](INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md) for the shared engine, lifecycle, authorization, privacy and V1 limitations.
 
 This is broad Lenya category support, not a claim of full vendor parity. Detailed product manuals, editions/optional kits, provider/hardware integrations, complete inventory/ledger handoffs, domain reports, exact-head CI, MySQL 8.4 concurrency and owner browser/WAMP acceptance remain open. The vendor's “150 specialist software” marketing statement is not counted as 150 individually verified products or manuals.
+
+
+### Profile family validation — 2026-12-20
+
+The 64 selectable profile definitions were structurally cross-checked against the organization-type catalogues: 51 canonical commercial business-type values, 10 industrial-type values and three contracting-type values, with no missing or conflicting family mapping. All 57 workflow-bound profiles declare `industry_workflows` as a primary module and resolve to one of the 23 registered workflow domains. This source-catalogue consistency check does not substitute for executing the Unit and Feature suites.
+
+The authored test inventory is 22 Industry Pack Registry Unit methods, 15 Industry Workflow Catalog Unit methods, 22 Industry Workflow Feature methods and five Payroll schema Feature methods. Exact-head test execution remains pending.
