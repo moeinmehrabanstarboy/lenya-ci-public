@@ -173,8 +173,8 @@
 
     .lenya-app-content
         :where(button, [role='button'], [data-slot='button']):active:not(
-        :disabled
-    ):not([aria-disabled='true']) {
+            :disabled
+        ):not([aria-disabled='true']) {
         transform: none;
     }
 }
