@@ -485,3 +485,11 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 
 ### Merge readiness
 - Not ready for merge. Backend CI is green, but further occupational-domain work, broader requirements-to-code/role/ledger traceability and owner WAMP/browser acceptance remain. Do not merge or rebase without explicit authorization.
+
+
+### Rental Goods V1 implementation progress — 2026-12-20
+- Rental profile, module permissions, route contribution, tenant/workspace/branch-scoped asset/booking/contract/event/payment/refund schema, balanced deposit/settlement journal service, Laravel route/controller and domain service have been added to the feature branch.
+- Rental workspace page is now authored with real Inertia forms for assets, overlapping-booking prevention, booking cancellation, handover, return, deposit refund and balance receipt. Frontend page and controller workspace props are being committed with the latest Pint import correction.
+- Exact HEAD `dbfb5af4d4d997084023d7ba97ea7f22fff29814`: SQLite PHPUnit and preceding migrations passed; static quality failed only on import ordering in PlansPageTest/PublicPlansPageTest (fixed in this commit); security audit `50662738773` SUCCESS. MySQL 8.4 suite `50662738858` was in progress at last poll.
+- No rental-specific feature test has been added or passed yet. Need add asset/booking overlap/idempotency/branch isolation/handover/return/deposit/late-fee/damage/refund/receivable regressions before treating Rental Goods V1 as complete.
+- WAMP/browser/RTL/responsive/keyboard acceptance remains outstanding; no merge.

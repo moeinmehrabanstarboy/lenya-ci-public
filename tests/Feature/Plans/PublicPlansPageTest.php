@@ -3,8 +3,8 @@
 namespace Tests\Feature\Plans;
 
 use App\Models\User;
-use App\Support\Workspaces\WorkspaceProfileCatalog;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;

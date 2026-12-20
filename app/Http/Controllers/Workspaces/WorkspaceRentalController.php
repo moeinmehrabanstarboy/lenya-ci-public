@@ -194,6 +194,10 @@ final class WorkspaceRentalController extends Controller
     private function renderPage(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental, string $pageMode): Response
     {
         return Inertia::render('workspaces/rental/index', [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => (string) $workspace->name,
+            ],
             ...$rental->pageData($workspace, $branch, $request->user()),
             'pageMode' => $pageMode,
         ]);

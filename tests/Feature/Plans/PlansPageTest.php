@@ -4,8 +4,8 @@ namespace Tests\Feature\Plans;
 
 use App\Models\Plan;
 use App\Models\User;
-use App\Support\Workspaces\WorkspaceProfileCatalog;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
