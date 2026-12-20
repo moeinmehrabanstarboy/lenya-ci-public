@@ -36,7 +36,8 @@ No row should be marked Passed until the exact implementation and its tests exis
 ## Procurement v1 acceptance
 
 Detailed workflow scope and known limits are in [PROCUREMENT-DOMAIN-SPEC.md](PROCUREMENT-DOMAIN-SPEC.md). The first implementation adds:
-- Workspace-scoped requisition drafts/revisions, stock snapshots, versioned role-chain policy and retained approval rounds.
+- Workspace-scoped requisition drafts/revisions, draft-time stock snapshots, submission-time stock refreshes, versioned role-chain policy and retained approval rounds.
+- Submission locks and revalidates the warehouse as active and requires its current branch to match the requisition snapshot; all products and purchase units are revalidated before stock snapshots are refreshed and an immutable refresh event is recorded. Confirm no stock is reserved or changed.
 - Optimistic edit concurrency: stale revision submissions are rejected without overwriting newer request fields or line items.
 - Requester/approver separation, branch-scoped read/write access, and workspace-wide policy controls.
 - Supplier quote line matching, same-currency comparison, separate price/quality/delivery scores, award reason and quote validity checks.
