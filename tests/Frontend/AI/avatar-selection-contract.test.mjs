@@ -89,4 +89,5 @@ void test('avatar preview responds to its settings column width, not only the vi
     assert.match(settingsCss, /grid-template-columns: minmax\(0, 1fr\)/);
     assert.match(settingsCss, /height: clamp\(210px, 56cqi, 310px\)/);
     assert.match(settingsCss, /flex-wrap: wrap/);
+    assert.match(settingsCss, /width: min\(100%, 32rem\)/);
 });
