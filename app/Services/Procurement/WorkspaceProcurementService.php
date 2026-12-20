@@ -1293,6 +1293,14 @@ final class WorkspaceProcurementService
             return null;
         }
 
+        $memberships = $memberships->whereIn('role', [
+            'branch_manager',
+            'supervisor',
+            'employee',
+            'operator',
+            'organization_manager',
+        ]);
+
         $branchIds = $memberships->pluck('branch_id')
             ->map(static fn ($id): int => (int) $id)
             ->unique()
