@@ -54,6 +54,7 @@ final class LenyaClubExperienceService
                 if (! $sameRequest) {
                     throw new HttpException(409, 'کلید عملیات XP قبلاً با اطلاعات دیگری استفاده شده است.');
                 }
+
                 return $existing;
             }
 
@@ -61,7 +62,7 @@ final class LenyaClubExperienceService
             $weeklyCap = max(0, $this->settingInt('weekly_xp_cap', 2000));
             $periodNow = now(config('platform_missions.timezone', 'UTC'));
             $dailyStartUtc = $periodNow->copy()->startOfDay()->utc();
-            $weeklyStartUtc = $periodNow->copy()->startOfWeek(\Carbon\Carbon::MONDAY)->utc();
+            $weeklyStartUtc = $periodNow->copy()->startOfWeek(Carbon::MONDAY)->utc();
             $dailyEarned = (int) LenyaClubXpLedger::query()->where('user_id', $lockedUser->getKey())
                 ->where('xp_delta', '>', 0)->where('created_at', '>=', $dailyStartUtc)->sum('xp_delta');
             $weeklyEarned = (int) LenyaClubXpLedger::query()->where('user_id', $lockedUser->getKey())
@@ -96,7 +97,7 @@ final class LenyaClubExperienceService
         $progressPercent = $next ? min(100, (int) floor(($progressXp / max(1, $nextThreshold - $currentThreshold)) * 100)) : 100;
         $periodNow = now(config('platform_missions.timezone', 'UTC'));
         $dailyStartUtc = $periodNow->copy()->startOfDay()->utc();
-        $weeklyStartUtc = $periodNow->copy()->startOfWeek(\Carbon\Carbon::MONDAY)->utc();
+        $weeklyStartUtc = $periodNow->copy()->startOfWeek(Carbon::MONDAY)->utc();
 
         return [
             'totalXp' => $totalXp,
