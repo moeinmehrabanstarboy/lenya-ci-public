@@ -372,10 +372,14 @@ final class WorkspaceIndustryWorkflowService
             [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, true);
             $definition = IndustryWorkflowCatalog::forProfile($profile);
 
-            if ($definition['key'] === 'medical_practice' && is_string($reason) && trim($reason) !== '') {
-                throw ValidationException::withMessages([
-                    'reason' => 'یادداشت آزاد در گردش‌کار اداری مطب مجاز نیست.',
-                ]);
+            if ($definition['key'] === 'medical_practice') {
+                if (is_string($reason) && trim($reason) !== '') {
+                    throw ValidationException::withMessages([
+                        'reason' => 'یادداشت آزاد در گردش‌کار اداری مطب مجاز نیست.',
+                    ]);
+                }
+
+                $reason = null;
             }
 
             $lockedItem = IndustryWorkflowItem::query()
