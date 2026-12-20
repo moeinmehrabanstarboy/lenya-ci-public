@@ -1936,3 +1936,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Updated mission documents: `docs/industry-platform/FEATURE-GAP-MATRIX.md`, `ACCEPTANCE-MATRIX.md`, `README.md`, `IMPLEMENTATION-ROADMAP.md`, and `DEVELOPMENT_CHECKPOINT.md`. Rental Goods is now recorded as V1 implemented with CI/browser/vendor-parity gates pending.
 - Draft PR #174 remains open against `development`; no merge has occurred. The PR head automatically follows the mission branch. Preserve both append-only root-checkpoint histories in any later authorized integration.
 - `development` and `main` were not changed.
+
+
+## Rental dashboard summary metric correction — 2026-12-20
+
+- Pre-append branch tip: `d0e3accf65d55e117328fddac65ff99534c619b4`; latest application-code head: `ae6d9d190d32edce0722c5199edfe30bc956c9bd`.
+- At the pre-append tip, feature-vs-development is `242 ahead / 97 behind`, status `diverged`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. `development` remains `4abfec3d804688cd7e00721346ae2904976e0114`.
+- Fixed Rental Goods summary undercounting: capped page lists had incorrectly supplied headline metrics; totals/availability/bookings/active/overdue now query full tenant/Workspace/branch scope, and outstanding balances stream through the decimal accumulator. Added the sixth feature regression test with 201 assets while the visible list remains capped at 200.
+- The six-test count is reflected in industry gap, acceptance, README and roadmap documents. Five earlier Rental tests were included in the passing SQLite suite on predecessor `dbfb5af4...`; the sixth test and aggregation correction were added later and have no confirmed exact-head CI run.
+- Predecessor CI: SQLite full suite and migration rollback/reapply passed; Pint failed only on two import-order findings subsequently corrected in `9540cf6...` and `145b2bb...`; predecessor security audit passed; MySQL 8.4 run was cancelled. Workflow/status query on `ae6d9d...` returned no associated run/status, so current-head validation remains unverified.
+- Draft PR #174 remains open for validation only. Feature branch remains divergent and is not ready to merge: current exact-head validation, owner WAMP/browser acceptance, wider route/role/permission/ledger traceability and remaining industry domains are incomplete.
+- `development` was not changed and is still `4abfec3d804688cd7e00721346ae2904976e0114`. `main` was not changed; comparison still reports `0339f608ea3055254128e7008210a1311838a14d` as main and `1140` commits of development ahead, with zero behind.
+- Preserve both append-only root checkpoint histories in a future integration. No merge, rebase or force update has been performed.
