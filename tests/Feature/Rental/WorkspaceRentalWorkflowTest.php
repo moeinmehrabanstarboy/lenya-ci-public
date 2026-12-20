@@ -260,16 +260,28 @@ class WorkspaceRentalWorkflowTest extends TestCase
 
         $this->mock(EntitlementService::class, function ($mock): void {
             $mock->shouldReceive('assertCanWriteBusinessWorkspace')
-                ->twice()
+                ->times(3)
                 ->andThrow(new AuthorizationException('Workspace is read-only because of plan quota.'));
         });
 
-        $page = app(WorkspaceRentalService::class)->pageData($workspace, $branch, $owner);
+        $service = app(WorkspaceRentalService::class);
+        $page = $service->pageData($workspace, $branch, $owner);
 
         $this->assertSame($tenant->getKey(), (int) app(CurrentTenant::class)->id());
         $this->assertFalse($page['canManage']);
         $this->assertFalse($page['canManageFinance']);
         $this->assertSame([], $page['financialAccounts']);
+
+        try {
+            $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-QUOTA-READONLY-001'));
+            $this->fail('A read-only Workspace must reject rental writes on the server.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('rental_assets', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'asset_code' => 'RENT-QUOTA-READONLY-001',
+            ]);
+        }
     }
 
     public function test_asset_cannot_be_retired_until_its_booking_is_cancelled(): void
