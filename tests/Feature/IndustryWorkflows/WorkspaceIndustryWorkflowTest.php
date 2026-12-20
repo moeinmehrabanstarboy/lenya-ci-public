@@ -1,0 +1,282 @@
+<?php
+
+namespace Tests\Feature\IndustryWorkflows;
+
+use App\Models\Branch;
+use App\Models\IndustryWorkflowEvent;
+use App\Models\IndustryWorkflowItem;
+use App\Models\Plan;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+final class WorkspaceIndustryWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.entry', $workspace))
+            ->assertRedirect(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-workflows/index')
+                ->where('definition.key', 'auto_service')
+                ->where('canManage', true)
+                ->has('definition.recordTypes', 1)
+            );
+
+        $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.store', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]), $data)
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-workflow-created');
+
+        $item = IndustryWorkflowItem::query()->firstOrFail();
+        $this->assertSame('auto_service', $item->domain_key);
+        $this->assertSame('service_order', $item->record_type);
+        $this->assertSame('received', $item->status);
+        $this->assertSame(1, (int) $item->revision);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $replayed = $service->create($workspace, $branch, $owner, $data);
+        $this->assertSame((int) $item->getKey(), (int) $replayed->getKey());
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+
+        $transitionKey = 'industry-workflow.transition.auto-service.0001';
+        $transitioned = $service->transition(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            'inspection',
+            1,
+            $transitionKey,
+            'بازدید اولیه ثبت شد',
+        );
+
+        $this->assertSame('inspection', $transitioned->status);
+        $this->assertSame(2, (int) $transitioned->revision);
+
+        $replayedTransition = $service->transition(
+            $workspace,
+            $branch,
+            $transitioned,
+            $owner,
+            'inspection',
+            1,
+            $transitionKey,
+            'بازدید اولیه ثبت شد',
+        );
+
+        $this->assertSame('inspection', $replayedTransition->status);
+        $this->assertDatabaseCount('industry_workflow_events', 2);
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $transitioned,
+                $owner,
+                'cancelled',
+                1,
+                $transitionKey,
+                'payload متفاوت',
+            );
+            $this->fail('An idempotency key must not be reused for a different workflow transition.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $transitioned,
+                $owner,
+                'delivered',
+                2,
+                'industry-workflow.transition.auto-service.invalid.0001',
+            );
+            $this->fail('A workflow must reject transitions that are not in its server-owned state graph.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_events', 2);
+    }
+
+    public function test_specialist_workflow_is_available_for_every_profile_with_a_workflow_domain(): void
+    {
+        $profiles = array_filter(
+            \App\Support\Workspaces\WorkspaceProfileCatalog::selectableProfiles(),
+            static fn (array $profile): bool => isset($profile['workflow_domain']),
+        );
+
+        $this->assertGreaterThanOrEqual(15, count($profiles));
+
+        foreach ($profiles as $profile) {
+            $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
+            $this->assertSame($profile['workflow_domain'], $definition['key']);
+            $this->assertNotEmpty($definition['record_types']);
+        }
+    }
+
+    public function test_medical_workflow_exposes_administration_only_without_clinical_data_fields(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
+
+        $payload = app(WorkspaceIndustryWorkflowService::class)->pageData($workspace, $branch, $owner);
+
+        $this->assertSame('medical_practice', $payload['definition']['key']);
+        $this->assertSame(['appointment'], array_column($payload['definition']['recordTypes'], 'key'));
+        $fieldKeys = array_column($payload['definition']['recordTypes'][0]['fields'], 'key');
+        $this->assertContains('practitioner', $fieldKeys);
+        $this->assertContains('scheduled_at', $fieldKeys);
+        $this->assertNotContains('diagnosis', $fieldKeys);
+        $this->assertNotContains('prescription', $fieldKeys);
+        $this->assertNotContains('clinical_notes', $fieldKeys);
+    }
+
+    public function test_foreign_branch_cannot_read_or_transition_a_workflow_item(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        [$foreignOwner, $foreignTenant, $foreignWorkspace, $foreignBranch] = $this->industryWorkspace('commercial.auto_service');
+
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.create.auto-service.foreign-branch'),
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->transition(
+                $workspace,
+                $foreignBranch,
+                $item,
+                $owner,
+                'inspection',
+                1,
+                'industry-workflow.transition.foreign-branch.0001',
+            );
+            $this->fail('A branch from another tenant and Workspace must not access the workflow item.');
+        } catch (ModelNotFoundException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $item->getKey(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'status' => 'received',
+            ]);
+        }
+    }
+
+    public function test_service_rejects_unknown_detail_fields_even_when_called_without_http_validation(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.unknown-field');
+        $data['details']['diagnosis'] = 'این فیلد در الگوی سرویس مجاز نیست';
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create($workspace, $branch, $owner, $data);
+            $this->fail('Domain services must reject detail keys outside the selected server-owned schema.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
+    }
+
+    /**
+     * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: Branch}
+     */
+    private function industryWorkspace(string $profileId): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+
+        $profile = \App\Support\Workspaces\WorkspaceProfileCatalog::find($profileId);
+        if (! $profile) {
+            throw new \RuntimeException('Test Workspace profile does not exist: '.$profileId);
+        }
+
+        $organization = ['name' => $profile['name'].' سازمان', 'currency' => 'EUR', 'timezone' => 'UTC'];
+        if ($profile['family'] === 'commercial') {
+            $organization['business_type'] = $profile['business_type'];
+        } elseif ($profile['family'] === 'industrial') {
+            $organization['industry_type'] = $profile['industry_type'];
+        } elseif ($profile['family'] === 'contracting') {
+            $organization['contracting_type'] = $profile['contracting_type'];
+        }
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => $profile['name'].' '.uniqid('', false), 'workspace_profile' => $profileId],
+            $organization,
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی',
+            'code' => strtoupper(substr(str_replace('.', '', $profileId), 0, 10)).'01',
+            'is_main' => true,
+        ]);
+
+        return [$owner, $tenant, $workspace, $branch];
+    }
+
+    /** @return array<string, mixed> */
+    private function autoServiceCaseData(string $idempotencyKey): array
+    {
+        return [
+            'record_type' => 'service_order',
+            'title' => 'سرویس دوره‌ای خودرو',
+            'contact_name' => 'مشتری آزمون',
+            'contact_phone' => '+491234567',
+            'idempotency_key' => $idempotencyKey,
+            'details' => [
+                'vehicle_plate' => 'HH-AB-1234',
+                'vehicle_model' => 'خودروی نمونه',
+                'odometer' => 45000,
+                'service_summary' => 'بررسی عمومی و سرویس دوره‌ای',
+            ],
+        ];
+    }
+}
