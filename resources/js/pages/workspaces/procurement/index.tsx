@@ -89,6 +89,14 @@ type RequestEvent = {
     createdAt: string;
     actorName: string;
 };
+type BudgetCommitment = {
+    amount: string;
+    currency: string;
+    status: 'held' | 'ordered' | 'released' | 'reconciled';
+    purchaseOrderId: number | null;
+    releaseReason: string | null;
+    releasedAt: string | null;
+};
 type ProcurementRequest = {
     id: number;
     number: string;
@@ -109,6 +117,7 @@ type ProcurementRequest = {
     branchName: string | null;
     budgetId: number | null;
     budgetName: string | null;
+    budgetCommitment: BudgetCommitment | null;
     purchaseOrderId: number | null;
     isMine: boolean;
     items: RequestItem[];
@@ -183,6 +192,12 @@ const eventLabels: Record<string, string> = {
     budget_commitment_adjusted: 'اصلاح مبلغ تعهد',
     budget_commitment_reheld: 'فعال‌سازی دوباره تعهد',
     budget_commitment_released: 'آزادسازی تعهد بودجه',
+};
+const commitmentStatusLabels: Record<string, string> = {
+    held: 'تعهد نگه‌داشته‌شده',
+    ordered: 'متصل به سفارش خرید',
+    released: 'تعهد آزادشده',
+    reconciled: 'تسویه‌شده',
 };
 const quoteStatusLabels: Record<string, string> = {
     submitted: 'دریافت‌شده',
@@ -366,8 +381,24 @@ function RequestCard({
                         </p>
                     </div>
                     <div className="rounded-xl border p-3">
-                        <p className="text-xs text-muted-foreground">بودجه</p>
+                        <p className="text-xs text-muted-foreground">بودجه و تعهد</p>
                         <p className="mt-1 font-medium">{request.budgetName ?? 'بدون بودجه مشخص'}</p>
+                        {request.budgetCommitment && (
+                            <div className="mt-2 space-y-1">
+                                <Badge variant={request.budgetCommitment.status === 'released' ? 'secondary' : 'outline'}>
+                                    {commitmentStatusLabels[request.budgetCommitment.status] ?? request.budgetCommitment.status}
+                                </Badge>
+                                <p className="text-xs font-semibold tabular-nums" dir="ltr">
+                                    {formatCurrencyAmount(request.budgetCommitment.amount, request.budgetCommitment.currency)}
+                                </p>
+                                {request.budgetCommitment.purchaseOrderId && (
+                                    <p className="text-xs text-muted-foreground">سفارش مرتبط: {request.budgetCommitment.purchaseOrderId}</p>
+                                )}
+                                {request.budgetCommitment.releaseReason && (
+                                    <p className="text-xs text-muted-foreground">{request.budgetCommitment.releaseReason}</p>
+                                )}
+                            </div>
+                        )}
                     </div>
                     <div className="rounded-xl border p-3">
                         <p className="text-xs text-muted-foreground">سفارش خرید</p>
