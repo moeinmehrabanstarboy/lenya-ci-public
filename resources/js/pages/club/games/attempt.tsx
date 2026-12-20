@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowRight, ArrowLeft, CheckCircle2, CircleHelp, Trophy, XCircle, Zap } from 'lucide-react';
+import { ArrowRight, ArrowLeft, CheckCircle2, CircleHelp, XCircle, Zap } from 'lucide-react';
 
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
