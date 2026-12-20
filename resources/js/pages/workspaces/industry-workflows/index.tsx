@@ -54,6 +54,7 @@ type WorkflowEvent = {
     revision: number;
     eventType: string;
     fromStatus: string | null;
+    fromStatusLabel: string | null;
     toStatus: string;
     toStatusLabel: string;
     itemTitle: string | null;
@@ -132,10 +133,12 @@ function ItemCard({
     item,
     branchBase,
     canManage,
+    privacyMode,
 }: {
     item: WorkflowItem;
     branchBase: string;
     canManage: boolean;
+    privacyMode: string | null;
 }) {
     const [reason, setReason] = useState('');
     const [processing, setProcessing] = useState(false);
@@ -183,10 +186,12 @@ function ItemCard({
                     <p className="text-xs text-muted-foreground">
                         {item.recordTypeLabel} · <span dir="ltr">{item.reference}</span>
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                        {item.contactName ? 'مخاطب: ' + item.contactName : 'بدون نام مخاطب'}
-                        {item.contactPhone ? ' · ' + item.contactPhone : ''}
-                    </p>
+                    {privacyMode !== 'administrative_only' && (
+                        <p className="text-xs text-muted-foreground">
+                            {item.contactName ? 'مخاطب: ' + item.contactName : 'بدون نام مخاطب'}
+                            {item.contactPhone ? ' · ' + item.contactPhone : ''}
+                        </p>
+                    )}
                 </div>
                 <div className="text-left text-xs text-muted-foreground">
                     <p>نسخه {item.revision}</p>
@@ -385,15 +390,21 @@ export default function IndustryWorkflowsIndex({
                                         ))}
                                     </select>
                                 </Field>
-                                <Field id="workflow-title" label="عنوان پرونده" required error={form.errors.title}>
-                                    <Input
-                                        id="workflow-title"
-                                        value={form.data.title}
-                                        onChange={(event) => form.setData('title', event.target.value)}
-                                        maxLength={180}
-                                        required
-                                    />
-                                </Field>
+                                {definition.privacyMode === 'administrative_only' ? (
+                                    <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm leading-6 text-muted-foreground" role="note">
+                                        عنوان این نوبت به‌صورت خودکار «نوبت اداری» ثبت می‌شود. نام، شماره تماس، تشخیص و یادداشت بالینی را در این گردش‌کار وارد نکنید.
+                                    </div>
+                                ) : (
+                                    <Field id="workflow-title" label="عنوان پرونده" required error={form.errors.title}>
+                                        <Input
+                                            id="workflow-title"
+                                            value={form.data.title}
+                                            onChange={(event) => form.setData('title', event.target.value)}
+                                            maxLength={180}
+                                            required
+                                        />
+                                    </Field>
+                                )}
                                 {definition.privacyMode !== 'administrative_only' && (
                                     <>
                                         <Field id="workflow-contact-name" label="نام مخاطب" error={form.errors.contact_name}>
@@ -470,7 +481,7 @@ export default function IndustryWorkflowsIndex({
 
                     <div className="mt-5 grid gap-3">
                         {items.length > 0 ? items.map((item) => (
-                            <ItemCard key={item.id} item={item} branchBase={branchBase} canManage={canManage} />
+                            <ItemCard key={item.id} item={item} branchBase={branchBase} canManage={canManage} privacyMode={definition.privacyMode} />
                         )) : (
                             <div className="rounded-xl border border-dashed p-8 text-center">
                                 <Workflow className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
@@ -497,7 +508,7 @@ export default function IndustryWorkflowsIndex({
                                             <span className="text-muted-foreground">{event.actor}</span>
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {event.fromStatus ? event.fromStatus + ' ← ' : ''}{event.toStatusLabel} · {event.itemTitle ?? 'پرونده'} · نسخه {event.revision}
+                                            {event.fromStatusLabel ? event.fromStatusLabel + ' ← ' : ''}{event.toStatusLabel} · {event.itemTitle ?? 'پرونده'} · نسخه {event.revision}
                                         </p>
                                     </div>
                                     <time className="text-xs text-muted-foreground" dir="ltr">{event.createdAt ?? '—'}</time>
