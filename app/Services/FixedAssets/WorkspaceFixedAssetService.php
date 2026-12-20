@@ -80,6 +80,7 @@ final class WorkspaceFixedAssetService
                 'acquired_on' => $this->validDate($data['acquired_on'] ?? null, 'acquired_on'),
                 'acquisition_cost' => $this->validAmount($data['acquisition_cost'] ?? null),
                 'currency' => $currency,
+                'source_reference' => $this->nullableText($data['source_reference'] ?? null),
                 'location' => $this->nullableText($data['location'] ?? null),
                 'status' => 'active',
                 'notes' => $this->nullableText($data['notes'] ?? null),
