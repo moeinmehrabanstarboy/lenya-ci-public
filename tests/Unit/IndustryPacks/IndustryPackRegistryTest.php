@@ -62,6 +62,20 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function selectable_profiles_exclude_the_legacy_compatibility_entry(): void
+    {
+        $expected = array_values(array_diff(
+            WorkspaceProfileCatalog::ids(),
+            ['commercial.legacy'],
+        ));
+
+        $this->assertSame($expected, WorkspaceProfileCatalog::selectableIds());
+        $this->assertSame($expected, array_keys(WorkspaceProfileCatalog::selectableProfiles()));
+        $this->assertCount(14, WorkspaceProfileCatalog::selectableIds());
+        $this->assertNotContains('commercial.legacy', WorkspaceProfileCatalog::selectableIds());
+    }
+
+    #[Test]
     public function registry_exposes_branches_as_an_optional_module_for_existing_business_profiles(): void
     {
         $manifests = app(IndustryPackRegistry::class)->all();
