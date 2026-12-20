@@ -26,7 +26,7 @@ These categories must not be collapsed into one universal feature list. A featur
 
 ## Current profile inventory
 
-The profile catalogue defines 15 profile entries: 14 active Industry Pack manifests and one `commercial.legacy` compatibility manifest. See the [profile-to-module route and permission matrix](PROFILE-ROUTE-PERMISSION-MATRIX.md); route contribution coverage does not itself imply complete vertical parity.
+The profile catalogue defines 15 profile entries: 14 active Industry Pack manifests and one `commercial.legacy` compatibility manifest. The compatibility entry remains resolvable for existing Workspaces but is excluded from new-workspace onboarding and rejected by the new Workspace creation API/service. See the [profile-to-module route and permission matrix](PROFILE-ROUTE-PERMISSION-MATRIX.md); route contribution coverage does not itself imply complete vertical parity.
 
 ## Status vocabulary
 
