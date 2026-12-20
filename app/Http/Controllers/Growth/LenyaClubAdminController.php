@@ -324,7 +324,7 @@ final class LenyaClubAdminController extends Controller
             ]);
         }
 
-        if (is_array($options) === false || !array_is_list($options) || count($options) < 2 || count($options) > 6) {
+        if (is_array($options) === false || array_is_list($options) === false || count($options) < 2 || count($options) > 6) {
             throw ValidationException::withMessages([
                 'options' => 'هر سناریو باید بین ۲ تا ۶ گزینه داشته باشد.',
             ]);
