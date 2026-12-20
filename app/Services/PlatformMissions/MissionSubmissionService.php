@@ -6,6 +6,7 @@ use App\Models\PlatformMission;
 use App\Models\PlatformMissionAuditEvent;
 use App\Models\User;
 use App\Models\UserMissionProgress;
+use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\Storage\TenantStorageQuotaService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ final class MissionSubmissionService
     public function __construct(
         private readonly PointsLedgerService $points,
         private readonly TenantStorageQuotaService $storageQuota,
+        private readonly LenyaClubExperienceService $experience,
     ) {}
 
     public function submit(
@@ -283,6 +285,14 @@ final class MissionSubmissionService
                     $reviewer,
                     $expiresAt,
                     'mission_award',
+                    ['progress_id' => $lockedProgress->getKey()],
+                );
+
+                $this->experience->awardMissionCompletion(
+                    $lockedUser,
+                    $mission,
+                    $lockedProgress->period_key,
+                    $reviewer,
                     ['progress_id' => $lockedProgress->getKey()],
                 );
             }
