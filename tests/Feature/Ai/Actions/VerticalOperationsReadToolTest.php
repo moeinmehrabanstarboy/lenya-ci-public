@@ -1435,7 +1435,7 @@ final class VerticalOperationsReadToolTest extends TestCase
         try {
             $provider->preview('store.price_lists.read', [], $reportsOnlyContext);
             $this->fail('A reports.view-only user without operations.view or branch access must not read price lists.');
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             $this->assertTrue(true);
         }
 
