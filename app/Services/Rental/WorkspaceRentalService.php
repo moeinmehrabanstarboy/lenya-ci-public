@@ -153,10 +153,41 @@ final class WorkspaceRentalService
         }
 
         $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
-        $overdue = $contracts->filter(
-            static fn (RentalContract $contract): bool => $contract->status === 'active'
-                && $contract->expected_return_date->toDateString() < $today,
-        )->count();
+
+        // The visible lists are intentionally bounded for page performance. Summary
+        // metrics must query the full branch scope instead of those paginated slices.
+        $assetScope = static fn () => RentalAsset::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId);
+        $bookingScope = static fn () => RentalBooking::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId);
+        $contractScope = static fn () => RentalContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId);
+
+        $assetCount = $assetScope()->count();
+        $availableAssetCount = $assetScope()->where('status', 'available')->count();
+        $confirmedBookingCount = $bookingScope()->where('status', 'confirmed')->count();
+        $activeContractCount = $contractScope()->where('status', 'active')->count();
+        $overdueContractCount = $contractScope()
+            ->where('status', 'active')
+            ->whereDate('expected_return_date', '<', $today)
+            ->count();
+
+        $outstandingAmount = '0.0000';
+        foreach (DB::table('rental_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('outstanding_amount', '>', 0)
+            ->orderBy('id')
+            ->cursor() as $contractBalance) {
+            $outstandingAmount = Decimal::add($outstandingAmount, (string) $contractBalance->outstanding_amount);
+        }
 
         return [
             'branch' => [
@@ -174,15 +205,12 @@ final class WorkspaceRentalService
             'contracts' => $contracts->map(fn (RentalContract $contract): array => $this->contractResource($contract))->all(),
             'financialAccounts' => $accounts,
             'summary' => [
-                'assets' => $assets->count(),
-                'availableAssets' => $assets->where('status', 'available')->count(),
-                'confirmedBookings' => $bookings->where('status', 'confirmed')->count(),
-                'activeContracts' => $contracts->where('status', 'active')->count(),
-                'overdueContracts' => $overdue,
-                'outstandingAmount' => $contracts->reduce(
-                    static fn (string $sum, RentalContract $contract): string => Decimal::add($sum, (string) $contract->outstanding_amount),
-                    '0.0000',
-                ),
+                'assets' => $assetCount,
+                'availableAssets' => $availableAssetCount,
+                'confirmedBookings' => $confirmedBookingCount,
+                'activeContracts' => $activeContractCount,
+                'overdueContracts' => $overdueContractCount,
+                'outstandingAmount' => $outstandingAmount,
             ],
         ];
     }
