@@ -57,6 +57,7 @@ return new class extends Migration
             $table->string('status', 24)->default('draft');
             $table->unsignedInteger('revision')->default(1);
             $table->unsignedInteger('approval_policy_version')->nullable();
+            $table->unsignedInteger('approval_round')->default(0);
             $table->date('required_by');
             $table->char('currency', 3);
             $table->string('department', 120)->nullable();
@@ -122,6 +123,9 @@ return new class extends Migration
             $table->unsignedBigInteger('unit_id');
             $table->decimal('quantity', 20, 4);
             $table->decimal('estimated_unit_price', 20, 4);
+            $table->decimal('stock_on_hand_snapshot', 20, 4)->default(0);
+            $table->decimal('stock_reserved_snapshot', 20, 4)->default(0);
+            $table->timestamp('stock_checked_at')->nullable();
             $table->string('notes', 500)->nullable();
             $table->timestamps();
 
@@ -153,6 +157,7 @@ return new class extends Migration
             $table->unsignedBigInteger('tenant_id');
             $table->unsignedBigInteger('workspace_id');
             $table->unsignedBigInteger('procurement_request_id');
+            $table->unsignedInteger('approval_round');
             $table->unsignedInteger('sequence');
             $table->string('role_key', 80);
             $table->string('status', 20)->default('pending');
@@ -171,7 +176,7 @@ return new class extends Migration
             $table->foreign('decided_by', 'procurement_approval_steps_actor_fk')
                 ->references('id')->on('users')->restrictOnDelete();
             $table->unique(
-                ['tenant_id', 'workspace_id', 'procurement_request_id', 'sequence'],
+                ['tenant_id', 'workspace_id', 'procurement_request_id', 'approval_round', 'sequence'],
                 'procurement_approval_steps_sequence_unique',
             );
             $table->index(
