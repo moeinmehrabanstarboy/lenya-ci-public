@@ -7,9 +7,11 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -27,8 +29,8 @@ class BusinessWorkspaceCreationTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/create')
-                ->has('workspaceProfiles', count(WorkspaceProfileCatalog::all()))
-                ->has('industryPacks', count(WorkspaceProfileCatalog::all()))
+                ->has('workspaceProfiles', count(WorkspaceProfileCatalog::selectableProfiles()))
+                ->has('industryPacks', count(WorkspaceProfileCatalog::selectableIds()))
                 ->where('industryPacks.0.profile_id', 'commercial.retail')
                 ->where('industryPacks.0.version', config('industry-packs.pack_version'))
                 ->where('industryPacks.0.platform_compatible', true)
@@ -43,6 +45,67 @@ class BusinessWorkspaceCreationTest extends TestCase
                 ->where('moduleOptions.0.key', 'operations')
                 ->where('moduleOptions.0.label', 'عملیات مشترک')
             );
+    }
+
+    public function test_legacy_compatibility_profile_cannot_be_used_to_create_a_new_workspace(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.business.create'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('workspaceProfiles', 14)
+                ->has('industryPacks', 14)
+                ->where(
+                    'workspaceProfiles',
+                    fn (array $profiles): bool => ! collect($profiles)->contains('id', 'commercial.legacy'),
+                )
+                ->where(
+                    'industryPacks',
+                    fn (array $packs): bool => ! collect($packs)->contains('profile_id', 'commercial.legacy'),
+                )
+            );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->from(route('workspaces.business.create'))
+            ->post(route('workspaces.business.store'), [
+                'name' => 'پروفایل سازگاری قدیمی',
+                'workspace_profile' => 'commercial.legacy',
+                'organization' => [
+                    'name' => 'سازمان پروفایل قدیمی',
+                ],
+            ])
+            ->assertRedirect(route('workspaces.business.create'))
+            ->assertSessionHasErrors('workspace_profile');
+
+        app(CurrentTenant::class)->set($tenant);
+        try {
+            app(CreateBusinessWorkspace::class)->execute(
+                $owner,
+                [
+                    'name' => 'پروفایل قدیمی در سرویس',
+                    'workspace_profile' => 'commercial.legacy',
+                ],
+                ['name' => 'سازمان پروفایل قدیمی در سرویس'],
+            );
+            $this->fail('The domain service must reject compatibility-only profiles for new Workspaces.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('workspace_profile', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'پروفایل سازگاری قدیمی',
+        ]);
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'پروفایل قدیمی در سرویس',
+        ]);
     }
 
     public function test_tenant_owner_can_create_a_business_workspace_through_the_http_flow(): void
