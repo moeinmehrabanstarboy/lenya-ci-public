@@ -14,6 +14,7 @@ final class OrganizationBusinessType
         'gaming_center',
         'hotel',
         'guest_house',
+        'rental_goods',
     ];
 
     /** @var array<string, string> */
@@ -36,6 +37,9 @@ final class OrganizationBusinessType
         'خرده‌فروشی' => 'retail',
         'رستوران' => 'restaurant',
         'کافه' => 'cafe',
+        'rental' => 'rental_goods',
+        'اجاره کالا' => 'rental_goods',
+        'اجاره‌کالا' => 'rental_goods',
     ];
 
     /**
@@ -80,6 +84,7 @@ final class OrganizationBusinessType
             'gaming_center' => 'گیم‌نت',
             'hotel' => 'هتل',
             'guest_house' => 'اقامتگاه',
+            'rental_goods' => 'اجاره کالا',
         ];
     }
 }

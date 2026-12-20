@@ -20,7 +20,7 @@ final class WorkspacePermission
             'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'manufacturing.manage', 'projects.view', 'projects.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'reports.view', 'audit.view', 'subscription.manage',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'reports.view', 'audit.view', 'subscription.manage',
         ],
         'admin' => [
             'workspace.view', 'workspace.manage', 'members.view', 'members.manage',
@@ -30,7 +30,7 @@ final class WorkspacePermission
             'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'manufacturing.manage', 'projects.view', 'projects.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'reports.view', 'audit.view',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'reports.view', 'audit.view',
         ],
         'manager' => [
             'workspace.view', 'branches.view', 'finance.view', 'finance.manage',
@@ -38,11 +38,11 @@ final class WorkspacePermission
             'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'projects.view', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'reports.view',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'reports.view',
         ],
         'member' => [
             'workspace.view', 'branches.view', 'procurement.view', 'procurement.request', 'operations.view', 'manufacturing.view', 'projects.view', 'restaurant.view', 'gaming.view',
-            'store.view', 'hospitality.view',
+            'store.view', 'hospitality.view', 'rental.view',
         ],
     ];
 

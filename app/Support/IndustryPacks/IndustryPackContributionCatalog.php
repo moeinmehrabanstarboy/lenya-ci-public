@@ -117,6 +117,22 @@ final class IndustryPackContributionCatalog
             'permissions' => ['hospitality.view', 'hospitality.manage'],
             'reports' => ['workspaces.hospitality.reports'],
         ],
+        'rental' => [
+            'routes' => [
+                'workspaces.rental.entry',
+                'workspaces.rental.show',
+                'workspaces.rental.assets.store',
+                'workspaces.rental.assets.update',
+                'workspaces.rental.bookings.store',
+                'workspaces.rental.bookings.cancel',
+                'workspaces.rental.bookings.handover',
+                'workspaces.rental.contracts.return',
+                'workspaces.rental.contracts.deposit-refunds',
+            ],
+            'navigation' => ['rental'],
+            'permissions' => ['rental.view', 'rental.manage'],
+            'reports' => [],
+        ],
         'manufacturing' => [
             'routes' => [
                 'workspaces.manufacturing.index',

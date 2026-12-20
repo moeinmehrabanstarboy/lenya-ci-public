@@ -123,6 +123,13 @@ final class WorkspacePermissionCatalog
                 'hospitality.manage' => 'مدیریت اتاق‌ها، رزروها و پذیرش',
             ],
         ],
+        'rental' => [
+            'label' => 'اجاره کالا',
+            'permissions' => [
+                'rental.view' => 'مشاهده دارایی‌ها، رزروها و قراردادهای اجاره',
+                'rental.manage' => 'مدیریت دارایی‌ها، رزرو، تحویل و بازگشت کالا',
+            ],
+        ],
         'reports' => [
             'label' => 'گزارش‌ها',
             'permissions' => [
