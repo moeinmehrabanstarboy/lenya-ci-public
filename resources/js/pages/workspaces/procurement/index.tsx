@@ -33,6 +33,7 @@ type PermissionSet = {
     canApprove: boolean;
     canEvaluate: boolean;
     canManage: boolean;
+    canConvert: boolean;
     canManagePolicy: boolean;
 };
 type RequestItem = {
@@ -767,7 +768,7 @@ function RequestCard({
                             </form>
                         )}
 
-                        {permissions.canManage && request.status === 'awarded' && (
+                        {permissions.canConvert && request.status === 'awarded' && (
                             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
                                 <div>
                                     <p className="font-semibold">پیشنهاد منتخب آمادهٔ تبدیل است</p>
