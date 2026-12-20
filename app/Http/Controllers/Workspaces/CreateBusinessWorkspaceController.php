@@ -17,8 +17,7 @@ class CreateBusinessWorkspaceController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         IndustryPackRegistry $industryPacks,
-    ): Response
-    {
+    ): Response {
         $tenant = $currentTenant->get();
 
         abort_unless($tenant, 403);
