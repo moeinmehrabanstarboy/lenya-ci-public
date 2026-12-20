@@ -261,6 +261,7 @@ class ProcurementPolicyTest extends TestCase
         ]);
 
         $procurement->updateDraft($workspace, $requestId, $owner, [
+            'revision' => 1,
             'warehouse_id' => $warehouseId,
             'budget_id' => $budget->getKey(),
             'required_by' => now()->addWeek()->toDateString(),
@@ -689,6 +690,84 @@ class ProcurementPolicyTest extends TestCase
             'procurement_request_id' => $requestId,
             'event_type' => 'submitted',
         ]);
+    }
+
+    public function test_stale_requisition_revision_is_rejected_without_overwriting_newer_draft(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $operations = app(SharedOperationsService::class);
+        $unitId = $operations->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'procurement-stale-editor-product',
+            'name' => 'کالای آزمون نسخه',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار آزمون نسخه',
+        ]);
+
+        $procurement = app(WorkspaceProcurementService::class);
+        $requestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'درخواست اولیه',
+            'justification' => 'ثبت اولیه برای آزمون هم‌زمانی ویرایش.',
+            'idempotency_key' => 'procurement-stale-editor-request',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '2.0000',
+            ]],
+        ]);
+
+        $latestEdit = [
+            'revision' => 1,
+            'warehouse_id' => $warehouseId,
+            'budget_id' => '',
+            'required_by' => now()->addWeek()->toDateString(),
+            'department' => '',
+            'purpose' => 'درخواست به‌روزشده',
+            'justification' => 'این تغییر باید باقی بماند.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '3.0000',
+                'notes' => '',
+            ]],
+        ];
+        $procurement->updateDraft($workspace, $requestId, $owner, $latestEdit);
+
+        $staleEdit = $latestEdit;
+        $staleEdit['purpose'] = 'ویرایش قدیمی نباید ذخیره شود';
+        $staleEdit['items'][0]['estimated_unit_price'] = '9.0000';
+
+        try {
+            $procurement->updateDraft($workspace, $requestId, $owner, $staleEdit);
+            $this->fail('A stale requisition revision must not overwrite a newer draft.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('revision', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'revision' => 2,
+            'purpose' => 'درخواست به‌روزشده',
+        ]);
+
+        $storedPrice = DB::table('procurement_request_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('procurement_request_id', $requestId)
+            ->value('estimated_unit_price');
+
+        $this->assertSame('3.0000', Decimal::add((string) $storedPrice, '0'));
+        $this->assertDatabaseCount('procurement_events', 2);
     }
 
     public function test_request_can_be_approved_sourced_and_converted_to_the_existing_purchase_order_flow(): void
