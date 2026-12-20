@@ -3,6 +3,7 @@
 namespace Tests\Feature\Plans;
 
 use App\Models\User;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -51,9 +52,9 @@ class PublicPlansPageTest extends TestCase
                 ->where('plans.4.code', 'enterprise')
                 ->where('plans.4.monthlyPriceAmount', null)
                 ->where('plans.4.yearlyPriceAmount', null)
-                ->has('plans.1.workspaceModules', 13)
-                ->has('plans.2.workspaceModules', 13)
-                ->has('plans.3.workspaceModules', 13)
+                ->has('plans.1.workspaceModules', count(WorkspaceProfileCatalog::moduleOptions()))
+                ->has('plans.2.workspaceModules', count(WorkspaceProfileCatalog::moduleOptions()))
+                ->has('plans.3.workspaceModules', count(WorkspaceProfileCatalog::moduleOptions()))
             );
     }
 
