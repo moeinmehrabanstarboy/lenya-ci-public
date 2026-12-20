@@ -49,7 +49,10 @@ export default function LenyaClubGameAttempt({ attempt, game }: Props) {
                 { title: 'Lenya Club', href: '/club' },
                 { title: 'بازی‌ها', href: '/club/games' },
                 { title: game.title, href: '/club/games/' + game.key },
-                { title: 'سناریو', href: '/club/games/' + game.key + '/attempts/' + attempt.id },
+                {
+                    title: 'سناریو',
+                    href: '/club/games/' + game.key + '/attempts/' + attempt.id,
+                },
             ]}
         >
             <Head title={attempt.scenario.title} />
