@@ -417,11 +417,12 @@ final class IndustryWorkflowCatalogTest extends TestCase
 
         $computerMobile = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.computer_mobile'));
         $this->assertArrayHasKey('assembly_job', $computerMobile['record_types']);
-        $this->assertNotContains('assembly_job', IndustryWorkflowCatalog::forProfile(
-            WorkspaceProfileCatalog::find('commercial.home_appliances'),
-        )['record_types'] === [] ? [] : array_keys(IndustryWorkflowCatalog::forProfile(
-            WorkspaceProfileCatalog::find('commercial.home_appliances'),
-        )['record_types']));
+        $this->assertArrayNotHasKey(
+            'assembly_job',
+            IndustryWorkflowCatalog::forProfile(
+                WorkspaceProfileCatalog::find('commercial.home_appliances'),
+            )['record_types'],
+        );
     }
 
     #[Test]
