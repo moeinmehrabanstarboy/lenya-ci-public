@@ -3839,3 +3839,33 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - GitHub Actions lookup for the test commit returned no runs; therefore tests, formatting and security checks are NOT yet verified for this correction. No local WAMP/browser test is available from this environment.
 - Owner-side validation must use freshly built frontend assets, not only a PHP server restart: fetch development, run the project's frontend build command (normally `npm ci` only if dependencies need installing, then `npm run build`), restart/refresh the app and clear browser cached assets if needed. Then send a new greeting and test retry after a simulated stream interruption. Preserve the existing database; do not run destructive migrations.
 - Keep `main` untouched; no merge or rebase performed.
+
+
+## Comprehensive UX Experience — ported to development — 2026-12-20
+
+- Code commit on the required branch: `2ef159af45b89111cdaa9c323af8a63117c38d5a`.
+- Parent development commit: `487e0ba6bc1a554d7523a246e6564c0a74234757`.
+- The isolated UX work was originally based on `3fb61c6efa47cc7ff718a757d24ddfe5050c822c`. Before porting, both branch trees were compared against this common base. All 54 UX-changed paths were applied because the current development tree had not independently changed those paths; all 15 development-only paths (Flame/Club changes and related tests) were preserved. The only both-sided file was this checkpoint, which was retained from development and appended here.
+- No merge, rebase or cherry-pick was performed. A new commit was created directly on `development`. The source feature branch `feature/lenya-comprehensive-ux-experience` remains at `ed56c82064201c54685eb77673d851bdc564baf7`; it was not updated.
+- Included:
+  - Per-account persisted theme palette preferences with allowed values and light/dark theme tokens.
+  - Shared preference storage for palette, locale, onboarding steps and contextual-help dismissal.
+  - Contextual help panels in application shells and a resumable dashboard onboarding checklist.
+  - Five supported locales (fa, en, zh, fr, ru), account-scoped language selector, backend locale middleware, HTML language/direction, translated shared navigation labels, RTL/LTR shell and locale-aware dates.
+  - Persian users retain the Solar Hijri date picker; LTR locales use native Gregorian date/time inputs while preserving ISO values.
+  - Authenticated `GET /workspaces` directory lists only the already-authorized `tenancy.availableWorkspaces` projection and reuses the established membership-checked switch endpoint.
+  - Feature and frontend contract coverage plus a strict formatter workflow scoped to `development`.
+- Evidence from the exact source candidate `ed56c82064201c54685eb77673d851bdc564baf7` before port:
+  - MySQL 8.4 migrations, full Laravel suite and migration rollback/reapply: SUCCESS.
+  - SQLite full PHPUnit, receipt integrity, workflow regressions and migration rollback/reapply: SUCCESS.
+  - Composer/npm security audit: SUCCESS.
+  - PHP Pint: SUCCESS; VP static lint: no warnings/errors in 359 files.
+  - The quality job stopped at Oxfmt `format:check:changed` for seven frontend files. OpenAPI lint, frontend contract tests and build were skipped as downstream steps. The seven canonical formatter changes were applied to the ported files.
+- Validation for the new exact development commit `2ef159a` is pending GitHub Actions. Do not mark the port fully accepted until SQLite quality, frontend contracts, production build, OpenAPI, MySQL and security audit all pass on this exact development head.
+- Checkpoint source refs: development before checkpoint update=`2ef159af45b89111cdaa9c323af8a63117c38d5a`; main=`0339f608ea3055254128e7008210a1311838a14d`; feature source=`ed56c82064201c54685eb77673d851bdc564baf7`. `main` remains unchanged and untouched.
+
+### Next actions
+1. Collect CI results for exact development code commit `2ef159a`.
+2. Fix only failures proven by the CI logs, and rerun checks on the resulting development head.
+3. Continue the UX roadmap on `development`, especially broader page-by-page localization, accessibility/responsive acceptance, undo/feedback patterns and analytics; do not treat the five-language foundation as full translation of every page.
+4. Keep `main` untouched. No PR or branch merge is authorized.
