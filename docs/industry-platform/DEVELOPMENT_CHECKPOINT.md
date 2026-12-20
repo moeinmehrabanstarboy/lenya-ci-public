@@ -739,3 +739,72 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 4. Detailed vendor manuals, edition-specific kit eligibility and official source evidence for each standalone product; do not claim full vendor parity based on catalogue presence.
 5. Inventory/ledger integration and specialist reports for the individual occupational domains.
 6. Keep PR #174 Draft. No merge/rebase or main-branch mutation without explicit owner authorization.
+
+
+## Resume checkpoint — 2026-12-20 (latest verified mission state)
+
+### Git state
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Latest application/test commit before this checkpoint append: `493e0ecd428856955b439dda87abfff4ea5e30f4` (`test(industry): assert delivery stops belong only to distribution`).
+- At this comparison: branch was **565 commits ahead / 1,825 behind** `development`, diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- `development` observed at `d74dae4bd3f858f6e08b00fd37ae1af1b165b1b5`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #174 remains **open / Draft / unmerged / not mergeable**, base `development`; no merge, rebase or force update was performed. Do not merge until the owner explicitly authorizes it.
+- Exact-head GitHub Actions run lookup and combined-status lookup for the current branch SHA returned no run and no status. This is not a pass.
+
+### Occupational coverage and domain correctness
+- The server-owned catalogue remains at 65 profile definitions: **64 selectable** and one compatibility-only `commercial.legacy`.
+- **57 selectable profiles** bind to **23 registered workflow domains**. Other profiles continue to use existing Store, Restaurant, Gaming, Hospitality and Rental engines.
+- Profile-specific record type restrictions are enforced in `IndustryWorkflowCatalog::forProfile()` and at service creation, not only in the UI.
+- Profile-only workflows now include:
+  - Confectionery: `food_lot` and `food_batch`; the extra batch-production record is available only to `commercial.confectionery`. Supermarket, protein-food and produce profiles remain limited to `food_lot`.
+  - Insurance agency: policy lifecycle and administrative `claim_case` records. No coverage rating, claim approval or insurer settlement.
+  - Distribution: `delivery_run` and `delivery_stop`, with stop sequence, order/customer references, partial delivery, proof-of-delivery and return quantity references. The `delivery_stop` type is registered under `distribution`, not catering; a Unit regression explicitly guards that boundary.
+  - Hair salon: appointment and `service_package` lifecycle.
+  - Car wash: service order and `wash_membership` card/visit lifecycle.
+  - Computer/mobile: `assembly_job` is exposed only for `commercial.computer_mobile`; component inventory stays in Store/Inventory.
+- The other requested categories remain present: auto service, sports facilities, administrative medical appointments, beauty clinic, bakery/grains, non-hazardous recycling, wood/MDF, and stone processing.
+- The occupational matrix maps the 27 visible APEX menu links and standalone official product listings separately. The official source catalogue records current product-page feature evidence for stone, currency exchange, confectionery, salon, car wash, property, auto parts, computer/mobile and iron, plus the 2026-12-20 verification of the APEX menu, Academy training lists, and official order-page edition/kit selectors.
+- Source descriptions are not treated as full manuals, kit-eligibility matrices or proof of product parity. Vendor parity, exact manual/edition/kit mapping and some product-specific integrations remain open.
+
+### Safety and data boundaries
+- Medical appointments remain administrative-only: fixed generic title, no contact-name/phone fields, UUID-only opaque reference, fixed appointment-kind options, and no diagnosis, prescription, clinical note or history.
+- Currency-service cases are compliance/referral-only. Amount, quantity, unit and transaction currency are prohibited; no exchange rate, execution, cash movement or settlement is implemented.
+- Recycling options remain allow-listed to paper, cardboard, glass, plastic and common non-hazardous metals. Hazardous materials are excluded.
+- Sports workflows do not include betting. Wood/MDF and stone workflows capture administrative order specifications, not machine settings, toolpaths or equipment commands.
+- Workflow events are immutable at both the Eloquent model and SQLite/MySQL database-trigger layers. Direct Query Builder UPDATE/DELETE attempts are covered by a Feature regression.
+- Workflow service checks tenant, Workspace, branch, active membership, branch access, profile/plan entitlement, write permission, revision and payload-bound idempotency.
+
+### Tests and verification
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`: **15 test methods**.
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`: **22 test methods**, including a data-driven valid-create path for all 57 workflow-bound profiles, plus explicit coverage for the new confectionery, insurance, distribution, salon, car-wash and computer/mobile record types.
+- `tests/Feature/Payroll/PayrollFoundationSchemaTest.php`: **5 test methods**. The payroll cancellation migration replay test is SQLite-only because DDL inside a MySQL RefreshDatabase transaction is unsafe; the dedicated `operations-mysql` workflow performs migration rollback/reapply outside that transaction.
+- No local PHPUnit, MySQL, Pint, TypeScript/Vite, WAMP or browser test is claimed. This runtime had no local repository checkout and could not resolve github.com from the container.
+- Prior candidate `5efbe343be988b68939b3ecb88e18a056c7425aa` ran 1,544 SQLite tests with one wrong event-count expectation after creation of a second item; that assertion now expects three. Its security audit passed, but the MySQL 8.4 full suite was cancelled and rollback/reapply exposed a duplicate payroll cancellation column. The payroll migration is now guarded/idempotent; exact-head Actions confirmation is still required.
+- Earlier baseline `ce79ce7bf32f9736745bf76d6a0ef27a96d25339` passed its then-current SQLite/quality, MySQL 8.4 and Composer/npm audits, but that predecessor result does not validate this latest branch state.
+
+### Principal files changed in the latest occupational pass
+- `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`
+- `app/Support/Workspaces/WorkspaceProfileCatalog.php`
+- `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`
+- `resources/js/pages/workspaces/industry-workflows/index.tsx`
+- `database/migrations/2026_12_20_170000_create_industry_workflow_domain.php`
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`
+- `tests/Feature/Payroll/PayrollFoundationSchemaTest.php`
+- `docs/industry-platform/OCCUPATIONAL-DOMAIN-MATRIX.md`
+- `docs/industry-platform/HOLoo-SOURCE-CATALOG.md`
+- `docs/industry-platform/PROFILE-ROUTE-PERMISSION-MATRIX.md`
+- `docs/industry-platform/FEATURE-GAP-MATRIX.md`
+- `docs/industry-platform/LENYA-CURRENT-COVERAGE.md`
+- `docs/industry-platform/ACCEPTANCE-MATRIX.md`
+- `docs/industry-platform/TRACEABILITY-MATRIX.md`
+- `docs/industry-platform/IMPLEMENTATION-ROADMAP.md`
+- `docs/industry-platform/README.md`
+
+### Remaining before merge
+1. Run exact-head full SQLite/PHPUnit, Pint/static, OpenAPI/frontend contracts, Vite production build and Composer/npm audits.
+2. Run exact-head MySQL 8.4 migrations, full Laravel suite and rollback/reapply; add/verify high-contention tests for distribution reservations/stock handoff and any financial retries.
+3. Complete the systematic role-by-route deny-by-default review and owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance.
+4. Finish product manuals and exact software-level/kit eligibility mapping; verify standalone product pages that were unavailable in the current web pass.
+5. Implement and validate approved inventory/ledger handoffs, domain reports, supplier/customer integrations and device-specific external services without duplicating core Store/Finance ledgers.
+6. Keep PR #174 Draft. No merge/rebase, force update or change to `main` without explicit authorization.
