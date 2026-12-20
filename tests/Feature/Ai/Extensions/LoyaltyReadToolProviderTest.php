@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai\Extensions;
 
 use App\Ai\Core\Extensions\AiExtensionRegistry;
+use App\Ai\Actions\Providers\LoyaltyReadToolProvider;
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
@@ -300,7 +301,7 @@ final class LoyaltyReadToolProviderTest extends TestCase
             'user_id' => (int) $regularMember->getKey(),
             'conversation_id' => (int) $regularConversation->getKey(),
         ];
-        $regularKeys = array_column($extensions->toolDefinitions($regularContext), 'key');
+        $regularKeys = array_column(app(LoyaltyReadToolProvider::class)->definitions($regularContext), 'key');
         $this->assertContains('loyalty.overview.read', $regularKeys);
         $this->assertNotContains('loyalty.member.balance.read', $regularKeys);
 
@@ -348,7 +349,7 @@ final class LoyaltyReadToolProviderTest extends TestCase
             'user_id' => (int) $branchManager->getKey(),
             'conversation_id' => (int) $branchManagerConversation->getKey(),
         ];
-        $branchManagerKeys = array_column($extensions->toolDefinitions($branchManagerContext), 'key');
+        $branchManagerKeys = array_column(app(LoyaltyReadToolProvider::class)->definitions($branchManagerContext), 'key');
         $this->assertNotContains('loyalty.member.balance.read', $branchManagerKeys);
     }
 }
