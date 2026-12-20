@@ -887,19 +887,50 @@ class FinancialDocumentService
             $actor,
         );
 
-        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope): int {
+        $purchaseOrderId = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->value('purchase_order_id');
+
+        return DB::transaction(function () use ($tenant, $workspace, $payableId, $purchaseOrderId, $actor, $data, $branchScope, $payrollBranchScope): int {
+            // Receipt creation also locks purchase order before workspace.
+            // Keep the same order to avoid lock inversion during receipt/posting.
+            if ($purchaseOrderId !== null) {
+                $purchaseOrder = DB::table('operations_purchase_orders')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', (int) $purchaseOrderId)
+                    ->lockForUpdate()
+                    ->first(['id']);
+
+                abort_unless($purchaseOrder, 404);
+            }
+
             Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $payable = DB::table('financial_payables')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $payableId)
-                ->lockForUpdate()
-                ->first();
+            if ($purchaseOrderId !== null) {
+                $purchasePayables = DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', (int) $purchaseOrderId)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                $payable = $purchasePayables->firstWhere('id', (int) $payableId);
+            } else {
+                $payable = DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $payableId)
+                    ->lockForUpdate()
+                    ->first();
+            }
 
             abort_unless($payable, 404);
             $this->assertFinancialBranchAccess(

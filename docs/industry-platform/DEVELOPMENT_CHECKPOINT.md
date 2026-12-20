@@ -346,3 +346,26 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 4. Continue product-level Holoo/Spad evidence mapping. Keep fixed-asset depreciation/journal features gated on approved accounting policy.
 5. Perform real WAMP browser review only when the owner tests locally; do not claim local validation from CI.
 6. Keep `development` and `main` unchanged; do not reconcile the diverged history without an explicit reviewed integration plan.
+
+
+## Procurement multi-receipt reconciliation and lock ordering — 2026-12-20
+
+### Delivered
+- Extended the procurement E2E from one receipt to two partial receipts for one purchase order.
+- Posting the first receipt payable while the PO is only partially received must leave the budget commitment `ordered`.
+- After the second receipt completes the PO, the commitment must still remain `ordered` until the second receipt's payable is posted.
+- The second posting reconciles both posted payable totals, captures actual amount and variance, and emits exactly one reconciliation event.
+- The E2E verifies a posting retry returns the original journal, creates no duplicate reconciliation event, physical stock equals the two received quantities, reserved stock remains unchanged, two receipt movements exist and both receipt payables have posted journal entries.
+- Reworked `FinancialDocumentService::postPayable` lock ordering to PO → Workspace → all PO payables ordered by ID, matching the existing receipt path and preventing receipt/post lock inversion.
+- Corrected the procurement domain spec, acceptance matrix and industry gap matrix to mark reconciliation as implemented V1; cash settlement remains distinct from reconciliation.
+
+### Validation
+- Previous exact-head `56d779b2f486968fd4f416cf7dbc63694ad23233` CI was still running when this hardening batch began: SQLite full suite `50632076146`, MySQL 8.4 `50632076220`, security `50632076197`. The current two-receipt/lock-order change still requires a fresh exact-head run.
+- Prior baseline on `f62732e18655fc08800ead1f28965a0964cf182b`: MySQL 8.4 and dependency security passed. SQLite had one test-only decimal string-format failure; it was normalized in `29d99e2e4a42f901af78c55d09ed2a4a102b3997`. No overall pass is claimed for the new reconciliation code until exact-head CI completes.
+- WAMP/browser/RTL/responsive/keyboard/a11y testing remains outstanding.
+
+### Next
+1. Run exact-head SQLite full suite/static quality/frontend build, MySQL 8.4 full suite and migration rollback/reapply, plus security audits.
+2. Fix only confirmed failures and rerun exact-head CI.
+3. Keep request consolidation, category/cost-centre crosswalk, and unapproved monetary thresholds/quorum outside V1.
+4. Keep `development` and `main` unchanged; no merge or rebase. Prepare a reviewed integration plan for the 97 commits behind before any merge decision.

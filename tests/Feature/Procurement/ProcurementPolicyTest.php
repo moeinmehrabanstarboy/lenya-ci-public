@@ -1257,33 +1257,91 @@ class ProcurementPolicyTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('purchase_order_id', $purchaseOrderId)
             ->value('id');
+
+        // First partial delivery: posting its payable must not reconcile the PO.
         $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $manager, [
             'idempotency_key' => 'procurement-e2e-receipt-0001',
             'items' => [[
                 'order_item_id' => $purchaseOrderItemId,
-                'quantity' => '2.0000',
+                'quantity' => '1.0000',
             ]],
         ]);
-
-        $receiptId = (int) DB::table('operations_purchase_receipts')
+        $firstReceiptId = (int) DB::table('operations_purchase_receipts')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('purchase_order_id', $purchaseOrderId)
             ->value('id');
+        $firstPayableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_receipt_id', $firstReceiptId)
+            ->value('id');
+
+        $this->assertGreaterThan(0, $firstReceiptId);
+        $this->assertGreaterThan(0, $firstPayableId);
+        $this->assertDatabaseHas('operations_purchase_orders', [
+            'id' => $purchaseOrderId,
+            'status' => 'partially_received',
+        ]);
+
+        $firstJournalEntryId = app(FinancialDocumentService::class)->postPayable(
+            $workspace->getKey(),
+            $firstPayableId,
+            $manager,
+            [],
+        );
+        $this->assertGreaterThan(0, $firstJournalEntryId);
+        $this->assertDatabaseHas('procurement_budget_commitments', [
+            'procurement_request_id' => $requestId,
+            'status' => 'ordered',
+            'reconciled_amount' => '0.0000',
+        ]);
+        $this->assertSame(
+            0,
+            DB::table('procurement_events')
+                ->where('procurement_request_id', $requestId)
+                ->where('event_type', 'budget_commitment_reconciled')
+                ->count(),
+        );
+
+        // Complete the second half of the same purchase order.
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $manager, [
+            'idempotency_key' => 'procurement-e2e-receipt-0002',
+            'items' => [[
+                'order_item_id' => $purchaseOrderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $receiptIds = DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+        $this->assertCount(2, $receiptIds);
+        $secondReceiptId = $receiptIds[1];
         $payableId = (int) DB::table('financial_payables')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('purchase_receipt_id', $receiptId)
+            ->where('purchase_receipt_id', $secondReceiptId)
             ->value('id');
 
-        $this->assertGreaterThan(0, $receiptId);
         $this->assertGreaterThan(0, $payableId);
+        $this->assertDatabaseHas('operations_purchase_orders', [
+            'id' => $purchaseOrderId,
+            'status' => 'received',
+        ]);
         $this->assertDatabaseHas('procurement_budget_commitments', [
             'procurement_request_id' => $requestId,
             'status' => 'ordered',
             'reconciled_amount' => '0.0000',
         ]);
 
+        // The order is fully received, but the second receipt's payable has not
+        // been posted yet. Only posting it may reconcile the full commitment.
         $journalEntryId = app(FinancialDocumentService::class)->postPayable(
             $workspace->getKey(),
             $payableId,
@@ -1291,7 +1349,10 @@ class ProcurementPolicyTest extends TestCase
             [],
         );
         $this->assertGreaterThan(0, $journalEntryId);
-
+        $this->assertSame(
+            $purchaseOrderId,
+            $procurement->convertToPurchaseOrder($workspace, $requestId, $manager),
+        );
         $commitment = DB::table('procurement_budget_commitments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -1303,6 +1364,50 @@ class ProcurementPolicyTest extends TestCase
         $this->assertSame('0.0000', Decimal::add((string) $commitment->reconciliation_variance, '0'));
         $this->assertSame($manager->getKey(), (int) $commitment->reconciled_by);
         $this->assertNotNull($commitment->reconciled_at);
+        $this->assertSame(
+            $journalEntryId,
+            app(FinancialDocumentService::class)->postPayable(
+                $workspace->getKey(),
+                $payableId,
+                $manager,
+                [],
+            ),
+            'Posting retry returns the original journal entry.',
+        );
+        $this->assertSame(
+            1,
+            DB::table('procurement_events')
+                ->where('procurement_request_id', $requestId)
+                ->where('event_type', 'budget_commitment_reconciled')
+                ->count(),
+        );
+        $physicalBalance = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->first(['quantity', 'reserved_quantity']);
+        $this->assertSame('2.0000', Decimal::add((string) $physicalBalance->quantity, '0'));
+        $this->assertSame('0.0000', Decimal::add((string) $physicalBalance->reserved_quantity, '0'));
+        $this->assertSame(
+            2,
+            DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('product_id', $productId)
+                ->where('type', 'purchase_receipt')
+                ->count(),
+            'Two receipts create two stock movements; payable posting creates none.',
+        );
+        $this->assertSame(
+            2,
+            DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->whereNotNull('journal_entry_id')
+                ->count(),
+        );
         $this->assertDatabaseHas('financial_payables', [
             'id' => $payableId,
             'status' => 'open',
