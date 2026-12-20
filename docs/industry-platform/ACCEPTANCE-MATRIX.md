@@ -3,6 +3,7 @@
 | Area | Acceptance condition | Required evidence |
 |---|---|---|
 | Manifest parser | Valid data-only manifest loads; unknown/unsafe fields fail closed | Schema and registry unit tests |
+| Profile inventory and contributions | Registry represents 15 profile definitions (14 active manifests plus one legacy compatibility manifest); all profile modules map to server-owned route/navigation/permission/report contributions | `registry_exposes_a_versioned_manifest_for_every_existing_workspace_profile`; `registry_distinguishes_active_packs_from_legacy_compatibility_profile`; `every_manifest_route_contribution_resolves_to_an_existing_named_route`; `manifest_permissions_are_all_assignable_by_the_workspace_role_catalogue`; [PROFILE-ROUTE-PERMISSION-MATRIX.md](PROFILE-ROUTE-PERMISSION-MATRIX.md) |
 | Dependency graph | Missing dependency, incompatible version and cycles are rejected | Resolver contract tests |
 | Versioning | Install/upgrade records exact definition version and platform version | Migration + upgrade tests |
 | Workspace scope | An installation in Workspace A is never resolved in Workspace B | Cross-workspace feature tests |
