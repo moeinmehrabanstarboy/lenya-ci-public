@@ -836,7 +836,7 @@ export default function WorkspaceProcurement({
     currentRole,
 }: Props) {
     const base = '/workspaces/' + workspace.id + '/operations/procurement';
-    const firstApprovalRole = approvalRoles[0]?.role ?? 'manager';
+    const firstApprovalRole = approvalRoles.find((role) => role.role !== currentRole)?.role ?? 'manager';
     const [statusFilter, setStatusFilter] = useState('all');
     const [showNewRequest, setShowNewRequest] = useState(false);
     const [showPolicy, setShowPolicy] = useState(false);
