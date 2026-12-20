@@ -1382,16 +1382,49 @@ final class WorkspaceProcurementService
             ->lockForUpdate()
             ->first();
         if ($existing) {
-            if (! $updateExisting || $existing->status !== 'held') {
-                throw ValidationException::withMessages(['budget_id' => 'تعهد بودجه این درخواست قبلاً ثبت شده است.']);
-            }
-            DB::table('procurement_budget_commitments')
-                ->where('id', $existing->id)
-                ->update([
+            if ($existing->status === 'held' && $updateExisting) {
+                DB::table('procurement_budget_commitments')
+                    ->where('id', $existing->id)
+                    ->update([
+                        'amount' => $amount,
+                        'updated_at' => now(),
+                    ]);
+
+                $this->event($tenant, $workspace, (int) $request->id, $actor, 'budget_commitment_adjusted', (string) $request->status, (string) $request->status, [
+                    'previous_amount' => (string) $existing->amount,
                     'amount' => $amount,
-                    'updated_at' => now(),
+                    'budget_id' => $budgetId,
                 ]);
-            return;
+
+                return;
+            }
+
+            if ($existing->status === 'released' && ! $updateExisting) {
+                DB::table('procurement_budget_commitments')
+                    ->where('id', $existing->id)
+                    ->update([
+                        'budget_id' => $budgetId,
+                        'amount' => $amount,
+                        'currency' => $request->currency,
+                        'status' => 'held',
+                        'created_by' => $actor->getKey(),
+                        'released_by' => null,
+                        'release_reason' => null,
+                        'released_at' => null,
+                        'purchase_order_id' => null,
+                        'updated_at' => now(),
+                    ]);
+
+                $this->event($tenant, $workspace, (int) $request->id, $actor, 'budget_commitment_reheld', (string) $request->status, (string) $request->status, [
+                    'previous_amount' => (string) $existing->amount,
+                    'amount' => $amount,
+                    'budget_id' => $budgetId,
+                ]);
+
+                return;
+            }
+
+            throw ValidationException::withMessages(['budget_id' => 'تعهد بودجه این درخواست در وضعیت فعلی قابل نگهداری یا تغییر نیست.']);
         }
 
         DB::table('procurement_budget_commitments')->insert([
@@ -1406,6 +1439,12 @@ final class WorkspaceProcurementService
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        $this->event($tenant, $workspace, (int) $request->id, $actor, 'budget_commitment_held', (string) $request->status, (string) $request->status, [
+            'amount' => $amount,
+            'budget_id' => $budgetId,
+            'currency' => (string) $request->currency,
+        ]);
     }
 
     private function releaseCommitment(
@@ -1415,7 +1454,7 @@ final class WorkspaceProcurementService
         User $actor,
         string $reason,
     ): void {
-        DB::table('procurement_budget_commitments')
+        $released = DB::table('procurement_budget_commitments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('procurement_request_id', $requestId)
@@ -1427,6 +1466,18 @@ final class WorkspaceProcurementService
                 'released_at' => now(),
                 'updated_at' => now(),
             ]);
+
+        if ($released > 0) {
+            $request = DB::table('procurement_requests')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $requestId)
+                ->first(['status']);
+
+            $this->event($tenant, $workspace, $requestId, $actor, 'budget_commitment_released', $request?->status, $request?->status, [
+                'reason' => mb_substr($reason, 0, 500),
+            ]);
+        }
     }
 
     private function lockRequest(Tenant $tenant, Workspace $workspace, int $requestId): object
