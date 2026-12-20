@@ -493,3 +493,46 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Exact HEAD `dbfb5af4d4d997084023d7ba97ea7f22fff29814`: SQLite PHPUnit and preceding migrations passed; static quality failed only on import ordering in PlansPageTest/PublicPlansPageTest (fixed in this commit); security audit `50662738773` SUCCESS. MySQL 8.4 suite `50662738858` was in progress at last poll.
 - No rental-specific feature test has been added or passed yet. Need add asset/booking overlap/idempotency/branch isolation/handover/return/deposit/late-fee/damage/refund/receivable regressions before treating Rental Goods V1 as complete.
 - WAMP/browser/RTL/responsive/keyboard acceptance remains outstanding; no merge.
+
+
+## Mission refresh — Rental Goods V1 and integration gates — 2026-12-20
+
+### Git state
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Latest code HEAD: `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`; subsequent branch commits are documentation/checkpoint updates, latest observed docs commit `235bb6146092c494b60dc3d07ebaee58c6ab588e`.
+- Current `development`: `4abfec3d804688cd7e00721346ae2904976e0114`; unchanged.
+- Current `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Feature comparison: 228 ahead / 97 behind; diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- Read-only tree comparison from the merge base: 98 feature changed paths and 63 development changed paths; only overlap is root `docs/DEVELOPMENT_CHECKPOINT.md`. No application source-file overlap. Both checkpoint tails must be retained if later integration is authorized.
+- Draft PR #174 targets `development`: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/174. No merge occurred. GitHub reported `mergeable=false` at PR creation; recheck after fresh CI/reconciliation.
+
+### Code and CI reconciliation
+- On predecessor code SHA `dbfb5af4d4d997084023d7ba97ea7f22fff29814`, the full SQLite PHPUnit suite and SQLite migration rollback/reapply completed successfully. The Rental Goods feature tests were included in that full suite.
+- The same quality workflow failed at Pint/static-quality only because imports were ordered incorrectly in `tests/Feature/Plans/PlansPageTest.php` and `tests/Feature/Plans/PublicPlansPageTest.php`. Corrected in `9540cf6cee9cd517afcdcca6b272a2b7ae2951aa` and `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`.
+- Security audit `50662738773` passed on the predecessor. MySQL 8.4 run `50662738858` was cancelled.
+- Workflow/status lookups for the corrected code SHA `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166` returned no associated run/status records at the time of this refresh. Do not infer success from the predecessor. Exact-head SQLite/static/frontend build, MySQL 8.4 and Composer/npm audit remain unverified.
+
+### Rental Goods V1 — implementation present, acceptance pending
+- Added Workspace/tenant/branch-scoped rentable assets with revision-aware updates, status transitions and append-only events.
+- Added reservations with date validation, asset locking, overlap detection against confirmed bookings and active contracts, price/deposit snapshots, payload-bound idempotency and mismatch rejection.
+- Added booking cancellation and conversion to a unique rental contract through controlled handover.
+- Added return settlement from contract snapshots, late-day fees, damage charges with a required reason, deposit application/refundable amount and outstanding receivable.
+- Added ledger-backed deposit receipt, return settlement, balance receipt and deposit refund; bounded overpayment/refund amounts and idempotent retries.
+- Backend context enforces current tenant, active Workspace membership, business Workspace/module/plan gates, active branch scope and read/write permissions; branch viewers cannot mutate rental data.
+- Five focused tests exist in `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php`: asset/booking/idempotency/overlap; retirement protection and cancellation; branch isolation; handover/return/charges/partial payment/balanced journals; deposit refund idempotency and ledger backing.
+- The above tests were part of the full SQLite suite that passed on `dbfb5af4...`; current exact-head validation is still required.
+- Vendor-specific Holoo software-level eligibility and complete rental semantics remain unverified. This is Lenya Rental Goods V1, not a claim of full vendor parity.
+
+### Documentation reconciled
+- Updated `docs/industry-platform/FEATURE-GAP-MATRIX.md` to distinguish Rental Goods V1 implementation from vendor parity.
+- Added Rental Goods V1 implementation/tests/validation gates to `docs/industry-platform/ACCEPTANCE-MATRIX.md`.
+- Updated `docs/industry-platform/README.md` and `IMPLEMENTATION-ROADMAP.md` with the delivered V1 boundary and outstanding checks.
+- Updated the root `docs/DEVELOPMENT_CHECKPOINT.md` with this mission's CI, branch topology, merge gates and main/development safety state.
+
+### Remaining before merge
+1. Obtain fresh exact-head SQLite full suite/static quality/frontend contracts/production build, MySQL 8.4 full suite and rollback/reapply, plus Composer/npm security audit. Current GitHub workflow queries have no run records for the corrected head.
+2. Run owner WAMP migration/smoke tests and real-browser RTL, responsive, keyboard, accessibility and branded-theme acceptance.
+3. Complete requirements-to-route/role/permission/workflow/report/ledger traceability and close the remaining occupational gaps: auto-service, sports, clinical/beauty, bakery, scrap/recycling, insurance, woodworking and distribution. Complete Holoo/Spad manuals and software-level kit eligibility evidence before claiming parity.
+4. Fixed-asset depreciation, insurance, stocktake, impairment/revaluation, tax book and automatic journal posting remain excluded until approved accounting policy exists.
+5. Review and reconcile both append-only root checkpoint histories. Do not rebase or force-update. Merge only after all mission requirements and validations are complete and owner authorization covers the final integration.
+- `development` and `main` were not modified; this branch remains isolated.
