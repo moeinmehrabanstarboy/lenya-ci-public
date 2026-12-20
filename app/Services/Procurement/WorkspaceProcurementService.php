@@ -12,6 +12,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -90,8 +91,31 @@ final class WorkspaceProcurementService
                     'items.quantity',
                     'items.estimated_unit_price',
                     'items.notes',
+                    'items.stock_on_hand_snapshot',
+                    'items.stock_reserved_snapshot',
+                    'items.stock_checked_at',
                     'products.name as product_name',
                     'products.sku',
+                ])
+                ->groupBy('procurement_request_id');
+
+        $events = $requestIds === []
+            ? collect()
+            : DB::table('procurement_events as events')
+                ->join('users as actors', 'actors.id', '=', 'events.actor_id')
+                ->where('events.tenant_id', $tenant->getKey())
+                ->where('events.workspace_id', $workspace->getKey())
+                ->whereIn('events.procurement_request_id', $requestIds)
+                ->orderByDesc('events.created_at')
+                ->limit(300)
+                ->get([
+                    'events.procurement_request_id',
+                    'events.event_type',
+                    'events.from_status',
+                    'events.to_status',
+                    'events.payload',
+                    'events.created_at',
+                    'actors.name as actor_name',
                 ])
                 ->groupBy('procurement_request_id');
 
@@ -136,7 +160,7 @@ final class WorkspaceProcurementService
                 ])
                 ->groupBy('procurement_request_id');
 
-        $requests = $requests->map(function ($request) use ($items, $approvalSteps, $quotes, $actor): array {
+        $requests = $requests->map(function ($request) use ($items, $approvalSteps, $quotes, $events, $actor): array {
             return [
                 'id' => (int) $request->id,
                 'number' => $request->request_number,
@@ -148,6 +172,7 @@ final class WorkspaceProcurementService
                 'justification' => $request->justification,
                 'estimatedTotal' => $request->estimated_total,
                 'revision' => (int) $request->revision,
+                'selectedQuoteId' => $request->selected_quote_id ? (int) $request->selected_quote_id : null,
                 'requesterId' => (int) $request->requested_by,
                 'requesterName' => $request->requester_name,
                 'warehouseName' => $request->warehouse_name,
@@ -166,6 +191,14 @@ final class WorkspaceProcurementService
                     'stockReserved' => $item->stock_reserved_snapshot,
                     'stockCheckedAt' => $item->stock_checked_at,
                     'notes' => $item->notes,
+                ])->values()->all(),
+                'events' => ($events->get($request->id) ?? collect())->map(fn ($event): array => [
+                    'type' => $event->event_type,
+                    'fromStatus' => $event->from_status,
+                    'toStatus' => $event->to_status,
+                    'payload' => json_decode((string) $event->payload, true) ?: [],
+                    'createdAt' => $event->created_at,
+                    'actorName' => $event->actor_name,
                 ])->values()->all(),
                 'approvalSteps' => ($approvalSteps->get($request->id) ?? collect())->map(fn ($step): array => [
                     'round' => (int) $step->approval_round,
@@ -1098,6 +1131,7 @@ final class WorkspaceProcurementService
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $budgetId)
             ->where('is_active', true)
+            ->lockForUpdate()
             ->first();
         if (! $budget
             || strtoupper((string) $budget->currency) !== $currency
@@ -1133,6 +1167,15 @@ final class WorkspaceProcurementService
             throw ValidationException::withMessages(['budget_id' => 'تاریخ موردنیاز خارج از دوره بودجه انتخاب‌شده است.']);
         }
 
+        $timezone = (string) (DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone') ?: config('app.timezone', 'UTC'));
+        $startsAtUtc = CarbonImmutable::parse((string) $budget->starts_on, $timezone)
+            ->startOfDay()->utc()->toDateTimeString();
+        $endsAtUtc = CarbonImmutable::parse((string) $budget->ends_on, $timezone)
+            ->addDay()->startOfDay()->utc()->toDateTimeString();
+
         $actual = DB::table('ledger_lines as lines')
             ->join('ledger_entries as entries', function ($join): void {
                 $join->on('entries.tenant_id', '=', 'lines.tenant_id')
@@ -1153,8 +1196,8 @@ final class WorkspaceProcurementService
             ->where('lines.workspace_id', $workspace->getKey())
             ->where('lines.category_id', $budget->category_id)
             ->where('entries.currency', $budget->currency)
-            ->whereDate('entries.occurred_at', '>=', $budget->starts_on)
-            ->whereDate('entries.occurred_at', '<=', $budget->ends_on)
+            ->where('entries.occurred_at', '>=', $startsAtUtc)
+            ->where('entries.occurred_at', '<', $endsAtUtc)
             ->where('categories.type', 'expense')
             ->whereIn('entries.type', ['expense', 'reversal'])
             ->when($budget->branch_id !== null, fn ($query) => $query->where('entries.branch_id', $budget->branch_id))
