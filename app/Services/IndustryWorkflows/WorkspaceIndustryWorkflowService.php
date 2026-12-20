@@ -101,6 +101,15 @@ final class WorkspaceIndustryWorkflowService
         $itemsPayload = $items->map(function (IndustryWorkflowItem $item) use ($definition, $canManage): array {
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $item->record_type);
             $statusLabels = $record['statuses'];
+            $details = $item->details ?? [];
+            $detailRows = [];
+            foreach ($details as $key => $value) {
+                $detailRows[] = [
+                    'key' => (string) $key,
+                    'label' => $record['fields'][$key]['label'] ?? (string) $key,
+                    'value' => $value,
+                ];
+            }
 
             return [
                 'id' => (int) $item->getKey(),
@@ -118,7 +127,7 @@ final class WorkspaceIndustryWorkflowService
                 'currency' => $item->currency,
                 'status' => $item->status,
                 'statusLabel' => $statusLabels[$item->status] ?? $item->status,
-                'details' => $item->details ?? [],
+                'details' => $detailRows,
                 'revision' => (int) $item->revision,
                 'updatedAt' => $item->updated_at?->toIso8601String(),
                 'transitions' => $canManage
@@ -154,7 +163,9 @@ final class WorkspaceIndustryWorkflowService
             ])->values()->all();
 
         $typeOptions = [];
+        $statusLabels = [];
         foreach ($definition['record_types'] as $key => $record) {
+            $statusLabels += $record['statuses'];
             $typeOptions[] = [
                 'key' => $key,
                 'label' => $record['label'],
@@ -189,6 +200,7 @@ final class WorkspaceIndustryWorkflowService
                 'description' => $definition['description'],
                 'recordTypes' => $typeOptions,
                 'statuses' => $statusCounts,
+                'statusLabels' => $statusLabels,
                 'total' => (clone $baseQuery)->count(),
             ],
             'items' => $itemsPayload,
