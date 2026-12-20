@@ -1361,6 +1361,7 @@ final class WorkspaceProcurementService
         $productIds = $items->pluck('product_id')
             ->map(static fn (mixed $id): int => (int) $id)
             ->unique()
+            ->sort()
             ->values()
             ->all();
 
@@ -1370,6 +1371,7 @@ final class WorkspaceProcurementService
             ->where('status', 'active')
             ->where('track_inventory', true)
             ->whereIn('id', $productIds)
+            ->orderBy('id')
             ->lockForUpdate()
             ->get()
             ->keyBy('id');
@@ -1397,6 +1399,7 @@ final class WorkspaceProcurementService
             ->where('workspace_id', $workspace->getKey())
             ->where('warehouse_id', (int) $request->warehouse_id)
             ->whereIn('product_id', $productIds)
+            ->orderBy('product_id')
             ->lockForUpdate()
             ->get(['product_id', 'quantity', 'reserved_quantity'])
             ->keyBy('product_id');
