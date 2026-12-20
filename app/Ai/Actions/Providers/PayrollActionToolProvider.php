@@ -8,6 +8,7 @@ use App\Models\PayrollComponent;
 use App\Models\PayrollContract;
 use App\Models\PayrollEmployee;
 use App\Models\PayrollPeriod;
+use App\Models\PayrollRun;
 use App\Models\PayrollSlip;
 use App\Models\Tenant;
 use App\Models\User;
@@ -165,6 +166,26 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
                     ],
                 ],
             ],
+        ], [
+            'key' => 'workspace.payroll.runs.read',
+            'version' => '1.0.0',
+            'title' => 'گزارش اجرای دوره‌های حقوق',
+            'description' => 'Read up to 100 recent payroll run summaries in the active Workspace and authorized Payroll branches. Requires payroll.compensation.view. Return currency-separated run totals, employee count, period and branch labels, status and timestamps only. Never return employee identities, calculation hashes, idempotency values, journal IDs, private snapshots or write/approval controls.',
+            'operation' => 'read',
+            'permissions' => ['payroll.compensation.view'],
+            'scope' => 'workspace',
+            'sensitivity' => 'payroll_sensitive',
+            'requires_approval' => false,
+            'timeout_ms' => 12_000,
+            'rate_limit_per_minute' => 8,
+            'idempotency' => 'not_required',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => [],
+                'properties' => [],
+            ],
+            'output_schema' => $this->payrollRunsOutputSchema(),
         ], [
             'key' => 'workspace.payroll.finalized.report.read',
             'version' => '1.0.0',
@@ -341,6 +362,14 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             return $this->previewPeriods($trustedContext);
         }
 
+        if ($toolKey === 'workspace.payroll.runs.read') {
+            if ($arguments !== []) {
+                throw ValidationException::withMessages(['arguments' => 'Payroll run reads do not accept custom filters.']);
+            }
+
+            return $this->previewPayrollRuns($trustedContext);
+        }
+
         if ($toolKey === 'workspace.payroll.finalized.report.read') {
             $allowed = ['from', 'to', 'group_by'];
             foreach (array_keys($arguments) as $key) {
@@ -490,6 +519,65 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             'total' => $total,
             'truncated' => $total > count($periods),
             'periods' => $periods,
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewPayrollRuns(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $branchScope = $this->payrollAuthorization->branchScope(
+            $workspace,
+            $actor,
+            'payroll.compensation.view',
+        );
+
+        $query = PayrollRun::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($builder) => $builder->whereIn('branch_id', $branchScope))
+            ->with([
+                'period:id,tenant_id,workspace_id,period_code,title',
+                'branch:id,name',
+            ]);
+
+        $total = (clone $query)->count();
+        $runs = $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(101)
+            ->get([
+                'id', 'tenant_id', 'workspace_id', 'period_id', 'branch_id',
+                'status', 'currency', 'employee_count', 'gross_total',
+                'deduction_total', 'tax_total', 'employee_insurance_total',
+                'employer_insurance_total', 'net_total', 'created_at', 'locked_at',
+            ])
+            ->take(100)
+            ->map(static fn (PayrollRun $run): array => [
+                'period_code' => (string) ($run->period?->period_code ?? ''),
+                'period_title' => mb_substr((string) ($run->period?->title ?? ''), 0, 120, 'UTF-8'),
+                'branch_name' => mb_substr((string) ($run->branch?->name ?? 'همه شعب'), 0, 150, 'UTF-8'),
+                'status' => (string) $run->status,
+                'currency' => strtoupper((string) $run->currency),
+                'employee_count' => (int) $run->employee_count,
+                'gross_total' => (string) $run->gross_total,
+                'deduction_total' => (string) $run->deduction_total,
+                'tax_total' => (string) $run->tax_total,
+                'employee_insurance_total' => (string) $run->employee_insurance_total,
+                'employer_insurance_total' => (string) $run->employer_insurance_total,
+                'net_total' => (string) $run->net_total,
+                'created_at' => $run->created_at?->toIso8601String() ?? '',
+                'locked_at' => $run->locked_at?->toIso8601String() ?? '',
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'total' => $total,
+            'truncated' => $total > count($runs),
+            'runs' => $runs,
         ];
     }
 
@@ -948,6 +1036,54 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
         }
 
         return $result;
+    }
+
+    /** @return array<string, mixed> */
+    private function payrollRunsOutputSchema(): array
+    {
+        $totals = [
+            'gross_total' => ['type' => 'string', 'maxLength' => 40],
+            'deduction_total' => ['type' => 'string', 'maxLength' => 40],
+            'tax_total' => ['type' => 'string', 'maxLength' => 40],
+            'employee_insurance_total' => ['type' => 'string', 'maxLength' => 40],
+            'employer_insurance_total' => ['type' => 'string', 'maxLength' => 40],
+            'net_total' => ['type' => 'string', 'maxLength' => 40],
+        ];
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => [
+                'total', 'truncated', 'runs',
+            ],
+            'properties' => [
+                'total' => ['type' => 'integer', 'minimum' => 0],
+                'truncated' => ['type' => 'boolean'],
+                'runs' => [
+                    'type' => 'array',
+                    'maxItems' => 100,
+                    'items' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => [
+                            'period_code', 'period_title', 'branch_name', 'status', 'currency',
+                            'employee_count', ...array_keys($totals), 'created_at', 'locked_at',
+                        ],
+                        'properties' => [
+                            'period_code' => ['type' => 'string', 'maxLength' => 40],
+                            'period_title' => ['type' => 'string', 'maxLength' => 120],
+                            'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                            'status' => ['type' => 'string', 'maxLength' => 20],
+                            'currency' => ['type' => 'string', 'maxLength' => 3],
+                            'employee_count' => ['type' => 'integer', 'minimum' => 0],
+                            ...$totals,
+                            'created_at' => ['type' => 'string', 'maxLength' => 40],
+                            'locked_at' => ['type' => 'string', 'maxLength' => 40],
+                        ],
+                    ],
+                ],
+            ],
+        ];
     }
 
     /** @return array<string, mixed> */
