@@ -1988,3 +1988,13 @@
 - Exact-head runs: tests `50692734819` PENDING; MySQL 8.4 `50692734814` PENDING; security `50692734833` QUEUED at last poll.
 - The previous test run on `23a8ead...` also failed only the streak assertion; it has been resolved in the code rather than by relaxing the test.
 - No merge, rebase or cherry-pick. Main unchanged. Await exact-head CI before naming a test candidate merge-ready.
+
+
+## Lenya Club formatter repair and final CI — 2026-12-20
+
+- Current code/test SHA: `f6db959787a332e023f4301ee6d339b7f9930ca1`.
+- Previous exact bba SHA confirmed full SQLite PHPUnit, SQLite receipt integrity, SQLite workflow regression, and SQLite migration rollback/reapply passed. Its static check failed solely because `LenyaClubExperienceService.php` did not match repository Pint formatting.
+- Applied only the formatter-required import/spacing changes to that service; no business logic changed in this formatter-only commit.
+- Fresh exact-head f6 workflows: tests `50693114232` queued; security `50693114240` queued; MySQL 8.4 `50693114226` pending at the last poll.
+- Previous bba MySQL run `50692734814` passed migrations and was still running the full suite, but must not be used as exact-head f6 evidence.
+- Await current f6 results for PHPUnit, static quality, OpenAPI, frontend contracts, build, MySQL full suite and migration rollback/reapply.
