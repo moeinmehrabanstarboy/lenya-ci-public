@@ -57,7 +57,7 @@ void test('opening the chat adds a stronger tinted glass backdrop matched to the
         'resources/js/components/ai/assistant-floating-panel.css',
     );
     assert.match(chatCss, /backdrop-filter: blur\(28px\) saturate\(148%\)/);
-    assert.match(chatCss, /radial-gradient\(ellipse at 88% 76%/);
+    assert.match(chatCss, /radial-gradient\(\s*ellipse at 88% 76%/);
     assert.match(chatCss, /width: min\(100%, 760px\)/);
 });
 

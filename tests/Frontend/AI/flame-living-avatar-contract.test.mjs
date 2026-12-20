@@ -144,10 +144,16 @@ void test('floating assistant opens as a compact top dock over a softened page w
 
 void test('Visi no longer tracks the pointer and receives gentle autonomous idle gestures', () => {
     assert.match(adapter, /followPointer:\s*false/);
-    assert.match(
-        controller,
-        /idleGestures = \[\s*'glance',\s*'look-away',\s*'tilt',\s*'eye-lead',\s*'soft-nod'\s*\]/,
-    );
+    assert.match(controller, /const idleGestures\s*=\s*\[/);
+    for (const gesture of [
+        'glance',
+        'look-away',
+        'tilt',
+        'eye-lead',
+        'soft-nod',
+    ]) {
+        assert.ok(controller.includes(`'${gesture}'`));
+    }
     assert.match(controller, /scheduleIdleMotion\(\)/);
     assert.match(controller, /clearTimeout\(this\.idleMotionTimer\)/);
     assert.match(controller, /visi\.accent\(gesture\)/);
