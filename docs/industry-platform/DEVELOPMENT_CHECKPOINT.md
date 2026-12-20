@@ -590,3 +590,45 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 4. Complete the role-by-route deny-by-default sweep and high-contention MySQL reservation/financial retry checks.
 5. Keep depreciation/tax book/impairment/insurance/stocktake and automated fixed-asset journal posting gated by approved accounting policy.
 6. Do not merge or rebase. Preserve both root checkpoint histories and leave `development` and `main` unchanged until owner authorization for final integration.
+
+
+## Quota-aware controls and procurement conversion permission correction — 2026-12-20
+
+### Latest implementation
+- Latest application/test code head at this checkpoint: `3f671e13e3a4db6acf214f3b3e6162d2e1d7cc08`.
+- Rental Goods now has eight focused feature methods. The latest post-baseline changes include:
+  - Full-branch summary aggregates beyond the visible 200/100/100 list limits and a 201-assets / 101-bookings / 101-overdue-contracts regression.
+  - HTTP tenant/Workspace/record IDOR and ordinary-member read-only coverage.
+  - Plan-quota read-only projection of Rental and finance controls, with backend asset write denial.
+  - Reservation overlap checks against both confirmed bookings and active contracts.
+  - Same-key retry, changed-payload rejection, overpayment/over-refund bounds and no-duplicate journal/event assertions.
+- Procurement read model now gates all write actions behind current Workspace write entitlement and role permission. `canConvert` specifically requires both `procurement.manage` and the profile-specific purchase permission (`store.manage`, `operations.manage` or `projects.manage`). Added `test_purchase_order_conversion_control_requires_procurement_and_store_permissions`, using a custom UUID-keyed role with store.manage but no procurement.manage; conversion must not be offered.
+- Procurement Feature tests now contain 17 methods. Branding Feature tests contain 7 methods, including quota read-only view and blocked update. Industry Pack management tests contain 5 methods, including quota read-only management denial.
+- Workspace branding edit page keeps the existing logo/identity preview visible but disables brand edits and logo uploads when `canManage=false`; the server controller now projects that entitlement-aware permission.
+- Industry Pack manager read model now projects `canManage=false` for quota-read-only Workspaces.
+- Added a quota-read-only cross-module acceptance row and updated the traceability matrix for Industry Packs, branding, procurement and Rental.
+- Corrected procurement conversion role permission and updated acceptance/traceability wording to describe the actual required grants.
+
+### Latest relevant commits
+- `3268aab7d07013a37aeba26931e60bfcae50f4a0`: require both procurement and profile-specific order permission in PO conversion read model.
+- `3f671e13e3a4db6acf214f3b3e6162d2e1d7cc08`: custom UUID-role regression for store.manage without procurement.manage.
+- `699cbbafd484813760bc3f4bbf7c4844f96ff202`: previous documentation update before the latest procurement conversion regression.
+- Earlier quota/read-only code and tests remain in the feature branch (Rental, Procurement, Industry Pack and Branding). Traceability and Acceptance Matrix are synchronized through the current changes.
+
+### Git and validation
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- `development`: `4abfec3d804688cd7e00721346ae2904976e0114`, unchanged.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- Comparison before this checkpoint append: 314 commits ahead / 97 behind; diverged from `5025b7206f11cd52b054680de421aea2e1bd0200`; 100 changed files in comparison. Root checkpoint content conflict preparation remains append-only and preserves both branch tails.
+- PR #174 is open Draft and unmerged.
+- Workflow/status lookups for the exact latest code SHA returned no Actions runs or commit statuses. No success is claimed for any changes after predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`. Predecessor full SQLite PHPUnit and SQLite migration rollback/reapply passed; its Pint failure was only import order in two Plans tests, later corrected; predecessor security audit passed; MySQL 8.4 run was cancelled.
+- Full exact-head SQLite/PHPUnit, static quality, frontend contracts/build, MySQL 8.4 migrations/full suite/rollback-reapply and Composer/npm audits remain pending. No local PHPUnit or WAMP/browser run is claimed.
+- Owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and branded-theme acceptance remain outstanding.
+
+### Remaining
+1. Obtain owner-triggered exact-head GitHub Actions matrix after latest feature code commits; connector workflow lookups currently return no runs and do not provide workflow dispatch.
+2. Run owner WAMP and real-browser acceptance.
+3. Complete the role-by-route deny-by-default sweep and MySQL high-contention reservation/financial retry tests.
+4. Close or explicitly defer the remaining occupational gaps (auto-service, sports, clinical/beauty, bakery, scrap/recycling, insurance, woodworking/MDF and distribution) based on approved scope and complete vendor manuals/kit eligibility; do not claim vendor parity from product labels.
+5. Keep depreciation/tax book/insurance/stocktake/impairment/revaluation and automatic fixed-asset journals gated on approved accounting policy.
+6. Keep PR #174 Draft until these gates pass; do not merge/rebase. `development` and `main` remain untouched.
