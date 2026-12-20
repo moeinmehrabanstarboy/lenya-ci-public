@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -348,7 +349,7 @@ final class IndustryPackInstallationTest extends TestCase
             ->update(['pack_version' => '2.0.0']);
 
         config()->set('industry-packs.pack_version', '1.5.0');
-        app()->forgetInstance(\App\Support\IndustryPacks\IndustryPackRegistry::class);
+        app()->forgetInstance(IndustryPackRegistry::class);
         app()->forgetInstance(InstallWorkspaceIndustryPack::class);
 
         try {

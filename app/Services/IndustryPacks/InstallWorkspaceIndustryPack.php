@@ -7,8 +7,8 @@ use App\Models\IndustryPackInstallationEvent;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\IndustryPacks\IndustryPackManifest;
-use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\IndustryPacks\IndustryPackRegistry;
+use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspaceProfileAccess;
@@ -32,8 +32,7 @@ final class InstallWorkspaceIndustryPack
         Workspace $workspace,
         User $actor,
         ?array $selectedOptionalModules = null,
-    ): IndustryPackInstallation
-    {
+    ): IndustryPackInstallation {
         $tenant = $this->currentTenant->require();
 
         if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
@@ -184,7 +183,6 @@ final class InstallWorkspaceIndustryPack
             return $installation->refresh();
         });
     }
-
 
     /**
      * Change only the selected optional modules. Required modules are always
@@ -342,7 +340,6 @@ final class InstallWorkspaceIndustryPack
             static fn (string $module): bool => in_array($module, $installation->enabled_modules, true),
         ));
     }
-
 
     /**
      * Validate and persist settings through the manifest's server-owned schema.

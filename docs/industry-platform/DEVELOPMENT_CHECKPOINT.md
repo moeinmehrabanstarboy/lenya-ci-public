@@ -411,3 +411,9 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Added a feature regression simulating an installed `2.0.0` pack with only `1.5.0` available, proving the active status, stored version, revision and immutable event count remain unchanged.
 - The guard does not change module permissions, pack content hashes or migration state.
 - Exact-head CI for the preceding migration correction `d7a22d87ef718e1e8b0703f3e72560a10ccb65c2`: SQLite full tests and rollback/reapply/quality passed; Composer/npm security audit passed. MySQL 8.4 full Laravel suite and rollback/reapply are still running at checkpoint time. This downgrade-guard commit requires its own exact-head SQLite/MySQL/security CI.
+
+
+### Pint formatting correction for downgrade guard — 2026-12-20
+- The exact-head run for `1a0994fd489df1da16305af9466aa9514283666d` passed the PHPUnit suite and migration rollback/reapply, but Static Quality/Pint reported import ordering, method-brace spacing and two extra blank lines in `InstallWorkspaceIndustryPack.php`, plus a fully-qualified test reference that should use an import.
+- Applied only those formatter-reported changes; downgrade behavior and its test assertions are unchanged.
+- MySQL 8.4 run for `1a0994fd...` was still executing the full Laravel suite; it is superseded by exact-head CI after this formatting commit.
