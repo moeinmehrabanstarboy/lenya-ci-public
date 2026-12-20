@@ -17,8 +17,8 @@
 |---:|---|---|---|
 | 1 | Git isolation، branch و checkpoint | ✅ شاخه مستقل ساخته شده؛ checkpoint ثبت شده | Branch اختصاصی، history قابل بازیابی، عدم تغییر main/development |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
-| 3 | Contextual Assistance | ⬜ باز | راهنمای مبتنی بر route/feature، کنترل نمایش، ثبت پیشرفت و دسترسی مجدد |
-| 4 | Progressive Onboarding | 🟡 Stepper فضای کاری موجود است؛ onboarding حساب و ذخیره عمومی باز | مراحل کوتاه، قابل رد/ادامه، persisted و plan-aware |
+| 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر، نکات/مراحل کوتاه، auto-open محدود و dismissal per-account افزوده شد؛ تشخیص operation/tool و Spotlight عمیق باز | guide content پوشش همه صفحات/عملیات، دکمه توضیح بیشتر و Learning Center یکپارچه |
+| 4 | Progressive Onboarding | 🟡 چک‌لیست چهارمرحله‌ای dashboard با تکمیل/رد/بازگردانی و progress per-account افزوده شد؛ plan-aware و event-driven پیشنهادها باز | پیشرفت واقعی مراحل، تطبیق پلن/نقش و ادامه در revisits با شواهد مرورگر |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
 | 7 | Unified Drag & Drop | ⬜ باز | reorder/resize، ذخیره مستقل کاربر، undo و جایگزین صفحه‌کلید |
@@ -46,15 +46,15 @@
 | 29 | Cognitive UX / Progressive Complexity | ⬜ ممیزی سراسری باز | سلسله‌مراتب، اصطلاحات سازگار و progressive disclosure بدون مخفی‌سازی |
 | 30 | Clipboard, Deep Links & Sharing | 🟡 Clipboard helper موجود؛ feedback، deep-link و read-only share باز | کپی با feedback، لینک امن و بازیابی حذف |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
-| 32 | Shared Architecture & Services | 🟡 UserPreferenceService و ذخیره account-scoped palette افزوده شد؛ سایر preferenceها و form/layout/motion services باز | یک source of truth با قرارداد و تست مشترک برای locale/layout/onboarding |
-| 33 | Unit / Integration / E2E | 🟡 مجموعه تست بزرگ موجود؛ coverage اختصاصی این مأموریت در حال اضافه‌شدن | tests روی exact head و browser acceptance |
+| 32 | Shared Architecture & Services | 🟡 UserPreferenceService اکنون palette، راهنمای dismissal و وضعیت onboarding را account-scoped ذخیره می‌کند؛ locale/layout/form/motion services باز | گسترش allow-list با schema/versioning و قرارداد یکپارچه ترجیحات |
+| 33 | Unit / Integration / E2E | 🟡 تست‌های Feature و frontend contract برای palette، guide و onboarding افزوده شد؛ اجرای exact-head هنوز pending | SQLite/MySQL/PHP/frontend/build/browser green روی SHA نهایی |
 | 34 | Security & Tenant Isolation | 🟡 guardها و policyهای موجود؛ regression این مأموریت باز | عدم cross-user/tenant leak، whitelist و server validation |
 | 35 | Visual QA و Route Inventory | 🟡 inventory اولیه 131 صفحه و 86 component موجود | route:list runtime، ماتریس 131 صفحه و مرورگر در breakpointها |
 | 36 | Localization of backend errors/validation | ⬜ باز | ترجمه خطاهای Laravel و API با زبان فعال |
 | 37 | Offline / Recovery / Network | 🟡 PWA foundations موجود؛ queue/retry/recovery عمومی باز | وضعیت اتصال، retry idempotent و عدم نمایش cache به‌عنوان داده تازه |
 | 38 | Final acceptance & handoff | ⬜ باز | تمام دامنه‌ها evidence-backed، CI exact-head، checkpoint و آماده بررسی مالک |
 
-## برش پیاده‌سازی فعلی — Theme Palette
+## برش پیاده‌سازی — Theme Palette، Contextual Assistance و Onboarding
 
 - Hook: `resources/js/hooks/use-lenya-palette.ts`.
 - UI: `resources/js/components/appearance-palette.tsx` در Settings / Appearance.
@@ -78,3 +78,17 @@
 8. پذیرش تمام صفحات و مستندسازی شواهد نهایی.
 
 تمام توسعه فقط روی همین شاخه انجام می‌شود. هیچ merge یا PR بدون اجازه صریح مالک مجاز نیست.
+
+### Contextual Assistance
+- `resources/js/components/contextual-help.tsx` در هر دو گونه AppShell نصب است و routeهای داشبورد، ظاهر، دستیار، مالی، workspace، ادمین و عمومی را به راهنمای کوتاه وصل می‌کند.
+- Radix Sheet با focus management/keyboard، progressbar، نکات و مرحله‌های کوتاه، لینک مرکز آموزش و کنترل راهنمای دستی دارد.
+- auto-open فقط یک مرتبه در هر session و فقط در dashboard است؛ dismissal از طریق `user_preferences` برای همان حساب ذخیره می‌شود.
+- Feature test و frontend contract در `ContextualHelpPreferenceTest.php` و `contextual-help.test.mjs` اضافه شده‌اند.
+
+### Progressive Onboarding
+- `resources/js/components/progressive-onboarding-checklist.tsx` روی داشبورد شخصی نصب شده است.
+- چهار مرحله profile، appearance، workspace و learning به مقصدهای موجود در محصول لینک می‌شوند.
+- کاربر هر مرحله را complete، skip یا reset می‌کند؛ پیشرفت با progressbar و وضعیت قابل صفحه‌خوان ارائه می‌شود.
+- وضعیت هر مرحله با کلید مستقل در `user_preferences` ذخیره می‌شود تا به‌روزرسانی هم‌زمان مرحله‌های دیگر را overwrite نکند.
+- Feature test و frontend contract برای ذخیره، رد وضعیت نامعتبر و جداسازی حساب‌ها افزوده شده‌اند.
+- این پیاده‌سازی هنوز هوشمندی بر مبنای تشخیص واقعی تکمیل تسک، تطبیق پلن/نقش و مرورگر acceptance ندارد.
