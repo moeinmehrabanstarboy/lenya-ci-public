@@ -61,7 +61,7 @@ Implemented V1 capabilities:
 - Branch access checks, active membership, module/plan permission gates and write denial for branch viewers.
 
 Focused feature coverage currently includes seven tests:
-1. Asset registration, booking idempotency, overlap rejection and payload-mismatch rejection.
+1. Asset registration, booking idempotency, overlap rejection against confirmed bookings and active contracts, and payload-mismatch rejection.
 2. Preventing retirement while a booking is active, then successful cancellation/retirement with an event.
 3. Branch-scoped manager isolation for read and write.
 4. Handover/return, late and damage charges, deposit application, partial payment and balanced journals.
