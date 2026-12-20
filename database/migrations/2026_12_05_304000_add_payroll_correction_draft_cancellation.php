@@ -7,23 +7,51 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    private const CANCELLED_BY_FOREIGN_KEY = 'payroll_run_corrections_cancelled_by_foreign';
+
     public function up(): void
     {
-        // SQLite rebuilds the parent table for these columns. Temporarily
-        // remove all child-line guards that query it, then restore them.
-        $this->dropCorrectionLineGuardsForSqlite();
+        // A deployment may already have the cancellation columns (for example
+        // after a partially recorded release or an imported schema). Make this
+        // migration safe to re-run while still adding any missing constraint.
+        $hasCancelledAt = Schema::hasColumn('payroll_run_corrections', 'cancelled_at');
+        $hasCancelledBy = Schema::hasColumn('payroll_run_corrections', 'cancelled_by');
+        $hasCancelReason = Schema::hasColumn('payroll_run_corrections', 'cancel_reason');
+        $hasCancelledByForeignKey = $this->hasCancelledByForeignKey();
 
-        Schema::table('payroll_run_corrections', function (Blueprint $table): void {
-            $table->timestamp('cancelled_at')->nullable()->after('posted_at');
-            $table->unsignedBigInteger('cancelled_by')->nullable()->after('cancelled_at');
-            $table->string('cancel_reason', 500)->nullable()->after('cancelled_by');
-            $table->foreign('cancelled_by')
-                ->references('id')
-                ->on('users')
-                ->restrictOnDelete();
-        });
+        if (! $hasCancelledAt || ! $hasCancelledBy || ! $hasCancelReason || ! $hasCancelledByForeignKey) {
+            // SQLite rebuilds the parent table for these columns. Temporarily
+            // remove all child-line guards that query it, then restore them.
+            $this->dropCorrectionLineGuardsForSqlite();
 
-        $this->restoreCorrectionLineGuardsForSqlite();
+            Schema::table('payroll_run_corrections', function (Blueprint $table) use (
+                $hasCancelledAt,
+                $hasCancelledBy,
+                $hasCancelReason,
+                $hasCancelledByForeignKey,
+            ): void {
+                if (! $hasCancelledAt) {
+                    $table->timestamp('cancelled_at')->nullable()->after('posted_at');
+                }
+
+                if (! $hasCancelledBy) {
+                    $table->unsignedBigInteger('cancelled_by')->nullable()->after('cancelled_at');
+                }
+
+                if (! $hasCancelReason) {
+                    $table->string('cancel_reason', 500)->nullable()->after('cancelled_by');
+                }
+
+                if (! $hasCancelledByForeignKey) {
+                    $table->foreign('cancelled_by', self::CANCELLED_BY_FOREIGN_KEY)
+                        ->references('id')
+                        ->on('users')
+                        ->restrictOnDelete();
+                }
+            });
+
+            $this->restoreCorrectionLineGuardsForSqlite();
+        }
 
         DB::unprepared('DROP TRIGGER IF EXISTS payroll_run_corrections_valid_transition_only');
 
@@ -214,14 +242,30 @@ return new class extends Migration
     public function down(): void
     {
         DB::unprepared('DROP TRIGGER IF EXISTS payroll_run_corrections_valid_transition_only');
-        $this->dropCorrectionLineGuardsForSqlite();
+        $hasCancelledByForeignKey = $this->hasCancelledByForeignKey();
+        $columnsToDrop = array_values(array_filter(
+            ['cancelled_at', 'cancelled_by', 'cancel_reason'],
+            static fn (string $column): bool => Schema::hasColumn('payroll_run_corrections', $column),
+        ));
 
-        Schema::table('payroll_run_corrections', function (Blueprint $table): void {
-            $table->dropForeign(['cancelled_by']);
-            $table->dropColumn(['cancelled_at', 'cancelled_by', 'cancel_reason']);
-        });
+        if ($hasCancelledByForeignKey || $columnsToDrop !== []) {
+            $this->dropCorrectionLineGuardsForSqlite();
 
-        $this->restoreCorrectionLineGuardsForSqlite();
+            Schema::table('payroll_run_corrections', function (Blueprint $table) use (
+                $hasCancelledByForeignKey,
+                $columnsToDrop,
+            ): void {
+                if ($hasCancelledByForeignKey) {
+                    $table->dropForeign(self::CANCELLED_BY_FOREIGN_KEY);
+                }
+
+                if ($columnsToDrop !== []) {
+                    $table->dropColumn($columnsToDrop);
+                }
+            });
+
+            $this->restoreCorrectionLineGuardsForSqlite();
+        }
 
         if (DB::getDriverName() === 'mysql') {
             DB::unprepared(<<<'SQL'
@@ -341,6 +385,51 @@ return new class extends Migration
                 END
             SQL);
         }
+    }
+
+    private function hasCancelledByForeignKey(): bool
+    {
+        if (! Schema::hasTable('payroll_run_corrections')) {
+            return false;
+        }
+
+        $driver = DB::getDriverName();
+
+        if ($driver === 'sqlite') {
+            foreach (DB::select('PRAGMA foreign_key_list("payroll_run_corrections")') as $foreignKey) {
+                if (
+                    ($foreignKey->from ?? null) === 'cancelled_by'
+                    && ($foreignKey->table ?? null) === 'users'
+                    && ($foreignKey->to ?? null) === 'id'
+                ) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if ($driver === 'mysql') {
+            return DB::table('information_schema.KEY_COLUMN_USAGE')
+                ->where('CONSTRAINT_SCHEMA', DB::getDatabaseName())
+                ->where('TABLE_NAME', 'payroll_run_corrections')
+                ->where('COLUMN_NAME', 'cancelled_by')
+                ->where('REFERENCED_TABLE_NAME', 'users')
+                ->where('REFERENCED_COLUMN_NAME', 'id')
+                ->exists();
+        }
+
+        if ($driver === 'pgsql') {
+            return DB::table('information_schema.key_column_usage')
+                ->where('table_schema', 'current_schema')
+                ->where('table_name', 'payroll_run_corrections')
+                ->where('column_name', 'cancelled_by')
+                ->where('referenced_table_name', 'users')
+                ->where('referenced_column_name', 'id')
+                ->exists();
+        }
+
+        return false;
     }
 
     private function dropCorrectionLineGuardsForSqlite(): void
