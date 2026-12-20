@@ -62,9 +62,15 @@ export default function AssistantChat({
     onAssistantExpressionChange,
     navigationSection = 'assistant',
     hideHeader = false,
+    lockPrivateScope = false,
+    promptRequest = null,
+    onPromptRequestComplete,
 }: {
     variant?: 'page' | 'panel';
     hideHeader?: boolean;
+    lockPrivateScope?: boolean;
+    promptRequest?: { id: string; content: string } | null;
+    onPromptRequestComplete?: (id: string) => void;
     experienceMode?: AiExperienceMode;
     navigationSection?:
         | 'assistant'
@@ -81,7 +87,8 @@ export default function AssistantChat({
 }) {
     const chat = useAiChat();
     const { tenancy } = usePage<SharedProps>().props;
-    const currentWorkspace = tenancy?.currentWorkspace ?? null;
+    const currentWorkspace = lockPrivateScope ? null : tenancy?.currentWorkspace ?? null;
+    const handledPromptRequestRef = useRef<string | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const scrollContentRef = useRef<HTMLDivElement>(null);
     const shouldFollowRef = useRef(true);
@@ -144,6 +151,35 @@ export default function AssistantChat({
         currentWorkspace?.id ?? null,
     );
     currentWorkspaceIdRef.current = currentWorkspace?.id ?? null;
+
+    useEffect(() => {
+        if (lockPrivateScope && chat.scope !== 'private') {
+            chat.newConversation();
+            chat.setScope('private');
+        }
+    }, [chat.newConversation, chat.scope, chat.setScope, lockPrivateScope]);
+
+    useEffect(() => {
+        if (!promptRequest || (lockPrivateScope && chat.scope !== 'private')) {
+            return;
+        }
+
+        if (handledPromptRequestRef.current === promptRequest.id) {
+            return;
+        }
+
+        handledPromptRequestRef.current = promptRequest.id;
+        void chat.sendMessage(promptRequest.content).finally(() => {
+            onPromptRequestComplete?.(promptRequest.id);
+        });
+    }, [
+        chat.scope,
+        chat.sendMessage,
+        lockPrivateScope,
+        onPromptRequestComplete,
+        promptRequest?.content,
+        promptRequest?.id,
+    ]);
 
     useLayoutEffect(() => {
         toolsRequestVersionRef.current += 1;
@@ -621,22 +657,28 @@ export default function AssistantChat({
                                     ].join(' ')}
                                 />
                             </button>
-                            <select
-                                aria-label="محدوده گفتگو"
-                                value={chat.scope}
-                                onChange={(event) =>
-                                    changeScope(event.target.value as AiScope)
-                                }
-                                className="max-w-36 rounded-lg border bg-slate-950 px-2 py-2 text-xs text-slate-100"
-                            >
-                                <option value="private">گفتگوی خصوصی</option>
-                                <option
-                                    value="workspace"
-                                    disabled={!currentWorkspace}
+                            {lockPrivateScope ? (
+                                <span className="rounded-lg border border-slate-700/80 px-2 py-2 text-xs text-slate-200">
+                                    گفتگوی خصوصی
+                                </span>
+                            ) : (
+                                <select
+                                    aria-label="محدوده گفتگو"
+                                    value={chat.scope}
+                                    onChange={(event) =>
+                                        changeScope(event.target.value as AiScope)
+                                    }
+                                    className="max-w-36 rounded-lg border bg-slate-950 px-2 py-2 text-xs text-slate-100"
                                 >
-                                    فضای کاری جاری
-                                </option>
-                            </select>
+                                    <option value="private">گفتگوی خصوصی</option>
+                                    <option
+                                        value="workspace"
+                                        disabled={!currentWorkspace}
+                                    >
+                                        فضای کاری جاری
+                                    </option>
+                                </select>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => {
@@ -738,22 +780,28 @@ export default function AssistantChat({
                                 </p>
                             ) : null}
                         </div>
-                        <select
-                            aria-label="محدوده گفتگو"
-                            value={chat.scope}
-                            onChange={(event) =>
-                                changeScope(event.target.value as AiScope)
-                            }
-                            className="max-w-36 shrink-0 rounded-lg border border-slate-700/80 bg-slate-950 px-2 py-2 text-[10px] text-slate-100"
-                        >
-                            <option value="private">گفتگوی خصوصی</option>
-                            <option
-                                value="workspace"
-                                disabled={!currentWorkspace}
+                        {lockPrivateScope ? (
+                            <span className="shrink-0 rounded-lg border border-slate-700/80 px-2 py-2 text-[10px] text-slate-200">
+                                گفتگوی خصوصی
+                            </span>
+                        ) : (
+                            <select
+                                aria-label="محدوده گفتگو"
+                                value={chat.scope}
+                                onChange={(event) =>
+                                    changeScope(event.target.value as AiScope)
+                                }
+                                className="max-w-36 shrink-0 rounded-lg border border-slate-700/80 bg-slate-950 px-2 py-2 text-[10px] text-slate-100"
                             >
-                                فضای کاری جاری
-                            </option>
-                        </select>
+                                <option value="private">گفتگوی خصوصی</option>
+                                <option
+                                    value="workspace"
+                                    disabled={!currentWorkspace}
+                                >
+                                    فضای کاری جاری
+                                </option>
+                            </select>
+                        )}
                         <button
                             type="button"
                             onClick={() => {
