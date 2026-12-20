@@ -33,6 +33,8 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
 
     private const PROMOTE_VERSION = 'workspace.knowledge.source.promote_version';
 
+    private const RESTORE_VERSION = 'workspace.knowledge.source.restore_version';
+
     /** @var list<string> */
     private const STATUSES = ['all', 'ready', 'pending', 'processing', 'failed', 'deleting', 'superseded'];
 
@@ -82,6 +84,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
             self::REPROCESS => $this->previewReprocess($actor, $arguments),
             self::TITLE_UPDATE => $this->previewTitleUpdate($actor, $arguments),
             self::PROMOTE_VERSION => $this->previewPromoteVersion($actor, $arguments),
+            self::RESTORE_VERSION => $this->previewRestoreVersion($actor, $arguments),
             default => throw new AuthorizationException('The requested knowledge source management operation is unavailable.'),
         };
     }
@@ -101,6 +104,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
             self::REPROCESS => $this->executeReprocess($actor, $arguments),
             self::TITLE_UPDATE => $this->executeTitleUpdate($actor, $arguments),
             self::PROMOTE_VERSION => $this->executePromoteVersion($actor, $arguments),
+            self::RESTORE_VERSION => $this->executeRestoreVersion($actor, $arguments),
             default => throw new AuthorizationException('Only approved knowledge source lifecycle actions can execute.'),
         };
     }
@@ -495,6 +499,67 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                     ],
                 ],
             ]
+
+            [
+                'key' => self::RESTORE_VERSION,
+                'version' => '1.0.0',
+                'title' => 'بازگردانی نسخهٔ قبلی سند PDF یا تصویر',
+                'description' => 'Restore a retained superseded PDF/image version as the active version in the authenticated active business Workspace. Requires a ready active source and a superseded historical source from the same version group, exact current revisions for both rows, confirm_restore=true and separate explicit approval. It retains all encrypted source files and indexed chunks, increments the active version number, and does not upload, delete or publish files.',
+                'operation' => 'write',
+                'permissions' => ['workspace.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_data_write',
+                'risk' => 'medium',
+                'requires_approval' => true,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 2,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['source_id', 'expected_updated_at', 'expected_revision', 'historical_source_id', 'historical_expected_updated_at', 'historical_expected_revision', 'confirm_restore'],
+                    'properties' => [
+                        'source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'expected_updated_at' => ['type' => 'string', 'minLength' => 20, 'maxLength' => 40],
+                        'expected_revision' => ['type' => 'string', 'pattern' => '^[a-f0-9]{64}$'],
+                        'historical_source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'historical_expected_updated_at' => ['type' => 'string', 'minLength' => 20, 'maxLength' => 40],
+                        'historical_expected_revision' => ['type' => 'string', 'pattern' => '^[a-f0-9]{64}$'],
+                        'confirm_restore' => ['type' => 'boolean'],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['operation', 'scope', 'source_id', 'source_title', 'current_version', 'historical_source_id', 'historical_title', 'historical_version', 'next_version', 'summary'],
+                    'properties' => [
+                        'operation' => ['type' => 'string', 'enum' => ['document.version.restore']],
+                        'scope' => ['type' => 'string', 'enum' => ['workspace']],
+                        'source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'source_title' => ['type' => 'string', 'maxLength' => 180],
+                        'current_version' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 999998],
+                        'historical_source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'historical_title' => ['type' => 'string', 'maxLength' => 180],
+                        'historical_version' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 999998],
+                        'next_version' => ['type' => 'integer', 'minimum' => 2, 'maximum' => 999999],
+                        'summary' => ['type' => 'string', 'maxLength' => 400],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['status', 'previous_source_id', 'source_id', 'source_title', 'version_number', 'restored_from_version_number'],
+                    'properties' => [
+                        'status' => ['type' => 'string', 'enum' => ['restored']],
+                        'previous_source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'source_title' => ['type' => 'string', 'maxLength' => 180],
+                        'version_number' => ['type' => 'integer', 'minimum' => 2, 'maximum' => 999999],
+                        'restored_from_version_number' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 999998],
+                    ],
+                ],
+            ],
+
         ];
     }
 
@@ -757,6 +822,98 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
     }
 
 
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function previewRestoreVersion(User $actor, array $arguments): array
+    {
+        $data = $this->validatedVersionRestore($arguments);
+        $current = $this->sources->findForManagement($actor, $data['source_id']);
+        $historical = $this->sources->findForManagement($actor, $data['historical_source_id']);
+
+        $this->assertCurrentSource($current, $data['expected_updated_at'], $data['expected_revision'], ['ready']);
+        $this->assertCurrentSource(
+            $historical,
+            $data['historical_expected_updated_at'],
+            $data['historical_expected_revision'],
+            ['superseded'],
+        );
+
+        $currentMetadata = is_array($current->metadata) ? $current->metadata : [];
+        $historicalMetadata = is_array($historical->metadata) ? $historical->metadata : [];
+        $versionGroupId = $currentMetadata['version_group_id'] ?? null;
+        if (! is_string($versionGroupId)
+            || ! \Illuminate\Support\Str::isUuid($versionGroupId)
+            || ! hash_equals($versionGroupId, (string) ($historicalMetadata['version_group_id'] ?? ''))
+            || ($currentMetadata['is_current_version'] ?? true) !== true
+            || ($historicalMetadata['is_current_version'] ?? true) !== false) {
+            throw ValidationException::withMessages([
+                'historical_source_id' => 'The selected source is not part of this document version history.',
+            ]);
+        }
+
+        $currentVersion = (int) ($currentMetadata['version_number'] ?? 0);
+        $historicalVersion = (int) ($historicalMetadata['version_number'] ?? 0);
+        if ($currentVersion < 1 || $currentVersion >= 999999 || $historicalVersion < 1 || $historicalVersion >= $currentVersion) {
+            throw ValidationException::withMessages([
+                'historical_source_id' => 'The selected historical version or next version number is invalid.',
+            ]);
+        }
+
+        $currentExtension = strtolower(pathinfo((string) $current->original_filename, PATHINFO_EXTENSION));
+        $historicalExtension = strtolower(pathinfo((string) $historical->original_filename, PATHINFO_EXTENSION));
+        if (! in_array($currentExtension, self::REPROCESSABLE_EXTENSIONS, true)
+            || ! in_array($historicalExtension, self::REPROCESSABLE_EXTENSIONS, true)
+            || (($currentExtension === 'pdf') !== ($historicalExtension === 'pdf'))
+            || hash_equals((string) $current->checksum, (string) $historical->checksum)) {
+            throw ValidationException::withMessages([
+                'historical_source_id' => 'The retained version does not match the active document type or content.',
+            ]);
+        }
+
+        return [
+            'operation' => 'document.version.restore',
+            'scope' => 'workspace',
+            'source_id' => (int) $current->getKey(),
+            'source_title' => mb_substr((string) $current->title, 0, 180, 'UTF-8'),
+            'current_version' => $currentVersion,
+            'historical_source_id' => (int) $historical->getKey(),
+            'historical_title' => mb_substr((string) $historical->title, 0, 180, 'UTF-8'),
+            'historical_version' => $historicalVersion,
+            'next_version' => $currentVersion + 1,
+            'summary' => 'پس از تأیید مدیر، نسخهٔ نگهداری‌شده دوباره فعال می‌شود و به‌عنوان شمارهٔ بعدی تاریخچه ثبت خواهد شد؛ فایل‌های رمزگذاری‌شده و نسخه‌های قبلی حذف نمی‌شوند.',
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function executeRestoreVersion(User $actor, array $arguments): array
+    {
+        $data = $this->validatedVersionRestore($arguments);
+        $restored = $this->sources->restoreDocumentVersionIfRevision(
+            $actor,
+            $data['source_id'],
+            $data['expected_updated_at'],
+            $data['expected_revision'],
+            $data['historical_source_id'],
+            $data['historical_expected_updated_at'],
+            $data['historical_expected_revision'],
+        );
+
+        return [
+            'status' => 'restored',
+            'scope' => 'workspace',
+            'previous_source_id' => (int) $restored['previous_source_id'],
+            'source_id' => (int) $restored['source_id'],
+            'source_title' => mb_substr((string) $restored['title'], 0, 180, 'UTF-8'),
+            'version_number' => (int) $restored['version_number'],
+            'restored_from_version_number' => (int) $restored['restored_from_version'],
+        ];
+    }
+
+
     /** @param array<string, mixed> $arguments
      * @return array<string, mixed>
      */
@@ -936,6 +1093,65 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
             'candidate_source_id' => $candidateId,
             'candidate_expected_updated_at' => $candidateUpdatedAt,
             'candidate_expected_revision' => $candidateRevision,
+        ];
+    }
+
+
+
+    /** @param array<string, mixed> $arguments
+     * @return array{
+     *   source_id: int,
+     *   expected_updated_at: string,
+     *   expected_revision: string,
+     *   historical_source_id: int,
+     *   historical_expected_updated_at: string,
+     *   historical_expected_revision: string
+     * }
+     */
+    private function validatedVersionRestore(array $arguments): array
+    {
+        $this->assertArguments($arguments, [
+            'source_id',
+            'expected_updated_at',
+            'expected_revision',
+            'historical_source_id',
+            'historical_expected_updated_at',
+            'historical_expected_revision',
+            'confirm_restore',
+        ]);
+
+        if (($arguments['confirm_restore'] ?? null) !== true) {
+            throw ValidationException::withMessages([
+                'confirm_restore' => 'Explicit confirmation is required before restoring a knowledge document version.',
+            ]);
+        }
+
+        $current = $this->validatedSourceRevision($arguments);
+        $historicalId = $arguments['historical_source_id'] ?? null;
+        $historicalUpdatedAt = $arguments['historical_expected_updated_at'] ?? null;
+        $historicalRevision = $arguments['historical_expected_revision'] ?? null;
+
+        if (! is_int($historicalId) || $historicalId < 1 || $historicalId === $current['source_id']) {
+            throw ValidationException::withMessages([
+                'historical_source_id' => 'A different retained historical document is required.',
+            ]);
+        }
+        if (! is_string($historicalUpdatedAt) || strlen($historicalUpdatedAt) < 20 || strlen($historicalUpdatedAt) > 40) {
+            throw ValidationException::withMessages([
+                'historical_expected_updated_at' => 'A current historical-source timestamp is required.',
+            ]);
+        }
+        if (! is_string($historicalRevision) || preg_match('/^[a-f0-9]{64}$/D', $historicalRevision) !== 1) {
+            throw ValidationException::withMessages([
+                'historical_expected_revision' => 'A valid historical-source revision is required.',
+            ]);
+        }
+
+        return [
+            ...$current,
+            'historical_source_id' => $historicalId,
+            'historical_expected_updated_at' => $historicalUpdatedAt,
+            'historical_expected_revision' => $historicalRevision,
         ];
     }
 
