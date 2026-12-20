@@ -6448,3 +6448,12 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 **Estimated Flame completion:** 71% (working estimate, not a measured acceptance metric). This reflects the new Store price-list read and continued source inventory closure; full page CRUD coverage, live runtime/voice acceptance and local readiness are not claimed.
 
 **Next:** finish exact-head SQLite/MySQL/security CI and fix only any verified failures; then continue the next audited page/action gaps and isolated Windows/WAMP acceptance.
+
+## Store price-list permission-boundary audit correction — 2026-12-20
+
+- The Store list reader's final discovery gate is deliberately separate from `store.reports.read`: it requires Store profile plus `operations.view` or an active branch membership, matching `StoreCatalogExtensionService::context`. A `reports.view`-only Workspace role retains the aggregate `store.reports.read` tool but does not discover or call `store.price_lists.read`.
+- The preview path rechecks the same gate before the domain service. The new regression creates a reports-only member without branch assignment and asserts aggregate reports remain visible while price-list read is absent and direct preview is denied. Branch-assigned operations readers remain constrained to their branches plus global price lists; financial item prices stay restricted to `finance.view` / `finance.manage`.
+- Latest code/test head at this audit: `914f8258f72938e8126c42a20c0e1dc2b4cead48`. The preceding exact code/test commit `288626d5a5e9cbac7af2cc4c4299490fe566bde6` passed the complete SQLite quality suite and security audit; its MySQL 8.4 run was still in progress at last read. The reports-only gate correction and added regression are newer and do **not** yet have exact-head Actions results; do not treat the previous CI as validating the new gate change.
+- Commit metadata/PR checks for the newest Gate/Regression commits currently show no attached status checks. Available GitHub Actions connector is read-only for workflow dispatch; local WAMP acceptance was not run and the existing checkout remains untouched.
+
+**Next:** run/obtain exact-head SQLite, MySQL 8.4 and real browser/API checks for the reports-only gate correction; investigate the repository's workflow trigger configuration rather than claiming validation. Continue only after verified results.
