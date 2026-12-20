@@ -191,3 +191,13 @@ An initial full SQLite run exposed a missing comma between the two document-vers
 The manager-only action `workspace.knowledge.source.history.read` returns a maximum of 20 version entries for a source ID. It exposes safe history metadata and opaque revision selectors only; original filenames, checksums, storage paths, raw metadata and document contents remain private. Non-manager users cannot discover this action.
 
 The latest feature branch code HEAD when this section was written is `8c8751dfb6b9905f3071369a680b684cf1774724`. Fetch this exact feature branch before local testing and confirm current-head CI is green.
+
+
+## Current branch and exact CI handoff — 2026-12-19/20
+
+Fetch `feature/flame-full-application-intelligence` at HEAD `92b4a6ab3906b8e2f96a5faf9fa25f7dabb07969`. Provider file has been restored to the complete one-class implementation and now includes one bounded manager-only `workspace.knowledge.source.history.read` definition. Do not use the intermediate malformed Provider revisions.
+
+Current exact-head workflows: browser/API `50561720901` (job `156013585790`, in progress), MySQL 8.4 `50561720922`, full tests `50561720932`, security `50561720870` (dependency audits completed; workflow cleanup still finishing). Confirm all pass before local acceptance. Focused feature suite:
+```powershell
+php artisan test tests/Feature/Ai/Actions/WorkspaceKnowledgeSourceManagementToolTest.php
+```
