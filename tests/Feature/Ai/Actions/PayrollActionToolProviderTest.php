@@ -442,8 +442,8 @@ final class PayrollActionToolProviderTest extends TestCase
             $compensationContext,
         );
         $this->assertSame(1, $runSummaries['total']);
-        $this->assertSame('BRANCH-RUN-READ', $runSummaries['runs'][0]['period_code']);
-        $this->assertSame('شعبه مجاز تست حقوق', $runSummaries['runs'][0]['branch_name']);
+        $this->assertSame('BRANCH-RUN-READ', $runSummaries['recent_runs'][0]['period_code']);
+        $this->assertSame('شعبه مجاز تست حقوق', $runSummaries['recent_runs'][0]['branch_name']);
         $this->assertStringNotContainsString('denied', json_encode($runSummaries, JSON_THROW_ON_ERROR));
 
         try {
