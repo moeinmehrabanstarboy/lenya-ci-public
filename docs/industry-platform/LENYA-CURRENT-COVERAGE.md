@@ -213,3 +213,11 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - The current branch migration `2026_12_05_304000_add_payroll_correction_draft_cancellation.php` now checks existing columns and the named foreign key before adding anything; `down()` checks existence before dropping. Its SQLite Feature test runs `up()` twice; MySQL migration rollback/reapply is exercised by the dedicated operations workflow.
 - Current workflow counts: 15 catalogue Unit tests and 22 specialist workflow Feature tests. The payroll schema Feature suite also includes the migration replay test.
 - These corrections post-date the failed candidate and are **not yet confirmed by CI on the current branch head**. No local PHPUnit, MySQL, WAMP or browser test is claimed.
+
+
+## Profile family and occupational module cross-check — 2026-12-20
+
+- Structural inspection of the current server-owned catalogue found 65 profile definitions, 64 selectable: 52 commercial family entries including the compatibility-only entry, 10 industrial and three contracting. The 64 selectable profiles reference 51 canonical commercial business-type values, 10 registered industrial-type values and three contracting-type values; no missing or conflicting family mapping was found.
+- All 57 workflow-bound profiles declare `industry_workflows` in their module list and as their primary module, and resolve to one of the 23 registered workflow domains. All 17 module identifiers referenced by profiles are registered in the contribution catalogue.
+- Added Registry Unit regression `every_selectable_profile_resolves_to_a_supported_organization_type`; it verifies every selectable profile against the appropriate organization-type list. This method has been authored but has not been executed on the current HEAD.
+- Current authored suites: 22 Registry Unit methods, 15 Industry Workflow Catalog Unit methods, 22 Industry Workflow Feature methods and five Payroll schema Feature methods. They remain unexecuted on the latest HEAD pending Actions or owner local validation.
