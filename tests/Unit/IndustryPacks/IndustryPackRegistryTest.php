@@ -6,6 +6,7 @@ use App\Support\IndustryPacks\IndustryPackManifest;
 use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
+use App\Support\Workspaces\OrganizationBusinessType;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Support\Facades\Route;
 use InvalidArgumentException;
@@ -83,6 +84,53 @@ final class IndustryPackRegistryTest extends TestCase
         foreach ($manifests as $manifest) {
             $this->assertContains('branches', $manifest->optionalModules());
             $this->assertNotContains('branches', $manifest->requiredModules());
+        }
+    }
+
+    #[Test]
+    public function every_selectable_profile_resolves_to_a_supported_organization_type(): void
+    {
+        $businessOptions = OrganizationBusinessType::options();
+        $industrialTypes = WorkspaceProfileCatalog::industryTypes();
+        $contractingTypes = WorkspaceProfileCatalog::contractingTypes();
+
+        foreach (WorkspaceProfileCatalog::selectableProfiles() as $profileId => $profile) {
+            $this->assertArrayHasKey('family', $profile, $profileId);
+
+            if ($profile['family'] === 'commercial') {
+                $businessType = $profile['business_type'] ?? null;
+
+                $this->assertIsString($businessType, $profileId);
+                $this->assertArrayHasKey($businessType, $businessOptions, $profileId);
+                $this->assertArrayNotHasKey('industry_type', $profile, $profileId);
+                $this->assertArrayNotHasKey('contracting_type', $profile, $profileId);
+
+                continue;
+            }
+
+            if ($profile['family'] === 'industrial') {
+                $industryType = $profile['industry_type'] ?? null;
+
+                $this->assertIsString($industryType, $profileId);
+                $this->assertContains($industryType, $industrialTypes, $profileId);
+                $this->assertArrayNotHasKey('business_type', $profile, $profileId);
+                $this->assertArrayNotHasKey('contracting_type', $profile, $profileId);
+
+                continue;
+            }
+
+            if ($profile['family'] === 'contracting') {
+                $contractingType = $profile['contracting_type'] ?? null;
+
+                $this->assertIsString($contractingType, $profileId);
+                $this->assertContains($contractingType, $contractingTypes, $profileId);
+                $this->assertArrayNotHasKey('business_type', $profile, $profileId);
+                $this->assertArrayNotHasKey('industry_type', $profile, $profileId);
+
+                continue;
+            }
+
+            $this->fail($profileId.' has an unsupported Workspace profile family.');
         }
     }
 
