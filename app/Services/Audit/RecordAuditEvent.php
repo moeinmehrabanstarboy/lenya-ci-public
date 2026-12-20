@@ -89,6 +89,7 @@ class RecordAuditEvent
         'financial.category.status_changed' => 'financial_category',
         'financial.cost_center.created' => 'cost_center',
         'financial.cost_center.status_changed' => 'cost_center',
+        'financial.cost_center.renamed' => 'cost_center',
         'financial.budget.created' => 'financial_budget',
         'financial.budget.updated' => 'financial_budget',
         'financial.budget.status_changed' => 'financial_budget',
@@ -267,6 +268,7 @@ class RecordAuditEvent
         'financial.category.status_changed' => ['before', 'after'],
         'financial.cost_center.created' => ['branch_scoped'],
         'financial.cost_center.status_changed' => ['before', 'after'],
+        'financial.cost_center.renamed' => ['name_before', 'name_after'],
         'financial.budget.created' => ['currency', 'starts_on', 'ends_on', 'branch_scoped'],
         'financial.budget.updated' => ['changed_fields'],
         'financial.budget.status_changed' => ['before', 'after'],
@@ -1469,6 +1471,22 @@ class RecordAuditEvent
         if ($eventKey === 'financial.cost_center.created') {
             return [
                 'branch_scoped' => $this->boolean($metadata['branch_scoped'] ?? null),
+            ];
+        }
+
+
+        if ($eventKey === 'financial.cost_center.renamed') {
+            $nameBefore = $metadata['name_before'] ?? null;
+            $nameAfter = $metadata['name_after'] ?? null;
+
+            if (! is_string($nameBefore) || trim($nameBefore) === '' || mb_strlen(trim($nameBefore), 'UTF-8') > 120
+                || ! is_string($nameAfter) || trim($nameAfter) === '' || mb_strlen(trim($nameAfter), 'UTF-8') > 120) {
+                throw new InvalidArgumentException('Invalid cost-center rename audit metadata.');
+            }
+
+            return [
+                'name_before' => trim($nameBefore),
+                'name_after' => trim($nameAfter),
             ];
         }
 
