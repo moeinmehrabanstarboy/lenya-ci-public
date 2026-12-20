@@ -640,16 +640,16 @@ final class WorkspaceProcurementService
                 ]);
             }
 
+            if ((int) $request->requested_by !== (int) $actor->getKey()
+                && ! $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey())) {
+                throw new AuthorizationException('فقط درخواست‌دهنده یا مدیر تدارکات می‌تواند درخواست را ویرایش کند.');
+            }
+
             $expectedRevision = filter_var($data['revision'] ?? null, FILTER_VALIDATE_INT);
             if ($expectedRevision === false || $expectedRevision !== (int) $request->revision) {
                 throw ValidationException::withMessages([
                     'revision' => 'این نسخه از درخواست قدیمی است. صفحه را تازه‌سازی کنید و تغییرات را دوباره بررسی کنید.',
                 ]);
-            }
-
-            if ((int) $request->requested_by !== (int) $actor->getKey()
-                && ! $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey())) {
-                throw new AuthorizationException('فقط درخواست‌دهنده یا مدیر تدارکات می‌تواند درخواست را ویرایش کند.');
             }
 
             $warehouse = DB::table('operations_warehouses')
