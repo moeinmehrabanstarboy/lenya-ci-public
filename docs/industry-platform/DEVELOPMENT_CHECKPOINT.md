@@ -306,3 +306,43 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - UI commit: `afd4bd24015dc1e429213aa871de62df58556bf5`.
 - Branch tip before this checkpoint append: `afd4bd24015dc1e429213aa871de62df58556bf5`.
 - The new source/test CI was previously queued/in progress for `4b9929c22c6cc39b1f778bb26939f0c63eacaa14`; the UI-only follow-up now needs its own exact-head workflow check. No browser/WAMP pass is claimed.
+
+
+## Submission-time warehouse and inventory snapshot validation — 2026-12-20
+
+### Git state
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Service implementation: `e54164449ff7a13f1de9a9d9d18a585c3a0fa414`.
+- New procurement regressions: `640704ff90d6e4afa6b26e2beb3055bbac4172de`.
+- UI event/history label and stock guidance: `2b6aad216fe402e2ebe17739d1d06d4aa1b173c3`.
+- Domain specification: `af53618b0a0ec810e21f521345ff60a890f5929a`.
+- Acceptance matrix: `0c860c8407e4025d01fc8dce50261434b6efad39`.
+- Current comparison before this checkpoint append: 198 commits ahead / 97 behind `development`; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- `development`: `4abfec3d804688cd7e00721346ae2904976e0114` (untouched).
+- `main`: `0339f608ea3055254128e7008210a1311838a14d` (untouched).
+- No PR, merge, rebase or force update.
+
+### Delivered
+- On submission/resubmission, lock and revalidate the selected warehouse; it must still be active and its current branch must match the request's saved branch.
+- Revalidate each product is still active and inventory-tracked, and re-run purchase-unit conversion validation.
+- Refresh on-hand and reserved snapshots at the selected warehouse under transaction/row locks; persist a timestamp and append an immutable `stock_snapshot_refreshed` procurement event containing before/after values.
+- The refresh is advisory only: it never reserves or changes stock quantities. It runs before budget commitment and approval-step creation, so a failed submission rolls back the request-side refresh and event.
+- UI now explains that snapshots are refreshed at each submission and exposes the new event label in history.
+- Added regressions for a stock balance changing between draft creation and submission, and for a warehouse deactivated after draft creation. The latter must keep the requisition as draft and create no approval steps.
+- Updated the domain spec and acceptance matrix to reflect the new contract.
+
+### Validation
+- Baseline before this latest feature work remains verified on `c88abcf14e0dd5c6131146babae2b8e399050af1`: SQLite 1,494 tests / 13,625 assertions / 13 skipped, static quality/Pint/OpenAPI/frontend build, MySQL 8.4 and Composer/npm audits all passed.
+- The security audit for the stock-refresh code head `2b6aad216fe402e2ebe17739d1d06d4aa1b173c3` completed successfully (run `50629780991`).
+- SQLite/static-quality workflow for `2b6aad216fe402e2ebe17739d1d06d4aa1b173c3` is queued/pending (run `50629780933`); no pass is claimed yet.
+- MySQL 8.4 workflow for code/test head `640704ff90d6e4afa6b26e2beb3055bbac4172de` is executing the complete Laravel suite (run `50629777001`); migrations had passed earlier in that run. It is not complete at checkpoint time.
+- A later push cancelled the prior tests/security run on `640704ff...`; the newer UI-head security run is green. Confirm latest exact code-head test result before calling this change verified.
+- Browser/WAMP, RTL, responsive, keyboard and accessibility acceptance remains outstanding.
+
+### Next
+1. Poll the current SQLite/static-quality run and MySQL 8.4 complete-suite/rollback result; fix only log-confirmed failures and rerun after changes.
+2. Keep procurement gaps visible: request consolidation, shortage-resolution workflow, delivery acceptance, category/cost-centre crosswalk, and held-commitment reconciliation after the existing payable/receipt lifecycle.
+3. Do not invent monetary thresholds, quorum rules or cross-currency policy; obtain an approved business policy first.
+4. Continue product-level Holoo/Spad evidence mapping. Keep fixed-asset depreciation/journal features gated on approved accounting policy.
+5. Perform real WAMP browser review only when the owner tests locally; do not claim local validation from CI.
+6. Keep `development` and `main` unchanged; do not reconcile the diverged history without an explicit reviewed integration plan.
