@@ -670,7 +670,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertArrayNotHasKey('prescription', $item->details);
         $this->assertSame(
             ['general', 'consultation', 'follow_up', 'administrative'],
-            app(\App\Support\IndustryWorkflows\IndustryWorkflowCatalog::class)::forRecordType('medical_practice', 'appointment')['fields']['appointment_type']['options'],
+            \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forRecordType('medical_practice', 'appointment')['fields']['appointment_type']['options'],
         );
 
         $readModel = app(WorkspaceIndustryWorkflowService::class)->pageData($workspace, $branch, $owner);
