@@ -55,6 +55,50 @@ class LenyaClubExperienceTest extends TestCase
     }
 
 
+
+    public function test_activity_streak_uses_local_calendar_days(): void
+    {
+        $user = User::factory()->create();
+        config(['platform_missions.timezone' => 'Europe/Berlin']);
+        Carbon::setTestNow(Carbon::parse('2026-12-20 23:30:00', 'UTC'));
+
+        try {
+            DB::table('lenya_club_xp_ledger')->insert([
+                [
+                    'user_id' => $user->getKey(),
+                    'xp_delta' => 10,
+                    'operation_key' => 'test:streak:yesterday',
+                    'source_type' => 'test',
+                    'source_id' => null,
+                    'actor_user_id' => null,
+                    'description' => 'فعالیت دیروز',
+                    'metadata' => json_encode(['requested_xp' => 10], JSON_THROW_ON_ERROR),
+                    'created_at' => '2026-12-19 23:10:00',
+                    'updated_at' => '2026-12-19 23:10:00',
+                ],
+                [
+                    'user_id' => $user->getKey(),
+                    'xp_delta' => 10,
+                    'operation_key' => 'test:streak:today',
+                    'source_type' => 'test',
+                    'source_id' => null,
+                    'actor_user_id' => null,
+                    'description' => 'فعالیت امروز',
+                    'metadata' => json_encode(['requested_xp' => 10], JSON_THROW_ON_ERROR),
+                    'created_at' => '2026-12-20 23:10:00',
+                    'updated_at' => '2026-12-20 23:10:00',
+                ],
+            ]);
+
+            $this->assertSame(
+                2,
+                app(LenyaClubExperienceService::class)->profile($user)['activityStreakDays'],
+            );
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_daily_and_weekly_xp_caps_follow_the_configured_platform_timezone(): void
     {
         $user = User::factory()->create();
