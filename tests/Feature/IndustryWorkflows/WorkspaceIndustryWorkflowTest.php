@@ -593,7 +593,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'details' => [
                     'patient_reference' => 'PATIENT-REF-1042',
                     'practitioner' => 'ارائه‌دهنده نمونه',
-                    'appointment_type' => 'نوبت عمومی',
+                    'appointment_type' => 'مشاوره',
                     'scheduled_at' => '2027-01-15 10:30:00',
                     'duration_minutes' => 20,
                 ],
@@ -606,6 +606,30 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('PATIENT-REF-1042', $item->details['patient_reference']);
         $this->assertArrayNotHasKey('diagnosis', $item->details);
         $this->assertArrayNotHasKey('prescription', $item->details);
+
+        $readModel = app(WorkspaceIndustryWorkflowService::class)->pageData($workspace, $branch, $owner);
+        $this->assertSame('administrative_only', $readModel['definition']['privacyMode']);
+        $this->assertSame('نوبت اداری', $readModel['items'][0]['title']);
+        $this->assertNull($readModel['items'][0]['contactName']);
+        $this->assertNull($readModel['items'][0]['contactPhone']);
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->transition(
+                $workspace,
+                $branch,
+                $item,
+                $owner,
+                'confirmed',
+                1,
+                'industry-workflow.medical-free-note.0003',
+                'شرح تشخیص و اطلاعات بالینی',
+            );
+            $this->fail('Free-form transition notes are not allowed in administrative medical workflows.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reason', $exception->errors());
+        }
+
+        $this->assertSame('scheduled', $item->fresh()->status);
 
         try {
             app(WorkspaceIndustryWorkflowService::class)->create(
@@ -631,6 +655,28 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('title', $exception->errors());
             $this->assertArrayHasKey('contact_name', $exception->errors());
             $this->assertArrayHasKey('contact_phone', $exception->errors());
+        }
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $branch,
+                $owner,
+                [
+                    'record_type' => 'appointment',
+                    'idempotency_key' => 'industry-workflow.medical-opaque-reference.0004',
+                    'details' => [
+                        'patient_reference' => 'Patient Name',
+                        'practitioner' => 'ارائه‌دهنده نمونه',
+                        'appointment_type' => 'مشاوره',
+                        'scheduled_at' => '2027-01-15 12:00:00',
+                        'duration_minutes' => 20,
+                    ],
+                ],
+            );
+            $this->fail('The patient reference must remain a non-identifying opaque reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.patient_reference', $exception->errors());
         }
 
         $this->assertDatabaseCount('industry_workflow_items', 1);
