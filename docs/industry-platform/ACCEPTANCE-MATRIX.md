@@ -23,6 +23,7 @@
 | Branch scope | Operational records cannot be read or changed across unauthorized branches | Security tests |
 | Localization | RTL, supported calendar and currency precision behave correctly | Frontend and domain tests |
 | Accessibility | Keyboard, labels, focus, contrast and status feedback pass supported checks | Browser accessibility tests |
+| Quota read-only projection | Rental, procurement, Industry Pack and branding pages hide or disable mutation controls when the active Workspace is not entitled to writes; backend writes remain rejected | `test_read_only_quota_hides_rental_and_finance_mutation_controls`; `test_read_only_quota_hides_all_procurement_mutation_permissions`; `test_quota_read_only_workspace_hides_industry_pack_write_controls`; `test_quota_read_only_workspace_hides_brand_write_controls_and_rejects_updates` |
 | External integration | Real provider sandbox/live contract is verified and failures are recoverable | Provider contract and integration tests |
 ## Fixed Asset v1 acceptance
 
