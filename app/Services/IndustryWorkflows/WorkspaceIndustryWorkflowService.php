@@ -397,10 +397,15 @@ final class WorkspaceIndustryWorkflowService
     private function context(Workspace $workspace, Branch $branch, User $actor, bool $forWrite): array
     {
         $tenant = $this->currentTenant->require();
-        $lockedWorkspace = Workspace::query()
+        $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspace->getKey())
-            ->firstOrFail();
+            ->whereKey($workspace->getKey());
+
+        if ($forWrite) {
+            $workspaceQuery->lockForUpdate();
+        }
+
+        $lockedWorkspace = $workspaceQuery->firstOrFail();
         $lockedBranch = Branch::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
