@@ -111,7 +111,7 @@ final class WorkspaceKnowledgeVersionToolTest extends TestCase
             $context,
         );
         $this->assertSame('pending_approval', $pending->status);
-        $this->assertStringContainsString('version 2', mb_strtolower($pending->preview['summary']));
+        $this->assertSame(2, $pending->preview['next_version']);
         $this->assertSame('ready', $current->fresh()->status);
         $this->assertSame('ready', $candidate->fresh()->status);
         $this->assertArrayNotHasKey('version_group_id', $current->fresh()->metadata ?? []);
