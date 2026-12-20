@@ -1,27 +1,46 @@
+import { usePage } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import type { HTMLAttributes } from 'react';
 import type { Appearance } from '@/hooks/use-appearance';
 import { useAppearance } from '@/hooks/use-appearance';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { cn } from '@/lib/utils';
+
+type LocaleProps = {
+    locale?: string;
+};
 
 export default function AppearanceToggleTab({
     className = '',
     ...props
 }: HTMLAttributes<HTMLDivElement>) {
+    const { props: pageProps } = usePage<LocaleProps>();
+    const locale = normalizeLocale(pageProps.locale);
     const { appearance, updateAppearance } = useAppearance();
 
     const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
-        { value: 'light', icon: Sun, label: 'روشن' },
-        { value: 'dark', icon: Moon, label: 'تاریک' },
-        { value: 'system', icon: Monitor, label: 'پیروی از سیستم' },
+        {
+            value: 'light',
+            icon: Sun,
+            label: translate(locale, 'appearance.light'),
+        },
+        {
+            value: 'dark',
+            icon: Moon,
+            label: translate(locale, 'appearance.dark'),
+        },
+        {
+            value: 'system',
+            icon: Monitor,
+            label: translate(locale, 'appearance.system'),
+        },
     ];
 
     return (
         <div
-            dir="rtl"
             role="group"
-            aria-label="حالت نمایش"
+            aria-label={translate(locale, 'appearance.displayMode')}
             className={cn(
                 'lenya-appearance-tabs inline-flex flex-wrap gap-1 rounded-xl p-1',
                 className,

@@ -10,6 +10,8 @@ use JsonException;
 
 final class UserPreferenceService
 {
+    public const LOCALES = ['fa', 'en', 'zh', 'fr', 'ru'];
+
     public const PALETTES = [
         'default',
         'orange',
@@ -40,6 +42,7 @@ final class UserPreferenceService
      */
     private const DEFAULTS = [
         'palette' => 'default',
+        'locale' => 'fa',
         'contextualHelpDismissed' => [],
         'onboardingChecklist' => [],
     ];
@@ -75,7 +78,7 @@ final class UserPreferenceService
                 continue;
             }
 
-            if ($key === 'palette' && $this->isValidPreference($key, $value)) {
+            if (in_array($key, ['palette', 'locale'], true) && $this->isValidPreference($key, $value)) {
                 $preferences[$key] = $value;
 
                 continue;
@@ -242,6 +245,8 @@ final class UserPreferenceService
         return match ($key) {
             'palette' => is_string($value)
                 && in_array($value, self::PALETTES, true),
+            'locale' => is_string($value)
+                && in_array($value, self::LOCALES, true),
             default => false,
         };
     }

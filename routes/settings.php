@@ -5,6 +5,7 @@ use App\Http\Controllers\Settings\ProductFeedbackController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\UpdateContextualHelpPreferenceController;
+use App\Http\Controllers\Settings\UpdateLocalePreferenceController;
 use App\Http\Controllers\Settings\UpdateOnboardingStepController;
 use App\Http\Controllers\Settings\UpdatePalettePreferenceController;
 /* @chisel-password-confirmation */
@@ -14,6 +15,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', '/settings/profile');
+    Route::patch('settings/preferences/locale', UpdateLocalePreferenceController::class)
+        ->middleware('throttle:10,1')
+        ->name('settings.preferences.locale.update');
     Route::patch('settings/preferences/palette', UpdatePalettePreferenceController::class)
         ->middleware('throttle:20,1')
         ->name('settings.preferences.palette.update');

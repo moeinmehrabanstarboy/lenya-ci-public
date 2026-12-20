@@ -591,6 +591,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'locale' => app()->getLocale(),
+            'direction' => app()->getLocale() === 'fa' ? 'rtl' : 'ltr',
             'auth' => ['user' => $user],
             'uxPreferences' => fn () => $user === null
                 ? ['palette' => 'default']

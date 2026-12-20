@@ -1,45 +1,53 @@
 import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { useLenyaPalette, type LenyaPalette } from '@/hooks/use-lenya-palette';
+import { normalizeLocale, translate } from '@/lib/locale';
 
-const options: {
-    value: LenyaPalette;
-    label: string;
-    description: string;
-}[] = [
-    {
-        value: 'default',
-        label: 'پیش‌فرض',
-        description: 'رنگ فعلی لنیا',
-    },
-    {
-        value: 'orange',
-        label: 'نارنجی',
-        description: 'گرم و پرانرژی',
-    },
-    {
-        value: 'blue',
-        label: 'آبی',
-        description: 'آرام و متمرکز',
-    },
-    {
-        value: 'green',
-        label: 'سبز',
-        description: 'متعادل و طبیعی',
-    },
-    {
-        value: 'red',
-        label: 'قرمز',
-        description: 'پررنگ و پویا',
-    },
-];
+type LocaleProps = {
+    locale?: string;
+};
 
 export default function AppearancePalette() {
+    const { props } = usePage<LocaleProps>();
+    const locale = normalizeLocale(props.locale);
     const { palette, updatePalette } = useLenyaPalette();
     const [isSaving, setIsSaving] = useState(false);
     const [syncStatus, setSyncStatus] = useState<'saved' | 'local' | null>(
         null,
     );
+
+    const options: {
+        value: LenyaPalette;
+        label: string;
+        description: string;
+    }[] = [
+        {
+            value: 'default',
+            label: translate(locale, 'palette.default'),
+            description: translate(locale, 'palette.defaultDescription'),
+        },
+        {
+            value: 'orange',
+            label: translate(locale, 'palette.orange'),
+            description: translate(locale, 'palette.orangeDescription'),
+        },
+        {
+            value: 'blue',
+            label: translate(locale, 'palette.blue'),
+            description: translate(locale, 'palette.blueDescription'),
+        },
+        {
+            value: 'green',
+            label: translate(locale, 'palette.green'),
+            description: translate(locale, 'palette.greenDescription'),
+        },
+        {
+            value: 'red',
+            label: translate(locale, 'palette.red'),
+            description: translate(locale, 'palette.redDescription'),
+        },
+    ];
 
     const selectPalette = async (value: LenyaPalette): Promise<void> => {
         if (value === palette || isSaving) {
@@ -59,20 +67,21 @@ export default function AppearancePalette() {
         <section
             className="lenya-palette-section"
             aria-labelledby="lenya-palette-title"
+            dir={locale === 'fa' ? 'rtl' : 'ltr'}
         >
             <header className="lenya-palette-heading">
                 <div>
-                    <h2 id="lenya-palette-title">رنگ‌بندی لنیا</h2>
-                    <p>
-                        رنگ اصلی دکمه‌ها، نشانگرها و عناصر تعاملی را انتخاب کن.
-                    </p>
+                    <h2 id="lenya-palette-title">
+                        {translate(locale, 'palette.title')}
+                    </h2>
+                    <p>{translate(locale, 'palette.description')}</p>
                 </div>
             </header>
 
             <div
                 className="lenya-palette-options"
                 role="group"
-                aria-label="انتخاب رنگ‌بندی"
+                aria-label={translate(locale, 'palette.label')}
                 aria-busy={isSaving}
             >
                 {options.map((option) => {
@@ -84,7 +93,7 @@ export default function AppearancePalette() {
                             type="button"
                             className="lenya-palette-option"
                             data-palette={option.value}
-                            aria-label={`انتخاب رنگ‌بندی ${option.label}`}
+                            aria-label={`${translate(locale, 'palette.select')}: ${option.label}`}
                             aria-pressed={selected}
                             disabled={isSaving}
                             onClick={() => void selectPalette(option.value)}
@@ -115,9 +124,9 @@ export default function AppearancePalette() {
                 aria-live="polite"
             >
                 {syncStatus === 'saved'
-                    ? 'رنگ‌بندی در حساب کاربری ذخیره شد.'
+                    ? translate(locale, 'palette.saved')
                     : syncStatus === 'local'
-                      ? 'همگام‌سازی حساب در دسترس نبود؛ رنگ فعلی روی این دستگاه باقی ماند.'
+                      ? translate(locale, 'palette.local')
                       : ''}
             </p>
         </section>
