@@ -6378,3 +6378,19 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Fresh exact-head workflows for `efdb3567b30471ecc979001ed197e6cffaebb270`: tests `50563525462` (pending), MySQL 8.4 `50563525470` (in progress), security audit `50563525468` (in progress). Do not mark the suite green until these finish.
 - The previous exact-head SQLite suite `50563031121` was still running when last inspected; no pass/fail result is claimed for it yet.
 - No production code change was needed for this correction; the audit event is allowlisted, validated and recorded inside the same transaction as the cost-center rename.
+
+
+## Flame exact-head CI and continuation checkpoint — 2026-12-20
+
+- Active branch: `feature/flame-full-application-intelligence`; exact PR head verified from PR #166: `b642cf10878e3ae0281e2a0f83882f4deff104fa`.
+- PR #166 remains OPEN / Draft / UNMERGED, base `development`. No merge, rebase, force-push or branch rewrite was performed.
+- Exact refs verified: `development` = `4abfec3d804688cd7e00721346ae2904976e0114`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. The feature branch compares as 1,607 commits ahead / 1,140 behind development, merge base `0339f608ea3055254128e7008210a1311838a14d`. Do not merge/rebase as part of this continuation.
+- Exact-head GitHub Actions for `b642cf10878e3ae0281e2a0f83882f4deff104fa`: SQLite quality/full tests run `50564071238` SUCCESS; MySQL 8.4 run `50564071249` SUCCESS; dependency/security audit run `50564071310` SUCCESS. The quality job completed PHPUnit, purchase receipt integrity, workflow regression, migration rollback/reapply, static quality, frontend contract and build stages successfully.
+- Jobs not executed in this push: Assistant4 browser, Live Qwen inference/tool calls, Live Persian Piper/Faster-Whisper round trip, authenticated staging load and formatter jobs were SKIPPED. These are not passed tests and remain acceptance gaps.
+- The immediately preceding test run on `efdb3567b30471ecc979001ed197e6cffaebb270` had a static-quality failure; the exact-head fix in `b642cf10878e3ae0281e2a0f83882f4deff104fa` replaces a fully qualified ValidationException reference with the imported class. Do not report the old failure as current.
+- Current source inventory last recorded: 238 unique keys / 37 providers (97 reads, 139 approval-gated business writes, one form-draft helper, one authorized navigation helper). This is a static inventory, not full CRUD parity across all 131 page modules. Knowledge-document history, text create/replace, PDF/image promotion/restoration and cost-center rename are implemented with their documented approval/revision/access controls.
+- Remaining high-priority work: close audited page/action gaps without weakening human-only controls; design a safe authenticated binary-upload bridge for Flame (do not accept raw arbitrary file paths, storage keys or unrestricted binary payloads); run browser/accessibility and live runtime/voice acceptance; then perform isolated Windows/WAMP acceptance using `docs/ai-execution/flame-assistant/LOCAL-ACCEPTANCE.md`. Preserve the existing `C:\\wamp64\\www\\lenya` development checkout and use a separate clone/database.
+- No local Windows/WAMP execution was performed by this continuation. No claim of local readiness or full feature completion is made.
+- Next action: continue the audited operation gaps from `docs/flame/OPERATION_COVERAGE_MATRIX.md` and `docs/flame/PAGE_CAPABILITY_INVENTORY.md`; for each new action add scoped implementation, preview/approval when writing, regression tests and update both inventories. Re-check exact branch head before every write.
+
+**Estimated Flame completion:** 69% (working estimate only; not a measured quality metric). The increase reflects exact-head SQLite/MySQL/security CI becoming green, not newly completed page coverage.
