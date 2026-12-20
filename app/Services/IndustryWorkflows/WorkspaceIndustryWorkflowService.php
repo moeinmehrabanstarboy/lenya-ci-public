@@ -68,7 +68,7 @@ final class WorkspaceIndustryWorkflowService
 
         try {
             return IndustryWorkflowCatalog::forProfile($profile);
-        } catch (InvalidArgumentException) {
+        } catch (InvalidArgumentException $exception) {
             throw new AuthorizationException('برای این پروفایل گردش‌کار تخصصی ثبت نشده است.', previous: $exception);
         }
     }
