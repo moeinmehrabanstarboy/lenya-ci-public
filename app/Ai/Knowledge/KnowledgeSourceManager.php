@@ -366,6 +366,57 @@ final class KnowledgeSourceManager
             ]);
     }
 
+
+    /**
+     * Return a bounded, Workspace-scoped version history without exposing private file details.
+     *
+     * @return array{sources: Collection<int, AiKnowledgeSource>, total: int, truncated: bool}
+     */
+    public function listVersionHistoryForManagement(User $user, int $sourceId, int $limit = 20): array
+    {
+        if ($sourceId < 1 || $limit < 1 || $limit > 20) {
+            throw ValidationException::withMessages([
+                'source_id' => 'A valid source identifier and a history limit between 1 and 20 are required.',
+            ]);
+        }
+
+        $source = $this->findForManagement($user, $sourceId);
+        $metadata = is_array($source->metadata) ? $source->metadata : [];
+        $versionGroupId = $metadata['version_group_id'] ?? null;
+
+        $query = AiKnowledgeSource::query()
+            ->where('tenant_id', (int) $source->tenant_id)
+            ->where('workspace_id', (int) $source->workspace_id)
+            ->whereNull('deleted_at')
+            ->where('retention_until', '>', now());
+
+        if (is_string($versionGroupId) && Str::isUuid($versionGroupId)) {
+            $query->where('metadata->version_group_id', $versionGroupId);
+        } else {
+            // Documents that have never been versioned still have a one-item history.
+            $query->whereKey($source->getKey());
+        }
+
+        $total = (clone $query)->count();
+        $records = $query
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->limit($limit + 1)
+            ->get([
+                'id', 'tenant_id', 'workspace_id', 'created_by', 'title', 'original_filename',
+                'mime_type', 'file_size', 'status', 'processing_attempts', 'processing_started_at',
+                'processing_error_code', 'retention_until', 'processed_at', 'deleted_at',
+                'storage_path', 'created_at', 'updated_at', 'metadata', 'checksum',
+            ]);
+
+        return [
+            'sources' => $records->take($limit)->values(),
+            'total' => $total,
+            'truncated' => $total > $limit,
+        ];
+    }
+
+
     public function findForManagement(User $user, int $sourceId): AiKnowledgeSource
     {
         $workspace = $this->access->assertCanManage($user);
