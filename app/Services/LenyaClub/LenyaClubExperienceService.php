@@ -100,6 +100,7 @@ final class LenyaClubExperienceService
             'totalXp' => $totalXp,
             'dailyXp' => (int) LenyaClubXpLedger::query()->where('user_id', $user->getKey())->where('xp_delta', '>', 0)->where('created_at', '>=', $dailyStartUtc)->sum('xp_delta'),
             'weeklyXp' => (int) LenyaClubXpLedger::query()->where('user_id', $user->getKey())->where('xp_delta', '>', 0)->where('created_at', '>=', $weeklyStartUtc)->sum('xp_delta'),
+            'activityStreakDays' => $this->activityStreakDays($user),
             'dailyCap' => $this->settingInt('daily_xp_cap', 500),
             'weeklyCap' => $this->settingInt('weekly_xp_cap', 2000),
             'currentLevel' => $current ? ['key' => $current->level_key, 'title' => $current->title, 'minXp' => (int) $current->min_xp, 'sortOrder' => (int) $current->sort_order] : null,
@@ -111,6 +112,56 @@ final class LenyaClubExperienceService
                 'isCurrent' => $current?->is($level) ?? false, 'isUnlocked' => $totalXp >= (int) $level->min_xp,
             ])->values()->all(),
         ];
+    }
+
+
+    private function activityStreakDays(User $user): int
+    {
+        $timezone = (string) config('platform_missions.timezone', 'UTC');
+        $now = now($timezone);
+        $startUtc = $now->copy()->subDays(90)->startOfDay()->utc();
+
+        $dates = LenyaClubXpLedger::query()
+            ->where('user_id', $user->getKey())
+            ->where('xp_delta', '>', 0)
+            ->where('created_at', '>=', $startUtc)
+            ->orderByDesc('created_at')
+            ->get(['created_at'])
+            ->map(fn (LenyaClubXpLedger $entry): ?string => $entry->created_at?->copy()->setTimezone($timezone)->toDateString())
+            ->filter()
+            ->unique()
+            ->values();
+
+        $today = $now->toDateString();
+        $yesterday = $now->copy()->subDay()->toDateString();
+
+        if (! $dates->contains($today) && ! $dates->contains($yesterday)) {
+            return 0;
+        }
+
+        $expected = $now->copy()->startOfDay();
+
+        if (! $dates->contains($today)) {
+            $expected->subDay();
+        }
+
+        $streak = 0;
+
+        foreach ($dates as $date) {
+            $expectedDate = $expected->toDateString();
+
+            if ($date === $expectedDate) {
+                $streak++;
+                $expected->subDay();
+                continue;
+            }
+
+            if ($date < $expectedDate) {
+                break;
+            }
+        }
+
+        return $streak;
     }
 
     public function recentHistory(User $user, int $limit = 12): array
