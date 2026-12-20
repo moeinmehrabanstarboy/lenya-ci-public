@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Award, Flame, Gamepad2, QrCode, Sparkles, Target, Trophy, Zap } from 'lucide-react';
+import { ArrowLeft, Award, Flame, Gamepad2, ImagePlus, QrCode, Sparkles, Target, Trophy, Zap } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -86,6 +86,18 @@ export default function LenyaClub({ enabled, profile, history, missions, stats, 
                     <div className="rounded-xl border p-4"><p className="font-bold">چالش انبار و هوش مالی</p><p className="mt-1 text-sm leading-6 text-muted-foreground">تصمیم‌های تمرینی را در محیط جداگانه بررسی کن؛ اطلاعات واقعی کسب‌وکارت تغییر نمی‌کند.</p><Link href="/club/games" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">ورود به مرکز بازی‌ها <ArrowLeft className="size-4" /></Link></div>
                     <div className="rounded-xl border p-4"><p className="font-bold">آزمایشگاه هوشمند شعله</p><p className="mt-1 text-sm leading-6 text-muted-foreground">برای ایده‌پردازی، تبلیغات، معرفی محصول و حل مسئله با شعله گفت‌وگو کن.</p><div className="mt-3 flex flex-wrap gap-3"><Link href="/club/flame" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">ورود به آزمایشگاه <ArrowLeft className="size-4" /></Link><Link href="/settings/avatar" className="inline-flex items-center gap-1 text-xs text-muted-foreground">شخصی‌سازی آواتار</Link></div></div>
                 </CardContent></Card>
+            </section>
+            <section className="grid gap-3 sm:grid-cols-2">
+                <Link href="/club/qr" className="group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><QrCode className="size-5" /></span>
+                    <span className="min-w-0 flex-1"><span className="block font-bold">سازنده QR</span><span className="mt-1 block text-xs text-muted-foreground">ساخت، شخصی‌سازی و دریافت خروجی برداری</span></span>
+                    <ArrowLeft className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
+                </Link>
+                <Link href="/club/posters" className="group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><ImagePlus className="size-5" /></span>
+                    <span className="min-w-0 flex-1"><span className="block font-bold">استودیوی پوستر</span><span className="mt-1 block text-xs text-muted-foreground">طراحی قالب و خروجی PNG یا SVG</span></span>
+                    <ArrowLeft className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
+                </Link>
             </section>
             <Card><CardHeader><CardTitle className="flex items-center gap-2"><Zap className="size-5 text-primary" /> تاریخچه XP</CardTitle></CardHeader><CardContent className="space-y-3">
                 {history.length ? history.map((entry) => <div key={entry.id} className="flex items-center justify-between gap-3 border-b pb-3 last:border-0 last:pb-0"><div className="min-w-0"><p className="truncate text-sm font-semibold">{entry.description}</p><p className="mt-1 text-xs text-muted-foreground">{date(entry.createdAt)}</p></div><span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-sm font-black text-primary">+{number(entry.xp)} XP</span></div>) : <p className="text-sm text-muted-foreground">هنوز XP ثبت نشده است. با تکمیل یک مأموریت شروع کن.</p>}

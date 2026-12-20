@@ -9,6 +9,7 @@ use App\Http\Controllers\LenyaClubController;
 use App\Http\Controllers\LenyaClubFlameLabController;
 use App\Http\Controllers\LenyaClubGamesController;
 use App\Http\Controllers\LenyaClubQrController;
+use App\Http\Controllers\LenyaClubPosterController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
@@ -74,6 +75,10 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/club/qr', [LenyaClubQrController::class, 'store'])->middleware('throttle:10,1')->name('club.qr.store');
     Route::get('/club/qr/{qr}/download', [LenyaClubQrController::class, 'download'])->whereNumber('qr')->middleware('throttle:30,1')->name('club.qr.download');
     Route::delete('/club/qr/{qr}', [LenyaClubQrController::class, 'destroy'])->whereNumber('qr')->middleware('throttle:10,1')->name('club.qr.destroy');
+    Route::get('/club/posters', [LenyaClubPosterController::class, 'index'])->middleware('throttle:60,1')->name('club.poster.index');
+    Route::post('/club/posters', [LenyaClubPosterController::class, 'store'])->middleware('throttle:10,1')->name('club.poster.store');
+    Route::get('/club/posters/{poster}/download', [LenyaClubPosterController::class, 'download'])->whereNumber('poster')->middleware('throttle:30,1')->name('club.poster.download');
+    Route::delete('/club/posters/{poster}', [LenyaClubPosterController::class, 'destroy'])->whereNumber('poster')->middleware('throttle:10,1')->name('club.poster.destroy');
     Route::get('/club/games', [LenyaClubGamesController::class, 'index'])->middleware('throttle:60,1')->name('club.games.index');
     Route::get('/club/games/{game}', [LenyaClubGamesController::class, 'show'])->whereIn('game', ['inventory', 'financial'])->middleware('throttle:60,1')->name('club.games.show');
     Route::post('/club/games/{game}/start', [LenyaClubGamesController::class, 'start'])->whereIn('game', ['inventory', 'financial'])->middleware('throttle:10,1')->name('club.games.start');
