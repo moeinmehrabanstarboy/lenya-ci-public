@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Award, BadgeCheck, ClipboardList, Gamepad2, ImagePlus, Save, ShieldCheck, Sparkles, Trophy, Users, Zap } from 'lucide-react';
+import { Award, BadgeCheck, ClipboardList, Gamepad2, ImagePlus, QrCode, Save, ShieldCheck, Sparkles, Target, Trophy, Users, Zap } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 type Level = { id: number; key: string; title: string; minXp: number; sortOrder: number; isActive: boolean };
