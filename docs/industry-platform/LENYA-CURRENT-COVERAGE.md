@@ -189,6 +189,11 @@ Medical workflows are administrative-only and minimize personal data; the engine
 
 
 ## Workflow integrity delta — 2026-12-20
+- The workflow engine prevents overlapping active appointments/bookings that share a sports facility, instructor, medical practitioner, beauty-clinic room/specialist or salon staff resource. It compares start/end intervals and permits back-to-back reservations; all writes lock the parent Workspace row to serialize schedule creation, and the migration adds a branch/domain/type/scheduled-at/status composite index.
+- Insurance `claim_case` creation requires a `policy_record` in the same tenant, Workspace and branch; `reported_on` must fall within the policy's effective/expiry dates. Policy references are unique within a branch.
+- Distribution `delivery_stop` creation requires an open same-branch `delivery_run`; stop sequence must be within its declared stop count and unique within that run.
+- Feature regressions cover schedule overlap/back-to-back handling across four appointment domains, insurance parent/date validity and distribution parent/sequence rules. These tests are authored but not executed on the current head.
+
 - The 25 retail/trading profiles that share `retail_trade` now have profile-specific record-type allowlists. The same filtered catalog feeds both the UI selector and the service-side validator, preventing a request from submitting an unrelated trade form. The full mapping is recorded in `PROFILE-ROUTE-PERMISSION-MATRIX.md`.
 - The specialist workflow regression inventory is now 15 catalogue Unit tests and 24 Feature tests, including all 57 profile create paths and cross-trade record-type rejection.
 
@@ -220,4 +225,4 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - Structural inspection of the current server-owned catalogue found 65 profile definitions, 64 selectable: 52 commercial family entries including the compatibility-only entry, 10 industrial and three contracting. The 64 selectable profiles reference 51 canonical commercial business-type values, 10 registered industrial-type values and three contracting-type values; no missing or conflicting family mapping was found.
 - All 57 workflow-bound profiles declare `industry_workflows` in their module list and as their primary module, and resolve to one of the 23 registered workflow domains. All 17 module identifiers referenced by profiles are registered in the contribution catalogue.
 - Added Registry Unit regression `every_selectable_profile_resolves_to_a_supported_organization_type`; it verifies every selectable profile against the appropriate organization-type list. This method has been authored but has not been executed on the current HEAD.
-- Current authored suites: 22 Registry Unit methods, 15 Industry Workflow Catalog Unit methods, 24 Industry Workflow Feature methods and five Payroll schema Feature methods. They remain unexecuted on the latest HEAD pending Actions or owner local validation.
+- Current authored suites: 22 Registry Unit methods, 15 Industry Workflow Catalog Unit methods, 27 Industry Workflow Feature methods and five Payroll schema Feature methods. They remain unexecuted on the latest HEAD pending Actions or owner local validation.
