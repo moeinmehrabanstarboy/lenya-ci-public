@@ -3638,3 +3638,80 @@
 2. Run focused reservation-provider and FAKI tests, then inspect and repair any independent failures from the fresh CI runs.
 3. Refresh the PR base/head and required checks; merge PR #166 into `development` only after the final head is green and mergeability/base are revalidated.
 4. Verify `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; then update this checkpoint with the final merge SHA and actual test results.
+
+
+## Flame formatter repair and merge preflight — 2026-12-20
+
+- Feature branch: `feature/flame-full-application-intelligence`.
+- Latest code/lint commit at this checkpoint update: `cb40677b6df39686395b6a88b97b0118ea62ea94`.
+- PR: `#166`, base `development`, head `cb40677b6df39686395b6a88b97b0118ea62ea94`.
+- Last verified `development` before the PR merge: `4abfec3d804688cd7e00721346ae2904976e0114`.
+- Last verified `main`: `0339f608ea3055254128e7008210a1311838a14d`; `main` has not been modified.
+
+### Work completed
+- The Restaurant reservation confirmation and arrival tools have a single owner: `RestaurantReservationToolProvider`. Duplicate keys, schemas, preview and execution branches were removed from `VerticalOperationsActionToolProvider`; reservation creation and Gaming/Hospitality vertical tools remain available.
+- Added a regression test asserting the dedicated provider owns confirmation/arrival and the registry has one definition per key.
+- Updated the FAKI experience-shell contract to validate the current `FlameLivingAvatar` composition and nested `FlameAssistantVisual`.
+- Fixed the unmatched nested `try` in `KnowledgeSourceManager::replaceTextIfRevision`. The current branch's PHP syntax checks and knowledge lifecycle suites passed in the last completed document-validation run.
+- Preserved the concurrent owner commit `bc4996ac03228e7ab792b7b232485c1b6f4db162` (`fix(knowledge): scope quota rollback to replacement transaction`).
+- Applied canonical Pint changes to all 42 PHP files reported by the complete changed-PHP static check (110 exact diff hunks). Each hunk's old/new line counts were validated, and each hunk was applied only after its old context exactly matched the current source.
+- Removed the temporary `.github/workflows/flame-format-export.yml` workflow after using the CI output to capture the complete formatting patch. No formatter-export workflow remains in the feature branch.
+
+### PHP files formatted in the latest commit
+```
+app/Ai/Actions/ActionLifecycleService.php
+app/Ai/Actions/ActionsContextFactory.php
+app/Ai/Actions/AiActionWorkflowService.php
+app/Ai/Actions/Providers/LoyaltyActionToolProvider.php
+app/Ai/Actions/Providers/LoyaltyReadToolProvider.php
+app/Ai/Actions/Providers/ManufacturingActionToolProvider.php
+app/Ai/Actions/Providers/PersonalFinanceAccountActionToolProvider.php
+app/Ai/Actions/Providers/PersonalFinancePageReadToolProvider.php
+app/Ai/Actions/Providers/PersonalFinancePlanningActionToolProvider.php
+app/Ai/Actions/Providers/PersonalMemoryActionToolProvider.php
+app/Ai/Actions/Providers/PersonalMemorySearchToolProvider.php
+app/Ai/Actions/Providers/ProjectAccountingActionToolProvider.php
+app/Ai/Actions/Providers/SharedOperationsActionToolProvider.php
+app/Ai/Actions/Providers/VerticalOperationsActionToolProvider.php
+app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php
+app/Ai/Actions/Providers/WorkspaceApiTokenStatusReadToolProvider.php
+app/Ai/Actions/Providers/WorkspaceCostCenterToolProvider.php
+app/Ai/Actions/Providers/WorkspaceDataExchangeStatusReadToolProvider.php
+app/Ai/Actions/Providers/WorkspaceFinancialDocumentsReadToolProvider.php
+app/Ai/Actions/Providers/WorkspaceInvitationSummaryReadToolProvider.php
+app/Ai/Actions/Providers/WorkspaceKnowledgeSearchToolProvider.php
+app/Ai/Actions/Providers/WorkspaceKnowledgeSourceManagementToolProvider.php
+app/Ai/Actions/Providers/WorkspaceKnowledgeSourcesReadToolProvider.php
+app/Ai/Actions/Providers/WorkspaceLedgerReadToolProvider.php
+app/Ai/Actions/Providers/WorkspaceMemoryActionToolProvider.php
+app/Ai/Actions/Providers/WorkspaceMemorySearchToolProvider.php
+app/Ai/Actions/Providers/WorkspaceOwnershipTransferSummaryReadToolProvider.php
+app/Ai/Actions/Providers/WorkspaceSmsStatusReadToolProvider.php
+app/Ai/Actions/Providers/WorkspaceSubscriptionReadToolProvider.php
+app/Ai/Actions/Providers/WorkspaceWebhookStatusReadToolProvider.php
+app/Ai/Core/Extensions/AiExtensionRegistry.php
+app/Ai/Providers/GrowthPlatformAdminToolProvider.php
+app/Models/FinancialAccount.php
+app/Services/Audit/RecordAuditEvent.php
+app/Services/DataExchange/ReadWorkspaceDataExchangeStatus.php
+app/Services/Financial/ListWorkspaceCostCenters.php
+app/Services/Financial/ReadWorkspaceLedgerEntries.php
+app/Services/Financial/SetFinancialReferenceStatus.php
+app/Services/Financial/SetPersonalSavingGoalStatus.php
+app/Services/Gaming/GamingCenterService.php
+app/Services/Loyalty/LoyaltyService.php
+app/Services/Operations/StoreCatalogExtensionService.php
+```
+
+### Validation state before rerunning CI on the latest formatted head
+- On the pre-format head `22294661a09f0a1b8fc041386a3191a198aed493`, AI Core SQLite regression tests passed.
+- The static/format check on that same head failed only on 42 Pint style findings across the changed PHP set; those 42 files/110 hunks are the changes in the latest code commit. The formatter patch came from the failed check's exact Pint diff, not from suppressing the check.
+- Security audit had passed on earlier candidate heads; it must pass again on the final candidate.
+- The knowledge/document Laravel contract previously passed PHP syntax and lifecycle tests (19 tests/123 assertions, 4/28, and 2/15). Re-run against the final candidate.
+- At the handoff point after `cb406...`, full CI has not yet been revalidated. All relevant required checks must be inspected against the exact final PR head; older runs do not count as final verification.
+
+### Next actions
+1. Run the full CI matrix on the latest feature head and ensure the changed-PHP Pint check passes; investigate and fix any remaining independent test failures.
+2. Verify reservation-provider regression tests, FAKI frontend contracts, AI Core SQLite, knowledge lifecycle, MySQL 8.4, browser validations and security audit on the same final head.
+3. Refresh PR #166, branch head, base `development`, compare status and review threads. The owner explicitly authorized merging this PR into `development` in the current conversation; merge only after required checks are green and mergeability/base are revalidated.
+4. Verify the resulting merge is on `development` and `main` still equals `0339f608ea3055254128e7008210a1311838a14d`.
