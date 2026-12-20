@@ -238,6 +238,48 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_every_selectable_specialty_profile_can_create_a_domain_record(): void
+    {
+        $profiles = \App\Support\Workspaces\WorkspaceProfileCatalog::selectableProfiles();
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $created = 0;
+
+        foreach ($profiles as $profileId => $profile) {
+            if (! isset($profile['workflow_domain'])) {
+                continue;
+            }
+
+            [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
+            $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
+            $recordType = (string) array_key_first($definition['record_types']);
+            $record = $definition['record_types'][$recordType];
+            $payload = [
+                'record_type' => $recordType,
+                'idempotency_key' => 'industry-workflow.profile-coverage.'.str_pad((string) $created, 6, '0', STR_PAD_LEFT),
+                'details' => $this->requiredIndustryWorkflowDetails($record),
+            ];
+
+            if ($definition['key'] !== 'medical_practice') {
+                $payload['title'] = 'پرونده آزمون '.$profileId;
+            }
+
+            $item = $service->create($workspace, $branch, $owner, $payload);
+
+            $this->assertSame($definition['key'], $item->domain_key, $profileId);
+            $this->assertSame($recordType, $item->record_type, $profileId);
+            $this->assertSame($record['initial_status'], $item->status, $profileId);
+            $this->assertSame((int) $tenant->getKey(), (int) $item->tenant_id, $profileId);
+            $this->assertSame((int) $workspace->getKey(), (int) $item->workspace_id, $profileId);
+            $this->assertSame((int) $branch->getKey(), (int) $item->branch_id, $profileId);
+
+            $created++;
+        }
+
+        $this->assertSame(57, $created, 'Every selectable workflow-bound Workspace profile must have a successful create path.');
+        $this->assertDatabaseCount('industry_workflow_items', $created);
+        $this->assertDatabaseCount('industry_workflow_events', $created);
+    }
+
     public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
@@ -1047,6 +1089,60 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ]);
 
         return [$owner, $tenant, $workspace, $branch];
+    }
+
+    /**
+     * @param  array<string, mixed>  $record
+     * @return array<string, mixed>
+     */
+    private function requiredIndustryWorkflowDetails(array $record): array
+    {
+        $details = [];
+        $sampleUuid = 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631';
+
+        foreach ($record['fields'] as $key => $field) {
+            $rules = $field['rules'] ?? [];
+            if (! in_array('required', $rules, true)) {
+                continue;
+            }
+
+            $inRule = collect($rules)->first(
+                static fn (mixed $rule): bool => is_string($rule) && str_starts_with($rule, 'in:'),
+            );
+
+            if (isset($field['options'][0])) {
+                $value = $field['options'][0];
+            } elseif (is_string($inRule)) {
+                $value = explode(',', substr($inRule, 3))[0];
+            } elseif (in_array('uuid', $rules, true)) {
+                $value = $sampleUuid;
+            } elseif ($field['type'] === 'number') {
+                $minimum = 1;
+                foreach ($rules as $rule) {
+                    if (is_string($rule) && preg_match('/^(?:min|gt):([0-9.]+)$/', $rule, $matches)) {
+                        $candidate = (float) $matches[1];
+                        $minimum = max($minimum, str_starts_with($rule, 'gt:') ? $candidate + 1 : $candidate);
+                    }
+                }
+                $value = in_array('integer', $rules, true) ? (int) ceil($minimum) : $minimum;
+            } elseif ($field['type'] === 'date') {
+                $value = match ($key) {
+                    'start_date', 'effective_date', 'production_date' => '2027-01-01',
+                    'end_date', 'expires_on', 'best_before' => '2027-01-02',
+                    default => '2027-01-03',
+                };
+            } elseif ($field['type'] === 'datetime-local') {
+                $value = '2027-01-15 10:30:00';
+            } elseif (in_array('size:3', $rules, true)) {
+                $value = 'EUR';
+            } else {
+                $value = 'نمونه آزمایشی';
+            }
+
+            $details[$key] = $value;
+        }
+
+        return $details;
     }
 
     /** @return array<string, mixed> */
