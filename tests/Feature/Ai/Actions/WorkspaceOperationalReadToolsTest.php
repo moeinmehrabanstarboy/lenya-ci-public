@@ -719,12 +719,16 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->assertSame($workspace->name, $ownerSummary['workspace_name']);
         $this->assertSame('IRR', $ownerSummary['currency']);
         $this->assertSame([
-            'total_products' => 1,
-            'total_warehouses' => 2,
-            'total_stock_lines' => 0,
-            'total_sales_orders' => 2,
-            'total_purchase_orders' => 0,
-            'total_inventory_movements' => 0,
+            'catalog_products_total' => 1,
+            'active_catalog_items' => 1,
+            'active_inventory_products' => 0,
+            'visible_warehouses_total' => 2,
+            'visible_active_warehouses_total' => 2,
+            'visible_stock_lines_total' => 0,
+            'visible_sales_orders_total' => 2,
+            'visible_purchase_orders_total' => 0,
+            'visible_inventory_movements_total' => 0,
+            'visible_active_parties_total' => 0,
         ], $ownerSummary['metrics']);
         $this->assertCount(2, $ownerSummary['recent_sales']);
         $this->assertContains(
