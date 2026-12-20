@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import AppearanceTabs from '@/components/appearance-tabs';
+import AppearancePalette from '@/components/appearance-palette';
 import Heading from '@/components/heading';
 import { edit as editAppearance } from '@/routes/appearance';
 
@@ -17,6 +18,7 @@ export default function Appearance() {
                     description="نحوه نمایش لنیا را در این حساب انتخاب کنید."
                 />
                 <AppearanceTabs aria-label="انتخاب حالت نمایش" />
+                <AppearancePalette />
             </div>
         </>
     );

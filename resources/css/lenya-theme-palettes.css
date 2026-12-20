@@ -1,0 +1,250 @@
+/* Accent palettes layer onto the existing light/dark appearance tokens.
+ * The default palette intentionally leaves the current Lenya brand untouched.
+ */
+:root[data-lenya-palette='orange'] {
+    --primary: oklch(0.47 0.16 42);
+    --primary-foreground: oklch(0.99 0 0);
+    --ring: oklch(0.56 0.16 42);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+    --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--sidebar));
+    --lenya-color-interactive: var(--primary);
+    --lenya-color-interactive-hover: oklch(0.41 0.16 42);
+    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 10%, var(--background));
+}
+
+:root[data-lenya-palette='blue'] {
+    --primary: oklch(0.46 0.17 255);
+    --primary-foreground: oklch(0.99 0 0);
+    --ring: oklch(0.55 0.17 255);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+    --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--sidebar));
+    --lenya-color-interactive: var(--primary);
+    --lenya-color-interactive-hover: oklch(0.4 0.17 255);
+    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 10%, var(--background));
+}
+
+:root[data-lenya-palette='green'] {
+    --primary: oklch(0.43 0.14 150);
+    --primary-foreground: oklch(0.99 0 0);
+    --ring: oklch(0.53 0.14 150);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+    --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--sidebar));
+    --lenya-color-interactive: var(--primary);
+    --lenya-color-interactive-hover: oklch(0.37 0.14 150);
+    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 10%, var(--background));
+}
+
+:root[data-lenya-palette='red'] {
+    --primary: oklch(0.47 0.17 25);
+    --primary-foreground: oklch(0.99 0 0);
+    --ring: oklch(0.56 0.17 25);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+    --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--sidebar));
+    --lenya-color-interactive: var(--primary);
+    --lenya-color-interactive-hover: oklch(0.41 0.17 25);
+    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 10%, var(--background));
+}
+
+:root.dark[data-lenya-palette='orange'] {
+    --primary: oklch(0.76 0.15 55);
+    --primary-foreground: oklch(0.2 0.025 55);
+    --ring: oklch(0.72 0.15 55);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+    --sidebar-accent: color-mix(in oklch, var(--primary) 16%, var(--sidebar));
+    --lenya-color-interactive: var(--primary);
+    --lenya-color-interactive-hover: color-mix(in oklch, var(--primary) 88%, white);
+    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 16%, var(--background));
+}
+
+:root.dark[data-lenya-palette='blue'] {
+    --primary: oklch(0.76 0.13 255);
+    --primary-foreground: oklch(0.19 0.025 255);
+    --ring: oklch(0.72 0.13 255);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+    --sidebar-accent: color-mix(in oklch, var(--primary) 16%, var(--sidebar));
+    --lenya-color-interactive: var(--primary);
+    --lenya-color-interactive-hover: color-mix(in oklch, var(--primary) 88%, white);
+    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 16%, var(--background));
+}
+
+:root.dark[data-lenya-palette='green'] {
+    --primary: oklch(0.75 0.12 150);
+    --primary-foreground: oklch(0.18 0.025 150);
+    --ring: oklch(0.7 0.12 150);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+    --sidebar-accent: color-mix(in oklch, var(--primary) 16%, var(--sidebar));
+    --lenya-color-interactive: var(--primary);
+    --lenya-color-interactive-hover: color-mix(in oklch, var(--primary) 88%, white);
+    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 16%, var(--background));
+}
+
+:root.dark[data-lenya-palette='red'] {
+    --primary: oklch(0.76 0.14 25);
+    --primary-foreground: oklch(0.19 0.025 25);
+    --ring: oklch(0.72 0.14 25);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+    --sidebar-accent: color-mix(in oklch, var(--primary) 16%, var(--sidebar));
+    --lenya-color-interactive: var(--primary);
+    --lenya-color-interactive-hover: color-mix(in oklch, var(--primary) 88%, white);
+    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 16%, var(--background));
+}
+
+/* A brief pressed response is shared by controls without forcing global motion. */
+.lenya-app-content :where(button, [role='button'], [data-slot='button']) {
+    transition: transform var(--lenya-duration-instant) var(--lenya-easing-standard);
+}
+
+.lenya-app-content
+    :where(button, [role='button'], [data-slot='button']):active:not(:disabled):not([aria-disabled='true']) {
+    transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-content :where(button, [role='button'], [data-slot='button']) {
+        transition: none;
+    }
+
+    .lenya-app-content
+        :where(button, [role='button'], [data-slot='button']):active:not(:disabled):not([aria-disabled='true']) {
+        transform: none;
+    }
+}
+
+/* Settings palette controls remain legible and usable at touch-sized widths. */
+.lenya-palette-section {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    padding: clamp(1rem, 3vw, 1.25rem);
+    background: var(--lenya-color-surface);
+}
+
+.lenya-palette-heading h2 {
+    color: var(--lenya-color-content);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.lenya-palette-heading p {
+    margin-top: 0.25rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.8rem;
+    line-height: 1.8;
+}
+
+.lenya-palette-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 0.65rem;
+}
+
+.lenya-palette-option {
+    display: flex;
+    min-width: 0;
+    min-height: 4.25rem;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    padding: 0.7rem 0.8rem;
+    background: var(--lenya-color-canvas);
+    color: var(--lenya-color-content);
+    text-align: start;
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        transform var(--lenya-duration-instant) var(--lenya-easing-standard);
+}
+
+.lenya-palette-option:hover {
+    border-color: color-mix(in oklch, var(--lenya-color-interactive) 45%, var(--lenya-color-border));
+}
+
+.lenya-palette-option[aria-pressed='true'] {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    box-shadow: inset 0 0 0 1px var(--lenya-color-interactive);
+}
+
+.lenya-palette-option:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.lenya-palette-swatch {
+    display: block;
+    width: 1.8rem;
+    height: 1.8rem;
+    flex: 0 0 auto;
+    border: 1px solid rgb(0 0 0 / 10%);
+    border-radius: 999px;
+    background: linear-gradient(135deg, #171717 0 50%, #fafafa 50% 100%);
+}
+
+.lenya-palette-swatch[data-palette='orange'] {
+    background: oklch(0.62 0.18 48);
+}
+
+.lenya-palette-swatch[data-palette='blue'] {
+    background: oklch(0.58 0.18 255);
+}
+
+.lenya-palette-swatch[data-palette='green'] {
+    background: oklch(0.56 0.15 150);
+}
+
+.lenya-palette-swatch[data-palette='red'] {
+    background: oklch(0.59 0.18 25);
+}
+
+.lenya-palette-option-copy {
+    display: grid;
+    min-width: 0;
+    gap: 0.15rem;
+    flex: 1 1 auto;
+}
+
+.lenya-palette-option-copy strong {
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+.lenya-palette-option-copy > span {
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.72rem;
+}
+
+.lenya-palette-check {
+    display: grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 999px;
+    background: color-mix(in oklch, var(--lenya-color-interactive) 12%, transparent);
+    color: var(--lenya-color-interactive);
+}
+
+@media (max-width: 420px) {
+    .lenya-palette-options {
+        grid-template-columns: 1fr;
+    }
+}
