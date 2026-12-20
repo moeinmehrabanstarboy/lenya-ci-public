@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Rental\WorkspaceRentalService;
+use App\Services\Subscriptions\EntitlementService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -251,6 +252,24 @@ class WorkspaceRentalWorkflowTest extends TestCase
         $this->assertSame(101, $page['summary']['activeContracts']);
         $this->assertSame(101, $page['summary']['overdueContracts']);
         $this->assertSame('505.0000', $page['summary']['outstandingAmount']);
+    }
+
+    public function test_read_only_quota_hides_rental_and_finance_mutation_controls(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('کنترل فضای فقط‌خواندنی');
+
+        $this->mock(EntitlementService::class, function ($mock): void {
+            $mock->shouldReceive('assertCanWriteBusinessWorkspace')
+                ->twice()
+                ->andThrow(new AuthorizationException('Workspace is read-only because of plan quota.'));
+        });
+
+        $page = app(WorkspaceRentalService::class)->pageData($workspace, $branch, $owner);
+
+        $this->assertSame($tenant->getKey(), (int) app(CurrentTenant::class)->id());
+        $this->assertFalse($page['canManage']);
+        $this->assertFalse($page['canManageFinance']);
+        $this->assertSame([], $page['financialAccounts']);
     }
 
     public function test_asset_cannot_be_retired_until_its_booking_is_cancelled(): void
