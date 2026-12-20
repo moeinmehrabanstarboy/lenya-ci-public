@@ -68,6 +68,32 @@ final class WorkspaceIndustryWorkflowController extends Controller
         return back()->with('status', 'industry-workflow-created');
     }
 
+    public function updateDetails(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        WorkspaceIndustryWorkflowService $service,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:20', 'max:100'],
+            'details' => ['required', 'array'],
+        ]);
+
+        $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $request->user(),
+            $validated['details'],
+            (int) $validated['revision'],
+            $validated['idempotency_key'],
+        );
+
+        return back()->with('status', 'industry-workflow-updated');
+    }
+
     public function transition(
         Request $request,
         Workspace $workspace,
