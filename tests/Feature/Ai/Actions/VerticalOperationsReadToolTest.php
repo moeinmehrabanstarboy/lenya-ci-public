@@ -1405,6 +1405,40 @@ final class VerticalOperationsReadToolTest extends TestCase
             $this->assertStringNotContainsString($privateField, $encoded);
         }
 
+        $reportsOnlyUser = User::factory()->create();
+        $tenant->users()->attach($reportsOnlyUser->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'store-price-list-reports-only-'.$reportsOnlyUser->getKey(),
+            'name' => 'فقط مشاهده گزارش فروشگاه',
+            'permissions' => ['reports.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($reportsOnlyUser->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'store-price-list-reports-only-'.$reportsOnlyUser->getKey(),
+            'status' => 'active',
+        ]);
+        $reportsOnlyContext = [
+            ...$ownerContext,
+            'user' => $reportsOnlyUser,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+        ];
+        $reportsOnlyKeys = array_column($provider->definitions($reportsOnlyContext), 'key');
+        $this->assertContains('store.reports.read', $reportsOnlyKeys);
+        $this->assertNotContains('store.price_lists.read', $reportsOnlyKeys);
+
+        try {
+            $provider->preview('store.price_lists.read', [], $reportsOnlyContext);
+            $this->fail('A reports.view-only user without operations.view or branch access must not read price lists.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertTrue(true);
+        }
+
         try {
             $provider->preview('store.price_lists.read', ['branch_id' => (int) $allowedBranch->getKey()], $ownerContext);
             $this->fail('The fixed price-list read must not accept caller-controlled selectors or filters.');
