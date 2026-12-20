@@ -39,11 +39,16 @@ void test('the selected figure is persisted per user and validated against the s
     assert.match(migration, /default\('flame'\)/);
     assert.match(request, /Rule::in\(FlameAvatarCatalog::names\(\)\)/);
     assert.match(controller, /updateAvatar\(FlameAvatarPreferenceRequest/);
-    assert.match(controller, /'flame_avatar_figure' => \$request->validated/);
+    assert.match(controller, /'flame_avatar_figure' => \$avatar/);
+    assert.match(controller, /FlameAvatarCatalog::requiredXp\(\$avatar\)/);
+    assert.match(serverCatalog, /'warden' => 1400/);
 });
 
 void test('settings preview and every assistant surface use the same selected character', () => {
     assert.match(settings, /figure=\{draftAvatar\}/);
+    assert.match(settings, /requiredXp/);
+    assert.match(settings, /aria-disabled=\{locked\}/);
+    assert.match(settings, /disabled=\{locked\}/);
     assert.match(settings, /router\.patch\(\s*['"]\/settings\/avatar/);
     assert.match(avatar, /usePage\(\)\.props/);
     assert.match(avatar, /normalizeFlameAvatarFigure/);
