@@ -312,8 +312,8 @@ final class IndustryWorkflowCatalog
                     'delivery_stop' => [
                         'label' => 'توقف تحویل',
                         'initial_status' => 'pending',
-                        'statuses' => ['pending' => 'در انتظار تحویل', 'arrived' => 'رسیدن ثبت شد', 'partially_delivered' => 'تحویل جزئی', 'delivered' => 'تحویل کامل', 'failed' => 'تحویل ناموفق', 'returned' => 'مرجوع‌شده'],
-                        'transitions' => ['pending' => ['arrived', 'failed'], 'arrived' => ['partially_delivered', 'delivered', 'failed'], 'partially_delivered' => ['delivered', 'returned', 'failed'], 'delivered' => [], 'failed' => ['pending', 'returned'], 'returned' => []],
+                        'statuses' => ['pending' => 'در انتظار تحویل', 'arrived' => 'رسیدن ثبت شد', 'partially_delivered' => 'تحویل جزئی', 'delivered' => 'تحویل کامل', 'failed' => 'تحویل ناموفق', 'returned' => 'مرجوع‌شده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['pending' => ['arrived', 'failed', 'cancelled'], 'arrived' => ['partially_delivered', 'delivered', 'failed'], 'partially_delivered' => ['delivered', 'returned', 'failed'], 'delivered' => [], 'failed' => ['pending', 'returned'], 'returned' => [], 'cancelled' => []],
                         'fields' => [
                             'run_reference' => ['label' => 'مرجع سری ارسال', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
                             'stop_sequence' => ['label' => 'ترتیب توقف', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:1', 'max:500']],
