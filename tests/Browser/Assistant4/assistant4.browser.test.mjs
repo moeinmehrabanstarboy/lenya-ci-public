@@ -898,9 +898,15 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await stopButton.waitFor({ state: 'visible' });
         await stopButton.click();
 
-        const stoppedMessage = page.getByText('پاسخ متوقف شد.', { exact: true });
+        const stoppedMessage = page.getByText('پاسخ متوقف شد.', {
+            exact: true,
+        });
         await stoppedMessage.waitFor({ state: 'visible' });
-        assert.equal(await stoppedMessage.count(), 1, 'The stop state must be announced once.');
+        assert.equal(
+            await stoppedMessage.count(),
+            1,
+            'The stop state must be announced once.',
+        );
         assert.equal(
             apiState.messages,
             1,
