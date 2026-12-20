@@ -275,8 +275,6 @@ final class IndustryWorkflowCatalogTest extends TestCase
         }
 
         foreach ([
-            'commercial.confectionery',
-            'commercial.supermarket',
             'commercial.iron',
             'commercial.tile_ceramic',
             'commercial.glass',
@@ -310,6 +308,15 @@ final class IndustryWorkflowCatalogTest extends TestCase
                 $profiles[$retailProfile]['workflow_domain'],
                 $retailProfile,
             );
+        }
+
+        foreach ([
+            'commercial.confectionery',
+            'commercial.supermarket',
+            'commercial.protein_foods',
+            'commercial.produce_market',
+        ] as $foodProfile) {
+            $this->assertSame('food_retail', $profiles[$foodProfile]['workflow_domain']);
         }
 
         foreach ([
