@@ -1042,6 +1042,22 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             1,
             'industry-workflow.delivery-cancel.stop-cancelled.0001',
         );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $plannedRun,
+                $owner,
+                'dispatched',
+                2,
+                'industry-workflow.delivery-cancel.run-no-active-stops.0001',
+            );
+            $this->fail('A delivery run with no active pending stops must not be dispatched.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
         $cancelledRun = $service->transition(
             $workspace,
             $branch,
