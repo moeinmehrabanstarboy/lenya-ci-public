@@ -265,6 +265,7 @@ final class WorkspaceFixedAssetController extends Controller
             'manufacturer' => ['sometimes', 'nullable', 'string', 'max:120'],
             'model' => ['sometimes', 'nullable', 'string', 'max:120'],
             'serial_number' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'source_reference' => ['sometimes', 'nullable', 'string', 'max:150'],
             'location' => ['sometimes', 'nullable', 'string', 'max:160'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ]);
