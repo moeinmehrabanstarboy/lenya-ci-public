@@ -85,7 +85,7 @@ class LiveOllamaRuntimeTest extends TestCase
         ], [
             'temperature' => 0.0,
             'max_tokens' => 512,
-            'think' => true,
+            'think' => false,
             'tools' => [[
                 'type' => 'function',
                 'function' => [
@@ -189,7 +189,7 @@ class LiveOllamaRuntimeTest extends TestCase
         ]);
 
         $requestId = (string) Str::uuid();
-        $question = 'طبق سیاست دریافت انبار، کد تأیید دقیق چیست؟ فقط خود کد را بدون هیچ توضیحی بنویس.';
+        $question = 'According to the warehouse receiving policy, what is the exact verification code? Reply with only the code.';
         $response = $this->post(
             '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
             [
