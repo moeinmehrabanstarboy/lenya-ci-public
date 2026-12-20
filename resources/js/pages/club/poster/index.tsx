@@ -601,7 +601,7 @@ export default function LenyaClubPosterStudio({
                                             : 'دریافت PNG'}
                                     </Button>
                                     {selected && (
-                                        <a
+                                        <a download
                                             href={
                                                 '/club/posters/' +
                                                 selected.id +
@@ -656,7 +656,7 @@ export default function LenyaClubPosterStudio({
                                                 >
                                                     باز کردن
                                                 </Link>
-                                                <a
+                                                <a download
                                                     href={
                                                         '/club/posters/' +
                                                         poster.id +

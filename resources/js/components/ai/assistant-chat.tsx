@@ -103,18 +103,6 @@ export default function AssistantChat({
         },
         [chat.sendMessage, onBeforeSend],
     );
-    const handleVoiceSend = useCallback(
-        async (
-            ...args: Parameters<typeof chat.sendVoiceMessage>
-        ): Promise<string | null> => {
-            if (onBeforeSend && !(await onBeforeSend())) {
-                return null;
-            }
-
-            return chat.sendVoiceMessage(...args);
-        },
-        [chat.sendVoiceMessage, onBeforeSend],
-    );
     const scrollRef = useRef<HTMLDivElement>(null);
     const scrollContentRef = useRef<HTMLDivElement>(null);
     const shouldFollowRef = useRef(true);
@@ -1348,7 +1336,8 @@ export default function AssistantChat({
                             sending={chat.sending}
                             disabled={chat.loading}
                             onSubmit={handleSend}
-                            onVoiceSubmit={handleVoiceSend}
+                            onVoiceSubmit={chat.sendVoiceMessage}
+                            onBeforeVoiceSubmit={onBeforeSend}
                             onVoiceAudioReady={saveVoiceReplyAudio}
                             onAudioLevel={onAudioLevel}
                             onLiveVoiceActiveChange={setLiveVoiceActive}

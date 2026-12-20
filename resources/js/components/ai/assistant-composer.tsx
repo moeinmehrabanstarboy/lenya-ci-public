@@ -35,6 +35,7 @@ export default function AssistantComposer({
     sending,
     onSubmit,
     onVoiceSubmit,
+    onBeforeVoiceSubmit,
     onVoiceAudioReady,
     onAudioLevel,
     onLiveVoiceActiveChange,
@@ -50,6 +51,7 @@ export default function AssistantComposer({
         onDelta?: (delta: string) => void,
         onComplete?: (serverMessageId: string) => void,
     ) => Promise<string | null>;
+    onBeforeVoiceSubmit?: () => Promise<boolean>;
     onVoiceAudioReady?: (serverMessageId: string, audio: Blob) => Promise<void>;
     onAudioLevel?: (level: number) => void;
     onLiveVoiceActiveChange?: (active: boolean) => void;
@@ -68,6 +70,21 @@ export default function AssistantComposer({
         null,
     );
 
+    const guardedVoiceSubmit = useCallback(
+        async (
+            content: string,
+            onDelta?: (delta: string) => void,
+            onComplete?: (serverMessageId: string) => void,
+        ): Promise<string | null> => {
+            if (onBeforeVoiceSubmit && !(await onBeforeVoiceSubmit())) {
+                return null;
+            }
+
+            return onVoiceSubmit(content, onDelta, onComplete);
+        },
+        [onBeforeVoiceSubmit, onVoiceSubmit],
+    );
+
     const submitRecordedVoiceMessage = useCallback(
         async (transcript: string) => {
             const cleanTranscript = transcript.trim();
@@ -80,7 +97,7 @@ export default function AssistantComposer({
             let serverMessageId: string | null = null;
 
             try {
-                const answer = await onVoiceSubmit(
+                const answer = await guardedVoiceSubmit(
                     cleanTranscript,
                     undefined,
                     (id) => {
@@ -114,7 +131,7 @@ export default function AssistantComposer({
                 );
             }
         },
-        [onVoiceAudioReady, onVoiceSubmit],
+        [guardedVoiceSubmit, onVoiceAudioReady],
     );
 
     const addTranscript = useCallback((transcript: string) => {
@@ -138,7 +155,7 @@ export default function AssistantComposer({
 
     const voice = usePushToTalk(handleTranscript);
     const liveVoice = useLiveVoice(
-        onVoiceSubmit,
+        guardedVoiceSubmit,
         onStop,
         experienceMode === 'live-voice',
     );

@@ -236,7 +236,7 @@ export default function LenyaClubQr({ codes, selected }: Props) {
                                         <p className="mt-1 text-xs break-all text-muted-foreground">
                                             {selected.payload}
                                         </p>
-                                        <a
+                                        <a download
                                             href={
                                                 '/club/qr/' +
                                                 selected.id +
@@ -300,7 +300,7 @@ export default function LenyaClubQr({ codes, selected }: Props) {
                                             <ExternalLink className="size-3.5" />{' '}
                                             پیش‌نمایش
                                         </Link>
-                                        <a
+                                        <a download
                                             href={
                                                 '/club/qr/' +
                                                 item.id +
