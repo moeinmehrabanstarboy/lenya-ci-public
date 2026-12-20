@@ -43,21 +43,25 @@ Observed state:
 - Tax invoice snapshot / outbox and compliance workflow code exists; do not infer that a live tax authority integration is enabled.
 - Branch scoping and tenant/workspace checks are present in important vertical controllers and services; verify each domain separately.
 
-## Missing or not found in reviewed tree
+## Initial audit gaps and current V1 coverage
 
-The recursive source-tree review did not identify a dedicated domain implementation for:
-- auto-service repair orders and vehicle service history;
-- sports-club memberships, class schedules and attendance;
-- clinical appointment/room/patient-record workflows;
-- rental asset reservation, contract, delivery and return lifecycle;
-- insurance-policy lifecycle and renewal management;
-- scrap-specific weighing, material grading and settlement workflow;
-- a dedicated wood/MDF cutting/measurement and inventory workflow;
-- full field-sales/distribution route planning and visit execution as an independent business domain;
-- a Workspace-scoped business identity/branding aggregate and logo version/storage lifecycle;
-- a generic Industry Pack manifest, registry and installation engine.
+The following domains were absent from the original audit baseline and have since received selectable profile bindings and V1 workflow implementations on this mission branch:
 
-“Not found” is limited to the inspected branch tree and named sources; it is not a claim that no reusable generic component exists anywhere in the application.
+| Original gap | Current Lenya V1 | Remaining acceptance / parity |
+|---|---|---|
+| Auto-service repair orders and vehicle service history | Vehicle intake, service order, odometer, inspection/estimate/customer-approval references, technician and service/quality/delivery lifecycle | Inventory parts consumption, labor time/cost, customer approval evidence, vehicle history and accounting integration. |
+| Sports memberships, class schedules and attendance | Membership lifecycle and facility/class bookings with trainer, capacity and duration references | Attendance capture, capacity-overlap enforcement, renewal billing, trainer payroll/commission and resource-calendar tests. |
+| Medical appointments and rooms | Administrative-only appointment scheduling and practitioner assignment; generic system title; direct contact fields are prohibited | Clinical records are intentionally out of scope until separate legal/privacy/security and clinical-governance approval. |
+| Beauty treatment appointments | Service appointment and package/session lifecycle with specialist and room references | Consent, treatment records, privacy design, staff commission, resource conflicts and provider integrations. |
+| Rental asset reservation, contract, delivery and return | Separate Rental Goods V1 service with asset register, overlap-protected bookings, contract, handover/return, deposits, late/damage settlement and ledger-backed balance/refund | Exact-head CI, owner WAMP/browser acceptance and full product-level vendor kit/manual parity. |
+| Insurance-policy lifecycle | Administrative policy references, insurer/type, effective/expiry dates, renewal reminder references and commission/premium references | No premium rating, legal issuance, coverage determination, claim processing or insurer settlement integration. |
+| Scrap-specific weighing and material grading | Non-hazardous paper/cardboard/glass/plastic/common-metal lots with weight, grade, rate and quality states | Certified scale/weight-ticket integration, grading/deduction rules and supplier settlement; hazardous materials remain excluded. |
+| Wood/MDF order and material tracking | Board/material, thickness, length, width, sheet count, waste estimates, assembly and work-order references | Inventory reservation, yield/costing, subcontracting and vendor-specific reports. No machine settings, programs or toolpaths. |
+| Distribution/field sales | Delivery run, route/driver/stops, dispatch slip, order and collection references; shared Store owns sales orders, stock and financial postings | Mobile field-agent workflow, route planning, visit execution, collection reconciliation and stock/ledger handoff. |
+| Printing, HVAC, catering and food-market extensions | Selectable profiles and V1 print-job, service-order, catering-order and food-lot schemas | Official manuals, device/service integrations, resource scheduling, recipe costing and vertical-specific reports. |
+| Workspace business branding and Industry Pack engine | Workspace-scoped branding/media lifecycle and versioned, server-owned manifests/installations are implemented | Exact-head CI and browser/WAMP acceptance remain. |
+
+The initial-audit wording is retained as historical evidence only. “V1 implemented” does not mean full Holoo parity or release acceptance. See the [Occupational Domain Matrix](OCCUPATIONAL-DOMAIN-MATRIX.md) for all 27 visible APEX menu categories plus standalone official product listings.
 
 ## Branding audit
 
