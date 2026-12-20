@@ -300,3 +300,173 @@
         transition: none;
     }
 }
+
+
+/*
+ * The settings column is narrower than the viewport on desktop. Use the
+ * actual page container width so the preview never keeps a squeezed
+ * two-column layout merely because the monitor is wide.
+ */
+.lenya-avatar-settings {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    container-name: avatar-settings;
+    container-type: inline-size;
+}
+
+.lenya-avatar-preview,
+.lenya-avatar-preview__copy,
+.lenya-avatar-preview__figure {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.lenya-avatar-preview__copy h2,
+.lenya-avatar-preview__copy p,
+.lenya-avatar-option__copy strong,
+.lenya-avatar-option__copy small {
+    overflow-wrap: anywhere;
+}
+
+.lenya-avatar-preview__figure {
+    display: grid;
+    width: min(100%, 32rem);
+    place-items: center;
+    margin-inline: auto;
+    padding: 0;
+}
+
+.lenya-avatar-preview__figure .flame-assistant-visual--hero {
+    width: 100%;
+    max-width: 100%;
+}
+
+.lenya-avatar-preview__figure
+    .flame-assistant-visual--hero
+    .flame-assistant-visual__stage {
+    height: clamp(210px, 56cqi, 310px);
+}
+
+.lenya-avatar-gallery__heading,
+.lenya-avatar-gallery__heading > div {
+    min-width: 0;
+}
+
+.lenya-avatar-gallery__heading {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.lenya-avatar-gallery__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lenya-avatar-option {
+    min-width: 0;
+}
+
+.lenya-avatar-settings__footer {
+    flex-wrap: wrap;
+}
+
+.lenya-avatar-settings__footer p {
+    min-width: 0;
+    flex: 1 1 14rem;
+}
+
+.lenya-avatar-settings__footer button {
+    max-width: 100%;
+}
+
+@container avatar-settings (max-width: 46rem) {
+    .lenya-avatar-preview {
+        min-height: 0;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: center;
+        gap: 0.25rem;
+        padding: clamp(1rem, 4cqi, 1.6rem);
+    }
+
+    .lenya-avatar-preview__copy {
+        padding: 0.35rem 0.35rem 0;
+        text-align: center;
+    }
+
+    .lenya-avatar-preview__copy p {
+        max-width: 34rem;
+        margin-inline: auto;
+        line-height: 1.85;
+    }
+
+    .lenya-avatar-preview__figure {
+        width: 100%;
+        max-width: 32rem;
+        padding: 0;
+    }
+
+    .lenya-avatar-preview__figure
+        .flame-assistant-visual--hero
+        .flame-assistant-visual__stage {
+        height: clamp(210px, 56cqi, 310px);
+    }
+}
+
+@container avatar-settings (min-width: 46.01rem) {
+    .lenya-avatar-preview {
+        min-height: clamp(360px, 46cqi, 440px);
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1rem, 3cqi, 2rem);
+        padding: clamp(1.25rem, 3cqi, 2rem);
+    }
+
+    .lenya-avatar-preview__copy {
+        padding: 1.5rem 0 1.5rem 0.25rem;
+        text-align: right;
+    }
+
+    .lenya-avatar-preview__copy p {
+        margin-inline: 0 auto;
+    }
+
+    .lenya-avatar-preview__figure {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+    }
+
+    .lenya-avatar-preview__figure
+        .flame-assistant-visual--hero
+        .flame-assistant-visual__stage {
+        height: clamp(270px, 36cqi, 390px);
+    }
+}
+
+@container avatar-settings (max-width: 32rem) {
+    .lenya-avatar-gallery__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lenya-avatar-option {
+        min-height: 96px;
+    }
+}
+
+@media (max-width: 420px) {
+    .lenya-avatar-gallery__heading {
+        align-items: flex-start;
+    }
+
+    .lenya-avatar-gallery__heading > span {
+        font-size: 0.66rem;
+    }
+
+    .lenya-avatar-settings__footer {
+        align-items: stretch;
+    }
+
+    .lenya-avatar-settings__footer button {
+        width: 100%;
+    }
+}

@@ -75,3 +75,14 @@ void test('avatar settings is reachable from account navigation and protected pr
     assert.match(routes, /Route::get\('settings\/avatar'/);
     assert.match(routes, /Route::patch\('settings\/avatar'/);
 });
+
+
+void test('avatar preview responds to its settings column width, not only the viewport width', () => {
+    assert.match(settingsCss, /container-name:\s*avatar-settings/);
+    assert.match(settingsCss, /container-type:\s*inline-size/);
+    assert.match(settingsCss, /@container avatar-settings \(max-width: 46rem\)/);
+    assert.match(settingsCss, /@container avatar-settings \(min-width: 46\.01rem\)/);
+    assert.match(settingsCss, /grid-template-columns: minmax\(0, 1fr\)/);
+    assert.match(settingsCss, /height: clamp\(210px, 56cqi, 310px\)/);
+    assert.match(settingsCss, /flex-wrap: wrap/);
+});
