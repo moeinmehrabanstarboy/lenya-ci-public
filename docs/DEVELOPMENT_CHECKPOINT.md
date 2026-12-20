@@ -2324,3 +2324,66 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance remain open.
 - Systematic role-by-route deny-by-default review, official product manuals/kit eligibility, approved inventory/ledger handoffs, domain reports and provider/device integrations remain open.
 - Preserve PR #174 as Draft. No merge/rebase or change to `main` without explicit owner authorization.
+
+
+## Resume checkpoint — 2026-12-20 (industry platform continued)
+
+## Resume checkpoint — 2026-12-20 (industry platform continued)
+
+### Verified branch snapshot
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Source/code HEAD immediately before these checkpoint-only commits: `186b356cd67929bfa0cb1bf59922848a44d60a94`.
+- Latest observed `development`: `969d4e4cae583fd088408d8dac0720e271d24310`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare with current `development`: **646 commits ahead / 1,836 behind**, diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Do not rebase or merge implicitly. A deliberate integration review is required.
+- PR #174: open, Draft, unmerged, `mergeable=false`; URL: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/174. Its reported base SHA is `4abfec3d804688cd7e00721346ae2904976e0114`, older than the current `development` SHA observed above. Re-check PR base/head metadata before any future integration.
+- `main` was not modified.
+
+### Work completed since the earlier checkpoint
+- Expanded the catalogue from 65 definitions (64 selectable plus legacy) to **73 definitions: 72 selectable and one compatibility-only**.
+- Added eight bounded profile/type definitions: `commercial.china_crystal`, `commercial.kitchenware`, `commercial.baby_goods`, `commercial.sporting_goods`, `commercial.handicrafts`, `commercial.disposable_goods`, `commercial.animal_feed`, and `commercial.butcher`.
+- Registered eight canonical organization business types and localized options. All 72 selectable profiles map to 59 commercial, 10 industrial and three contracting types.
+- Bound 65 profiles to 23 server-owned workflow domains. Retail/food profiles are constrained by server-side allowlists: 32 profiles use `retail_trade`; five use `food_retail`.
+- Strengthened scheduling collision detection across sports facility/instructor, medical practitioner, clinic room/specialist and salon staff resources. Adjacent back-to-back bookings remain valid.
+- Strengthened insurance data integrity: policy references are unique per branch; claims must reference an existing same-branch policy and their reported date must lie within policy effective/expiry dates.
+- Strengthened distribution child/parent integrity: a delivery stop can only be created for a draft/planned same-branch run; dispatch requires the complete contiguous stop sequence; stops progress only after dispatch; runs cannot close until all declared stops are delivered or returned; closed runs reject new stops.
+- Added regressions for these controls and updated the PR description and occupational/source/acceptance/traceability/roadmap/checkpoint documentation.
+
+### Current source test inventory — authored, not run on this exact HEAD
+- Industry Pack Registry Unit: **22 methods**.
+- Industry Workflow Catalog Unit: **16 methods**.
+- Industry Workflow Feature: **28 methods**, including a create path for each of the 65 workflow-bound profiles.
+- Payroll schema Feature: **5 methods**.
+- These are authored test methods only. They are not a passing test result.
+
+### Changed files in this continuation
+- `app/Support/Workspaces/WorkspaceProfileCatalog.php`
+- `app/Support/Workspaces/OrganizationBusinessType.php`
+- `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`
+- `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`
+- `docs/industry-platform/HOLoo-SOURCE-CATALOG.md`
+- `docs/industry-platform/OCCUPATIONAL-DOMAIN-MATRIX.md`
+- `docs/industry-platform/PROFILE-ROUTE-PERMISSION-MATRIX.md`
+- `docs/industry-platform/FEATURE-GAP-MATRIX.md`
+- `docs/industry-platform/README.md`
+- `docs/industry-platform/ACCEPTANCE-MATRIX.md`
+- `docs/industry-platform/TRACEABILITY-MATRIX.md`
+- `docs/industry-platform/LENYA-CURRENT-COVERAGE.md`
+- `docs/industry-platform/IMPLEMENTATION-ROADMAP.md`
+- PR #174 description.
+
+### Verification status and limitations
+- Latest exact-head GitHub Actions run lookup and combined-status lookup returned **no runs and no commit statuses** for the branch SHA observed at this checkpoint.
+- No local repository checkout is available in this runtime; the earlier container could not resolve `github.com`. Therefore no local PHPUnit, MySQL, Pint, TypeScript/Vite, Composer/npm audit, WAMP or browser test is claimed.
+- Previous successful SQLite/MySQL/security CI evidence belongs to earlier source commits and is not evidence that these latest changes pass. A prior MySQL operations run was cancelled; exact-head MySQL verification remains open.
+- Manufacturer-owned distribution product features were inspected and documented. Several detailed occupational product bodies/manuals remain unavailable; reseller pages are marked secondary evidence. Full edition/optional-kit eligibility is not verified.
+- Exact-head testing, systematic role-by-route deny-by-default review, owner WAMP/browser RTL/accessibility acceptance, inventory/ledger handoffs, domain reports and real provider/mobile integrations remain open.
+
+### Next safe action
+1. Inspect latest branch/PR/checkpoint state again before editing.
+2. Run exact-head full SQLite/PHPUnit, Pint/static/OpenAPI/frontend contracts, Vite build and Composer/npm audits in an environment with the repository checkout.
+3. Run MySQL 8.4 full suite and migration rollback/reapply plus high-contention/idempotency tests.
+4. Perform role-by-route and browser/WAMP acceptance; complete product-manual and approved accounting/inventory integration review.
+5. Keep PR #174 Draft. Do not merge or rebase until the owner explicitly authorizes integration after review.
+
