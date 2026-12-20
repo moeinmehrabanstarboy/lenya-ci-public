@@ -884,3 +884,8 @@ The AI core/knowledge page exposes `workspace.knowledge.source.history.read` to 
 ## Workspace cost-center display-name update — 2026-12-20
 
 The Ledger page now exposes `finance.cost_center.update` for manager-approved display-name changes. It requires the selected cost center's latest revision, revalidates the Workspace and branch access under lock and records an audit event. Only the name changes; code, branch, balances, transactions and ledger entries remain intact. A stale revision is rejected. Deletion, code changes and branch reassignment remain human-controlled/unexposed.
+
+
+## Payroll run-level summaries — 2026-12-20
+
+The Payroll overview now has `workspace.payroll.runs.read`, a bounded read of up to 100 recent payroll runs. It is gated by `payroll.compensation.view` and the reader's exact authorized branch scope. Output is limited to period/branch labels, status, currency, employee count, per-currency run totals and timestamps; internal IDs, journal references, calculation hashes, idempotency fields and employee identities are excluded. Payroll calculations, approvals, posting, disbursement and corrections remain human/reviewer-controlled.
