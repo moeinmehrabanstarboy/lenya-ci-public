@@ -1,8 +1,9 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Award, Gamepad2, ImagePlus, Save, ShieldCheck, Sparkles, Trophy, Users, Zap } from 'lucide-react';
+import { Award, BadgeCheck, Gamepad2, ImagePlus, Save, ShieldCheck, Sparkles, Trophy, Users, Zap } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 type Level = { id: number; key: string; title: string; minXp: number; sortOrder: number; isActive: boolean };
+type Badge = { id: number; key: string; title: string; description: string; icon: string; criteria: Record<string, number>; sortOrder: number; isActive: boolean; awardsCount: number };
 type PosterTemplate = { id: number; key: string; title: string; description: string; accentColor: string; isActive: boolean; sortOrder: number; postersCount: number };
 type GameScenario = {
     id: number; key: string; gameKey: 'inventory' | 'financial'; difficulty: 'easy' | 'medium' | 'advanced';
@@ -12,6 +13,7 @@ type GameScenario = {
 };
 type Props = {
     levels: Level[];
+    badges: Badge[];
     posterTemplates: PosterTemplate[];
     gameScenarios: GameScenario[];
     settings: { enabled: boolean; dailyXpCap: number; weeklyXpCap: number; flameLabEnabled: boolean; qrEnabled: boolean; posterEnabled: boolean; dailyFlameLabLimit: number; inventoryGameEnabled: boolean; financialGameEnabled: boolean };
@@ -49,6 +51,53 @@ function PosterTemplateEditor({ template }: { template: PosterTemplate }) {
         <div className="flex items-end"><Button size="sm" disabled={form.processing}><Save className="ml-2 size-4" /> ذخیره قالب</Button></div>
         {Object.values(form.errors).map((error) => <p key={error} className="text-xs text-destructive sm:col-span-2">{error}</p>)}
     </form>;
+}
+
+function BadgeEditor({ badge }: { badge: Badge }) {
+    const form = useForm({
+        title: badge.title,
+        description: badge.description,
+        icon: badge.icon,
+        criteria: JSON.stringify(badge.criteria, null, 2),
+        sort_order: String(badge.sortOrder),
+        is_active: badge.isActive,
+    });
+
+    return (
+        <form className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2" onSubmit={(event) => {
+            event.preventDefault();
+            form.patch('/admin/growth/club/badges/' + badge.id);
+        }}>
+            <div className="flex items-center justify-between gap-3 sm:col-span-2">
+                <div className="flex items-center gap-2">
+                    <BadgeCheck className="size-4 text-primary" />
+                    <span className="text-xs font-semibold">{badge.key} · {badge.awardsCount.toLocaleString('fa-IR')} دریافت</span>
+                </div>
+                <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} />
+                    فعال
+                </label>
+            </div>
+            <label className="grid gap-1 text-sm">عنوان نشان
+                <input value={form.data.title} onChange={(event) => form.setData('title', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+            </label>
+            <label className="grid gap-1 text-sm">نام آیکون Lucide
+                <input value={form.data.icon} onChange={(event) => form.setData('icon', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+            </label>
+            <label className="grid gap-1 text-sm sm:col-span-2">توضیحات
+                <textarea rows={2} value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} className="rounded-lg border bg-background p-3" />
+            </label>
+            <label className="grid gap-1 text-sm sm:col-span-2">شرط دریافت (JSON)
+                <textarea dir="ltr" rows={3} value={form.data.criteria} onChange={(event) => form.setData('criteria', event.target.value)} className="rounded-lg border bg-background p-3 font-mono text-xs" />
+                <span className="text-[11px] leading-5 text-muted-foreground">کلیدهای مجاز: min_xp، completed_missions، correct_games، inventory_correct، financial_correct</span>
+            </label>
+            <label className="grid gap-1 text-sm">ترتیب نمایش
+                <input type="number" min="0" max="1000" value={form.data.sort_order} onChange={(event) => form.setData('sort_order', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+            </label>
+            <div className="flex items-end"><Button size="sm" disabled={form.processing}><Save className="ml-2 size-4" /> ذخیره نشان</Button></div>
+            {Object.values(form.errors).map((error) => <p key={error} className="text-xs text-destructive sm:col-span-2">{error}</p>)}
+        </form>
+    );
 }
 
 function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
@@ -129,9 +178,16 @@ function LevelEditor({ level }: { level: Level }) {
         {Object.values(form.errors).map((error) => <p key={error} className="text-xs text-destructive sm:col-span-4">{error}</p>)}
     </form>;
 }
-export default function LenyaClubAdmin({ levels, posterTemplates, gameScenarios, settings, stats }: Props) {
+export default function LenyaClubAdmin({ levels, badges, posterTemplates, gameScenarios, settings, stats }: Props) {
     const settingForm = useForm({ enabled: settings.enabled, daily_xp_cap: String(settings.dailyXpCap), weekly_xp_cap: String(settings.weeklyXpCap), flame_lab_enabled: settings.flameLabEnabled, qr_enabled: settings.qrEnabled, poster_enabled: settings.posterEnabled, daily_flame_lab_limit: String(settings.dailyFlameLabLimit), inventory_game_enabled: settings.inventoryGameEnabled, financial_game_enabled: settings.financialGameEnabled });
     const newTemplate = useForm({ key: '', title: '', description: '', accent_color: '#8B5CF6' });
+    const newBadge = useForm({
+        key: '',
+        title: '',
+        description: '',
+        icon: 'award',
+        criteria: '{"completed_missions":1}',
+    });
     const newScenario = useForm({
         scenario_key: '',
         game_key: 'inventory',
@@ -193,6 +249,35 @@ export default function LenyaClubAdmin({ levels, posterTemplates, gameScenarios,
                         {Object.values(settingForm.errors).map((error) => <p key={error} className="text-xs text-destructive">{error}</p>)}
                     </form>
                 </CardContent></Card>
+                <Card>
+                    <CardHeader><CardTitle className="flex items-center gap-2"><BadgeCheck className="size-5 text-primary" /> مدیریت نشان‌های افتخار</CardTitle></CardHeader>
+                    <CardContent className="space-y-3">
+                        {badges.map((badge) => <BadgeEditor key={badge.id} badge={badge} />)}
+                        <form className="grid gap-3 rounded-xl border border-dashed p-4 sm:grid-cols-2" onSubmit={(event) => {
+                            event.preventDefault();
+                            newBadge.post('/admin/growth/club/badges', { onSuccess: () => newBadge.reset() });
+                        }}>
+                            <p className="text-sm font-bold sm:col-span-2">تعریف نشان جدید</p>
+                            <label className="grid gap-1 text-sm">کلید انگلیسی
+                                <input required pattern="[a-z][a-z0-9_-]*" value={newBadge.data.key} onChange={(event) => newBadge.setData('key', event.target.value)} className="h-10 rounded-lg border bg-background px-3" placeholder="daily-builder" />
+                            </label>
+                            <label className="grid gap-1 text-sm">عنوان نشان
+                                <input required value={newBadge.data.title} onChange={(event) => newBadge.setData('title', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+                            </label>
+                            <label className="grid gap-1 text-sm">نام آیکون Lucide
+                                <input required value={newBadge.data.icon} onChange={(event) => newBadge.setData('icon', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+                            </label>
+                            <label className="grid gap-1 text-sm sm:col-span-2">شرط دریافت (JSON)
+                                <textarea required dir="ltr" rows={3} value={newBadge.data.criteria} onChange={(event) => newBadge.setData('criteria', event.target.value)} className="rounded-lg border bg-background p-3 font-mono text-xs" />
+                            </label>
+                            <label className="grid gap-1 text-sm sm:col-span-2">توضیحات
+                                <textarea required rows={2} value={newBadge.data.description} onChange={(event) => newBadge.setData('description', event.target.value)} className="rounded-lg border bg-background p-3" />
+                            </label>
+                            <div className="sm:col-span-2"><Button size="sm" disabled={newBadge.processing}>افزودن نشان</Button></div>
+                            {Object.values(newBadge.errors).map((error) => <p key={error} className="text-xs text-destructive sm:col-span-2">{error}</p>)}
+                        </form>
+                    </CardContent>
+                </Card>
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><Gamepad2 className="size-5 text-primary" /> مدیریت سناریوهای بازی</CardTitle>

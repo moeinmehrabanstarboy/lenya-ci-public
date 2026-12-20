@@ -63,7 +63,10 @@ final class LenyaClubAchievementService
     public function catalog(User $user): array
     {
         $definitions = LenyaClubBadge::query()
-            ->where('is_active', true)
+            ->where(function ($query) use ($user): void {
+                $query->where('is_active', true)
+                    ->orWhereHas('awards', fn ($awards) => $awards->where('user_id', $user->getKey()));
+            })
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
@@ -84,6 +87,7 @@ final class LenyaClubAchievementService
                 'description' => $badge->description,
                 'icon' => $badge->icon,
                 'earned' => $award !== null,
+                'isActive' => (bool) $badge->is_active,
                 'earnedAt' => $award?->earned_at?->toIso8601String(),
             ];
         })->values()->all();
