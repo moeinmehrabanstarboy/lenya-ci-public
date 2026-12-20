@@ -705,7 +705,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                 'mime_type' => mb_substr((string) $source->mime_type, 0, 120, 'UTF-8'),
                 'status' => mb_substr((string) $source->status, 0, 20, 'UTF-8'),
                 'version_number' => max(1, min(999999, (int) ($metadata['version_number'] ?? 1))),
-                'is_current_version' => $source->status === 'ready'
+                'is_current_version' => $source->status !== 'superseded'
                     && (($metadata['is_current_version'] ?? true) === true),
                 'created_at' => $source->created_at?->toISOString() ?? '',
                 'processed_at' => $source->processed_at?->toISOString() ?? '',
