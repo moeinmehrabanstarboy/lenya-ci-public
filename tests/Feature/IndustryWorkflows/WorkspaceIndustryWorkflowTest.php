@@ -656,7 +656,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'details' => [
                     'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
                     'practitioner' => 'ارائه‌دهنده نمونه',
-                    'appointment_type' => 'consultation',
+                    'appointment_type' => 'مشاوره',
                     'scheduled_at' => '2027-01-15 13:30:00',
                     'duration_minutes' => 20,
                 ],
@@ -688,7 +688,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'details' => [
                     'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
                     'practitioner' => 'ارائه‌دهنده نمونه',
-                    'appointment_type' => 'consultation',
+                    'appointment_type' => 'مشاوره',
                     'scheduled_at' => '2027-01-15 10:30:00',
                     'duration_minutes' => 20,
                 ],
@@ -702,7 +702,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertArrayNotHasKey('diagnosis', $item->details);
         $this->assertArrayNotHasKey('prescription', $item->details);
         $this->assertSame(
-            ['general', 'consultation', 'follow_up', 'administrative'],
+            ['مشاوره', 'پیگیری', 'اداری', 'سایر'],
             \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forRecordType('medical_practice', 'appointment')['fields']['appointment_type']['options'],
         );
 
@@ -743,7 +743,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     'idempotency_key' => 'industry-workflow.medical-privacy.0002',
                     'details' => [
                         'practitioner' => 'ارائه‌دهنده نمونه',
-                        'appointment_type' => 'consultation',
+                        'appointment_type' => 'مشاوره',
                         'scheduled_at' => '2027-01-15 11:00:00',
                         'duration_minutes' => 20,
                     ],
@@ -767,7 +767,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     'details' => [
                         'patient_reference' => 'John Smith',
                         'practitioner' => 'ارائه‌دهنده نمونه',
-                        'appointment_type' => 'consultation',
+                        'appointment_type' => 'مشاوره',
                         'scheduled_at' => '2027-01-15 12:00:00',
                         'duration_minutes' => 20,
                     ],
