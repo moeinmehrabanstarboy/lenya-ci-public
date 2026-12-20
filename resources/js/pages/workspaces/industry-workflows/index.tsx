@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, ClipboardList, Plus, RefreshCw, Workflow } from 'lucide-react';
+import { ArrowRight, ClipboardList, Pencil, Plus, RefreshCw, Workflow } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
@@ -43,9 +43,16 @@ type WorkflowItem = {
     status: string;
     statusLabel: string;
     details: { key: string; label: string; value: string | number | boolean | null }[];
+    editableDetails: Record<string, string | number | boolean | null>;
     revision: number;
     updatedAt: string | null;
     transitions: WorkflowTransition[];
+};
+
+type WorkflowDetailsForm = {
+    revision: number;
+    idempotency_key: string;
+    details: Record<string, string>;
 };
 
 type WorkflowEvent = {
@@ -134,15 +141,59 @@ function ItemCard({
     branchBase,
     canManage,
     privacyMode,
+    fields,
 }: {
     item: WorkflowItem;
     branchBase: string;
     canManage: boolean;
     privacyMode: string | null;
+    fields: WorkflowField[];
 }) {
     const [reason, setReason] = useState('');
     const [processing, setProcessing] = useState(false);
     const [transitionError, setTransitionError] = useState('');
+    const [showEdit, setShowEdit] = useState(false);
+    const editForm = useForm<WorkflowDetailsForm>({
+        revision: item.revision,
+        idempotency_key: '',
+        details: {},
+    });
+
+    function openEditForm() {
+        const details = Object.fromEntries(
+            fields.map((field) => [
+                field.key,
+                item.editableDetails[field.key] === null || item.editableDetails[field.key] === undefined
+                    ? ''
+                    : String(item.editableDetails[field.key]),
+            ]),
+        );
+
+        editForm.setData({
+            revision: item.revision,
+            idempotency_key: makeIdempotencyKey('industry-workflow-update.' + item.id),
+            details,
+        });
+        editForm.clearErrors();
+        setShowEdit(true);
+    }
+
+    function updateEditableDetail(key: string, value: string) {
+        editForm.setData('details', {
+            ...editForm.data.details,
+            [key]: value,
+        });
+    }
+
+    function submitDetails(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!canManage || editForm.processing) return;
+
+        editForm.patch(branchBase + '/items/' + item.id + '/details', {
+            preserveScroll: true,
+            onSuccess: () => setShowEdit(false),
+        });
+    }
 
     function moveTo(status: string) {
         if (!canManage || processing || !item.transitions.some((option) => option.key === status)) {
@@ -208,6 +259,84 @@ function ItemCard({
                         </div>
                     ))}
                 </dl>
+            )}
+
+            {canManage && fields.length > 0 && (
+                <div className="mt-4">
+                    <Button type="button" size="sm" variant="outline" onClick={openEditForm}>
+                        <Pencil className="ml-2 size-4" aria-hidden="true" />
+                        ویرایش اطلاعات
+                    </Button>
+                </div>
+            )}
+
+            {showEdit && canManage && (
+                <form onSubmit={submitDetails} className="mt-4 space-y-4 rounded-xl border bg-muted/20 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-sm font-semibold">به‌روزرسانی اطلاعات پرونده</h4>
+                        <span className="text-xs text-muted-foreground">نسخه {item.revision}</span>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {fields.map((field) => {
+                            const id = 'workflow-edit-' + item.id + '-' + field.key;
+                            const value = editForm.data.details[field.key] ?? '';
+                            const error = editForm.errors[('details.' + field.key) as keyof typeof editForm.errors] as string | undefined;
+
+                            return (
+                                <Field key={field.key} id={id} label={field.label} required={field.required} error={error}>
+                                    {field.type === 'textarea' ? (
+                                        <textarea
+                                            id={id}
+                                            value={value}
+                                            onChange={(event) => updateEditableDetail(field.key, event.target.value)}
+                                            required={field.required}
+                                            maxLength={1500}
+                                            rows={3}
+                                            className="min-h-24 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        />
+                                    ) : field.type === 'select' ? (
+                                        <select
+                                            id={id}
+                                            value={value}
+                                            onChange={(event) => updateEditableDetail(field.key, event.target.value)}
+                                            required={field.required}
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        >
+                                            <option value="">انتخاب کنید</option>
+                                            {(field.options ?? []).map((option) => (
+                                                <option key={option.value} value={option.value}>{option.label}</option>
+                                            ))}
+                                        </select>
+                                    ) : (
+                                        <Input
+                                            id={id}
+                                            type={field.type}
+                                            value={value}
+                                            onChange={(event) => updateEditableDetail(field.key, event.target.value)}
+                                            required={field.required}
+                                            dir={field.type === 'number' ? 'ltr' : undefined}
+                                        />
+                                    )}
+                                </Field>
+                            );
+                        })}
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        {Object.entries(editForm.errors).filter(([key]) => key.startsWith('details.')).map(([key, message]) => (
+                            <InputError key={key} message={message} />
+                        ))}
+                        {editForm.errors.revision && <InputError message={editForm.errors.revision} />}
+                        {editForm.errors.idempotency_key && <InputError message={editForm.errors.idempotency_key} />}
+                    </div>
+                    <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+                        <Button type="button" size="sm" variant="outline" disabled={editForm.processing} onClick={() => setShowEdit(false)}>
+                            انصراف
+                        </Button>
+                        <Button type="submit" size="sm" disabled={editForm.processing}>
+                            {editForm.processing ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
+                        </Button>
+                    </div>
+                </form>
             )}
 
             {item.transitions.length > 0 && canManage && (
@@ -483,7 +612,14 @@ export default function IndustryWorkflowsIndex({
 
                     <div className="mt-5 grid gap-3">
                         {items.length > 0 ? items.map((item) => (
-                            <ItemCard key={item.id} item={item} branchBase={branchBase} canManage={canManage} privacyMode={definition.privacyMode} />
+                            <ItemCard
+                                key={item.id}
+                                item={item}
+                                branchBase={branchBase}
+                                canManage={canManage}
+                                privacyMode={definition.privacyMode}
+                                fields={definition.recordTypes.find((option) => option.key === item.recordType)?.fields ?? []}
+                            />
                         )) : (
                             <div className="rounded-xl border border-dashed p-8 text-center">
                                 <Workflow className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
@@ -505,7 +641,11 @@ export default function IndustryWorkflowsIndex({
                                 <li key={event.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                                     <div>
                                         <p className="font-medium">
-                                            {event.eventType === 'created' ? 'پرونده ثبت شد' : 'وضعیت پرونده تغییر کرد'}
+                                            {event.eventType === 'created'
+                                                ? 'پرونده ثبت شد'
+                                                : event.eventType === 'details_updated'
+                                                    ? 'اطلاعات پرونده به‌روزرسانی شد'
+                                                    : 'وضعیت پرونده تغییر کرد'}
                                             {' · '}
                                             <span className="text-muted-foreground">{event.actor}</span>
                                         </p>
