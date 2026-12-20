@@ -296,8 +296,6 @@ final class IndustryWorkflowCatalogTest extends TestCase
             'commercial.stationery',
             'commercial.bedding',
             'commercial.carpet',
-            'commercial.protein_foods',
-            'commercial.produce_market',
             'commercial.safety_equipment',
             'commercial.haberdashery',
             'commercial.medical_supplies',
