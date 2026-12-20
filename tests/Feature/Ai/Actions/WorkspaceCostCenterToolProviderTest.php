@@ -18,6 +18,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class WorkspaceCostCenterToolProviderTest extends TestCase
@@ -220,7 +221,7 @@ final class WorkspaceCostCenterToolProviderTest extends TestCase
             ->where('id', $center->getKey())
             ->update(['name' => 'مرکز هزینه تغییرکرده', 'updated_at' => now()]);
 
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->expectException(ValidationException::class);
         app(ActionLifecycleService::class)->createPreview(
             'finance.cost_center.status.set',
             [
@@ -232,7 +233,6 @@ final class WorkspaceCostCenterToolProviderTest extends TestCase
             $context,
         );
     }
-
 
     public function test_cost_center_rename_rejects_a_stale_revision(): void
     {
