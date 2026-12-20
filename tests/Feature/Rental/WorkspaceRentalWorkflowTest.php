@@ -416,6 +416,8 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'role' => 'member',
             'status' => 'active',
         ]);
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $reader->getKey(), 'viewer');
 
         $this->actingAs($reader)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
