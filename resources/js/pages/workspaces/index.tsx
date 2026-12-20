@@ -38,10 +38,10 @@ export default function WorkspaceDirectory() {
 
     const switchWorkspace = (workspaceId: number): void => {
         if (
-            switchingId !== null
-            || workspaceId === currentWorkspaceId
-            || !Number.isSafeInteger(workspaceId)
-            || workspaceId < 1
+            switchingId !== null ||
+            workspaceId === currentWorkspaceId ||
+            !Number.isSafeInteger(workspaceId) ||
+            workspaceId < 1
         ) {
             return;
         }
@@ -102,7 +102,10 @@ export default function WorkspaceDirectory() {
                                 >
                                     <div className="flex items-start gap-3">
                                         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                            <Icon className="size-5" aria-hidden="true" />
+                                            <Icon
+                                                className="size-5"
+                                                aria-hidden="true"
+                                            />
                                         </span>
                                         <div className="min-w-0 flex-1">
                                             <h2 className="truncate text-sm font-semibold">
@@ -124,7 +127,10 @@ export default function WorkspaceDirectory() {
                                                 className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary"
                                                 aria-label="فضای فعال"
                                             >
-                                                <Check className="size-3" aria-hidden="true" />
+                                                <Check
+                                                    className="size-3"
+                                                    aria-hidden="true"
+                                                />
                                                 فعال
                                             </span>
                                         )}
@@ -135,9 +141,13 @@ export default function WorkspaceDirectory() {
                                         size="sm"
                                         variant={active ? 'outline' : 'default'}
                                         className="mt-5 min-h-11 w-full"
-                                        disabled={active || switchingId !== null}
+                                        disabled={
+                                            active || switchingId !== null
+                                        }
                                         aria-pressed={active}
-                                        onClick={() => switchWorkspace(workspace.id)}
+                                        onClick={() =>
+                                            switchWorkspace(workspace.id)
+                                        }
                                     >
                                         {switching ? (
                                             'در حال تغییر…'
