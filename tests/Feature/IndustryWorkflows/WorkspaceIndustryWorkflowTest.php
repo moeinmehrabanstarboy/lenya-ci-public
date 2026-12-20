@@ -952,6 +952,62 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 0);
     }
 
+    public function test_medical_appointment_transition_rejects_free_form_notes_at_http_and_service_boundaries(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        $item = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'appointment',
+            'idempotency_key' => 'industry-workflow.medical-transition-note.0001',
+            'details' => [
+                'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
+                'practitioner' => 'ارائه‌دهنده نمونه',
+                'appointment_type' => 'مشاوره',
+                'scheduled_at' => '2027-01-15 10:30:00',
+                'duration_minutes' => 20,
+            ],
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.transition', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'item' => $item->getKey(),
+            ]), [
+                'to_status' => 'confirmed',
+                'revision' => 1,
+                'idempotency_key' => 'industry-workflow.medical-http-note.0001',
+                'reason' => 'free-form clinical notes are not allowed',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('reason');
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $item,
+                $owner,
+                'confirmed',
+                1,
+                'industry-workflow.medical-service-note.0001',
+                'free-form clinical notes are not allowed',
+            );
+            $this->fail('The service boundary must reject medical appointment transition notes.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reason', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $item->getKey(),
+            'status' => 'scheduled',
+            'revision' => 1,
+        ]);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+    }
+
     public function test_medical_appointment_uses_a_generic_title_and_rejects_personal_contact_fields(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
