@@ -55,6 +55,37 @@ class FlameAvatarPreferenceTest extends TestCase
             );
     }
 
+
+    public function test_avatar_unlocks_follow_admin_configured_level_thresholds(): void
+    {
+        $user = User::factory()->create();
+        app(LenyaClubExperienceService::class)->award(
+            $user,
+            100,
+            'test:avatar:dynamic-level',
+            'test',
+            null,
+            'پیشرفت تا سطح کاوشگر',
+        );
+        \Illuminate\Support\Facades\DB::table('lenya_club_levels')
+            ->where('level_key', 'explorer')
+            ->update(['min_xp' => 150]);
+
+        $this->actingAs($user)
+            ->get(route('profile.avatar.edit'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('currentXp', 100)
+                ->where('avatarOptions.2.requiredXp', 150)
+                ->where('avatarOptions.2.unlocked', false));
+
+        $this->actingAs($user)
+            ->from(route('profile.avatar.edit'))
+            ->patch(route('profile.avatar.update'), ['flame_avatar_figure' => 'sprout'])
+            ->assertRedirect(route('profile.avatar.edit'))
+            ->assertSessionHasErrors('flame_avatar_figure');
+    }
+
     public function test_user_can_update_their_own_avatar_preference_after_unlocking_it(): void
     {
         $user = User::factory()->create();
