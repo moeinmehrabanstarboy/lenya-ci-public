@@ -92,3 +92,14 @@ A real Lenya connector requires an identified provider and documented authentica
 The [Occupational Domain Matrix](OCCUPATIONAL-DOMAIN-MATRIX.md) is the authoritative crosswalk for the 27 visible APEX categories and standalone official occupational products. The current profile-to-domain mapping is maintained in [PROFILE-ROUTE-PERMISSION-MATRIX.md](PROFILE-ROUTE-PERMISSION-MATRIX.md).
 
 Profile availability means the Workspace can be created with the correct family/modules and a code-owned domain definition. It does not imply every manual, software level, option kit, report, hardware connector or ledger formula is implemented. Each remaining difference stays in the source/gap/acceptance matrices until verified and tested.
+
+
+## Profile and workflow inventory — 2026-12-20
+
+- **27 visible APEX menu categories:** every menu category is mapped to a Lenya Workspace profile in `OCCUPATIONAL-DOMAIN-MATRIX.md`.
+- **Standalone products:** Auto Service, Sports Facilities, Medical Practice, Beauty Clinic, Bakery/Grains, Wood/MDF, Distribution, Scrap/Recycling, Insurance Agency, Rental Goods, Medical/Lab Supplies, Tannery and additional service/specialty listings are mapped separately from the menu.
+- **Workflow families:** Auto Service, Sports, Medical (administrative only), Beauty, Bakery/Grains, Food Retail, Recycling (non-hazardous), Insurance, Wood/MDF, Distribution, Stone, Currency Services (case log only), Retail Trade, Contracting/Projects, Print/Copy, HVAC, Catering, General Services, General Manufacturing, Property, Hair Salon, Car Wash and After-sales.
+- **Existing dedicated modules:** Restaurant, Gaming, Hospitality and Rental Goods continue using their existing dedicated service/route sets.
+- **Fallback coverage:** Other Services and Other Manufacturing provide a server-owned baseline for businesses that do not yet have a validated dedicated vertical model.
+
+The matrix deliberately separates a selectable profile, a Lenya V1 workflow, existing shared module support and full third-party parity. It does not claim the 150-specialty marketing statement equals 150 verified product manuals.
