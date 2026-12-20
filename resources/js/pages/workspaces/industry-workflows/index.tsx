@@ -69,6 +69,7 @@ type Props = {
         title: string;
         workflowTitle: string;
         description: string;
+        privacyMode: string | null;
         recordTypes: RecordTypeOption[];
         statuses: Record<string, number>;
         statusLabels: Record<string, string>;
@@ -393,12 +394,16 @@ export default function IndustryWorkflowsIndex({
                                         required
                                     />
                                 </Field>
-                                <Field id="workflow-contact-name" label="نام مخاطب" error={form.errors.contact_name}>
-                                    <Input id="workflow-contact-name" value={form.data.contact_name} onChange={(event) => form.setData('contact_name', event.target.value)} maxLength={180} />
-                                </Field>
-                                <Field id="workflow-contact-phone" label="تلفن مخاطب" error={form.errors.contact_phone}>
-                                    <Input id="workflow-contact-phone" value={form.data.contact_phone} onChange={(event) => form.setData('contact_phone', event.target.value)} maxLength={40} dir="ltr" />
-                                </Field>
+                                {definition.privacyMode !== 'administrative_only' && (
+                                    <>
+                                        <Field id="workflow-contact-name" label="نام مخاطب" error={form.errors.contact_name}>
+                                            <Input id="workflow-contact-name" value={form.data.contact_name} onChange={(event) => form.setData('contact_name', event.target.value)} maxLength={180} />
+                                        </Field>
+                                        <Field id="workflow-contact-phone" label="تلفن مخاطب" error={form.errors.contact_phone}>
+                                            <Input id="workflow-contact-phone" value={form.data.contact_phone} onChange={(event) => form.setData('contact_phone', event.target.value)} maxLength={40} dir="ltr" />
+                                        </Field>
+                                    </>
+                                )}
                             </div>
 
                             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
