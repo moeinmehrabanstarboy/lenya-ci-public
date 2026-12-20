@@ -158,3 +158,12 @@ A detailed public-page review now exists in `docs/industry-platform/SPAD-CAPABIL
 - **Fixed assets:** a Workspace-scoped V1 register now covers identity, acquisition facts, category, branch/custodian/location, transfers, lifecycle state and immutable history. Depreciation, insurance, stocktake, impairment/revaluation, tax book and automatic journal bridge remain policy-gated.
 - **Organizational procurement:** a V1 unit-originated requisition/approval/quote/budget-commitment/PO/partial-receipt/payable-reconciliation path exists and has passed exact-head SQLite/MySQL CI. Request consolidation, delivery discrepancy/acceptance, approved thresholds/quorum and category/cost-centre crosswalk remain incomplete.
 
+
+
+## Occupational coverage expansion — 2026-12-20
+
+Lenya now has a server-owned profile for each of the 27 visible APEX menu categories, plus profiles for standalone official product listings and common specialist businesses. The [Occupational Domain Matrix](OCCUPATIONAL-DOMAIN-MATRIX.md) maps official categories/products to selectable Workspace profiles, their workflow domain or shared existing module, and the known V1 boundary.
+
+The specialist workflow engine is backed by the common item/event model, tenant/Workspace/branch scoping, role/entitlement gates, schema allowlists, idempotency, revisions and append-only event history. It is not a generic CRUD escape hatch: each profile references a fixed, code-owned schema and status graph.
+
+The following remain explicit limits rather than implied features: vendor-specific edition/kit parity; all detailed manuals; external APIs and hardware integrations; complete inventory/ledger automation for new specialist processes; advanced schedules/route optimisation; legal/privacy approval for sensitive domains; and exact-head CI/WAMP browser acceptance.
