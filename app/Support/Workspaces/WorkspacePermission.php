@@ -17,6 +17,7 @@ final class WorkspacePermission
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
             'payroll.view', 'payroll.compensation.view', 'payroll.manage', 'tax_invoices.view', 'tax_invoices.manage',
             'cheques.view', 'cheques.manage',
+            'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'manufacturing.manage', 'projects.view', 'projects.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
             'hospitality.view', 'hospitality.manage', 'reports.view', 'audit.view', 'subscription.manage',
@@ -33,12 +34,13 @@ final class WorkspacePermission
         'manager' => [
             'workspace.view', 'branches.view', 'finance.view', 'finance.manage',
             'tax_invoices.view', 'tax_invoices.manage', 'cheques.view', 'cheques.manage',
+            'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'projects.view', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
             'hospitality.view', 'hospitality.manage', 'reports.view',
         ],
         'member' => [
-            'workspace.view', 'branches.view', 'operations.view', 'manufacturing.view', 'projects.view', 'restaurant.view', 'gaming.view',
+            'workspace.view', 'branches.view', 'procurement.view', 'procurement.request', 'operations.view', 'manufacturing.view', 'projects.view', 'restaurant.view', 'gaming.view',
             'store.view', 'hospitality.view',
         ],
     ];
