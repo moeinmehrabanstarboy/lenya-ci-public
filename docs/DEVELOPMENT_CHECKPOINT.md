@@ -3715,3 +3715,21 @@ app/Services/Operations/StoreCatalogExtensionService.php
 2. Verify reservation-provider regression tests, FAKI frontend contracts, AI Core SQLite, knowledge lifecycle, MySQL 8.4, browser validations and security audit on the same final head.
 3. Refresh PR #166, branch head, base `development`, compare status and review threads. The owner explicitly authorized merging this PR into `development` in the current conversation; merge only after required checks are green and mergeability/base are revalidated.
 4. Verify the resulting merge is on `development` and `main` still equals `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Flame live-runtime CI model correction — 2026-12-20
+
+- Feature branch: `feature/flame-full-application-intelligence`; PR #166 targets `development`.
+- Latest implementation commit: `b046ed360cdf77b15b7e2daf4414a4c972402df4` (`fix(ai): use non-thinking Qwen instruct model in live validation`).
+- Root cause confirmed from the preceding live Ollama run: the `qwen3:4b` thinking tag emitted internal reasoning in the user-visible answer despite `think=false`; the RAG test therefore failed its exact-value contract.
+- Updated `.github/workflows/ai-live-validation.yml` to pull and verify the dedicated `qwen3:4b-instruct` model and set `AI_RUNTIME_CONTEXT_TOKENS=32768`. The latter accommodates the current PromptComposer system prompt size (about 51.7 KB) plus retrieved context within the model's context budget. The model tag is published in the official Ollama library.
+- Validation:
+  - On parent `b12173231f940deb0e63dd5a44051ecd93b1255d`, the complete SQLite suite and static/frontend quality job passed: 1,671 tests, 16,690 assertions, 13 skipped; PHP formatting, OpenAPI lint, frontend contracts, build, and the separate loyalty regression passed.
+  - MySQL 8.4 validation on the same code tree passed: migrations, the complete Laravel suite, and migration rollback/reapply.
+  - Dependency security audit passed on the same code tree.
+  - On exact implementation commit `b046ed360cdf77b15b7e2daf4414a4c972402df4`, Ollama installation and exact `qwen3:4b-instruct` pull/verification passed. The live Persian/tool/RAG test step was still running when this checkpoint was written; no result is claimed yet.
+  - Browser validation last passed on `bc6b368235537201f9f0199033fbf147b7694309`; the intervening changes are test formatting and the live-validation workflow only, not browser-facing application code.
+- Branch safety: observed `development=4abfec3d804688cd7e00721346ae2904976e0114` and `main=0339f608ea3055254128e7008210a1311838a14d`; neither ref was changed in this continuation.
+- PR #166 remains open and unmerged. Comparison against current development is 1,700 commits ahead / 0 behind with merge base `4abfec3d804688cd7e00721346ae2904976e0114`. GitHub had not yet returned a final mergeability result while checks were active.
+
+**Next:** collect the exact-head live Ollama result; if green, refresh all PR checks and mergeability, then complete the PR integration into `development`. Never alter `main`.
