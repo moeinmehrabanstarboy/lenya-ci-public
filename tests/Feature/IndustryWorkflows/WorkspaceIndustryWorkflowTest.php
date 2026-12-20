@@ -653,9 +653,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'record_type' => 'appointment',
                 'idempotency_key' => 'industry-workflow.medical-admin.0001',
                 'details' => [
-                    'patient_reference' => 'PATIENT-REF-1042',
+                    'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
                     'practitioner' => 'ارائه‌دهنده نمونه',
-                    'appointment_type' => 'مشاوره',
+                    'appointment_type' => 'consultation',
                     'scheduled_at' => '2027-01-15 10:30:00',
                     'duration_minutes' => 20,
                 ],
@@ -665,9 +665,13 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('نوبت اداری', $item->title);
         $this->assertNull($item->contact_name);
         $this->assertNull($item->contact_phone);
-        $this->assertSame('PATIENT-REF-1042', $item->details['patient_reference']);
+        $this->assertSame('e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631', $item->details['patient_reference']);
         $this->assertArrayNotHasKey('diagnosis', $item->details);
         $this->assertArrayNotHasKey('prescription', $item->details);
+        $this->assertSame(
+            ['general', 'consultation', 'follow_up', 'administrative'],
+            app(\App\Support\IndustryWorkflows\IndustryWorkflowCatalog::class)::forRecordType('medical_practice', 'appointment')['fields']['appointment_type']['options'],
+        );
 
         $readModel = app(WorkspaceIndustryWorkflowService::class)->pageData($workspace, $branch, $owner);
         $this->assertSame('administrative_only', $readModel['definition']['privacyMode']);
@@ -706,7 +710,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     'idempotency_key' => 'industry-workflow.medical-privacy.0002',
                     'details' => [
                         'practitioner' => 'ارائه‌دهنده نمونه',
-                        'appointment_type' => 'مشاوره',
+                        'appointment_type' => 'consultation',
                         'scheduled_at' => '2027-01-15 11:00:00',
                         'duration_minutes' => 20,
                     ],
@@ -728,9 +732,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     'record_type' => 'appointment',
                     'idempotency_key' => 'industry-workflow.medical-opaque-reference.0004',
                     'details' => [
-                        'patient_reference' => 'Patient Name',
+                        'patient_reference' => 'John Smith',
                         'practitioner' => 'ارائه‌دهنده نمونه',
-                        'appointment_type' => 'مشاوره',
+                        'appointment_type' => 'consultation',
                         'scheduled_at' => '2027-01-15 12:00:00',
                         'duration_minutes' => 20,
                     ],
