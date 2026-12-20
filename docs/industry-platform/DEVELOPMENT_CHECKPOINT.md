@@ -556,3 +556,37 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Draft PR #174 remains open against `development`; no merge has occurred. The root checkpoint is an overlapping changed file and both append-only histories must be reconciled in a future reviewed integration.
 - Remaining merge gates are unchanged: exact-head full CI including MySQL and security, owner WAMP and real-browser RTL/responsive/keyboard/accessibility acceptance, complete domain/permission/ledger traceability, and closure or explicit scope approval for the remaining occupational gaps.
 - No changes were made to `development` or `main`.
+
+
+## Route isolation and traceability continuation — 2026-12-20
+
+### Git and branch state
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Latest Rental Goods code/test commits:
+  - `ce198b58ee9b1f476895d2f7ef3dbbc1c7ae82ba`: summary counts now query the full tenant/Workspace/branch scope; outstanding balances stream through the decimal accumulator.
+  - `c4e10e886b37840e8153700e13399cc5d2061937`: expanded the summary regression to 201 assets, 101 confirmed bookings and 101 overdue active contracts while the UI lists remain capped at 200/100/100. Assertions cover full counts and a 505.0000 outstanding total.
+  - `bac2245685ceccfd23ce3d75a2d24e632b5b35c2`: added HTTP route-level tenant/Workspace/record isolation: a tenant member without Workspace membership receives Forbidden; a foreign-tenant Workspace returns Not Found; a foreign-tenant asset ID cannot be updated through a valid local branch route and its row remains unchanged.
+- Latest docs/checkpoint branch commit before this checkpoint append: `eef70e24d4682699635155740aa48c0775892df5`.
+- Development remains `4abfec3d804688cd7e00721346ae2904976e0114`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- At last comparison feature is 253 commits ahead / 97 behind Development, diverged from `5025b7206f11cd52b054680de421aea2e1bd0200`. Current compare lists 99 changed paths; route/permission matrix and checkpoint composition are included.
+
+### Traceability and acceptance work
+- Added `docs/industry-platform/TRACEABILITY-MATRIX.md`, mapping the Industry Pack engine, branding, fixed assets, procurement and Rental Goods to backend services, route names, role/permission gates, branch and tenant isolation, tests and ledger effects.
+- Linked the traceability matrix from `docs/industry-platform/README.md`.
+- Rental Goods now has seven focused feature tests: asset/booking/idempotency/overlap; full-scope metrics with 201/101/101 records; retirement guard; branch isolation; route-level tenant/Workspace/record IDOR denial; handover/return/late/damage/partial-payment balanced journals; and single/idempotent deposit refund with ledger backing.
+- Updated the gap matrix, acceptance matrix, README, roadmap and traceability document to report seven tests and distinguish Lenya V1 from unverified Holoo rental parity.
+- The root `docs/DEVELOPMENT_CHECKPOINT.md` on this branch now includes the exact common-base prefix, the exact append-only Development tail, then the exact append-only Industry Platform tail. Both source blob hashes were verified before composition, and the resulting file blob was verified after write. This prepares the only shared changed path for a future normal PR merge; it does not merge branch history or touch Development.
+
+### Validation
+- Current-head workflow/status lookup for code/test SHA `bac2245685ceccfd23ce3d75a2d24e632b5b35c2` returned no Actions runs or commit statuses. No pass is claimed for the two newest Rental test additions or the summary aggregate fix.
+- On predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`, the full SQLite PHPUnit suite and SQLite migration rollback/reapply passed; static quality failed only on import ordering in two Plans test files, corrected by `9540cf6cee9cd517afcdcca6b272a2b7ae2951aa` and `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`; security audit passed; MySQL 8.4 run `50662738858` was cancelled.
+- Full exact-head SQLite/static/frontend build, MySQL 8.4 migration/full-suite/rollback-reapply and Composer/npm audit remain pending/unverified. Local container could not resolve GitHub for a clone; no local PHPUnit/WAMP test is claimed.
+- PR #174 remains Draft. No mergeability/CI pass should be inferred from its open state. Keep it Draft until exact-head CI and owner browser acceptance complete.
+
+### Remaining
+1. Trigger/obtain a fresh exact-head GitHub Actions matrix after the latest code changes. Current GitHub connector cannot dispatch new Actions workflows; the connected workflow query returned no runs.
+2. Run full browser acceptance in owner WAMP: RTL, responsive, keyboard/focus, accessibility, branding variants, upload errors and all feature validation states.
+3. Close or explicitly scope-approve remaining occupational domains (auto-service, sports, clinical/beauty, bakery, scrap/recycling, insurance, woodworking and distribution); complete official product-level kit/edition eligibility and manual research before claiming vendor parity.
+4. Complete the role-by-route deny-by-default sweep and high-contention MySQL reservation/financial retry checks.
+5. Keep depreciation/tax book/impairment/insurance/stocktake and automated fixed-asset journal posting gated by approved accounting policy.
+6. Do not merge or rebase. Preserve both root checkpoint histories and leave `development` and `main` unchanged until owner authorization for final integration.
