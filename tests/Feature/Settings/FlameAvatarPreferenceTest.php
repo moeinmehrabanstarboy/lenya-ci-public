@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class FlameAvatarPreferenceTest extends TestCase
@@ -17,7 +18,7 @@ class FlameAvatarPreferenceTest extends TestCase
         $this->actingAs($user)
             ->get(route('profile.avatar.edit'))
             ->assertOk()
-            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('selectedAvatar', 'flame')
                 ->has('avatarOptions', 7)
                 ->where('avatarOptions.0.key', 'keeper')
