@@ -644,7 +644,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     'idempotency_key' => 'industry-workflow.medical-privacy.0002',
                     'details' => [
                         'practitioner' => 'ارائه‌دهنده نمونه',
-                        'appointment_type' => 'نوبت عمومی',
+                        'appointment_type' => 'مشاوره',
                         'scheduled_at' => '2027-01-15 11:00:00',
                         'duration_minutes' => 20,
                     ],
