@@ -75,6 +75,11 @@ export default function LenyaClub({ enabled, profile, history, missions, stats, 
                     <span className="min-w-0 flex-1"><span className="block font-bold">سازنده QR</span><span className="mt-1 block text-xs text-muted-foreground">ساخت، شخصی‌سازی و دریافت خروجی برداری</span></span>
                     <ArrowLeft className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
                 </Link>
+                <Link href="/club/posters" className="group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><ImagePlus className="size-5" /></span>
+                    <span className="min-w-0 flex-1"><span className="block font-bold">استودیوی پوستر</span><span className="mt-1 block text-xs text-muted-foreground">طراحی قالب و خروجی PNG یا SVG</span></span>
+                    <ArrowLeft className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
+                </Link>
             </section>
 
             <section className="grid gap-6 lg:grid-cols-2">
