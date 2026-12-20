@@ -1,5 +1,4 @@
 import { Head, Link, router } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
 
 type Scenario = { industry: string; title: string; description: string };
 type DemoResult = {
@@ -33,12 +32,7 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
     }
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'مرکز تجربه Agent', href: '/admin/growth/demos' },
-            ]}
-        >
+        <>
             <Head title="مرکز تجربه Agent | Lenya Growth" />
             <div
                 dir="rtl"
@@ -200,6 +194,6 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                     </div>
                 </section>
             </div>
-        </AppLayout>
+        </>
     );
 }

@@ -5,6 +5,7 @@ namespace App\Services\Subscriptions;
 use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\SubscriptionRewardGrant;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -104,11 +105,7 @@ class EntitlementService
                 ->first();
         $features = [];
 
-        foreach ($effectiveSubscription?->plan?->entitlements ?? collect() as $entitlement) {
-            $features[$entitlement->feature_key] = is_array($entitlement->value)
-                ? $entitlement->value
-                : [];
-        }
+        $features = $this->effectiveFeatures($tenant, $effectiveSubscription);
 
         $businessWorkspaceEntitlement = $features[self::QUOTA_BUSINESS_WORKSPACES] ?? [];
         $mode = ($businessWorkspaceEntitlement['mode'] ?? null) === 'multi'
@@ -186,8 +183,7 @@ class EntitlementService
         }
 
         $subscription = $this->activeSubscription($tenant, $forWrite);
-        $value = $subscription?->plan?->entitlements
-            ->firstWhere('feature_key', $featureKey)?->value;
+        $value = $this->effectiveFeatures($tenant, $subscription)[$featureKey] ?? null;
 
         if (! is_array($value)) {
             return false;
@@ -275,10 +271,7 @@ class EntitlementService
             ]);
         }
 
-        $entitlement = $subscription->plan->entitlements
-            ->firstWhere('feature_key', self::QUOTA_BUSINESS_WORKSPACES);
-
-        $value = $entitlement?->value;
+        $value = $this->effectiveFeatures($tenant, $subscription)[self::QUOTA_BUSINESS_WORKSPACES] ?? null;
 
         if (! is_array($value)) {
             throw ValidationException::withMessages([
@@ -319,7 +312,7 @@ class EntitlementService
     {
         $this->assertQuotaWorkspace($tenant, $workspace);
         $subscription = $this->activeSubscription($tenant);
-        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_members') : null;
+        $limit = $subscription ? $this->quotaLimitForTenant($tenant, 'workspace_members') : null;
         $used = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -342,7 +335,7 @@ class EntitlementService
     {
         $this->assertQuotaWorkspace($tenant, $workspace);
         $subscription = $this->activeSubscription($tenant);
-        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_branches') : null;
+        $limit = $subscription ? $this->quotaLimitForTenant($tenant, 'workspace_branches') : null;
         $used = Branch::withoutGlobalScopes()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -370,7 +363,7 @@ class EntitlementService
             ]);
         }
 
-        $limit = $this->quotaLimit((int) $subscription->plan_id, 'workspace_members');
+        $limit = $this->quotaLimitForTenant($tenant, 'workspace_members');
 
         if ($limit === null) {
             return;
@@ -403,7 +396,7 @@ class EntitlementService
             ]);
         }
 
-        $limit = $this->quotaLimit((int) $subscription->plan_id, 'workspace_branches');
+        $limit = $this->quotaLimitForTenant($tenant, 'workspace_branches');
 
         if ($limit === null) {
             return;
@@ -430,6 +423,83 @@ class EntitlementService
                 'Workspace quotas are only available for a business workspace in the active tenant.'
             );
         }
+    }
+
+    /**
+     * Merge a time-boxed reward grant with the Tenant's paid/base subscription.
+     * A grant may add capability or raise a quota, but can never reduce a stronger
+     * paid entitlement. Grant snapshots are immutable at issuance time.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function effectiveFeatures(Tenant $tenant, ?Subscription $subscription): array
+    {
+        $features = [];
+        foreach ($subscription?->plan?->entitlements ?? collect() as $entitlement) {
+            $features[$entitlement->feature_key] = is_array($entitlement->value)
+                ? $entitlement->value
+                : [];
+        }
+
+        $grant = $this->activeRewardGrant($tenant);
+        foreach ($grant?->entitlement_snapshot ?? [] as $featureKey => $grantValue) {
+            if (! is_string($featureKey) || ! is_array($grantValue)) {
+                continue;
+            }
+
+            $baseValue = $features[$featureKey] ?? [];
+            $merged = $baseValue;
+
+            if (($baseValue['mode'] ?? null) === 'multi' || ($grantValue['mode'] ?? null) === 'multi') {
+                $merged['mode'] = 'multi';
+                unset($merged['limit']);
+            } elseif (isset($grantValue['limit']) && is_numeric($grantValue['limit'])) {
+                $merged['limit'] = max(
+                    is_numeric($baseValue['limit'] ?? null) ? (int) $baseValue['limit'] : 0,
+                    (int) $grantValue['limit'],
+                );
+            }
+
+            if (array_key_exists('enabled', $grantValue)) {
+                $merged['enabled'] = ($baseValue['enabled'] ?? false) === true
+                    || $grantValue['enabled'] === true;
+            }
+
+            $features[$featureKey] = $merged;
+        }
+
+        return $features;
+    }
+
+    private function activeRewardGrant(Tenant $tenant, bool $lock = false): ?SubscriptionRewardGrant
+    {
+        $query = SubscriptionRewardGrant::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('status', 'active')
+            ->where('starts_at', '<=', now())
+            ->where('ends_at', '>', now())
+            ->orderByDesc('ends_at');
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        return $query->first();
+    }
+
+    private function quotaLimitForTenant(Tenant $tenant, string $quotaKey): ?int
+    {
+        $subscription = $this->activeSubscription($tenant);
+        $grant = $this->activeRewardGrant($tenant);
+        $basePlan = $subscription?->plan;
+        $grantPlan = $grant?->plan()->first();
+        $selectedPlan = $grantPlan && (! $basePlan || (int) $grantPlan->level > (int) $basePlan->level)
+            ? $grantPlan
+            : $basePlan;
+
+        return $selectedPlan
+            ? $this->quotaLimit((int) $selectedPlan->getKey(), $quotaKey)
+            : null;
     }
 
     private function quotaLimit(int $planId, string $quotaKey): ?int
@@ -505,8 +575,7 @@ class EntitlementService
                 ->map(static fn ($id): int => (int) $id);
         }
 
-        $entitlement = $subscription->plan?->entitlements
-            ->firstWhere('feature_key', self::QUOTA_BUSINESS_WORKSPACES)?->value;
+        $entitlement = $this->effectiveFeatures($tenant, $subscription)[self::QUOTA_BUSINESS_WORKSPACES] ?? null;
 
         if (! is_array($entitlement)) {
             return collect();

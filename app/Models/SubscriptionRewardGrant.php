@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class SubscriptionRewardGrant extends Model
+{
+    protected $fillable = [
+        'tenant_id', 'user_id', 'plan_id', 'source_redemption_id', 'entitlement_snapshot',
+        'starts_at', 'ends_at', 'status', 'revoked_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'entitlement_snapshot' => 'array',
+            'starts_at' => 'immutable_datetime',
+            'ends_at' => 'immutable_datetime',
+            'revoked_at' => 'immutable_datetime',
+        ];
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function redemption(): BelongsTo
+    {
+        return $this->belongsTo(RewardRedemption::class, 'source_redemption_id');
+    }
+}

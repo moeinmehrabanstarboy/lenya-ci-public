@@ -1,0 +1,88 @@
+name: development-frontend-format
+
+on:
+    push:
+        branches:
+            - development
+        paths:
+            - 'resources/js/**'
+            - 'resources/css/**'
+            - 'tests/Frontend/**'
+            - 'vite.config.ts'
+            - 'package.json'
+            - 'package-lock.json'
+            - 'tsconfig.json'
+
+permissions:
+    contents: write
+    actions: write
+
+concurrency:
+    group: development-frontend-format
+    cancel-in-progress: false
+
+jobs:
+    format-and-validate:
+        runs-on: ubuntu-latest
+        timeout-minutes: 12
+
+        steps:
+            - name: Checkout development push
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+
+            - name: Setup Node
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: '22'
+                  cache: npm
+
+            - name: Install frontend dependencies
+              run: npm ci
+
+            - name: Format changed frontend files and rerun validation
+              env:
+                  PUSH_BEFORE: ${{ github.event.before }}
+                  GH_TOKEN: ${{ github.token }}
+              shell: bash
+              run: |
+                  set -euo pipefail
+
+                  if [[ "$GITHUB_REF" != "refs/heads/development" ]]; then
+                      echo "This formatter only writes to development." >&2
+                      exit 1
+                  fi
+
+                  if [[ -z "$PUSH_BEFORE" || "$PUSH_BEFORE" =~ ^0+$ ]]; then
+                      echo "A non-zero push-before SHA is required." >&2
+                      exit 1
+                  fi
+
+                  mapfile -t changed_files < <(
+                      git diff --name-only --diff-filter=ACMR "$PUSH_BEFORE" "$GITHUB_SHA" -- \
+                          '*.js' '*.jsx' '*.ts' '*.tsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.html'
+                  )
+
+                  if [[ "${#changed_files[@]}" -eq 0 ]]; then
+                      echo "No supported frontend files changed."
+                      exit 0
+                  fi
+
+                  ./node_modules/.bin/vp fmt "${changed_files[@]}"
+                  ./node_modules/.bin/vp fmt --check "${changed_files[@]}"
+
+                  if git diff --quiet -- "${changed_files[@]}"; then
+                      echo "Changed frontend files already match Oxfmt."
+                      exit 0
+                  fi
+
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git add -- "${changed_files[@]}"
+                  git commit -m "style(frontend): apply repository Oxfmt"
+                  git push origin HEAD:refs/heads/development
+
+                  gh workflow run tests.yml --repo "$GITHUB_REPOSITORY" --ref development
+                  gh workflow run operations-mysql.yml --repo "$GITHUB_REPOSITORY" --ref development
+                  gh workflow run security-audit.yml --repo "$GITHUB_REPOSITORY" --ref development

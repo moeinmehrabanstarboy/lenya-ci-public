@@ -63,6 +63,7 @@
             <a href="#flow" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">گردش کار</a>
             <a href="#structure" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">ساختار</a>
             <a href="#faq" data-scroll-link class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">پرسش‌ها</a>
+            <a href="{{ route('docs.index') }}" class="transition-colors hover:text-[#168453] dark:hover:text-[#9ce7b0]">راهنمای لنیا</a>
         </nav>
 
         <div class="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -84,6 +85,7 @@
         <a href="#flow" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">گردش کار</a>
         <a href="#structure" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">ساختار</a>
         <a href="#faq" data-scroll-link class="whitespace-nowrap transition-colors hover:text-[#168453]">پرسش‌ها</a>
+        <a href="{{ route('docs.index') }}" class="whitespace-nowrap font-bold text-[#34784d] transition-colors hover:text-[#168453] dark:text-[#a8e7b8]">راهنمای لنیا</a>
     </nav>
 
     @if ($solutions->isNotEmpty())

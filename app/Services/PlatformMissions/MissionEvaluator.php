@@ -1,0 +1,200 @@
+<?php
+
+namespace App\Services\PlatformMissions;
+
+use App\Models\PlatformMission;
+use App\Models\PlatformMissionAuditEvent;
+use App\Models\User;
+use App\Models\UserMissionProgress;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+final class MissionEvaluator
+{
+    public const EVENT_KEYS = [
+        'auth.user_registered',
+        'auth.email_verified',
+        'user.profile_completed',
+        'user.personal_workspace_provisioned',
+    ];
+
+    public function __construct(private readonly PointsLedgerService $points) {}
+
+    public function evaluate(User $user, string $eventKey, ?int $sourceId = null): int
+    {
+        if (! in_array($eventKey, self::EVENT_KEYS, true) || ! Schema::hasTable('platform_missions')) {
+            return 0;
+        }
+
+        if (! $this->eventSatisfied($user, $eventKey)) {
+            return 0;
+        }
+
+        $missions = PlatformMission::query()
+            ->where('mission_type', 'event')
+            ->where('event_key', $eventKey)
+            ->where('recurrence', 'once')
+            ->where('status', PlatformMission::STATUS_ACTIVE)
+            ->get();
+
+        $awarded = 0;
+        foreach ($missions as $mission) {
+            if ($this->completeEventMission($user, $mission, $sourceId)) {
+                $awarded++;
+            }
+        }
+
+        return $awarded;
+    }
+
+    private function eventSatisfied(User $user, string $eventKey): bool
+    {
+        return match ($eventKey) {
+            'auth.user_registered' => $user->exists && $user->created_at !== null,
+            'auth.email_verified' => $user->email_verified_at !== null,
+            'user.profile_completed' => filled($user->name) && $user->email_verified_at !== null,
+            'user.personal_workspace_provisioned' => $this->hasOwnedPersonalWorkspace($user),
+            default => false,
+        };
+    }
+
+    private function hasOwnedPersonalWorkspace(User $user): bool
+    {
+        $tenant = $user->personalTenant()->first();
+        if (! $tenant || (int) $tenant->personal_owner_id !== (int) $user->getKey()) {
+            return false;
+        }
+
+        $workspace = $tenant->personalWorkspace()->first();
+
+        return $workspace !== null
+            && (int) $workspace->personal_tenant_id === (int) $tenant->getKey()
+            && $tenant->users()->whereKey($user->getKey())->wherePivot('role', 'owner')->exists()
+            && $workspace->users()->whereKey($user->getKey())
+                ->wherePivot('role', 'owner')->wherePivot('status', 'active')->exists();
+    }
+
+    private function completeEventMission(User $user, PlatformMission $mission, ?int $sourceId): bool
+    {
+        return DB::transaction(function () use ($user, $mission, $sourceId): bool {
+            $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            $lockedMission = PlatformMission::query()->whereKey($mission->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $lockedMission->isAvailableAt()) {
+                return false;
+            }
+
+            $targets = $lockedMission->target_user_ids;
+            if (is_array($targets) && $targets !== [] && ! in_array((int) $lockedUser->getKey(), array_map('intval', $targets), true)) {
+                return false;
+            }
+
+            $periodKey = $this->periodKey($lockedMission);
+            $progress = UserMissionProgress::query()
+                ->where('user_id', $lockedUser->getKey())
+                ->where('platform_mission_id', $lockedMission->getKey())
+                ->where('period_key', $periodKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($progress?->status === 'completed') {
+                return false;
+            }
+
+            if ($lockedMission->per_user_limit > 0) {
+                $completedByUser = UserMissionProgress::query()
+                    ->where('user_id', $lockedUser->getKey())
+                    ->where('platform_mission_id', $lockedMission->getKey())
+                    ->where('status', 'completed')
+                    ->count();
+                if ($completedByUser >= $lockedMission->per_user_limit) {
+                    return false;
+                }
+            }
+
+            if ($lockedMission->cooldown_hours > 0) {
+                $recentCompletion = UserMissionProgress::query()
+                    ->where('user_id', $lockedUser->getKey())
+                    ->where('platform_mission_id', $lockedMission->getKey())
+                    ->where('status', 'completed')
+                    ->where('completed_at', '>', now()->subHours($lockedMission->cooldown_hours))
+                    ->exists();
+                if ($recentCompletion) {
+                    return false;
+                }
+            }
+
+            if ($lockedMission->max_completions !== null) {
+                $completedCount = UserMissionProgress::query()
+                    ->where('platform_mission_id', $lockedMission->getKey())
+                    ->where('status', 'completed')
+                    ->count();
+                if ($completedCount >= $lockedMission->max_completions) {
+                    return false;
+                }
+            }
+
+            if ($progress === null) {
+                $progress = UserMissionProgress::query()->create([
+                    'user_id' => $lockedUser->getKey(),
+                    'platform_mission_id' => $lockedMission->getKey(),
+                    'period_key' => $periodKey,
+                    'target_value' => 1,
+                ]);
+            }
+
+            if ($progress->status === 'submitted') {
+                return false;
+            }
+
+            $progress->forceFill([
+                'progress_value' => 1,
+                'status' => 'completed',
+                'completed_at' => now(),
+                'reviewed_at' => now(),
+                'reviewer_id' => null,
+            ])->save();
+
+            $days = $lockedMission->points_expire_days
+                ?? (int) config('platform_missions.points_expire_days', 365);
+            $expiresAt = $days > 0 ? Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'))->addDays($days)->utc() : null;
+
+            $this->points->credit(
+                $lockedUser,
+                (int) $lockedMission->points_reward,
+                'تکمیل خودکار مأموریت: '.$lockedMission->title,
+                'mission:'.$lockedMission->getKey().':user:'.$lockedUser->getKey().':period:'.$periodKey,
+                'platform_mission',
+                (int) $lockedMission->getKey(),
+                null,
+                $expiresAt,
+                'mission_award',
+                ['event_key' => $lockedMission->event_key, 'source_id' => $sourceId],
+            );
+
+            PlatformMissionAuditEvent::query()->create([
+                'subject_user_id' => $lockedUser->getKey(),
+                'event_key' => 'mission.automatically_completed',
+                'subject_type' => PlatformMission::class,
+                'subject_id' => $lockedMission->getKey(),
+                'metadata' => ['progress_id' => $progress->getKey(), 'event_key' => $lockedMission->event_key],
+                'occurred_at' => now(),
+            ]);
+
+            return true;
+        }, 3);
+    }
+
+    private function periodKey(PlatformMission $mission): string
+    {
+        $now = Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'));
+
+        return match ($mission->recurrence) {
+            'daily' => $now->format('Y-m-d'),
+            'weekly' => $now->format('o-W'),
+            'monthly' => $now->format('Y-m'),
+            default => 'once',
+        };
+    }
+}

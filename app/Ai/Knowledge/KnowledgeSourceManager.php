@@ -6,6 +6,7 @@ use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
 use App\Jobs\ProcessAiKnowledgeSourceJob;
 use App\Models\User;
+use App\Services\Storage\TenantStorageQuotaService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
@@ -36,6 +37,7 @@ final class KnowledgeSourceManager
         private readonly AiWorkspaceAccess $access,
         private readonly AiTextSearch $search,
         private readonly DocumentParser $parser,
+        private readonly TenantStorageQuotaService $storageQuota,
     ) {}
 
     /** @return Collection<int, AiKnowledgeSource> */
@@ -189,15 +191,31 @@ final class KnowledgeSourceManager
             }
 
             $storagePath = 'ai-knowledge/'.$tenantId.'/'.$workspaceId.'/'.Str::uuid().'.'.$extension.'.enc';
-            if (! Storage::disk('local')->put($storagePath, Crypt::encryptString($raw))) {
+            $encryptedContent = Crypt::encryptString($raw);
+            $reservationId = $this->storageQuota->reserve(
+                $tenantId,
+                $workspaceId,
+                (int) $user->getKey(),
+                'local',
+                $storagePath,
+                strlen($encryptedContent),
+            );
+
+            if (! Storage::disk('local')->put($storagePath, $encryptedContent)) {
+                $this->storageQuota->releaseReservation($reservationId);
                 throw new RuntimeException('The private knowledge file could not be stored.');
             }
 
             try {
+                $storedSize = (int) Storage::disk('local')->size($storagePath);
+                if ($storedSize < 1 || $storedSize !== strlen($encryptedContent)) {
+                    throw new RuntimeException('The private knowledge file size could not be verified.');
+                }
+
                 return DB::transaction(function () use (
                     $user, $file, $title, $tenantId, $workspaceId, $storagePath,
                     $raw, $mimeType, $checksum, $extension, $preparedChunks,
-                    $characterCount, $extractionMetadata,
+                    $characterCount, $extractionMetadata, $reservationId, $storedSize,
                 ): AiKnowledgeSource {
                     $clientName = str_replace('\\', '/', $file->getClientOriginalName());
                     $originalName = mb_substr(basename($clientName), 0, 180, 'UTF-8');
@@ -252,11 +270,18 @@ final class KnowledgeSourceManager
                     }
 
                     $source->forceFill(['status' => 'ready', 'processed_at' => now()])->save();
+                    $this->storageQuota->commitReservation(
+                        $reservationId,
+                        'ai_knowledge_source',
+                        (int) $source->getKey(),
+                        $storedSize,
+                    );
 
                     return $source->fresh();
                 });
             } catch (Throwable $exception) {
                 Storage::disk('local')->delete($storagePath);
+                $this->storageQuota->releaseReservation($reservationId);
                 throw $exception;
             }
         } finally {
@@ -278,12 +303,27 @@ final class KnowledgeSourceManager
         $originalName = mb_substr(basename($clientName), 0, 180, 'UTF-8');
         $cleanTitle = trim((string) $title);
         $storagePath = 'ai-knowledge/'.$tenantId.'/'.$workspaceId.'/'.Str::uuid().'.'.strtolower(pathinfo($originalName, PATHINFO_EXTENSION)).'.enc';
+        $encryptedContent = Crypt::encryptString($raw);
+        $reservationId = $this->storageQuota->reserve(
+            $tenantId,
+            $workspaceId,
+            (int) $user->getKey(),
+            'local',
+            $storagePath,
+            strlen($encryptedContent),
+        );
 
-        if (! Storage::disk('local')->put($storagePath, Crypt::encryptString($raw))) {
+        if (! Storage::disk('local')->put($storagePath, $encryptedContent)) {
+            $this->storageQuota->releaseReservation($reservationId);
             throw new RuntimeException('The private knowledge file could not be stored.');
         }
 
         try {
+            $storedSize = (int) Storage::disk('local')->size($storagePath);
+            if ($storedSize < 1 || $storedSize !== strlen($encryptedContent)) {
+                throw new RuntimeException('The private knowledge file size could not be verified.');
+            }
+
             $source = DB::transaction(function () use (
                 $user,
                 $originalName,
@@ -294,8 +334,10 @@ final class KnowledgeSourceManager
                 $storagePath,
                 $tenantId,
                 $workspaceId,
+                $reservationId,
+                $storedSize,
             ): AiKnowledgeSource {
-                return AiKnowledgeSource::query()->create([
+                $source = AiKnowledgeSource::query()->create([
                     'tenant_id' => $tenantId,
                     'workspace_id' => $workspaceId,
                     'created_by' => $user->getKey(),
@@ -322,9 +364,19 @@ final class KnowledgeSourceManager
                         'processor' => 'local-document-worker',
                     ],
                 ]);
+
+                $this->storageQuota->commitReservation(
+                    $reservationId,
+                    'ai_knowledge_source',
+                    (int) $source->getKey(),
+                    $storedSize,
+                );
+
+                return $source;
             });
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($storagePath);
+            $this->storageQuota->releaseReservation($reservationId);
             throw $exception;
         }
 
@@ -563,17 +615,41 @@ final class KnowledgeSourceManager
                     default => 'text/plain',
                 };
                 $newStoragePath = 'ai-knowledge/'.$tenantId.'/'.$workspaceId.'/'.Str::uuid().'.'.$extension.'.enc';
-                if (! Storage::disk('local')->put($newStoragePath, Crypt::encryptString($content))) {
+                $encryptedContent = Crypt::encryptString($content);
+                $reservationId = $this->storageQuota->reserve(
+                    $tenantId,
+                    $workspaceId,
+                    (int) $user->getKey(),
+                    'local',
+                    $newStoragePath,
+                    strlen($encryptedContent),
+                );
+                if (! Storage::disk('local')->put($newStoragePath, $encryptedContent)) {
+                    $this->storageQuota->releaseReservation($reservationId);
                     throw new RuntimeException('The replacement knowledge file could not be stored.');
                 }
 
-                $result = DB::transaction(function () use (
+                try {
+                    $storedSize = (int) Storage::disk('local')->size($newStoragePath);
+                    if ($storedSize < 1 || $storedSize !== strlen($encryptedContent)) {
+                        throw new RuntimeException('The replacement knowledge file size could not be verified.');
+                    }
+                } catch (Throwable $exception) {
+                    Storage::disk('local')->delete($newStoragePath);
+                    $this->storageQuota->releaseReservation($reservationId);
+                    throw $exception;
+                }
+
+                try {
+                    $result = DB::transaction(function () use (
                     $tenantId,
                     $workspaceId,
                     $sourceId,
                     $expectedUpdatedAt,
                     $expectedRevision,
                     $newStoragePath,
+                    $reservationId,
+                    $storedSize,
                     $mimeType,
                     $content,
                     $checksum,
@@ -646,6 +722,12 @@ final class KnowledgeSourceManager
                             'processor' => 'approved-text-replacement',
                         ]),
                     ])->save();
+                    $this->storageQuota->commitReservation(
+                        $reservationId,
+                        'ai_knowledge_source',
+                        (int) $lockedSource->getKey(),
+                        $storedSize,
+                    );
 
                     return [
                         'source_id' => (int) $lockedSource->getKey(),
@@ -653,12 +735,13 @@ final class KnowledgeSourceManager
                         'chunk_count' => count($preparedChunks),
                     ];
                 }, 3);
-            } catch (Throwable $exception) {
-                if (is_string($newStoragePath) && $newStoragePath !== '') {
-                    Storage::disk('local')->delete($newStoragePath);
+                } catch (Throwable $exception) {
+                    if (is_string($newStoragePath) && $newStoragePath !== '') {
+                        Storage::disk('local')->delete($newStoragePath);
+                    }
+                    $this->storageQuota->releaseReservation($reservationId);
+                    throw $exception;
                 }
-                throw $exception;
-            }
 
             try {
                 $cleanupPending = ! Storage::disk('local')->delete($oldStoragePath);
@@ -684,6 +767,15 @@ final class KnowledgeSourceManager
                 } catch (Throwable) {
                     // The replacement is already committed; surface pending cleanup without rolling it back.
                 }
+            }
+
+            if (! $cleanupPending) {
+                $this->storageQuota->releaseStoredFile(
+                    $tenantId,
+                    'ai_knowledge_source',
+                    (int) $result['source_id'],
+                    $oldStoragePath,
+                );
             }
 
             return [
@@ -1409,6 +1501,13 @@ final class KnowledgeSourceManager
                 ])->save();
             }, 3);
 
+            $this->storageQuota->releaseStoredFile(
+                $tenantId,
+                'ai_knowledge_source',
+                (int) $deletion['source_id'],
+                (string) $deletion['storage_path'],
+            );
+
             return [
                 'source_id' => $deletion['source_id'],
                 'title' => $deletion['title'],
@@ -1448,6 +1547,13 @@ final class KnowledgeSourceManager
             'deleted_at' => now(),
             'storage_path' => '',
         ])->save();
+
+        $this->storageQuota->releaseStoredFile(
+            (int) $workspace->tenant_id,
+            'ai_knowledge_source',
+            (int) $source->getKey(),
+            (string) $path,
+        );
     }
 
     /** @return array{0: string, 1: string, 2: string} */

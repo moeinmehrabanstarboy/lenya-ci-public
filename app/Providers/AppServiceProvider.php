@@ -17,6 +17,8 @@ use App\Services\DataExchange\PurchaseExportAdapter;
 use App\Services\DataExchange\SalesExportAdapter;
 use App\Services\Integrations\HttpSmsProvider;
 use App\Services\Integrations\SmsProvider;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
+use App\Services\PlatformMissions\MissionEvaluator;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Credentials\UnconfiguredTaxCredentialKeyProvider;
 use Carbon\CarbonImmutable;
@@ -113,6 +115,38 @@ class AppServiceProvider extends ServiceProvider
         $this->configureGrowthRateLimiting();
         $this->configureHospitalityRateLimiting();
         $this->configureSecurityEventLogging();
+        $this->configurePlatformMissionEvents();
+        $this->configurePlatformIntelligenceEvents();
+    }
+
+    /**
+     * Award event missions only from trusted Laravel lifecycle events.
+     */
+    protected function configurePlatformMissionEvents(): void
+    {
+        Event::listen(Registered::class, static function (Registered $event): void {
+            app(MissionEvaluator::class)->evaluate($event->user, 'auth.user_registered');
+        });
+
+        Event::listen(Verified::class, static function (Verified $event): void {
+            app(MissionEvaluator::class)->evaluate($event->user, 'auth.email_verified');
+        });
+    }
+
+    /**
+     * Record trusted registration signals without collecting personal content.
+     */
+    protected function configurePlatformIntelligenceEvents(): void
+    {
+        Event::listen(Registered::class, static function (Registered $event): void {
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'user.registered',
+                userId: (int) $event->user->getAuthIdentifier(),
+                tenantId: null,
+                workspaceId: null,
+                module: 'auth',
+            );
+        });
     }
 
     /**

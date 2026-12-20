@@ -110,3 +110,13 @@
 ## خارج از دامنه
 
 تطبیق بانکی، اتصال مستقیم به بانک، چندارزی با نرخ تبدیل، مالیات، صورتحساب رسمی و گزارش‌های تحلیلی پیشرفته هنوز قرارداد و تصمیم محصول مستقل می‌خواهند. این قابلیت‌ها نباید با داده ساختگی یا نرخ ارز حدس‌زده‌شده فعال شوند.
+
+
+## Shared personal/business financial identity
+
+- Each financial account in the personal workspace is the canonical identity of the person's account. Its `financial_accounts.shared_account_id` points to itself.
+- A business workspace uses a workspace/branch-local alias with the same `shared_account_id` when it records against that canonical account. The alias is a ledger mapping, not a second real bank account or a separate balance.
+- Ledger entries and account foreign keys remain workspace-scoped. The personal dashboard aggregates through this identity link instead of moving business ledger records into the personal workspace.
+- Personal finance aggregation includes the personal workspace and active business workspaces where the current user has an active owner membership. A user's employee/member access to someone else's business does not expose that business in their personal dashboard.
+- Existing legacy accounts are linked automatically only when institution name, reference hint, account type and currency identify exactly one personal account. Ambiguous or incomplete records remain separate until explicitly reconciled.
+- All totals and balances remain grouped by currency. No implicit foreign-exchange conversion is performed.

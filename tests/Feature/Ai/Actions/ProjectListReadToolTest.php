@@ -362,4 +362,21 @@ class ProjectListReadToolTest extends TestCase
             ],
         ];
     }
+
+    public function test_user_without_tenant_membership_cannot_read_project_daily_logs(): void
+    {
+        [$tenant, $workspace] = $this->createBusinessContext();
+        $member = User::factory()->create();
+        $context = [
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'request_id' => 'project-daily-log-reader-denied',
+        ];
+
+        $this->expectException(AuthorizationException::class);
+        app(ToolRegistry::class)->preview('projects.daily.logs.read', [
+            'project_id' => 1,
+        ], $context);
+    }
 }

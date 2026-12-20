@@ -1070,9 +1070,7 @@ export default function HospitalityReservationWizard() {
                             <Button
                                 variant="outline"
                                 onClick={() =>
-                                    window.location.assign(
-                                        base + '/reservations/new',
-                                    )
+                                    router.visit(base + '/reservations/new')
                                 }
                             >
                                 ثبت رزرو دیگر
@@ -1911,9 +1909,7 @@ export default function HospitalityReservationWizard() {
                                     variant="outline"
                                     onClick={() =>
                                         step === 0
-                                            ? window.location.assign(
-                                                  base + '/reservations',
-                                              )
+                                            ? router.visit(base + '/reservations')
                                             : setStep(step - 1)
                                     }
                                     disabled={

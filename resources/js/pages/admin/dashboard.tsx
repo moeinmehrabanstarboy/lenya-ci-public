@@ -1,0 +1,413 @@
+import { Head, Link } from '@inertiajs/react';
+import {
+    Activity,
+    ArrowLeft,
+    ArrowUpLeft,
+    Bell,
+    Building2,
+    BrainCircuit,
+    ChartPie,
+    Gift,
+    GitBranch,
+    Layers3,
+    Megaphone,
+    ShieldCheck,
+    Users,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
+
+import '../../../css/admin-dashboard-experience.css';
+
+type Overview = {
+    users: { total: number; new_this_week: number };
+    tenants: number;
+    workspaces: {
+        total: number;
+        active: number;
+        business: number;
+        personal: number;
+    };
+    branches: { total: number; active: number };
+    platform_admins: number;
+};
+
+type RecentUser = {
+    id: number;
+    name: string;
+    email: string;
+    created_at: string | null;
+};
+
+type RecentWorkspace = {
+    id: number;
+    name: string;
+    type: string;
+    tenant_name: string | null;
+    created_at: string | null;
+};
+
+type Props = {
+    overview: Overview;
+    recentUsers: RecentUser[];
+    recentWorkspaces: RecentWorkspace[];
+    environment: string;
+    generatedAt: string;
+};
+
+type MetricCardProps = {
+    label: string;
+    value: number;
+    detail: string;
+    icon: ReactNode;
+    tone: 'blue' | 'mint' | 'violet' | 'amber' | 'slate';
+};
+
+const number = (value: number) => value.toLocaleString('fa-IR');
+const dateLabel = (value: string | null) =>
+    value
+        ? new Date(value).toLocaleDateString('fa-IR', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+          })
+        : '—';
+
+function MetricCard({ label, value, detail, icon, tone }: MetricCardProps) {
+    return (
+        <article
+            className={'admin-console-metric admin-console-metric--' + tone}
+            data-dashboard-reveal
+        >
+            <div className="admin-console-metric-icon">{icon}</div>
+            <div className="min-w-0">
+                <p className="admin-console-muted">{label}</p>
+                <p className="admin-console-metric-value">{number(value)}</p>
+                <p className="admin-console-metric-detail">{detail}</p>
+            </div>
+        </article>
+    );
+}
+
+function Shortcut({
+    href,
+    title,
+    description,
+    icon,
+}: {
+    href: string;
+    title: string;
+    description: string;
+    icon: ReactNode;
+}) {
+    return (
+        <Link href={href} className="admin-console-shortcut">
+            <span className="admin-console-shortcut-icon">{icon}</span>
+            <span className="min-w-0 flex-1">
+                <strong>{title}</strong>
+                <span>{description}</span>
+            </span>
+            <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
+        </Link>
+    );
+}
+
+export default function PlatformAdminDashboard({
+    overview,
+    recentUsers,
+    recentWorkspaces,
+    environment,
+    generatedAt,
+}: Props) {
+    return (
+        <>
+            <Head title="مدیریت کل لنیا" />
+            <main className="admin-console" dir="rtl">
+                <header className="admin-console-hero" data-dashboard-reveal>
+                    <div className="admin-console-hero-copy">
+                        <span className="admin-console-eyebrow">
+                            <ShieldCheck
+                                aria-hidden="true"
+                                className="size-4"
+                            />
+                            LENYA / PLATFORM CONTROL CENTER
+                        </span>
+                        <h1>مرکز مدیریت کل لنیا</h1>
+                        <p>
+                            نمای متمرکز وضعیت پلتفرم، حساب‌ها، فضاهای کاری و
+                            ابزارهای مدیریتی؛ همه‌چیز از یک نقطه قابل پیگیری است.
+                        </p>
+                        <div className="admin-console-hero-actions">
+                            <Link
+                                href="/admin/intelligence"
+                                className="admin-console-primary-action"
+                            >
+                                ورود به مرکز هوشمندی
+                                <BrainCircuit
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            </Link>
+                            <Link
+                                href="/admin/growth"
+                                className="admin-console-primary-action"
+                            >
+                                ورود به مرکز رشد
+                                <ArrowUpLeft
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            </Link>
+                            <span className="admin-console-environment">
+                                <span aria-hidden="true" />
+                                محیط {environment}
+                            </span>
+                        </div>
+                    </div>
+                    <div className="admin-console-hero-mark" aria-hidden="true">
+                        <div className="admin-console-hero-orbit">
+                            <span className="admin-console-hero-orbit-core">
+                                <ShieldCheck className="size-9" />
+                            </span>
+                            <span className="admin-console-orbit-dot admin-console-orbit-dot--one" />
+                            <span className="admin-console-orbit-dot admin-console-orbit-dot--two" />
+                            <span className="admin-console-orbit-dot admin-console-orbit-dot--three" />
+                        </div>
+                        <div className="admin-console-hero-caption">
+                            <strong>LENYA</strong>
+                            <span>PLATFORM ADMIN</span>
+                        </div>
+                    </div>
+                </header>
+
+                <section
+                    className="admin-console-section"
+                    aria-labelledby="admin-overview-title"
+                    data-dashboard-reveal
+                >
+                    <div className="admin-console-section-heading">
+                        <div>
+                            <span className="admin-console-section-kicker">
+                                LIVE OVERVIEW
+                            </span>
+                            <h2 id="admin-overview-title">وضعیت کلی پلتفرم</h2>
+                        </div>
+                        <span className="admin-console-updated">
+                            <Activity aria-hidden="true" className="size-4" />
+                            به‌روزرسانی {dateLabel(generatedAt)}
+                        </span>
+                    </div>
+
+                    <div className="admin-console-metrics">
+                        <MetricCard
+                            label="حساب‌های کاربری"
+                            value={overview.users.total}
+                            detail={
+                                '+' +
+                                number(overview.users.new_this_week) +
+                                ' حساب جدید در این هفته'
+                            }
+                            icon={<Users aria-hidden="true" />}
+                            tone="blue"
+                        />
+                        <MetricCard
+                            label="حساب‌های سازمانی"
+                            value={overview.tenants}
+                            detail="مستقل از عضویت فضای کاری"
+                            icon={<Building2 aria-hidden="true" />}
+                            tone="violet"
+                        />
+                        <MetricCard
+                            label="فضاهای کاری"
+                            value={overview.workspaces.total}
+                            detail={
+                                number(overview.workspaces.active) +
+                                ' فضای فعال'
+                            }
+                            icon={<Layers3 aria-hidden="true" />}
+                            tone="mint"
+                        />
+                        <MetricCard
+                            label="شعب ثبت‌شده"
+                            value={overview.branches.total}
+                            detail={
+                                number(overview.branches.active) + ' شعبه فعال'
+                            }
+                            icon={<GitBranch aria-hidden="true" />}
+                            tone="amber"
+                        />
+                        <MetricCard
+                            label="مدیران پلتفرم"
+                            value={overview.platform_admins}
+                            detail={
+                                number(overview.workspaces.business) +
+                                ' کسب‌وکار · ' +
+                                number(overview.workspaces.personal) +
+                                ' فضای شخصی'
+                            }
+                            icon={<ShieldCheck aria-hidden="true" />}
+                            tone="slate"
+                        />
+                    </div>
+                </section>
+
+                <div
+                    className="admin-console-content-grid"
+                    data-dashboard-reveal
+                >
+                    <section
+                        className="admin-console-panel"
+                        aria-labelledby="admin-users-title"
+                    >
+                        <div className="admin-console-panel-heading">
+                            <div>
+                                <span className="admin-console-section-kicker">
+                                    LATEST ACCOUNTS
+                                </span>
+                                <h2 id="admin-users-title">حساب‌های تازه‌وارد</h2>
+                            </div>
+                            <span className="admin-console-panel-count">
+                                {number(recentUsers.length)} حساب
+                            </span>
+                        </div>
+                        {recentUsers.length === 0 ? (
+                            <p className="admin-console-empty">
+                                هنوز حسابی ثبت نشده است.
+                            </p>
+                        ) : (
+                            <div className="admin-console-list">
+                                {recentUsers.map((user) => (
+                                    <div
+                                        className="admin-console-user-row"
+                                        key={user.id}
+                                    >
+                                        <span className="admin-console-avatar">
+                                            {user.name.slice(0, 1)}
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <strong>{user.name}</strong>
+                                            <span>{user.email}</span>
+                                        </span>
+                                        <time
+                                            dateTime={
+                                                user.created_at ?? undefined
+                                            }
+                                        >
+                                            {dateLabel(user.created_at)}
+                                        </time>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+
+                    <section
+                        className="admin-console-panel"
+                        aria-labelledby="admin-shortcuts-title"
+                    >
+                        <div className="admin-console-panel-heading">
+                            <div>
+                                <span className="admin-console-section-kicker">
+                                    CONTROL TOOLS
+                                </span>
+                                <h2 id="admin-shortcuts-title">
+                                    دسترسی سریع مدیریتی
+                                </h2>
+                            </div>
+                            <span className="admin-console-panel-count">
+                                مرکز فرمان
+                            </span>
+                        </div>
+                        <div className="admin-console-shortcuts">
+                            <Shortcut
+                                href="/admin/growth"
+                                title="مرکز رشد"
+                                description="شاخص‌ها، جذب و تبدیل مشتری"
+                                icon={<ChartPie aria-hidden="true" />}
+                            />
+                            <Shortcut
+                                href="/admin/growth/plans"
+                                title="پلن‌ها و ظرفیت"
+                                description="مدیریت کاتالوگ پلن‌ها و سهمیه‌ها"
+                                icon={<Layers3 aria-hidden="true" />}
+                            />
+                            <Shortcut
+                                href="/admin/growth/announcements"
+                                title="اطلاعیه‌های سراسری"
+                                description="انتشار و پیگیری اعلان‌های پلتفرم"
+                                icon={<Bell aria-hidden="true" />}
+                            />
+                            <Shortcut
+                                href="/admin/growth/missions"
+                                title="مأموریت‌ها و پاداش‌ها"
+                                description="مدیریت مأموریت‌ها و درخواست‌های کاربران"
+                                icon={<Gift aria-hidden="true" />}
+                            />
+                            <Shortcut
+                                href="/admin/growth/leads"
+                                title="سرنخ‌ها"
+                                description="پیگیری سرنخ‌های ورودی پلتفرم"
+                                icon={<Megaphone aria-hidden="true" />}
+                            />
+                        </div>
+                    </section>
+                </div>
+
+                <section
+                    className="admin-console-panel"
+                    aria-labelledby="admin-workspaces-title"
+                    data-dashboard-reveal
+                >
+                    <div className="admin-console-panel-heading">
+                        <div>
+                            <span className="admin-console-section-kicker">
+                                WORKSPACE ACTIVITY
+                            </span>
+                            <h2 id="admin-workspaces-title">
+                                فضاهای کاری اخیر
+                            </h2>
+                        </div>
+                        <span className="admin-console-panel-count">
+                            {number(overview.workspaces.total)} فضای کاری
+                        </span>
+                    </div>
+                    {recentWorkspaces.length === 0 ? (
+                        <p className="admin-console-empty">
+                            هنوز فضای کاری ثبت نشده است.
+                        </p>
+                    ) : (
+                        <div className="admin-console-workspaces">
+                            {recentWorkspaces.map((workspace) => (
+                                <article
+                                    className="admin-console-workspace-row"
+                                    key={workspace.id}
+                                >
+                                    <span className="admin-console-workspace-icon">
+                                        {workspace.type === 'business' ? (
+                                            <Building2 aria-hidden="true" />
+                                        ) : (
+                                            <Users aria-hidden="true" />
+                                        )}
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <strong>{workspace.name}</strong>
+                                        <span>
+                                            {workspace.tenant_name ??
+                                                (workspace.type === 'business'
+                                                    ? 'فضای کسب‌وکار'
+                                                    : 'فضای شخصی')}
+                                        </span>
+                                    </span>
+                                    <span className="admin-console-workspace-type">
+                                        {workspace.type === 'business'
+                                            ? 'کسب‌وکار'
+                                            : 'شخصی'}
+                                    </span>
+                                </article>
+                            ))}
+                        </div>
+                    )}
+                </section>
+            </main>
+        </>
+    );
+}

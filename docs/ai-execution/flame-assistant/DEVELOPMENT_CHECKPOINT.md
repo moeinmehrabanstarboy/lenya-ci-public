@@ -616,6 +616,50 @@ The repository has been merged and CI-tested, but the user's own Windows machine
 - No database migration or production configuration change was made. Manual Windows/WAMP verification remains pending.
 - Next: verify completion of the full SQLite and MySQL runs, then fast-forward the existing Windows checkout from \`origin/development\` using the clean-tree guard and \`git pull --ff-only\`. Test: click Flame once to show the mic, click again to hide it, and confirm the mic control can still invoke push-to-talk when shown. Preserve the existing local database.
 
+## Shared server upload storage quota — 2026-12-18
+
+- Implementation commit: `af124380c4b0f1f1862ef6124c0ce57e9bd73683` on `development`; latest branch HEAD after the repository frontend formatter: `dde0fa7812fa49c6d95d8efb24777dda85ec941a`.
+- Added a configurable shared server-wide quota with a default of 200 MiB (`209715200` bytes). Persisted private Project documents and Growth media share the same capacity; this is not a per-file or per-Tenant quota.
+- Added a singleton lock row and `ServerUploadQuota`. Project uploads, Growth uploads, Growth media deletion and scheduled media pruning acquire the same row lock inside a database transaction. Usage is summed from persisted `size_bytes` metadata while the lock is held, serializing concurrent mutations.
+- The existing per-file caps remain: Project documents 20 MiB and Growth media 10 MiB. Existing MIME/type restrictions and private local-disk behavior remain in place. The Growth media library now displays used, available and total server storage.
+- Added `ServerUploadQuotaTest` to verify combined Project+Growth accounting and rejection beyond remaining capacity; added a Growth endpoint test confirming rejection occurs before file or audit-record persistence.
+- Code files: `app/Services/Storage/ServerUploadQuota.php`, `config/upload.php`, `database/migrations/2026_12_18_235500_create_server_upload_quota_locks_table.php`, ProjectAccountingService, GrowthMediaController, PruneGrowthMediaAssets, `ServerUploadQuotaTest`, GrowthMediaLibraryTest and `resources/js/pages/admin/growth/media/index.tsx`.
+- Exact-head CI for code commit `af12438...`: Growth backend tests and Growth dependency security audit passed. Main SQLite PHPUnit suite was still running. Growth TypeScript and MySQL Growth migrations/tests were still running. The initial operations-MySQL and dependency-audit workflows were cancelled when the frontend formatter produced `dde0fa7...`; the formatter workflow succeeded. These outcomes do not constitute a complete green run for the current HEAD.
+- Next: trigger/collect exact-head CI on `dde0fa7...`, fix any real failure and rerun. Then continue the remaining Flame dashboard/domain-read gaps. No local PHP/PHPUnit run is claimed.
+- Branch safety: development only; `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not changed. No merge or PR operation was performed.
+
+## Flame Store / Operations dashboard summary and cross-DB regression fixes — 2026-12-19
+
+- Base HEAD: `9fe8f254b339d6a789566b30ac83b5c76bb3db04` on `development`; `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not changed.
+- Added `store.dashboard.summary.read` (`store.view`) and `operations.dashboard.summary.read` (`operations.view`) to `ActionsToolProvider`. Both share a read-only helper that delegates to the existing `SharedOperationsService::pageData('inventory')` and `pageData('purchasing')` paths used by the UI dashboard.
+- The output contains bounded KPI counts, permission capability booleans and allowlisted recent sales, purchases and stock-movement summaries. Order rows omit amounts, customers/suppliers, payment information, actor identity and database/ledger IDs. Stock movement output omits internal selectors. The product-catalog count is Workspace-wide as in the existing dashboard; warehouse, stock, order and movement counts remain within the user's assigned branch scope.
+- Added regression coverage for owner-level Store and Operations summaries, privacy allowlisting, branch-only order/warehouse visibility and the Workspace-wide product catalog count. PromptComposer guidance explicitly tells Flame how to interpret the tool and what must not be inferred.
+- Fixed two cross-DB/test-quality defects found by the previous exact-head run: `LocalBusinessCohortCommandTest` restores its fixture Tenant context and uses Pint-sorted imports; `RewardRedemptionServiceTest` now verifies JSON snapshot values without relying on database JSON-object key ordering.
+- Exact-head baseline validation at `9fe8f254...`: full SQLite PHPUnit, purchase receipt integrity, workflow regression and SQLite migration rollback/reapply passed. Assistant4 browser, live Qwen3.5 Persian tool calls, Piper/Faster-Whisper round trip and dependency security audit passed. MySQL 8.4 migrations and rollback/reapply passed; full MySQL Laravel suite had 1,367 passes, 1 skip and one failure in `RewardRedemptionServiceTest` caused only by JSON object key order. Static quality reported only import ordering and an extra blank line in `LocalBusinessCohortCommandTest`. Both defects are corrected in this commit.
+- New Store/Operations dashboard tools and their regression test are new on this commit; they still require exact-head SQLite/MySQL 8.4, static/OpenAPI/frontend and browser/API CI before being considered verified. No local PHP/PHPUnit run is claimed.
+- Changed code: `app/Ai/Actions/Providers/ActionsToolProvider.php`, `app/Ai/Core/Orchestration/PromptComposer.php`, `tests/Feature/Ai/Actions/WorkspaceOperationalReadToolsTest.php`, `tests/Feature/LocalBusinessCohortCommandTest.php`, `tests/Feature/PlatformMissions/RewardRedemptionServiceTest.php`.
+- Next: run and review all exact-head workflows; fix concrete failures and rerun. Continue auditing remaining vertical and financial dashboards with their existing profile, permission and branch boundaries. Keep financial writes, settlement, cash/payment and irreversible actions behind explicit approvals.
+- Branch safety: development only; keep `main` untouched. No merge or PR operation was performed.
+
+## Store / Operations dashboard PHP string syntax correction — 2026-12-19
+
+- Follow-up to `25caf696ca532697edcc1512dfffdd8340e4ef07`: the exact-head document-intelligence workflow caught an unescaped English apostrophe in two PHP single-quoted strings. `ActionsToolProvider.php` and `PromptComposer.php` now use apostrophe-free wording while preserving the branch-scope guidance.
+- The exact-head knowledge lifecycle worker tests passed, and the isolated worker image/network-disabled smoke test passed; the Laravel chat-citation integration failed because PromptComposer could not parse. This correction addresses that identified parse error. Re-run all exact-head tests and browser/API validation before marking green.
+- The dashboard tools remain read-only and preserve the existing SharedOperationsService branch/Workspace boundaries; no financial amount or customer/party data is exposed.
+- Next: validate PHP syntax and full CI after the correction, then continue remaining dashboard/domain capability gaps.
+- `main` remains unchanged; only `development` is updated. No merge or PR operation was performed.
+
+
+## Flame knowledge-version handoff — 2026-12-20
+
+- Current implementation is on `development`, code/test HEAD `a80b3922b9a577d7453feac5745302129a548d0c`.
+- Manager-only `workspace.knowledge.sources.manage.read` returns up to 20 safe source descriptors with version number, active flag and opaque revision; no filenames/checksums/storage paths/document bytes.
+- Manager-only `workspace.knowledge.source.promote_version` links an independently uploaded and fully ready PDF/image candidate to an existing current PDF/image source. It requires exact revisions for both source rows, like-for-like file family, explicit confirmation plus separate approval, checksum/decryption verification and non-empty indexes. It preserves superseded encrypted files/chunks and changes retrieval to the current ready source only. Normal binary upload remains through the authenticated Workspace UI.
+- API exposes safe version metadata; PromptComposer prevents pretending that JSON tools accept binary data and requires the manager to identify the exact candidate after upload and processing.
+- Regression tests cover manager-only discovery, private catalog field minimization, no change before approval, approved transition to version 2, retention of prior encrypted file/chunks, search behavior before/after promotion, stale revision, missing confirmation and PDF/image family mismatch.
+- Exact-head SQLite suite passed: 1,431 tests, 12,976 assertions, 13 skipped. Static/Pint, OpenAPI, frontend contract/build, SQLite migration rollback/reapply and workflow/purchase/loyalty regressions passed. Security audit passed. Piper/Whisper passed. Qwen3.5 and MySQL full-suite results were still pending at last checkpoint.
+- Next: verify MySQL 8.4 full suite and the remaining live/browser jobs, then continue remaining audited development tasks. Preserve `development` only; no main/feature integration without the user's explicit permission.
+
 ## Full application intelligence — implementation handoff (2026-12-17)
 
 The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md\`. It records the active branch/base, delivered scope, changed files, exact GitHub Actions run IDs and pending work. Resume from that document rather than repeating the navigation/provider implementation.

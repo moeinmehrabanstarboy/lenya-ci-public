@@ -1,10 +1,12 @@
 # Subscription & Entitlements — Backend Contract
 
+> **وضعیت این سند:** این قرارداد، مبنای تاریخی Entitlementها را نگه می‌دارد. وضعیت جاری کاتالوگ، قیمت‌گذاری، مدیریت پلن و Providerها در [قرارداد جدید Backend](subscriptions/backend-contract.md) و [تعریف تجربه پلن‌ها](plan-experience.md) ثبت می‌شود. در صورت تعارض، مستندات جدیدتر و وضعیت واقعی شاخه `development` مرجع‌اند.
+
 ## Scope and ownership
 
 This document describes the existing subscription foundation and the shared entitlement contract. Tenant is the subscription owner. Workspace and module access must be resolved from the active server-side Tenant context; a client-supplied tenant/workspace ID is never authorization.
 
-This workstream does not implement a payment gateway, payment collection, pricing, or automatic charging. The Plans page intentionally keeps plan switching disabled until those product decisions are approved.
+The repository now includes Vandar and Stripe checkout/provider adapters, payment lifecycle handling and an allowlisted platform-admin plan catalogue editor. These code paths are not equivalent to Production activation: new commercial prices still require owner approval, and live payment remains gated by provider/merchant settings, jurisdiction and tax policy. The current public catalogue is `start`, `growth_3` and `professional`, alongside the permanent personal workspace. `enterprise` is shown as a contact-led custom offer while remaining unpublished for self-service checkout.
 
 ## Existing foundation retained
 
@@ -55,6 +57,10 @@ The approved plan limits are stored separately in \`plan_quotas\`; they are not 
 | \`business\` (B) | 10 | 3 |
 | \`growth\` (C) | 1,000 | 10 |
 
+**Current shared-workspace catalogue:** `start` provides 1 business Workspace, 3 members and 3 branches per Workspace; `growth_3` provides 3 business Workspaces, 10 members and 5 branches per Workspace; `professional` provides 5 business Workspaces, 30 members and 5 branches per Workspace. These member/branch quotas are stored in `plan_quotas` and enforced server-side. The Enterprise offer is shown as a contact-led custom card, but remains unpublished for self-service checkout. The older table above describes historical plan codes only.
+
+The personal Workspace and Personal Finance remain free and permanent alongside the paid business-workspace plans. The finalized commercial migration configures prices and quotas for the three published business plans; each includes the 13 base modules from `WorkspaceProfileCatalog`; their actual `workspace_modules` entitlement remains centrally configurable and is what the public comparison page renders.
+
 Both limits are per Business Workspace, not shared across every Workspace in a Tenant.
 
 - The member count includes the Workspace owner and all active \`workspace_user\` memberships. Inactive memberships do not consume a seat. Pending invitations do not reserve seats; invitation acceptance re-checks the quota under the Workspace and Subscription locks.
@@ -65,10 +71,23 @@ Both limits are per Business Workspace, not shared across every Workspace in a T
 
 **Plan A compatibility note:** the existing \`personal\` plan still has \`business_workspaces.limit = 0\` and is personal-finance-only. Its 3-member/1-Branch quota values are configured, but they do not enable a Business Workspace. If Plan A is intended to include one Business Workspace, that is a separate product entitlement change and must be approved explicitly; the quotas alone must not silently change the plan's product scope.
 
+
+
+### Finalized commercial catalog (Iran)
+
+| Plan | Monthly | Annual upfront | Effective monthly on annual billing | Annual saving |
+|---|---:|---:|---:|---:|
+| Start | 319,000 Toman | 3,300,000 Toman | 275,000 Toman | 14% |
+| Growth | 590,000 Toman | 5,400,000 Toman | 450,000 Toman | 24% |
+| Professional | 780,000 Toman | 7,800,000 Toman | 650,000 Toman | 17% |
+
+Transactions, documents, receipts, cheques and financial turnover have no plan-level cap. Paid-plan Flame use is currently uncapped at the subscription tier; the Personal tier includes 30 initial requests per account with no recurring reset. This is enforced transactionally in `ai_usage_counters`; active commercial subscriptions are exempt from the Personal cap. Online support is offered on every tier. Proposed per-Tenant storage capacities (10/25/50 GB) must not be marketed until storage usage is measured and enforced by the backend.
+
 ## Plan definition integrity
 
-- Plans with active subscribers cannot have their semantic definition changed.
-- Plan entitlements cannot be inserted, changed or deleted while their plan has active subscribers.
+- Plans with active subscribers cannot have their semantic definition or entitlements changed through ordinary admin configuration.
+- Price amount, yearly amount, currency, billing interval, Stripe Price IDs and tax-inclusive flag cannot change while the plan has an active subscriber or an unresolved payment (`pending`, `gateway_unknown`, `refund_pending`). Both the Eloquent model and MySQL/SQLite migration `2026_12_18_235200_protect_plan_billing_terms.php` enforce this billing-term lock.
+- Active/published flags may be changed to stop new sales; this does not rewrite, transfer or cancel existing subscriptions.
 - A Subscription cannot be reassigned to another Tenant through Eloquent or direct SQL; Tenant ownership is immutable after creation. Feature keys are centralized as constants in `EntitlementService` and reused by plan display, plan changes and shared props.
 - Plans referenced by subscription or subscription-event history cannot be deleted.
 - A plan may be deactivated to stop new selection without invalidating existing active subscriptions.
@@ -81,12 +100,16 @@ Both limits are per Business Workspace, not shared across every Workspace in a T
 | Read active plan and quota summary | Shared Inertia tenancy props |
 | Read current subscription, effective features and quotas as JSON | `GET /api/subscription/current` (`subscription.current`) |
 | Plan catalogue read | `GET /plans` |
-| Schedule cancellation at period end | `POST /subscription/cancellation` |
-| Resume scheduled cancellation | `POST /subscription/cancellation/resume` |
+| Vandar Checkout | `POST /plans/checkout`; implemented and environment-gated |
+| Stripe Checkout | `POST /plans/checkout/stripe`; implemented and environment-gated |
+| Vandar direct-debit authorization | `POST /plans/checkout/direct-debit`; requires separate enablement and explicit user consent |
+| Downgrade with Workspace retention selection | `POST /subscription/downgrade` |
+| Schedule cancellation / resume | `POST /subscription/cancellation` / `POST /subscription/cancellation/resume` |
+| Provider callbacks / webhooks | Vandar callbacks and signed `POST /webhooks/stripe` |
+| Refund | `POST /payments/{payment}/refund`; authorization and payment state checked in Backend |
 | Expire ended subscriptions | Hourly `subscriptions:expire` scheduler |
-| Upgrade/downgrade domain operation | Existing `ChangeSubscriptionPlan` service; no public plan-switch route while pricing/payment remains disabled |
-| Renewal / payment collection | Not enabled; requires a separate approved product/payment decision |
-| Admin plan editor | Not present; do not expose plan mutation endpoints without an authorization/administration design |
+| Admin plan editor | `GET /admin/growth/plans`, `PATCH .../{plan}/quotas` and `PATCH .../{plan}/commercial`; allowlisted Platform Admin only |
+| Production payment collection | Not active by default; requires explicit owner approval, merchant credentials, jurisdiction/currency/tax policy and sandbox acceptance |
 
 ## Personal Finance route enforcement
 

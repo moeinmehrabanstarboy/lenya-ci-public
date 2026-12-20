@@ -986,12 +986,8 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertDatabaseCount('gaming_session_bill_items', 4);
 
         app(CurrentTenant::class)->set($tenant);
-        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
-            'name' => 'صندوق گیم‌نت',
-            'type' => 'cash',
-            'currency' => (string) $bill->currency,
-            'branch_id' => $branch->id,
-        ]);
+        $personalWorkspace = $tenant->personalWorkspace()->firstOrFail();
+        $this->assertDatabaseCount('financial_accounts', 0);
         $alternateCategory = app(CreateFinancialCategory::class)->execute(
             $workspace,
             $owner,
@@ -1006,7 +1002,6 @@ class GamingSessionWorkflowTest extends TestCase
             $bill->id,
         ]);
         $paymentBase = [
-            'financial_account_id' => $account->getKey(),
             'category_id' => $alternateCategory->getKey(),
         ];
 
@@ -1025,6 +1020,20 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertSame(1, (int) $category->is_active);
         $this->assertSame(1, (int) $category->is_system);
         $this->assertSame('income-rent', (string) $category->template_key);
+
+        $personalAccount = DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $personalWorkspace->getKey())
+            ->firstOrFail();
+        $account = DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('shared_account_id', $personalAccount->id)
+            ->firstOrFail();
+        $this->assertSame('bank', (string) $personalAccount->type);
+        $this->assertSame((int) $personalAccount->id, (int) $personalAccount->shared_account_id);
+        $this->assertSame('حساب بانکی مشترک', (string) $personalAccount->name);
         $this->assertDatabaseHas('gaming_session_payments', [
             'bill_id' => $bill->id,
             'category_id' => $category->id,
@@ -1042,7 +1051,6 @@ class GamingSessionWorkflowTest extends TestCase
             $session->id,
         ]);
         $settlementPayload = [
-            'financial_account_id' => $account->getKey(),
             'idempotency_key' => 'gaming-bill-settle-0001',
         ];
 
@@ -1074,7 +1082,7 @@ class GamingSessionWorkflowTest extends TestCase
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('bill_id', $bill->id)
-                ->where('financial_account_id', $account->getKey())
+                ->where('financial_account_id', $account->id)
                 ->where('category_id', $category->id)
                 ->count(),
         );
@@ -1102,8 +1110,19 @@ class GamingSessionWorkflowTest extends TestCase
         ]))
             ->assertOk()
             ->assertJsonPath('sessions.0.bill.status', 'settled')
-            ->assertJsonPath('sessions.0.payments.0.paymentMethod', 'cash')
-            ->assertJsonPath('sessions.0.payments.0.financialAccountName', 'صندوق گیم‌نت');
+            ->assertJsonPath('sessions.0.payments.0.paymentMethod', 'bank')
+            ->assertJsonPath('sessions.0.payments.0.financialAccountName', 'حساب بانکی مشترک');
+        $this->get(route('personal-finance.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('summary.0.currency', (string) $bill->currency)
+                ->where('summary.0.incomeTotal', fn ($value): bool => abs((float) $value - 37.0) < 0.001)
+                ->where('summary.0.expenseTotal', fn ($value): bool => abs((float) $value) < 0.001)
+                ->has('accounts', 1)
+                ->where('accounts.0.balance', fn ($value): bool => abs((float) $value - 37.0) < 0.001)
+                ->has('recentTransactions', 2)
+                ->where('recentTransactions.0.workspaceName', $workspace->name)
+            );
         $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.session.bill_paid', $bill->id);
     }
 

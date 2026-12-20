@@ -20,6 +20,7 @@ type Account = {
     isActive: boolean;
     hasTransactions: boolean;
     balance: string;
+    sharedWorkspaces?: string[];
 };
 
 type Props = {
@@ -159,7 +160,7 @@ export default function PersonalFinanceAccounts({
     return (
         <FinanceShell
             title="حساب‌ها و دارایی‌ها"
-            subtitle={`حساب‌های واقعی فضای شخصی «${workspace.name}»؛ مانده‌ها از دفترکل محاسبه می‌شوند.`}
+            subtitle={`حساب‌های اصلی شما در فضای شخصی «${workspace.name}»؛ مانده‌ها با احتساب حساب‌های پیوندی کسب‌وکارهای متعلق به شما محاسبه می‌شوند.`}
             active="/personal-finance/accounts"
             live
             actions={
@@ -434,6 +435,20 @@ export default function PersonalFinanceAccounts({
                                     ? ` · ${account.referenceHint}`
                                     : ''}
                             </p>
+                            {account.sharedWorkspaces &&
+                                account.sharedWorkspaces.some(
+                                    (name) => name !== workspace.name,
+                                ) && (
+                                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                                        در کسب‌وکارهای شما:{' '}
+                                        {account.sharedWorkspaces
+                                            .filter(
+                                                (name) =>
+                                                    name !== workspace.name,
+                                            )
+                                            .join('، ')}
+                                    </p>
+                                )}
                             <div className="mt-4 flex flex-wrap justify-between gap-2 border-t pt-3">
                                 <Button
                                     size="sm"

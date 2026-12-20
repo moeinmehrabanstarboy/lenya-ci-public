@@ -8,6 +8,7 @@ use App\Ai\Core\Orchestration\PromptComposer;
 use App\Ai\Core\Runtime\LocalModelRouter;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\UnavailableRuntime;
+use App\Ai\Flame\FlameServiceProvider;
 use App\Ai\Knowledge\KnowledgeServiceProvider;
 use App\Ai\Voice\VoiceServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -20,6 +21,7 @@ class AiServiceProvider extends ServiceProvider
     /** @var array<int, class-string> */
     private const OPTIONAL_PROVIDERS = [
         ActionsServiceProvider::class,
+        FlameServiceProvider::class,
         KnowledgeServiceProvider::class,
         VoiceServiceProvider::class,
     ];

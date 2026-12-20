@@ -1,6 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
 
 type Industry = {
     id: number;
@@ -66,12 +65,7 @@ export default function GrowthIndustries({ industries }: Props) {
     ] as const;
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'صنایع هدف', href: '/admin/growth/industries' },
-            ]}
-        >
+        <>
             <Head title="مدیریت صنایع | Lenya Growth" />
             <div
                 dir="rtl"
@@ -251,6 +245,6 @@ export default function GrowthIndustries({ industries }: Props) {
                     </form>
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }

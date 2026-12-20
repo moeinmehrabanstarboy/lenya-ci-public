@@ -18,11 +18,25 @@
 
 ## Routeهای اشتراک
 
-| Method | Path | Name | دسترسی |
+| Method | Path | Name | دسترسی / کنترل |
 |---|---|---|---|
+| GET | `/pricing` | `pricing.index` | عمومی؛ معرفی و مقایسه پلن‌ها پیش از ثبت‌نام |
 | GET | `/plans` | `plans.index` | کاربر واردشده با Tenant فعال |
+| GET | `/api/subscription/current` | `subscription.current` | Tenant فعال؛ محدودیت ۶۰ درخواست در دقیقه |
+| POST | `/plans/checkout` | `payments.checkout` | مالک Tenant؛ Vandar؛ محدودیت ۵ درخواست در دقیقه |
+| POST | `/plans/checkout/stripe` | `payments.stripe.checkout` | مالک Tenant؛ Stripe؛ محدودیت ۵ درخواست در دقیقه |
+| POST | `/plans/checkout/direct-debit` | `payments.vandar.direct-debit.checkout` | مالک Tenant؛ مجوز برداشت صریح؛ محدودیت ۵ درخواست در دقیقه |
+| POST | `/subscription/downgrade` | `subscription.downgrade` | مالک Tenant؛ انتخاب صریح Workspaceهای باقی‌مانده؛ محدودیت ۵ درخواست در دقیقه |
 | POST | `/subscription/cancellation` | `subscription.cancellation.schedule` | مالک Tenant فعال؛ محدودیت ۵ درخواست در دقیقه |
 | POST | `/subscription/cancellation/resume` | `subscription.cancellation.resume` | مالک Tenant فعال؛ محدودیت ۵ درخواست در دقیقه |
+| GET | `/payments/vandar/callback` | `payments.vandar.callback` | Callback محدودشده؛ تأیید تراکنش در Backend |
+| GET | `/payments/vandar/authorization/callback` | `payments.vandar.authorization.callback` | Callback مجوز برداشت؛ تأیید سرور |
+| POST | `/payments/vandar/withdrawal/notify` | `payments.vandar.withdrawal.notify` | اعلان Provider؛ کنترل و تطبیق برداشت |
+| POST | `/webhooks/stripe` | `webhooks.stripe` | امضای Webhook Stripe؛ بدون CSRF؛ محدودیت نرخ |
+| POST | `/payments/{payment}/refund` | `payments.refund` | مسیر احراز هویت‌شده؛ مجوز و وضعیت سند در Backend بررسی می‌شود |
+| GET | `/payments/success` | `payments.success` | بازگشت مرورگر؛ صرفاً هدایت به صفحه پلن‌ها و نه اثبات پرداخت |
+
+Routeهای پرداخت در `routes/payments.php` و routeهای اشتراک در `routes/web.php` تعریف شده‌اند. هیچ‌یک از پارامترهای Tenant/Plan ارسالی مرورگر به‌تنهایی مجوز محسوب نمی‌شوند؛ Controller مالک Tenant و وضعیت Plan را از Context/Database سمت سرور بررسی می‌کند.
 
 هر دو عملیات لغو فقط از طریق Backend مجوزسنجی می‌شوند. تغییر Tenant، نبود عضویت مالک، نبود اشتراک فعال یا نداشتن تاریخ پایان دوره باعث رد درخواست می‌شود.
 
@@ -55,3 +69,46 @@
 - اطلاعات Sandbox معتبر، قرارداد Callback و مجوز فعال‌سازی Production.
 
 هیچ Redirect مرورگر یا ورودی Frontend به‌تنهایی وضعیت پرداخت موفق را اثبات نمی‌کند. فعال‌سازی و تمدید باید بر تأیید مستقل Provider تکیه کنند. برای Stripe، بازپرداخت جزئی با مبلغ تجمعی Charge ثبت می‌شود و تنها وقتی مبلغ تجمعی برابر مبلغ واقعی برداشت‌شده باشد وضعیت پرداخت `refunded` می‌شود. مبلغ واقعی برداشت‌شده ممکن است شامل مالیات و بیشتر از قیمت پایه پلن باشد.
+
+
+## کاتالوگ فعلی و مدیریت تجاری پلن‌ها
+
+کاتالوگ جدید شامل فضای شخصی رایگان و سه پلن تجاری `start` (یک فضای کسب‌وکاری)، `growth_3` (سه فضا) و `professional` (پنج فضا) است. پلن `enterprise` در صفحه به‌عنوان پیشنهاد اختصاصی و تماس با پشتیبانی نمایش داده می‌شود، اما `is_published=false` باقی می‌ماند تا وارد Checkout عمومی نشود.
+
+سه پلن تجاری هر ۱۳ ماژول پایه فعلی را دارند؛ `workspace_modules` و سهمیه‌ها همچنان از Entitlement سمت سرور خوانده می‌شوند. سهمیه‌های مصوب per-Workspace عبارت‌اند از: Start سه عضو و سه شعبه، Growth ده عضو و پنج شعبه، Professional سی عضو و پنج شعبه؛ تعداد اعضا مالک Workspace را نیز شامل می‌شود. سهمیه قدیمی `personal` فقط برای سازگاری تاریخی است و مجوز ایجاد فضای کسب‌وکار نمی‌دهد. کنترل نقش‌ها و دسترسی‌ها برای پلن‌های تجاری فعال است.
+
+پنل مدیریت در مسیر `/admin/growth/plans` این دو عملیات مستقل را ارائه می‌دهد:
+- `PATCH /admin/growth/plans/{plan}/quotas`: ظرفیت فضای کسب‌وکاری، سهمیه اختیاری اعضا/شعب و مجموعه ماژول‌های مجاز.
+- `PATCH /admin/growth/plans/{plan}/commercial`: قیمت ماهانه/سالانه، کد ارز، Stripe Price IDهای ماهانه/سالانه، شمول مالیات، فعال بودن و انتشار کاتالوگ.
+
+هر دو مسیر فقط در گروه `auth + EnsureGrowthPlatformAdmin + throttle:growth-admin` هستند و عملیات تغییر کاتالوگ Audit می‌شود. انتشار یک پلن به‌تنهایی Provider را فعال نمی‌کند. اگر مبلغی ثبت نشده باشد، کارت قیمت «به‌زودی اعلام می‌شود» را نشان می‌دهد و Checkout آن دوره در دسترس نیست.
+
+تعریف قیمت از طریق Controller و Eloquent محافظت می‌شود. تغییر مبلغ، ارز، دوره، Stripe Price ID یا وضعیت شمول مالیات برای پلنی که اشتراک فعال یا Payment با وضعیت `pending`، `gateway_unknown` یا `refund_pending` دارد مسدود است. Migration `2026_12_18_235200_protect_plan_billing_terms.php` همین حفاظت را با Trigger در SQLite/MySQL برای تغییرات مستقیم SQL نیز اعمال می‌کند. خاموش‌کردن فروش جدید یا خارج‌کردن پلن از کاتالوگ، اشتراک‌های جاری را باطل نمی‌کند.
+
+قیمت‌های مصوب کاتالوگ ایران (نمایش تومان) به‌ترتیب Start: ماهانه ۳۱۹٬۰۰۰ و سالانه ۳٬۳۰۰٬۰۰۰؛ Growth: ماهانه ۵۹۰٬۰۰۰ و سالانه ۵٬۴۰۰٬۰۰۰؛ Professional: ماهانه ۷۸۰٬۰۰۰ و سالانه ۷٬۸۰۰٬۰۰۰ هستند. معادل ماهانه پرداخت سالانه ۲۷۵٬۰۰۰، ۴۵۰٬۰۰۰ و ۶۵۰٬۰۰۰ تومان است؛ تخفیف واقعی سالانه به‌ترتیب حدود ۱۴٪، ۲۴٪ و ۱۷٪ است. مقدار `IRR` در DB به ریال و در UI به تومان نمایش داده می‌شود. اسناد، رسیدها، چک‌ها، تراکنش‌ها و گردش مالی سقف پلنی ندارند؛ Flame در پلن‌های تجاری فعلاً بدون سقف پلنی است و پلن شخصی ۳۰ درخواست اولیه برای هر حساب دارد؛ این سهمیه دوره‌ای بازنشانی نمی‌شود و در `ai_usage_counters` با قفل/شمارنده تراکنشی اعمال می‌شود. اشتراک تجاری فعال از سقف پلنی Flame مستثنا است. پشتیبانی برخط در همه پلن‌ها ارائه می‌شود. سهمیه فایل حساب Personal/Start/Growth/Professional به‌ترتیب ۲۰۰/۳۰۰/۵۰۰/۱۰۲۴ MiB است. Enterprise می‌تواند سهمیه پیش‌فرض Plan یا سهمیه قراردادی Tenant داشته باشد؛ مقدار Tenant بر پیش‌فرض اولویت دارد و در نبود هر دو، بارگذاری fail-closed است. مصرف واقعی در `tenant_storage_files` برای Knowledge، Data Import، اسناد خصوصی پروژه و مدارک فایل‌دار مأموریت محاسبه می‌شود. Export موقت و رسانه سراسری پلتفرم خارج از سهمیه Tenant هستند؛ اسناد پروژه علاوه بر سهمیه مشتری، سقف مستقل `ServerUploadQuota` را نیز رعایت می‌کنند. فایل‌های موجود هنگام تنزل یا عبور از ظرفیت حذف نمی‌شوند. هیچ کلید، Secret یا Token در فرم مدیریت ذخیره یا نمایش داده نمی‌شود.
+
+
+### قرارداد فنی سهمیه ذخیره‌سازی Tenant
+
+- `plan_storage_quotas` ظرفیت پیش‌فرض هر Plan را بر حسب بایت نگهداری می‌کند. ظرفیت‌های مصوب: Personal = ۲۰۰ MiB، Start = ۳۰۰ MiB، Growth_3 = ۵۰۰ MiB و Professional = ۱۰۲۴ MiB. Enterprise می‌تواند پیش‌فرض خالی داشته باشد.
+- `tenant_storage_quotas` ظرفیت قراردادی اختصاصی هر Tenant Enterprise را ثبت می‌کند. `TenantStorageQuotaService::quotaBytesForTenant` ابتدا override Tenant را می‌خواند، سپس به ظرفیت پیش‌فرض پلن برمی‌گردد؛ اگر هیچ‌کدام تنظیم نشده باشند، بارگذاری مسدود می‌شود.
+- `tenant_storage_files` رکورد مصرف و رزرو را در سطح Tenant نگهداری می‌کند. ترکیب `tenant_id` و `workspace_id` با کلید مرکب به Workspace تعلق‌داشتن را enforce می‌کند؛ مسیر فایل و دیسک قبل از رزرو اعتبارسنجی می‌شوند.
+- رزرو پیش از نوشتن فایل، Tenant و اشتراک فعال را قفل می‌کند. اندازه واقعی فایل ذخیره‌شده هنگام commit بررسی می‌شود؛ خطا یا شکست نوشتن رزرو را آزاد می‌کند. رزروهای رهاشده پس از ۳۰ دقیقه در درخواست رزرو بعدی پاک‌سازی می‌شوند.
+- نوع منابع ثبت‌شده `ai_knowledge_source`، `data_import`، `project_accounting_document` و `mission_evidence` است. Migration `2026_12_19_000400_add_tenant_storage_quotas.php` مصرف فایل‌های موجود را از روی اندازه واقعی دیسک backfill می‌کند.
+- حذف منبع Knowledge، پاک‌سازی Import منقضی‌شده و پایان دوره نگهداری مدرک مأموریت ظرفیت ثبت‌شده را آزاد می‌کنند. اسناد پروژه علاوه بر سهمیه Tenant، از سقف مستقل `ServerUploadQuota` استفاده می‌کنند. رسانه‌های مدیریت‌شده پلتفرم و Export موقت وارد سهمیه Tenant نمی‌شوند.
+- با پایان اشتراک تجاری، مرجع سهمیه به Personal بازمی‌گردد. در تنزل یا عبور از سقف، فایل‌های موجود حذف نمی‌شوند و فقط آپلود جدید رد می‌شود.
+- مسیر `PATCH /admin/growth/plans/{plan}/storage` ظرفیت پیش‌فرض Enterprise و مسیر `PATCH /admin/growth/plans/tenants/{tenant}/storage` سهمیه اختصاصی Tenant را تنظیم می‌کند. تخصیص اولیه سهمیه Tenant در قرارداد فعال مجاز است؛ پس از ثبت سهمیه، Controller و Trigger دیتابیس تغییر یا حذف آن را در حضور اشتراک فعال Enterprise مسدود می‌کنند. پرداخت‌های تعیین‌تکلیف‌نشده نیز تغییر را متوقف می‌کنند.
+
+## فعال‌سازی واقعی Provider
+
+کدهای Adapter و Mock tests به‌معنای مجوز دریافت پول از مشتری نیستند. پیش از فعال‌سازی Production باید Provider/Merchant، کشور و حوزه قضایی، ارز، قیمت هر دوره، مالیات، Trial، تخفیف، Refund، قرارداد Callback و Sandbox معتبر توسط مالک تصویب شوند. مقدارهای محیط Production خاموش باقی می‌مانند تا این تأیید صریح انجام شود.
+
+## قرارداد محاسبه کمپین قیمت‌گذاری در صفحه عمومی
+
+- مبالغ رسمی ماهانه/سالانه از Plan می‌آیند؛ UI نباید مبلغ یا قیمت جایگزین را Hardcode کند.
+- تخفیف سالانه از اختلاف `۱۲ × monthlyPriceAmount` و `yearlyPriceAmount` محاسبه می‌شود؛ درصد گرد‌شده فقط برای نمایش است و مبلغ صرفه‌جویی ریالی/تومانی دقیق هم نمایش داده می‌شود.
+- «هزینه کمتر به‌ازای هر فضای کاری» از تقسیم مبلغ ماهانه بر ظرفیت `business_workspaces` حاصل می‌شود. این عدد تخفیف خرید نیست و باید به‌عنوان میانگین ظرفیت کامل‌شده توضیح داده شود.
+- هزینه افزایشی بین دو پلن، اختلاف معادل ماهانه پلن انتخاب‌شده و پلن تجاری قبلی است. در حالت پرداخت سالانه از `yearly_price_amount / 12` استفاده می‌شود؛ این فقط برای مقایسه است و Checkout سالانه مبلغ یک‌جا می‌گیرد.
+- صفحه عمومی می‌تواند Growth را به‌عنوان «انتخاب متعادل» برجسته کند؛ ادعای محبوب‌ترین پلن یا اثبات اجتماعی بدون داده واقعی مجاز نیست.
+- ظرفیت‌های عمومی از `plan_storage_quotas` و مصرف واقعی از `tenant_storage_files` خوانده می‌شوند؛ سهمیه پیش‌فرض Enterprise و override هر قرارداد Tenant از پنل مدیر پلتفرم قابل تنظیم اولیه‌اند و پس از اتصال به قرارداد فعال قفل می‌شوند.
+- تمام محاسبات فروش نمایشی‌اند و نباید مبالغ Checkout، کنترل‌های Entitlement یا مجوزهای Provider را تغییر دهند.

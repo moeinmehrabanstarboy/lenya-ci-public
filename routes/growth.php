@@ -15,9 +15,25 @@ use App\Http\Controllers\Growth\GrowthMarketingAgentController;
 use App\Http\Controllers\Growth\GrowthMediaController;
 use App\Http\Controllers\Growth\GrowthPlanCatalogController;
 use App\Http\Controllers\Growth\GrowthTrackingController;
+use App\Http\Controllers\Growth\PlatformAnnouncementController;
+use App\Http\Controllers\Growth\PlatformArticleAdminController;
+use App\Http\Controllers\Growth\PlatformMissionsAdminController;
+use App\Http\Controllers\Growth\PublicArticleController;
+use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
+use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController;
+use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceEventController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+
+Route::get('/articles', [PublicArticleController::class, 'index'])->name('articles.index');
+Route::get('/articles/{slug}/cover', [PublicArticleController::class, 'legacyCover'])
+    ->where('slug', '[a-z0-9][a-z0-9-]*')
+    ->middleware('throttle:120,1')
+    ->name('articles.cover');
+Route::get('/articles/{slug}', [PublicArticleController::class, 'show'])
+    ->where('slug', '[a-z0-9][a-z0-9-]*')
+    ->name('articles.show');
 
 Route::get('/solutions/{slug}', GrowthLandingPageController::class)
     ->where('slug', '[a-z0-9-]+')
@@ -41,16 +57,68 @@ Route::post('/growth/events', GrowthTrackingController::class)
     ->middleware('throttle:90,1')
     ->name('growth.events.store');
 
+// Authenticated product telemetry is deliberately separate from public Growth acquisition tracking.
+Route::post('/intelligence/events', PlatformIntelligenceEventController::class)
+    ->middleware(['auth', 'throttle:90,1'])
+    ->name('intelligence.events.store');
+
+// This global overview is platform-scoped, not tied to the active tenant or workspace.
+Route::get('/admin', PlatformAdminDashboardController::class)
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.dashboard');
+
+Route::get('/admin/intelligence/{section}/export', [PlatformIntelligenceController::class, 'export'])
+    ->where('section', 'overview|behavior|needs|products|growth|flame|health|opportunities|personalization|feedback|trends|experiments|reports')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.intelligence.export');
+
+Route::get('/admin/intelligence/{section?}', PlatformIntelligenceController::class)
+    ->where('section', 'overview|customers|behavior|needs|products|growth|flame|health|opportunities|personalization|feedback|trends|experiments|privacy|reports')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.intelligence');
+
+Route::get('/admin/intelligence/customers/{userId}', [PlatformIntelligenceController::class, 'customer'])
+    ->whereNumber('userId')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.intelligence.customers.show');
+
 Route::prefix('admin/growth')
     ->name('admin.growth.')
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->group(function (): void {
         Route::get('/', GrowthDashboardController::class)->name('dashboard');
+
+        Route::get('/announcements', [PlatformAnnouncementController::class, 'index'])->name('announcements.index');
+        Route::get('/articles', [PlatformArticleAdminController::class, 'index'])->name('articles.index');
+        Route::post('/articles/media', [PlatformArticleAdminController::class, 'uploadMedia'])->middleware('throttle:20,1')->name('articles.media.store');
+        Route::get('/articles/{article}/preview', [PlatformArticleAdminController::class, 'preview'])->whereNumber('article')->middleware('throttle:60,1')->name('articles.preview');
+        Route::get('/articles/{article}/cover', [PlatformArticleAdminController::class, 'cover'])->whereNumber('article')->middleware('throttle:120,1')->name('articles.cover');
+        Route::get('/articles/{article}/revisions', [PlatformArticleAdminController::class, 'revisions'])->whereNumber('article')->name('articles.revisions');
+        Route::post('/articles/{article}/revisions/{revision}/restore', [PlatformArticleAdminController::class, 'restoreRevision'])->whereNumber('article')->whereNumber('revision')->middleware('throttle:10,1')->name('articles.revisions.restore');
+        Route::post('/articles', [PlatformArticleAdminController::class, 'store'])->middleware('throttle:10,1')->name('articles.store');
+        Route::patch('/articles/{article}/autosave', [PlatformArticleAdminController::class, 'autosaveDraft'])->whereNumber('article')->middleware('throttle:60,1')->name('articles.autosave');
+        Route::patch('/articles/{article}/status', [PlatformArticleAdminController::class, 'updateStatus'])->whereNumber('article')->middleware('throttle:20,1')->name('articles.status');
+        Route::patch('/articles/{article}', [PlatformArticleAdminController::class, 'update'])->whereNumber('article')->middleware('throttle:10,1')->name('articles.update');
+
+        Route::post('/announcements', [PlatformAnnouncementController::class, 'store'])->middleware('throttle:5,1')->name('announcements.store');
+
         Route::get('/plans', [GrowthPlanCatalogController::class, 'index'])->name('plans.index');
         Route::patch('/plans/{plan}/quotas', [GrowthPlanCatalogController::class, 'update'])
             ->whereNumber('plan')
             ->middleware('throttle:10,1')
             ->name('plans.update');
+        Route::patch('/plans/{plan}/storage', [GrowthPlanCatalogController::class, 'updateStorageQuota'])
+            ->whereNumber('plan')
+            ->middleware('throttle:10,1')
+            ->name('plans.storage');
+        Route::patch('/plans/tenants/{tenant}/storage', [GrowthPlanCatalogController::class, 'updateTenantStorageQuota'])
+            ->whereNumber('tenant')
+            ->middleware('throttle:10,1')
+            ->name('plans.tenants.storage');
+        Route::patch('/plans/{plan}/commercial', [GrowthPlanCatalogController::class, 'updateCommercial'])
+            ->whereNumber('plan')
+            ->middleware('throttle:10,1')
+            ->name('plans.commercial.update');
         Route::get('/leads', [GrowthLeadController::class, 'index'])->name('leads.index');
         Route::get('/experiments', [GrowthExperimentController::class, 'index'])->name('experiments.index');
         Route::post('/experiments', [GrowthExperimentController::class, 'store'])->middleware('throttle:10,1')->name('experiments.store');
@@ -94,4 +162,17 @@ Route::prefix('admin/growth')
         Route::post('/leads/reminders/{notification}/read', [GrowthLeadController::class, 'markReminderRead'])->middleware('throttle:30,1')->name('leads.reminders.read');
         Route::patch('/leads/{lead}/stage', [GrowthLeadController::class, 'updateStage'])->middleware('throttle:30,1')->name('leads.stage');
         Route::post('/leads/{lead}/notes', [GrowthLeadController::class, 'addNote'])->middleware('throttle:20,1')->name('leads.notes.store');
+
+        Route::get('/missions', [PlatformMissionsAdminController::class, 'index'])->name('missions.index');
+        Route::post('/missions', [PlatformMissionsAdminController::class, 'storeMission'])->middleware('throttle:10,1')->name('missions.store');
+        Route::patch('/missions/{mission}', [PlatformMissionsAdminController::class, 'updateMission'])->whereNumber('mission')->middleware('throttle:20,1')->name('missions.update');
+        Route::patch('/missions/{mission}/status', [PlatformMissionsAdminController::class, 'missionStatus'])->whereNumber('mission')->middleware('throttle:20,1')->name('missions.status');
+        Route::patch('/missions/submissions/{submission}/review', [PlatformMissionsAdminController::class, 'review'])->whereNumber('submission')->middleware('throttle:30,1')->name('missions.submissions.review');
+        Route::get('/missions/submissions/{submission}/evidence', [PlatformMissionsAdminController::class, 'downloadEvidence'])->whereNumber('submission')->middleware('throttle:20,1')->name('missions.submissions.evidence');
+        Route::get('/missions/users', [PlatformMissionsAdminController::class, 'users'])->name('missions.users.index');
+        Route::get('/missions/users/{user}', [PlatformMissionsAdminController::class, 'userDetail'])->whereNumber('user')->name('missions.users.show');
+        Route::post('/missions/users/{user}/points', [PlatformMissionsAdminController::class, 'adjustPoints'])->whereNumber('user')->middleware('throttle:10,1')->name('missions.users.points');
+        Route::post('/rewards', [PlatformMissionsAdminController::class, 'storeReward'])->middleware('throttle:10,1')->name('rewards.store');
+        Route::patch('/rewards/{reward}', [PlatformMissionsAdminController::class, 'updateReward'])->whereNumber('reward')->middleware('throttle:20,1')->name('rewards.update');
+        Route::patch('/rewards/{reward}/status', [PlatformMissionsAdminController::class, 'updateRewardStatus'])->whereNumber('reward')->middleware('throttle:20,1')->name('rewards.status');
     });

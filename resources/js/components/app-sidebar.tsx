@@ -2,11 +2,13 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     BookOpen,
     Building2,
+    ClipboardList,
     Check,
     ChevronsUpDown,
     FolderGit2,
     LayoutGrid,
     Megaphone,
+    Trophy,
 } from 'lucide-react';
 
 import AppLogo from '@/components/app-logo';
@@ -59,16 +61,24 @@ export function AppSidebar() {
         tenancy: Tenancy;
         growth: { isPlatformAdmin: boolean };
     }>().props;
-    const navItems: NavItem[] = growth.isPlatformAdmin
-        ? [
-              ...mainNavItems,
-              {
-                  title: 'بازاریابی',
-                  href: '/admin/growth',
-                  icon: Megaphone,
-              },
-          ]
-        : mainNavItems;
+    const navItems: NavItem[] = [
+        ...mainNavItems,
+        { title: 'مأموریت‌ها و پاداش‌ها', href: '/missions', icon: Trophy },
+        ...(growth.isPlatformAdmin
+            ? [
+                  {
+                      title: 'مأموریت‌ها و پاداش‌ها (مدیریت)',
+                      href: '/admin/growth/missions',
+                      icon: ClipboardList,
+                  },
+                  {
+                      title: 'بازاریابی',
+                      href: '/admin/growth',
+                      icon: Megaphone,
+                  },
+              ]
+            : []),
+    ];
 
     const currentTenant = tenancy.currentTenant;
 

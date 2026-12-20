@@ -1,5 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
+import { Link } from '@inertiajs/react';
+import type { ComponentProps } from 'react';
 
 import AppLayout from '@/layouts/app-layout';
 import Dashboard from '@/pages/dashboard';
@@ -248,21 +250,47 @@ const selectedPage = query.get('page') ?? 'dashboard';
 const isPlans = selectedPage === 'plans';
 const componentName = isPlans ? 'admin/growth/plans/index' : 'dashboard';
 const componentProps = isPlans
-    ? { plans, availableModules: planModules, tenancy }
+    ? { plans, availableModules: planModules, enterpriseTenants: [], tenancy }
     : { tenancy };
 
 const page = {
     component: componentName,
     props: {
         ...componentProps,
-        auth: { user: null },
+        auth: {
+            user: {
+                id: 1,
+                name: 'کاربر آزمایشی لنیا',
+                email: 'fixture@example.test',
+                email_verified_at: null,
+                created_at: '2025-01-01T00:00:00.000Z',
+                updated_at: '2025-01-01T00:00:00.000Z',
+            },
+        },
         growth: { isPlatformAdmin: true },
+        announcements: { unreadCount: 0, recent: [] },
         sidebarOpen: true,
         errors: {},
     },
     url: isPlans ? '/admin/growth/plans' : '/dashboard',
     version: null,
 };
+
+Object.assign(window, { __LENYA_FAKAP_INITIAL_PAGE__: page });
+
+function DashboardFixture(props: ComponentProps<typeof Dashboard>) {
+    return (
+        <>
+            <Link
+                href="/dashboard?spa-shell-test=1"
+                data-testid="spa-navigation-probe"
+            >
+                آزمون جابه‌جایی SPA
+            </Link>
+            <Dashboard {...props} />
+        </>
+    );
+}
 
 const root = document.getElementById('app');
 
@@ -274,7 +302,7 @@ void createInertiaApp({
     page,
     layout: (name) => (name === 'admin/growth/plans/index' ? null : AppLayout),
     resolve: async (name) => {
-        if (name === 'dashboard') return Dashboard;
+        if (name === 'dashboard') return DashboardFixture;
         if (name === 'admin/growth/plans/index') return GrowthPlans;
         throw new Error('Unexpected Fakap fixture page: ' + name);
     },

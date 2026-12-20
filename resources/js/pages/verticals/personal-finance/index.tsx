@@ -25,6 +25,8 @@ type Account = {
     currency: string;
     isActive: boolean;
     balance: string;
+    isShared?: boolean;
+    sourceWorkspaces?: string[];
 };
 
 type Transaction = {
@@ -36,6 +38,7 @@ type Transaction = {
     occurredAt: string;
     categoryName: string | null;
     accountName: string | null;
+    workspaceName?: string | null;
 };
 
 type Budget = {
@@ -51,6 +54,11 @@ type Budget = {
 
 type Props = {
     workspace: { id: number; name: string };
+    includedWorkspaces: {
+        id: number;
+        name: string;
+        type: 'personal' | 'business';
+    }[];
     period: { from: string; to: string };
     summary: Summary[];
     accounts: Account[];
@@ -78,6 +86,7 @@ function dateLabel(value: string): string {
 
 export default function PersonalFinanceDashboard({
     workspace,
+    includedWorkspaces,
     period,
     summary,
     accounts,
@@ -90,7 +99,7 @@ export default function PersonalFinanceDashboard({
             subtitle={
                 'نمای مالی فضای شخصی «' +
                 workspace.name +
-                '» بر اساس دفترکل ثبت‌شده'
+                '» با احتساب درآمد و هزینه همه کسب‌وکارهای متعلق به شما'
             }
             live
         >
@@ -137,10 +146,28 @@ export default function PersonalFinanceDashboard({
                 )}
             </section>
 
+            <section
+                aria-label="فضاهای کاری لحاظ‌شده در نمای مالی"
+                className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-4"
+            >
+                <span className="text-sm font-medium text-muted-foreground">
+                    فضاهای لحاظ‌شده در این گزارش:
+                </span>
+                {includedWorkspaces.map((item) => (
+                    <span
+                        key={item.id}
+                        className="rounded-full bg-muted px-3 py-1 text-xs font-medium"
+                    >
+                        {item.name}
+                        {item.type === 'personal' ? ' · شخصی' : ' · کسب‌وکار'}
+                    </span>
+                ))}
+            </section>
+
             <section className="grid gap-4 2xl:grid-cols-2">
                 <SectionCard
-                    title="حساب‌های شخصی"
-                    description="مانده از خطوط دفترکل محاسبه می‌شود؛ ارزها با هم جمع نمی‌شوند."
+                    title="حساب‌های مالی یکپارچه"
+                    description="هر حساب بانکی مشترک فقط یک‌بار نمایش داده می‌شود؛ مانده از همه کسب‌وکارهای متعلق به شما محاسبه می‌شود و ارزها با هم جمع نمی‌شوند."
                 >
                     {accounts.length ? (
                         <div className="divide-y">
@@ -161,10 +188,19 @@ export default function PersonalFinanceDashboard({
                                                 {accountTypeLabels[
                                                     account.type
                                                 ] ?? account.type}
+                                                {account.isShared
+                                                    ? ' · مشترک بین فضاها'
+                                                    : ''}
                                                 {!account.isActive
                                                     ? ' · غیرفعال'
                                                     : ''}
                                             </p>
+                                            {account.sourceWorkspaces &&
+                                                account.sourceWorkspaces.length > 0 && (
+                                                    <p className="mt-1 truncate text-xs text-muted-foreground">
+                                                        فضاهای متصل: {account.sourceWorkspaces.join('، ')}
+                                                    </p>
+                                                )}
                                         </div>
                                     </div>
                                     <span className="shrink-0 text-sm font-semibold tabular-nums">
@@ -232,7 +268,7 @@ export default function PersonalFinanceDashboard({
 
             <SectionCard
                 title="تراکنش‌های اخیر"
-                description="آخرین ثبت‌های دفترکل فضای شخصی"
+                description="آخرین درآمدها و هزینه‌های ثبت‌شده در فضای شخصی و کسب‌وکارهای متعلق به شما"
             >
                 {recentTransactions.length ? (
                     <div className="divide-y">
@@ -247,6 +283,9 @@ export default function PersonalFinanceDashboard({
                                             transactionLabels[transaction.type]}
                                     </p>
                                     <p className="mt-1 text-xs text-muted-foreground">
+                                        {transaction.workspaceName ??
+                                            'فضای شخصی'}
+                                        {' · '}
                                         {transaction.categoryName ??
                                             transaction.accountName ??
                                             'بدون دسته'}

@@ -7,6 +7,7 @@ use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
+use App\Ai\Flame\FlameExpressionToolProvider;
 use App\Models\AiConversation;
 use App\Models\Tenant;
 use App\Models\User;
@@ -30,6 +31,10 @@ class AiExtensionRegistryTest extends TestCase
         $this->assertIsArray($definitions);
         $this->assertIsArray($voices);
         $this->assertIsArray($counts);
+        $this->assertContains(
+            FlameExpressionToolProvider::TOOL_KEY,
+            array_column($definitions, 'key'),
+        );
         $this->assertGreaterThan(0, $counts['context']);
         $this->assertGreaterThan(0, $counts['tools']);
         $this->assertGreaterThanOrEqual(0, $counts['voice']);

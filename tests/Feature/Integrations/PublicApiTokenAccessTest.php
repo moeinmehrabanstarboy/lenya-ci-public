@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Integrations\ApiTokenService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -129,6 +130,65 @@ final class PublicApiTokenAccessTest extends TestCase
                 ->where('createdToken', null));
 
         $this->assertFalse(session()->has('api_token_secret'));
+    }
+
+    public function test_branch_assigned_member_cannot_open_workspace_api_token_console(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای یکپارچه‌سازی محدود'],
+            ['name' => 'سازمان یکپارچه‌سازی محدود', 'business_type' => 'retail'],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه محدود',
+            'status' => 'active',
+        ]);
+
+        $employee = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($employee);
+        $tenant->users()->attach($employee->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($employee->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $employee->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $url = route('workspaces.api-tokens.index', [
+            'workspace' => $workspace->getKey(),
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get($url)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('workspaces/api-tokens/index'));
+
+        $this->actingAs($employee)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ])
+            ->get($url)
+            ->assertForbidden();
     }
 
     public function test_invalid_scope_cannot_be_used_to_mint_a_token(): void

@@ -16,6 +16,7 @@ use App\Ai\Actions\Providers\PersonalMemoryActionToolProvider;
 use App\Ai\Actions\Providers\PersonalMemorySearchToolProvider;
 use App\Ai\Actions\Providers\PersonalProfileReadToolProvider;
 use App\Ai\Actions\Providers\ProjectAccountingActionToolProvider;
+use App\Ai\Actions\Providers\RestaurantReservationToolProvider;
 use App\Ai\Actions\Providers\SharedOperationsActionToolProvider;
 use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
 use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
@@ -59,6 +60,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(FormRegistry::class);
         $this->app->singleton(FormDraftService::class);
         $this->app->singleton(ActionsToolProvider::class);
+        $this->app->singleton(RestaurantReservationToolProvider::class);
         $this->app->singleton(GrowthPlatformAdminToolProvider::class);
         $this->app->singleton(VerticalOperationsReadToolProvider::class);
         $this->app->singleton(AiActionWorkflowService::class);
@@ -106,6 +108,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->tag(
             [
                 ActionsToolProvider::class,
+                RestaurantReservationToolProvider::class,
                 GrowthPlatformAdminToolProvider::class,
                 FormsToolProvider::class,
                 PersonalFinanceReadToolProvider::class,

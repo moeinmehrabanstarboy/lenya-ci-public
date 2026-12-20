@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { Sparkles } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -17,8 +18,23 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
+        title: 'انتخاب آواتار',
+        href: '/settings/avatar',
+        icon: Sparkles,
+    },
+    {
         title: 'امنیت',
         href: editSecurity(),
+        icon: null,
+    },
+    {
+        title: 'حریم خصوصی و داده‌ها',
+        href: '/settings/privacy',
+        icon: null,
+    },
+    {
+        title: 'بازخورد محصول',
+        href: '/settings/feedback',
         icon: null,
     },
     {

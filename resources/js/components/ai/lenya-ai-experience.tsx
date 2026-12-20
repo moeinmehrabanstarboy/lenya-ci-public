@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     AudioLines,
     Bot,
@@ -15,10 +15,9 @@ import {
 } from 'lucide-react';
 
 import AssistantChat from '@/components/ai/assistant-chat';
-import FlameAssistantVisual, {
-    type FlameAssistantStatus,
-} from '@/components/ai/flame-assistant-visual';
-import type { AiExperienceMode } from '@/lib/ai/types';
+import FlameLivingAvatar from '@/components/ai/flame-living-avatar';
+import type { FlameAssistantStatus } from '@/components/ai/flame-avatar-state';
+import type { AiExperienceMode, AiFlameExpression } from '@/lib/ai/types';
 
 import './lenya-ai-experience.css';
 
@@ -52,6 +51,8 @@ export default function LenyaAiExperience() {
     const [flameAwake, setFlameAwake] = useState(false);
     const [assistantStatus, setAssistantStatus] =
         useState<FlameAssistantStatus>('ready');
+    const [assistantExpression, setAssistantExpression] =
+        useState<AiFlameExpression | null>(null);
     const [navigationSection, setNavigationSection] =
         useState<NavigationSection>('assistant');
     const [audioLevel, setAudioLevel] = useState(0);
@@ -78,7 +79,11 @@ export default function LenyaAiExperience() {
                         className="lenya-ai-experience__sidebar"
                         aria-label="ناوبری Lenya"
                     >
-                        <a href="/ai" className="lenya-ai-experience__brand">
+                        <Link
+                            href="/ai"
+                            prefetch
+                            className="lenya-ai-experience__brand"
+                        >
                             <span
                                 className="lenya-ai-experience__brand-mark"
                                 aria-hidden="true"
@@ -89,7 +94,7 @@ export default function LenyaAiExperience() {
                                 <strong>Lenya</strong>
                                 <small>Smart Assistant</small>
                             </span>
-                        </a>
+                        </Link>
 
                         <nav
                             className="lenya-ai-experience__navigation"
@@ -119,16 +124,17 @@ export default function LenyaAiExperience() {
                                 );
 
                                 return item.href ? (
-                                    <a
+                                    <Link
                                         key={item.key}
                                         href={item.href}
+                                        prefetch
                                         className={className}
                                         aria-current={
                                             isActive ? 'page' : undefined
                                         }
                                     >
                                         {content}
-                                    </a>
+                                    </Link>
                                 ) : (
                                     <button
                                         key={item.key}
@@ -147,8 +153,9 @@ export default function LenyaAiExperience() {
 
                         <div className="lenya-ai-experience__sidebar-spacer" />
 
-                        <a
+                        <Link
                             href="/settings/profile"
+                            prefetch
                             className="lenya-ai-experience__profile"
                         >
                             <span className="lenya-ai-experience__profile-avatar">
@@ -165,7 +172,7 @@ export default function LenyaAiExperience() {
                                 aria-hidden="true"
                                 className="lenya-ai-experience__profile-action"
                             />
-                        </a>
+                        </Link>
 
                         <div className="lenya-ai-experience__connection">
                             <span className="lenya-ai-experience__connection-indicator" />
@@ -181,14 +188,18 @@ export default function LenyaAiExperience() {
                         aria-label="شخصیت دیجیتال فاکی، دستیار هوشمند Lenya"
                         data-speaking={audioLevel > 0.06 ? 'true' : 'false'}
                     >
-                        <FlameAssistantVisual
+                        <FlameLivingAvatar
                             active={flameAwake}
                             status={flameAwake ? assistantStatus : 'sleeping'}
                             variant="hero"
                             audioLevel={audioLevel}
-                            onFlameClick={() =>
-                                setFlameAwake((value) => !value)
-                            }
+                            expression={assistantExpression}
+                            onFlameClick={() => {
+                                if (flameAwake) {
+                                    setAssistantExpression(null);
+                                }
+                                setFlameAwake((value) => !value);
+                            }}
                             onMicrophoneClick={() => {
                                 setFlameAwake(true);
                                 setMode('voice-message');
@@ -261,6 +272,7 @@ export default function LenyaAiExperience() {
                             onAudioLevel={setAudioLevel}
                             onAssistantTextChange={setAssistantResponseText}
                             onAssistantStatusChange={setAssistantStatus}
+                            onAssistantExpressionChange={setAssistantExpression}
                         />
                     </aside>
                 </div>

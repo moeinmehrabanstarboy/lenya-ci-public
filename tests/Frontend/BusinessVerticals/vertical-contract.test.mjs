@@ -1636,8 +1636,8 @@ void test('workspace task cards collapse all major form-bearing configuration se
         );
         assert.match(
             page,
-            /<form\b/,
-            'Expected at least one native form in ' + path,
+            /<(?:form|Form)\b/,
+            'Expected at least one form in ' + path,
         );
     }
 

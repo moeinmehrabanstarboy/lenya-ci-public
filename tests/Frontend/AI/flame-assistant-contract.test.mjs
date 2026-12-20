@@ -44,7 +44,8 @@ void test('canvas animation releases browser resources and respects reduced moti
 });
 
 void test('only the AI launcher uses the flame; the launcher retains voice and keyboard access', () => {
-    assert.match(host, /FlameAssistantVisual/);
+    assert.match(host, /<FlameLivingAvatar/);
+    assert.doesNotMatch(host, /FlameAssistantVisual/);
     assert.doesNotMatch(host, /MessageCircle/);
     assert.match(host, /onFlameClick=\{toggleAssistant\}/);
     assert.ok(host.includes("'باز کردن دستیار هوشمند'"));
@@ -77,13 +78,17 @@ void test('floating panel reuses the established AI chat and its three interacti
     assert.match(panel, /'live-voice'/);
 });
 
-void test('flame status is sourced from real runtime, text and voice activity', () => {
+void test('Flame status comes from real runtime, message, tool and voice activity', () => {
     assert.match(
         chat,
-        /runtimeStatus === 'error' \|\| runtimeStatus === 'unavailable'/,
+        /runtimeStatus === 'error' \|\|[\s\S]*runtimeStatus === 'unavailable'/,
     );
+    assert.match(chat, /Boolean\(chat\.error\)/);
+    assert.match(chat, /latestAssistantMessage\?\.status === 'error'/);
+    assert.match(chat, /if \(outputAudioSpeaking\) return 'speaking'/);
+    assert.match(chat, /if \(hasRunningTool\) return 'working'/);
+    assert.match(chat, /if \(replySucceeded\) return 'success'/);
     assert.match(chat, /chat\.sending/);
-    assert.match(chat, /onAssistantStatusChange=\{setComposerStatus\}/);
     assert.match(composer, /liveVoice\.status === 'recording'/);
     assert.match(composer, /liveVoice\.status === 'speaking'/);
     assert.match(composer, /voice\.status === 'transcribing'/);
@@ -109,7 +114,7 @@ void test('AI chat loads registered navigation targets even when no workspace is
 });
 
 void test('full AI page uses the flame and retains text, voice-message and live-voice chat', () => {
-    assert.match(experience, /<FlameAssistantVisual/);
+    assert.match(experience, /<FlameLivingAvatar/);
     assert.match(experience, /<AssistantChat/);
     assert.match(experience, /'voice-message'/);
     assert.match(experience, /'live-voice'/);

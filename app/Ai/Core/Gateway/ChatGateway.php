@@ -11,6 +11,7 @@ use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\AiRequest;
 use App\Models\User;
+use App\Services\Ai\PersonalFlameQuota;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class ChatGateway
         private readonly RuntimeConcurrencyGate $concurrencyGate,
         private readonly RequestCancellationRegistry $cancellations,
         private readonly Orchestrator $orchestrator,
+        private readonly PersonalFlameQuota $personalFlameQuota,
     ) {}
 
     public function stream(
@@ -107,6 +109,7 @@ class ChatGateway
                 $conversation,
                 $content,
                 $clientRequestId,
+                $activeTenantId,
             ): array {
                 AiConversation::query()
                     ->whereKey($conversation->getKey())
@@ -120,6 +123,13 @@ class ChatGateway
 
                 if ($existingRequest) {
                     return ['existing' => $existingRequest];
+                }
+
+                if (! $this->personalFlameQuota->reserve(
+                    $user,
+                    $conversation->scope === 'workspace' ? $activeTenantId : null,
+                )) {
+                    return ['quota_exceeded' => true];
                 }
 
                 $request = AiRequest::query()->create([
@@ -166,6 +176,18 @@ class ChatGateway
                     $httpRequest,
                     $prepared['existing'],
                     $content,
+                );
+            }
+
+            if (isset($prepared['quota_exceeded'])) {
+                $lock->release();
+                $conversationLock->release();
+
+                return AiApiResponse::failure(
+                    $httpRequest,
+                    'personal_flame_quota_exceeded',
+                    'سهمیه اولیه ۳۰ درخواست Flame فضای شخصی به پایان رسیده است. برای استفاده بیشتر، یک پلن تجاری انتخاب کنید.',
+                    429,
                 );
             }
 
@@ -295,6 +317,49 @@ class ChatGateway
         $message->forceFill(['metadata' => $metadata])->save();
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, int|float|string>|null
+     */
+    private function normalizeFlameExpression(array $data): ?array
+    {
+        $expression = [];
+
+        foreach (['pleasure', 'arousal', 'dominance'] as $axis) {
+            $value = $data[$axis] ?? null;
+
+            if (
+                (! is_int($value) && ! is_float($value))
+                || ! is_finite((float) $value)
+                || $value < -1
+                || $value > 1
+            ) {
+                return null;
+            }
+
+            $expression[$axis] = $value;
+        }
+
+        $hold = $data['hold'] ?? null;
+        if (is_int($hold) || is_float($hold)) {
+            if (is_finite((float) $hold)) {
+                $expression['hold'] = max(0.3, min(60, $hold));
+            }
+        }
+
+        $gestures = [
+            'up-nod', 'hard-nod', 'soft-nod', 'small-beat', 'eye-lead',
+            'body-lift', 'reverse', 'gap', 'hold', 'take', 'shake',
+            'tilt', 'look-away', 'glance', 'lean-in',
+        ];
+        $gesture = $data['gesture'] ?? null;
+        if (is_string($gesture) && in_array($gesture, $gestures, true)) {
+            $expression['gesture'] = $gesture;
+        }
+
+        return $expression;
+    }
+
     /** @return array<string, mixed> */
     private function publicMetadata(mixed $metadata): array
     {
@@ -404,6 +469,17 @@ class ChatGateway
                             $chunk->data,
                             ['request_id' => $requestId],
                         ));
+                    }
+
+                    if ($chunk->eventName === 'flame.expression') {
+                        $expression = $this->normalizeFlameExpression($chunk->data);
+
+                        if ($expression !== null) {
+                            SseEmitter::emit(
+                                'flame.expression',
+                                array_merge($expression, ['request_id' => $requestId]),
+                            );
+                        }
                     }
 
                     if ($chunk->eventName === 'navigation.target_ready') {

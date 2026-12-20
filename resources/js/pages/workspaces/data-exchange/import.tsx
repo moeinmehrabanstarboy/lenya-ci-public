@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useMemo, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -125,12 +125,12 @@ export default function DataImportReview({
                             {preview?.headers.length ?? 0} ستون
                         </p>
                     </div>
-                    <a
+                    <Link
                         href={'/workspaces/' + workspace.id + '/data-exchange'}
                         className="text-sm underline underline-offset-4"
                     >
                         بازگشت به مرکز داده
-                    </a>
+                    </Link>
                 </header>
 
                 {flash?.success ? (
@@ -397,6 +397,7 @@ export default function DataImportReview({
                                 record.id +
                                 '/errors'
                             }
+                            download
                             className="rounded-md border px-4 py-2 text-sm"
                         >
                             دانلود گزارش خطاها (CSV)
