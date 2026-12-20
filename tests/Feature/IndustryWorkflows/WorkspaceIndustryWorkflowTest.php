@@ -503,6 +503,33 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_retail_profile_rejects_record_types_from_another_trade(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.clothing');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $readModel = $service->pageData($workspace, $branch, $owner);
+
+        $this->assertSame(
+            ['item_specification', 'special_order'],
+            array_column($readModel['definition']['recordTypes'], 'key'),
+        );
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'auto_part',
+                'title' => 'قطعه خودرو خارج از صنف پوشاک',
+                'idempotency_key' => 'industry-workflow.clothing-forbidden-auto-part.0001',
+                'details' => [],
+            ]);
+            $this->fail('A clothing Workspace must not create an automotive-parts workflow record.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('record_type', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
+    }
+
     public function test_retail_and_contracting_profiles_create_their_specialized_records(): void
     {
         [$retailOwner, $retailTenant, $retailWorkspace, $retailBranch] = $this->industryWorkspace('commercial.iron');
