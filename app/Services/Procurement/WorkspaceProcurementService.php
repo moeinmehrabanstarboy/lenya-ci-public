@@ -487,7 +487,7 @@ final class WorkspaceProcurementService
                 ? (int) $data['budget_id']
                 : null;
             if ($budgetId !== null) {
-                $this->assertBudgetReference($tenant, $workspace, $budgetId, $warehouse->branch_id ? (int) $warehouse->branch_id : null, $currency);
+                $this->assertBudgetReference($tenant, $workspace, $actor, $budgetId, $warehouse->branch_id ? (int) $warehouse->branch_id : null, $currency);
             }
 
             $requestId = DB::table('procurement_requests')->insertGetId([
@@ -602,6 +602,7 @@ final class WorkspaceProcurementService
                 $this->assertBudgetReference(
                     $tenant,
                     $workspace,
+                    $actor,
                     $budgetId,
                     $warehouse->branch_id ? (int) $warehouse->branch_id : null,
                     $organizationCurrency,
@@ -1342,6 +1343,7 @@ final class WorkspaceProcurementService
     private function assertBudgetReference(
         Tenant $tenant,
         Workspace $workspace,
+        User $actor,
         int $budgetId,
         ?int $branchId,
         string $currency,
@@ -1353,10 +1355,19 @@ final class WorkspaceProcurementService
             ->where('is_active', true)
             ->lockForUpdate()
             ->first();
+        $role = $this->membershipRole($tenant, $workspace, $actor);
+        $workspaceWideRole = in_array($role, ['owner', 'admin', 'manager'], true);
+        $branchMatches = $budget !== null
+            && $budget->branch_id !== null
+            && (int) $budget->branch_id === $branchId;
+        $workspaceBudgetAllowed = $budget !== null
+            && $budget->branch_id === null
+            && $workspaceWideRole;
+
         if (! $budget
             || strtoupper((string) $budget->currency) !== $currency
-            || ($budget->branch_id !== null && (int) $budget->branch_id !== $branchId)) {
-            throw ValidationException::withMessages(['budget_id' => 'بودجه فعال، هم‌ارز و سازگار با شعبه درخواست انتخاب کنید.']);
+            || (! $workspaceBudgetAllowed && ! $branchMatches)) {
+            throw ValidationException::withMessages(['budget_id' => 'بودجه فعال، هم‌ارز و در محدوده دسترسی شعبه انتخاب کنید.']);
         }
 
         return $budget;
@@ -1378,6 +1389,7 @@ final class WorkspaceProcurementService
         $budget = $this->assertBudgetReference(
             $tenant,
             $workspace,
+            $actor,
             $budgetId,
             $request->branch_id ? (int) $request->branch_id : null,
             strtoupper((string) $request->currency),
