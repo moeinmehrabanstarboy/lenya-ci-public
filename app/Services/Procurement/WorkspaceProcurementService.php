@@ -106,6 +106,23 @@ final class WorkspaceProcurementService
                 ])
                 ->groupBy('procurement_request_id');
 
+        $commitments = $requestIds === []
+            ? collect()
+            : DB::table('procurement_budget_commitments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('procurement_request_id', $requestIds)
+                ->get([
+                    'procurement_request_id',
+                    'amount',
+                    'currency',
+                    'status',
+                    'purchase_order_id',
+                    'release_reason',
+                    'released_at',
+                ])
+                ->keyBy('procurement_request_id');
+
         $events = $requestIds === []
             ? collect()
             : DB::table('procurement_events as events')
@@ -203,7 +220,7 @@ final class WorkspaceProcurementService
                 ])
                 ->groupBy('procurement_request_id');
 
-        $requests = $requests->map(function ($request) use ($items, $approvalSteps, $quotes, $quoteItems, $events, $actor): array {
+        $requests = $requests->map(function ($request) use ($items, $approvalSteps, $quotes, $quoteItems, $events, $commitments, $actor): array {
             return [
                 'id' => (int) $request->id,
                 'number' => $request->request_number,
@@ -224,6 +241,14 @@ final class WorkspaceProcurementService
                 'branchName' => $request->branch_name,
                 'budgetId' => $request->budget_id ? (int) $request->budget_id : null,
                 'budgetName' => $request->budget_name,
+                'budgetCommitment' => ($commitment = $commitments->get($request->id)) ? [
+                    'amount' => (string) $commitment->amount,
+                    'currency' => (string) $commitment->currency,
+                    'status' => (string) $commitment->status,
+                    'purchaseOrderId' => $commitment->purchase_order_id ? (int) $commitment->purchase_order_id : null,
+                    'releaseReason' => $commitment->release_reason,
+                    'releasedAt' => $commitment->released_at,
+                ] : null,
                 'purchaseOrderId' => $request->purchase_order_id ? (int) $request->purchase_order_id : null,
                 'isMine' => (int) $request->requested_by === (int) $actor->getKey(),
                 'items' => ($items->get($request->id) ?? collect())->map(fn ($item): array => [
