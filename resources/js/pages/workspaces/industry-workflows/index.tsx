@@ -14,7 +14,7 @@ type WorkflowField = {
     label: string;
     type: 'text' | 'number' | 'date' | 'datetime-local' | 'textarea' | 'select';
     required: boolean;
-    options?: string[];
+    options?: { value: string; label: string }[];
 };
 
 type RecordTypeOption = {
@@ -446,7 +446,7 @@ export default function IndustryWorkflowsIndex({
                                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                                 >
                                                     <option value="">انتخاب کنید</option>
-                                                    {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
+                                                    {(field.options ?? []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                                                 </select>
                                             ) : (
                                                 <Input
