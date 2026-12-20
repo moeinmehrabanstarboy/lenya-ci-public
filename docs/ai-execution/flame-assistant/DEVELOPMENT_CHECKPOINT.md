@@ -648,3 +648,14 @@ The repository has been merged and CI-tested, but the user's own Windows machine
 - The dashboard tools remain read-only and preserve the existing SharedOperationsService branch/Workspace boundaries; no financial amount or customer/party data is exposed.
 - Next: validate PHP syntax and full CI after the correction, then continue remaining dashboard/domain capability gaps.
 - `main` remains unchanged; only `development` is updated. No merge or PR operation was performed.
+
+
+## Flame knowledge-version handoff — 2026-12-20
+
+- Current implementation is on `development`, code/test HEAD `a80b3922b9a577d7453feac5745302129a548d0c`.
+- Manager-only `workspace.knowledge.sources.manage.read` returns up to 20 safe source descriptors with version number, active flag and opaque revision; no filenames/checksums/storage paths/document bytes.
+- Manager-only `workspace.knowledge.source.promote_version` links an independently uploaded and fully ready PDF/image candidate to an existing current PDF/image source. It requires exact revisions for both source rows, like-for-like file family, explicit confirmation plus separate approval, checksum/decryption verification and non-empty indexes. It preserves superseded encrypted files/chunks and changes retrieval to the current ready source only. Normal binary upload remains through the authenticated Workspace UI.
+- API exposes safe version metadata; PromptComposer prevents pretending that JSON tools accept binary data and requires the manager to identify the exact candidate after upload and processing.
+- Regression tests cover manager-only discovery, private catalog field minimization, no change before approval, approved transition to version 2, retention of prior encrypted file/chunks, search behavior before/after promotion, stale revision, missing confirmation and PDF/image family mismatch.
+- Exact-head SQLite suite passed: 1,431 tests, 12,976 assertions, 13 skipped. Static/Pint, OpenAPI, frontend contract/build, SQLite migration rollback/reapply and workflow/purchase/loyalty regressions passed. Security audit passed. Piper/Whisper passed. Qwen3.5 and MySQL full-suite results were still pending at last checkpoint.
+- Next: verify MySQL 8.4 full suite and the remaining live/browser jobs, then continue remaining audited development tasks. Preserve `development` only; no main/feature integration without the user's explicit permission.
