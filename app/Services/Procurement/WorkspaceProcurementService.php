@@ -920,22 +920,81 @@ final class WorkspaceProcurementService
                 throw ValidationException::withMessages(['currency' => 'مقایسه پیشنهاد با ارز متفاوت در نسخه اول مجاز نیست.']);
             }
 
+            $quoteReference = trim((string) $data['quote_reference']);
+            $deliveryLeadDays = isset($data['delivery_lead_days']) && $data['delivery_lead_days'] !== ''
+                ? (int) $data['delivery_lead_days']
+                : null;
+            $evaluationNotes = trim((string) ($data['evaluation_notes'] ?? '')) ?: null;
+
+            // Treat a repeated supplier reference with identical commercial terms as a
+            // safe retry. Reusing the same reference for different terms is rejected.
+            $existingQuote = DB::table('procurement_supplier_quotes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('procurement_request_id', $requestId)
+                ->where('supplier_party_id', $supplier->id)
+                ->where('quote_reference', $quoteReference)
+                ->first();
+
+            if ($existingQuote) {
+                $existingLines = DB::table('procurement_supplier_quote_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('quote_id', $existingQuote->id)
+                    ->get()
+                    ->keyBy('product_id');
+                $sameTerms = (string) $existingQuote->currency === $currency
+                    && (string) $existingQuote->valid_until === $validUntil
+                    && ($existingQuote->delivery_lead_days === null ? null : (int) $existingQuote->delivery_lead_days) === $deliveryLeadDays
+                    && $existingQuote->evaluation_notes === $evaluationNotes
+                    && $existingLines->count() === count($normalized);
+
+                foreach ($normalized as $line) {
+                    $existingLine = $existingLines->get($line['product_id']);
+                    if (! $existingLine
+                        || (int) $existingLine->unit_id !== (int) $line['unit_id']
+                        || Decimal::compare((string) $existingLine->quantity, (string) $line['quantity']) !== 0
+                        || Decimal::compare((string) $existingLine->unit_price, (string) $line['unit_price']) !== 0) {
+                        $sameTerms = false;
+                        break;
+                    }
+                }
+
+                foreach (['price_score', 'quality_score', 'delivery_score'] as $scoreField) {
+                    $existingScore = $existingQuote->{$scoreField};
+                    $requestedScore = $data[$scoreField] ?? null;
+                    if (($existingScore === null) !== ($requestedScore === null)
+                        || ($existingScore !== null && Decimal::compare((string) $existingScore, (string) $requestedScore) !== 0)) {
+                        $sameTerms = false;
+                        break;
+                    }
+                }
+
+                if ($sameTerms && $existingQuote->status === 'submitted') {
+                    return (int) $existingQuote->id;
+                }
+
+                throw ValidationException::withMessages([
+                    'quote_reference' => 'شماره پیشنهاد این تأمین‌کننده برای درخواست قبلاً با اطلاعات دیگری ثبت شده است.',
+                ]);
+            }
+
             $quoteId = DB::table('procurement_supplier_quotes')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'procurement_request_id' => $requestId,
                 'supplier_party_id' => $supplier->id,
-                'quote_reference' => trim((string) $data['quote_reference']),
+                'quote_reference' => $quoteReference,
                 'currency' => $currency,
                 'valid_until' => $validUntil,
-                'delivery_lead_days' => $data['delivery_lead_days'] ?? null,
+                'delivery_lead_days' => $deliveryLeadDays,
                 'total_amount' => $total,
                 'price_score' => $data['price_score'] ?? null,
                 'quality_score' => $data['quality_score'] ?? null,
                 'delivery_score' => $data['delivery_score'] ?? null,
                 'status' => 'submitted',
                 'evaluated_by' => $actor->getKey(),
-                'evaluation_notes' => trim((string) ($data['evaluation_notes'] ?? '')) ?: null,
+                'evaluation_notes' => $evaluationNotes,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
