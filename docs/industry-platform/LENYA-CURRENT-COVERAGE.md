@@ -16,7 +16,7 @@ Verified source files:
 Observed state:
 - 14 fixed profiles across 3 families: commercial (7), industrial (4), contracting (3).
 - 13 canonical module identifiers: operations, store, restaurant, gaming, hospitality, manufacturing, inventory, projects, project_accounting, finance, branches, members and reports.
-- The 14-profile PHP catalogue remains the compatibility/source catalogue, but `IndustryPackRegistry` now maps it to validated versioned, server-owned manifests and Workspace installation records. The platform is not a dynamic third-party executable plug-in marketplace.
+- The 65-entry PHP profile catalogue (64 selectable plus one compatibility-only profile) is mapped by `IndustryPackRegistry` to validated versioned, server-owned manifests and Workspace installation records. The platform is not a dynamic third-party executable plug-in marketplace.
 - Workspace creation accepts a chosen profile and normalizes Organization business/industry/contracting fields.
 - Middleware checks authentication, active tenant, workspace tenant ownership, business status, active membership, family and module support.
 - Module access also checks active plan entitlements; legacy plans without a module entitlement are kept compatible.
@@ -118,7 +118,7 @@ The recursive source-tree review did not identify a dedicated domain implementat
 
 ### Industry Pack engine / contribution contract
 
-- The existing 14 Workspace profiles are backed by server-owned, versioned data-only manifests.
+- All 64 selectable Workspace profiles, plus the compatibility-only legacy profile, are backed by server-owned, versioned data-only manifests.
 - The contribution catalogue now binds modules to reviewed named Laravel routes, existing navigation groups, Workspace roles, assignable permission keys and report route references.
 - Manifest contribution data is strict: the declared route/navigation/permission/role/report sets must match the server-owned module catalogue; arbitrary route names or permission IDs are rejected.
 - Route contributions are verified with `Route::has`; permissions are checked against `WorkspacePermissionCatalog::assignableKeys()`; report references must be included among registered route contributions.
