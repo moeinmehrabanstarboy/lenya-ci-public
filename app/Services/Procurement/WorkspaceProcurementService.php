@@ -788,9 +788,25 @@ final class WorkspaceProcurementService
             }
 
             $steps = json_decode((string) $policy->approval_steps, true);
-            if (! is_array($steps) || $steps === []) {
+            if (! is_array($steps) || $steps === [] || count($steps) > 8) {
                 throw ValidationException::withMessages(['policy' => 'سیاست تأیید فعال معتبر نیست.']);
             }
+
+            $validatedRoles = [];
+            foreach ($steps as $stepRole) {
+                if (! is_string($stepRole)
+                    || trim($stepRole) === ''
+                    || in_array($stepRole, $validatedRoles, true)
+                    || ! $this->permissions->isAssignableRole($workspace, $tenant, $stepRole)
+                    || ! $this->permissions->allows($stepRole, 'procurement.approve', (int) $workspace->getKey())) {
+                    throw ValidationException::withMessages([
+                        'policy' => 'یکی از نقش‌های سیاست تأیید حذف شده یا مجوز تأیید ندارد؛ سیاست جدید تنظیم کنید.',
+                    ]);
+                }
+
+                $validatedRoles[] = $stepRole;
+            }
+
             if ((bool) $policy->require_budget && ! $request->budget_id) {
                 throw ValidationException::withMessages(['budget_id' => 'طبق سیاست تدارکات، انتخاب بودجه الزامی است.']);
             }
