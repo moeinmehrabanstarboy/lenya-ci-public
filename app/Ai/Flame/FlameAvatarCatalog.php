@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Ai\Flame;
+namespace App\\Ai\\Flame;
 
 final class FlameAvatarCatalog
 {
@@ -39,7 +39,22 @@ final class FlameAvatarCatalog
     ];
 
     /**
-     * @return list<array{key: string, name: string, description: string}>
+     * XP required to unlock each existing Visi figure.
+     *
+     * @var array<string, int>
+     */
+    private const REQUIRED_XP = [
+        'keeper' => 300,
+        'visitor' => 300,
+        'sprout' => 100,
+        'sentinel' => 700,
+        'lantern' => 700,
+        'flame' => 0,
+        'warden' => 1400,
+    ];
+
+    /**
+     * @return list<array{key: string, name: string, description: string, requiredXp: int}>
      */
     public static function options(): array
     {
@@ -50,10 +65,16 @@ final class FlameAvatarCatalog
                 'key' => $key,
                 'name' => $figure['name'],
                 'description' => $figure['description'],
+                'requiredXp' => self::requiredXp($key),
             ];
         }
 
         return $options;
+    }
+
+    public static function requiredXp(string $figure): int
+    {
+        return self::REQUIRED_XP[$figure] ?? PHP_INT_MAX;
     }
 
     /**
