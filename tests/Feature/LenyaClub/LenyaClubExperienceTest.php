@@ -11,6 +11,7 @@ use App\Services\PlatformMissions\MissionSubmissionService;
 use App\Services\PlatformMissions\PointsLedgerService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -51,6 +52,45 @@ class LenyaClubExperienceTest extends TestCase
         $this->assertSame(500, $service->profile($user)['dailyXp']);
         $this->assertSame(500, $service->profile($user)['totalXp']);
         $this->assertSame(10, (int) $limited->xp_delta);
+    }
+
+
+    public function test_daily_and_weekly_xp_caps_follow_the_configured_platform_timezone(): void
+    {
+        $user = User::factory()->create();
+        config(['platform_missions.timezone' => 'Europe/Berlin']);
+        Carbon::setTestNow(Carbon::parse('2026-12-20 23:30:00', 'UTC'));
+
+        try {
+            DB::table('lenya_club_xp_ledger')->insert([
+                'user_id' => $user->getKey(),
+                'xp_delta' => 490,
+                'operation_key' => 'test:timezone:previous-period',
+                'source_type' => 'test',
+                'source_id' => null,
+                'actor_user_id' => null,
+                'description' => 'پاداش بازه قبلی',
+                'metadata' => json_encode(['requested_xp' => 490], JSON_THROW_ON_ERROR),
+                'created_at' => '2026-12-20 22:50:00',
+                'updated_at' => '2026-12-20 22:50:00',
+            ]);
+
+            $award = app(LenyaClubExperienceService::class)->award(
+                $user,
+                50,
+                'test:timezone:new-period',
+                'test',
+                null,
+                'پاداش بازه جدید',
+            );
+
+            $this->assertNotNull($award);
+            $this->assertSame(50, (int) $award->xp_delta);
+            $this->assertSame(50, app(LenyaClubExperienceService::class)->profile($user)['dailyXp']);
+            $this->assertSame(50, app(LenyaClubExperienceService::class)->profile($user)['weeklyXp']);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_mission_completion_awards_separate_xp_only_once(): void
