@@ -422,6 +422,20 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     'valid_until' => '2027-12-31',
                 ],
             ],
+            [
+                'commercial.computer_mobile',
+                'assembly_job',
+                'industry-workflow.device-assembly.0001',
+                [
+                    'device_reference' => 'STORE-DEVICE-REF-001',
+                    'target_model' => 'مدل نمونه دستگاه',
+                    'component_references' => "COMPONENT-01\nCOMPONENT-02\nCOMPONENT-03",
+                    'assembly_reference' => 'ASSEMBLY-WORK-REF-001',
+                    'technician_reference' => 'TECHNICIAN-REF-001',
+                    'quality_check_reference' => 'QC-REF-DEVICE-001',
+                    'warranty_reference' => 'WARRANTY-REF-DEVICE-001',
+                ],
+            ],
         ];
 
         foreach ($cases as [$profileId, $recordType, $key, $details]) {
