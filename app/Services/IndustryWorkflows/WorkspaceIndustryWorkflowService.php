@@ -268,7 +268,12 @@ final class WorkspaceIndustryWorkflowService
                 'currency' => isset($data['currency']) ? strtoupper((string) $data['currency']) : null,
                 'details' => $details,
             ];
-            $payloadHash = $this->payloadHash($normalized);
+            $payloadHash = $this->payloadHash([
+                'tenant_id' => (int) $tenant->getKey(),
+                'workspace_id' => (int) $lockedWorkspace->getKey(),
+                'branch_id' => (int) $lockedBranch->getKey(),
+                ...$normalized,
+            ]);
             $existing = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
