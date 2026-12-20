@@ -112,3 +112,59 @@ Before continuing, re-fetch GitHub refs and this checkpoint, confirm current bra
 - Test truth: no success is claimed unless the exact workflow result above reports success. The previous SQLite run was terminated by a duplicate method in the game service; that method has been removed. Re-run the suite on this head and fix any remaining quality/SQLite/MySQL/security failures.
 - Remaining mission work: Flame/avatar progression and level-gated existing avatar catalog; additional quest progression and user profile details; management controls for badge/level content beyond the current initial set; browser/device QA; responsive, RTL, light/dark, Reduced Motion and keyboard accessibility review; final security review and SQLite/MySQL migration rollback/re-apply checks.
 - No PR or merge was performed. No commit/push/rebase was made to `development` or `main`. Keep all future code on `feature/lenya-club-personal-experience`.
+
+
+## Continuation and test-candidate checkpoint — 2026-12-20
+
+### Git state and integration assessment
+- Feature branch: `feature/lenya-club-personal-experience`.
+- Last application/test commit: `66e95d345aa28fae56397475874d00aa02f276f6`.
+- Current development observed: `487e0ba6bc1a554d7523a246e6564c0a74234757`.
+- Main observed: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Feature vs development comparison: 59 commits ahead, 1,731 behind, merge base `4abfec3d804688cd7e00721346ae2904976e0114`; 65 feature-side changed paths, 57 overlap with paths changed on development.
+- Important discovery: the current development checkpoint `docs/checkpoints/LENYA_CLUB.md` records that the original Club implementation from this feature branch had already been ported/reconciled onto development without merging or changing this feature branch. The current development tree therefore already contains the baseline Club routes/pages, games, Flame Lab, QR/poster tools, badges, XP and administration.
+- Development's recorded fully validated Club application snapshot is `ec988735c8f012b1c37bc9fcf5fcbe6e9aac48f4`: SQLite 1,699 tests / 16,872 assertions / 13 skipped, MySQL 1,698 passed / 1 skipped / 16,271 assertions, Assistant 4 browser 14/14, frontend contracts, build, static quality and security successful. This evidence applies to that snapshot only; later development commits are not thereby validated.
+- Do not merge, rebase or cherry-pick the entire feature branch into development: the branch is substantially behind and has broad overlapping paths. No integration action was taken.
+
+### Additional completion on this feature branch
+- Repaired the previously failing badge-admin criteria assertion so JSON object key order is irrelevant.
+- Removed two unused imports found by the exact earlier CI quality run.
+- Added XP-gated Visi avatar selection. The server validates each selection; the browser cannot unlock a locked figure by submitting a direct request. Unlock thresholds follow the administrator-managed Club levels, with safe fallback thresholds.
+- Added avatar tests for locked and unlocked figures, custom level thresholds, invalid figures, and unauthenticated access; strengthened the frontend contract.
+- Daily/weekly XP caps and progress now use the configured Platform Missions timezone and UTC storage boundaries. Added a midnight/week-boundary regression test.
+- Added a one-year, timezone-aware consecutive XP-earning streak and displayed it on the personal Club dashboard with precise wording.
+- Added administrator aggregate analytics for active Club users, XP, badges, games, QR, posters and Flame usage; added a privacy-limited feed of Club administrative audit events.
+- Added recurring-mission prioritization plus server-derived per-user progress values and percentages to the Club dashboard; added a regression test that ensures another user's progress is not exposed.
+- Existing user and admin isolation controls remain covered by the feature tests for Flame quota, badges, games, QR and posters.
+
+### Files changed in this continuation
+- `app/Ai/Flame/FlameAvatarCatalog.php`
+- `app/Http/Controllers/Settings/ProfileController.php`
+- `app/Http/Controllers/Growth/LenyaClubAdminController.php`
+- `app/Http/Controllers/LenyaClubController.php`
+- `app/Services/LenyaClub/LenyaClubExperienceService.php`
+- `resources/css/settings-avatar.css`
+- `resources/js/pages/settings/avatar.tsx`
+- `resources/js/pages/admin/growth/club/index.tsx`
+- `resources/js/pages/club/index.tsx`
+- `resources/js/pages/club/games/attempt.tsx`
+- `resources/js/pages/club/poster/index.tsx`
+- `tests/Feature/LenyaClub/LenyaClubBadgeAdminTest.php`
+- `tests/Feature/LenyaClub/LenyaClubExperienceTest.php`
+- `tests/Feature/Settings/FlameAvatarPreferenceTest.php`
+- `tests/Frontend/AI/avatar-selection-contract.test.mjs`
+
+### Validation — exact references only
+- Previous failure evidence on implementation SHA `e3099c4df2469ed1c860f1e1670494e65b1da88e`: SQLite tests failed one order-sensitive badge criteria assertion; static quality flagged unused `Trophy` and `Palette` imports; MySQL suite also failed. The identified issues were corrected on this feature branch.
+- Security audit for application/test commit `66e95d345aa28fae56397475874d00aa02f276f6`: SUCCESS, run `50691352667`.
+- Tests workflow for `66e95d345aa28fae56397475874d00aa02f276f6`: PENDING at checkpoint time, run `50691352691`; no job had started/reported yet. Do not claim SQLite, static quality, frontend contract or build success until it completes.
+- MySQL 8.4 workflow: IN PROGRESS at checkpoint time, run `50691347904`, backend/test SHA `588bbeefba98b207aa623bc2870873782f382d4b`. Migrations were running; the full Laravel suite and rollback/reapply steps were pending. The subsequent `66e95d3...` commit changed only the Club frontend page; backend code is unchanged from the MySQL-tested SHA.
+- Feature-branch Settings browser visual QA was not run: `.github/workflows/settings-browser.yml` is push/PR-triggered only for `development`, and this branch has no available workflow-dispatch action in the connected GitHub tools. Owner-side Windows/WAMP visual acceptance remains pending.
+- No local PHP, Node, TypeScript, build or browser command was executed in this GitHub-only environment.
+
+### Next actions
+1. Poll tests run `50691352691` and MySQL run `50691347904`; fetch logs and repair any exact-head failure.
+2. Run/record another exact-head security, SQLite/quality, MySQL and migration rollback/reapply validation after any fixes.
+3. Have the owner pull a test candidate and perform Windows/WAMP smoke and visual acceptance without running destructive migrations against an unbacked-up local database.
+4. For integration, port only the incremental deltas listed above to the latest development tree or prepare a properly based review branch after explicit direction. Do not merge/rebase this 1,731-commit-behind feature branch wholesale.
+5. Keep `main` unchanged. No PR, merge, rebase or cherry-pick was performed.
