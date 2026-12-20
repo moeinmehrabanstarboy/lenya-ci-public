@@ -188,7 +188,13 @@ final class WorkspaceIndustryWorkflowService
                         'label' => $field['label'],
                         'type' => $field['type'],
                         'required' => (bool) ($field['required'] ?? false),
-                        'options' => $field['options'] ?? [],
+                        'options' => array_map(
+                            static fn (string $option): array => [
+                                'value' => $option,
+                                'label' => $field['option_labels'][$option] ?? $option,
+                            ],
+                            $field['options'] ?? [],
+                        ),
                     ],
                     array_keys($record['fields']),
                     array_values($record['fields']),
