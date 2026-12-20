@@ -786,9 +786,17 @@ final class WorkspaceIndustryWorkflowService
                 ->lockForUpdate()
                 ->first();
 
+            if (
+                $run
+                && $toStatus === 'cancelled'
+                && in_array($run->status, ['draft', 'planned'], true)
+            ) {
+                return;
+            }
+
             if (! $run || ! in_array($run->status, ['dispatched', 'in_transit', 'partially_delivered'], true)) {
                 throw ValidationException::withMessages([
-                    'status' => 'تغییر وضعیت توقف فقط پس از اعزام و تا پیش از بسته‌شدن سری ارسال مجاز است.',
+                    'status' => 'تغییر وضعیت توقف فقط پس از اعزام و تا پیش از بسته‌شدن سری ارسال مجاز است؛ لغو توقف فقط پیش از اعزام انجام می‌شود.',
                 ]);
             }
 
@@ -824,6 +832,20 @@ final class WorkspaceIndustryWorkflowService
             ) {
                 throw ValidationException::withMessages([
                     'status' => 'پیش از اعزام باید تمام توقف‌های سری ارسال با ترتیب پیوسته ثبت شده باشند.',
+                ]);
+            }
+
+            return;
+        }
+
+        if ($toStatus === 'cancelled') {
+            $allStopsCancelled = $stops->every(
+                static fn (IndustryWorkflowItem $stop): bool => $stop->status === 'cancelled',
+            );
+
+            if (! $stops->isEmpty() && ! $allStopsCancelled) {
+                throw ValidationException::withMessages([
+                    'status' => 'برای لغو سری ارسال، ابتدا همه توقف‌های ثبت‌شده را لغو کنید.',
                 ]);
             }
 
