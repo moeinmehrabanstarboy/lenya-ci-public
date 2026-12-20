@@ -57,10 +57,13 @@ final class LenyaClubExperienceService
 
             $dailyCap = max(0, $this->settingInt('daily_xp_cap', 500));
             $weeklyCap = max(0, $this->settingInt('weekly_xp_cap', 2000));
+            $periodNow = now(config('platform_missions.timezone', 'UTC'));
+            $dailyStartUtc = $periodNow->copy()->startOfDay()->utc();
+            $weeklyStartUtc = $periodNow->copy()->startOfWeek()->utc();
             $dailyEarned = (int) LenyaClubXpLedger::query()->where('user_id', $lockedUser->getKey())
-                ->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfDay())->sum('xp_delta');
+                ->where('xp_delta', '>', 0)->where('created_at', '>=', $dailyStartUtc)->sum('xp_delta');
             $weeklyEarned = (int) LenyaClubXpLedger::query()->where('user_id', $lockedUser->getKey())
-                ->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfWeek())->sum('xp_delta');
+                ->where('xp_delta', '>', 0)->where('created_at', '>=', $weeklyStartUtc)->sum('xp_delta');
             $remaining = min($dailyCap - $dailyEarned, $weeklyCap - $weeklyEarned);
             if ($remaining < 1) {
                 return null;
@@ -89,11 +92,14 @@ final class LenyaClubExperienceService
         $nextThreshold = (int) ($next?->min_xp ?? $currentThreshold);
         $progressXp = max(0, $totalXp - $currentThreshold);
         $progressPercent = $next ? min(100, (int) floor(($progressXp / max(1, $nextThreshold - $currentThreshold)) * 100)) : 100;
+        $periodNow = now(config('platform_missions.timezone', 'UTC'));
+        $dailyStartUtc = $periodNow->copy()->startOfDay()->utc();
+        $weeklyStartUtc = $periodNow->copy()->startOfWeek()->utc();
 
         return [
             'totalXp' => $totalXp,
-            'dailyXp' => (int) LenyaClubXpLedger::query()->where('user_id', $user->getKey())->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfDay())->sum('xp_delta'),
-            'weeklyXp' => (int) LenyaClubXpLedger::query()->where('user_id', $user->getKey())->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfWeek())->sum('xp_delta'),
+            'dailyXp' => (int) LenyaClubXpLedger::query()->where('user_id', $user->getKey())->where('xp_delta', '>', 0)->where('created_at', '>=', $dailyStartUtc)->sum('xp_delta'),
+            'weeklyXp' => (int) LenyaClubXpLedger::query()->where('user_id', $user->getKey())->where('xp_delta', '>', 0)->where('created_at', '>=', $weeklyStartUtc)->sum('xp_delta'),
             'dailyCap' => $this->settingInt('daily_xp_cap', 500),
             'weeklyCap' => $this->settingInt('weekly_xp_cap', 2000),
             'currentLevel' => $current ? ['key' => $current->level_key, 'title' => $current->title, 'minXp' => (int) $current->min_xp, 'sortOrder' => (int) $current->sort_order] : null,
