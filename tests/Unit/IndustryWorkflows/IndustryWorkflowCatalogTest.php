@@ -381,7 +381,29 @@ final class IndustryWorkflowCatalogTest extends TestCase
             static fn (array $profile): bool => ($profile['workflow_domain'] ?? null) === 'retail_trade',
         );
         $domainRecordTypeCount = count(IndustryWorkflowCatalog::forDomain('retail_trade')['record_types']);
-        $this->assertCount(25, $retailProfiles);
+        $this->assertCount(32, $retailProfiles);
+
+        foreach ([
+            'commercial.china_crystal' => ['item_specification', 'special_order'],
+            'commercial.kitchenware' => ['item_specification', 'special_order'],
+            'commercial.baby_goods' => ['item_specification', 'special_order'],
+            'commercial.sporting_goods' => ['item_specification', 'special_order'],
+            'commercial.handicrafts' => ['item_specification', 'special_order'],
+            'commercial.disposable_goods' => ['item_specification', 'special_order'],
+            'commercial.animal_feed' => ['item_specification', 'expiry_lot'],
+        ] as $profileId => $expectedRecordTypes) {
+            $profile = WorkspaceProfileCatalog::find($profileId);
+            $this->assertSame('retail_trade', $profile['workflow_domain'], $profileId);
+            $this->assertSame(
+                $expectedRecordTypes,
+                array_keys(IndustryWorkflowCatalog::forProfile($profile)['record_types']),
+                $profileId,
+            );
+        }
+
+        $butcher = WorkspaceProfileCatalog::find('commercial.butcher');
+        $this->assertSame('food_retail', $butcher['workflow_domain']);
+        $this->assertSame(['food_lot'], array_keys(IndustryWorkflowCatalog::forProfile($butcher)['record_types']));
 
         foreach ($retailProfiles as $profileId => $profile) {
             $profileRecordTypeCount = count(IndustryWorkflowCatalog::forProfile($profile)['record_types']);
