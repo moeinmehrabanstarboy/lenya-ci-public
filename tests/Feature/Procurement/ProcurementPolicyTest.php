@@ -154,6 +154,165 @@ class ProcurementPolicyTest extends TestCase
         ]);
     }
 
+    public function test_budget_commitment_is_held_released_reheld_and_never_posts_a_ledger_entry(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه بودجه تدارکات',
+            'code' => 'PROC-BUDGET',
+            'is_main' => true,
+        ]);
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه خرید تدارکات',
+        );
+        $budget = app(CreateFinancialBudget::class)->execute($workspace, $owner, [
+            'name' => 'بودجه خرید فصل',
+            'category_id' => $category->getKey(),
+            'target_amount' => '100.0000',
+            'currency' => $currency,
+            'starts_on' => now()->subDay()->toDateString(),
+            'ends_on' => now()->addDays(30)->toDateString(),
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $unitId = $operations->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'procurement-budget-product-01',
+            'name' => 'کالای بودجه‌ای',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار بودجه تدارکات',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $procurement = app(WorkspaceProcurementService::class);
+        $procurement->configurePolicy($workspace, $owner, [
+            'approval_steps' => [['role' => 'manager']],
+            'require_budget' => true,
+        ]);
+
+        $requestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'budget_id' => $budget->getKey(),
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'تأمین کالای ضروری',
+            'justification' => 'برای اجرای فعالیت شعبه به این کالا نیاز است.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '80.0000',
+            ]],
+        ]);
+
+        $procurement->submit($workspace, $requestId, $owner);
+
+        $this->assertDatabaseHas('procurement_budget_commitments', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'procurement_request_id' => $requestId,
+            'budget_id' => $budget->getKey(),
+            'amount' => '80.0000',
+            'currency' => $currency,
+            'status' => 'held',
+        ]);
+
+        $procurement->decide(
+            $workspace,
+            $requestId,
+            $manager,
+            'return',
+            'مبلغ تخمینی باید پس از بررسی کاهش یابد.',
+        );
+
+        $this->assertDatabaseHas('procurement_budget_commitments', [
+            'procurement_request_id' => $requestId,
+            'status' => 'released',
+            'release_reason' => 'بازگشت برای اصلاح: مبلغ تخمینی باید پس از بررسی کاهش یابد.',
+        ]);
+
+        $procurement->updateDraft($workspace, $requestId, $owner, [
+            'warehouse_id' => $warehouseId,
+            'budget_id' => $budget->getKey(),
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'تأمین کالای ضروری پس از اصلاح',
+            'justification' => 'برآورد پس از مذاکره اصلاح شده است.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '70.0000',
+            ]],
+        ]);
+        $procurement->submit($workspace, $requestId, $owner);
+
+        $this->assertDatabaseHas('procurement_budget_commitments', [
+            'procurement_request_id' => $requestId,
+            'budget_id' => $budget->getKey(),
+            'amount' => '70.0000',
+            'status' => 'held',
+            'released_by' => null,
+            'released_at' => null,
+        ]);
+
+        $excessRequestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'budget_id' => $budget->getKey(),
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'درخواست بیش از مانده بودجه',
+            'justification' => 'این درخواست نباید سقف تعهد را نقض کند.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '40.0000',
+            ]],
+        ]);
+
+        try {
+            $procurement->submit($workspace, $excessRequestId, $owner);
+            $this->fail('A procurement request exceeding the available budget must not be submitted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('budget_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $excessRequestId,
+            'status' => 'draft',
+        ]);
+        $this->assertDatabaseMissing('procurement_budget_commitments', [
+            'procurement_request_id' => $excessRequestId,
+        ]);
+        $this->assertSame(
+            0,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'Holding a procurement commitment must never post an accounting journal entry.',
+        );
+    }
+
     public function test_branch_scoped_manager_cannot_view_other_branch_or_change_workspace_policy(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
