@@ -572,7 +572,8 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
                     stageRight: stageBounds?.right ?? 0,
                     viewportWidth: document.documentElement.clientWidth,
                     galleryColumns:
-                        firstBounds && secondBounds &&
+                        firstBounds &&
+                        secondBounds &&
                         Math.abs(firstBounds.left - secondBounds.left) > 1
                             ? 2
                             : 1,
