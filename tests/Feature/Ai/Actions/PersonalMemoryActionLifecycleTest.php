@@ -11,7 +11,9 @@ use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Ai\Memory\MemoryService;
 use App\Ai\Memory\Models\AiPrivateMemory;
 use App\Models\AiConversation;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -242,7 +244,7 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
         }
     }
 
-    /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
+    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: array<string, mixed>} */
     private function createPrivateOwnerContext(): array
     {
         $owner = User::factory()->create();

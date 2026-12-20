@@ -22,7 +22,7 @@ final class ApplicationCapabilityContextProvider implements AiContextProvider
      * Provide the page map that the current authenticated user can actually access.
      * URLs, identifiers, memberships and permission internals never enter model context.
      *
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function buildContext(array $trustedContext): array
@@ -108,7 +108,7 @@ final class ApplicationCapabilityContextProvider implements AiContextProvider
     }
 
     /**
-     * @param array<int, mixed> $targets
+     * @param  array<int, mixed>  $targets
      * @return array<string, mixed>
      */
     private function contextForTargets(string $scope, array $targets): array

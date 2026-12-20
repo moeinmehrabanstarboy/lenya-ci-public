@@ -4,8 +4,8 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
-use App\Ai\Actions\Models\AiActionWorkflowEvent;
 use App\Ai\Actions\AiActionWorkflowService;
+use App\Ai\Actions\Models\AiActionWorkflowEvent;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
 use App\Models\User;
@@ -16,6 +16,7 @@ use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class WorkflowSequenceLifecycleTest extends TestCase
@@ -326,7 +327,7 @@ final class WorkflowSequenceLifecycleTest extends TestCase
                 $context,
             );
             $this->fail('A binding must reference a required scalar output field.');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertTrue(true);
         }
 
@@ -360,7 +361,7 @@ final class WorkflowSequenceLifecycleTest extends TestCase
                 $context,
             );
             $this->fail('A workflow binding must not populate an optional child argument.');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertTrue(true);
         }
     }

@@ -4,8 +4,8 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
-use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
 use App\Ai\Actions\Providers\RestaurantReservationToolProvider;
+use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
 use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\AiConversation;

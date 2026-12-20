@@ -10,6 +10,7 @@ use App\Models\AiConversation;
 use App\Models\User;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -103,7 +104,7 @@ final class PersonalMemorySearchToolTest extends TestCase
         try {
             $provider->preview('personal.memory.search', ['query' => 'private note'], $workspaceContext);
             $this->fail('Workspace conversations must not search private memory.');
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             $this->assertTrue(true);
         }
     }

@@ -48,7 +48,8 @@ final class MultiActionPreviewOrchestrationTest extends TestCase
         );
         app(CurrentWorkspace::class)->set($workspace);
 
-        $runtime = new class implements LocalModelRuntime {
+        $runtime = new class implements LocalModelRuntime
+        {
             public int $calls = 0;
 
             public function stream(array $messages, array $options = []): iterable

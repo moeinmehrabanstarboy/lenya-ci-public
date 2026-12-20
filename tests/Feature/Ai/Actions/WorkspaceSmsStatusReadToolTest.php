@@ -6,7 +6,6 @@ use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
 use App\Models\User;
-use App\Services\Integrations\SmsService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;

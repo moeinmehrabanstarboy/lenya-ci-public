@@ -17,6 +17,7 @@ use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class WorkspaceLedgerReadToolTest extends TestCase
@@ -87,7 +88,7 @@ final class WorkspaceLedgerReadToolTest extends TestCase
                 'to' => now()->toDateString(),
             ], $context);
             $this->fail('Ledger reader must reject date ranges above 93 days.');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertTrue(true);
         }
 

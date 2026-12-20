@@ -3,8 +3,8 @@
 namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
-use App\Ai\Actions\ToolRegistry;
 use App\Ai\Actions\Providers\WorkspaceApiTokenStatusReadToolProvider;
+use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\ApiTokenService;

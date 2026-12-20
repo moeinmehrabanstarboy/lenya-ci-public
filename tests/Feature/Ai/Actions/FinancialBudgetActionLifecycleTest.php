@@ -9,7 +9,10 @@ use App\Models\AiConversation;
 use App\Models\FinancialBudget;
 use App\Models\FinancialCategory;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\SetFinancialReferenceStatus;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -98,7 +101,6 @@ final class FinancialBudgetActionLifecycleTest extends TestCase
             'event_key' => 'financial.budget.status_changed',
         ]);
     }
-
 
     public function test_financial_category_creation_requires_approval_and_is_visible_in_directory(): void
     {
@@ -272,7 +274,7 @@ final class FinancialBudgetActionLifecycleTest extends TestCase
             'expense',
             'هزینه اجاره آزمایشی',
         );
-        app(\App\Services\Financial\CreateFinancialBudget::class)->execute(
+        app(CreateFinancialBudget::class)->execute(
             $workspace,
             $owner,
             [
@@ -301,7 +303,7 @@ final class FinancialBudgetActionLifecycleTest extends TestCase
         );
     }
 
-    /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
+    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: array<string, mixed>} */
     private function createBusinessContext(): array
     {
         $owner = User::factory()->create();

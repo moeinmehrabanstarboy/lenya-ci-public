@@ -5,6 +5,7 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\AiConversation;
+use App\Models\FinancialAccount;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\WorkspaceRole;
@@ -87,7 +88,7 @@ final class FinancialAccountDirectoryReadToolTest extends TestCase
             'occurred_at' => now()->toDateTimeString(),
         ]);
 
-        $accountB = \App\Models\FinancialAccount::query()
+        $accountB = FinancialAccount::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branchB->getKey())

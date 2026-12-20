@@ -7,7 +7,6 @@ use App\Ai\Actions\ToolRegistry;
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
-use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\DeclineWorkspaceInvitation;

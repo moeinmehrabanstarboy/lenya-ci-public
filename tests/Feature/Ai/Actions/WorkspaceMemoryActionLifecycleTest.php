@@ -12,12 +12,15 @@ use App\Ai\Memory\MemoryService;
 use App\Ai\Memory\Models\AiWorkspaceMemory;
 use App\Models\AiConversation;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -204,7 +207,7 @@ final class WorkspaceMemoryActionLifecycleTest extends TestCase
         try {
             $memories->find($member, (int) $confidential['id'], 'workspace');
             $this->fail('A regular member must not retrieve confidential Workspace memory.');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             $this->assertTrue(true);
         }
 
@@ -294,7 +297,7 @@ final class WorkspaceMemoryActionLifecycleTest extends TestCase
         }
     }
 
-    /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
+    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: array<string, mixed>} */
     private function createWorkspaceContext(): array
     {
         $owner = User::factory()->create(['name' => 'Workspace memory owner']);

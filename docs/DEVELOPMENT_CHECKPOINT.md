@@ -3603,3 +3603,38 @@
 - Reconciled Git merge commit created (not yet published to a branch): `1f3659d81735820b024688e89d1836cd591cfd3d`; parents are feature head first, development head second.
 - Validation status at checkpoint creation: no tests or CI have run against this merge commit yet. Do not mark the PR merge-ready until GitHub checks complete successfully and the merged tree passes required PHP/frontend/security checks.
 - Next: publish the merge commit as a fast-forward update to the feature branch using an expected-head lease; verify PR #166 now has development as an ancestor; inspect and fix CI failures on the feature branch; update this checkpoint with actual results before merging PR #166 into development. Never modify main.
+
+
+## Flame integration continuation — 2026-12-20
+
+- Active feature branch: `feature/flame-full-application-intelligence`.
+- Integration target: `development`; last inspected target HEAD before this continuation: `4abfec3d804688cd7e00721346ae2904976e0114`.
+- Last inspected `main`: `0339f608ea3055254128e7008210a1311838a14d`; `main` was not modified.
+- PR #166 remains the intended integration path. The owner explicitly authorized merging it in the current conversation; the earlier draft/no-merge restriction is superseded by that instruction.
+
+### Changes completed in this continuation
+- Removed the duplicate `restaurant.reservation.confirm` and `restaurant.reservation.arrive` definitions, schemas, preview and execution branches from `VerticalOperationsActionToolProvider`. The dedicated `RestaurantReservationToolProvider` remains the single owner of those two tools; restaurant reservation creation and Gaming/Hospitality operations remain in the vertical provider.
+- Replaced the overlapping vertical-provider reservation lifecycle test with assertions that the dedicated provider owns confirmation/arrival and the registry exposes each key once. The dedicated provider's integration coverage remains in place.
+- Updated the FAKI experience-shell contract to assert the current `FlameLivingAvatar` composition and its nested `FlameAssistantVisual`, instead of the obsolete direct visual assertion.
+- Fixed a real PHP syntax error in `KnowledgeSourceManager::replaceTextIfRevision`: removed an unmatched nested `try` opener so the lock-release `finally` belongs to the surrounding lock-protected block.
+- Captured and applied the exact Pint formatting diff for 25 additional PHP files. The one Pint parse failure occurred before the syntax fix above; rerun Pint and the complete relevant checks on the latest head.
+
+### Changed paths in this continuation
+- `app/Ai/Actions/Providers/VerticalOperationsActionToolProvider.php`
+- `app/Ai/Knowledge/KnowledgeSourceManager.php`
+- `tests/Feature/Ai/Actions/VerticalOperationsActionToolProviderTest.php`
+- `tests/Frontend/Faki/experience-shell.test.mjs`
+- Pint-only formatting updates across 24 other PHP files under `app/Ai` and `tests/Feature/Ai`.
+- This checkpoint.
+
+### Validation at handoff
+- Before the syntax fix, CI reported `PHP Parse error: unexpected token "public"` at `KnowledgeSourceManager.php:796`. The SQLite suite then reported 1669 tests, 202 errors and 64 failures; the trace shows the same parse error cascading through unrelated features. Those counts are not a post-fix result.
+- Security audit passed on the pre-fix head `55bd2c3404efd5dbac7693bd9b2d40e607277fe7`; rerun on the final candidate head.
+- The one-time Pint exporter completed successfully and yielded 25 changed files (54 insertions, 44 deletions). It was a temporary diagnostic workflow and should not remain in the final PR.
+- Post-fix PHP syntax, focused AI/reservation tests, frontend contracts, full SQLite suite, MySQL 8.4, browser validations and final security audit must all be checked against the exact final feature head before merging.
+
+### Next
+1. Re-run the exact changed-file Pint check and PHP syntax validation after the KnowledgeSourceManager fix.
+2. Run focused reservation-provider and FAKI tests, then inspect and repair any independent failures from the fresh CI runs.
+3. Refresh the PR base/head and required checks; merge PR #166 into `development` only after the final head is green and mergeability/base are revalidated.
+4. Verify `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; then update this checkpoint with the final merge SHA and actual test results.

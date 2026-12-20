@@ -8,12 +8,14 @@ use App\Models\AiConversation;
 use App\Models\FinancialAccount;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class FinancialAccountActionLifecycleTest extends TestCase
@@ -152,7 +154,7 @@ final class FinancialAccountActionLifecycleTest extends TestCase
         );
         app(CurrentWorkspace::class)->set($workspace);
 
-        $account = app(\App\Services\Financial\CreateFinancialAccount::class)->execute(
+        $account = app(CreateFinancialAccount::class)->execute(
             $workspace,
             $owner,
             ['name' => 'حساب اولیه', 'type' => 'cash', 'currency' => 'USD'],
@@ -198,7 +200,7 @@ final class FinancialAccountActionLifecycleTest extends TestCase
         try {
             $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
             $this->fail('A stale financial account preview must not overwrite a newer account revision.');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertSame('نام تغییرکرده توسط کاربر', $account->fresh()->name);
         }
     }

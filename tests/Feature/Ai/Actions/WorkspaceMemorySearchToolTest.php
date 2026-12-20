@@ -9,7 +9,9 @@ use App\Ai\Memory\MemoryService;
 use App\Ai\Memory\Models\AiWorkspaceMemory;
 use App\Models\AiConversation;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -206,7 +208,7 @@ final class WorkspaceMemorySearchToolTest extends TestCase
         }
     }
 
-    /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
+    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: array<string, mixed>} */
     private function createWorkspaceContext(): array
     {
         $manager = User::factory()->create(['name' => 'Workspace memory reader']);

@@ -17,6 +17,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class WorkspaceBankReconciliationSummaryReadTest extends TestCase
@@ -100,7 +101,7 @@ final class WorkspaceBankReconciliationSummaryReadTest extends TestCase
     public function test_bank_reconciliation_summary_rejects_ranges_over_93_days(): void
     {
         [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->expectException(ValidationException::class);
         app(ToolRegistry::class)->preview(
             'finance.bank.reconciliation.summary.read',
             [
@@ -115,7 +116,7 @@ final class WorkspaceBankReconciliationSummaryReadTest extends TestCase
     {
         [$owner, , $workspace] = $this->createFinancialWorkspace();
 
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->expectException(ValidationException::class);
         app(FinancialDocumentService::class)->assistantBankReconciliationSummary(
             (int) $workspace->getKey(),
             $owner,

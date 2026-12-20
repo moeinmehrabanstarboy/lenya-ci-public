@@ -4,8 +4,8 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsContextFactory;
-use App\Ai\Actions\Models\AiActionRun;
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\Models\AiActionRun;
 use App\Ai\Actions\Providers\WorkspaceKnowledgeSourceManagementToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Ai\Knowledge\AiTextSearch;
@@ -87,7 +87,6 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $this->assertStringNotContainsString((string) $source->checksum, $singleHistoryJson);
         $this->assertStringNotContainsString((string) $source->storage_path, $singleHistoryJson);
 
-
         $encodedCatalog = json_encode($catalog, JSON_THROW_ON_ERROR);
         foreach ([
             'private-internal-filename.txt',
@@ -150,7 +149,7 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
     public function test_manager_can_add_supplied_plain_text_to_knowledge_only_after_approval(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
-        $content = "Warehouse receiving policy: verify each delivery note against the approved purchase order before shelving goods.";
+        $content = 'Warehouse receiving policy: verify each delivery note against the approved purchase order before shelving goods.';
 
         $registry = app(ToolRegistry::class);
         $keys = array_column($registry->availableTo($context), 'key');
@@ -390,7 +389,6 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
             $this->assertSame(hash('sha256', 'The original approved text.'), $source->fresh()->checksum);
         }
     }
-
 
     public function test_manager_can_promote_and_restore_pdf_versions_only_after_approval_and_preserve_history(): void
     {
@@ -686,8 +684,6 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         }
     }
 
-
-
     public function test_version_restore_requires_confirmation_and_a_matching_version_history(): void
     {
         [$owner, , , $context] = $this->createWorkspaceContext();
@@ -761,7 +757,6 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
             $this->assertSame('superseded', $historical->fresh()->status);
         }
     }
-
 
     public function test_only_workspace_managers_can_discover_management_catalog_or_source_deletion(): void
     {
@@ -1052,7 +1047,6 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         }
     }
 
-
     private function createReadyVersionDocument(
         KnowledgeSourceManager $manager,
         User $owner,
@@ -1103,7 +1097,6 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
 
         return $source->fresh();
     }
-
 
     private function createWorkspaceContext(): array
     {

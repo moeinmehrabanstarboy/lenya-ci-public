@@ -140,7 +140,7 @@ final class MemoryService
     /**
      * Atomically update a memory only when the owner, scope and content-bound revision still match.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     public function updateIfRevision(

@@ -20,6 +20,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -873,7 +874,7 @@ class VerticalReportReadToolTest extends TestCase
         $this->assertSame([], $readerResult['financial_totals']);
         $this->assertStringNotContainsString('settled_amount', json_encode($readerResult, JSON_THROW_ON_ERROR));
 
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
         $readProvider->preview(
             'restaurant.reports.read',
             [

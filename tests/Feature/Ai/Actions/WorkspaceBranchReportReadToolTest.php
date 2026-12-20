@@ -144,7 +144,7 @@ final class WorkspaceBranchReportReadToolTest extends TestCase
 
     public function test_workspace_member_without_report_or_branch_manager_access_does_not_receive_tool(): void
     {
-        [, $tenant, $workspace, , ,] = $this->createBusinessContext();
+        [, $tenant, $workspace] = $this->createBusinessContext();
         $member = User::factory()->create();
         $tenant->users()->attach($member->getKey(), ['role' => 'member']);
         $workspace->users()->attach($member->getKey(), [
