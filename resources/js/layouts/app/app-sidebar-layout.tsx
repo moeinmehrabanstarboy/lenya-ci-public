@@ -7,6 +7,7 @@ import { AppShell } from '@/components/app-shell';
 import { AppTopNavigation } from '@/components/app-top-navigation';
 import { AppWorkspaceNavigation } from '@/components/app-workspace-navigation';
 import type { AppLayoutProps } from '@/types';
+import { localeDirection, translate } from '@/lib/locale';
 
 const MODULE_BY_PATH: Record<string, string> = {
     dashboard: 'dashboard',
@@ -78,6 +79,7 @@ export default function AppSidebarLayout({
     children,
     breadcrumbs = [],
 }: AppLayoutProps) {
+    const locale = usePage<{ locale?: string }>().props.locale;
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [commandOpen, setCommandOpen] = useState(false);
 
@@ -89,11 +91,11 @@ export default function AppSidebarLayout({
                     'lenya-workspace-shell' +
                     (sidebarCollapsed ? ' is-sidebar-collapsed' : '')
                 }
-                dir="rtl"
+                dir={localeDirection(locale)}
             >
                 <aside
                     className="lenya-workspace-sidebar"
-                    aria-label="ناوبری فضای کاری"
+                    aria-label={translate(locale, 'navigation.workspace')}
                 >
                     <AppWorkspaceNavigation
                         collapsed={sidebarCollapsed}

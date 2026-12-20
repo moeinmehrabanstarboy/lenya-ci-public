@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() === 'fa' ? 'fa-IR' : str_replace('_', '-', app()->getLocale()) }}"
-      dir="rtl" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+<html lang="{{ ['fa' => 'fa-IR', 'zh' => 'zh-CN', 'fr' => 'fr-FR', 'ru' => 'ru-RU'][app()->getLocale()] ?? app()->getLocale() }}"
+      dir="{{ app()->getLocale() === 'fa' ? 'rtl' : 'ltr' }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

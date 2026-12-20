@@ -1,0 +1,80 @@
+name: assistant-2 UX frontend formatter validation
+
+on:
+  push:
+    branches:
+      - feature/lenya-comprehensive-ux-experience
+    paths:
+      - 'resources/js/components/app-header.tsx'
+      - 'resources/js/components/app-mobile-navigation.tsx'
+      - 'resources/js/components/app-workspace-navigation.tsx'
+      - 'resources/js/components/breadcrumbs.tsx'
+      - 'resources/js/components/user-menu-content.tsx'
+      - 'resources/js/components/workspaces/core/WorkspaceSwitcher.tsx'
+      - 'resources/js/components/ui/persian-date-picker.tsx'
+      - 'resources/js/layouts/app/app-sidebar-layout.tsx'
+      - 'resources/js/lib/locale.ts'
+      - 'resources/js/pages/settings/appearance.tsx'
+      - 'resources/js/components/appearance-tabs.tsx'
+      - 'resources/js/components/appearance-palette.tsx'
+      - 'resources/js/components/appearance-language-selector.tsx'
+      - 'resources/js/pages/workspaces/index.tsx'
+      - 'resources/css/app-navigation.css'
+      - 'tests/Frontend/DesignSystem/ltr-navigation.test.mjs'
+      - 'tests/Frontend/DesignSystem/locale-preferences.test.mjs'
+      - 'tests/Frontend/PersianCalendar/component-contract.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistant-2-ux-frontend-formatter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  formatter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout mission branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Print canonical Oxfmt diff without editing the branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            resources/js/components/app-header.tsx
+            resources/js/components/app-mobile-navigation.tsx
+            resources/js/components/app-workspace-navigation.tsx
+            resources/js/components/breadcrumbs.tsx
+            resources/js/components/user-menu-content.tsx
+            resources/js/components/workspaces/core/WorkspaceSwitcher.tsx
+            resources/js/components/ui/persian-date-picker.tsx
+            resources/js/layouts/app/app-sidebar-layout.tsx
+            resources/js/lib/locale.ts
+            resources/js/pages/settings/appearance.tsx
+            resources/js/components/appearance-tabs.tsx
+            resources/js/components/appearance-palette.tsx
+            resources/js/components/appearance-language-selector.tsx
+            resources/js/pages/workspaces/index.tsx
+            tests/Frontend/DesignSystem/ltr-navigation.test.mjs
+            tests/Frontend/DesignSystem/locale-preferences.test.mjs
+            tests/Frontend/PersianCalendar/component-contract.test.mjs
+          )
+          ./node_modules/.bin/vp fmt "${files[@]}"
+          git diff --check
+          git diff -- "${files[@]}"

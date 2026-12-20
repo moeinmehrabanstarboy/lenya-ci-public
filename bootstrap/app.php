@@ -9,6 +9,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireApiScope;
 use App\Http\Middleware\SetCurrentTenant;
 use App\Http\Middleware\SetCurrentWorkspace;
+use App\Http\Middleware\SetUserLocale;
 use App\Http\Middleware\VerifySmsDeliveryReportSignature;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -47,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             EnsureAccountIsActive::class,
+            SetUserLocale::class,
             SetCurrentTenant::class,
             SetCurrentWorkspace::class,
             HandleAppearance::class,

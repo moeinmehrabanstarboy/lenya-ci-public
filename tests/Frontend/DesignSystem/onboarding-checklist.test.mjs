@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
+const checklist = readFileSync(
+    fromRoot(
+        '../../../resources/js/components/progressive-onboarding-checklist.tsx',
+    ),
+    'utf8',
+);
+const dashboard = readFileSync(
+    fromRoot('../../../resources/js/pages/dashboard.tsx'),
+    'utf8',
+);
+const service = readFileSync(
+    fromRoot('../../../app/Services/UserPreferences/UserPreferenceService.php'),
+    'utf8',
+);
+const request = readFileSync(
+    fromRoot(
+        '../../../app/Http/Requests/Settings/UpdateOnboardingStepRequest.php',
+    ),
+    'utf8',
+);
+const route = readFileSync(fromRoot('../../../routes/settings.php'), 'utf8');
+
+void test('the short onboarding checklist is mounted on the personal dashboard', () => {
+    assert.match(dashboard, /<ProgressiveOnboardingChecklist \/>/);
+    assert.match(checklist, /شروع هوشمند با لنیا/);
+    assert.match(checklist, /هر مرحله را انجام بدهی یا به بعد موکول کنی/);
+});
+
+void test('the checklist offers only real Lenya destinations', () => {
+    for (const href of [
+        '/settings/profile',
+        '/settings/appearance',
+        '/workspaces',
+        '/docs',
+    ]) {
+        assert.ok(checklist.includes(`href: '${href}'`));
+    }
+});
+
+void test('checklist progress is accessible, reversible and account-persisted', () => {
+    assert.match(checklist, /role="progressbar"/);
+    assert.match(checklist, /aria-valuenow=\{progress\}/);
+    assert.match(checklist, /aria-live="polite"/);
+    assert.match(checklist, /X-CSRF-TOKEN/);
+    assert.match(checklist, /fetch\(\s*'\/settings\/preferences\/onboarding'/);
+    assert.match(checklist, /updateStep\(step\.id, 'skipped'\)/);
+    assert.match(checklist, /updateStep\(step\.id, 'pending'\)/);
+    assert.match(service, /setOnboardingStepState/);
+    assert.match(service, /where\('user_id', \$user->getKey\(\)\)/);
+    assert.match(request, /ONBOARDING_STEPS/);
+    assert.match(route, /settings\.preferences\.onboarding\.update/);
+});

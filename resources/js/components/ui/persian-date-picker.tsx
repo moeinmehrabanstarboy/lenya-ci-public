@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { usePage } from '@inertiajs/react';
 import {
     CalendarDays,
     ChevronLeft,
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { normalizeLocale } from '@/lib/locale';
 import {
     daysInPersianMonth,
     formatPersianDateInput,
@@ -756,6 +758,7 @@ export function PersianDateInput(props: PersianDateInputProps) {
         : uncontrolledValue;
     const minValue = min == null ? undefined : String(min);
     const maxValue = max == null ? undefined : String(max);
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
 
     function updateValue(next: string) {
         if (!controlled) setUncontrolledValue(next);
@@ -769,6 +772,66 @@ export function PersianDateInput(props: PersianDateInputProps) {
     useEffect(() => {
         setPendingTime(selectedTime);
     }, [selectedTime]);
+
+    // Persian users keep the custom Solar Hijri picker. Other locales use
+    // the browser's locale-aware Gregorian date/time controls while the
+    // application continues storing ISO 8601 values.
+    if (locale !== 'fa') {
+        const nativeValue =
+            type === 'date'
+                ? date
+                : type === 'time'
+                  ? normalizeTimeInput(currentValue) ?? ''
+                  : date
+                  ? `${date}T${selectedTime || '00:00'}`
+                  : '';
+        const nativeMin =
+            type === 'date'
+                ? datePart(minValue ?? '') || undefined
+                : type === 'time'
+                  ? normalizeTimeInput(minValue ?? '') ?? undefined
+                  : minValue;
+        const nativeMax =
+            type === 'date'
+                ? datePart(maxValue ?? '') || undefined
+                : type === 'time'
+                  ? normalizeTimeInput(maxValue ?? '') ?? undefined
+                  : maxValue;
+
+        return (
+            <>
+                {name ? (
+                    <input
+                        type="hidden"
+                        name={name}
+                        value={nativeValue}
+                        disabled={disabled}
+                    />
+                ) : null}
+                <input
+                    {...rest}
+                    id={id}
+                    type={type}
+                    lang={locale}
+                    dir="ltr"
+                    data-slot="input"
+                    value={nativeValue}
+                    min={nativeMin}
+                    max={nativeMax}
+                    placeholder={placeholder}
+                    autoComplete={autoComplete ?? 'off'}
+                    disabled={disabled}
+                    readOnly={readOnly}
+                    required={required}
+                    onChange={(event) => updateValue(event.target.value)}
+                    onBlur={onBlur}
+                    onFocus={onFocus}
+                    onKeyDown={onKeyDown}
+                    className={cn(dateInputBaseClass, className)}
+                />
+            </>
+        );
+    }
 
     if (type === 'date') {
         return (

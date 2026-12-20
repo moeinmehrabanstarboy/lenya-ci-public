@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
+const layout = readFileSync(
+    fromRoot('../../../resources/js/layouts/app/app-sidebar-layout.tsx'),
+    'utf8',
+);
+const navigationCss = readFileSync(
+    fromRoot('../../../resources/css/app-navigation.css'),
+    'utf8',
+);
+const breadcrumbs = readFileSync(
+    fromRoot('../../../resources/js/components/breadcrumbs.tsx'),
+    'utf8',
+);
+const switcher = readFileSync(
+    fromRoot(
+        '../../../resources/js/components/workspaces/core/WorkspaceSwitcher.tsx',
+    ),
+    'utf8',
+);
+const workspaceNavigation = readFileSync(
+    fromRoot('../../../resources/js/components/app-workspace-navigation.tsx'),
+    'utf8',
+);
+const mobileNavigation = readFileSync(
+    fromRoot('../../../resources/js/components/app-mobile-navigation.tsx'),
+    'utf8',
+);
+const legacyHeader = readFileSync(
+    fromRoot('../../../resources/js/components/app-header.tsx'),
+    'utf8',
+);
+const userMenu = readFileSync(
+    fromRoot('../../../resources/js/components/user-menu-content.tsx'),
+    'utf8',
+);
+const locale = readFileSync(
+    fromRoot('../../../resources/js/lib/locale.ts'),
+    'utf8',
+);
+
+void test('the workspace shell inherits the selected locale direction instead of forcing RTL', () => {
+    assert.match(layout, /dir=\{localeDirection\(locale\)\}/);
+    assert.doesNotMatch(
+        navigationCss,
+        /\.lenya-workspace-shell\s*\{[^}]*direction:\s*rtl/s,
+    );
+    assert.match(breadcrumbs, /dir=\{direction\}/);
+    assert.match(breadcrumbs, /ChevronLeft : ChevronRight/);
+    assert.match(legacyHeader, /<header dir=\{direction\}/);
+    assert.match(legacyHeader, /direction === 'rtl' \? 'right' : 'left'/);
+});
+
+void test('workspace controls and mobile navigation use logical spacing and localized accessible labels', () => {
+    assert.match(switcher, /ps-3 pe-8/);
+    assert.match(switcher, /end-2/);
+    assert.match(switcher, /translate\(locale, 'workspace\.active'\)/);
+    assert.match(workspaceNavigation, /navigation\.availableWorkspaces/);
+    assert.match(workspaceNavigation, /navigation\.unreadAnnouncements/);
+    assert.match(mobileNavigation, /navigation\.quick/);
+    assert.match(mobileNavigation, /navigation\.openAll/);
+    assert.match(userMenu, /user\.settings/);
+    assert.match(userMenu, /user\.logout/);
+});
+
+void test('all five locale dictionaries include navigation labels and support count interpolation', () => {
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        assert.ok(locale.includes(`${language}: {`));
+        const start = locale.indexOf(`${language}: {`);
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        assert.match(dictionary, /'navigation\.quick'/);
+        assert.match(dictionary, /'workspace\.active'/);
+    }
+
+    assert.match(
+        locale,
+        /replacements\?: Readonly<Record<string, string \| number>>/,
+    );
+    assert.match(locale, /message\.replace/);
+    assert.ok(locale.includes('{count}'));
+});

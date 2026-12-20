@@ -4,6 +4,7 @@
 @import './app-ui-system.css';
 @import './lenya-docs.css';
 @import './lenya-design-system.css';
+@import './lenya-theme-palettes.css';
 @import './operations-workspace.css';
 @import './workspace-command-page.css';
 @import './financial-command-page.css';

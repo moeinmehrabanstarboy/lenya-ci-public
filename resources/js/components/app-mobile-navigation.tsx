@@ -9,6 +9,7 @@ import {
 import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBranchSetupDialog';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { Tenancy } from '@/types';
+import { localeDirection, translate } from '@/lib/locale';
 
 import '../../css/app-navigation.css';
 
@@ -18,7 +19,11 @@ type Props = {
 
 export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
-    const { tenancy } = usePage<{ tenancy: Tenancy }>().props;
+    const { tenancy, locale } = usePage<{
+        tenancy: Tenancy;
+        locale?: string;
+    }>().props;
+    const direction = localeDirection(locale);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
 
     const activeWorkspace =
@@ -71,7 +76,11 @@ export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
 
     return (
         <>
-            <nav className="lenya-mobile-dock" aria-label="ناوبری سریع">
+            <nav
+                className="lenya-mobile-dock"
+                aria-label={translate(locale, 'navigation.quick')}
+                dir={direction}
+            >
                 {shortcuts.map((item) => {
                     const Icon = item.icon;
                     const active = isCurrentOrParentUrl(item.href);
@@ -115,11 +124,11 @@ export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
                     type="button"
                     className="lenya-mobile-dock-item lenya-mobile-dock-command"
                     onClick={onOpenCommandCenter}
-                    aria-label="بازکردن همه بخش‌ها"
+                    aria-label={translate(locale, 'navigation.openAll')}
                     aria-haspopup="dialog"
                 >
                     <Search aria-hidden="true" />
-                    <span>همه</span>
+                    <span>{translate(locale, 'navigation.all')}</span>
                 </button>
             </nav>
 
