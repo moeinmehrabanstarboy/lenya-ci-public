@@ -44,23 +44,18 @@
 
 ## Phase 5 — Domain packs
 
-Prioritize reuse before new domains. Extend the scope with the newly re-verified APEX menu labels (confectionery/supermarket, building/property, fashion/personal services, vehicle retail/services, digital/electronics and precious metals/currency) only after product pages and manuals confirm distinct workflows:
+- [x] Map all 27 visible official APEX menu categories and separately listed specialist products in `OCCUPATIONAL-DOMAIN-MATRIX.md`.
+- [x] Expand the Workspace catalogue to 65 definitions: 64 selectable profiles and one compatibility-only legacy profile.
+- [x] Bind 57 selectable profiles to 23 server-owned specialist workflow definitions; retain the established Restaurant, Store, Gaming, Hospitality and Rental engines where those are authoritative.
+- [x] Implement the shared tenant/Workspace/branch-scoped workflow engine, schema allowlists, state graphs, revision checks, idempotency, append-only events, role/plan gates and RTL workspace UI.
+- [x] Add V1 domain schemas for auto service, sports facilities, medical administration, beauty clinic, bakery/grains, non-hazardous recycling, insurance policy administration, wood/MDF, distribution, retail specialization, food lots, stone, contracting, print/copy, HVAC, catering, property, salon, car wash, after-sales, currency-service compliance and generic service/manufacturing profiles.
+- [x] Record source-to-profile/domain/permission boundaries and readiness limits in `OCCUPATIONAL-DOMAIN-MATRIX.md`, `PROFILE-ROUTE-PERMISSION-MATRIX.md`, `FEATURE-GAP-MATRIX.md`, and `TRACEABILITY-MATRIX.md`.
+- [ ] Exhaust detailed manuals and product-level edition/optional-kit eligibility; a product title or menu label is not evidence of full capability parity.
+- [ ] Complete specialist inventory/stock reservation and accounting handoffs, domain-specific reports, attendance/resource-conflict tests, mobile distribution and hardware/API integrations where requirements and contracts are verified.
+- [ ] Complete legal/privacy review before any sensitive medical/treatment records, premium rating, policy issuance or financial service execution is added.
+- [ ] Run exact-head SQLite/PHPUnit, static quality, frontend contract/build, MySQL 8.4, migration rollback/reapply and Composer/npm audits; complete owner WAMP and browser RTL/accessibility acceptance.
 
-1. Retail/trading and distribution gaps.
-2. Manufacturing and contracting feature gaps.
-3. Restaurant/cafe and hospitality gaps.
-4. Auto service.
-5. Sports facilities.
-6. Medical and beauty clinic (after privacy/legal review).
-7. Bakery/grains.
-8. Rental Goods V1 implementation is delivered on the mission branch (assets, confirmed-booking and active-contract overlap prevention, contracts, handover/return, deposits, late/damage settlement, balance/refund, member/branch permission isolation, idempotent ledger retries and eight focused feature methods); exact-head CI and owner browser acceptance remain pending.
-9. Scrap/recycling.
-10. Insurance agency.
-11. Wood/MDF only after official evidence is found.
-12. Dedicated fixed-asset register, depreciation and disposal lifecycle (new domain).
-13. Departmental procurement requisitions, approvals, supplier evaluation and budget commitments (extend purchasing foundation).
-
-Each vertical needs a written domain model, workflow state machine, roles, financial postings, branch boundaries, operational reports and feature tests. Existing domains remain **incomplete** until their source-to-code gaps are validated; no occupational pack is marked fully accepted.
+V1 profile/workflow support is implemented; vendor parity and release acceptance remain open. Do not equate the vendor's broader “150 specialist software” marketing claim with 150 verified product manuals or standalone SKUs.
 
 ## Phase 6 — Integrations
 
