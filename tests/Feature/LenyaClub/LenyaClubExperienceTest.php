@@ -110,7 +110,7 @@ class LenyaClubExperienceTest extends TestCase
     {
         $user = User::factory()->create();
         config(['platform_missions.timezone' => 'Europe/Berlin']);
-        Carbon::setTestNow(Carbon::parse('2026-12-21 00:30:00', 'Europe/Berlin'));
+        Carbon::setTestNow(Carbon::parse('2026-12-21 12:30:00', 'Europe/Berlin'));
 
         try {
             DB::table('lenya_club_xp_ledger')->insert([
@@ -123,8 +123,8 @@ class LenyaClubExperienceTest extends TestCase
                     'actor_user_id' => null,
                     'description' => 'فعالیت دیروز',
                     'metadata' => json_encode(['requested_xp' => 10], JSON_THROW_ON_ERROR),
-                    'created_at' => '2026-12-19 23:10:00',
-                    'updated_at' => '2026-12-19 23:10:00',
+                    'created_at' => '2026-12-20 11:10:00',
+                    'updated_at' => '2026-12-20 11:10:00',
                 ],
                 [
                     'user_id' => $user->getKey(),
@@ -135,8 +135,8 @@ class LenyaClubExperienceTest extends TestCase
                     'actor_user_id' => null,
                     'description' => 'فعالیت امروز',
                     'metadata' => json_encode(['requested_xp' => 10], JSON_THROW_ON_ERROR),
-                    'created_at' => '2026-12-20 23:10:00',
-                    'updated_at' => '2026-12-20 23:10:00',
+                    'created_at' => '2026-12-21 11:10:00',
+                    'updated_at' => '2026-12-21 11:10:00',
                 ],
             ]);
 
