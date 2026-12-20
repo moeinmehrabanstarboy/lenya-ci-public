@@ -470,6 +470,30 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertDatabaseCount('industry_workflow_items', 0);
         $this->assertDatabaseCount('industry_workflow_events', 0);
+
+        $record = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            [
+                'record_type' => 'exchange_service_case',
+                'title' => 'پرونده اداری ارجاع به ارائه‌دهنده مجاز',
+                'idempotency_key' => 'industry-workflow.currency-admin-only.0002',
+                'details' => [
+                    'service_reference' => 'FX-CASE-002',
+                    'requested_service' => 'licensed_provider_referral',
+                    'compliance_reference' => 'COMPLIANCE-REVIEW-002',
+                    'provider_reference' => 'LICENSED-PROVIDER-REF-01',
+                ],
+            ],
+        );
+
+        $this->assertNull($record->quantity);
+        $this->assertNull($record->unit);
+        $this->assertNull($record->amount);
+        $this->assertNull($record->currency);
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
     }
 
     public function test_food_retail_print_hvac_catering_and_tannery_profiles_create_domain_records(): void
