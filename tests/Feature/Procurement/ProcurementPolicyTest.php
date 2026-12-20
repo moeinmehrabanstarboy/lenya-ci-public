@@ -501,7 +501,7 @@ class ProcurementPolicyTest extends TestCase
 
         $this->assertSame('approved', $request->status);
 
-        $quoteId = $procurement->addQuote($workspace, $requestId, $manager, [
+        $quoteData = [
             'supplier_party_id' => $supplierId,
             'quote_reference' => 'SUP-Q-0001',
             'currency' => $request->currency,
@@ -517,7 +517,23 @@ class ProcurementPolicyTest extends TestCase
                 'quantity' => '2.0000',
                 'unit_price' => '11.7500',
             ]],
-        ]);
+        ];
+        $quoteId = $procurement->addQuote($workspace, $requestId, $manager, $quoteData);
+        $retriedQuoteId = $procurement->addQuote($workspace, $requestId, $manager, $quoteData);
+
+        $this->assertSame($quoteId, $retriedQuoteId);
+        $this->assertDatabaseCount('procurement_supplier_quotes', 1);
+        $this->assertDatabaseCount('procurement_supplier_quote_items', 1);
+
+        $changedQuoteData = $quoteData;
+        $changedQuoteData['items'][0]['unit_price'] = '12.0000';
+
+        try {
+            $procurement->addQuote($workspace, $requestId, $manager, $changedQuoteData);
+            $this->fail('A supplier reference must not be reused for altered commercial terms.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quote_reference', $exception->errors());
+        }
 
         $procurement->awardQuote(
             $workspace,
