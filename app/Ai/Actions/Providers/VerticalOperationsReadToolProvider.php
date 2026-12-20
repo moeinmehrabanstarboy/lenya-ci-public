@@ -122,6 +122,19 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                     'properties' => [],
                 ],
             ];
+
+            $definitions[] = [
+                'key' => 'store.stock.reservations.summary.read',
+                'description' => 'Read a bounded, branch-scoped aggregate of Store stock reservation lifecycle counts. Returns counts by branch for reserved, released and consumed reservations only. It never returns product or sale-order identities, reservation identifiers, quantities, stock balances, customer details or financial values.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+            ];
         }
 
         foreach (self::MODULES as $toolKey => $module) {
@@ -473,6 +486,21 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     {
         if ($toolKey === 'restaurant.inventory.settings.read') {
             return $this->previewRestaurantInventorySettings($arguments, $trustedContext);
+        }
+
+        if ($toolKey === 'store.stock.reservations.summary.read') {
+            if ($arguments !== []) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'خلاصه رزرو موجودی فیلتر سفارشی نمی‌پذیرد.',
+                ]);
+            }
+
+            [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+            if (! $this->canReadStorePriceLists($actor, $workspace)) {
+                throw new AuthorizationException('Store reservation access requires operations.view or an active branch assignment.');
+            }
+
+            return $this->storeCatalog->assistantStockReservationSummary((int) $workspace->getKey(), $actor);
         }
 
         if ($toolKey === 'store.price_lists.read') {
