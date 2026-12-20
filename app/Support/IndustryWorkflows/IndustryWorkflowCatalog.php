@@ -697,10 +697,13 @@ final class IndustryWorkflowCatalog
                 throw new InvalidArgumentException('The Workspace profile declares an unknown Industry workflow record type.');
             }
 
-            $definition['record_types'] = array_intersect_key(
-                $definition['record_types'],
-                array_fill_keys($allowedRecordTypes, true),
-            );
+            $profileRecordTypes = [];
+
+            foreach ($allowedRecordTypes as $recordType) {
+                $profileRecordTypes[$recordType] = $definition['record_types'][$recordType];
+            }
+
+            $definition['record_types'] = $profileRecordTypes;
         }
 
         $definition['workflow_title'] = $definition['title'];
