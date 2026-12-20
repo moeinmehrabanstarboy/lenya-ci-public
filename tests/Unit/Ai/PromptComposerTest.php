@@ -7,6 +7,15 @@ use Tests\TestCase;
 
 class PromptComposerTest extends TestCase
 {
+    public function test_system_prompt_requires_concise_final_answers_without_hidden_reasoning(): void
+    {
+        $messages = app(PromptComposer::class)->compose([], 'current');
+
+        $this->assertSame('system', $messages[0]['role']);
+        $this->assertStringContainsString('Never reveal hidden analysis', $messages[0]['content']);
+        $this->assertStringContainsString('return exactly that value', $messages[0]['content']);
+    }
+
     public function test_history_is_limited_and_the_most_recent_content_is_preserved(): void
     {
         config(['ai.max_history_chars' => 5]);
