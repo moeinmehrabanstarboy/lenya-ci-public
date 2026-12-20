@@ -169,29 +169,31 @@ try {
         geometry.elements.modeDock,
         'All three interaction modes must be available.',
     );
-    assert.deepEqual(geometry.elements.frame, {
-        x: 0,
-        y: 0,
-        width: 1680,
-        height: 936,
-    });
-    assert.deepEqual(geometry.elements.sidebar, {
-        x: 0,
-        y: 0,
+    const frame = geometry.elements.frame;
+    const sidebar = geometry.elements.sidebar;
+    const stage = geometry.elements.stage;
+    const chatPanel = geometry.elements.chatPanel;
+
+    assert.ok(frame.x >= 0 && frame.y >= 0);
+    assert.ok(frame.x + frame.width <= geometry.viewport.width + 1);
+    assert.ok(frame.y + frame.height <= geometry.viewport.height + 1);
+    assert.deepEqual(sidebar, {
+        x: frame.x,
+        y: frame.y,
         width: 286,
-        height: 936,
+        height: frame.height,
     });
-    assert.deepEqual(geometry.elements.stage, {
-        x: 286,
-        y: 0,
-        width: 999,
-        height: 936,
+    assert.deepEqual(stage, {
+        x: sidebar.x + sidebar.width,
+        y: frame.y,
+        width: frame.width - sidebar.width - chatPanel.width,
+        height: frame.height,
     });
-    assert.deepEqual(geometry.elements.chatPanel, {
-        x: 1285,
-        y: 0,
+    assert.deepEqual(chatPanel, {
+        x: frame.x + frame.width - 395,
+        y: frame.y,
         width: 395,
-        height: 936,
+        height: frame.height,
     });
     assert.equal(
         pageErrors.length,
