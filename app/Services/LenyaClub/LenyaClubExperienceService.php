@@ -6,6 +6,7 @@ use App\Models\LenyaClubLevel;
 use App\Models\LenyaClubXpLedger;
 use App\Models\PlatformMission;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -18,6 +19,7 @@ final class LenyaClubExperienceService
         if ($xp < 1) {
             return null;
         }
+
         return $this->award(
             user: $user,
             xp: $xp,
@@ -32,7 +34,7 @@ final class LenyaClubExperienceService
 
     public function award(User $user, int $xp, string $operationKey, string $sourceType, ?int $sourceId, string $description, ?User $actor = null, array $metadata = []): ?LenyaClubXpLedger
     {
-        if (!$this->isEnabled()) {
+        if (! $this->isEnabled()) {
             return null;
         }
 
@@ -49,7 +51,7 @@ final class LenyaClubExperienceService
                     && $existing->source_type === $sourceType
                     && (($existing->source_id === null && $sourceId === null) || (int) $existing->source_id === $sourceId)
                     && $existing->description === $description;
-                if (!$sameRequest) {
+                if (! $sameRequest) {
                     throw new HttpException(409, 'کلید عملیات XP قبلاً با اطلاعات دیگری استفاده شده است.');
                 }
                 return $existing;
@@ -114,7 +116,6 @@ final class LenyaClubExperienceService
         ];
     }
 
-
     private function activityStreakDays(User $user): int
     {
         $timezone = (string) config('platform_missions.timezone', 'UTC');
@@ -153,6 +154,7 @@ final class LenyaClubExperienceService
             if ($date === $expectedDate) {
                 $streak++;
                 $expected = $expected->subDay();
+
                 continue;
             }
 
@@ -183,6 +185,7 @@ final class LenyaClubExperienceService
     {
         $value = DB::table('lenya_club_settings')->where('setting_key', $key)->value('setting_value');
         $decoded = is_string($value) ? json_decode($value, true) : null;
+
         return is_int($decoded) || (is_string($decoded) && ctype_digit($decoded)) ? (int) $decoded : $default;
     }
 
@@ -190,6 +193,7 @@ final class LenyaClubExperienceService
     {
         $value = DB::table('lenya_club_settings')->where('setting_key', $key)->value('setting_value');
         $decoded = is_string($value) ? json_decode($value, true) : null;
+
         return is_bool($decoded) ? $decoded : $default;
     }
 }
