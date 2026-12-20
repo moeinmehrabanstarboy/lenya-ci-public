@@ -449,6 +449,23 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
             'confirm_promote' => true,
         ];
 
+        $promotionDefinition = $registry->definition('workspace.knowledge.source.promote_version');
+        $allowedPromotionFields = array_keys($promotionDefinition['input_schema']['properties']);
+        $unknownPromotionFields = array_values(array_diff(array_keys($arguments), $allowedPromotionFields));
+        $this->assertSame([], $unknownPromotionFields, 'Promotion arguments must match the registered tool input schema.');
+
+        try {
+            $directPromotionPreview = $registry->preview(
+                'workspace.knowledge.source.promote_version',
+                $arguments,
+                $context,
+                false,
+            );
+        } catch (ValidationException $exception) {
+            $this->fail('Promotion preview rejected arguments: '.json_encode($exception->errors(), JSON_THROW_ON_ERROR));
+        }
+        $this->assertSame('document.version.promote', $directPromotionPreview['operation']);
+
         $actions = app(ActionLifecycleService::class);
         $pending = $actions->createForChat(
             'workspace.knowledge.source.promote_version',
