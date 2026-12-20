@@ -470,16 +470,6 @@ final class WorkspaceProcurementService
             [$tenant, $workspace] = $this->context($workspace, $actor, 'procurement.request');
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
 
-            if ($idempotencyKey !== '' && DB::table('procurement_requests')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->exists()) {
-                throw ValidationException::withMessages([
-                    'idempotency_key' => 'این درخواست قبلاً ثبت شده است.',
-                ]);
-            }
-
             $warehouse = DB::table('operations_warehouses')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -521,6 +511,69 @@ final class WorkspaceProcurementService
                 : null;
             if ($budgetId !== null) {
                 $this->assertBudgetReference($tenant, $workspace, $actor, $budgetId, $warehouse->branch_id ? (int) $warehouse->branch_id : null, $currency);
+            }
+
+            if ($idempotencyKey !== '') {
+                $existingRequest = DB::table('procurement_requests')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existingRequest) {
+                    if ((int) $existingRequest->requested_by !== (int) $actor->getKey()) {
+                        throw ValidationException::withMessages([
+                            'idempotency_key' => 'این شناسه یکتا قبلاً استفاده شده است؛ شناسه جدید ارسال کنید.',
+                        ]);
+                    }
+
+                    $this->assertBranchAccess(
+                        $tenant,
+                        $workspace,
+                        $actor,
+                        $role,
+                        $existingRequest->branch_id ? (int) $existingRequest->branch_id : null,
+                        true,
+                    );
+
+                    $existingLines = DB::table('procurement_request_items')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('procurement_request_id', $existingRequest->id)
+                        ->get()
+                        ->keyBy('product_id');
+
+                    $samePayload = (int) $existingRequest->warehouse_id === (int) $warehouse->id
+                        && (int) ($existingRequest->budget_id ?? 0) === (int) ($budgetId ?? 0)
+                        && (string) $existingRequest->required_by === (string) $data['required_by']
+                        && strtoupper((string) $existingRequest->currency) === $currency
+                        && $existingRequest->department === (trim((string) ($data['department'] ?? '')) ?: null)
+                        && (string) $existingRequest->purpose === trim((string) $data['purpose'])
+                        && (string) $existingRequest->justification === trim((string) $data['justification'])
+                        && Decimal::compare((string) $existingRequest->estimated_total, $total) === 0
+                        && $existingLines->count() === count($normalizedLines);
+
+                    foreach ($normalizedLines as $line) {
+                        $existingLine = $existingLines->get($line['product_id']);
+                        if (! $existingLine
+                            || (int) $existingLine->unit_id !== (int) $line['unit_id']
+                            || Decimal::compare((string) $existingLine->quantity, (string) $line['quantity']) !== 0
+                            || Decimal::compare((string) $existingLine->estimated_unit_price, (string) $line['estimated_unit_price']) !== 0
+                            || $existingLine->notes !== $line['notes']) {
+                            $samePayload = false;
+                            break;
+                        }
+                    }
+
+                    if ($samePayload) {
+                        return (int) $existingRequest->id;
+                    }
+
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه یکتا برای اطلاعات درخواست دیگری استفاده شده است.',
+                    ]);
+                }
             }
 
             $requestId = DB::table('procurement_requests')->insertGetId([
