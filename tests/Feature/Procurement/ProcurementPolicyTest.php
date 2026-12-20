@@ -710,7 +710,7 @@ class ProcurementPolicyTest extends TestCase
 
         $procurement = app(WorkspaceProcurementService::class);
         $procurement->configurePolicy($workspace, $owner, [
-            'approval_steps' => ['manager'],
+            'approval_steps' => [['role' => 'manager']],
             'require_budget' => false,
         ]);
         $requestId = $procurement->createDraft($workspace, $owner, [
@@ -755,6 +755,15 @@ class ProcurementPolicyTest extends TestCase
         $this->assertSame('8.0000', Decimal::add((string) $lineAfterSubmission->stock_on_hand_snapshot, '0'));
         $this->assertSame('0.0000', Decimal::add((string) $lineAfterSubmission->stock_reserved_snapshot, '0'));
         $this->assertNotNull($lineAfterSubmission->stock_checked_at);
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '8.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
         $this->assertDatabaseHas('procurement_events', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
