@@ -651,6 +651,24 @@ final class WorkspaceIndustryWorkflowService
         string $recordType,
         array $details,
     ): void {
+        if ($domain === 'insurance_agency' && $recordType === 'policy_record') {
+            $policyReference = trim((string) ($details['policy_reference'] ?? ''));
+
+            if ($policyReference !== '' && IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'insurance_agency')
+                ->where('record_type', 'policy_record')
+                ->where('details->policy_reference', $policyReference)
+                ->lockForUpdate()
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'details.policy_reference' => 'شناسه بیمه‌نامه در این شعبه قبلاً ثبت شده است.',
+                ]);
+            }
+        }
+
         if ($domain === 'insurance_agency' && $recordType === 'claim_case') {
             $policyReference = trim((string) ($details['policy_reference'] ?? ''));
             $policy = IndustryWorkflowItem::query()
