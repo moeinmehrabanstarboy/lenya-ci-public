@@ -47,7 +47,7 @@
 - [x] Map all 27 visible official APEX menu categories and separately listed specialist products in `OCCUPATIONAL-DOMAIN-MATRIX.md`.
 - [x] Expand the Workspace catalogue to 65 definitions: 64 selectable profiles and one compatibility-only legacy profile.
 - [x] Bind 57 selectable profiles to 23 server-owned specialist workflow definitions; retain the established Restaurant, Store, Gaming, Hospitality and Rental engines where those are authoritative.
-- [x] Add 13 workflow catalogue Unit tests and 16 workflow Feature tests, including medical HTTP privacy, currency-service non-financial storage, cross-branch/item idempotency, append-only events and specialist-domain smoke coverage.
+- [x] Add 13 workflow catalogue Unit tests and 17 workflow Feature tests, including medical HTTP privacy, currency-service non-financial storage, cross-branch/item idempotency, append-only events and specialist-domain smoke coverage.
 - [x] Implement the shared tenant/Workspace/branch-scoped workflow engine, schema allowlists, state graphs, revision checks, idempotency, append-only events, role/plan gates and RTL workspace UI.
 - [x] Add V1 domain schemas for auto service, sports facilities, medical administration, beauty clinic, bakery/grains, non-hazardous recycling, insurance policy administration, wood/MDF, distribution, retail specialization, food lots, stone, contracting, print/copy, HVAC, catering, property, salon, car wash, after-sales, currency-service compliance and generic service/manufacturing profiles.
 - [x] Record source-to-profile/domain/permission boundaries and readiness limits in `OCCUPATIONAL-DOMAIN-MATRIX.md`, `PROFILE-ROUTE-PERMISSION-MATRIX.md`, `FEATURE-GAP-MATRIX.md`, and `TRACEABILITY-MATRIX.md`.
