@@ -118,10 +118,20 @@ final class WorkspaceRentalService
                 // A subscription-quota read-only workspace remains visible but cannot mutate rental data.
             }
         }
+        $canManageFinance = false;
+        if ($this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey())) {
+            try {
+                $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+                $canManageFinance = true;
+            } catch (AuthorizationException) {
+                // A subscription-quota read-only workspace cannot perform financial mutations.
+            }
+        }
+
         $branchScope = $this->financialAuthorization->branchScope($lockedWorkspace, $tenant, $actor);
         $accounts = [];
 
-        if ($this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey())) {
+        if ($canManageFinance) {
             $accountQuery = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -199,7 +209,7 @@ final class WorkspaceRentalService
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->value('currency'),
             'canManage' => $canManage,
-            'canManageFinance' => $this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey()),
+            'canManageFinance' => $canManageFinance,
             'assets' => $assets->map(fn (RentalAsset $asset): array => $this->assetResource($asset))->all(),
             'bookings' => $bookings->map(fn (RentalBooking $booking): array => $this->bookingResource($booking))->all(),
             'contracts' => $contracts->map(fn (RentalContract $contract): array => $this->contractResource($contract))->all(),
