@@ -16,7 +16,7 @@ Verified source files:
 Observed state:
 - 14 fixed profiles across 3 families: commercial (7), industrial (4), contracting (3).
 - 13 canonical module identifiers: operations, store, restaurant, gaming, hospitality, manufacturing, inventory, projects, project_accounting, finance, branches, members and reports.
-- The 65-entry PHP profile catalogue (64 selectable plus one compatibility-only profile) is mapped by `IndustryPackRegistry` to validated versioned, server-owned manifests and Workspace installation records. The platform is not a dynamic third-party executable plug-in marketplace.
+- The 73-entry PHP profile catalogue (72 selectable plus one compatibility-only profile) is mapped by `IndustryPackRegistry` to validated versioned, server-owned manifests and Workspace installation records. The platform is not a dynamic third-party executable plug-in marketplace.
 - Workspace creation accepts a chosen profile and normalizes Organization business/industry/contracting fields.
 - Middleware checks authentication, active tenant, workspace tenant ownership, business status, active membership, family and module support.
 - Module access also checks active plan entitlements; legacy plans without a module entitlement are kept compatible.
@@ -122,7 +122,7 @@ The initial-audit wording is retained as historical evidence only. “V1 impleme
 
 ### Industry Pack engine / contribution contract
 
-- All 64 selectable Workspace profiles, plus the compatibility-only legacy profile, are backed by server-owned, versioned data-only manifests.
+- All 72 selectable Workspace profiles, plus the compatibility-only legacy profile, are backed by server-owned, versioned data-only manifests.
 - The contribution catalogue now binds modules to reviewed named Laravel routes, existing navigation groups, Workspace roles, assignable permission keys and report route references.
 - Manifest contribution data is strict: the declared route/navigation/permission/role/report sets must match the server-owned module catalogue; arbitrary route names or permission IDs are rejected.
 - Route contributions are verified with `Route::has`; permissions are checked against `WorkspacePermissionCatalog::assignableKeys()`; report references must be included among registered route contributions.
@@ -175,7 +175,7 @@ The following remain explicit limits rather than implied features: vendor-specif
 
 ## Current occupational profile and workflow coverage — 2026-12-20
 
-The [Occupational Domain Matrix](OCCUPATIONAL-DOMAIN-MATRIX.md) maps the 27 visible APEX menu categories and standalone official products to the current Lenya Workspace catalogue. The server-owned catalogue has 65 definitions: 64 selectable profiles and one compatibility-only `commercial.legacy` entry. 57 selectable profiles bind to 23 workflow-domain definitions; the remaining profiles use dedicated Store, Restaurant, Gaming, Hospitality and Rental engines.
+The [Occupational Domain Matrix](OCCUPATIONAL-DOMAIN-MATRIX.md) maps the 27 visible APEX menu categories and standalone official products to the current Lenya Workspace catalogue. The server-owned catalogue has 73 definitions: 72 selectable profiles and one compatibility-only `commercial.legacy` entry. 65 selectable profiles bind to 23 workflow-domain definitions; the remaining profiles use dedicated Store, Restaurant, Gaming, Hospitality and Rental engines.
 
 The server-owned `IndustryWorkflowCatalog` provides the shared V1 workflow engine for the profile bindings in [PROFILE-ROUTE-PERMISSION-MATRIX.md](PROFILE-ROUTE-PERMISSION-MATRIX.md). It covers specialist intake, item/job/policy/membership/appointment/booking/order records, validated field schemas, closed state transitions, revisions, tenant/Workspace/branch scoping and append-only history. Profiles reuse shared Store, Inventory, Manufacturing, Operations, Project Accounting and Finance modules rather than duplicating their records or ledger logic.
 
@@ -189,13 +189,15 @@ Medical workflows are administrative-only and minimize personal data; the engine
 
 
 ## Workflow integrity delta — 2026-12-20
+- Eight further selectable profiles were added: china/crystalware, kitchenware, baby goods, sporting-goods retail, handicrafts, disposable goods, animal-feed retail and butcher/meat retail. These bind to `retail_trade` or `food_retail` with explicit server-owned type allowlists; the sources for these extra profiles are secondary reseller product pages or general food-lot category discovery, not manufacturer manuals.
+
 - The workflow engine prevents overlapping active appointments/bookings that share a sports facility, instructor, medical practitioner, beauty-clinic room/specialist or salon staff resource. It compares start/end intervals and permits back-to-back reservations; all writes lock the parent Workspace row to serialize schedule creation, and the migration adds a branch/domain/type/scheduled-at/status composite index.
 - Insurance `claim_case` creation requires a `policy_record` in the same tenant, Workspace and branch; `reported_on` must fall within the policy's effective/expiry dates. Policy references are unique within a branch.
 - Distribution `delivery_stop` creation requires an open same-branch `delivery_run`; stop sequence must be within its declared stop count and unique within that run.
 - Feature regressions cover schedule overlap/back-to-back handling across four appointment domains, insurance parent/date validity and distribution parent/sequence rules. These tests are authored but not executed on the current head.
 
 - The 25 retail/trading profiles that share `retail_trade` now have profile-specific record-type allowlists. The same filtered catalog feeds both the UI selector and the service-side validator, preventing a request from submitting an unrelated trade form. The full mapping is recorded in `PROFILE-ROUTE-PERMISSION-MATRIX.md`.
-- The specialist workflow regression inventory is now 15 catalogue Unit tests and 24 Feature tests, including all 57 profile create paths and cross-trade record-type rejection.
+- The specialist workflow regression inventory is now 16 catalogue Unit tests and 27 Feature tests, including all 57 profile create paths and cross-trade record-type rejection.
 
 - HTTP-level medical appointment creation and transition-note rejection are covered by `test_medical_appointment_can_be_created_through_the_http_route_without_patient_contact_fields` and `test_medical_appointment_transition_rejects_free_form_notes_at_http_and_service_boundaries`; the controller and service both prohibit free-form notes.
 - `PayrollFoundationSchemaTest::test_payroll_correction_cancellation_migration_can_be_reapplied_when_fields_already_exist` exercises the migration twice on SQLite. The dedicated `operations-mysql` workflow performs migration rollback/reapply on MySQL outside the transactional PHPUnit harness.
@@ -205,7 +207,7 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - Creation idempotency is bound to the tenant, Workspace, branch, profile-domain, record type and canonical payload. Transition idempotency is bound to the specific item and branch so a key cannot replay across records.
 - Currency-service cases are administrative compliance/referral records only. Transaction amount, unit, quantity and currency fields are prohibited; an organization default currency is not copied into the currency-service item.
 - Medical-practice appointment records use a fixed generic title, reject direct contact-name/phone fields, accept only a non-identifying opaque reference, and reject free-form transition notes. No diagnosis, prescription or clinical-history schema is provided.
-- A data-driven Feature test now creates a valid first record in every one of the 57 workflow-bound selectable Workspace profiles (not only the nine requested new verticals). Focused create-path tests also cover the additional confectionery production batch, insurance claim case, delivery stop, salon service package, car-wash membership card and computer/mobile assembly job. The catalogue Unit test separately checks every registered domain and every record type's state graph and field schema.
+- A data-driven Feature test now creates a valid first record in every one of the 65 workflow-bound selectable Workspace profiles (not only the nine requested new verticals). Focused create-path tests also cover the additional confectionery production batch, insurance claim case, delivery stop, salon service package, car-wash membership card and computer/mobile assembly job. The catalogue Unit test separately checks every registered domain and every record type's state graph and field schema.
 - Select-type field values are still stored as stable catalogue keys but are rendered in read models using the corresponding server-owned localized option labels.
 - The Industry Workflow suite now contains 15 catalogue Unit tests and 24 Feature tests. The payroll schema Feature suite contains a SQLite migration replay check; the dedicated MySQL workflow independently exercises migration rollback/reapply.
 - These are code/test additions on the mission branch. They remain unverified by exact-head CI until the full workflow matrix runs.
@@ -216,13 +218,13 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - Candidate `5efbe343be988b68939b3ecb88e18a056c7425aa` ran the full SQLite suite: 1,544 tests, 16,693 assertions, 1 failure, 13 skipped. The failure was an outdated event-count expectation in `test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely`: a second item creates its own immutable event, so the correct count after that item is created is three. The current test asserts three.
 - The same candidate's security-audit workflow succeeded. Its MySQL 8.4 workflow completed the initial migrations, then the full suite was cancelled; rollback/reapply subsequently failed because the old payroll-correction migration unconditionally re-added cancellation columns.
 - The current branch migration `2026_12_05_304000_add_payroll_correction_draft_cancellation.php` now checks existing columns and the named foreign key before adding anything; `down()` checks existence before dropping. Its SQLite Feature test runs `up()` twice; MySQL migration rollback/reapply is exercised by the dedicated operations workflow.
-- Current workflow counts: 15 catalogue Unit tests and 24 specialist workflow Feature tests. The payroll schema Feature suite also includes the migration replay test.
+- Current workflow counts: 16 catalogue Unit tests and 27 specialist workflow Feature tests. The payroll schema Feature suite also includes the migration replay test.
 - These corrections post-date the failed candidate and are **not yet confirmed by CI on the current branch head**. No local PHPUnit, MySQL, WAMP or browser test is claimed.
 
 
 ## Profile family and occupational module cross-check — 2026-12-20
 
-- Structural inspection of the current server-owned catalogue found 65 profile definitions, 64 selectable: 52 commercial family entries including the compatibility-only entry, 10 industrial and three contracting. The 64 selectable profiles reference 51 canonical commercial business-type values, 10 registered industrial-type values and three contracting-type values; no missing or conflicting family mapping was found.
-- All 57 workflow-bound profiles declare `industry_workflows` in their module list and as their primary module, and resolve to one of the 23 registered workflow domains. All 17 module identifiers referenced by profiles are registered in the contribution catalogue.
+- Structural inspection of the current server-owned catalogue found 73 profile definitions, 72 selectable: 60 commercial family entries including the compatibility-only entry, 10 industrial and three contracting. The 72 selectable profiles reference 59 canonical commercial business-type values, 10 registered industrial-type values and three contracting-type values; no missing or conflicting family mapping was found.
+- All 65 workflow-bound profiles declare `industry_workflows` in their module list and as their primary module, and resolve to one of the 23 registered workflow domains. All 17 module identifiers referenced by profiles are registered in the contribution catalogue.
 - Added Registry Unit regression `every_selectable_profile_resolves_to_a_supported_organization_type`; it verifies every selectable profile against the appropriate organization-type list. This method has been authored but has not been executed on the current HEAD.
 - Current authored suites: 22 Registry Unit methods, 15 Industry Workflow Catalog Unit methods, 27 Industry Workflow Feature methods and five Payroll schema Feature methods. They remain unexecuted on the latest HEAD pending Actions or owner local validation.
