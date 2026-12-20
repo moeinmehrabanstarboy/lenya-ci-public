@@ -391,7 +391,8 @@ final class KnowledgeSourceManager
             ->where('retention_until', '>', now());
 
         if (is_string($versionGroupId) && Str::isUuid($versionGroupId)) {
-            $query->where('metadata->version_group_id', $versionGroupId);
+            $query->where('metadata->version_group_id', $versionGroupId)
+                ->whereIn('status', ['ready', 'superseded']);
         } else {
             // Documents that have never been versioned still have a one-item history.
             $query->whereKey($source->getKey());
@@ -399,8 +400,8 @@ final class KnowledgeSourceManager
 
         $total = (clone $query)->count();
         $records = $query
-            ->orderBy('created_at')
-            ->orderBy('id')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
             ->limit($limit + 1)
             ->get([
                 'id', 'tenant_id', 'workspace_id', 'created_by', 'title', 'original_filename',
