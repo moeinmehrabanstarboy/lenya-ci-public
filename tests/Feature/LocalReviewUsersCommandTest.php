@@ -68,7 +68,7 @@ class LocalReviewUsersCommandTest extends TestCase
 
         $growthUser = User::query()->where('email', 'review.growth@lenya.test')->firstOrFail();
         $growthTenant = Tenant::query()->where('personal_owner_id', $growthUser->getKey())->firstOrFail();
-        $profiles = WorkspaceProfileCatalog::all();
+        $profiles = WorkspaceProfileCatalog::selectableProfiles();
         $growthWorkspaces = Workspace::withoutGlobalScopes()
             ->where('tenant_id', $growthTenant->getKey())
             ->where('type', 'business')
