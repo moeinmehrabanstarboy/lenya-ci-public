@@ -1861,3 +1861,39 @@
 5. Keep real-browser RTL, responsive, keyboard, accessibility and owner's WAMP validation outstanding until actually executed.
 6. Keep development/main untouched; do not reconcile the 17 behind commits without an explicit reviewed integration plan.
 
+
+## Industry platform continuation — fixed assets V1 and procurement V1 — 2026-12-19/20
+
+- Mission branch: \`feature/lenya-industry-pack-platform\`.
+- Branch HEAD before this root checkpoint append: \`2af0d3d696d7ae6ee8e6f51ed42842288f12788d\`.
+- \`development\`: \`7766a730eefefc40254e85b708f64104aa25b9a1\`.
+- \`main\`: \`0339f608ea3055254128e7008210a1311838a14d\` (unchanged).
+- Live compare: diverged, 141 ahead / 92 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`.
+- No merge, rebase, PR merge or changes to \`development\` / \`main\`.
+
+### Delivered candidate work
+- Fixed assets V1: dedicated Workspace/Tenant-scoped register, identity/acquisition/cost/currency, branch/custodian/location, transfer and lifecycle statuses, append-only event history, composite branch scope and authorization checks, UI and feature tests. Depreciation, tax book, insurance, stocktake, impairment/revaluation and automatic ledger posting remain excluded pending approved finance policy.
+- Procurement V1: scoped requisitions/items, versioned role-chain policy, retained approval rounds, sequential decisions, requester self-approval denial, branch isolation, stock snapshots, same-currency quotes, separate price/quality/delivery scores, award reason, budget commitment hold/release/re-hold, event history and transactional handoff to existing purchase orders. Existing receipts, inventory valuation, returns and ledger/payable services remain authoritative.
+- Added procurement controller/routes/permissions/industry-pack contributions, Persian Inertia workspace page and entry link from Store purchasing.
+- Added E2E procurement tests for policy/tenant checks, branch scope, approval→quote→award→PO conversion, conversion retry, and budget commitment release/re-hold/overrun/no-ledger-posting.
+- Updated Spad map, gap matrix, roadmap, acceptance matrix, procurement domain spec and industry README.
+
+### Test history / current proof
+- Exact-head SQLite suite at \`452160e097dedff8c207c4d5689071f682c6a646\`: 1,484 tests, 13 skips, one error in the branch-scope test because \`pageData()\` mapped \`warehouse_id\` without selecting it. Fixed by adding \`requests.warehouse_id\` to the projection in commit \`f2c6bc994d6fc7cfc65c52d2a2d8593aba5aa8ae\`.
+- Added budget commitment tests to the main procurement feature test class. Temporary duplicate test file was removed. Latest fixture import correction: \`233a89ef81463855c1bb3e78d2dd21af7918f0a2\`.
+- Exact-head CI for \`233a89ef81463855c1bb3e78d2dd21af7918f0a2\`:
+  - Tests run \`50561167337\`: pending / jobs not yet assigned when last checked.
+  - MySQL 8.4 run \`50561167313\`: in progress at migration step.
+  - Security audit run \`50561167396\`: success.
+- Prior MySQL run \`50560379424\` passed migrations but was still in its full Laravel suite; it is not final current-head proof.
+- No WAMP, production build outside CI, browser RTL/responsive/keyboard/accessibility or visual acceptance is claimed.
+
+### Next actions
+1. Poll exact-head SQLite and MySQL 8.4 results for \`233a89ef...\`; inspect logs, repair only evidence-backed failures and rerun.
+2. Confirm frontend format, TypeScript and production build checks; complete browser RTL/responsive/keyboard/accessibility acceptance.
+3. Add/verify commitment concurrency, ledger actual/reversal calculations, quote idempotency and stale-policy/revision tests.
+4. Procurement gaps: request consolidation, richer stock refresh/shortage path, delivery acceptance, category/cost-centre crosswalk, explicit threshold/quorum rules and commitment reconciliation with paid/posted purchases.
+5. Fixed-asset gaps: maintenance/insurance/stocktake, depreciation schedule, impairment/revaluation and a policy-controlled disposal/journal bridge.
+6. Continue detailed Holoo/Spad product/manual validation and remaining route/role/ledger coverage mapping.
+7. Keep this branch isolated; do not reconcile the 92 newer Development commits without explicit reviewed integration permission. Keep \`main\` unchanged.
+
