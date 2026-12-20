@@ -770,6 +770,144 @@ class ProcurementPolicyTest extends TestCase
         $this->assertDatabaseCount('procurement_events', 2);
     }
 
+    public function test_multi_step_approval_rejects_out_of_order_and_repeated_decisions(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+
+        $manager = User::factory()->create();
+        $administrator = User::factory()->create();
+        foreach ([
+            [$manager, 'manager'],
+            [$administrator, 'admin'],
+        ] as [$approver, $role]) {
+            $tenant->users()->attach($approver->getKey(), ['role' => 'member']);
+            $workspace->users()->attach($approver->getKey(), [
+                'tenant_id' => $tenant->getKey(),
+                'role' => $role,
+                'status' => 'active',
+            ]);
+        }
+
+        $operations = app(SharedOperationsService::class);
+        $unitId = $operations->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'procurement-sequential-approval-product',
+            'name' => 'کالای گردش تأیید',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار گردش تأیید',
+        ]);
+
+        $procurement = app(WorkspaceProcurementService::class);
+        $procurement->configurePolicy($workspace, $owner, [
+            'approval_steps' => [
+                ['role' => 'manager'],
+                ['role' => 'admin'],
+            ],
+            'require_budget' => false,
+        ]);
+
+        $requestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'آزمون زنجیره چندمرحله‌ای',
+            'justification' => 'تأیید مدیر و سپس مدیر سامانه باید به ترتیب انجام شود.',
+            'idempotency_key' => 'procurement-sequential-approval-request',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '5.0000',
+            ]],
+        ]);
+        $procurement->submit($workspace, $requestId, $owner);
+
+        try {
+            $procurement->decide(
+                $workspace,
+                $requestId,
+                $administrator,
+                'approve',
+                'تلاش برای تأیید خارج از ترتیب',
+            );
+            $this->fail('The second approver must not skip the first approval step.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('procurement_approval_steps', [
+                'procurement_request_id' => $requestId,
+                'sequence' => 1,
+                'role_key' => 'manager',
+                'status' => 'pending',
+            ]);
+        }
+
+        $procurement->decide(
+            $workspace,
+            $requestId,
+            $manager,
+            'approve',
+            'مرحله اول تأیید شد.',
+        );
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'status' => 'awaiting_approval',
+        ]);
+        $this->assertDatabaseHas('procurement_approval_steps', [
+            'procurement_request_id' => $requestId,
+            'sequence' => 1,
+            'role_key' => 'manager',
+            'status' => 'approved',
+            'decided_by' => $manager->getKey(),
+        ]);
+        $this->assertDatabaseHas('procurement_approval_steps', [
+            'procurement_request_id' => $requestId,
+            'sequence' => 2,
+            'role_key' => 'admin',
+            'status' => 'pending',
+        ]);
+
+        try {
+            $procurement->decide(
+                $workspace,
+                $requestId,
+                $manager,
+                'approve',
+                'تلاش برای تکرار مرحله اول',
+            );
+            $this->fail('An approver must not repeat a completed step.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('procurement_approval_steps', [
+                'procurement_request_id' => $requestId,
+                'sequence' => 2,
+                'role_key' => 'admin',
+                'status' => 'pending',
+            ]);
+        }
+
+        $procurement->decide(
+            $workspace,
+            $requestId,
+            $administrator,
+            'approve',
+            'مرحله دوم تأیید شد.',
+        );
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'status' => 'approved',
+        ]);
+        $this->assertDatabaseHas('procurement_approval_steps', [
+            'procurement_request_id' => $requestId,
+            'sequence' => 2,
+            'role_key' => 'admin',
+            'status' => 'approved',
+            'decided_by' => $administrator->getKey(),
+        ]);
+    }
+
     public function test_request_can_be_approved_sourced_and_converted_to_the_existing_purchase_order_flow(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
