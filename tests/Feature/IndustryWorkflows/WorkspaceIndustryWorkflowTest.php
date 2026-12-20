@@ -390,7 +390,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'delivery_stop',
                 'industry-workflow.distribution-stop.0001',
                 [
-                    'run_reference' => 'RUN-REF-001',
+                    'run_reference' => 'resolved-after-run-create',
                     'stop_sequence' => 1,
                     'customer_reference' => 'CUSTOMER-REF-001',
                     'order_reference' => 'ORDER-REF-001',
@@ -438,17 +438,52 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ];
 
+        $expectedRecords = 0;
+
         foreach ($cases as [$profileId, $recordType, $key, $details]) {
             [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
             $profile = \App\Support\Workspaces\WorkspaceProfileCatalog::find($profileId);
             $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
 
+            if ($profileId === 'commercial.insurance_agency' && $recordType === 'claim_case') {
+                $service->create($workspace, $branch, $owner, [
+                    'record_type' => 'policy_record',
+                    'title' => 'بیمه‌نامه مرجع آزمون',
+                    'idempotency_key' => 'industry-workflow.insurance-policy-parent.0001',
+                    'details' => [
+                        'insurer_name' => 'بیمه‌گر نمونه',
+                        'policy_type' => 'مسئولیت',
+                        'policy_reference' => 'POLICY-REF-001',
+                        'effective_date' => '2027-01-01',
+                        'expires_on' => '2027-12-31',
+                    ],
+                ]);
+                $expectedRecords++;
+            }
+
+            if ($profileId === 'commercial.distribution' && $recordType === 'delivery_stop') {
+                $run = $service->create($workspace, $branch, $owner, [
+                    'record_type' => 'delivery_run',
+                    'title' => 'سری ارسال مرجع آزمون',
+                    'idempotency_key' => 'industry-workflow.distribution-run-parent.0001',
+                    'details' => [
+                        'route_name' => 'مسیر شمال',
+                        'driver_name' => 'راننده نمونه',
+                        'dispatch_date' => '2027-01-15',
+                        'stop_count' => 1,
+                    ],
+                ]);
+                $details['run_reference'] = $run->reference;
+                $expectedRecords++;
+            }
+
             $item = $service->create($workspace, $branch, $owner, [
                 'record_type' => $recordType,
-                'title' => 'پرونده تخصصی '. $profileId,
+                'title' => 'پرونده تخصصی '.$profileId,
                 'idempotency_key' => $key,
                 'details' => $details,
             ]);
+            $expectedRecords++;
 
             $this->assertSame($definition['key'], $item->domain_key, $profileId);
             $this->assertSame($recordType, $item->record_type, $profileId);
@@ -458,8 +493,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertSame((int) $branch->getKey(), (int) $item->branch_id);
         }
 
-        $this->assertDatabaseCount('industry_workflow_items', count($cases));
-        $this->assertDatabaseCount('industry_workflow_events', count($cases));
+        $this->assertDatabaseCount('industry_workflow_items', $expectedRecords);
+        $this->assertDatabaseCount('industry_workflow_events', $expectedRecords);
     }
 
     public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
