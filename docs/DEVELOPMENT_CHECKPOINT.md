@@ -2111,3 +2111,19 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Common base: `5025b7206f11cd52b054680de421aea2e1bd0200`; Development checkpoint snapshot: `329cbee4d496b1a8b074a70ce4102e2417289f69`; previous feature checkpoint blob: `3df7a02544d20f7de54c051f6326968aa1a08001`.
 - Reconstructed content lengths: base 272534, Development append 24096, feature append 27465; both source blobs were verified by recreating their Git blob hashes before this write.
 - During later PR integration, retain both ordered histories and review the resulting root checkpoint. `main` remains untouched.
+
+
+## Industry Pack Rental Goods route isolation and traceability — 2026-12-20
+
+- Active feature branch: `feature/lenya-industry-pack-platform`; current development remains `4abfec3d804688cd7e00721346ae2904976e0114`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Latest Rental Goods code/test commits:
+  - `ce198b58ee9b1f476895d2f7ef3dbbc1c7ae82ba`: compute summary counts from complete tenant/Workspace/branch scope, not bounded visible lists.
+  - `c4e10e886b37840e8153700e13399cc5d2061937`: expanded the summary test to seed 201 assets, 101 confirmed bookings and 101 overdue active contracts; visible lists remain capped at 200/100/100 while metrics assert 201/101/101 and total receivable 505.0000.
+  - `bac2245685ceccfd23ce3d75a2d24e632b5b35c2`: HTTP route-level tenant/Workspace/record isolation regression (non-member Forbidden; foreign Workspace Not Found; foreign asset update denied; persisted foreign row unchanged).
+- Added `docs/industry-platform/TRACEABILITY-MATRIX.md` and linked it in the industry README. It maps platform, brand, fixed asset, procurement and rental implementation to routes, authorization, workflow tests, scope and ledger behaviour.
+- Updated Rental Goods documentation to seven focused Feature tests. The newest aggregate test and route IDOR test have not yet been executed by CI.
+- Root checkpoint histories were compared against common base `5025b7206f11cd52b054680de421aea2e1bd0200`; both base-to-development and base-to-feature files were strict append-only descendants. The branch copy now contains: common base + exact Development-only tail + exact Industry Platform-only tail + a reconciliation note. Both source blobs and the reconstructed final blob were SHA-verified. This resolves the overlapping root checkpoint content without merging branch histories or changing Development.
+- Feature comparison at last read: 253 ahead / 97 behind Development; status diverged; mission remains on the feature branch. PR #174 remains Draft and unmerged.
+- Latest exact-code workflow/status lookup for `bac2245685ceccfd23ce3d75a2d24e632b5b35c2` returned no Actions runs or commit statuses. Predecessor `dbfb5af4...` passed full SQLite and migration rollback/reapply; its static quality failure was only the two Plans import-order findings corrected in `9540cf6...` and `145b2bb...`; predecessor security audit passed; MySQL 8.4 was cancelled. No latest-head CI success is claimed.
+- Owner WAMP/browser RTL/responsive/keyboard/accessibility acceptance, systematic role-by-route deny tests, MySQL high-contention reservation/financial retry tests, official product kit/manual research and remaining occupational domain work are still outstanding.
+- `development` and `main` were not modified; no merge, rebase or force update has been performed.
