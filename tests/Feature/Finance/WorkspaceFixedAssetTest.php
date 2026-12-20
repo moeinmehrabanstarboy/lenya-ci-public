@@ -220,6 +220,29 @@ class WorkspaceFixedAssetTest extends TestCase
             ]);
         }
 
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری دیگر در همان Tenant'],
+            [
+                'name' => 'سازمان دوم همان Tenant',
+                'business_type' => 'retail',
+            ],
+        );
+
+        try {
+            $service->update($otherWorkspace, $restrictedAsset, $owner, [
+                'name' => 'تغییر از Workspace دیگر همان Tenant',
+            ]);
+            $this->fail('A Workspace must not mutate an asset owned by another Workspace in the same Tenant.');
+        } catch (ModelNotFoundException) {
+            $this->assertDatabaseHas('fixed_assets', [
+                'id' => $restrictedAsset->getKey(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'revision' => 1,
+            ]);
+        }
+
         [$foreignOwner, , $foreignWorkspace] = $this->businessWorkspace();
 
         try {
