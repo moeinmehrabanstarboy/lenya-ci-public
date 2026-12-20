@@ -290,3 +290,12 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Rechecked the budget resubmission sequence: the request revision is 1 at creation, 2 after submission, and 3 after the return decision. Updated the budget resubmission regression input to send revision `3`, matching the locked current row.
 - Corrected test commit: `b89b472e29cb70e221becdb3aa2a607955b0e299`.
 - Exact-head Actions were queued/in progress when this correction was recorded. No pass is claimed for `b89b472e...` until its SQLite/quality, MySQL 8.4 and security-audit runs complete.
+
+
+### Ordered approvals and authorization-order hardening — 2026-12-20
+- Moved the draft-editor permission check ahead of expected-revision comparison. A non-requester without `procurement.manage` receives an authorization denial before any stale/current revision signal is exposed.
+- Added a two-role approval regression (`manager` then `admin`) proving that the later role cannot approve early, the first role cannot repeat a completed step, and the request advances only after each ordered step is approved.
+- Latest source/test commit: `4b9929c22c6cc39b1f778bb26939f0c63eacaa14`.
+- Branch comparison at this point: 190 commits ahead / 97 behind `development`, merge base unchanged at `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- Exact-head GitHub Actions for `4b9929c22c6cc39b1f778bb26939f0c63eacaa14`: tests run `50629251224` pending, MySQL 8.4 run `50629251201` pending, security audit run `50629251232` queued/in progress. No result is claimed until they complete.
+- Branch `development` remains `4abfec3d804688cd7e00721346ae2904976e0114`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed.
