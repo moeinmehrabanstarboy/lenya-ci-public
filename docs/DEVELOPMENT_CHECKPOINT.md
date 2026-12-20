@@ -1979,3 +1979,12 @@
 - Exact-head tests `50692420427`: PENDING at last poll.
 - Exact-head MySQL `50692420370`: IN PROGRESS, still initializing containers at last poll; no MySQL pass is claimed.
 - Keep merge blocked until exact-head tests/quality/frontend/build and MySQL migrations/full suite/rollback-reapply succeed. Owner-side Windows/WAMP review is also pending.
+
+
+## Lenya Club immutable XP streak repair — 2026-12-20
+
+- Exact code/test SHA: `bba4c9ac8828c8049ac876e1a0f95cdf43e1fb41`.
+- Root cause of persistent one-day XP streak assertion: global `Date::use(CarbonImmutable::class)`; the service did not reassign the return values from two `subDay()` calls. Fixed both cursor updates to use the returned immutable date.
+- Exact-head runs: tests `50692734819` PENDING; MySQL 8.4 `50692734814` PENDING; security `50692734833` QUEUED at last poll.
+- The previous test run on `23a8ead...` also failed only the streak assertion; it has been resolved in the code rather than by relaxing the test.
+- No merge, rebase or cherry-pick. Main unchanged. Await exact-head CI before naming a test candidate merge-ready.
