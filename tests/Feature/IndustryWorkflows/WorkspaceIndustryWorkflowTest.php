@@ -141,6 +141,30 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertDatabaseCount('industry_workflow_events', 2);
 
+        $secondItemData = $data;
+        $secondItemData['idempotency_key'] = 'industry-workflow.create.auto-service.0002';
+        $secondItem = $service->create($workspace, $branch, $owner, $secondItemData);
+        $this->assertSame('received', $secondItem->status);
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $secondItem,
+                $owner,
+                'inspection',
+                1,
+                $transitionKey,
+                'بازدید اولیه ثبت شد',
+            );
+            $this->fail('A transition idempotency key must be bound to the exact workflow item.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame('received', $secondItem->fresh()->status);
+        $this->assertDatabaseCount('industry_workflow_events', 3);
+
         $event = IndustryWorkflowEvent::query()->firstOrFail();
         try {
             $event->update(['to_status' => 'cancelled']);
