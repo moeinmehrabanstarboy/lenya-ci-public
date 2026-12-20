@@ -5,6 +5,7 @@ namespace Tests\Feature\Settings;
 use App\Models\User;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -89,6 +90,9 @@ class FlameAvatarPreferenceTest extends TestCase
     public function test_user_can_update_their_own_avatar_preference_after_unlocking_it(): void
     {
         $user = User::factory()->create();
+        DB::table('lenya_club_settings')
+            ->where('setting_key', 'daily_xp_cap')
+            ->update(['setting_value' => '1000']);
         app(LenyaClubExperienceService::class)->award(
             $user,
             700,
