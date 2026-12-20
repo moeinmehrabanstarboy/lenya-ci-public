@@ -733,7 +733,7 @@ class ProcurementPolicyTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('procurement_request_id', $requestId)
             ->first();
-        $this->assertSame('0.0000', (string) $lineBeforeSubmission->stock_on_hand_snapshot);
+        $this->assertSame(0, Decimal::compare((string) $lineBeforeSubmission->stock_on_hand_snapshot, '0'));
 
         $operations->adjustInventory($workspace->getKey(), $owner, [
             'warehouse_id' => $warehouseId,
@@ -754,7 +754,7 @@ class ProcurementPolicyTest extends TestCase
             ->first();
 
         $this->assertSame('8.0000', Decimal::add((string) $lineAfterSubmission->stock_on_hand_snapshot, '0'));
-        $this->assertSame('0.0000', Decimal::add((string) $lineAfterSubmission->stock_reserved_snapshot, '0'));
+        $this->assertSame(0, Decimal::compare((string) $lineAfterSubmission->stock_reserved_snapshot, '0'));
         $this->assertNotNull($lineAfterSubmission->stock_checked_at);
 
         $this->assertDatabaseHas('operations_stock_balances', [
@@ -772,7 +772,7 @@ class ProcurementPolicyTest extends TestCase
             ->first(['quantity', 'reserved_quantity']);
 
         $this->assertSame('8.0000', Decimal::add((string) $physicalBalance->quantity, '0'));
-        $this->assertSame('0.0000', Decimal::add((string) $physicalBalance->reserved_quantity, '0'));
+        $this->assertSame(0, Decimal::compare((string) $physicalBalance->reserved_quantity, '0'));
         $this->assertDatabaseHas('procurement_events', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -1259,7 +1259,7 @@ class ProcurementPolicyTest extends TestCase
             ->value('id');
 
         // First partial delivery: posting its payable must not reconcile the PO.
-        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $manager, [
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
             'idempotency_key' => 'procurement-e2e-receipt-0001',
             'items' => [[
                 'order_item_id' => $purchaseOrderItemId,
@@ -1287,7 +1287,7 @@ class ProcurementPolicyTest extends TestCase
         $firstJournalEntryId = app(FinancialDocumentService::class)->postPayable(
             $workspace->getKey(),
             $firstPayableId,
-            $manager,
+            $owner,
             [],
         );
         $this->assertGreaterThan(0, $firstJournalEntryId);
@@ -1305,7 +1305,7 @@ class ProcurementPolicyTest extends TestCase
         );
 
         // Complete the second half of the same purchase order.
-        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $manager, [
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
             'idempotency_key' => 'procurement-e2e-receipt-0002',
             'items' => [[
                 'order_item_id' => $purchaseOrderItemId,
@@ -1345,7 +1345,7 @@ class ProcurementPolicyTest extends TestCase
         $journalEntryId = app(FinancialDocumentService::class)->postPayable(
             $workspace->getKey(),
             $payableId,
-            $manager,
+            $owner,
             [],
         );
         $this->assertGreaterThan(0, $journalEntryId);
@@ -1362,14 +1362,14 @@ class ProcurementPolicyTest extends TestCase
         $this->assertSame('reconciled', $commitment->status);
         $this->assertSame('23.5000', Decimal::add((string) $commitment->reconciled_amount, '0'));
         $this->assertSame('0.0000', Decimal::add((string) $commitment->reconciliation_variance, '0'));
-        $this->assertSame($manager->getKey(), (int) $commitment->reconciled_by);
+        $this->assertSame($owner->getKey(), (int) $commitment->reconciled_by);
         $this->assertNotNull($commitment->reconciled_at);
         $this->assertSame(
             $journalEntryId,
             app(FinancialDocumentService::class)->postPayable(
                 $workspace->getKey(),
                 $payableId,
-                $manager,
+                $owner,
                 [],
             ),
             'Posting retry returns the original journal entry.',

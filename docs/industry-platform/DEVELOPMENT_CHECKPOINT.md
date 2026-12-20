@@ -384,3 +384,9 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Corrected the dependency-version regular expression to use the same escaping as the pack and minimum-platform version validators. Exact dependencies such as `1.5.0` and bounded ranges now pass the parser; malformed versions are rejected.
 - Added explicit unit tests for exact SemVer dependency acceptance, supported version matching, mismatch rejection and malformed-version rejection. The existing duplicate-dependency test now reaches the duplicate check instead of failing earlier on a malformed version parser.
 - This is a new exact-head code change; rerun the full SQLite/static-quality suite, MySQL 8.4 and Composer/npm audits before claiming the Industry Pack Engine validated.
+
+
+### E2E finance-scope and SQLite decimal corrections — 2026-12-20
+- The payable-receipt E2E previously used a branch-scoped manager without branch assignment for a Workspace-wide warehouse. The service correctly denied access. The test now uses the Workspace owner for receipt creation and payable posting while the manager remains the approval/award/conversion actor.
+- Initial zero stock snapshot and zero reserved stock assertions now use numeric Decimal comparison, avoiding SQLite's `0` versus `0.0000` serialization difference.
+- No production finance or branch authorization was relaxed.
