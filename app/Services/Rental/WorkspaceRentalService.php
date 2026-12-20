@@ -229,7 +229,7 @@ final class WorkspaceRentalService
                 'registered', null, 'available',
                 ['asset_code' => $code, 'daily_rate' => $dailyRate, 'currency' => $currency],
                 'rental-asset-created-'.$asset->getKey(),
-                null, (int) $asset->getKey(), null,
+                (int) $asset->getKey(), null, null,
             );
 
             return $asset->refresh();
@@ -293,7 +293,7 @@ final class WorkspaceRentalService
                 'updated', $oldStatus, $lockedAsset->status,
                 ['changed_fields' => array_keys($changes), 'currency' => $currency],
                 'rental-asset-updated-'.$lockedAsset->getKey().'-'.$lockedAsset->revision,
-                null, (int) $lockedAsset->getKey(), null,
+                (int) $lockedAsset->getKey(), null, null,
             );
 
             return $lockedAsset->refresh();
@@ -388,7 +388,7 @@ final class WorkspaceRentalService
                 'asset', (int) $lockedAsset->getKey(), (int) $lockedAsset->revision,
                 'status_changed', $previous, $nextStatus,
                 $eventPayload,
-                $key, null, (int) $lockedAsset->getKey(), null,
+                $key, (int) $lockedAsset->getKey(), null, null,
             );
 
             return $lockedAsset->refresh();
@@ -521,14 +521,14 @@ final class WorkspaceRentalService
                 $tenant, $lockedWorkspace, $lockedBranch, $actor,
                 'booking', (int) $booking->getKey(), 1, 'created', null, 'confirmed',
                 ['asset_id' => (int) $asset->getKey(), 'start_date' => $start, 'expected_return_date' => $end],
-                $idempotencyKey, null, null, (int) $booking->getKey(),
+                $idempotencyKey, (int) $asset->getKey(), (int) $booking->getKey(), null,
             );
             $this->recordEvent(
                 $tenant, $lockedWorkspace, $lockedBranch, $actor,
                 'asset', (int) $asset->getKey(), (int) $asset->revision, 'booking_added',
                 $asset->status, $asset->status, ['booking_id' => (int) $booking->getKey()],
                 'rental-booking-asset-'.$booking->getKey(),
-                null, (int) $asset->getKey(), null,
+                (int) $asset->getKey(), null, null,
             );
 
             return $booking->refresh();
@@ -572,7 +572,7 @@ final class WorkspaceRentalService
                 $tenant, $lockedWorkspace, $lockedBranch, $actor,
                 'booking', (int) $lockedBooking->getKey(), (int) $lockedBooking->revision,
                 'cancelled', $from, 'cancelled', $payload, $key,
-                null, null, (int) $lockedBooking->getKey(),
+                (int) $lockedBooking->rental_asset_id, (int) $lockedBooking->getKey(), null,
             );
 
             return $lockedBooking->refresh();
@@ -600,7 +600,18 @@ final class WorkspaceRentalService
             $idempotencyKey = $this->idempotencyKey($data['idempotency_key'] ?? null);
             $condition = $this->enum($data['handover_condition'] ?? 'good', ['good', 'fair', 'damaged'], 'handover_condition');
             $notes = $this->nullableText($data['handover_notes'] ?? null, 2000);
-            $payload = ['booking_id' => (int) $lockedBooking->getKey(), 'condition' => $condition, 'notes' => $notes];
+            $accountId = isset($data['deposit_financial_account_id']) && $data['deposit_financial_account_id'] !== ''
+                ? (int) $data['deposit_financial_account_id']
+                : null;
+            if ($accountId !== null && $accountId < 1) {
+                throw ValidationException::withMessages(['deposit_financial_account_id' => 'حساب مالی انتخاب‌شده معتبر نیست.']);
+            }
+            $payload = [
+                'booking_id' => (int) $lockedBooking->getKey(),
+                'condition' => $condition,
+                'notes' => $notes,
+                'deposit_financial_account_id' => $accountId,
+            ];
             $payloadHash = $this->payloadHash($payload);
 
             $existing = RentalContract::query()
@@ -642,9 +653,6 @@ final class WorkspaceRentalService
             }
 
             $deposit = (string) $lockedBooking->security_deposit_snapshot;
-            $accountId = isset($data['deposit_financial_account_id']) && $data['deposit_financial_account_id'] !== ''
-                ? (int) $data['deposit_financial_account_id']
-                : null;
 
             if (Decimal::compare($deposit, '0') > 0 && $accountId === null) {
                 throw ValidationException::withMessages(['deposit_financial_account_id' => 'برای دریافت سپرده، انتخاب حساب مالی الزامی است.']);
@@ -724,20 +732,20 @@ final class WorkspaceRentalService
                 'booking', (int) $lockedBooking->getKey(), (int) $lockedBooking->revision,
                 'converted', 'confirmed', 'converted',
                 ['contract_id' => (int) $contract->getKey()], 'rental-booking-handover-'.$contract->getKey(),
-                null, null, (int) $lockedBooking->getKey(),
+                (int) $lockedBooking->rental_asset_id, (int) $lockedBooking->getKey(), null,
             );
             $this->recordEvent(
                 $tenant, $lockedWorkspace, $lockedBranch, $actor,
                 'asset', (int) $asset->getKey(), (int) $asset->revision,
                 'handed_over', 'available', 'rented',
                 ['contract_id' => (int) $contract->getKey()], 'rental-asset-handover-'.$contract->getKey(),
-                null, (int) $asset->getKey(), null,
+                (int) $asset->getKey(), (int) $lockedBooking->getKey(), (int) $contract->getKey(),
             );
             $this->recordEvent(
                 $tenant, $lockedWorkspace, $lockedBranch, $actor,
                 'contract', (int) $contract->getKey(), 1,
                 'handed_over', null, 'active', $payload, $idempotencyKey,
-                null, null, null, (int) $contract->getKey(),
+                (int) $asset->getKey(), (int) $lockedBooking->getKey(), (int) $contract->getKey(),
             );
 
             return $contract->refresh();
@@ -873,7 +881,8 @@ final class WorkspaceRentalService
                     'late_fee_amount' => $late, 'damage_fee_amount' => $damage,
                     'deposit_applied_amount' => $depositApplied, 'deposit_refundable_amount' => $refundable,
                     'outstanding_amount' => $outstanding, 'journal_entry_id' => $journalId],
-                $idempotencyKey, null, null, null, (int) $lockedContract->getKey(),
+                $idempotencyKey, (int) $lockedContract->rental_asset_id,
+                (int) $lockedContract->rental_booking_id, (int) $lockedContract->getKey(),
             );
             $this->recordEvent(
                 $tenant, $lockedWorkspace, $lockedBranch, $actor,
@@ -881,7 +890,7 @@ final class WorkspaceRentalService
                 'returned', 'rented', $assetStatus,
                 ['contract_id' => (int) $lockedContract->getKey()],
                 'rental-asset-return-'.$lockedContract->getKey(),
-                null, (int) $asset->getKey(), null,
+                (int) $asset->getKey(), (int) $lockedContract->rental_booking_id, (int) $lockedContract->getKey(),
             );
 
             return $lockedContract->refresh();
@@ -937,7 +946,7 @@ final class WorkspaceRentalService
             $journalId = $this->financial->postDepositRefund(
                 $lockedWorkspace, $actor, (int) $lockedBranch->getKey(), $accountId,
                 (int) $lockedContract->getKey(), $amount, (string) $lockedContract->currency,
-                'rental.contract.refund.'.$lockedContract->getKey().'.'.substr($key, 0, 16),
+                'rental.contract.refund.'.$lockedContract->getKey().'.'.substr(hash('sha256', $key), 0, 32),
             );
 
             RentalContractDepositRefund::query()->create([
@@ -966,7 +975,8 @@ final class WorkspaceRentalService
                 'contract', (int) $lockedContract->getKey(), (int) $lockedContract->revision,
                 'deposit_refunded', 'returned', 'returned',
                 ['amount' => $amount, 'journal_entry_id' => $journalId, 'note' => $note],
-                $key, null, null, null, (int) $lockedContract->getKey(),
+                $key, (int) $lockedContract->rental_asset_id,
+                (int) $lockedContract->rental_booking_id, (int) $lockedContract->getKey(),
             );
 
             return $lockedContract->refresh();
@@ -1022,7 +1032,7 @@ final class WorkspaceRentalService
             $journalId = $this->financial->postBalancePayment(
                 $lockedWorkspace, $actor, (int) $lockedBranch->getKey(), $accountId,
                 (int) $lockedContract->getKey(), $amount, (string) $lockedContract->currency,
-                'rental.contract.payment.'.$lockedContract->getKey().'.'.substr($key, 0, 16),
+                'rental.contract.payment.'.$lockedContract->getKey().'.'.substr(hash('sha256', $key), 0, 32),
             );
 
             RentalContractPayment::query()->create([
@@ -1052,7 +1062,8 @@ final class WorkspaceRentalService
                 'contract', (int) $lockedContract->getKey(), (int) $lockedContract->revision,
                 'balance_received', 'returned', 'returned',
                 ['amount' => $amount, 'journal_entry_id' => $journalId, 'note' => $note],
-                $key, null, null, null, (int) $lockedContract->getKey(),
+                $key, (int) $lockedContract->rental_asset_id,
+                (int) $lockedContract->rental_booking_id, (int) $lockedContract->getKey(),
             );
 
             return $lockedContract->refresh();

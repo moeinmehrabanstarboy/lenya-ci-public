@@ -55,6 +55,9 @@ class WorkspaceRentalWorkflowTest extends TestCase
                 ->where('canManage', true)
             );
 
+        // The HTTP tenant middleware clears request-scoped context after a response.
+        // Restore the fixture tenant before continuing with direct domain-service calls.
+        app(CurrentTenant::class)->set($tenant);
         $service = app(WorkspaceRentalService::class);
         $asset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-001'));
         $this->assertDatabaseHas('rental_assets', [
