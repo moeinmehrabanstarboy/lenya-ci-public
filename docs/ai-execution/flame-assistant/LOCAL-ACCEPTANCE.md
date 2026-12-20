@@ -117,7 +117,7 @@ php artisan test
 npm run test:frontend:contracts
 ```
 
-تست کامل در CI روی commit `6f27087159d521c6c58061f698dd424f4d2e6849` موفق شده است؛ این فرمان‌ها، پذیرش مستقل روی Windows/WAMP شما هستند.
+CI قبلی روی commit `3ffc1b6e0eb89aeeee2e5501c43fd2302afeb9ea` برای مجموعهٔ اصلی تست‌ها موفق بوده است. تغییر نسخه‌بندی PDF/تصویر و دو تست جدید روی code/test commit `979a6759d6a1b827f8a92eaa10279b2ec538ac0d` هستند و در زمان آخرین ثبت این راهنما CI آن‌ها هنوز در حال اجرا بود؛ نتیجه را پیش از پذیرش محلی از GitHub Actions بررسی کنید. این فرمان‌ها، پذیرش مستقل روی Windows/WAMP شما هستند.
 
 ## ۵. اجرای برنامه و worker
 
@@ -158,3 +158,16 @@ git status --short --branch
 ```
 
 تا وقتی پذیرش محلی تمام نشده، شاخهٔ feature را merge نکنید و checkout توسعهٔ موجود را تغییر ندهید.
+
+
+## Knowledge document versioning acceptance
+
+On the latest feature branch, manager-only PDF/image version promotion is available for a candidate that has already been uploaded using the authenticated Workspace knowledge UI and completed local processing. The AI action does not upload binary files. It requires two ready same-family documents, exact revisions for both, explicit confirmation and a separate approval. It retains the previous encrypted source as `superseded`.
+
+Run the focused regression before the full suite:
+
+```powershell
+php artisan test tests/Feature/Ai/Actions/WorkspaceKnowledgeSourceManagementToolTest.php
+```
+
+The feature's exact code/test commit is `979a6759d6a1b827f8a92eaa8210a1311838a14d`? No — use the branch checkpoint for the verified code/test commit; do not assume the WAMP checkout has the latest feature tip until `git pull` is run inside the separate feature checkout.
