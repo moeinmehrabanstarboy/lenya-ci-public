@@ -497,6 +497,269 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', $expectedRecords);
     }
 
+    public function test_scheduled_workflows_prevent_resource_conflicts_and_allow_back_to_back_slots(): void
+    {
+        $cases = [
+            [
+                'commercial.sports_facility',
+                'facility_booking',
+                [
+                    'facility_name' => 'زمین شماره یک',
+                    'instructor_name' => 'مربی الف',
+                    'service_category' => 'کلاس گروهی',
+                    'scheduled_at' => '2027-01-15 10:00:00',
+                    'duration_minutes' => 60,
+                ],
+                [
+                    'facility_name' => 'زمین شماره یک',
+                    'instructor_name' => 'مربی ب',
+                    'service_category' => 'کلاس گروهی',
+                    'scheduled_at' => '2027-01-15 10:30:00',
+                    'duration_minutes' => 30,
+                ],
+                '2027-01-15 11:00:00',
+            ],
+            [
+                'commercial.medical_practice',
+                'appointment',
+                [
+                    'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
+                    'practitioner' => 'ارائه‌دهنده الف',
+                    'appointment_type' => 'مشاوره',
+                    'scheduled_at' => '2027-01-15 10:00:00',
+                    'duration_minutes' => 20,
+                ],
+                [
+                    'patient_reference' => '4c4a4b18-49b3-4f2d-9e8d-4c48fa11cb4b',
+                    'practitioner' => 'ارائه‌دهنده الف',
+                    'appointment_type' => 'پیگیری',
+                    'scheduled_at' => '2027-01-15 10:10:00',
+                    'duration_minutes' => 10,
+                ],
+                '2027-01-15 10:20:00',
+            ],
+            [
+                'commercial.beauty_clinic',
+                'appointment',
+                [
+                    'service_name' => 'خدمت نمونه',
+                    'specialist_name' => 'کارشناس الف',
+                    'room_name' => 'اتاق شماره یک',
+                    'scheduled_at' => '2027-01-15 10:00:00',
+                    'duration_minutes' => 45,
+                ],
+                [
+                    'service_name' => 'خدمت دیگر',
+                    'specialist_name' => 'کارشناس الف',
+                    'room_name' => 'اتاق شماره دو',
+                    'scheduled_at' => '2027-01-15 10:30:00',
+                    'duration_minutes' => 15,
+                ],
+                '2027-01-15 10:45:00',
+            ],
+            [
+                'commercial.hair_salon',
+                'appointment',
+                [
+                    'service_name' => 'اصلاح',
+                    'staff_name' => 'کارمند الف',
+                    'staff_schedule_reference' => 'STAFF-SCHEDULE-A',
+                    'scheduled_at' => '2027-01-15 10:00:00',
+                    'duration_minutes' => 45,
+                ],
+                [
+                    'service_name' => 'رنگ مو',
+                    'staff_name' => 'کارمند الف',
+                    'staff_schedule_reference' => 'STAFF-SCHEDULE-A',
+                    'scheduled_at' => '2027-01-15 10:30:00',
+                    'duration_minutes' => 15,
+                ],
+                '2027-01-15 10:45:00',
+            ],
+        ];
+
+        foreach ($cases as $index => [$profileId, $recordType, $firstDetails, $overlappingDetails, $backToBackStart]) {
+            [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
+            $service = app(WorkspaceIndustryWorkflowService::class);
+            $first = $service->create($workspace, $branch, $owner, [
+                'record_type' => $recordType,
+                ...($profileId === 'commercial.medical_practice' ? [] : ['title' => 'رزرو نخست']),
+                'idempotency_key' => 'industry-workflow.schedule-first.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'details' => $firstDetails,
+            ]);
+
+            try {
+                $service->create($workspace, $branch, $owner, [
+                    'record_type' => $recordType,
+                    ...($profileId === 'commercial.medical_practice' ? [] : ['title' => 'رزرو هم‌پوشان']),
+                    'idempotency_key' => 'industry-workflow.schedule-overlap.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                    'details' => $overlappingDetails,
+                ]);
+                $this->fail('A shared resource must not be reserved during an existing appointment.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('details.scheduled_at', $exception->errors());
+            }
+
+            $backToBackDetails = $firstDetails;
+            $backToBackDetails['scheduled_at'] = $backToBackStart;
+            $backToBack = $service->create($workspace, $branch, $owner, [
+                'record_type' => $recordType,
+                ...($profileId === 'commercial.medical_practice' ? [] : ['title' => 'رزرو بعدی']),
+                'idempotency_key' => 'industry-workflow.schedule-back-to-back.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'details' => $backToBackDetails,
+            ]);
+
+            $this->assertNotSame((int) $first->getKey(), (int) $backToBack->getKey());
+            $this->assertDatabaseCount('industry_workflow_items', 2);
+            $this->assertDatabaseCount('industry_workflow_events', 2);
+        }
+    }
+
+    public function test_insurance_claim_requires_a_same_branch_policy_and_an_in_period_report_date(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.insurance_agency');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $claim = [
+            'record_type' => 'claim_case',
+            'title' => 'پرونده اداری خسارت',
+            'idempotency_key' => 'industry-workflow.claim-missing-policy.0001',
+            'details' => [
+                'claim_reference' => 'CLAIM-TEST-001',
+                'policy_reference' => 'POLICY-MISSING',
+                'reported_on' => '2027-06-01',
+                'claim_category' => 'property',
+            ],
+        ];
+
+        try {
+            $service->create($workspace, $branch, $owner, $claim);
+            $this->fail('A claim must reference a policy record in the same branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.policy_reference', $exception->errors());
+        }
+
+        $service->create($workspace, $branch, $owner, [
+            'record_type' => 'policy_record',
+            'title' => 'بیمه‌نامه مرجع',
+            'idempotency_key' => 'industry-workflow.claim-policy.0001',
+            'details' => [
+                'insurer_name' => 'بیمه‌گر نمونه',
+                'policy_type' => 'مسئولیت',
+                'policy_reference' => 'POLICY-VALID-001',
+                'effective_date' => '2027-01-01',
+                'expires_on' => '2027-12-31',
+            ],
+        ]);
+
+        $outOfPeriod = $claim;
+        $outOfPeriod['idempotency_key'] = 'industry-workflow.claim-out-of-period.0001';
+        $outOfPeriod['details']['policy_reference'] = 'POLICY-VALID-001';
+        $outOfPeriod['details']['reported_on'] = '2028-01-01';
+
+        try {
+            $service->create($workspace, $branch, $owner, $outOfPeriod);
+            $this->fail('A claim report date outside policy validity must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.reported_on', $exception->errors());
+        }
+
+        $validClaim = $claim;
+        $validClaim['idempotency_key'] = 'industry-workflow.claim-valid.0001';
+        $validClaim['details']['policy_reference'] = 'POLICY-VALID-001';
+        $validClaim['details']['reported_on'] = '2027-06-01';
+        $created = $service->create($workspace, $branch, $owner, $validClaim);
+
+        $this->assertSame('claim_case', $created->record_type);
+        $this->assertSame('reported', $created->status);
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم',
+            'code' => 'INSBRANCH02',
+        ]);
+        $foreignBranchClaim = $validClaim;
+        $foreignBranchClaim['idempotency_key'] = 'industry-workflow.claim-other-branch.0001';
+
+        try {
+            $service->create($workspace, $otherBranch, $owner, $foreignBranchClaim);
+            $this->fail('A claim must not reference a policy from another branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.policy_reference', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 2);
+    }
+
+    public function test_distribution_stops_require_an_open_run_and_unique_in_range_sequences(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال محدود',
+            'idempotency_key' => 'industry-workflow.delivery-run.0001',
+            'details' => [
+                'route_name' => 'مسیر مرکزی',
+                'driver_name' => 'راننده نمونه',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 1,
+            ],
+        ]);
+        $stop = [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف تحویل',
+            'idempotency_key' => 'industry-workflow.delivery-stop.0001',
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => 1,
+                'customer_reference' => 'CUSTOMER-001',
+                'order_reference' => 'ORDER-001',
+                'quantity_delivered' => 5,
+            ],
+        ];
+
+        $outOfRange = $stop;
+        $outOfRange['idempotency_key'] = 'industry-workflow.delivery-stop-out-of-range.0001';
+        $outOfRange['details']['stop_sequence'] = 2;
+
+        try {
+            $service->create($workspace, $branch, $owner, $outOfRange);
+            $this->fail('A delivery stop sequence cannot exceed the run stop count.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.stop_sequence', $exception->errors());
+        }
+
+        $createdStop = $service->create($workspace, $branch, $owner, $stop);
+        $this->assertSame('pending', $createdStop->status);
+
+        $duplicate = $stop;
+        $duplicate['idempotency_key'] = 'industry-workflow.delivery-stop-duplicate.0001';
+
+        try {
+            $service->create($workspace, $branch, $owner, $duplicate);
+            $this->fail('A delivery run cannot contain two stops with the same sequence.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.stop_sequence', $exception->errors());
+        }
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم',
+            'code' => 'DISTBRANCH02',
+        ]);
+        $foreignRunStop = $stop;
+        $foreignRunStop['idempotency_key'] = 'industry-workflow.delivery-stop-other-branch.0001';
+
+        try {
+            $service->create($workspace, $otherBranch, $owner, $foreignRunStop);
+            $this->fail('A delivery stop cannot reference a run from another branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.run_reference', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 2);
+    }
+
     public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
