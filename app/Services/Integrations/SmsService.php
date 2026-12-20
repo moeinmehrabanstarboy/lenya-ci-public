@@ -184,6 +184,50 @@ final class SmsService
         ];
     }
 
+    /**
+     * Return a privacy-minimized delivery summary for the current Workspace.
+     *
+     * @return array{workspace_name: string, period_days: int, total_messages: int, by_status: list<array{status: string, count: int}>}
+     */
+    public function assistantDeliveryStatusSummary(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $from = now()->subDays(30);
+
+        $rows = DB::table('sms_messages')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('created_at', '>=', $from)
+            ->select('status')
+            ->selectRaw('COUNT(*) AS message_count')
+            ->groupBy('status')
+            ->get()
+            ->keyBy('status');
+
+        $knownStatuses = ['queued', 'sending', 'retrying', 'sent', 'delivered', 'failed'];
+        $byStatus = [];
+        foreach ($knownStatuses as $status) {
+            $byStatus[] = [
+                'status' => $status,
+                'count' => (int) ($rows->get($status)?->message_count ?? 0),
+            ];
+        }
+
+        $otherCount = $rows
+            ->reject(static fn (object $row, string $status): bool => in_array($status, $knownStatuses, true))
+            ->sum(static fn (object $row): int => (int) $row->message_count);
+        if ($otherCount > 0) {
+            $byStatus[] = ['status' => 'other', 'count' => $otherCount];
+        }
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'period_days' => 30,
+            'total_messages' => array_sum(array_column($byStatus, 'count')),
+            'by_status' => $byStatus,
+        ];
+    }
+
     public function updateSettings(int $workspaceId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $actor, $data): void {

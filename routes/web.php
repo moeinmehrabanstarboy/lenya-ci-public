@@ -18,6 +18,7 @@ use App\Http\Controllers\PlatformMissionsController;
 use App\Http\Controllers\Subscriptions\DowngradeSubscriptionController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
+use App\Http\Controllers\Tenancy\OpenPersonalAccountPageController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
 use App\Http\Controllers\UserActivity\UpdateUserActivityTimezoneController;
 use App\Http\Controllers\UserActivity\UserActivityController;
@@ -63,6 +64,11 @@ if (config('auth.email_verification_required', true)) {
 }
 
 Route::middleware($dashboardMiddleware)->group(function () {
+    Route::get('/personal-account/open/{target}', OpenPersonalAccountPageController::class)
+        ->where('target', '[A-Za-z0-9._-]{1,80}')
+        ->middleware(['signed:relative', 'throttle:10,1'])
+        ->name('personal-account.open');
+
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/dashboard/activity', [UserActivityController::class, 'index'])

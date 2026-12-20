@@ -5,6 +5,7 @@ name: ai-browser-validation
     branches:
       - development
       - feat/ai-live-inference-e2e-final-2026-12-10
+      - feature/flame-full-application-intelligence
     paths:
       - 'app/Ai/**'
       - 'app/Http/Controllers/Ai/**'

@@ -395,6 +395,7 @@ class ChatGateway
         $answer = '';
         $citations = [];
         $citationProvenance = [];
+        $actionPreviews = [];
 
         SseEmitter::emit('message.started', [
             'request_id' => $requestId,
@@ -424,8 +425,15 @@ class ChatGateway
 
             foreach ($this->orchestrator->stream($conversation, $userMessage, $trustedContext) as $chunk) {
                 if (connection_aborted() || $this->cancellations->isRequested($requestId)) {
-                    $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
-                    $this->emitRequestFinalizationError($requestId, $state);
+                    if ($actionPreviews !== []) {
+                        $partialContent = trim($answer) !== ''
+                            ? $answer."\n\nبخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است."
+                            : 'بخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است.';
+                        $this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews, true);
+                    } else {
+                        $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
+                        $this->emitRequestFinalizationError($requestId, $state);
+                    }
 
                     return;
                 }
@@ -554,29 +562,13 @@ class ChatGateway
                         'requires_approval' => $chunk->requiresApproval,
                         'preview' => $chunk->data,
                     ];
-                    $messageContent = $answer !== ''
-                        ? $answer
-                        : 'پیش‌نمایش عملیات آماده بررسی است.';
-
-                    if (! $this->completeAsActionPreview(
-                        $request,
-                        $assistantMessage,
-                        $messageContent,
-                        $actionPreview,
-                    )) {
-                        $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
-                        $this->emitRequestFinalizationError(
-                            $requestId,
-                            $state === 'processing' ? (string) ($request->fresh()?->status ?? 'missing') : $state,
-                        );
-
-                        return;
-                    }
+                    $actionPreviews[] = $actionPreview;
 
                     Log::info('ai.request.action_preview_ready', [
                         'request_id' => $requestId,
                         'tool_key' => $chunk->toolKey,
                         'requires_approval' => $chunk->requiresApproval,
+                        'preview_count' => count($actionPreviews),
                         'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
                     ]);
 
@@ -588,19 +580,7 @@ class ChatGateway
                         'requires_approval' => $chunk->requiresApproval,
                     ]);
 
-                    SseEmitter::emit('message.completed', [
-                        'request_id' => $requestId,
-                        'message' => [
-                            'id' => $assistantMessage->getKey(),
-                            'role' => 'assistant',
-                            'content' => $messageContent,
-                            'status' => 'action_preview_ready',
-                            'citations' => array_values($citations),
-                            'metadata' => $this->publicMetadata($assistantMessage->metadata),
-                        ],
-                    ]);
-
-                    return;
+                    continue;
                 }
 
                 if ($chunk->type !== 'text' || $chunk->text === '') {
@@ -621,8 +601,50 @@ class ChatGateway
             }
 
             if ($this->cancellations->isRequested($requestId) || connection_aborted()) {
-                $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
-                $this->emitRequestFinalizationError($requestId, $state);
+                if ($actionPreviews !== []) {
+                    $partialContent = trim($answer) !== ''
+                        ? $answer."\n\nبخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است."
+                        : 'بخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است.';
+                    $this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews, true);
+                } else {
+                    $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
+                    $this->emitRequestFinalizationError($requestId, $state);
+                }
+
+                return;
+            }
+
+            if ($actionPreviews !== []) {
+                $messageContent = trim($answer) !== ''
+                    ? $answer
+                    : 'پیش‌نمایش عملیات آماده بررسی است. هر عملیات به‌صورت جداگانه نیازمند تأیید شماست.';
+
+                if (! $this->completeAsActionPreviews(
+                    $request,
+                    $assistantMessage,
+                    $messageContent,
+                    $actionPreviews,
+                )) {
+                    $state = $this->completeAsCancelled($request, $assistantMessage, $messageContent);
+                    $this->emitRequestFinalizationError(
+                        $requestId,
+                        $state === 'processing' ? (string) ($request->fresh()?->status ?? 'missing') : $state,
+                    );
+
+                    return;
+                }
+
+                SseEmitter::emit('message.completed', [
+                    'request_id' => $requestId,
+                    'message' => [
+                        'id' => $assistantMessage->getKey(),
+                        'role' => 'assistant',
+                        'content' => $messageContent,
+                        'status' => 'action_preview_ready',
+                        'citations' => array_values($citations),
+                        'metadata' => $this->publicMetadata($assistantMessage->metadata),
+                    ],
+                ]);
 
                 return;
             }
@@ -664,7 +686,26 @@ class ChatGateway
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
 
-            if ($this->completeAsFailed($request, $assistantMessage, $answer, $exception->stableCode())) {
+            if ($actionPreviews !== []) {
+                $partialContent = trim($answer) !== ''
+                    ? $answer."\n\nپیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای ابزار متوقف شد."
+                    : 'پیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای ابزار متوقف شد.';
+                if ($this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews)) {
+                    SseEmitter::emit('message.completed', [
+                        'request_id' => $requestId,
+                        'message' => [
+                            'id' => $assistantMessage->getKey(),
+                            'role' => 'assistant',
+                            'content' => $partialContent,
+                            'status' => 'action_preview_ready',
+                            'citations' => array_values($citations),
+                            'metadata' => $this->publicMetadata($assistantMessage->metadata),
+                        ],
+                    ]);
+                } else {
+                    $this->emitRequestFinalizationError($requestId, (string) ($request->fresh()?->status ?? 'missing'));
+                }
+            } elseif ($this->completeAsFailed($request, $assistantMessage, $answer, $exception->stableCode())) {
                 SseEmitter::emit('error', [
                     'request_id' => $requestId,
                     'code' => $exception->stableCode(),
@@ -680,7 +721,26 @@ class ChatGateway
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
 
-            if ($this->completeAsFailed($request, $assistantMessage, $answer, 'generation_failed')) {
+            if ($actionPreviews !== []) {
+                $partialContent = trim($answer) !== ''
+                    ? $answer."\n\nپیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای داخلی متوقف شد."
+                    : 'پیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای داخلی متوقف شد.';
+                if ($this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews)) {
+                    SseEmitter::emit('message.completed', [
+                        'request_id' => $requestId,
+                        'message' => [
+                            'id' => $assistantMessage->getKey(),
+                            'role' => 'assistant',
+                            'content' => $partialContent,
+                            'status' => 'action_preview_ready',
+                            'citations' => array_values($citations),
+                            'metadata' => $this->publicMetadata($assistantMessage->metadata),
+                        ],
+                    ]);
+                } else {
+                    $this->emitRequestFinalizationError($requestId, (string) ($request->fresh()?->status ?? 'missing'));
+                }
+            } elseif ($this->completeAsFailed($request, $assistantMessage, $answer, 'generation_failed')) {
                 SseEmitter::emit('error', [
                     'request_id' => $requestId,
                     'code' => 'generation_failed',
@@ -739,14 +799,15 @@ class ChatGateway
         });
     }
 
-    /** @param  array<string, mixed>  $actionPreview */
-    private function completeAsActionPreview(
+    /** @param list<array<string, mixed>> $actionPreviews */
+    private function completeAsActionPreviews(
         AiRequest $request,
         AiMessage $assistantMessage,
         string $messageContent,
-        array $actionPreview,
+        array $actionPreviews,
+        bool $preserveOnCancellation = false,
     ): bool {
-        return DB::transaction(function () use ($request, $assistantMessage, $messageContent, $actionPreview): bool {
+        return DB::transaction(function () use ($request, $assistantMessage, $messageContent, $actionPreviews, $preserveOnCancellation): bool {
             $lockedRequest = AiRequest::query()
                 ->whereKey($request->getKey())
                 ->lockForUpdate()
@@ -756,7 +817,7 @@ class ChatGateway
                 return false;
             }
 
-            if ($this->cancellations->isRequested((string) $request->getKey())) {
+            if (! $preserveOnCancellation && $this->cancellations->isRequested((string) $request->getKey())) {
                 $this->markCancelledLocked($lockedRequest, $assistantMessage, $messageContent);
 
                 return false;
@@ -769,7 +830,9 @@ class ChatGateway
             ])->save();
 
             $metadata = is_array($assistantMessage->metadata) ? $assistantMessage->metadata : [];
-            $metadata['action_preview'] = $actionPreview;
+            $metadata['action_previews'] = array_values($actionPreviews);
+            // Keep the first preview in the legacy field for older clients and replay consumers.
+            $metadata['action_preview'] = $actionPreviews[0];
 
             $assistantMessage->forceFill([
                 'content' => $messageContent,
@@ -986,23 +1049,31 @@ class ChatGateway
             }
 
             if ($request->status === 'action_preview_ready' && $assistantMessage) {
-                $actionPreview = $assistantMessage->metadata['action_preview'] ?? [];
+                $actionPreviews = is_array($metadata['action_previews'] ?? null)
+                    ? array_values($metadata['action_previews'])
+                    : (is_array($metadata['action_preview'] ?? null) ? [$metadata['action_preview']] : []);
 
-                SseEmitter::emit('extension.started', [
-                    'request_id' => $requestId,
-                    'tool_key' => data_get($actionPreview, 'tool_key'),
-                    'status' => 'previewing',
-                    'replayed' => true,
-                ]);
+                foreach ($actionPreviews as $actionPreview) {
+                    if (! is_array($actionPreview)) {
+                        continue;
+                    }
 
-                SseEmitter::emit('action.preview_ready', [
-                    'request_id' => $requestId,
-                    'message_id' => $assistantMessage->getKey(),
-                    'tool_key' => data_get($actionPreview, 'tool_key'),
-                    'preview' => data_get($actionPreview, 'preview', []),
-                    'requires_approval' => (bool) data_get($actionPreview, 'requires_approval', true),
-                    'replayed' => true,
-                ]);
+                    SseEmitter::emit('extension.started', [
+                        'request_id' => $requestId,
+                        'tool_key' => data_get($actionPreview, 'tool_key'),
+                        'status' => 'previewing',
+                        'replayed' => true,
+                    ]);
+
+                    SseEmitter::emit('action.preview_ready', [
+                        'request_id' => $requestId,
+                        'message_id' => $assistantMessage->getKey(),
+                        'tool_key' => data_get($actionPreview, 'tool_key'),
+                        'preview' => data_get($actionPreview, 'preview', []),
+                        'requires_approval' => (bool) data_get($actionPreview, 'requires_approval', true),
+                        'replayed' => true,
+                    ]);
+                }
 
                 SseEmitter::emit('message.completed', [
                     'request_id' => $requestId,

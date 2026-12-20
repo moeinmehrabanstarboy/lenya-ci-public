@@ -4,6 +4,7 @@ name: ai-live-validation
   push:
     branches:
       - feat/ai-live-inference-e2e-final-2026-12-10
+      - feature/flame-full-application-intelligence
     paths:
       - 'app/Ai/Core/**'
       - 'config/ai.php'
@@ -31,12 +32,12 @@ jobs:
       APP_ENV: testing
       AI_RUNTIME_DRIVER: ollama
       AI_RUNTIME_BASE_URL: http://127.0.0.1:11434
-      AI_RUNTIME_MODEL: qwen3:4b
+      AI_RUNTIME_MODEL: qwen3:4b-instruct
       AI_RUNTIME_THINK: 'false'
       AI_RUNTIME_CONNECT_TIMEOUT: '5'
       AI_RUNTIME_TIMEOUT: '180'
       AI_RUNTIME_HEALTH_TIMEOUT: '5'
-      AI_RUNTIME_CONTEXT_TOKENS: '8192'
+      AI_RUNTIME_CONTEXT_TOKENS: '32768'
       AI_RUNTIME_MAX_TOKENS: '512'
       AI_RUNTIME_TEMPERATURE: '0'
       OLLAMA_HOST: 127.0.0.1:11434
@@ -81,12 +82,12 @@ jobs:
           sudo journalctl -u ollama --no-pager -n 120 || true
           exit 1
 
-      - name: Pull and verify exact Qwen3 model
+      - name: Pull and verify exact Qwen3 instruct model
         run: |
           set -euo pipefail
-          ollama pull qwen3:4b
+          ollama pull qwen3:4b-instruct
           curl --fail --silent --show-error http://127.0.0.1:11434/api/tags |
-            jq -e --arg model 'qwen3:4b' '.models[] | select(.name == $model)' >/dev/null
+            jq -e --arg model 'qwen3:4b-instruct' '.models[] | select(.name == $model)' >/dev/null
 
       - name: Run real Persian generation and function-call tests
         run: php artisan test tests/Integration/Ai/LiveOllamaRuntimeTest.php --no-coverage

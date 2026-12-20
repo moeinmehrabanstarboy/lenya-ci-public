@@ -26,6 +26,7 @@ class UpdateFinancialAccount
         FinancialAccount $account,
         User $actor,
         array $data,
+        ?string $expectedRevision = null,
     ): FinancialAccount {
         $tenant = $this->currentTenant->require();
 
@@ -35,6 +36,7 @@ class UpdateFinancialAccount
             $account,
             $actor,
             $data,
+            $expectedRevision,
         ): FinancialAccount {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -49,6 +51,13 @@ class UpdateFinancialAccount
                 ->whereKey($account->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($expectedRevision !== null
+                && ! hash_equals($lockedAccount->revisionFingerprint(), $expectedRevision)) {
+                throw ValidationException::withMessages([
+                    'expected_revision' => 'حساب مالی پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش جدید بگیرید.',
+                ]);
+            }
 
             $this->authorization->assertCanAccessBranch(
                 $lockedWorkspace,

@@ -15,6 +15,8 @@ class FakeAiRuntime implements LocalModelRuntime
     /** @var array<int, RuntimeChunk> */
     public array $chunks = [];
 
+    private bool $browserQaToolCallEmitted = false;
+
     public function stream(array $messages, array $options = []): iterable
     {
         $this->calls++;
@@ -28,7 +30,8 @@ class FakeAiRuntime implements LocalModelRuntime
                 ? (string) ($lastUserMessage['content'] ?? '')
                 : '';
 
-            if (str_contains($lastUserContent, '__AI_BROWSER_QA_CREATE_BRANCH__')) {
+            if (! $this->browserQaToolCallEmitted && str_contains($lastUserContent, '__AI_BROWSER_QA_CREATE_BRANCH__')) {
+                $this->browserQaToolCallEmitted = true;
                 yield RuntimeChunk::toolCall('workspace.branch.create', [
                     'name' => 'شعبه آزمون ابزار مرورگر',
                 ]);
@@ -38,7 +41,9 @@ class FakeAiRuntime implements LocalModelRuntime
         }
 
         if ($this->chunks !== []) {
-            yield from $this->chunks;
+            $chunks = $this->chunks;
+            $this->chunks = [];
+            yield from $chunks;
 
             return;
         }

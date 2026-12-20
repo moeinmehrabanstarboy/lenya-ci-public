@@ -660,6 +660,47 @@ class AiClient {
         });
     }
 
+    getAction<T = unknown>(id: string): Promise<T> {
+        return this.request<T>(`/actions/${encodeURIComponent(id)}`);
+    }
+
+    getWorkflow<T = unknown>(id: string): Promise<T> {
+        return this.request<T>(`/workflows/${encodeURIComponent(id)}`);
+    }
+
+    approveWorkflowStep<T = unknown>(
+        workflowId: string,
+        stepId: string,
+        snapshotHash: string,
+    ): Promise<T> {
+        this.assertSnapshotHash(snapshotHash);
+
+        return this.request<T>(
+            `/workflows/${encodeURIComponent(workflowId)}/steps/${encodeURIComponent(stepId)}/approve`,
+            {
+                method: 'POST',
+                body: JSON.stringify({ snapshot_hash: snapshotHash }),
+            },
+        );
+    }
+
+    executeWorkflowStep<T = unknown>(
+        workflowId: string,
+        stepId: string,
+    ): Promise<T> {
+        return this.request<T>(
+            `/workflows/${encodeURIComponent(workflowId)}/steps/${encodeURIComponent(stepId)}/execute`,
+            { method: 'POST', body: JSON.stringify({}) },
+        );
+    }
+
+    cancelWorkflow<T = unknown>(workflowId: string): Promise<T> {
+        return this.request<T>(
+            `/workflows/${encodeURIComponent(workflowId)}/cancel`,
+            { method: 'POST', body: JSON.stringify({}) },
+        );
+    }
+
     private assertSnapshotHash(snapshotHash: string): void {
         if (!/^[a-f0-9]{64}$/.test(snapshotHash)) {
             throw new AiApiError(

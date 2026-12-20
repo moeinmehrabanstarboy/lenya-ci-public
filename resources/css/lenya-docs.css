@@ -372,6 +372,17 @@
     font-weight: 850;
     text-decoration: none;
 }
+.dark .lenya-docs-text-link {
+    color: #a7d8b2;
+}
+.dark .lenya-docs-text-link {
+    color: #a7e6b6;
+}
+
+.dark .lenya-docs-text-link:hover,
+.dark .lenya-docs-text-link:focus-visible {
+    color: #d5f1dc;
+}
 .lenya-docs-feature-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

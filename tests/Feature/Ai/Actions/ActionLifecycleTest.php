@@ -221,7 +221,7 @@ class ActionLifecycleTest extends TestCase
             ->where('user_id', $owner->getKey())
             ->where('tool_key', 'workspace.branch.create')
             ->count());
-        $this->assertSame(1, $runtime->calls);
+        $this->assertSame(2, $runtime->calls);
 
         $this->postJson(
             '/api/ai/v1/actions/'.$action->public_id.'/approve',
@@ -252,6 +252,47 @@ class ActionLifecycleTest extends TestCase
         $this->assertDatabaseHas('ai_action_runs', [
             'public_id' => $action->public_id,
             'status' => 'completed',
+        ]);
+    }
+
+    public function test_chat_action_idempotency_allows_multiple_distinct_previews_in_one_request(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $chatContext = array_merge($context, [
+            'conversation_scope' => 'workspace',
+            'conversation_id' => 'workspace-conversation-multi-preview',
+            'request_id' => 'workspace-request-multi-preview',
+        ]);
+        $actions = app(ActionLifecycleService::class);
+
+        $branch = $actions->createForChat(
+            'workspace.branch.create',
+            ['name' => 'شعبه پیش‌نمایش اول'],
+            $chatContext,
+        );
+        $party = $actions->createForChat(
+            'operations.party.create',
+            ['name' => 'تأمین‌کننده پیش‌نمایش دوم', 'type' => 'supplier'],
+            $chatContext,
+        );
+        $branchRetry = $actions->createForChat(
+            'workspace.branch.create',
+            ['name' => 'شعبه پیش‌نمایش اول'],
+            $chatContext,
+        );
+
+        $this->assertNotSame($branch['id'], $party['id']);
+        $this->assertSame($branch['id'], $branchRetry['id']);
+        $this->assertSame('pending_approval', $branch['status']);
+        $this->assertSame('pending_approval', $party['status']);
+        $this->assertDatabaseCount('ai_action_runs', 2);
+        $this->assertDatabaseMissing('branches', [
+            'workspace_id' => $context['workspace']->getKey(),
+            'name' => 'شعبه پیش‌نمایش اول',
+        ]);
+        $this->assertDatabaseMissing('operations_parties', [
+            'workspace_id' => $context['workspace']->getKey(),
+            'name' => 'تأمین‌کننده پیش‌نمایش دوم',
         ]);
     }
 

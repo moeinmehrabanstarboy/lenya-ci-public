@@ -7,6 +7,15 @@ use Tests\TestCase;
 
 class PromptComposerTest extends TestCase
 {
+    public function test_system_prompt_requires_concise_final_answers_without_hidden_reasoning(): void
+    {
+        $messages = app(PromptComposer::class)->compose([], 'current');
+
+        $this->assertSame('system', $messages[0]['role']);
+        $this->assertStringContainsString('Never reveal hidden analysis', $messages[0]['content']);
+        $this->assertStringContainsString('return exactly that value', $messages[0]['content']);
+    }
+
     public function test_history_is_limited_and_the_most_recent_content_is_preserved(): void
     {
         config(['ai.max_history_chars' => 5]);
@@ -48,5 +57,14 @@ class PromptComposerTest extends TestCase
         $this->assertSame('earlier', $messages[1]['content']);
         $this->assertStringContainsString('workspace_id', $messages[2]['content']);
         $this->assertSame('current', $messages[3]['content']);
+    }
+
+    public function test_final_answer_contract_is_last_system_instruction(): void
+    {
+        $messages = app(PromptComposer::class)->compose([], 'current');
+
+        $systemPrompt = $messages[0]['content'];
+        $this->assertStringContainsString('FINAL RESPONSE CONTRACT', $systemPrompt);
+        $this->assertStringContainsString('output nothing else', $systemPrompt);
     }
 }

@@ -90,9 +90,12 @@ class RecordAuditEvent
         'financial.category.status_changed' => 'financial_category',
         'financial.cost_center.created' => 'cost_center',
         'financial.cost_center.status_changed' => 'cost_center',
+        'financial.cost_center.renamed' => 'cost_center',
         'financial.budget.created' => 'financial_budget',
+        'financial.budget.updated' => 'financial_budget',
         'financial.budget.status_changed' => 'financial_budget',
         'financial.saving_goal.created' => 'personal_saving_goal',
+        'financial.saving_goal.updated' => 'personal_saving_goal',
         'financial.saving_goal.status_changed' => 'personal_saving_goal',
         'subscription.plan_changed' => 'subscription',
         'subscription.cancellation_scheduled' => 'subscription',
@@ -266,9 +269,12 @@ class RecordAuditEvent
         'financial.category.status_changed' => ['before', 'after'],
         'financial.cost_center.created' => ['branch_scoped'],
         'financial.cost_center.status_changed' => ['before', 'after'],
+        'financial.cost_center.renamed' => ['name_before', 'name_after'],
         'financial.budget.created' => ['currency', 'starts_on', 'ends_on', 'branch_scoped'],
+        'financial.budget.updated' => ['changed_fields'],
         'financial.budget.status_changed' => ['before', 'after'],
         'financial.saving_goal.created' => ['currency', 'has_target_date'],
+        'financial.saving_goal.updated' => ['changed_fields'],
         'financial.saving_goal.status_changed' => ['before', 'after'],
         'subscription.plan_changed' => [
             'from_plan',
@@ -1492,6 +1498,21 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'financial.cost_center.renamed') {
+            $nameBefore = $metadata['name_before'] ?? null;
+            $nameAfter = $metadata['name_after'] ?? null;
+
+            if (! is_string($nameBefore) || trim($nameBefore) === '' || mb_strlen(trim($nameBefore), 'UTF-8') > 120
+                || ! is_string($nameAfter) || trim($nameAfter) === '' || mb_strlen(trim($nameAfter), 'UTF-8') > 120) {
+                throw new InvalidArgumentException('Invalid cost-center rename audit metadata.');
+            }
+
+            return [
+                'name_before' => trim($nameBefore),
+                'name_after' => trim($nameAfter),
+            ];
+        }
+
         if ($eventKey === 'financial.account.created') {
             return [
                 'type' => $this->financialAccountType($metadata['type'] ?? null),
@@ -1506,6 +1527,15 @@ class RecordAuditEvent
                 'before' => $this->financialAccountState($metadata['before'] ?? null),
                 'after' => $this->financialAccountState($metadata['after'] ?? null),
                 'changed_fields' => $this->financialAccountChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'financial.budget.updated',
+            'financial.saving_goal.updated',
+        ], true)) {
+            return [
+                'changed_fields' => $this->financialPlanningChangedFields($metadata['changed_fields'] ?? null),
             ];
         }
 
@@ -2966,6 +2996,26 @@ class RecordAuditEvent
         foreach ($fields as $field) {
             if (! is_string($field) || ! in_array($field, $allowed, true)) {
                 throw new InvalidArgumentException('Invalid financial account changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function financialPlanningChangedFields(mixed $fields): array
+    {
+        $allowed = ['name', 'target_amount'];
+
+        if (! is_array($fields) || count($fields) < 1 || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid personal financial planning changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid personal financial planning changed-fields metadata.');
             }
         }
 

@@ -62,8 +62,32 @@ final class ToolRegistry
     public function availableTo(array $trustedContext): array
     {
         $available = [];
+        $contextualKeysByProvider = [];
 
-        foreach ($this->registeredTools() as $entry) {
+        foreach ($this->registeredTools() as $toolKey => $entry) {
+            $provider = $entry['provider'];
+            $providerId = spl_object_id($provider);
+
+            if (! array_key_exists($providerId, $contextualKeysByProvider)) {
+                try {
+                    $contextualDefinitions = $provider->definitions($trustedContext);
+                } catch (AuthorizationException|ModelNotFoundException) {
+                    $contextualDefinitions = [];
+                }
+
+                $contextualKeysByProvider[$providerId] = [];
+                foreach ($contextualDefinitions as $contextualDefinition) {
+                    $contextualKey = $contextualDefinition['key'] ?? null;
+                    if (is_string($contextualKey) && $contextualKey !== '') {
+                        $contextualKeysByProvider[$providerId][$contextualKey] = true;
+                    }
+                }
+            }
+
+            if (! isset($contextualKeysByProvider[$providerId][$toolKey])) {
+                continue;
+            }
+
             if ($this->permissionGuard->allows($entry['definition'], $trustedContext)) {
                 $available[] = $entry['definition'];
             }

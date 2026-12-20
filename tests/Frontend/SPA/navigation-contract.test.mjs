@@ -121,7 +121,7 @@ void test('primary authenticated navigation uses Inertia links for internal page
 
 void test('authenticated routes share the persistent app shell without global loading UI', () => {
     assert.match(appBootstrap, /progress:\s*false/);
-    assert.doesNotMatch(appBootstrap, /case name === 'ai\/index'/);
+    assert.match(appBootstrap, /case name === 'ai\/index':\s*return null;/);
     assert.match(
         appBootstrap,
         /default:\s*return \[AppLayout, AssistantShell\]/,
