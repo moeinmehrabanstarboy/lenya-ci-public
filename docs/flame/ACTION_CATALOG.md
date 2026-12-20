@@ -1044,7 +1044,7 @@ PersonalFinancePlanningActionToolProvider adds two owner-only, private-conversat
 
 ## Store price-list read — 2026-12-20
 
-- Added `store.price_lists.read` to the existing `VerticalOperationsReadToolProvider`; it is exposed only when the Store profile and the existing Store report access gate permit the caller.
+- Added `store.price_lists.read` to the existing `VerticalOperationsReadToolProvider`; it is exposed only when the Store profile is active and the caller has `operations.view` or an active branch membership. A `reports.view`-only role can still read aggregate Store reports but cannot discover this list reader.
 - The domain service rechecks active Tenant/Workspace membership and branch scope, returns at most 20 price lists and 50 product entries per list, and exposes list metadata plus product SKU/name without internal selectors.
 - Unit prices are selected and returned only when the caller separately has `finance.view` or `finance.manage`. Customer identity/contact, payment data, inventory quantities, and internal Tenant/Workspace/branch/product/price-list IDs are excluded.
 - This is read-only; price-list creation, edits and item-price mutations remain UI-operated. Regression: `test_store_price_list_read_is_branch_scoped_and_hides_unit_prices_without_finance_permission` verifies branch filtering, global-list visibility, finance gating and private-field exclusion.
