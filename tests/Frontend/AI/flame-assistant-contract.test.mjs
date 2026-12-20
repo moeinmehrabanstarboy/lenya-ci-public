@@ -318,9 +318,10 @@ void test('waking and sleeping the launcher toggles the microphone rail', () => 
 });
 
 
-void test('explicit retry rotates request identity after terminal failure or cancellation but preserves idempotent in-flight replay', () => {
-    assert.match(chatHook, /let requestFinalized = false/);
-    assert.match(chatHook, /requestFinalized = errorCode !== 'request_in_progress'/);
-    assert.match(chatHook, /if \(requestFinalized\) \{[\s\S]*?requestId: newId\(\)/);
-    assert.match(chatHook, /retryRef\.current = \{[\s\S]*?requestId: newId\(\)/);
+void test('failed or interrupted streams rotate idempotency identity unless the server confirms the request is still processing', () => {
+    assert.match(chatHook, /stream can be cut after the server has finalized the request/);
+    assert.match(chatHook, /reason instanceof AiApiError/);
+    assert.match(chatHook, /reason\.code === 'request_in_progress'/);
+    assert.match(chatHook, /requestId: requestStillProcessing\s*\? pending\.requestId\s*:\s*newId\(\)/);
+    assert.match(chatHook, /controller\.signal\.aborted[\s\S]*?requestId: newId\(\)/);
 });
