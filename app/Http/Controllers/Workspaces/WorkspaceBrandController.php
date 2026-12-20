@@ -10,6 +10,7 @@ use App\Services\Workspaces\UpdateWorkspaceBrand;
 use App\Services\Workspaces\UploadWorkspaceBrandLogo;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +28,14 @@ final class WorkspaceBrandController extends Controller
     ): InertiaResponse {
         $tenant = $currentTenant->require();
         $authorization->assertCanManage($workspace, $tenant, $request->user());
+
+        $canManage = false;
+        try {
+            $authorization->assertCanManage($workspace, $tenant, $request->user(), true);
+            $canManage = true;
+        } catch (AuthorizationException) {
+            // Keep the branding preview available while the Workspace is quota read-only.
+        }
 
         $organization = $workspace->organization;
         $brand = WorkspaceBrand::query()
@@ -67,6 +76,7 @@ final class WorkspaceBrandController extends Controller
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
             ],
+            'canManage' => $canManage,
             'organization' => [
                 'name' => $organization?->name,
                 'email' => $organization?->email,
