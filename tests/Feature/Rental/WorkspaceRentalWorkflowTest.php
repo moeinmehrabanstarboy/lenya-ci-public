@@ -301,7 +301,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
 
         try {
             $service->transitionAsset($workspace, $branch, $asset, $owner, [
-                'revision' => $asset->revision,
+                'revision' => $asset->fresh()->revision,
                 'status' => 'retired',
                 'asset_condition' => 'good',
                 'reason' => 'خروج از چرخه',
