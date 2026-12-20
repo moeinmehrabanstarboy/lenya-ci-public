@@ -31,7 +31,7 @@ class CreateBusinessWorkspaceController extends Controller
         abort_unless($isTenantOwner, 403);
 
         return Inertia::render('workspaces/create', [
-            'workspaceProfiles' => array_values(WorkspaceProfileCatalog::all()),
+            'workspaceProfiles' => array_values(WorkspaceProfileCatalog::selectableProfiles()),
             'workspaceFamilies' => WorkspaceProfileCatalog::families(),
             'businessTypeOptions' => OrganizationBusinessType::options(),
             'industryPacks' => array_values(array_map(
@@ -39,7 +39,14 @@ class CreateBusinessWorkspaceController extends Controller
                     ...$manifest->toArray(),
                     'platform_compatible' => $manifest->isPlatformCompatible(),
                 ],
-                $industryPacks->all(),
+                array_filter(
+                    $industryPacks->all(),
+                    static fn ($manifest): bool => in_array(
+                        $manifest->id(),
+                        WorkspaceProfileCatalog::selectableIds(),
+                        true,
+                    ),
+                ),
             )),
             'moduleOptions' => WorkspaceProfileCatalog::moduleOptions(),
         ]);
