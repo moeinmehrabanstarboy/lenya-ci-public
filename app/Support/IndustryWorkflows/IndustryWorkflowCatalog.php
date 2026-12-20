@@ -395,6 +395,49 @@ final class IndustryWorkflowCatalog
                             'technical_specification' => ['label' => 'مشخصات تکمیلی', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1500']],
                         ],
                     ],
+                    'auto_part' => [
+                        'label' => 'قطعه و لوازم یدکی',
+                        'initial_status' => 'active',
+                        'statuses' => ['active' => 'قابل عرضه', 'back_order' => 'در انتظار تأمین', 'discontinued' => 'توقف عرضه', 'archived' => 'بایگانی'],
+                        'transitions' => ['active' => ['back_order', 'discontinued', 'archived'], 'back_order' => ['active', 'discontinued', 'archived'], 'discontinued' => ['active', 'archived'], 'archived' => []],
+                        'fields' => [
+                            'sku_reference' => ['label' => 'مرجع کالا در انبار', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'part_number' => ['label' => 'شماره فنی قطعه', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'oem_reference' => ['label' => 'مرجع OEM', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'vehicle_fitment_reference' => ['label' => 'مرجع سازگاری خودرو', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:150']],
+                            'brand' => ['label' => 'برند قطعه', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'supplier_reference' => ['label' => 'مرجع تأمین‌کننده', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                        ],
+                    ],
+                    'valuable_item' => [
+                        'label' => 'کالای ارزشمند و زینتی',
+                        'initial_status' => 'draft',
+                        'statuses' => ['draft' => 'پیش‌نویس', 'active' => 'فعال', 'reserved' => 'رزروشده', 'sold' => 'فروخته‌شده', 'withdrawn' => 'خارج از عرضه'],
+                        'transitions' => ['draft' => ['active', 'withdrawn'], 'active' => ['reserved', 'sold', 'withdrawn'], 'reserved' => ['active', 'sold', 'withdrawn'], 'sold' => [], 'withdrawn' => ['active']],
+                        'fields' => [
+                            'sku_reference' => ['label' => 'شناسه کالا', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'material' => ['label' => 'جنس یا فلز', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:80']],
+                            'weight_grams' => ['label' => 'وزن ثبت‌شده (گرم)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'gt:0', 'max:100000']],
+                            'purity_reference' => ['label' => 'مرجع عیار یا خلوص', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
+                            'stone_reference' => ['label' => 'مشخصات سنگ یا نگین', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'serial_number' => ['label' => 'شماره سریال یا شناسه', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'custody_reference' => ['label' => 'مرجع ثبت تحویل/امانت', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                        ],
+                    ],
+                    'expiry_lot' => [
+                        'label' => 'سری ساخت و تاریخ مصرف',
+                        'initial_status' => 'received',
+                        'statuses' => ['received' => 'دریافت‌شده', 'available' => 'قابل عرضه', 'quality_hold' => 'توقف کنترل کیفیت', 'expired' => 'منقضی', 'withdrawn' => 'از عرضه خارج شد'],
+                        'transitions' => ['received' => ['available', 'quality_hold', 'withdrawn'], 'available' => ['quality_hold', 'expired', 'withdrawn'], 'quality_hold' => ['available', 'withdrawn'], 'expired' => ['withdrawn'], 'withdrawn' => []],
+                        'fields' => [
+                            'sku_reference' => ['label' => 'مرجع کالا', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'lot_reference' => ['label' => 'شناسه سری ساخت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'received_on' => ['label' => 'تاریخ دریافت', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date']],
+                            'expires_on' => ['label' => 'تاریخ انقضا', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date', 'after_or_equal:details.received_on']],
+                            'quantity_received' => ['label' => 'مقدار دریافت', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100000000']],
+                            'unit' => ['label' => 'واحد', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:24']],
+                        ],
+                    ],
                     'measured_goods' => [
                         'label' => 'کالای متراژی یا وزنی',
                         'initial_status' => 'draft',
@@ -599,7 +642,12 @@ final class IndustryWorkflowCatalog
             throw new InvalidArgumentException('The Workspace profile does not declare an Industry workflow domain.');
         }
 
-        return self::forDomain($domain);
+        $definition = self::forDomain($domain);
+        $definition['workflow_title'] = $definition['title'];
+        $definition['title'] = (string) ($profile['name'] ?? $definition['title']);
+        $definition['profile_name'] = (string) ($profile['name'] ?? $definition['title']);
+
+        return $definition;
     }
 
     /** @return array<string, mixed> */
