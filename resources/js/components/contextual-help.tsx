@@ -345,7 +345,7 @@ export default function ContextualHelp() {
                 type="button"
                 variant="outline"
                 className="fixed bottom-24 left-4 z-40 h-12 rounded-full px-4 shadow-lg sm:bottom-6"
-                aria-label="باز کردن راهنمای هوشمند این صفحه"
+                aria-label="راهنما؛ باز کردن راهنمای هوشمند این صفحه"
                 onClick={() => setOpen(true)}
             >
                 <CircleHelp className="size-4" aria-hidden="true" />
