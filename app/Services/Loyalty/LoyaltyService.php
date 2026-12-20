@@ -648,6 +648,43 @@ final class LoyaltyService
         ];
     }
 
+    /**
+     * Return a minimal, privacy-safe loyalty balance for one exact membership code.
+     *
+     * @return array{member_number: string, status: string, points_balance: int, tier_name: string, joined_at: string}
+     */
+    public function assistantMemberBalance(int $workspaceId, string $memberNumber, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+
+        $member = DB::table('loyalty_memberships as memberships')
+            ->leftJoin('loyalty_tiers as tiers', function ($join): void {
+                $join->on('tiers.id', '=', 'memberships.tier_id')
+                    ->on('tiers.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('tiers.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenant->getKey())
+            ->where('memberships.workspace_id', $workspace->getKey())
+            ->where('memberships.member_number', $memberNumber)
+            ->first([
+                'memberships.member_number',
+                'memberships.status',
+                'memberships.points_balance',
+                'memberships.joined_at',
+                'tiers.name as tier_name',
+            ]);
+
+        abort_unless($member, 404);
+
+        return [
+            'member_number' => (string) $member->member_number,
+            'status' => (string) $member->status,
+            'points_balance' => (int) $member->points_balance,
+            'tier_name' => mb_substr((string) ($member->tier_name ?? ''), 0, 100, 'UTF-8'),
+            'joined_at' => mb_substr((string) ($member->joined_at ?? ''), 0, 40, 'UTF-8'),
+        ];
+    }
+
     public function dashboard(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
