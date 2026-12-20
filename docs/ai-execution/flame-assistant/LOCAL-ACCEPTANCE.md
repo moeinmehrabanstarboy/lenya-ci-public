@@ -221,3 +221,10 @@ Latest code/test commit: `68e1b533124b29d0a8827f64185911d8e51544d8`. Exact-head 
 The cost-center rename audit event `financial.cost_center.renamed` is now registered in the audit allowlist and normalizes only the previous/new display names (each 1–120 characters). The focused test asserts that the audit row is stored against the cost-center subject with the expected names. Code/test commit: `d85c0faf82cd79e2e4641994a524c6f2913f6a15`.
 
 Latest CI: security audit passed; MySQL 8.4 suite in progress; full SQLite PHPUnit suite queued. Do not start local acceptance until exact-head SQLite and MySQL are green.
+
+
+## Cross-database audit assertion correction
+
+The MySQL 8.4 full suite passed all tests except one test-only audit JSON key-order comparison (1,471 passed, 1 failed, 1 skipped). The decoded `name_before` and `name_after` values were correct; only object key order differed. The test now compares each key separately. Test-only fix: `efdb3567b30471ecc979001ed197e6cffaebb270`.
+
+Fresh exact-head runs: SQLite tests `50563525462` pending, MySQL 8.4 `50563525470` in progress, security `50563525468` in progress. Await green results before local acceptance.
