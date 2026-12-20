@@ -107,7 +107,7 @@ final class PlatformMissionsAdminController extends Controller
             'verification_method' => ['required', Rule::in(['manual', 'automatic'])],
             'event_key' => ['nullable', Rule::in(['auth.user_registered', 'auth.email_verified', 'user.profile_completed', 'user.personal_workspace_provisioned'])],
             'points_reward' => ['required', 'integer', 'min:1', 'max:100000000'],
-            'xp_reward' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'xp_reward' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
             'recurrence' => ['required', Rule::in(['once', 'daily', 'weekly', 'monthly'])],
             'cooldown_hours' => ['nullable', 'integer', 'min:0', 'max:8760'],
             'per_user_limit' => ['nullable', 'integer', 'min:0', 'max:100000'],
@@ -121,6 +121,8 @@ final class PlatformMissionsAdminController extends Controller
             'target_user_ids' => ['nullable', 'array', 'max:500'],
             'target_user_ids.*' => ['integer', 'distinct', 'exists:users,id'],
         ]);
+
+        $data['xp_reward'] ??= 0;
 
         if ($data['mission_type'] === 'event' && $data['recurrence'] !== 'once') {
             return back()->withErrors(['recurrence' => 'رویدادهای سیستمی در نسخه فعلی فقط یک‌بار برای هر کاربر پاداش می‌دهند.']);
@@ -164,7 +166,7 @@ final class PlatformMissionsAdminController extends Controller
             'evidence_types.*' => ['required', 'string', 'distinct', Rule::in(['image', 'video', 'document', 'text'])],
             'category' => ['required', 'string', 'max:60'],
             'points_reward' => ['required', 'integer', 'min:1', 'max:100000000'],
-            'xp_reward' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'xp_reward' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
             'recurrence' => ['required', Rule::in(['once', 'daily', 'weekly', 'monthly'])],
             'cooldown_hours' => ['nullable', 'integer', 'min:0', 'max:8760'],
             'per_user_limit' => ['required', 'integer', 'min:0', 'max:1000'],

@@ -58,10 +58,22 @@ return new class extends Migration {
             ['setting_key' => 'daily_xp_cap', 'setting_value' => '500', 'created_at' => $now, 'updated_at' => $now],
             ['setting_key' => 'weekly_xp_cap', 'setting_value' => '2000', 'created_at' => $now, 'updated_at' => $now],
         ]);
+        if (DB::getDriverName() === 'mysql') {
+            DB::unprepared("CREATE TRIGGER lenya_club_xp_ledger_block_update BEFORE UPDATE ON lenya_club_xp_ledger FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Lenya Club XP ledger is append-only'");
+            DB::unprepared("CREATE TRIGGER lenya_club_xp_ledger_block_delete BEFORE DELETE ON lenya_club_xp_ledger FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Lenya Club XP ledger is append-only'");
+        } elseif (DB::getDriverName() === 'sqlite') {
+            DB::unprepared("CREATE TRIGGER lenya_club_xp_ledger_block_update BEFORE UPDATE ON lenya_club_xp_ledger BEGIN SELECT RAISE(ABORT, 'Lenya Club XP ledger is append-only'); END");
+            DB::unprepared("CREATE TRIGGER lenya_club_xp_ledger_block_delete BEFORE DELETE ON lenya_club_xp_ledger BEGIN SELECT RAISE(ABORT, 'Lenya Club XP ledger is append-only'); END");
+        }
     }
 
     public function down(): void
     {
+        if (DB::getDriverName() === 'mysql' || DB::getDriverName() === 'sqlite') {
+            DB::unprepared('DROP TRIGGER IF EXISTS lenya_club_xp_ledger_block_update');
+            DB::unprepared('DROP TRIGGER IF EXISTS lenya_club_xp_ledger_block_delete');
+        }
+
         Schema::dropIfExists('lenya_club_settings');
         Schema::dropIfExists('lenya_club_xp_ledger');
         Schema::dropIfExists('lenya_club_levels');
