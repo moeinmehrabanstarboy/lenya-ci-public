@@ -64,7 +64,7 @@ final class WorkspaceIndustryWorkflowService
     /** @return array<string, mixed> */
     public function definition(Workspace $workspace, Branch $branch, User $actor): array
     {
-        [$profile] = $this->context($workspace, $branch, $actor, false);
+        [, , , $profile] = $this->context($workspace, $branch, $actor, false);
 
         try {
             return IndustryWorkflowCatalog::forProfile($profile);
@@ -232,6 +232,18 @@ final class WorkspaceIndustryWorkflowService
             $recordType = Validator::make($data, [
                 'record_type' => ['required', 'string', Rule::in(array_keys($definition['record_types']))],
             ])->validate()['record_type'];
+            $recordDefinition = IndustryWorkflowCatalog::forRecordType($definition['key'], $recordType);
+            $rawDetails = $data['details'] ?? [];
+            if (is_array($rawDetails)) {
+                $unknownDetailKeys = array_diff(array_keys($rawDetails), array_keys($recordDefinition['fields']));
+
+                if ($unknownDetailKeys !== []) {
+                    throw ValidationException::withMessages([
+                        'details' => 'فیلدهای خارج از تعریف گردش‌کار ارسال شده‌اند.',
+                    ]);
+                }
+            }
+
             $validated = Validator::make(
                 $data,
                 IndustryWorkflowCatalog::createRules($definition['key'], $recordType),
