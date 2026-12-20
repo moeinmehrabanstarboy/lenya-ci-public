@@ -3865,3 +3865,16 @@ app/Services/Operations/StoreCatalogExtensionService.php
   3. MySQL 8.4 کامل، SQLite/PHPUnit، frontend contracts و build باید exact-head green شوند.
   4. سپس گسترش UserPreferenceService برای locale/direction/timezone و بعد Contextual Assistance عمیق‌تر و onboarding plan-aware.
   5. قبل از هر ادامه، refهای branch/development/main و همین Checkpoint را دوباره بخوان.
+
+
+## اصلاح قراردادهای تست — 2026-12-20
+- آخرین Commit کد و تست: `5348b6723e9a265a10379b192cb4a624d2eca5b8`.
+- آخرین تغییرات تست: دو assertion مربوط به endpointهای راهنمای زمینه‌محور و چک‌لیست شروع کار اکنون whitespace و newline بعد از `fetch(` را مجاز می‌دانند؛ تست به شیوه شکستن خط در کامپوننت وابسته نیست.
+- اجرای CI برای این SHA:
+  - Dependency vulnerability audit: موفق؛ run `50684531472`.
+  - MySQL 8.4: migration با موفقیت اجرا شد؛ full Laravel suite در لحظه ثبت در حال اجراست؛ run `50684531474`.
+  - Tests workflow: run `50684531498` در صف و هنوز job نساخته است.
+- runهای قبلی که با push commit بعدی cancelled شدند، success محسوب نمی‌شوند؛ فقط runهای SHA `5348b67` معتبرند.
+- توسعه بعدی متوقف نشده است؛ زیرساخت ترجیحات و onboarding در حال بازبینی است اما هنوز زبان/تقویم پیاده‌سازی نشده.
+- آخرین refs فعلی: feature=`5348b6723e9a265a10379b192cb4a624d2eca5b8`, development=`fa8a71376b593bd6c5781dd41de530bb9f337eec`, main=`0339f608ea3055254128e7008210a1311838a14d`.
+- اقدام بعدی: منتظر نتیجه jobs همین SHA بمان، frontend contracts/build و کامل شدن MySQL suite را بررسی کن؛ پس از تثبیت این زیرسیستم، ترجیح locale/جهت رابط را از همان UserPreferenceService پیاده‌سازی کن.
