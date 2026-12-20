@@ -6475,3 +6475,20 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 **Estimated Flame completion:** 72% (rough working estimate, not a measured acceptance metric). The increase reflects the additional Store read and page/action inventory closure; full page CRUD parity, live runtime/voice acceptance and local readiness are not claimed.
 
 **Next:** verify exact-head SQLite, MySQL 8.4, security and browser/API workflows for this new read; correct any genuine failures; then continue the next audited page-operation gaps and isolated Windows/WAMP acceptance.
+
+## Store stock-reservation summary implementation — exact-head handoff — 2026-12-20
+
+- Latest PR #166 head at this checkpoint: `73ebcd3a9f5f6568233ee0a745b6136c5917443a`; base `development`; state `open`; Draft `true`; merged `false`.
+- Added `StoreCatalogExtensionService::assistantStockReservationSummary` and read tool `store.stock.reservations.summary.read`. The output is bounded to 50 branch groups and contains only total, reserved, released and consumed reservation-record counts. It uses active Tenant/Workspace constraints, joins warehouse identity by Tenant/Workspace, reapplies the existing Store branch scope, and includes only aggregate branch labels. It does not reveal reservation/order/product/warehouse identifiers, quantities, stock balances, customer details or money values.
+- Discovery and preview both require the Store profile plus `operations.view` or an active branch assignment, using the established Store read gate. No caller-supplied branch selector/filter is accepted. Release/consume and inventory mutations remain outside the AI action surface.
+- Added `test_store_stock_reservation_summary_is_bounded_and_count_only` to validate tool discovery, empty response, fixed-argument contract and private-field exclusion. Exact-head test results must be collected before claiming acceptance; do not reuse prior commits' green results as validation for this new tool.
+- Static provider inventory: **241 unique keys / 37 providers** (**100 reads, 139 approval-gated business writes, 1 form-draft helper, 1 navigation helper**). `VerticalOperationsReadToolProvider` has 17 read keys. This is not a measured page-completion metric or full CRUD parity across all 131 pages.
+- Exact-head push workflows returned at checkpoint:
+- No exact-head push workflow runs were returned yet. Inspect branch workflow triggers/runs before claiming validation.
+- Feature/development comparison: 1665 ahead / 1140 behind; merge base `0339f608ea3055254128e7008210a1311838a14d`; development `4abfec3d804688cd7e00721346ae2904976e0114`.
+- Main/development comparison: main `0339f608ea3055254128e7008210a1311838a14d`; development `development`; main has 1140 ahead / 0 behind. No edits to development or main; no merge, rebase or force update. PR remains unmerged.
+- Existing WAMP checkout remains untouched; local acceptance is pending and must use the dedicated clone/database guide.
+
+**Estimated Flame completion:** 72% (rough working estimate only). The update reflects another bounded Store read, not full application operation coverage.
+
+**Next action:** collect/fix exact-head SQLite, MySQL 8.4, security and browser/API results; expand the reservation regression with persisted test records if the existing Store stock fixtures can be reused safely; then continue only the next audited page-operation gaps.
