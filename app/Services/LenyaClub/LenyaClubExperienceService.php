@@ -6,7 +6,6 @@ use App\Models\LenyaClubLevel;
 use App\Models\LenyaClubXpLedger;
 use App\Models\PlatformMission;
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -19,7 +18,6 @@ final class LenyaClubExperienceService
         if ($xp < 1) {
             return null;
         }
-
         return $this->award(
             user: $user,
             xp: $xp,
@@ -34,7 +32,7 @@ final class LenyaClubExperienceService
 
     public function award(User $user, int $xp, string $operationKey, string $sourceType, ?int $sourceId, string $description, ?User $actor = null, array $metadata = []): ?LenyaClubXpLedger
     {
-        if (! $this->isEnabled()) {
+        if (!$this->isEnabled()) {
             return null;
         }
 
@@ -51,22 +49,18 @@ final class LenyaClubExperienceService
                     && $existing->source_type === $sourceType
                     && (($existing->source_id === null && $sourceId === null) || (int) $existing->source_id === $sourceId)
                     && $existing->description === $description;
-                if (! $sameRequest) {
+                if (!$sameRequest) {
                     throw new HttpException(409, 'کلید عملیات XP قبلاً با اطلاعات دیگری استفاده شده است.');
                 }
-
                 return $existing;
             }
 
             $dailyCap = max(0, $this->settingInt('daily_xp_cap', 500));
             $weeklyCap = max(0, $this->settingInt('weekly_xp_cap', 2000));
-            $periodNow = now(config('platform_missions.timezone', 'UTC'));
-            $dailyStartUtc = $periodNow->copy()->startOfDay()->utc();
-            $weeklyStartUtc = $periodNow->copy()->startOfWeek(Carbon::MONDAY)->utc();
             $dailyEarned = (int) LenyaClubXpLedger::query()->where('user_id', $lockedUser->getKey())
-                ->where('xp_delta', '>', 0)->where('created_at', '>=', $dailyStartUtc)->sum('xp_delta');
+                ->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfDay())->sum('xp_delta');
             $weeklyEarned = (int) LenyaClubXpLedger::query()->where('user_id', $lockedUser->getKey())
-                ->where('xp_delta', '>', 0)->where('created_at', '>=', $weeklyStartUtc)->sum('xp_delta');
+                ->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfWeek())->sum('xp_delta');
             $remaining = min($dailyCap - $dailyEarned, $weeklyCap - $weeklyEarned);
             if ($remaining < 1) {
                 return null;
@@ -95,15 +89,11 @@ final class LenyaClubExperienceService
         $nextThreshold = (int) ($next?->min_xp ?? $currentThreshold);
         $progressXp = max(0, $totalXp - $currentThreshold);
         $progressPercent = $next ? min(100, (int) floor(($progressXp / max(1, $nextThreshold - $currentThreshold)) * 100)) : 100;
-        $periodNow = now(config('platform_missions.timezone', 'UTC'));
-        $dailyStartUtc = $periodNow->copy()->startOfDay()->utc();
-        $weeklyStartUtc = $periodNow->copy()->startOfWeek(Carbon::MONDAY)->utc();
 
         return [
             'totalXp' => $totalXp,
-            'dailyXp' => (int) LenyaClubXpLedger::query()->where('user_id', $user->getKey())->where('xp_delta', '>', 0)->where('created_at', '>=', $dailyStartUtc)->sum('xp_delta'),
-            'weeklyXp' => (int) LenyaClubXpLedger::query()->where('user_id', $user->getKey())->where('xp_delta', '>', 0)->where('created_at', '>=', $weeklyStartUtc)->sum('xp_delta'),
-            'activityStreakDays' => $this->activityStreakDays($user),
+            'dailyXp' => (int) LenyaClubXpLedger::query()->where('user_id', $user->getKey())->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfDay())->sum('xp_delta'),
+            'weeklyXp' => (int) LenyaClubXpLedger::query()->where('user_id', $user->getKey())->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfWeek())->sum('xp_delta'),
             'dailyCap' => $this->settingInt('daily_xp_cap', 500),
             'weeklyCap' => $this->settingInt('weekly_xp_cap', 2000),
             'currentLevel' => $current ? ['key' => $current->level_key, 'title' => $current->title, 'minXp' => (int) $current->min_xp, 'sortOrder' => (int) $current->sort_order] : null,
@@ -115,56 +105,6 @@ final class LenyaClubExperienceService
                 'isCurrent' => $current?->is($level) ?? false, 'isUnlocked' => $totalXp >= (int) $level->min_xp,
             ])->values()->all(),
         ];
-    }
-
-    private function activityStreakDays(User $user): int
-    {
-        $timezone = (string) config('platform_missions.timezone', 'UTC');
-        $now = now($timezone);
-        $startUtc = $now->copy()->subDays(365)->startOfDay()->utc();
-
-        $dates = LenyaClubXpLedger::query()
-            ->where('user_id', $user->getKey())
-            ->where('xp_delta', '>', 0)
-            ->where('created_at', '>=', $startUtc)
-            ->orderByDesc('created_at')
-            ->get(['created_at'])
-            ->map(fn (LenyaClubXpLedger $entry): ?string => $entry->created_at?->copy()->setTimezone($timezone)->toDateString())
-            ->filter()
-            ->unique()
-            ->values();
-
-        $today = $now->toDateString();
-        $yesterday = $now->copy()->subDay()->toDateString();
-
-        if (! $dates->contains($today) && ! $dates->contains($yesterday)) {
-            return 0;
-        }
-
-        $expected = $now->copy()->startOfDay();
-
-        if (! $dates->contains($today)) {
-            $expected = $expected->subDay();
-        }
-
-        $streak = 0;
-
-        foreach ($dates as $date) {
-            $expectedDate = $expected->toDateString();
-
-            if ($date === $expectedDate) {
-                $streak++;
-                $expected = $expected->subDay();
-
-                continue;
-            }
-
-            if ($date < $expectedDate) {
-                break;
-            }
-        }
-
-        return $streak;
     }
 
     public function recentHistory(User $user, int $limit = 12): array
@@ -186,7 +126,6 @@ final class LenyaClubExperienceService
     {
         $value = DB::table('lenya_club_settings')->where('setting_key', $key)->value('setting_value');
         $decoded = is_string($value) ? json_decode($value, true) : null;
-
         return is_int($decoded) || (is_string($decoded) && ctype_digit($decoded)) ? (int) $decoded : $default;
     }
 
@@ -194,7 +133,6 @@ final class LenyaClubExperienceService
     {
         $value = DB::table('lenya_club_settings')->where('setting_key', $key)->value('setting_value');
         $decoded = is_string($value) ? json_decode($value, true) : null;
-
         return is_bool($decoded) ? $decoded : $default;
     }
 }

@@ -85,3 +85,18 @@ Those later commits modify the shared AI chat hook and are tracked separately in
 - No PR or feature branch was merged by this continuation.
 
 **Next action:** perform owner-side Windows/WAMP smoke acceptance after safely reviewing/backing up the local database. Continue the separate Flame retry task from its own checkpoint and verify its own exact-head CI. Do not edit or merge `main`.
+
+
+## Lenya Club incremental integration — 2026-12-20
+
+- Active branch: `development`.
+- Source branch reviewed: `feature/lenya-club-personal-experience`, source HEAD `f222945dad04d96cee5d3dd9fe77fd88d2597ac9`.
+- Integration strategy: the source branch was substantially stale/diverged (about 99 commits ahead and 1,733 behind at review time) and overlapped many current development paths. It was **not merged wholesale**. The baseline Club implementation was already on development; only the missing deltas were ported onto the then-current development tree.
+- Code integration commit: `a62a8801bd554337e062313d67112917d28a067f` (parent `1249a355ce6f344fecf69e7f2ad1611e064aa0f0`). Frontend formatting follow-up: `7530720feffc5fdaf7b443689debd585f1931807`.
+- Integrated: timezone-aware daily/weekly XP periods (ISO Monday) and 365-day local-calendar activity streak; server-verified XP-gated Visi avatars with thresholds following admin-configured levels and safe fallback thresholds; user-scoped recurring mission prioritization/progress values and UI progress bars; privacy-limited aggregate Club analytics and Club admin audit feed; regression tests; Windows/WAMP local acceptance checklist.
+- Code files: `app/Ai/Flame/FlameAvatarCatalog.php`, `app/Http/Controllers/Settings/ProfileController.php`, `app/Services/LenyaClub/LenyaClubExperienceService.php`, `app/Http/Controllers/LenyaClubController.php`, `app/Http/Controllers/Growth/LenyaClubAdminController.php`, `resources/js/pages/club/index.tsx`, `resources/js/pages/settings/avatar.tsx`, `resources/js/pages/admin/growth/club/index.tsx`, `resources/css/settings-avatar.css`, `tests/Feature/LenyaClub/LenyaClubExperienceTest.php`, `tests/Feature/Settings/FlameAvatarPreferenceTest.php`, `tests/Frontend/AI/avatar-selection-contract.test.mjs`, and `docs/checkpoints/LENYA_CLUB_LOCAL_ACCEPTANCE.md`.
+- The development-only Oxfmt workflow generated the follow-up formatting commit `7530720...`; it reformatted the Club page, avatar settings, admin page, CSS and frontend avatar contract. No formatter-generated application logic change is intended.
+- Exact-head CI for `7530720...` at checkpoint time: tests run `50696249009` pending; Operations MySQL run `50696251174` in progress; security audit run `50696253290` queued. Do not claim these passed until completed. Earlier exact-head runs on `a62a880...` were cancelled/replaced when the formatting workflow pushed `7530720...`.
+- Local Windows/WAMP visual acceptance has not been run from this environment. Use the checklist in `docs/checkpoints/LENYA_CLUB_LOCAL_ACCEPTANCE.md`; do not run destructive migrations against the existing local database.
+- Current development head when this checkpoint was prepared: `7530720feffc5fdaf7b443689debd585f1931807`. Main observed: `0339f608ea3055254128e7008210a1311838a14d`; unchanged. No PR, merge commit, rebase or cherry-pick was performed. Keep `main` untouched.
+- Next actions: collect exact-head tests/quality/frontend contracts/build, MySQL 8.4 and security results; repair only proven failures; then perform owner-side WAMP acceptance. Continue development only from the latest `development` tip and keep this checkpoint current.

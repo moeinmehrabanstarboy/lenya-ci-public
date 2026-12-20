@@ -8,7 +8,6 @@ use App\Http\Requests\Settings\FlameAvatarPreferenceRequest;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\User;
-use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\PlatformMissions\MissionEvaluator;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -32,46 +31,18 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function editAvatar(Request $request, LenyaClubExperienceService $experience): Response
+    public function editAvatar(Request $request): Response
     {
-        $user = $request->user();
-        $selectedAvatar = $user->flame_avatar_figure ?: 'flame';
-        $profile = $experience->profile($user);
-        $currentXp = (int) $profile['totalXp'];
-
-        $avatarOptions = array_map(
-            static fn (array $option): array => [
-                ...$option,
-                'unlocked' => $currentXp >= $option['requiredXp'] || $option['key'] === $selectedAvatar,
-            ],
-            FlameAvatarCatalog::options($profile['levels']),
-        );
-
         return Inertia::render('settings/avatar', [
-            'selectedAvatar' => $selectedAvatar,
-            'currentXp' => $currentXp,
-            'avatarOptions' => $avatarOptions,
+            'selectedAvatar' => $request->user()->flame_avatar_figure ?: 'flame',
+            'avatarOptions' => FlameAvatarCatalog::options(),
         ]);
     }
 
-    public function updateAvatar(
-        FlameAvatarPreferenceRequest $request,
-        LenyaClubExperienceService $experience,
-    ): RedirectResponse {
-        $user = $request->user();
-        $avatar = $request->validated('flame_avatar_figure');
-        $profile = $experience->profile($user);
-        $requiredXp = FlameAvatarCatalog::requiredXp($avatar, $profile['levels']);
-        $currentXp = (int) $profile['totalXp'];
-
-        if ($currentXp < $requiredXp && $user->flame_avatar_figure !== $avatar) {
-            throw ValidationException::withMessages([
-                'flame_avatar_figure' => 'برای باز کردن این شخصیت به '.$requiredXp.' امتیاز تجربه نیاز داری.',
-            ]);
-        }
-
-        $user->forceFill([
-            'flame_avatar_figure' => $avatar,
+    public function updateAvatar(FlameAvatarPreferenceRequest $request): RedirectResponse
+    {
+        $request->user()->forceFill([
+            'flame_avatar_figure' => $request->validated('flame_avatar_figure'),
         ])->save();
 
         Inertia::flash('toast', [
