@@ -28,6 +28,7 @@ type FixedAsset = {
     acquisitionCost: string;
     currency: string;
     sourceReference: string | null;
+    canManage: boolean;
     branchId: number | null;
     branchName: string | null;
     location: string | null;
@@ -57,6 +58,7 @@ type Props = {
     assets: FixedAsset[];
     statusCounts: Record<Status, number>;
     branches: Option[];
+    manageableBranches: Option[];
     categories: string[];
     filters: { category: string; branchId: string; status: Status | '' };
     custodians: Option[];
@@ -287,6 +289,7 @@ export default function WorkspaceFixedAssets({
     assets,
     statusCounts,
     branches,
+    manageableBranches,
     categories,
     filters,
     custodians,
@@ -310,7 +313,7 @@ export default function WorkspaceFixedAssets({
         acquisition_cost: '',
         currency: workspace.defaultCurrency || 'USD',
         source_reference: '',
-        branch_id: branches.length > 0 ? String(branches[0].id) : '',
+        branch_id: manageableBranches.length > 0 ? String(manageableBranches[0].id) : '',
         location: '',
         custodian_user_id: '',
         notes: '',
@@ -442,7 +445,7 @@ export default function WorkspaceFixedAssets({
                                 <Label htmlFor="branch_id">شعبه</Label>
                                 <select id="branch_id" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.data.branch_id} onChange={(event) => form.setData('branch_id', event.target.value)}>
                                     {canManageWorkspaceWide && <option value="">کل فضای کاری / بدون شعبه</option>}
-                                    {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                                    {manageableBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
                                 </select>
                                 <InputError message={form.errors.branch_id} />
                             </div>
@@ -465,13 +468,13 @@ export default function WorkspaceFixedAssets({
                                 <InputError message={form.errors.notes} />
                             </div>
                             <div className="flex items-end">
-                                <Button type="submit" disabled={form.processing || (!canManageWorkspaceWide && branches.length === 0)} className="w-full sm:w-auto">
+                                <Button type="submit" disabled={form.processing || (!canManageWorkspaceWide && manageableBranches.length === 0)} className="w-full sm:w-auto">
                                     <Plus className="size-4" />
                                     ثبت در دفتر دارایی
                                 </Button>
                             </div>
                         </form>
-                        {!canManageWorkspaceWide && branches.length === 0 && (
+                        {!canManageWorkspaceWide && manageableBranches.length === 0 && (
                             <p className="mt-3 text-sm text-muted-foreground">برای ثبت دارایی، ابتدا باید دسترسی فعال به یکی از شعب داشته باشید.</p>
                         )}
                     </BusinessTaskSection>
@@ -548,7 +551,7 @@ export default function WorkspaceFixedAssets({
                                         {asset.sourceReference && <div><dt className="text-xs text-muted-foreground">مرجع خرید / سند منبع</dt><dd className="mt-1 font-medium">{asset.sourceReference}</dd></div>}
                                     </dl>
                                     {asset.status === 'disposed' && <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">اسقاط در {asset.disposedAt ?? 'تاریخ ثبت‌نشده'} · {asset.disposedReason}</p>}
-                                    {canManage && <AssetManagement asset={asset} workspaceId={workspace.id} branches={branches} custodians={custodians} canManageWorkspaceWide={canManageWorkspaceWide} />}
+                                    {asset.canManage && <AssetManagement asset={asset} workspaceId={workspace.id} branches={manageableBranches} custodians={custodians} canManageWorkspaceWide={canManageWorkspaceWide} />}
                                 </article>
                             ))}
                         </div>
