@@ -1224,7 +1224,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 $value = in_array('integer', $rules, true) ? (int) ceil($minimum) : $minimum;
             } elseif ($field['type'] === 'date') {
                 $value = match ($key) {
-                    'start_date', 'effective_date', 'production_date' => '2027-01-01',
+                    'start_date', 'effective_date', 'production_date', 'received_on' => '2027-01-01',
                     'end_date', 'expires_on', 'best_before' => '2027-01-02',
                     default => '2027-01-03',
                 };
