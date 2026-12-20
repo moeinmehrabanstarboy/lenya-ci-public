@@ -1103,7 +1103,6 @@ export function AppTopNavigation({
                         onClick={() => setCommandOpen(true)}
                         aria-haspopup="dialog"
                         aria-expanded={commandOpen}
-                        aria-label="مرکز فرمان؛ جست‌وجو و باز کردن میانبرهای لنیا"
                         className="lenya-command-trigger hidden h-11 gap-2 rounded-xl px-3 xl:inline-flex"
                     >
                         <Search className="size-4" />
@@ -1166,7 +1165,6 @@ export function AppTopNavigation({
                             <DropdownMenuTrigger asChild>
                                 <Button
                                     variant="ghost"
-                                    aria-label={`منوی حساب کاربری ${auth.user.name}`}
                                     className="lenya-nav-user h-11 max-w-11 gap-2 overflow-hidden rounded-xl px-1 sm:max-w-44 sm:px-2"
                                 >
                                     <UserInfo user={auth.user} />
