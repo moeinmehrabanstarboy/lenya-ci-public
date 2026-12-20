@@ -73,7 +73,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $this->assertSame(0, DB::table('ai_action_runs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
     }
 
-    public function test_payroll_run_summaries_are_branch_scoped_and_require_compensation_permission(): void
+    public function test_payroll_run_summaries_require_compensation_permission_and_omit_internal_fields(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
         $period = PayrollPeriod::query()->create([
@@ -423,6 +423,91 @@ final class PayrollActionToolProviderTest extends TestCase
         $this->assertArrayNotHasKey('personal', $details);
         $memberKeys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
         $this->assertNotContains('workspace.payroll.employee.slips.read', $memberKeys);
+        $this->assertNotContains('workspace.payroll.runs.read', $memberKeys);
+
+        $compensationReader = User::factory()->create();
+        $tenant->users()->attach($compensationReader->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'payroll-branch-compensation-reader-test',
+            'name' => 'مشاهده‌گر مبالغ حقوق شعبه',
+            'permissions' => ['payroll.compensation.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($compensationReader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'payroll-branch-compensation-reader-test',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $primaryBranch->id,
+            'user_id' => $compensationReader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $period = PayrollPeriod::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_code' => 'BRANCH-RUN-READ',
+            'title' => 'دوره اجرای محدود شعبه',
+            'starts_on' => '2026-02-01',
+            'ends_on' => '2026-02-28',
+            'pay_frequency' => 'monthly',
+            'payable_on' => '2026-03-05',
+            'status' => 'locked',
+            'locked_by' => $owner->getKey(),
+            'locked_at' => now(),
+            'created_by' => $owner->getKey(),
+        ]);
+        foreach ([
+            ['branch_id' => $primaryBranch->id, 'key' => 'allowed'],
+            ['branch_id' => $secondaryBranch->getKey(), 'key' => 'denied'],
+        ] as $runRow) {
+            PayrollRun::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'period_id' => $period->getKey(),
+                'tax_rule_set_id' => null,
+                'insurance_rule_set_id' => null,
+                'branch_id' => $runRow['branch_id'],
+                'run_scope_key' => 'branch:'.$runRow['branch_id'].':IRR',
+                'revision' => 1,
+                'status' => 'locked',
+                'currency' => 'IRR',
+                'employee_count' => 1,
+                'gross_total' => '100.0000',
+                'deduction_total' => '10.0000',
+                'tax_total' => '5.0000',
+                'employee_insurance_total' => '2.0000',
+                'employer_insurance_total' => '2.0000',
+                'net_total' => '83.0000',
+                'journal_entry_id' => null,
+                'calculation_hash' => hash('sha256', 'branch-run-'.$runRow['key']),
+                'idempotency_key' => 'branch-run-'.$runRow['key'],
+                'idempotency_hash' => hash('sha256', 'branch-run-'.$runRow['key']),
+                'generated_by' => $owner->getKey(),
+                'locked_by' => $owner->getKey(),
+                'locked_at' => now(),
+            ]);
+        }
+
+        $compensationContext = [...$context, 'user' => $compensationReader];
+        $runSummaries = app(ToolRegistry::class)->preview(
+            'workspace.payroll.runs.read',
+            [],
+            $compensationContext,
+        );
+        $this->assertSame(1, $runSummaries['total']);
+        $this->assertSame('BRANCH-RUN-READ', $runSummaries['runs'][0]['period_code']);
+        $this->assertSame('شعبه مجاز تست حقوق', $runSummaries['runs'][0]['branch_name']);
+        $this->assertStringNotContainsString('denied', json_encode($runSummaries, JSON_THROW_ON_ERROR));
 
         try {
             app(ToolRegistry::class)->preview('workspace.payroll.employee.details.read', [
