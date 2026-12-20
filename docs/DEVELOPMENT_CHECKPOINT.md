@@ -3897,3 +3897,12 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - Tests run `50684531498` روی SHA `5348b67`: quality job `156398267236` در حال اجراست؛ در حال حاضر setup، PHP deps و route inventory موفق و validation tooling در حال اجراست.
 - Dependency audit روی SHA `5348b67` موفق است (run `50684531472`).
 - نکته: runهای 0f20 و 5348 دو SHA جدا هستند؛ نتیجه success تست‌های SQLite در 0f20 را باید با نتیجه frontend/static روی 5348 جمع‌بندی کرد، نه اینکه یک SHA را green اعلام کنیم.
+
+
+## ممیزی مقصدهای Onboarding — 2026-12-20
+- هنگام کنترل لینک‌های واقعی چک‌لیست مشخص شد `GET /workspaces` در نسخه مبنا وجود ندارد؛ لینک فعلی `/workspaces` هنوز شکسته است و نباید به‌عنوان کار تکمیل‌شده پذیرفته شود.
+- `GET /workspaces/business` موجود است، اما فقط برای مالک tenant و در محدوده سهمیه/اشتراک قابل استفاده است؛ مقصد عمومی Onboarding مناسبی نیست.
+- `HandleInertiaRequests` فهرست `tenancy.availableWorkspaces` را با عضویت‌های فعال و workspace summaries مجاز share می‌کند؛ `WorkspaceSwitcher` نیز برای جابه‌جایی از POST `/workspace/switch` استفاده می‌کند.
+- تصمیم اصلاح: ایجاد صفحه دایرکتوری `/workspaces` که فقط داده‌های مجاز shared tenancy را فهرست کند و برای تغییر فضای فعال از endpoint موجود/سرویس مجوز فعلی استفاده کند؛ هیچ ID دلخواه یا دسترسی جدیدی به backend اضافه نمی‌شود. تست مسیر و تغییر وضعیت به مجموعه Feature/Frontend اضافه خواهد شد.
+- CI فعلی روی SHA `5348b6723e9a265a10379b192cb4a624d2eca5b8` باید ابتدا تمام شود؛ Commit جدید کد قبل از آن push نمی‌شود تا اجرای جاری لغو نشود.
+- آخرین refs پیش از این یادداشت: feature=`0ded970e93fbbafae30eb8d881b82817aa80fa2f`; development و main بدون تغییر این مأموریت باقی می‌مانند.
