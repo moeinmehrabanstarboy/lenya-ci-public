@@ -154,6 +154,81 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم',
+            'code' => 'BRANCH-SECOND',
+            'is_main' => false,
+        ]);
+
+        $data = $this->autoServiceCaseData('industry-workflow.cross-branch-idempotency.0001');
+        $first = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $data,
+        );
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $otherBranch,
+                $owner,
+                $data,
+            );
+            $this->fail('A create idempotency key must be bound to the branch where the first record was created.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $first->getKey(),
+            'branch_id' => $branch->getKey(),
+            'status' => 'received',
+        ]);
+    }
+
+    public function test_transition_idempotency_key_cannot_replay_against_another_item(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $first = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.first-item.0001'),
+        );
+        $secondData = $this->autoServiceCaseData('industry-workflow.second-item.0001');
+        $secondData['title'] = 'سرویس دوم';
+        $second = $service->create($workspace, $branch, $owner, $secondData);
+
+        $key = 'industry-workflow.transition.cross-item.0001';
+        $service->transition($workspace, $branch, $first, $owner, 'inspection', 1, $key, 'بازبینی');
+        try {
+            $service->transition($workspace, $branch, $second, $owner, 'inspection', 1, $key, 'بازبینی');
+            $this->fail('A transition idempotency key must be bound to its workflow item.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $first->getKey(),
+            'status' => 'inspection',
+            'revision' => 2,
+        ]);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $second->getKey(),
+            'status' => 'received',
+            'revision' => 1,
+        ]);
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 3);
+    }
+
     public function test_workspace_member_can_view_but_cannot_create_specialist_workflow_items(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
