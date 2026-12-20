@@ -408,6 +408,9 @@ final class IndustryWorkflowCatalogTest extends TestCase
         $distribution = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.distribution'));
         $this->assertArrayHasKey('delivery_stop', $distribution['record_types']);
 
+        $catering = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.catering'));
+        $this->assertArrayNotHasKey('delivery_stop', $catering['record_types']);
+
         $salon = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.hair_salon'));
         $this->assertArrayHasKey('service_package', $salon['record_types']);
         $this->assertContains('inventory', WorkspaceProfileCatalog::find('commercial.hair_salon')['modules']);
