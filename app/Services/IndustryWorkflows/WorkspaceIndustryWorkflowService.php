@@ -238,7 +238,7 @@ final class WorkspaceIndustryWorkflowService
                 'branch_id' => (int) $lockedBranch->getKey(),
                 'domain_key' => (string) $definition['key'],
                 'record_type' => (string) $data['record_type'],
-                'title' => trim((string) $data['title']),
+                'title' => $definition['key'] === 'medical_practice' ? 'نوبت اداری' : trim((string) $data['title']),
                 'contact_name' => isset($data['contact_name']) ? trim((string) $data['contact_name']) : null,
                 'contact_phone' => isset($data['contact_phone']) ? trim((string) $data['contact_phone']) : null,
                 'scheduled_at' => $data['scheduled_at'] ?? ($details['scheduled_at'] ?? null),
