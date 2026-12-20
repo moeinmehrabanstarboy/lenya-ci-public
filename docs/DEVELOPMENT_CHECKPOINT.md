@@ -1925,3 +1925,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Opened Draft PR #174 to `development` for validation only: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/174. It is not merged; GitHub initially reported `mergeable=false`. Do not merge while scope/validation gates remain.
 - No commits, merges, rebases, force updates or other changes were made to `development` or `main`.
 - Next: obtain exact-head CI evidence (if Actions are not triggered by the app-authored commits, arrange a repository-owner-triggered run), complete browser/WAMP acceptance, close documented domain gaps, then prepare a reviewed integration plan preserving both root checkpoint histories. Merge only after all conditions are met and the owner has authorized that final integration.
+
+
+## Industry Pack branch checkpoint correction — 2026-12-20 (pre-append head 51d87a3)
+
+- Reconciled the earlier checkpoint entry with the subsequent mission documentation commits. Pre-append branch tip was `51d87a368d58cc1586f6431bdeee06426236192f`; latest application-code head remains `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`.
+- At this pre-append tip, feature-vs-development comparison is `234 ahead / 97 behind`, still diverged from `5025b7206f11cd52b054680de421aea2e1bd0200`; `development` is still `4abfec3d804688cd7e00721346ae2904976e0114`.
+- Rental Goods V1's five focused Feature tests were present and passed as part of the full SQLite suite on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`; the later commits fixed only the two Pint import-order findings and synchronized documentation/checkpoints.
+- Security audit succeeded on that predecessor; MySQL 8.4 was cancelled. No exact-head workflow/status was returned for application-code SHA `145b2bb...`; exact-head CI remains unverified.
+- Updated mission documents: `docs/industry-platform/FEATURE-GAP-MATRIX.md`, `ACCEPTANCE-MATRIX.md`, `README.md`, `IMPLEMENTATION-ROADMAP.md`, and `DEVELOPMENT_CHECKPOINT.md`. Rental Goods is now recorded as V1 implemented with CI/browser/vendor-parity gates pending.
+- Draft PR #174 remains open against `development`; no merge has occurred. The PR head automatically follows the mission branch. Preserve both append-only root-checkpoint histories in any later authorized integration.
+- `development` and `main` were not changed.
