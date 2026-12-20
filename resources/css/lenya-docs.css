@@ -373,6 +373,9 @@
     text-decoration: none;
 }
 .dark .lenya-docs-text-link {
+    color: #a7d8b2;
+}
+.dark .lenya-docs-text-link {
     color: #a7e6b6;
 }
 
