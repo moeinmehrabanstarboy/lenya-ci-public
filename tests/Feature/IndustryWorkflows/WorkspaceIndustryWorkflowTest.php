@@ -800,13 +800,13 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $service = app(WorkspaceIndustryWorkflowService::class);
         $run = $service->create($workspace, $branch, $owner, [
             'record_type' => 'delivery_run',
-            'title' => 'سری ارسال دو توقف',
+            'title' => 'سری ارسال سه توقف',
             'idempotency_key' => 'industry-workflow.delivery-lifecycle.run.0001',
             'details' => [
                 'route_name' => 'مسیر جنوب',
                 'driver_name' => 'راننده نمونه',
                 'dispatch_date' => '2027-01-15',
-                'stop_count' => 2,
+                'stop_count' => 3,
             ],
         ]);
 
@@ -874,6 +874,23 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $owner,
             $makeStop(2, 'industry-workflow.delivery-lifecycle.stop.0002'),
         );
+        $thirdStop = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $makeStop(3, 'industry-workflow.delivery-lifecycle.stop.0003'),
+        );
+        $cancelledStop = $service->transition(
+            $workspace,
+            $branch,
+            $thirdStop,
+            $owner,
+            'cancelled',
+            1,
+            'industry-workflow.delivery-lifecycle.stop-cancelled-before-dispatch.0001',
+        );
+        $this->assertSame('cancelled', $cancelledStop->status);
+
         $dispatchedRun = $service->transition(
             $workspace,
             $branch,
@@ -948,6 +965,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertSame('delivered', $deliveredStop->status);
         $this->assertSame('returned', $returnedStop->status);
+        $this->assertSame('cancelled', $cancelledStop->status);
         $this->assertSame('delivered', $closedRun->status);
         $this->assertSame(4, (int) $closedRun->revision);
 
@@ -960,8 +978,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('details.run_reference', $exception->errors());
         }
 
-        $this->assertDatabaseCount('industry_workflow_items', 3);
-        $this->assertDatabaseCount('industry_workflow_events', 10);
+        $this->assertDatabaseCount('industry_workflow_items', 4);
+        $this->assertDatabaseCount('industry_workflow_events', 12);
     }
 
     public function test_delivery_run_cancellation_requires_each_registered_stop_to_be_cancelled_first(): void
