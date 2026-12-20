@@ -69,6 +69,9 @@ final class LenyaClubAdminController extends Controller
         if ((int) $level->min_xp === 0 && ! $data['is_active']) {
             throw ValidationException::withMessages(['is_active' => 'سطح پایه با XP صفر باید فعال بماند.']);
         }
+        if ((int) $level->min_xp === 0 && (int) $data['min_xp'] !== 0) {
+            throw ValidationException::withMessages(['min_xp' => 'سطح پایه باید حداقل XP صفر داشته باشد.']);
+        }
         $level->fill($data)->save();
         $this->audit($request, 'club.level.updated', $level, $data);
         return back()->with('success', 'تنظیمات سطح ذخیره شد.');
@@ -83,10 +86,20 @@ final class LenyaClubAdminController extends Controller
         ]);
         DB::transaction(function () use ($data, $request): void {
             foreach ($data as $key => $value) {
-                DB::table('lenya_club_settings')->updateOrInsert(
-                    ['setting_key' => $key],
-                    ['setting_value' => json_encode($value, JSON_THROW_ON_ERROR), 'updated_by' => $request->user()->getKey(), 'updated_at' => now(), 'created_at' => now()],
-                );
+                $setting = [
+                    'setting_value' => json_encode($value, JSON_THROW_ON_ERROR),
+                    'updated_by' => $request->user()->getKey(),
+                    'updated_at' => now(),
+                ];
+                if (DB::table('lenya_club_settings')->where('setting_key', $key)->exists()) {
+                    DB::table('lenya_club_settings')->where('setting_key', $key)->update($setting);
+                } else {
+                    DB::table('lenya_club_settings')->insert([
+                        'setting_key' => $key,
+                        ...$setting,
+                        'created_at' => now(),
+                    ]);
+                }
             }
         });
         $this->audit($request, 'club.settings.updated', new LenyaClubLevel, $data);
