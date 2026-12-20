@@ -713,7 +713,10 @@ class WorkspaceRentalWorkflowTest extends TestCase
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
         $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
-        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+            'starts_at' => now()->subDay(),
+        ]);
 
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
