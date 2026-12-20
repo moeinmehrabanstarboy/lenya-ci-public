@@ -1927,3 +1927,16 @@
 - Exact app/test SHA `1a0065e` workflows at this poll: security audit `50556306931` SUCCESS; tests `50556306926` pending/no runner assigned; MySQL 8.4 `50556307029` in progress. Do not mark the latter two passed.
 - Verified the temporary formatter workflow file is absent from the feature tree after cleanup.
 - Owner-side Windows/WAMP/WebGL browser smoke test remains outstanding.
+
+
+## Avatar preview responsive repair — 2026-12-19
+
+- Root cause: the account Settings content is constrained to a `max-w-xl` column, but the original preview layout switched only on viewport media breakpoints. On wide desktops with a narrow settings column, it could retain a squeezed two-column grid and a viewport-sized hero stage.
+- Repaired `resources/css/settings-avatar.css` to make the settings page a named inline-size container. The preview now uses the real content width: a centered stacked card below 46rem, and a balanced two-column card only above that width. The avatar stage scales with container width via `cqi`, text wraps safely, gallery columns collapse below 32rem, and the footer/actions wrap on narrow layouts.
+- Added a frontend source contract asserting container-aware breakpoints and stage sizing in `tests/Frontend/AI/avatar-selection-contract.test.mjs`.
+- Repository-pinned formatter run `50557800545` completed SUCCESS and formatted/verified `resources/css/settings-avatar.css` plus the avatar selection contract. The one-use workflow was removed in cleanup commit `798e51c073f5718544bea4e89f3f55fce7fb00ad`; the feature tree contains no temporary formatter workflow.
+- CI before the responsive addition: tests at SHA `1a0065e` failed one frontend assertion because a gesture array was reformatted across lines; this was made whitespace tolerant in commit `1a0065e`. MySQL 8.4 and security passed on that SHA. The responsive change and formatted files need a new exact-head tests/security/MySQL run.
+- Feature head at this checkpoint: `798e51c073f5718544bea4e89f3f55fce7fb00ad`; observed development `a80b3922b9a577d7453feac5745302129a548d0c`; main `0339f608ea3055254128e7008210a1311838a14d`. The branch is 47 commits ahead and 25 behind development (merge base `5025b7206f11cd52b054680de421aea2e1bd0200`). No changes to development/main, no rebase or synchronization has occurred.
+- An existing Draft PR #166 targets development but its head is `feature/flame-full-application-intelligence`, not this branch. It was not modified. No PR yet exists for `feature/flame-living-avatar-visi`.
+- Next: trigger exact-head CI after this checkpoint update, inspect PR mergeability for this precise feature branch, and only merge into development if conflicts are absent/resolved and the latest validation is green. Keep main untouched.
+- Browser/WAMP visual review is still owner-side; container-responsive behavior is covered by source-contract tests but no actual screenshot-based browser assertion is claimed.
