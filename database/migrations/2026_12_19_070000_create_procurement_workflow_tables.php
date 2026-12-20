@@ -361,20 +361,15 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Drop dependent tables first. This also removes the circular request -> quote FK
+        // without relying on SQLite's unsupported dropForeign-by-name operation.
         Schema::dropIfExists('procurement_budget_commitments');
-
-        if (Schema::hasColumn('procurement_requests', 'selected_quote_id')) {
-            Schema::table('procurement_requests', function (Blueprint $table): void {
-                $table->dropForeign('procurement_requests_selected_quote_fk');
-            });
-        }
-
         Schema::dropIfExists('procurement_supplier_quote_items');
-        Schema::dropIfExists('procurement_supplier_quotes');
         Schema::dropIfExists('procurement_events');
         Schema::dropIfExists('procurement_approval_steps');
         Schema::dropIfExists('procurement_request_items');
         Schema::dropIfExists('procurement_requests');
+        Schema::dropIfExists('procurement_supplier_quotes');
         Schema::dropIfExists('procurement_approval_policies');
 
         if (Schema::hasIndex('financial_budgets', 'financial_budgets_procurement_scope_unique')) {
