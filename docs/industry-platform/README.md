@@ -24,6 +24,10 @@ The Holoo sources distinguish among:
 
 These categories must not be collapsed into one universal feature list. A feature shown as an optional kit for one product is not proof that it is available for every product.
 
+## Current profile inventory
+
+The profile catalogue defines 15 profile entries: 14 active Industry Pack manifests and one `commercial.legacy` compatibility manifest. See the [profile-to-module route and permission matrix](PROFILE-ROUTE-PERMISSION-MATRIX.md); route contribution coverage does not itself imply complete vertical parity.
+
 ## Status vocabulary
 
 | Status | Meaning |
@@ -50,6 +54,7 @@ These categories must not be collapsed into one universal feature list. A featur
 - [Acceptance matrix](ACCEPTANCE-MATRIX.md)
 - [Rental Goods V1 domain specification](RENTAL-GOODS-DOMAIN-SPEC.md)
 - [Route, permission, workflow and ledger traceability matrix](TRACEABILITY-MATRIX.md)
+- [Workspace profile route and permission coverage matrix](PROFILE-ROUTE-PERMISSION-MATRIX.md)
 - [Mission checkpoint](DEVELOPMENT_CHECKPOINT.md)
 
 ## Important research limitation
