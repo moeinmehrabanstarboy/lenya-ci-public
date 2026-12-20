@@ -369,6 +369,8 @@ final class WorkspaceProcurementService
                 'canApprove' => $this->permissions->allows($role, 'procurement.approve', (int) $workspace->getKey()),
                 'canEvaluate' => $this->permissions->allows($role, 'procurement.evaluate', (int) $workspace->getKey()),
                 'canManage' => $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey()),
+                'canManagePolicy' => $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey())
+                    && $branchScope === null,
             ],
             'currentUserId' => (int) $actor->getKey(),
             'currentRole' => $role,
@@ -380,6 +382,11 @@ final class WorkspaceProcurementService
     {
         return DB::transaction(function () use ($workspace, $actor, $data): int {
             [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.manage');
+
+            if ($this->branchScope($tenant, $workspace, $actor, $role) !== null) {
+                throw new AuthorizationException('سیاست تأیید تدارکات فقط از سطح مدیریت کل فضای کاری قابل تغییر است.');
+            }
+
             $steps = $data['approval_steps'] ?? [];
 
             if (! is_array($steps) || $steps === [] || count($steps) > 8) {
@@ -1269,20 +1276,58 @@ final class WorkspaceProcurementService
     /** @return list<int>|null */
     private function branchScope(Tenant $tenant, Workspace $workspace, User $actor, string $role): ?array
     {
-        if (in_array($role, ['owner', 'admin', 'manager'], true)) {
+        if (in_array($role, ['owner', 'admin'], true)) {
             return null;
         }
 
-        return DB::table('branch_memberships')
+        $memberships = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
-            ->pluck('branch_id')
+            ->get(['branch_id', 'role']);
+
+        // Workspace managers without branch assignments retain workspace-wide access.
+        // Once assigned to one or more branches, their scope is restricted like other members.
+        if ($role === 'manager' && $memberships->isEmpty()) {
+            return null;
+        }
+
+        $branchIds = $memberships->pluck('branch_id')
             ->map(static fn ($id): int => (int) $id)
             ->unique()
-            ->values()
+            ->values();
+
+        $organizationIds = $memberships
+            ->where('role', 'organization_manager')
+            ->pluck('branch_id')
+            ->map(static fn ($id): int => (int) $id)
             ->all();
+
+        if ($organizationIds !== []) {
+            $managedOrganizations = DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $organizationIds)
+                ->whereNotNull('organization_id')
+                ->pluck('organization_id')
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($managedOrganizations !== []) {
+                $branchIds = $branchIds->merge(
+                    DB::table('branches')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->whereIn('organization_id', $managedOrganizations)
+                        ->pluck('id')
+                        ->map(static fn ($id): int => (int) $id),
+                );
+            }
+        }
+
+        return $branchIds->unique()->values()->all();
     }
 
     private function assertBranchAccess(
@@ -1293,49 +1338,28 @@ final class WorkspaceProcurementService
         ?int $branchId,
         bool $write,
     ): void {
+        $scope = $this->branchScope($tenant, $workspace, $actor, $role);
+
         if ($branchId === null) {
-            if (in_array($role, ['owner', 'admin', 'manager'], true)) {
+            if ($scope === null) {
                 return;
             }
+
             throw new AuthorizationException('دسترسی به انبار عمومی فضای کاری فقط برای مدیران مجاز است.');
         }
 
-        $branch = DB::table('branches')
+        $branchExists = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $branchId)
             ->where('status', 'active')
-            ->first(['id', 'organization_id']);
-        if (! $branch) {
+            ->exists();
+
+        if (! $branchExists) {
             throw ValidationException::withMessages(['warehouse_id' => 'شعبه انبار انتخاب‌شده فعال یا متعلق به همین فضا نیست.']);
         }
-        if (in_array($role, ['owner', 'admin', 'manager'], true)) {
-            return;
-        }
 
-        $allowed = DB::table('branch_memberships')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->where(function ($query) use ($branchId, $branch): void {
-                $query->where(function ($direct) use ($branchId): void {
-                    $direct->where('branch_id', $branchId)
-                        ->whereIn('role', ['branch_manager', 'supervisor', 'employee', 'operator']);
-                })->orWhere(function ($organization) use ($branch): void {
-                    $organization->where('role', 'organization_manager')
-                        ->whereExists(function ($branches) use ($branch): void {
-                            $branches->selectRaw('1')
-                                ->from('branches as scoped_branches')
-                                ->whereColumn('scoped_branches.id', 'branch_memberships.branch_id')
-                                ->whereColumn('scoped_branches.tenant_id', 'branch_memberships.tenant_id')
-                                ->whereColumn('scoped_branches.workspace_id', 'branch_memberships.workspace_id')
-                                ->where('scoped_branches.organization_id', $branch->organization_id);
-                        });
-                });
-            })
-            ->exists();
-        if (! $allowed) {
+        if ($scope !== null && ! in_array($branchId, $scope, true)) {
             throw new AuthorizationException('به انبار یا شعبهٔ درخواست دسترسی ندارید.');
         }
     }
@@ -1356,7 +1380,7 @@ final class WorkspaceProcurementService
             ->lockForUpdate()
             ->first();
         $role = $this->membershipRole($tenant, $workspace, $actor);
-        $workspaceWideRole = in_array($role, ['owner', 'admin', 'manager'], true);
+        $workspaceWideRole = $this->branchScope($tenant, $workspace, $actor, $role) === null;
         $branchMatches = $budget !== null
             && $budget->branch_id !== null
             && (int) $budget->branch_id === $branchId;
