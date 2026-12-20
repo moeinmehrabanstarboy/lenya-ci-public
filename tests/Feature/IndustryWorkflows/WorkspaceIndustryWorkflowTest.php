@@ -275,6 +275,39 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_specialist_workflow_read_model_localizes_select_values(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.recycling');
+
+        app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            [
+                'record_type' => 'material_lot',
+                'title' => 'محموله کاغذ آزمایشی',
+                'idempotency_key' => 'industry-workflow.recycling-localized-selects.0001',
+                'details' => [
+                    'material_group' => 'paper',
+                    'net_weight' => 250,
+                    'weight_unit' => 'kg',
+                    'quality_grade' => 'A',
+                ],
+            ],
+        );
+
+        $readModel = app(WorkspaceIndustryWorkflowService::class)->pageData($workspace, $branch, $owner);
+        $details = collect($readModel['items'][0]['details'])->keyBy('key');
+
+        $this->assertSame('کاغذ', $details['material_group']['value']);
+        $this->assertSame('کیلوگرم', $details['weight_unit']['value']);
+        $this->assertSame('درجه A', $details['quality_grade']['value']);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'domain_key' => 'recycling',
+            'record_type' => 'material_lot',
+        ]);
+    }
+
     public function test_every_selectable_specialty_profile_can_create_a_domain_record(): void
     {
         $profiles = \App\Support\Workspaces\WorkspaceProfileCatalog::selectableProfiles();
