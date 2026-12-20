@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\LenyaClub\LenyaClubExperienceService;
+use App\Services\LenyaClub\LenyaClubFlameLabQuota;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -76,6 +78,7 @@ final class LenyaClubFlameLabController extends Controller
             'quota' => $quota->snapshot($request->user()),
         ]);
     }
+
     public function reserve(
         Request $request,
         LenyaClubExperienceService $experience,
@@ -91,5 +94,4 @@ final class LenyaClubFlameLabController extends Controller
 
         return response()->json($result, $result['allowed'] ? 200 : 429);
     }
-
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Growth;
 
 use App\Http\Controllers\Controller;
 use App\Models\LenyaClubLevel;
+use App\Models\LenyaClubGameScenario;
 use App\Models\LenyaClubPosterTemplate;
 use App\Models\LenyaClubXpLedger;
 use App\Models\PlatformMission;
@@ -28,6 +29,29 @@ final class LenyaClubAdminController extends Controller
                 'title' => $level->title, 'minXp' => (int) $level->min_xp,
                 'sortOrder' => (int) $level->sort_order, 'isActive' => (bool) $level->is_active,
             ]);
+        $gameScenarios = LenyaClubGameScenario::query()
+            ->orderBy('game_key')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (LenyaClubGameScenario $scenario): array => [
+                'id' => (int) $scenario->getKey(),
+                'key' => $scenario->scenario_key,
+                'gameKey' => $scenario->game_key,
+                'difficulty' => $scenario->difficulty,
+                'title' => $scenario->title,
+                'description' => $scenario->description,
+                'question' => $scenario->question,
+                'scenarioData' => $scenario->scenario_data,
+                'options' => $scenario->options,
+                'correctOption' => $scenario->correct_option,
+                'explanation' => $scenario->explanation,
+                'xpReward' => (int) $scenario->xp_reward,
+                'isActive' => (bool) $scenario->is_active,
+                'sortOrder' => (int) $scenario->sort_order,
+                'attemptsCount' => (int) $scenario->attempts()->count(),
+            ]);
+
         $posterTemplates = LenyaClubPosterTemplate::query()
             ->orderBy('sort_order')
             ->get()
@@ -44,6 +68,7 @@ final class LenyaClubAdminController extends Controller
         return Inertia::render('admin/growth/club/index', [
             'levels' => $levels,
             'posterTemplates' => $posterTemplates,
+            'gameScenarios' => $gameScenarios,
             'settings' => [
                 'enabled' => $this->setting('enabled', true),
                 'dailyXpCap' => $this->setting('daily_xp_cap', 500),
@@ -52,6 +77,8 @@ final class LenyaClubAdminController extends Controller
                 'qrEnabled' => $this->setting('qr_enabled', true),
                 'posterEnabled' => $this->setting('poster_enabled', true),
                 'dailyFlameLabLimit' => $this->setting('daily_flame_lab_limit', 20),
+                'inventoryGameEnabled' => $this->setting('inventory_game_enabled', true),
+                'financialGameEnabled' => $this->setting('financial_game_enabled', true),
             ],
             'stats' => [
                 'activeUsers30d' => LenyaClubXpLedger::query()->where('created_at', '>=', now()->subDays(30))->distinct('user_id')->count('user_id'),
@@ -59,6 +86,8 @@ final class LenyaClubAdminController extends Controller
                 'xpToday' => (int) LenyaClubXpLedger::query()->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfDay())->sum('xp_delta'),
                 'activeMissions' => PlatformMission::query()->where('status', 'active')->count(),
                 'completedMissions' => UserMissionProgress::query()->where('status', 'completed')->count(),
+                'gameScenarios' => LenyaClubGameScenario::query()->count(),
+                'activeGameScenarios' => LenyaClubGameScenario::query()->where('is_active', true)->count(),
             ],
         ]);
     }
@@ -108,6 +137,8 @@ final class LenyaClubAdminController extends Controller
             'qr_enabled' => ['required', 'boolean'],
             'poster_enabled' => ['required', 'boolean'],
             'daily_flame_lab_limit' => ['required', 'integer', 'min:0', 'max:500'],
+            'inventory_game_enabled' => ['required', 'boolean'],
+            'financial_game_enabled' => ['required', 'boolean'],
         ]);
         DB::transaction(function () use ($data, $request): void {
             foreach ($data as $key => $value) {
@@ -180,6 +211,127 @@ final class LenyaClubAdminController extends Controller
         $this->audit($request, 'club.poster_template.updated', $template, $data);
 
         return back()->with('success', 'قالب پوستر به‌روزرسانی شد.');
+    }
+
+    public function storeGameScenario(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'scenario_key' => ['required', 'string', 'min:2', 'max:100', 'regex:/^[a-z0-9][a-z0-9_-]*$/', 'unique:lenya_club_game_scenarios,scenario_key'],
+            'game_key' => ['required', Rule::in(['inventory', 'financial'])],
+            'difficulty' => ['required', Rule::in(['easy', 'medium', 'advanced'])],
+            'title' => ['required', 'string', 'min:2', 'max:160'],
+            'description' => ['required', 'string', 'min:5', 'max:1000'],
+            'question' => ['required', 'string', 'min:10', 'max:3000'],
+            'scenario_data' => ['required', 'string', 'max:12000', 'json'],
+            'options' => ['required', 'string', 'max:8000', 'json'],
+            'correct_option' => ['required', 'string', 'min:1', 'max:80'],
+            'explanation' => ['required', 'string', 'min:5', 'max:3000'],
+            'xp_reward' => ['required', 'integer', 'min:0', 'max:500'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:10000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $scenarioData = json_decode($data['scenario_data'], true, 32, JSON_THROW_ON_ERROR);
+        $options = json_decode($data['options'], true, 16, JSON_THROW_ON_ERROR);
+
+        $this->validateScenarioStructure($options, $scenarioData, $data['correct_option']);
+
+        $scenario = LenyaClubGameScenario::query()->create([
+            ...$data,
+            'scenario_data' => $scenarioData,
+            'options' => $options,
+        ]);
+
+        $this->audit($request, 'club.game_scenario.created', $scenario, [
+            'game_key' => $scenario->game_key,
+            'scenario_key' => $scenario->scenario_key,
+        ]);
+
+        return back()->with('success', 'سناریوی آموزشی ساخته شد.');
+    }
+
+    public function updateGameScenario(Request $request, LenyaClubGameScenario $scenario): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:2', 'max:160'],
+            'description' => ['required', 'string', 'min:5', 'max:1000'],
+            'question' => ['required', 'string', 'min:10', 'max:3000'],
+            'scenario_data' => ['required', 'string', 'max:12000', 'json'],
+            'options' => ['required', 'string', 'max:8000', 'json'],
+            'correct_option' => ['required', 'string', 'min:1', 'max:80'],
+            'explanation' => ['required', 'string', 'min:5', 'max:3000'],
+            'xp_reward' => ['required', 'integer', 'min:0', 'max:500'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:10000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $scenarioData = json_decode($data['scenario_data'], true, 32, JSON_THROW_ON_ERROR);
+        $options = json_decode($data['options'], true, 16, JSON_THROW_ON_ERROR);
+        $this->validateScenarioStructure($options, $scenarioData, $data['correct_option']);
+
+        if ($scenario->attempts()->exists()) {
+            $contentChanged = $scenario->title !== $data['title']
+                || $scenario->description !== $data['description']
+                || $scenario->question !== $data['question']
+                || $scenario->scenario_data !== $scenarioData
+                || $scenario->options !== $options
+                || $scenario->correct_option !== $data['correct_option']
+                || $scenario->explanation !== $data['explanation']
+                || (int) $scenario->xp_reward !== (int) $data['xp_reward'];
+
+            if ($contentChanged) {
+                throw ValidationException::withMessages([
+                    'scenario' => 'محتوای سناریویی که اجرا شده است برای حفظ صحت سوابق تغییرناپذیر است؛ سناریوی جدیدی با کلید تازه بسازید.',
+                ]);
+            }
+        }
+
+        $scenario->fill([
+            ...$data,
+            'scenario_data' => $scenarioData,
+            'options' => $options,
+        ])->save();
+
+        $this->audit($request, 'club.game_scenario.updated', $scenario, $data);
+
+        return back()->with('success', 'سناریوی آموزشی به‌روزرسانی شد.');
+    }
+
+    private function validateScenarioStructure(mixed $options, mixed $scenarioData, string $correctOption): void
+    {
+        if (! is_array($scenarioData) || array_is_list($scenarioData)) {
+            throw ValidationException::withMessages([
+                'scenario_data' => 'اطلاعات سناریو باید یک شیء JSON معتبر باشد.',
+            ]);
+        }
+
+        if (! is_array($options) || ! array_is_list($options) || count($options) < 2 || count($options) > 6) {
+            throw ValidationException::withMessages([
+                'options' => 'هر سناریو باید بین ۲ تا ۶ گزینه داشته باشد.',
+            ]);
+        }
+
+        $keys = [];
+        foreach ($options as $option) {
+            if (! is_array($option)
+                || ! is_string($option['key'] ?? null)
+                || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $option['key'])
+                || ! is_string($option['label'] ?? null)
+                || trim($option['label']) === ''
+                || mb_strlen($option['label']) > 500) {
+                throw ValidationException::withMessages([
+                    'options' => 'هر گزینه باید کلید یکتا و متن معتبر داشته باشد.',
+                ]);
+            }
+
+            $keys[] = $option['key'];
+        }
+
+        if (count($keys) !== count(array_unique($keys)) || ! in_array($correctOption, $keys, true)) {
+            throw ValidationException::withMessages([
+                'correct_option' => 'گزینه صحیح باید یکی از گزینه‌های یکتای همین سناریو باشد.',
+            ]);
+        }
     }
 
     private function setting(string $key, mixed $default): mixed

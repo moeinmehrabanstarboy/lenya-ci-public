@@ -35,12 +35,14 @@ class LenyaClubPosterStudioTest extends TestCase
         $this->assertSame((int) $user->getKey(), (int) $poster->user_id);
         $this->assertSame('محصول تازه ما', $poster->design_data['headline']);
 
-        $this->actingAs($user)
+        $download = $this->actingAs($user)
             ->get('/club/posters/'.$poster->getKey().'/download')
             ->assertOk()
-            ->assertHeader('content-type', 'image/svg+xml; charset=UTF-8')
-            ->assertSee('<svg', false)
-            ->assertSee('محصول تازه ما');
+            ->assertHeader('content-type', 'image/svg+xml; charset=UTF-8');
+
+        $svg = $download->streamedContent();
+        $this->assertStringContainsString('<svg', $svg);
+        $this->assertStringContainsString('محصول تازه ما', $svg);
     }
 
     public function test_user_cannot_download_or_delete_another_users_poster(): void

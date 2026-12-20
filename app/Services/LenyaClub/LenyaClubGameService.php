@@ -31,7 +31,7 @@ final class LenyaClubGameService
     {
         $period = $this->periodKey();
 
-        return collect(self::GAMES)->map(function (array $game) use ($user, $period): array {
+        return collect(self::GAMES)->filter(fn (array $game): bool => $this->isEnabled($game['key']))->map(function (array $game) use ($user, $period): array {
             $activeCount = LenyaClubGameScenario::query()
                 ->where('game_key', $game['key'])
                 ->where('is_active', true)
@@ -57,7 +57,7 @@ final class LenyaClubGameService
     {
         $game = self::GAMES[$gameKey] ?? null;
 
-        if (! $game) {
+        if (! $game || ! $this->isEnabled($gameKey)) {
             throw new NotFoundHttpException();
         }
 
@@ -231,6 +231,48 @@ final class LenyaClubGameService
                 'explanation' => $scenario->explanation,
             ] : null,
         ];
+    }
+
+    private function isEnabled(string $gameKey): bool
+    {
+        $settingKey = match ($gameKey) {
+            'inventory' => 'inventory_game_enabled',
+            'financial' => 'financial_game_enabled',
+            default => null,
+        };
+
+        if ($settingKey === null) {
+            return false;
+        }
+
+        $value = DB::table('lenya_club_settings')
+            ->where('setting_key', $settingKey)
+            ->value('setting_value');
+
+        $decoded = is_string($value) ? json_decode($value, true) : null;
+
+        return is_bool($decoded) ? $decoded : true;
+    }
+
+    private function isEnabled(string $gameKey): bool
+    {
+        $settingKey = match ($gameKey) {
+            'inventory' => 'inventory_game_enabled',
+            'financial' => 'financial_game_enabled',
+            default => null,
+        };
+
+        if ($settingKey === null) {
+            return false;
+        }
+
+        $value = DB::table('lenya_club_settings')
+            ->where('setting_key', $settingKey)
+            ->value('setting_value');
+
+        $decoded = is_string($value) ? json_decode($value, true) : null;
+
+        return is_bool($decoded) ? $decoded : true;
     }
 
     private function periodKey(): string

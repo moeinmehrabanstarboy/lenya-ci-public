@@ -1,14 +1,21 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Award, ImagePlus, Save, ShieldCheck, Sparkles, Trophy, Users, Zap } from 'lucide-react';
+import { Award, Gamepad2, ImagePlus, Save, ShieldCheck, Sparkles, Trophy, Users, Zap } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 type Level = { id: number; key: string; title: string; minXp: number; sortOrder: number; isActive: boolean };
 type PosterTemplate = { id: number; key: string; title: string; description: string; accentColor: string; isActive: boolean; sortOrder: number; postersCount: number };
+type GameScenario = {
+    id: number; key: string; gameKey: 'inventory' | 'financial'; difficulty: 'easy' | 'medium' | 'advanced';
+    title: string; description: string; question: string; scenarioData: Record<string, unknown>;
+    options: { key: string; label: string }[]; correctOption: string; explanation: string;
+    xpReward: number; isActive: boolean; sortOrder: number; attemptsCount: number;
+};
 type Props = {
     levels: Level[];
     posterTemplates: PosterTemplate[];
-    settings: { enabled: boolean; dailyXpCap: number; weeklyXpCap: number; flameLabEnabled: boolean; qrEnabled: boolean; posterEnabled: boolean; dailyFlameLabLimit: number };
-    stats: { activeUsers30d: number; xpDistributed: number; xpToday: number; activeMissions: number; completedMissions: number };
+    gameScenarios: GameScenario[];
+    settings: { enabled: boolean; dailyXpCap: number; weeklyXpCap: number; flameLabEnabled: boolean; qrEnabled: boolean; posterEnabled: boolean; dailyFlameLabLimit: number; inventoryGameEnabled: boolean; financialGameEnabled: boolean };
+    stats: { activeUsers30d: number; xpDistributed: number; xpToday: number; activeMissions: number; completedMissions: number; gameScenarios: number; activeGameScenarios: number };
 };
 const number = (value: number) => value.toLocaleString('fa-IR');
 function PosterTemplateEditor({ template }: { template: PosterTemplate }) {
@@ -44,6 +51,74 @@ function PosterTemplateEditor({ template }: { template: PosterTemplate }) {
     </form>;
 }
 
+function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
+    const hasAttempts = scenario.attemptsCount > 0;
+    const form = useForm({
+        title: scenario.title,
+        description: scenario.description,
+        question: scenario.question,
+        scenario_data: JSON.stringify(scenario.scenarioData, null, 2),
+        options: JSON.stringify(scenario.options, null, 2),
+        correct_option: scenario.correctOption,
+        explanation: scenario.explanation,
+        xp_reward: String(scenario.xpReward),
+        sort_order: String(scenario.sortOrder),
+        is_active: scenario.isActive,
+    });
+
+    return (
+        <form className="space-y-3 rounded-xl border p-4" onSubmit={(event) => {
+            event.preventDefault();
+            form.patch('/admin/growth/club/game-scenarios/' + scenario.id);
+        }}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p className="font-bold">{scenario.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {scenario.gameKey === 'inventory' ? 'چالش انبار' : 'هوش مالی'} · {scenario.key} · {scenario.attemptsCount.toLocaleString('fa-IR')} اجرا
+                    </p>
+                </div>
+                <label className="flex items-center gap-2 text-xs font-semibold">
+                    <input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} />
+                    فعال
+                </label>
+            </div>
+            {hasAttempts && <p className="rounded-lg bg-amber-500/10 p-3 text-xs leading-6 text-amber-700">این سناریو اجرا شده است؛ متن، گزینه‌ها و پاسخ برای حفظ اعتبار تاریخچه قفل‌اند. فقط می‌توان آن را فعال یا غیرفعال کرد و ترتیب نمایش را تغییر داد.</p>}
+            <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1 text-sm sm:col-span-2">عنوان
+                    <input disabled={hasAttempts} value={form.data.title} onChange={(event) => form.setData('title', event.target.value)} className="h-10 rounded-lg border bg-background px-3 disabled:opacity-60" />
+                </label>
+                <label className="grid gap-1 text-sm sm:col-span-2">توضیحات
+                    <textarea disabled={hasAttempts} rows={2} value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} className="rounded-lg border bg-background p-3 disabled:opacity-60" />
+                </label>
+                <label className="grid gap-1 text-sm sm:col-span-2">صورت مسئله
+                    <textarea disabled={hasAttempts} rows={3} value={form.data.question} onChange={(event) => form.setData('question', event.target.value)} className="rounded-lg border bg-background p-3 leading-7 disabled:opacity-60" />
+                </label>
+                <label className="grid gap-1 text-sm">کلید پاسخ صحیح
+                    <input disabled={hasAttempts} value={form.data.correct_option} onChange={(event) => form.setData('correct_option', event.target.value)} className="h-10 rounded-lg border bg-background px-3 disabled:opacity-60" />
+                </label>
+                <label className="grid gap-1 text-sm">پاداش XP
+                    <input disabled={hasAttempts} type="number" min="0" max="500" value={form.data.xp_reward} onChange={(event) => form.setData('xp_reward', event.target.value)} className="h-10 rounded-lg border bg-background px-3 disabled:opacity-60" />
+                </label>
+                <label className="grid gap-1 text-sm sm:col-span-2">داده‌های تمرینی (JSON)
+                    <textarea disabled={hasAttempts} rows={4} dir="ltr" value={form.data.scenario_data} onChange={(event) => form.setData('scenario_data', event.target.value)} className="rounded-lg border bg-background p-3 font-mono text-xs disabled:opacity-60" />
+                </label>
+                <label className="grid gap-1 text-sm sm:col-span-2">گزینه‌ها (JSON با کلید و متن)
+                    <textarea disabled={hasAttempts} rows={5} dir="ltr" value={form.data.options} onChange={(event) => form.setData('options', event.target.value)} className="rounded-lg border bg-background p-3 font-mono text-xs disabled:opacity-60" />
+                </label>
+                <label className="grid gap-1 text-sm sm:col-span-2">توضیح آموزشی پاسخ
+                    <textarea disabled={hasAttempts} rows={3} value={form.data.explanation} onChange={(event) => form.setData('explanation', event.target.value)} className="rounded-lg border bg-background p-3 leading-7 disabled:opacity-60" />
+                </label>
+                <label className="grid gap-1 text-sm">ترتیب نمایش
+                    <input type="number" min="0" max="10000" value={form.data.sort_order} onChange={(event) => form.setData('sort_order', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+                </label>
+                <div className="flex items-end"><Button size="sm" disabled={form.processing}><Save className="ml-2 size-4" /> ذخیره سناریو</Button></div>
+                {Object.values(form.errors).map((error) => <p key={error} className="text-xs text-destructive sm:col-span-2">{error}</p>)}
+            </div>
+        </form>
+    );
+}
+
 function LevelEditor({ level }: { level: Level }) {
     const form = useForm({ title: level.title, min_xp: String(level.minXp), sort_order: String(level.sortOrder), is_active: level.isActive });
     return <form className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[1fr_140px_110px_auto] sm:items-end" onSubmit={(event) => { event.preventDefault(); form.patch('/admin/growth/club/levels/' + level.id); }}>
@@ -54,9 +129,24 @@ function LevelEditor({ level }: { level: Level }) {
         {Object.values(form.errors).map((error) => <p key={error} className="text-xs text-destructive sm:col-span-4">{error}</p>)}
     </form>;
 }
-export default function LenyaClubAdmin({ levels, posterTemplates, settings, stats }: Props) {
-    const settingForm = useForm({ enabled: settings.enabled, daily_xp_cap: String(settings.dailyXpCap), weekly_xp_cap: String(settings.weeklyXpCap), flame_lab_enabled: settings.flameLabEnabled, qr_enabled: settings.qrEnabled, poster_enabled: settings.posterEnabled, daily_flame_lab_limit: String(settings.dailyFlameLabLimit) });
+export default function LenyaClubAdmin({ levels, posterTemplates, gameScenarios, settings, stats }: Props) {
+    const settingForm = useForm({ enabled: settings.enabled, daily_xp_cap: String(settings.dailyXpCap), weekly_xp_cap: String(settings.weeklyXpCap), flame_lab_enabled: settings.flameLabEnabled, qr_enabled: settings.qrEnabled, poster_enabled: settings.posterEnabled, daily_flame_lab_limit: String(settings.dailyFlameLabLimit), inventory_game_enabled: settings.inventoryGameEnabled, financial_game_enabled: settings.financialGameEnabled });
     const newTemplate = useForm({ key: '', title: '', description: '', accent_color: '#8B5CF6' });
+    const newScenario = useForm({
+        scenario_key: '',
+        game_key: 'inventory',
+        difficulty: 'easy',
+        title: '',
+        description: '',
+        question: '',
+        scenario_data: '{"product":"کالای نمونه","onHand":50,"dailyDemand":10,"leadTimeDays":3}',
+        options: '[{"key":"choice_a","label":"گزینه اول"},{"key":"choice_b","label":"گزینه دوم"},{"key":"choice_c","label":"گزینه سوم"}]',
+        correct_option: 'choice_a',
+        explanation: '',
+        xp_reward: '35',
+        sort_order: '100',
+        is_active: true,
+    });
     const newLevel = useForm({ key: '', title: '', min_xp: '' });
     return <>
         <Head title="مدیریت Lenya Club" />
@@ -91,6 +181,8 @@ export default function LenyaClubAdmin({ levels, posterTemplates, settings, stat
                                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settingForm.data.flame_lab_enabled} onChange={(event) => settingForm.setData('flame_lab_enabled', event.target.checked)} /> آزمایشگاه شعله</label>
                                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settingForm.data.qr_enabled} onChange={(event) => settingForm.setData('qr_enabled', event.target.checked)} /> سازنده QR</label>
                                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settingForm.data.poster_enabled} onChange={(event) => settingForm.setData('poster_enabled', event.target.checked)} /> استودیوی پوستر</label>
+<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settingForm.data.inventory_game_enabled} onChange={(event) => settingForm.setData('inventory_game_enabled', event.target.checked)} /> چالش انبار</label>
+                            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settingForm.data.financial_game_enabled} onChange={(event) => settingForm.setData('financial_game_enabled', event.target.checked)} /> هوش مالی</label>
                             </div>
                         </div>
                         <label className="block space-y-1 text-sm"><span>سقف درخواست روزانه آزمایشگاه شعله برای هر کاربر</span><input type="number" min="0" max="500" className="h-10 w-full rounded-lg border bg-background px-3" value={settingForm.data.daily_flame_lab_limit} onChange={(event) => settingForm.setData('daily_flame_lab_limit', event.target.value)} /></label>
@@ -101,6 +193,71 @@ export default function LenyaClubAdmin({ levels, posterTemplates, settings, stat
                         {Object.values(settingForm.errors).map((error) => <p key={error} className="text-xs text-destructive">{error}</p>)}
                     </form>
                 </CardContent></Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Gamepad2 className="size-5 text-primary" /> مدیریت سناریوهای بازی</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                            <span>{number(stats.gameScenarios)} سناریو</span>
+                            <span>{number(stats.activeGameScenarios)} سناریوی فعال</span>
+                            <span>سناریوهای استفاده‌شده برای حفظ تاریخچه قفل می‌شوند.</span>
+                        </div>
+                        {gameScenarios.map((scenario) => <GameScenarioEditor key={scenario.id} scenario={scenario} />)}
+                        <form className="grid gap-3 rounded-xl border border-dashed p-4 sm:grid-cols-2" onSubmit={(event) => {
+                            event.preventDefault();
+                            newScenario.post('/admin/growth/club/game-scenarios', { onSuccess: () => newScenario.reset() });
+                        }}>
+                            <p className="text-sm font-bold sm:col-span-2">افزودن سناریوی جدید</p>
+                            <label className="grid gap-1 text-sm">کلید یکتا
+                                <input required pattern="[a-z0-9][a-z0-9_-]*" value={newScenario.data.scenario_key} onChange={(event) => newScenario.setData('scenario_key', event.target.value)} className="h-10 rounded-lg border bg-background px-3" placeholder="inventory-seasonal-01" />
+                            </label>
+                            <label className="grid gap-1 text-sm">بازی
+                                <select value={newScenario.data.game_key} onChange={(event) => newScenario.setData('game_key', event.target.value as 'inventory' | 'financial')} className="h-10 rounded-lg border bg-background px-3">
+                                    <option value="inventory">چالش انبار</option>
+                                    <option value="financial">هوش مالی</option>
+                                </select>
+                            </label>
+                            <label className="grid gap-1 text-sm">درجه سختی
+                                <select value={newScenario.data.difficulty} onChange={(event) => newScenario.setData('difficulty', event.target.value as 'easy' | 'medium' | 'advanced')} className="h-10 rounded-lg border bg-background px-3">
+                                    <option value="easy">آسان</option>
+                                    <option value="medium">متوسط</option>
+                                    <option value="advanced">پیشرفته</option>
+                                </select>
+                            </label>
+                            <label className="grid gap-1 text-sm">پاداش XP
+                                <input type="number" min="0" max="500" value={newScenario.data.xp_reward} onChange={(event) => newScenario.setData('xp_reward', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+                            </label>
+                            <label className="grid gap-1 text-sm sm:col-span-2">عنوان
+                                <input required value={newScenario.data.title} onChange={(event) => newScenario.setData('title', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+                            </label>
+                            <label className="grid gap-1 text-sm sm:col-span-2">توضیحات
+                                <textarea required rows={2} value={newScenario.data.description} onChange={(event) => newScenario.setData('description', event.target.value)} className="rounded-lg border bg-background p-3" />
+                            </label>
+                            <label className="grid gap-1 text-sm sm:col-span-2">صورت مسئله
+                                <textarea required rows={3} value={newScenario.data.question} onChange={(event) => newScenario.setData('question', event.target.value)} className="rounded-lg border bg-background p-3 leading-7" />
+                            </label>
+                            <label className="grid gap-1 text-sm sm:col-span-2">داده‌های سناریو (JSON object)
+                                <textarea required dir="ltr" rows={4} value={newScenario.data.scenario_data} onChange={(event) => newScenario.setData('scenario_data', event.target.value)} className="rounded-lg border bg-background p-3 font-mono text-xs" />
+                            </label>
+                            <label className="grid gap-1 text-sm sm:col-span-2">گزینه‌ها (JSON array؛ کلید و متن)
+                                <textarea required dir="ltr" rows={5} value={newScenario.data.options} onChange={(event) => newScenario.setData('options', event.target.value)} className="rounded-lg border bg-background p-3 font-mono text-xs" />
+                            </label>
+                            <label className="grid gap-1 text-sm">کلید پاسخ صحیح
+                                <input required value={newScenario.data.correct_option} onChange={(event) => newScenario.setData('correct_option', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+                            </label>
+                            <label className="grid gap-1 text-sm">ترتیب نمایش
+                                <input type="number" min="0" max="10000" value={newScenario.data.sort_order} onChange={(event) => newScenario.setData('sort_order', event.target.value)} className="h-10 rounded-lg border bg-background px-3" />
+                            </label>
+                            <label className="grid gap-1 text-sm sm:col-span-2">توضیح آموزشی
+                                <textarea required rows={3} value={newScenario.data.explanation} onChange={(event) => newScenario.setData('explanation', event.target.value)} className="rounded-lg border bg-background p-3 leading-7" />
+                            </label>
+                            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={newScenario.data.is_active} onChange={(event) => newScenario.setData('is_active', event.target.checked)} /> انتشار فعال</label>
+                            <div className="flex items-center"><Button size="sm" disabled={newScenario.processing}>ساخت سناریو</Button></div>
+                            {Object.values(newScenario.errors).map((error) => <p key={error} className="text-xs text-destructive sm:col-span-2">{error}</p>)}
+                        </form>
+                    </CardContent>
+                </Card>
                 <Card>
                     <CardHeader><CardTitle className="flex items-center gap-2"><ImagePlus className="size-5 text-primary" /> کتابخانه قالب‌های پوستر</CardTitle></CardHeader>
                     <CardContent className="space-y-3">

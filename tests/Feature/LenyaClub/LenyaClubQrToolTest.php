@@ -28,11 +28,12 @@ class LenyaClubQrToolTest extends TestCase
         $response->assertRedirect(route('club.qr.index', ['selected' => $code->getKey()]));
         $this->assertSame((int) $user->getKey(), (int) $code->user_id);
 
-        $this->actingAs($user)
+        $download = $this->actingAs($user)
             ->get('/club/qr/'.$code->getKey().'/download')
             ->assertOk()
-            ->assertHeader('content-type', 'image/svg+xml; charset=UTF-8')
-            ->assertSee('<svg', false);
+            ->assertHeader('content-type', 'image/svg+xml; charset=UTF-8');
+
+        $this->assertStringContainsString('<svg', $download->streamedContent());
     }
 
     public function test_user_cannot_download_or_delete_another_users_qr_code(): void

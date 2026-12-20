@@ -168,6 +168,8 @@ Route::prefix('admin/growth')
         Route::post('/club/levels', [LenyaClubAdminController::class, 'storeLevel'])->middleware('throttle:10,1')->name('club.levels.store');
         Route::patch('/club/levels/{level}', [LenyaClubAdminController::class, 'updateLevel'])->whereNumber('level')->middleware('throttle:20,1')->name('club.levels.update');
         Route::patch('/club/settings', [LenyaClubAdminController::class, 'updateSettings'])->middleware('throttle:10,1')->name('club.settings.update');
+        Route::post('/club/game-scenarios', [LenyaClubAdminController::class, 'storeGameScenario'])->middleware('throttle:10,1')->name('club.game-scenarios.store');
+        Route::patch('/club/game-scenarios/{scenario}', [LenyaClubAdminController::class, 'updateGameScenario'])->whereNumber('scenario')->middleware('throttle:20,1')->name('club.game-scenarios.update');
         Route::post('/club/poster-templates', [LenyaClubAdminController::class, 'storePosterTemplate'])->middleware('throttle:10,1')->name('club.poster-templates.store');
         Route::patch('/club/poster-templates/{template}', [LenyaClubAdminController::class, 'updatePosterTemplate'])->whereNumber('template')->middleware('throttle:20,1')->name('club.poster-templates.update');
 
