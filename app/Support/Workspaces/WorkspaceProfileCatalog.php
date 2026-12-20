@@ -246,6 +246,27 @@ final class WorkspaceProfileCatalog
         return array_keys(self::PROFILES);
     }
 
+    /**
+     * Profiles available for creating a new business Workspace.
+     *
+     * Legacy compatibility profiles remain resolvable for existing data but
+     * must never be selectable for new Workspace creation.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function selectableProfiles(): array
+    {
+        return array_diff_key(self::PROFILES, [
+            'commercial.legacy' => true,
+        ]);
+    }
+
+    /** @return list<string> */
+    public static function selectableIds(): array
+    {
+        return array_keys(self::selectableProfiles());
+    }
+
     /** @return array<string, mixed>|null */
     public static function find(string $profileId): ?array
     {
