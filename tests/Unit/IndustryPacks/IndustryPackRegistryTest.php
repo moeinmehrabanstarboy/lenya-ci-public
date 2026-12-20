@@ -93,6 +93,9 @@ final class IndustryPackRegistryTest extends TestCase
         $businessOptions = OrganizationBusinessType::options();
         $industrialTypes = WorkspaceProfileCatalog::industryTypes();
         $contractingTypes = WorkspaceProfileCatalog::contractingTypes();
+        $seenBusinessTypes = [];
+        $seenIndustrialTypes = [];
+        $seenContractingTypes = [];
 
         foreach (WorkspaceProfileCatalog::selectableProfiles() as $profileId => $profile) {
             $this->assertArrayHasKey('family', $profile, $profileId);
@@ -104,6 +107,7 @@ final class IndustryPackRegistryTest extends TestCase
                 $this->assertArrayHasKey($businessType, $businessOptions, $profileId);
                 $this->assertArrayNotHasKey('industry_type', $profile, $profileId);
                 $this->assertArrayNotHasKey('contracting_type', $profile, $profileId);
+                $seenBusinessTypes[] = $businessType;
 
                 continue;
             }
@@ -115,6 +119,7 @@ final class IndustryPackRegistryTest extends TestCase
                 $this->assertContains($industryType, $industrialTypes, $profileId);
                 $this->assertArrayNotHasKey('business_type', $profile, $profileId);
                 $this->assertArrayNotHasKey('contracting_type', $profile, $profileId);
+                $seenIndustrialTypes[] = $industryType;
 
                 continue;
             }
@@ -126,12 +131,17 @@ final class IndustryPackRegistryTest extends TestCase
                 $this->assertContains($contractingType, $contractingTypes, $profileId);
                 $this->assertArrayNotHasKey('business_type', $profile, $profileId);
                 $this->assertArrayNotHasKey('industry_type', $profile, $profileId);
+                $seenContractingTypes[] = $contractingType;
 
                 continue;
             }
 
             $this->fail($profileId.' has an unsupported Workspace profile family.');
         }
+
+        $this->assertEqualsCanonicalizing(array_keys($businessOptions), $seenBusinessTypes);
+        $this->assertEqualsCanonicalizing($industrialTypes, $seenIndustrialTypes);
+        $this->assertEqualsCanonicalizing($contractingTypes, $seenContractingTypes);
     }
 
     #[Test]
