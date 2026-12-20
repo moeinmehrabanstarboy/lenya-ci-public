@@ -761,9 +761,17 @@ class ProcurementPolicyTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'warehouse_id' => $warehouseId,
             'product_id' => $productId,
-            'quantity' => '8.0000',
-            'reserved_quantity' => '0.0000',
         ]);
+
+        $physicalBalance = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->first(['quantity', 'reserved_quantity']);
+
+        $this->assertSame('8.0000', Decimal::add((string) $physicalBalance->quantity, '0'));
+        $this->assertSame('0.0000', Decimal::add((string) $physicalBalance->reserved_quantity, '0'));
         $this->assertDatabaseHas('procurement_events', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
