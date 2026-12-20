@@ -552,7 +552,6 @@ final class KnowledgeSourceManager
 
         try {
             $newStoragePath = null;
-            $reservationId = null;
             try {
                 $source = $this->findForManagement($user, $sourceId);
                 $actualUpdatedAt = $source->updated_at?->toISOString() ?? '';
@@ -626,15 +625,23 @@ final class KnowledgeSourceManager
                     strlen($encryptedContent),
                 );
                 if (! Storage::disk('local')->put($newStoragePath, $encryptedContent)) {
+                    $this->storageQuota->releaseReservation($reservationId);
                     throw new RuntimeException('The replacement knowledge file could not be stored.');
                 }
 
-                $storedSize = (int) Storage::disk('local')->size($newStoragePath);
-                if ($storedSize < 1 || $storedSize !== strlen($encryptedContent)) {
-                    throw new RuntimeException('The replacement knowledge file size could not be verified.');
+                try {
+                    $storedSize = (int) Storage::disk('local')->size($newStoragePath);
+                    if ($storedSize < 1 || $storedSize !== strlen($encryptedContent)) {
+                        throw new RuntimeException('The replacement knowledge file size could not be verified.');
+                    }
+                } catch (Throwable $exception) {
+                    Storage::disk('local')->delete($newStoragePath);
+                    $this->storageQuota->releaseReservation($reservationId);
+                    throw $exception;
                 }
 
-                $result = DB::transaction(function () use (
+                try {
+                    $result = DB::transaction(function () use (
                     $tenantId,
                     $workspaceId,
                     $sourceId,
@@ -732,9 +739,7 @@ final class KnowledgeSourceManager
                     if (is_string($newStoragePath) && $newStoragePath !== '') {
                         Storage::disk('local')->delete($newStoragePath);
                     }
-                    if (is_string($reservationId) && $reservationId !== '') {
-                        $this->storageQuota->releaseReservation($reservationId);
-                    }
+                    $this->storageQuota->releaseReservation($reservationId);
                     throw $exception;
                 }
 

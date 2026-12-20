@@ -909,8 +909,7 @@ export function useAiChat() {
                     );
                     if (restoredActions.length > 0) {
                         updated.actionPreviews = restoredActions;
-                        updated.actionPreview =
-                            restoredActions[restoredActions.length - 1];
+                        updated.actionPreview = restoredActions[restoredActions.length - 1];
                     }
                     const restoredNavigationTargetId = asString(
                         finalMetadata.navigation_target_id,

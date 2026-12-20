@@ -53,8 +53,7 @@ export default function ActionPreviewCard({
         }
 
         let active = true;
-        void aiClient
-            .getAction<unknown>(String(preview.id))
+        void aiClient.getAction<unknown>(String(preview.id))
             .then((action) => {
                 if (active && responseStatus(action) === 'completed') {
                     setWorkflowId(String(preview.id));
@@ -225,9 +224,7 @@ export default function ActionPreviewCard({
                 </>
             )}
 
-            {workflowId ? (
-                <WorkflowSequenceCard workflowId={workflowId} />
-            ) : null}
+            {workflowId ? <WorkflowSequenceCard workflowId={workflowId} /> : null}
             {result ? (
                 <p
                     className="mt-3 text-sm text-emerald-700 dark:text-emerald-300"

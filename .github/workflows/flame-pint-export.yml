@@ -1,0 +1,55 @@
+name: Flame one-time Pint export
+
+on:
+  push:
+    branches:
+      - feature/flame-full-application-intelligence
+    paths:
+      - 'app/Ai/Knowledge/**'
+      - 'app/Ai/Memory/**'
+      - 'app/Http/Controllers/Ai/Knowledge/**'
+      - 'app/Console/Commands/PruneExpiredAiKnowledge.php'
+      - 'database/migrations/2026_12_07_210000_create_ai_memory_tables.php'
+      - 'database/migrations/2026_12_07_210100_create_ai_knowledge_tables.php'
+      - 'routes/ai/knowledge.php'
+      - 'routes/console.php'
+      - 'tests/Feature/Ai/**'
+      - '.github/workflows/flame-pint-export.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  export-pint-diff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Apply the exact repository Pint rules
+        run: |
+          vendor/bin/pint app/Ai/Knowledge app/Ai/Memory app/Http/Controllers/Ai/Knowledge app/Console/Commands/PruneExpiredAiKnowledge.php database/migrations/2026_12_07_210000_create_ai_memory_tables.php database/migrations/2026_12_07_210100_create_ai_knowledge_tables.php routes/ai/knowledge.php routes/console.php tests/Feature/Ai
+          vendor/bin/pint --test app/Ai/Knowledge app/Ai/Memory app/Http/Controllers/Ai/Knowledge app/Console/Commands/PruneExpiredAiKnowledge.php database/migrations/2026_12_07_210000_create_ai_memory_tables.php database/migrations/2026_12_07_210100_create_ai_knowledge_tables.php routes/ai/knowledge.php routes/console.php tests/Feature/Ai
+
+      - name: Export formatter patch for deterministic review
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --binary > /tmp/pint.patch
+          printf '%s\n' 'PINT_PATCH_BEGIN'
+          base64 -w 0 /tmp/pint.patch
+          printf '\n%s\n' 'PINT_PATCH_END'
+          git diff --stat
