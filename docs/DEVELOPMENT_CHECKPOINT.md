@@ -1933,3 +1933,27 @@
 - Test truth: no success is claimed unless the exact workflow result above reports success. The previous SQLite run was terminated by a duplicate method in the game service; that method has been removed. Re-run the suite on this head and fix any remaining quality/SQLite/MySQL/security failures.
 - Remaining mission work: Flame/avatar progression and level-gated existing avatar catalog; additional quest progression and user profile details; management controls for badge/level content beyond the current initial set; browser/device QA; responsive, RTL, light/dark, Reduced Motion and keyboard accessibility review; final security review and SQLite/MySQL migration rollback/re-apply checks.
 - No PR or merge was performed. No commit/push/rebase was made to `development` or `main`. Keep all future code on `feature/lenya-club-personal-experience`.
+
+
+## Lenya Club continuation — test candidate and integration assessment (2026-12-20)
+
+- Active feature branch: `feature/lenya-club-personal-experience`.
+- Last application/test commit: `66e95d345aa28fae56397475874d00aa02f276f6`. A separate checkpoint commit now records the latest implementation and QA state in `docs/checkpoints/LENYA_CLUB.md`.
+- Current development observed: `487e0ba6bc1a554d7523a246e6564c0a74234757`; main observed: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Feature/development compare: 59 ahead, 1,731 behind, merge base `4abfec3d804688cd7e00721346ae2904976e0114`, 65 feature-side changed paths and 57 overlapping paths. The current development Club checkpoint states the original Club feature was already ported/reconciled into development; a full feature-branch merge would therefore be a high-risk duplicate integration. Do not merge/rebase/cherry-pick the branch wholesale.
+- Incremental feature-branch additions since the previous Club checkpoint:
+  - XP-gated Visi avatars; server-side lock enforcement and administrator-configured level thresholds.
+  - Correct timezone handling for XP daily/weekly caps and progress, plus local-calendar XP streak (one-year lookback).
+  - Numeric user-scoped progress for daily/weekly/monthly missions and recurrence prioritization on the Club dashboard.
+  - Privacy-limited Club admin analytics and recent administrative audit feed.
+  - Regression coverage for avatar authorization/levels, timezone boundaries, streaks, recurring mission progress isolation and admin analytics.
+  - Fixed earlier badge criteria JSON-order test failure and unused frontend imports found by CI.
+- Changed files in this continuation: `app/Ai/Flame/FlameAvatarCatalog.php`, `app/Http/Controllers/Settings/ProfileController.php`, `app/Http/Controllers/Growth/LenyaClubAdminController.php`, `app/Http/Controllers/LenyaClubController.php`, `app/Services/LenyaClub/LenyaClubExperienceService.php`, `resources/css/settings-avatar.css`, `resources/js/pages/settings/avatar.tsx`, `resources/js/pages/admin/growth/club/index.tsx`, `resources/js/pages/club/index.tsx`, `resources/js/pages/club/games/attempt.tsx`, `resources/js/pages/club/poster/index.tsx`, `tests/Feature/LenyaClub/LenyaClubBadgeAdminTest.php`, `tests/Feature/LenyaClub/LenyaClubExperienceTest.php`, `tests/Feature/Settings/FlameAvatarPreferenceTest.php`, `tests/Frontend/AI/avatar-selection-contract.test.mjs`.
+- Validation:
+  - Security audit on `66e95d345aa28fae56397475874d00aa02f276f6`: SUCCESS, run `50691352667`.
+  - Tests workflow on the exact application/test SHA: PENDING at last poll, run `50691352691`; no job had started/reported yet. No SQLite/quality/frontend/build success is claimed.
+  - MySQL 8.4 run `50691347904` was IN_PROGRESS on backend/test SHA `588bbeefba98b207aa623bc2870873782f382d4b`; migrations were still running, with full suite and rollback/reapply pending. The later `66e95d3...` commit changed only the Club dashboard frontend page.
+  - No feature-branch Settings browser visual QA or owner-side Windows/WAMP smoke test was run. The settings-browser workflow is restricted to development push/PR triggers. No local PHP/Node/TypeScript/build command was available in this GitHub-only environment.
+- Development's earlier Club snapshot checkpoint records a successful validated snapshot `ec988735c8f012b1c37bc9fcf5fcbe6e9aac48f4`: SQLite 1,699 tests / 16,872 assertions / 13 skipped, MySQL 1,698 passed / 1 skipped / 16,271 assertions, Assistant 4 browser 14/14, frontend contracts, build, static quality and security. This is historical evidence for that snapshot only, not for current development or this feature head.
+- Next: poll `50691352691` and `50691347904`, repair any exact-head failure and record final results in `docs/checkpoints/LENYA_CLUB.md`. For integration, port only these incremental deltas onto the latest development tree or prepare a properly based review branch after direction; do not merge the 1,731-commit-behind feature branch wholesale. Owner-side local acceptance remains required.
+- No PR, merge, rebase or cherry-pick was performed. `development` and `main` were not modified by this task; `main` remains untouched.
