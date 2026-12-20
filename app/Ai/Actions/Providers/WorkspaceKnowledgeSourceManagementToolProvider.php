@@ -181,7 +181,6 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                 ],
             ],
 
-
             [
                 'key' => self::HISTORY,
                 'version' => '1.0.0',
@@ -685,6 +684,66 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
     /** @param array<string, mixed> $arguments
      * @return array<string, mixed>
      */
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function previewReadVersionHistory(User $actor, Workspace $workspace, array $arguments): array
+    {
+        $this->assertArguments($arguments, ['source_id', 'limit']);
+        $sourceId = $arguments['source_id'] ?? null;
+        $limit = $arguments['limit'] ?? 20;
+
+        if (! is_int($sourceId) || $sourceId < 1) {
+            throw ValidationException::withMessages([
+                'source_id' => 'A valid knowledge source identifier is required.',
+            ]);
+        }
+        if (! is_int($limit) || $limit < 1 || $limit > 20) {
+            throw ValidationException::withMessages([
+                'limit' => 'The version history limit must be between 1 and 20.',
+            ]);
+        }
+
+        $history = $this->sources->listVersionHistoryForManagement($actor, $sourceId, $limit);
+        /** @var \Illuminate\Support\Collection<int, AiKnowledgeSource> $records */
+        $records = $history['sources'];
+        $versions = $records->map(function (AiKnowledgeSource $source): array {
+            $metadata = is_array($source->metadata) ? $source->metadata : [];
+
+            return [
+                'source_id' => (int) $source->getKey(),
+                'title' => mb_substr((string) $source->title, 0, 180, 'UTF-8'),
+                'mime_type' => mb_substr((string) $source->mime_type, 0, 120, 'UTF-8'),
+                'status' => mb_substr((string) $source->status, 0, 20, 'UTF-8'),
+                'version_number' => max(1, min(999999, (int) ($metadata['version_number'] ?? 1))),
+                'is_current_version' => $source->status !== 'superseded'
+                    && (($metadata['is_current_version'] ?? true) === true),
+                'created_at' => $source->created_at?->toISOString() ?? '',
+                'processed_at' => $source->processed_at?->toISOString() ?? '',
+                'updated_at' => $source->updated_at?->toISOString() ?? '',
+                'retention_until' => $source->retention_until?->toISOString() ?? '',
+                'revision' => $this->sources->managementRevision($source),
+            ];
+        })->values()->all();
+
+        $selected = $history['source'];
+        if (! $selected instanceof AiKnowledgeSource || $versions === []) {
+            throw new ModelNotFoundException;
+        }
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'source_id' => $sourceId,
+            'document_title' => mb_substr((string) $selected->title, 0, 180, 'UTF-8'),
+            'total_versions' => (int) $history['total'],
+            'returned' => count($versions),
+            'truncated' => (bool) $history['truncated'],
+            'trust_boundary' => 'untrusted_source_metadata',
+            'versions' => $versions,
+        ];
+    }
+
     private function previewCreateText(Workspace $workspace, array $arguments): array
     {
         $data = $this->validatedTextIngest($arguments);
