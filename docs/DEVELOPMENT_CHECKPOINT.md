@@ -1957,3 +1957,15 @@
 - Development's earlier Club snapshot checkpoint records a successful validated snapshot `ec988735c8f012b1c37bc9fcf5fcbe6e9aac48f4`: SQLite 1,699 tests / 16,872 assertions / 13 skipped, MySQL 1,698 passed / 1 skipped / 16,271 assertions, Assistant 4 browser 14/14, frontend contracts, build, static quality and security. This is historical evidence for that snapshot only, not for current development or this feature head.
 - Next: poll `50691352691` and `50691347904`, repair any exact-head failure and record final results in `docs/checkpoints/LENYA_CLUB.md`. For integration, port only these incremental deltas onto the latest development tree or prepare a properly based review branch after direction; do not merge the 1,731-commit-behind feature branch wholesale. Owner-side local acceptance remains required.
 - No PR, merge, rebase or cherry-pick was performed. `development` and `main` were not modified by this task; `main` remains untouched.
+
+
+## Lenya Club final review candidate — 2026-12-20
+
+- Working branch: `feature/lenya-club-personal-experience`; exact application/test SHA under CI: `c0e2780c25c9d00f3ffd51429569e3c12aa8bf8e`; latest docs-only feature branch commits record acceptance and resume information.
+- Repairs after the previous SQLite run: ISO Monday boundaries for award and profile weekly XP; Berlin-local test clocks for streak/period boundaries; 700 XP avatar fixture uses a 1,000 XP daily cap; avatar catalog PHPDoc and ProfileController import order aligned.
+- Local guide added: `docs/checkpoints/LENYA_CLUB_LOCAL_ACCEPTANCE.md`. It includes safe Windows/WAMP checkout, required DB backup before normal migrations, non-destructive command list, two-user permission/privacy checks, UI responsiveness and accessibility acceptance.
+- Exact-head CI for `c0e2780...`: tests `50692011048` IN_PROGRESS; MySQL 8.4 `50692011008` IN_PROGRESS; security audit `50692011143` SUCCESS. No SQLite/quality/frontend/build or MySQL suite/rollback success is claimed until these runs complete.
+- Latest observed development SHA: `487e0ba6bc1a554d7523a246e6564c0a74234757`. Main SHA: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature branch remains materially behind development (73 ahead, 1,731 behind; merge base `4abfec3d804688cd7e00721346ae2904976e0114`; 65 changed paths). The development checkpoint confirms the Club baseline was already ported to development. Do not merge the feature branch wholesale; only review/port incremental deltas onto a fresh base after authorization.
+- No PR, merge, rebase, cherry-pick or development/main write occurred. Main remains untouched. Windows/WAMP local acceptance is pending.
+- Next: poll exact-head CI, fix only evidence-backed failures, update `docs/checkpoints/LENYA_CLUB.md` and this document with final results, then owner-side local acceptance. No merge without explicit authorization.
