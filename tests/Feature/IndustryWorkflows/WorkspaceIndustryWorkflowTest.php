@@ -588,6 +588,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 [
                     'record_type' => 'appointment',
                     'title' => 'تشخیص یا نام مراجعه‌کننده',
+                    'contact_name' => 'نام مراجعه‌کننده',
+                    'contact_phone' => '+491234567',
                     'idempotency_key' => 'industry-workflow.medical-privacy.0002',
                     'details' => [
                         'practitioner' => 'ارائه‌دهنده نمونه',
@@ -600,6 +602,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->fail('Free-form patient-identifying or clinical titles are prohibited.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('title', $exception->errors());
+            $this->assertArrayHasKey('contact_name', $exception->errors());
+            $this->assertArrayHasKey('contact_phone', $exception->errors());
         }
 
         $this->assertDatabaseCount('industry_workflow_items', 1);
