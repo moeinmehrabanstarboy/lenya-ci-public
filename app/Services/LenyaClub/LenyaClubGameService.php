@@ -254,27 +254,6 @@ final class LenyaClubGameService
         return is_bool($decoded) ? $decoded : true;
     }
 
-    private function isEnabled(string $gameKey): bool
-    {
-        $settingKey = match ($gameKey) {
-            'inventory' => 'inventory_game_enabled',
-            'financial' => 'financial_game_enabled',
-            default => null,
-        };
-
-        if ($settingKey === null) {
-            return false;
-        }
-
-        $value = DB::table('lenya_club_settings')
-            ->where('setting_key', $settingKey)
-            ->value('setting_value');
-
-        $decoded = is_string($value) ? json_decode($value, true) : null;
-
-        return is_bool($decoded) ? $decoded : true;
-    }
-
     private function periodKey(): string
     {
         return now(config('platform_missions.timezone', 'Asia/Tehran'))->format('o-W');
