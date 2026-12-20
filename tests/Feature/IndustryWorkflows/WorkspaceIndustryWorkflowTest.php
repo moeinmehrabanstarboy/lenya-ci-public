@@ -961,7 +961,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $this->assertDatabaseCount('industry_workflow_items', 3);
-        $this->assertDatabaseCount('industry_workflow_events', 9);
+        $this->assertDatabaseCount('industry_workflow_events', 10);
     }
 
     public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
