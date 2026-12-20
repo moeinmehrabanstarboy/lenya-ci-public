@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\WorkspaceBrand;
 use App\Models\WorkspaceBrandAsset;
+use App\Services\Subscriptions\EntitlementService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\UpdateWorkspaceBrand;
@@ -181,6 +182,37 @@ final class WorkspaceBrandTest extends TestCase
                     'asset' => $assets['symbol']->getKey(),
                 ]))
             );
+    }
+
+    public function test_quota_read_only_workspace_hides_brand_write_controls_and_rejects_updates(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $this->mock(EntitlementService::class, function ($mock): void {
+            $mock->shouldReceive('assertCanWriteBusinessWorkspace')
+                ->twice()
+                ->andThrow(new \Illuminate\Auth\Access\AuthorizationException('Workspace is read-only because of plan quota.'));
+        });
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.branding.edit', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/branding/edit')
+                ->where('canManage', false)
+            );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.branding.update', $workspace), [
+                'display_name' => 'برند در فضای فقط‌خواندنی',
+                'slogan' => 'این تغییر نباید ذخیره شود',
+                'description' => 'آزمون محدودیت سهمیه',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('workspace_brands', 0);
     }
 
     public function test_workspace_logo_rejects_svg_and_other_non_raster_content(): void
