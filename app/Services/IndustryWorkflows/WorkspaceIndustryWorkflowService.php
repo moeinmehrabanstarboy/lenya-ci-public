@@ -143,7 +143,7 @@ final class WorkspaceIndustryWorkflowService
         })->values()->all();
 
         $events = IndustryWorkflowEvent::query()
-            ->with('actor:id,name')
+            ->with(['actor:id,name', 'item:id,record_type,title'])
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('branch_id', $lockedBranch->getKey())
@@ -158,6 +158,11 @@ final class WorkspaceIndustryWorkflowService
                 'eventType' => $event->event_type,
                 'fromStatus' => $event->from_status,
                 'toStatus' => $event->to_status,
+                'toStatusLabel' => (IndustryWorkflowCatalog::forRecordType(
+                    $definition['key'],
+                    (string) $event->item?->record_type,
+                )['statuses'][$event->to_status] ?? $event->to_status),
+                'itemTitle' => $event->item?->title,
                 'actor' => $event->actor?->name ?? 'سامانه',
                 'createdAt' => $event->created_at?->toIso8601String(),
             ])->values()->all();
