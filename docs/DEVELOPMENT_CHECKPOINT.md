@@ -1830,12 +1830,29 @@
 - Next: verify the exact-head MySQL full-suite/rollback result and final browser/Qwen job conclusions, then append their results. Continue remaining capability work only on `development`; keep `main` unchanged.
 
 
-## Flame Visi responsive avatar integration — 2026-12-20
+## AI document versioning — exact-head CI completion 2026-12-20
 
-- Feature source: `feature/flame-living-avatar-visi` at `2a2622a379bdf12d352ec322baa7b448891af6dc`; target `development` at merge base snapshot `df0dcc6fb70a531eefba4332d241b2f0e0356444`. Protected `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and is not part of this merge.
-- PR #172 targets only `development`: <https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/172>.
-- Integrated the Visi living-avatar feature set: seven official Visi figures, validated per-user avatar preference, Settings > Avatar route/page, a live preview, shared emotions/gestures/reactions, and the tinted glass chat surface.
-- Responsive repair: avatar settings now uses an inline-size container; constrained settings columns stack the preview, the avatar stage scales from container width, gallery columns collapse at narrow widths, and text/footer controls wrap safely. The frontend source contract covers these breakpoints.
-- Conflict reconciliation retained the full current `development` checkpoint history and appended this feature-specific status. The standalone `docs/checkpoints/FLAME_LIVING_AVATAR.md` is retained from the feature branch.
-- An existing Draft PR #166 has a different head branch (`feature/flame-full-application-intelligence`) and was not changed.
-- This entry records merge preparation only. Confirm exact-head CI and PR mergeability before completing the authorized merge into `development`. Never alter `main`.
+- Code/test commit verified: a80b3922b9a577d7453feac5745302129a548d0c on development. This is the source SHA tested by every result below; this checkpoint is a documentation-only follow-up.
+- Exact-head SQLite/quality run 50557364991, job 155999744124: **1,431 tests, 12,976 assertions, 13 skipped, 0 failures**. Purchase-receipt integrity, SQLite workflow regression, SQLite migration rollback/reapply, static quality/Pint, OpenAPI lint, frontend contract tests, frontend build and separately owned SQLite loyalty regressions all passed.
+- Exact-head MySQL 8.4 run 50557364993, job 155999807025: **1,430 passed, 1 skipped, 12,390 assertions**. MySQL 8.4 migrations and migration rollback/reapply passed.
+- Exact-head browser/API run 50557364991, job 155999744017: Assistant 4 browser and axe page/floating-panel scans passed; authenticated browser chat reached the real Laravel API and persisted history; real workspace action/form Preview → Approval → Execute browser lifecycle passed.
+- Exact-head live Qwen3.5 run 50557364991, job 155999744045: **4 tests, 33 assertions**, including real Persian generation and function-call/tool use; passed.
+- Exact-head Piper/Faster-Whisper run 50557364991, job 155999743718: **1 test, 23 assertions**, real Persian Piper → Whisper round trip; passed.
+- Exact-head dependency security audit run 50557365044, job 155999719683: passed.
+- The authenticated external staging load job was intentionally skipped by its environment gate. No external staging load result is claimed.
+- Final CI has no failing jobs. Formatting was exercised by static quality/Pint in the quality job.
+- Latest source/test changes remain the commits through a80b3922b9a577d7453feac5745302129a548d0c; the two subsequent commits update only durable checkpoints.
+- Confirmed protected references: main remains 0339f608ea3055254128e7008210a1311838a14d; feature/flame-full-application-intelligence remains d346be08246c21ad9b32f451885a106097677dad; PR #166 remains OPEN / Draft / unmerged. Neither main nor the feature branch was changed; no merge, cherry-pick or rebase occurred.
+- Existing C:\\wamp64\\www\\lenya development checkout was not modified. Windows/WAMP local visual and user acceptance remain pending.
+- Next: continue remaining audited capability gaps on development, then prepare isolated local Windows/WAMP acceptance. Never merge/rebase the separate feature branch or touch main without explicit authorization.
+
+
+## Flame Visi responsive-avatar integration — 2026-12-20
+
+- Feature branch `feature/flame-living-avatar-visi` was reconciled with current `development` commit `b9baadd1589bb9bd9cba2076caa8b13ffdcc02c1` by creating a two-parent merge commit on the feature branch only. Feature parent before reconciliation: `1785b535c37e86c37cc7863858b68a56afe11495`.
+- PR #172 targets `development`: <https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/172>. PR #166 is a different branch and remains untouched.
+- Reconciliation preserves the current development checkpoint and adds the standalone `docs/checkpoints/FLAME_LIVING_AVATAR.md` feature checkpoint. The only overlap detected was this checkpoint file; there were no overlapping application-code paths.
+- The Visi avatar selection, user persistence, shared emotion/gesture behavior, frosted chat styling, and container-responsive Settings preview are included in the feature tree.
+- Exact pre-reconciliation merge-commit CI (SHA `1785b535c37e86c37cc7863858b68a56afe11495`): security audit `50558054449` SUCCESS; tests `50558054453` pending; MySQL `50558054460` queued at last poll. These results are not final for the new merge commit.
+- Current base `development` snapshot is `b9baadd1589bb9bd9cba2076caa8b13ffdcc02c1`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No direct commit or write has been made to main or development.
+- Next: verify current PR mergeability and exact-head CI on the reconciled feature commit; merge PR #172 into development only after required checks pass. Browser/WAMP visual review remains outstanding.

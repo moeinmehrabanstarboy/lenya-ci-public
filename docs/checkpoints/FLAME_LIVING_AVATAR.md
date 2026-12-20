@@ -295,3 +295,10 @@ Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch
 - The standalone Flame Visi checkpoint is retained alongside the development checkpoint.
 - Responsive avatar preview uses container queries to adapt to the actual Settings content width.
 - PR #172 is the integration path into `development`; exact-head CI and final merge status must be recorded before declaring completion.
+
+
+## Development checkpoint reconciliation — 2026-12-20
+
+- The latest development checkpoint was retained, including the 2026-12-20 knowledge-document versioning CI status.
+- The Visi feature was merged into the feature branch as a two-parent commit with the development parent `b9baadd1589bb9bd9cba2076caa8b13ffdcc02c1`; no direct changes were made to development or main.
+- PR #172 is the only integration path for this Visi branch.
