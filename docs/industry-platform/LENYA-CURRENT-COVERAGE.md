@@ -189,6 +189,7 @@ Medical workflows are administrative-only and minimize personal data; the engine
 
 
 ## Workflow integrity delta — 2026-12-20
+- Delivery-run cancellation is now coordinated with child stops: draft/planned runs cannot be cancelled while a registered stop remains active; stops may be cancelled only before dispatch; the parent can then be cancelled. Feature regression covers rejected early parent cancellation and successful child-first cancellation. Exact-head test execution remains pending.
 - Distribution parent/child state guards now require a complete, contiguous stop set before dispatch; child stops can advance only while the parent run is dispatched/in transit; run delivery/return closure requires every declared stop to be terminal (`delivered` or `returned`); and closed runs cannot accept new stops. A dedicated Feature regression exercises missing-stop dispatch rejection, pre-dispatch transition rejection, successful completion and post-close child rejection. This is authored test coverage; exact-head CI remains pending.
 
 - Eight further selectable profiles were added: china/crystalware, kitchenware, baby goods, sporting-goods retail, handicrafts, disposable goods, animal-feed retail and butcher/meat retail. These bind to `retail_trade` or `food_retail` with explicit server-owned type allowlists; the sources for these extra profiles are secondary reseller product pages or general food-lot category discovery, not manufacturer manuals.
@@ -199,7 +200,7 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - Feature regressions cover schedule overlap/back-to-back handling across four appointment domains, insurance parent/date validity and distribution parent/sequence rules. These tests are authored but not executed on the current head.
 
 - The 25 retail/trading profiles that share `retail_trade` now have profile-specific record-type allowlists. The same filtered catalog feeds both the UI selector and the service-side validator, preventing a request from submitting an unrelated trade form. The full mapping is recorded in `PROFILE-ROUTE-PERMISSION-MATRIX.md`.
-- The specialist workflow regression inventory is now 16 catalogue Unit tests and 28 Feature tests, including all 65 profile create paths and cross-trade record-type rejection.
+- The specialist workflow regression inventory is now 16 catalogue Unit tests and 29 Feature tests, including all 65 profile create paths and cross-trade record-type rejection.
 
 - HTTP-level medical appointment creation and transition-note rejection are covered by `test_medical_appointment_can_be_created_through_the_http_route_without_patient_contact_fields` and `test_medical_appointment_transition_rejects_free_form_notes_at_http_and_service_boundaries`; the controller and service both prohibit free-form notes.
 - `PayrollFoundationSchemaTest::test_payroll_correction_cancellation_migration_can_be_reapplied_when_fields_already_exist` exercises the migration twice on SQLite. The dedicated `operations-mysql` workflow performs migration rollback/reapply on MySQL outside the transactional PHPUnit harness.
@@ -220,7 +221,7 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - Candidate `5efbe343be988b68939b3ecb88e18a056c7425aa` ran the full SQLite suite: 1,544 tests, 16,693 assertions, 1 failure, 13 skipped. The failure was an outdated event-count expectation in `test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely`: a second item creates its own immutable event, so the correct count after that item is created is three. The current test asserts three.
 - The same candidate's security-audit workflow succeeded. Its MySQL 8.4 workflow completed the initial migrations, then the full suite was cancelled; rollback/reapply subsequently failed because the old payroll-correction migration unconditionally re-added cancellation columns.
 - The current branch migration `2026_12_05_304000_add_payroll_correction_draft_cancellation.php` now checks existing columns and the named foreign key before adding anything; `down()` checks existence before dropping. Its SQLite Feature test runs `up()` twice; MySQL migration rollback/reapply is exercised by the dedicated operations workflow.
-- Current workflow counts: 16 catalogue Unit tests and 28 specialist workflow Feature tests. The profile catalogue covers 72 selectable profiles, 65 workflow bindings, 32 retail profiles and five food-retail profiles. The payroll schema Feature suite also includes the migration replay test.
+- Current workflow counts: 16 catalogue Unit tests and 29 specialist workflow Feature tests. The profile catalogue covers 72 selectable profiles, 65 workflow bindings, 32 retail profiles and five food-retail profiles. The payroll schema Feature suite also includes the migration replay test.
 - These corrections post-date the failed candidate and are **not yet confirmed by CI on the current branch head**. No local PHPUnit, MySQL, WAMP or browser test is claimed.
 
 
