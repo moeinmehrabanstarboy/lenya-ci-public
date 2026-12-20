@@ -222,3 +222,14 @@ Before continuing, re-fetch GitHub refs and this checkpoint, confirm current bra
 - Exact-head MySQL run `50692420370`: IN PROGRESS at last poll, still initializing MySQL containers. No migration/suite/rollback success is claimed yet.
 - A tests run for immediately prior fixture SHA `23a8ead...` remained in progress at last poll; its result is not used as final evidence for `6d63b48...`.
 - Next: poll exact SHA `6d63b48...` tests and MySQL runs. If the streak test still fails, inspect the final database-cast/timezone values rather than weakening the assertion. Do not mark the candidate merge-ready until exact-head quality, full MySQL and migration rollback/reapply all pass.
+
+
+## XP streak immutable-date bug — 2026-12-20
+
+- The SQLite run for fixture SHA `23a8ead2adb0fc5fc6bad2496ff8a79e0d2bf4f5` also failed only `LenyaClubExperienceTest::test_activity_streak_uses_local_calendar_days` (1,474 tests, 13,298 assertions, 13 skipped, 1 failure). Changing the fixture timestamps alone did not resolve it.
+- Root cause was confirmed in `AppServiceProvider::configureDefaults()`: the application globally calls `Date::use(CarbonImmutable::class)`. In `LenyaClubExperienceService::activityStreakDays()`, two calls to `$expected->subDay()` ignored the immutable return value, so the expected date never advanced and a two-day streak was counted as one.
+- Fixed both cursor steps by assigning the returned immutable dates: `$expected = $expected->subDay();`.
+- Fix commit / exact latest application-test SHA: `bba4c9ac8828c8049ac876e1a0f95cdf43e1fb41`.
+- Exact-head CI for `bba4c9a...`: tests run `50692734819` PENDING, MySQL run `50692734814` PENDING, security run `50692734833` QUEUED at last poll.
+- The previous exact-head `6d63b48...` workflows were still running/pending; their outcome will not replace the required bba4c9a exact-head checks.
+- Next: wait for exact-head SQLite/quality, MySQL 8.4 full suite and rollback/reapply, plus security. The streak test stays at expected 2; do not weaken the assertion.
