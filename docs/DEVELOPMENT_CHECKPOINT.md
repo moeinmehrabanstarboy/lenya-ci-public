@@ -3828,3 +3828,14 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - Commits: implementation `353a226e2fba3f00f82cebaf59c810fbb50d69c9`; regression contract `fb794b4512c1ae4395ccaa11a4de4ac167451486` (latest candidate when recorded).
 - Validation is not yet complete: GitHub Actions for the candidate are pending/in progress — security audit run `50689283952`, tests run `50689283997`, frontend formatter run `50689283953`, and Operations MySQL run `50689283941`. No passing result is claimed. Local WAMP/browser reproduction and runtime smoke test remain pending.
 - Next: collect exact-candidate CI results; repair only evidence-backed failures; then verify locally by sending a greeting, forcing/observing a terminal failure or cancellation, and pressing retry once. Confirm a fresh request is created and the assistant responds. Keep `main` untouched.
+
+
+## Flame retry recovery — follow-up correction — 2026-12-20
+
+- Re-inspected the current `development` implementation after the owner reported the issue persisted. The prior repair handled only terminal SSE errors observed by the client. It did not handle a transport/stream interruption after the server had already finalized the request but before the terminal SSE event reached the browser. In that case the catch path retained the old idempotency key and the next retry replayed the already-finalized request.
+- Corrected `resources/js/hooks/ai/use-ai-chat.ts`: on any failed stream/request, prepare a fresh `client_request_id` for the next retry, except when the server explicitly returns `request_in_progress`; in-flight requests retain the same idempotency key to avoid duplicate generation. Abort already prepares a fresh key. This covers missing terminal events, stream_incomplete, HTTP/API failures, and terminal SSE failures.
+- Updated regression contract `tests/Frontend/AI/flame-assistant-contract.test.mjs` to assert interrupted-stream recovery and the in-progress exception.
+- Commits: hook `249980fff6edbe02f7c8c13e5dda9a09c5e0981b`; test `359fb33aac80354cd09abbc94c1c7311ef31940f` (current code head at time of checkpoint update).
+- GitHub Actions lookup for the test commit returned no runs; therefore tests, formatting and security checks are NOT yet verified for this correction. No local WAMP/browser test is available from this environment.
+- Owner-side validation must use freshly built frontend assets, not only a PHP server restart: fetch development, run the project's frontend build command (normally `npm ci` only if dependencies need installing, then `npm run build`), restart/refresh the app and clear browser cached assets if needed. Then send a new greeting and test retry after a simulated stream interruption. Preserve the existing database; do not run destructive migrations.
+- Keep `main` untouched; no merge or rebase performed.
