@@ -197,7 +197,7 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - Feature regressions cover schedule overlap/back-to-back handling across four appointment domains, insurance parent/date validity and distribution parent/sequence rules. These tests are authored but not executed on the current head.
 
 - The 25 retail/trading profiles that share `retail_trade` now have profile-specific record-type allowlists. The same filtered catalog feeds both the UI selector and the service-side validator, preventing a request from submitting an unrelated trade form. The full mapping is recorded in `PROFILE-ROUTE-PERMISSION-MATRIX.md`.
-- The specialist workflow regression inventory is now 16 catalogue Unit tests and 27 Feature tests, including all 57 profile create paths and cross-trade record-type rejection.
+- The specialist workflow regression inventory is now 16 catalogue Unit tests and 27 Feature tests, including all 65 profile create paths and cross-trade record-type rejection.
 
 - HTTP-level medical appointment creation and transition-note rejection are covered by `test_medical_appointment_can_be_created_through_the_http_route_without_patient_contact_fields` and `test_medical_appointment_transition_rejects_free_form_notes_at_http_and_service_boundaries`; the controller and service both prohibit free-form notes.
 - `PayrollFoundationSchemaTest::test_payroll_correction_cancellation_migration_can_be_reapplied_when_fields_already_exist` exercises the migration twice on SQLite. The dedicated `operations-mysql` workflow performs migration rollback/reapply on MySQL outside the transactional PHPUnit harness.
@@ -209,7 +209,7 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - Medical-practice appointment records use a fixed generic title, reject direct contact-name/phone fields, accept only a non-identifying opaque reference, and reject free-form transition notes. No diagnosis, prescription or clinical-history schema is provided.
 - A data-driven Feature test now creates a valid first record in every one of the 65 workflow-bound selectable Workspace profiles (not only the nine requested new verticals). Focused create-path tests also cover the additional confectionery production batch, insurance claim case, delivery stop, salon service package, car-wash membership card and computer/mobile assembly job. The catalogue Unit test separately checks every registered domain and every record type's state graph and field schema.
 - Select-type field values are still stored as stable catalogue keys but are rendered in read models using the corresponding server-owned localized option labels.
-- The Industry Workflow suite now contains 15 catalogue Unit tests and 24 Feature tests. The payroll schema Feature suite contains a SQLite migration replay check; the dedicated MySQL workflow independently exercises migration rollback/reapply.
+- The Industry Workflow suite now contains 16 catalogue Unit tests and 27 Feature tests. The payroll schema Feature suite contains a SQLite migration replay check; the dedicated MySQL workflow independently exercises migration rollback/reapply.
 - These are code/test additions on the mission branch. They remain unverified by exact-head CI until the full workflow matrix runs.
 
 
