@@ -839,3 +839,40 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Owner WAMP/browser, responsive/RTL/keyboard/accessibility acceptance, deny-by-default role-route review, vendor manuals/edition-kit eligibility and approved inventory/ledger integrations remain open.
 - No local tests were run: no repository checkout was available in the active runtime and container DNS could not resolve github.com.
 - Preserve PR #174 as Draft; no merge/rebase or change to `main` without explicit authorization.
+
+
+## Resume checkpoint — 2026-12-20 (medical transition privacy + current test count)
+
+### Exact current branch snapshot
+- Current feature tip before this append: `22f08f14209d7028ecf0ac73f1eb2ac662adb4e0` (`style(industry): normalize registry test import ordering`).
+- At this check: **591 ahead / 1,828 behind** `development`; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; `development` at `487e0ba6bc1a554d7523a246e6564c0a74234757`.
+- `main` remained `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #174 remains open Draft, unmerged and not mergeable, targeting `development`. No merge/rebase/force update was performed.
+- Actions run and combined-status lookups for the current HEAD returned no records. No current-head CI pass is claimed.
+
+### Medical privacy boundary strengthened
+- `WorkspaceIndustryWorkflowController::transition` now resolves the selected workflow and applies `reason: prohibited` for `medical_practice` before calling the service.
+- `WorkspaceIndustryWorkflowService::transition` independently rejects non-empty free-form notes for medical appointments and normalizes empty/whitespace reason to `null`, preventing it from being stored in an audit-event payload.
+- Added Feature regression `test_medical_appointment_transition_rejects_free_form_notes_at_http_and_service_boundaries`: verifies the HTTP route and direct service reject the text, preserve the original status/revision and do not append an event.
+- The medical UI already hides free-form transition notes; the server now enforces the same boundary independently of UI behavior.
+
+### Current source test inventory
+- `tests/Unit/IndustryPacks/IndustryPackRegistryTest.php`: **22 methods**.
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`: **15 methods**.
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`: **23 methods**.
+- `tests/Feature/Payroll/PayrollFoundationSchemaTest.php`: **5 methods**.
+- The previous checkpoint append recorded 22 workflow Feature methods; this newer count of 23 supersedes that inventory.
+- These are authored test methods, not execution results. No local PHPUnit, MySQL, Pint, TypeScript/Vite, WAMP or browser execution is claimed.
+
+### Import and documentation consistency
+- PHP import order was checked in the newly touched workflow controller/service, catalog, migration, Registry/Workflow Unit, Workflow/Payroll Feature and Plans Feature files. The two unsorted import groups in workflow service and Registry Unit were corrected; these source-level checks are not a full Pint run.
+- README, coverage, acceptance, traceability, feature-gap and roadmap docs now describe 23 workflow Feature methods and the medical transition-note boundary.
+- Occupational inventory remains 65 definitions (64 selectable plus one compatibility-only), 57 workflow-bound profiles, 23 domains, 17 registered modules and 27 visible APEX occupational menu entries.
+- All selectable profile families were structurally compared against organization-type lists: no missing/conflicting mapping found. The Registry Unit regression now asserts bidirectional coverage of the commercial, industrial and contracting type lists.
+
+### Mandatory next gates
+1. Exact-head full SQLite/PHPUnit, Pint/static/OpenAPI/frontend contracts, Vite build and Composer/npm audits.
+2. Exact-head MySQL 8.4 migrations, full suite and rollback/reapply; high-contention/idempotency tests.
+3. Systematic role-by-route deny-by-default review and owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance.
+4. Official manuals, edition-specific kit eligibility, provider/device integrations, specialist reporting and approved inventory/ledger handoffs.
+5. Keep PR #174 Draft. No merge/rebase or change to `main` without explicit owner approval.
