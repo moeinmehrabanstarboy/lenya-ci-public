@@ -295,6 +295,8 @@ final class MissionSubmissionService
                     $reviewer,
                     ['progress_id' => $lockedProgress->getKey()],
                 );
+
+                app(\App\Services\LenyaClub\LenyaClubAchievementService::class)->sync($lockedUser);
             }
 
             PlatformMissionAuditEvent::query()->create([
