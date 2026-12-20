@@ -120,7 +120,8 @@ export default function WorkflowSequenceCard({
         setBusy(true);
         setError(null);
 
-        void aiClient.getWorkflow<unknown>(workflowId)
+        void aiClient
+            .getWorkflow<unknown>(workflowId)
             .then((response) => {
                 if (!active) {
                     return;
@@ -169,10 +170,7 @@ export default function WorkflowSequenceCard({
             return;
         }
 
-        if (
-            current.status === 'failed' &&
-            !current.can_retry
-        ) {
+        if (current.status === 'failed' && !current.can_retry) {
             setError('این مرحله قابل تلاش دوباره نیست؛ یک گردش‌کار تازه بسازید.');
             return;
         }
@@ -182,11 +180,13 @@ export default function WorkflowSequenceCard({
 
         try {
             if (current.status === 'pending_approval') {
-                const approved = asWorkflow(await aiClient.approveWorkflowStep(
-                    workflow.workflow_id,
-                    current.id,
-                    action!.snapshot_hash,
-                ));
+                const approved = asWorkflow(
+                    await aiClient.approveWorkflowStep(
+                        workflow.workflow_id,
+                        current.id,
+                        action!.snapshot_hash,
+                    ),
+                );
 
                 if (!approved || approved.current_step?.status !== 'approved') {
                     throw new AiApiError(
@@ -199,10 +199,12 @@ export default function WorkflowSequenceCard({
                 setWorkflow(approved);
             }
 
-            const executed = asWorkflow(await aiClient.executeWorkflowStep(
-                workflow.workflow_id,
-                current.id,
-            ));
+            const executed = asWorkflow(
+                await aiClient.executeWorkflowStep(
+                    workflow.workflow_id,
+                    current.id,
+                ),
+            );
 
             if (!executed) {
                 throw new AiApiError(
@@ -226,7 +228,11 @@ export default function WorkflowSequenceCard({
     }
 
     async function cancelWorkflow(): Promise<void> {
-        if (!workflow || busy || ['completed', 'cancelled'].includes(workflow.status)) {
+        if (
+            !workflow ||
+            busy ||
+            ['completed', 'cancelled'].includes(workflow.status)
+        ) {
             return;
         }
 
@@ -234,7 +240,9 @@ export default function WorkflowSequenceCard({
         setError(null);
 
         try {
-            const response = asWorkflow(await aiClient.cancelWorkflow(workflow.workflow_id));
+            const response = asWorkflow(
+                await aiClient.cancelWorkflow(workflow.workflow_id),
+            );
             if (!response) {
                 throw new AiApiError(
                     'پاسخ لغو گردش‌کار معتبر نیست.',
@@ -259,11 +267,9 @@ export default function WorkflowSequenceCard({
     const action = current?.action_preview ?? null;
     const canProceed =
         current !== null &&
-        (
-            current.status === 'pending_approval' ||
+        (current.status === 'pending_approval' ||
             current.status === 'approved' ||
-            (current.status === 'failed' && current.can_retry)
-        );
+            (current.status === 'failed' && current.can_retry));
 
     return (
         <section
@@ -293,13 +299,17 @@ export default function WorkflowSequenceCard({
             {workflow ? (
                 <ol className="mt-3 space-y-2">
                     {workflow.steps.map((step) => (
-                        <li key={step.id} className="flex items-center gap-2 text-sm">
+                        <li
+                            key={step.id}
+                            className="flex items-center gap-2 text-sm"
+                        >
                             {step.status === 'completed' ? (
                                 <CheckCircle2
                                     aria-hidden="true"
                                     className="size-4 shrink-0 text-emerald-600"
                                 />
-                            ) : step.status === 'failed' || step.status === 'cancelled' ? (
+                            ) : step.status === 'failed' ||
+                              step.status === 'cancelled' ? (
                                 <XCircle
                                     aria-hidden="true"
                                     className="size-4 shrink-0 text-destructive"
@@ -333,7 +343,8 @@ export default function WorkflowSequenceCard({
                         />
                         <div className="min-w-0">
                             <p className="text-sm font-semibold">
-                                مرحله {current.sequence.toLocaleString('fa-IR')}: {current.title}
+                                مرحله {current.sequence.toLocaleString('fa-IR')}
+                                : {current.title}
                             </p>
                             {action?.summary ? (
                                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -350,8 +361,12 @@ export default function WorkflowSequenceCard({
                                     key={item.label + '-' + index}
                                     className="rounded-md bg-muted/60 p-2"
                                 >
-                                    <dt className="text-xs text-muted-foreground">{item.label}</dt>
-                                    <dd className="mt-1 text-sm font-medium">{item.value}</dd>
+                                    <dt className="text-xs text-muted-foreground">
+                                        {item.label}
+                                    </dt>
+                                    <dd className="mt-1 text-sm font-medium">
+                                        {item.value}
+                                    </dd>
                                 </div>
                             ))}
                         </dl>
@@ -363,11 +378,14 @@ export default function WorkflowSequenceCard({
                                 <input
                                     type="checkbox"
                                     checked={reviewed}
-                                    onChange={(event) => setReviewed(event.target.checked)}
+                                    onChange={(event) =>
+                                        setReviewed(event.target.checked)
+                                    }
                                     className="mt-1 size-4 accent-primary"
                                 />
                                 <span>
-                                    جزئیات همین مرحله را بررسی کرده‌ام و اجرای مستقل آن را تأیید می‌کنم.
+                                    جزئیات همین مرحله را بررسی کرده‌ام و اجرای
+                                    مستقل آن را تأیید می‌کنم.
                                 </span>
                             </label>
                             <button
@@ -382,9 +400,15 @@ export default function WorkflowSequenceCard({
                                         className="size-4 animate-spin"
                                     />
                                 ) : current.status === 'failed' ? (
-                                    <RefreshCw aria-hidden="true" className="size-4" />
+                                    <RefreshCw
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                 ) : (
-                                    <CheckCircle2 aria-hidden="true" className="size-4" />
+                                    <CheckCircle2
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                 )}
                                 {current.status === 'failed'
                                     ? 'تلاش دوباره'
@@ -394,26 +418,35 @@ export default function WorkflowSequenceCard({
                             </button>
                         </>
                     ) : (
-                        <p className="mt-3 text-xs text-muted-foreground" role="status">
+                        <p
+                            className="mt-3 text-xs text-muted-foreground"
+                            role="status"
+                        >
                             وضعیت این مرحله: {statusLabel(current.status)}
                         </p>
                     )}
                 </div>
             ) : workflow?.status === 'completed' ? (
-                <p className="mt-3 text-sm text-emerald-700 dark:text-emerald-300" role="status">
+                <p
+                    className="mt-3 text-sm text-emerald-700 dark:text-emerald-300"
+                    role="status"
+                >
                     همه مراحل با تأیید جداگانه تکمیل شدند.
                 </p>
             ) : workflow?.status === 'cancelled' ? (
                 <p className="mt-3 text-sm text-muted-foreground" role="status">
-                    گردش‌کار لغو شد؛ عملیات مراحل تکمیل‌شده به‌صورت خودکار بازگردانده نمی‌شوند.
+                    گردش‌کار لغو شد؛ عملیات مراحل تکمیل‌شده به‌صورت خودکار
+                    بازگردانده نمی‌شوند.
                 </p>
             ) : workflow?.status === 'failed' ? (
                 <p className="mt-3 text-sm text-destructive" role="status">
-                    گردش‌کار در مرحله جاری متوقف شده است. وضعیت و مجوزها را بررسی کنید.
+                    گردش‌کار در مرحله جاری متوقف شده است. وضعیت و مجوزها را بررسی
+                    کنید.
                 </p>
             ) : null}
 
-            {workflow && !['completed', 'cancelled'].includes(workflow.status) ? (
+            {workflow &&
+            !['completed', 'cancelled'].includes(workflow.status) ? (
                 <button
                     type="button"
                     onClick={() => void cancelWorkflow()}
@@ -426,11 +459,15 @@ export default function WorkflowSequenceCard({
 
             <button
                 type="button"
-                onClick={() => void refresh().catch((reason: unknown) => setError(
-                    reason instanceof AiApiError
-                        ? reason.message
-                        : 'تازه‌سازی وضعیت انجام نشد.',
-                ))}
+                onClick={() =>
+                    void refresh().catch((reason: unknown) =>
+                        setError(
+                            reason instanceof AiApiError
+                                ? reason.message
+                                : 'تازه‌سازی وضعیت انجام نشد.',
+                        ),
+                    )
+                }
                 disabled={busy}
                 className="mt-3 mr-2 inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-50"
             >
@@ -438,9 +475,14 @@ export default function WorkflowSequenceCard({
                 تازه‌سازی وضعیت
             </button>
 
-            {error ? <p className="mt-3 text-sm text-destructive" role="alert">{error}</p> : null}
+            {error ? (
+                <p className="mt-3 text-sm text-destructive" role="alert">
+                    {error}
+                </p>
+            ) : null}
             <p className="mt-3 text-xs text-muted-foreground">
-                هر مرحله پس از بررسی دوباره مجوز و داده‌های فعلی اجرا می‌شود. لغو ادامه مسیر، اثر مراحل تکمیل‌شده را برنمی‌گرداند.
+                هر مرحله پس از بررسی دوباره مجوز و داده‌های فعلی اجرا می‌شود. لغو
+                ادامه مسیر، اثر مراحل تکمیل‌شده را برنمی‌گرداند.
             </p>
         </section>
     );

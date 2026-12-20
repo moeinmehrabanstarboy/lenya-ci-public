@@ -2227,7 +2227,7 @@ class FinancialDocumentService
      * bank statement rows, descriptions, references, match identities and
      * internal ledger selectors are intentionally not returned.
      *
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
     public function assistantBankReconciliationSummary(int $workspaceId, User $actor, array $filters = []): array
