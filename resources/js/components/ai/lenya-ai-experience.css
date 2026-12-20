@@ -20,8 +20,8 @@
     position: relative;
     z-index: auto;
     width: 100%;
-    height: min(860px, calc(100dvh - 8.5rem));
-    min-height: 560px;
+    height: 100dvh;
+    min-height: 100dvh;
     padding: 0;
     overflow: hidden;
     background:
@@ -749,8 +749,8 @@
 
 @media (max-width: 760px) {
     .lenya-ai-experience {
-        height: calc(100dvh - 7.5rem);
-        min-height: 600px;
+        height: 100dvh;
+        min-height: 100dvh;
     }
 
     .lenya-ai-experience__frame {
