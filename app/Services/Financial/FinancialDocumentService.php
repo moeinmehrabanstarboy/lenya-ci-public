@@ -4,6 +4,7 @@ namespace App\Services\Financial;
 
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Procurement\ReconcileProcurementBudgetCommitment;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
 use App\Services\Subscriptions\EntitlementService;
@@ -28,6 +29,7 @@ class FinancialDocumentService
         private readonly ChartOfAccounts $chart,
         private readonly PostFinancialJournalEntry $journals,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly ReconcileProcurementBudgetCommitment $budgetCommitmentReconciliation,
     ) {}
 
     /**
@@ -910,6 +912,14 @@ class FinancialDocumentService
             }
 
             if ($payable->journal_entry_id !== null) {
+                if ($payable->purchase_order_id !== null) {
+                    $this->budgetCommitmentReconciliation->execute(
+                        $workspace,
+                        $actor,
+                        (int) $payable->purchase_order_id,
+                    );
+                }
+
                 return (int) $payable->journal_entry_id;
             }
             if ($payable->status !== 'draft') {
@@ -978,6 +988,14 @@ class FinancialDocumentService
                 'exchange_rate' => $rate,
                 'base_total' => $baseTotal,
             ]);
+
+            if ($payable->purchase_order_id !== null) {
+                $this->budgetCommitmentReconciliation->execute(
+                    $workspace,
+                    $actor,
+                    (int) $payable->purchase_order_id,
+                );
+            }
 
             return $entryId;
         });

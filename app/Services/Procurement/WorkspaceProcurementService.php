@@ -121,6 +121,11 @@ final class WorkspaceProcurementService
                     'purchase_order_id',
                     'release_reason',
                     'released_at',
+                    'reconciled_amount',
+                    'reconciliation_variance',
+                    'reconciled_at',
+                    'reconciled_by',
+                    'reconciliation_reason',
                 ])
                 ->keyBy('procurement_request_id');
 
@@ -249,6 +254,11 @@ final class WorkspaceProcurementService
                     'purchaseOrderId' => $commitment->purchase_order_id ? (int) $commitment->purchase_order_id : null,
                     'releaseReason' => $commitment->release_reason,
                     'releasedAt' => $commitment->released_at,
+                    'reconciledAmount' => (string) $commitment->reconciled_amount,
+                    'reconciliationVariance' => (string) $commitment->reconciliation_variance,
+                    'reconciledAt' => $commitment->reconciled_at,
+                    'reconciledBy' => $commitment->reconciled_by === null ? null : (int) $commitment->reconciled_by,
+                    'reconciliationReason' => $commitment->reconciliation_reason,
                 ] : null,
                 'purchaseOrderId' => $request->purchase_order_id ? (int) $request->purchase_order_id : null,
                 'isMine' => (int) $request->requested_by === (int) $actor->getKey(),

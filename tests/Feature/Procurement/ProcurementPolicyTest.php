@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
@@ -1049,9 +1050,27 @@ class ProcurementPolicyTest extends TestCase
         ]);
     }
 
-    public function test_request_can_be_approved_sourced_and_converted_to_the_existing_purchase_order_flow(): void
+    public function test_request_can_be_approved_sourced_converted_received_and_budget_reconciled(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+        $budgetCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه خرید گردش تدارکات',
+        );
+        $budget = app(CreateFinancialBudget::class)->execute($workspace, $owner, [
+            'name' => 'بودجه گردش کامل تدارکات',
+            'category_id' => $budgetCategory->getKey(),
+            'target_amount' => '1000.0000',
+            'currency' => $currency,
+            'starts_on' => now()->subDay()->toDateString(),
+            'ends_on' => now()->addDays(30)->toDateString(),
+        ]);
 
         $operations = app(SharedOperationsService::class);
         $unitId = $operations->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
@@ -1073,11 +1092,12 @@ class ProcurementPolicyTest extends TestCase
         $procurement = app(WorkspaceProcurementService::class);
         $procurement->configurePolicy($workspace, $owner, [
             'approval_steps' => [['role' => 'manager']],
-            'require_budget' => false,
+            'require_budget' => true,
         ]);
 
         $requestData = [
             'warehouse_id' => $warehouseId,
+            'budget_id' => $budget->getKey(),
             'required_by' => now()->addWeek()->toDateString(),
             'purpose' => 'تجهیز واحد فناوری',
             'justification' => 'اقلام برای ادامه فعالیت واحد ضروری هستند.',
@@ -1223,6 +1243,74 @@ class ProcurementPolicyTest extends TestCase
         $this->assertDatabaseHas('procurement_events', [
             'procurement_request_id' => $requestId,
             'event_type' => 'purchase_order_created',
+            'to_status' => 'converted',
+        ]);
+        $this->assertDatabaseHas('procurement_budget_commitments', [
+            'procurement_request_id' => $requestId,
+            'purchase_order_id' => $purchaseOrderId,
+            'status' => 'ordered',
+            'amount' => '23.5000',
+        ]);
+
+        $purchaseOrderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $manager, [
+            'idempotency_key' => 'procurement-e2e-receipt-0001',
+            'items' => [[
+                'order_item_id' => $purchaseOrderItemId,
+                'quantity' => '2.0000',
+            ]],
+        ]);
+
+        $receiptId = (int) DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_receipt_id', $receiptId)
+            ->value('id');
+
+        $this->assertGreaterThan(0, $receiptId);
+        $this->assertGreaterThan(0, $payableId);
+        $this->assertDatabaseHas('procurement_budget_commitments', [
+            'procurement_request_id' => $requestId,
+            'status' => 'ordered',
+            'reconciled_amount' => '0.0000',
+        ]);
+
+        $journalEntryId = app(FinancialDocumentService::class)->postPayable(
+            $workspace->getKey(),
+            $payableId,
+            $manager,
+            [],
+        );
+        $this->assertGreaterThan(0, $journalEntryId);
+
+        $commitment = DB::table('procurement_budget_commitments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('procurement_request_id', $requestId)
+            ->first();
+
+        $this->assertSame('reconciled', $commitment->status);
+        $this->assertSame('23.5000', Decimal::add((string) $commitment->reconciled_amount, '0'));
+        $this->assertSame('0.0000', Decimal::add((string) $commitment->reconciliation_variance, '0'));
+        $this->assertSame($manager->getKey(), (int) $commitment->reconciled_by);
+        $this->assertNotNull($commitment->reconciled_at);
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payableId,
+            'status' => 'open',
+            'journal_entry_id' => $journalEntryId,
+        ]);
+        $this->assertDatabaseHas('procurement_events', [
+            'procurement_request_id' => $requestId,
+            'event_type' => 'budget_commitment_reconciled',
             'to_status' => 'converted',
         ]);
 

@@ -13,6 +13,8 @@ Verified existing Lenya capabilities:
 - Existing financial budgets and ledger-backed actual expense calculations.
 
 The existing purchase flow is not a departmental requisition or approval system. It currently allows a user with operations/store management access to create a draft purchase order directly. No dedicated request-originator, approval-step, quotation comparison or budget-commitment lifecycle was found in the inspected implementation.
+- A commitment moves from `ordered` to `reconciled` only when the linked purchase order is fully received and every receipt has its supplier payable posted to the ledger. The reconciliation records the posted payable total and variance against the commitment.
+- Reconciliation does not mean the supplier has been paid. Cash settlement remains the separate `financial_payable` payment lifecycle; reconciliation creates no journal, stock movement or payment.
 
 ## Design rules
 

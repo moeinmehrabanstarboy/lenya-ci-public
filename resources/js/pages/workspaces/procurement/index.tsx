@@ -97,6 +97,11 @@ type BudgetCommitment = {
     purchaseOrderId: number | null;
     releaseReason: string | null;
     releasedAt: string | null;
+    reconciledAmount: string;
+    reconciliationVariance: string;
+    reconciledAt: string | null;
+    reconciledBy: number | null;
+    reconciliationReason: string | null;
 };
 type ProcurementRequest = {
     id: number;
@@ -195,12 +200,13 @@ const eventLabels: Record<string, string> = {
     budget_commitment_adjusted: 'اصلاح مبلغ تعهد',
     budget_commitment_reheld: 'فعال‌سازی دوباره تعهد',
     budget_commitment_released: 'آزادسازی تعهد بودجه',
+    budget_commitment_reconciled: 'تطبیق تعهد با اسناد مالی ثبت‌شده',
 };
 const commitmentStatusLabels: Record<string, string> = {
     held: 'تعهد نگه‌داشته‌شده',
     ordered: 'متصل به سفارش خرید',
     released: 'تعهد آزادشده',
-    reconciled: 'تسویه‌شده',
+    reconciled: 'تطبیق‌شده با سند مالی',
 };
 const quoteStatusLabels: Record<string, string> = {
     submitted: 'دریافت‌شده',
@@ -403,6 +409,18 @@ function RequestCard({
                                 )}
                                 {request.budgetCommitment.releaseReason && (
                                     <p className="text-xs text-muted-foreground">{request.budgetCommitment.releaseReason}</p>
+                                )}
+                                {request.budgetCommitment.status === 'reconciled' && (
+                                    <div className="mt-2 border-t pt-2 text-xs">
+                                        <p className="text-muted-foreground">مبلغ بدهی ثبت‌شده در دفترکل</p>
+                                        <p className="mt-1 font-semibold tabular-nums" dir="ltr">
+                                            {formatCurrencyAmount(request.budgetCommitment.reconciledAmount, request.budgetCommitment.currency)}
+                                        </p>
+                                        <p className="mt-1 text-muted-foreground">اختلاف با تعهد اولیه</p>
+                                        <p className="font-semibold tabular-nums" dir="ltr">
+                                            {formatCurrencyAmount(request.budgetCommitment.reconciliationVariance, request.budgetCommitment.currency)}
+                                        </p>
+                                    </div>
                                 )}
                             </div>
                         )}
