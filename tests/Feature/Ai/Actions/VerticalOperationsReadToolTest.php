@@ -9,8 +9,11 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceRole;
 use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Restaurant\RestaurantService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -1269,6 +1272,141 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'to' => today()->addDays(95)->toDateString(),
             ], $context);
             $this->fail('A Restaurant report longer than 93 days must be rejected.');
+        } catch (ValidationException) {
+            $this->assertTrue(true);
+        }
+    }
+
+    public function test_store_price_list_read_is_branch_scoped_and_hides_unit_prices_without_finance_permission(): void
+    {
+        [$owner, $tenant, $workspace, $allowedBranch, $ownerContext] = $this->createBusinessContext('retail');
+
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $productId = app(SharedOperationsService::class)->storeProduct(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'idempotency_key' => 'ai-price-list-product-0001',
+                'name' => 'کالای فهرست قیمت',
+                'type' => 'product',
+                'unit' => 'عدد',
+                'track_inventory' => true,
+            ],
+        );
+
+        $storeCatalog = app(StoreCatalogExtensionService::class);
+        $allowedListId = $storeCatalog->createPriceList((int) $workspace->getKey(), $owner, [
+            'name' => 'فهرست شعبه مجاز',
+            'currency' => $currency,
+            'branch_id' => (int) $allowedBranch->getKey(),
+            'idempotency_key' => 'ai-price-list-allowed-0001',
+        ]);
+        $globalListId = $storeCatalog->createPriceList((int) $workspace->getKey(), $owner, [
+            'name' => 'فهرست عمومی فروشگاه',
+            'currency' => $currency,
+            'idempotency_key' => 'ai-price-list-global-0001',
+        ]);
+        $deniedBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از دسترس قیمت',
+            'status' => 'active',
+        ]);
+        $deniedListId = $storeCatalog->createPriceList((int) $workspace->getKey(), $owner, [
+            'name' => 'فهرست محرمانه شعبه دیگر',
+            'currency' => $currency,
+            'branch_id' => (int) $deniedBranch->getKey(),
+            'idempotency_key' => 'ai-price-list-denied-0001',
+        ]);
+
+        foreach ([$allowedListId, $globalListId, $deniedListId] as $listId) {
+            $storeCatalog->setPriceListItem(
+                (int) $workspace->getKey(),
+                $listId,
+                $productId,
+                $owner,
+                '1250.5000',
+            );
+        }
+
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $ownerKeys = array_column($provider->definitions($ownerContext), 'key');
+        $this->assertContains('store.price_lists.read', $ownerKeys);
+
+        $ownerResult = $provider->preview('store.price_lists.read', [], $ownerContext);
+        $this->assertSame(3, $ownerResult['total']);
+        $this->assertFalse($ownerResult['truncated']);
+        $this->assertTrue($ownerResult['financials_visible']);
+        $ownerAllowedList = collect($ownerResult['lists'])->firstWhere('name', 'فهرست شعبه مجاز');
+        $this->assertNotNull($ownerAllowedList);
+        $this->assertSame('1250.5000', $ownerAllowedList['items'][0]['unit_price']);
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'store-price-list-reader-'.$reader->getKey(),
+            'name' => 'مشاهده‌گر فهرست قیمت شعبه',
+            'permissions' => ['operations.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'store-price-list-reader-'.$reader->getKey(),
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $allowedBranch->getKey(),
+            'user_id' => $reader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $readerContext = [
+            ...$ownerContext,
+            'user' => $reader,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+        ];
+        $readerKeys = array_column($provider->definitions($readerContext), 'key');
+        $this->assertContains('store.price_lists.read', $readerKeys);
+
+        $readerResult = $provider->preview('store.price_lists.read', [], $readerContext);
+        $this->assertSame(2, $readerResult['total']);
+        $this->assertFalse($readerResult['truncated']);
+        $this->assertFalse($readerResult['financials_visible']);
+        $names = array_column($readerResult['lists'], 'name');
+        $this->assertContains('فهرست شعبه مجاز', $names);
+        $this->assertContains('فهرست عمومی فروشگاه', $names);
+        $this->assertNotContains('فهرست محرمانه شعبه دیگر', $names);
+        $this->assertArrayNotHasKey('unit_price', $readerResult['lists'][0]['items'][0]);
+
+        $encoded = json_encode($readerResult, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'tenant_id',
+            'workspace_id',
+            'branch_id',
+            'price_list_id',
+            'product_id',
+            'unit_price',
+            '1250.5000',
+        ] as $privateField) {
+            $this->assertStringNotContainsString($privateField, $encoded);
+        }
+
+        try {
+            $provider->preview('store.price_lists.read', ['branch_id' => (int) $allowedBranch->getKey()], $ownerContext);
+            $this->fail('The fixed price-list read must not accept caller-controlled selectors or filters.');
         } catch (ValidationException) {
             $this->assertTrue(true);
         }
