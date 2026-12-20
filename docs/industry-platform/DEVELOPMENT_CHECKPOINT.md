@@ -390,3 +390,9 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - The payable-receipt E2E previously used a branch-scoped manager without branch assignment for a Workspace-wide warehouse. The service correctly denied access. The test now uses the Workspace owner for receipt creation and payable posting while the manager remains the approval/award/conversion actor.
 - Initial zero stock snapshot and zero reserved stock assertions now use numeric Decimal comparison, avoiding SQLite's `0` versus `0.0000` serialization difference.
 - No production finance or branch authorization was relaxed.
+
+
+### Currency precision variance fixture correction — 2026-12-20
+- The exact-head SQLite run `4429a6b8b6586301ec535018f31d39626632b1c0` reduced the full suite to one assertion mismatch: the test expected a 23.50 payable, but the Workspace test organization currency has zero fractional precision, so the existing FinancialDocumentService correctly rounds each 11.75 unit-price snapshot to 12 and records total payable 24.00.
+- The E2E now expects `reconciled_amount=24.0000` and `reconciliation_variance=0.5000` against the 23.50 commitment, explicitly testing the accounting variance instead of assuming a four-decimal currency.
+- No production rounding or ledger behavior changed. Exact-head CI must be rerun for this corrected test.

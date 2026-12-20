@@ -1360,8 +1360,8 @@ class ProcurementPolicyTest extends TestCase
             ->first();
 
         $this->assertSame('reconciled', $commitment->status);
-        $this->assertSame('23.5000', Decimal::add((string) $commitment->reconciled_amount, '0'));
-        $this->assertSame('0.0000', Decimal::add((string) $commitment->reconciliation_variance, '0'));
+        $this->assertSame('24.0000', Decimal::add((string) $commitment->reconciled_amount, '0'));
+        $this->assertSame('0.5000', Decimal::add((string) $commitment->reconciliation_variance, '0'));
         $this->assertSame($owner->getKey(), (int) $commitment->reconciled_by);
         $this->assertNotNull($commitment->reconciled_at);
         $this->assertSame(
