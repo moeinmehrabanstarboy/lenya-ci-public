@@ -299,3 +299,10 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Branch comparison at this point: 190 commits ahead / 97 behind `development`, merge base unchanged at `5025b7206f11cd52b054680de421aea2e1bd0200`.
 - Exact-head GitHub Actions for `4b9929c22c6cc39b1f778bb26939f0c63eacaa14`: tests run `50629251224` pending, MySQL 8.4 run `50629251201` pending, security audit run `50629251232` queued/in progress. No result is claimed until they complete.
 - Branch `development` remains `4abfec3d804688cd7e00721346ae2904976e0114`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed.
+
+
+### UI conflict feedback — 2026-12-20
+- The requisition edit form now renders the server's `revision` validation error inline beside the edit form heading, so a stale-tab conflict is visible and the user is told to refresh before retrying.
+- UI commit: `afd4bd24015dc1e429213aa871de62df58556bf5`.
+- Branch tip before this checkpoint append: `afd4bd24015dc1e429213aa871de62df58556bf5`.
+- The new source/test CI was previously queued/in progress for `4b9929c22c6cc39b1f778bb26939f0c63eacaa14`; the UI-only follow-up now needs its own exact-head workflow check. No browser/WAMP pass is claimed.
