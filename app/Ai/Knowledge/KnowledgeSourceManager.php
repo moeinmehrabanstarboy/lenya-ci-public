@@ -955,6 +955,7 @@ final class KnowledgeSourceManager
                 $currentMetadata = is_array($current->metadata) ? $current->metadata : [];
                 $candidateMetadata = is_array($candidate->metadata) ? $candidate->metadata : [];
                 if (($currentMetadata['is_current_version'] ?? true) !== true
+                    || ($candidateMetadata['is_current_version'] ?? true) !== true
                     || isset($candidateMetadata['version_group_id'])) {
                     throw ValidationException::withMessages([
                         'candidate_source_id' => 'Select the current document and a newly uploaded standalone candidate, not an earlier version.',
