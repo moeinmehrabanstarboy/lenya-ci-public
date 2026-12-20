@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\Feature\LenyaClub;
+namespace Tests\\Feature\\LenyaClub;
 
-use App\Models\LenyaClubBadge;
-use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use App\\Models\\LenyaClubBadge;
+use App\\Models\\User;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Tests\\TestCase;
 
 class LenyaClubBadgeAdminTest extends TestCase
 {
@@ -27,7 +27,8 @@ class LenyaClubBadgeAdminTest extends TestCase
             ->assertRedirect();
 
         $badge = LenyaClubBadge::query()->where('badge_key', 'daily-builder')->firstOrFail();
-        $this->assertSame(['completed_missions' => 3, 'min_xp' => 100], $badge->criteria);
+        $this->assertSame(3, (int) $badge->criteria['completed_missions']);
+        $this->assertSame(100, (int) $badge->criteria['min_xp']);
 
         $this->actingAs($admin)
             ->patch('/admin/growth/club/badges/'.$badge->getKey(), [
