@@ -312,6 +312,43 @@ These public courses/booklets are useful discovery and training references, but 
 
 
 
+
+
+## Additional occupation and operations verification — 2026-12-20
+
+### Manufacturer product page: distribution
+
+The manufacturer-owned [Holoo APEX distribution product page](https://holoo.co.ir/product/نرم-افزار-حسابداری-پخش-2/) was opened on 2026-12-20. Its visible feature summary explicitly describes an Android order-taking application for sales visitors and includes sales-agent definitions, daily sales monitoring, target tracking, line/tiered commission, dual product units, warehouse transfers, stocktake, multiple sale prices, purchase/sales/financial operations, pre-invoices and consignment invoices, unsettled-invoice monitoring, intermediary commission and detailed sales/stock/receivables reports.
+
+**Lenya mapping and gap:** `commercial.distribution` currently supports a delivery-run parent, delivery-stop child records, stop sequencing, same-branch parent validation and status tracking. The existing Store, Inventory and Finance modules remain the transaction/stock authorities. A mobile sales-visitor app, daily sales targets, tiered commission calculation, route-based sales order capture, automatic multi-unit conversion, inventory transfer handoff and collection/payable reconciliation are not claimed as implemented by the new workflow. These require separately specified integrations and exact-head acceptance.
+
+### Secondary reseller product evidence
+
+The following pages belong to a third-party reseller/distributor, not the Holoo manufacturer domain. They are retained as *secondary discovery/corroboration*, not as official API specifications, complete manuals or proof of the kit/edition installed at a customer site.
+
+| Reseller product page | Visible capability evidence | Lenya mapping and remaining boundary |
+|---|---|---|
+| [Auto Service](https://www.holoocenter.com/نرم-افزار-هلو-اتو-سرویس/) | Vehicle intake identifiers, vehicle/service classification, service-specific invoice, customer communications, staff roles, repairer/employee commissions, warehouse transfers, reorder thresholds, stocktake and financial/reporting functions are described. | `auto_service/service_order` records vehicle intake, inspection summary, estimate/approval references, assigned technician, parts/labour summaries, quality check and delivery lifecycle. Direct Store/Inventory invoicing and parts reservation, commission-to-payroll posting, SMS provider integration and repairer performance dashboards remain open. |
+| [Wood and MDF](https://www.holoocenter.com/نرم-افزار-هلو-چوب-و-mdf/) | The reseller describes raw-material and product records, purchase/sales orders, production-order tracking, material-consumption references, formula references, cost allocation, inventory transfer and stocktake, and production reporting. | `wood_mdf/production_job` records material grade, dimensions, sheet count, waste estimate and order/formula references. Versioned bills of material, actual consumption, production costing, reservation/reconciliation with Inventory and production variance reports are not yet integrated. No machine-control or cutting-program data is part of Lenya's workflow. |
+| [Kitchenware](https://www.holoocenter.com/نرم-افزار-حسابداری-هلو-لوازم-آشپزخانه/) | A dedicated reseller-listed retail package is described for purchase, sale, stock and financial administration. | `commercial.kitchenware` reuses Store/Inventory/Finance and exposes only item-specification and special-order records. No separate vendor-specific catalogue or kit entitlement is inferred. |
+| [Handicrafts](https://www.holoocenter.com/نرم-افزار-حسابداری-صنایع-دستی/) | A reseller-listed specialist retail package describes unified financial, product and stock administration. | `commercial.handicrafts` uses the retail product-specification and special-order baseline; provenance/certification, consignment, maker settlements and valuation remain open. |
+| [Baby goods](https://www.holoocenter.com/نرم-افزار-حسابداری-هلو-سیسمونی/) | A reseller-listed shop package describes barcode search, stock balances, invoice/return, cheque/bank and reporting functions. | `commercial.baby_goods` uses Store/Inventory and a profile-specific item/order allowlist. Variant/catalogue import, warranty/recall and vendor edition/kit details remain open. |
+| [Animal feed retail](https://www.holoocenter.com/نرم-افزار-حسابداری-هلو-خوراک-دام-و-طیور/) | A reseller-listed package describes ordinary retail invoices, barcode search, stock, inter-warehouse references and financial reporting. | `commercial.animal_feed` uses item specifications and expiry-lot traceability only. Feed formulation, animal-health advice and veterinary prescribing are not part of this business workflow. |
+| [Disposable-goods retail](https://www.holoocenter.com/نرم-افزار-حسابداری-هلو-ظروف-یک-بار-مصرف/) | A reseller-listed package describes sales, stock, accounting, cheque and bank administration. | `commercial.disposable_goods` uses Store/Inventory and an item/order allowlist; barcode/pack-unit conversion and product-specific reports require separate acceptance. |
+| [Sporting-goods retail](https://www.holoocenter.com/نرم-افزار-حسابداری-هلو-لوازم-ورزشی/) | The reseller page describes sports retail purchases/returns, stock by size, barcode, warehouse movements and financial records. | `commercial.sporting_goods` is a *retail shop* profile only. It is deliberately distinct from `commercial.sports_facility`, whose membership, timetable and facility-booking schema administers a sports venue. The sporting-goods page is not evidence for a club/facility management product. |
+
+A small set of additional reseller-listed occupations has now been made selectable in Lenya using shared retail/food workflows: porcelain and glassware, kitchenware, baby goods, sporting-goods retail, handicrafts, disposable goods, animal-feed retail and butcher/meat retail. The latter uses generic food-lot receipt/expiry records. These are Lenya-supported category baselines, not claims that a dedicated manufacturer manual or independent software SKU was verified for each one.
+
+### Source hierarchy and parity rule
+
+1. Holoo manufacturer pages and official help/academy resources are primary evidence for the visible product descriptions they publish.
+2. Reseller/distributor product pages are secondary corroboration and may be stale, edition-specific or incomplete.
+3. A category label or reseller product listing only establishes that a product/category is advertised. It does not establish a supported software level, included optional kits, API availability, full process lifecycle, or the state of an installed customer system.
+4. Lenya profile coverage, workflow coverage, module contribution coverage and vendor feature parity are four different measures. Each must be reported separately.
+
+No current source page exposes the complete edition-by-edition and kit-by-kit eligibility matrix for every occupational product. Exact manuals, configured selectors, supported version numbers and provider API contracts remain open evidence items.
+
+
 ## Product-page capability extraction — 2026-12-20
 
 The official APEX menu was re-opened on 2026-12-20. Its 27 visible occupational categories are grouped as Food and restaurant (3), Building services and property (7), Fashion and clothing (6), Vehicle services (4), Electronics and digital (5), and Gold/currency/coins (2). The page separately links company and organizational software, APEX connectors, peripherals and the Spad suite; those are not extra occupational-menu entries.
