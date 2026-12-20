@@ -131,3 +131,17 @@ The direct official [Bread and Grain](https://holoostore.com/product/نرم-اف
 The live [Holoo online-help landing page](https://help.holoo.co.ir/) identifies APEX, Spad and Android help areas and links text/video learning resources. It does not itself constitute the product-level manual for each occupational product.
 
 Auto-service, sports, medical-practice, beauty-clinic, Wood/MDF and distribution product URLs remain recorded as official references, but their product bodies were not retrievable in this particular web verification pass. Their detailed edition/kit/manual evidence remains open rather than being marked as verified.
+
+
+## Generic occupation fallback and extensibility
+
+Lenya provides server-owned baseline templates so a business outside the currently enumerated product pages can still use the correct core Workspace engine without inventing a fake vendor-specific module:
+
+| Baseline | Profile | Supported first workflow | Intended use | Boundary |
+|---|---|---|---|---|
+| General store and trade | `commercial.retail` | Store / product catalogue / purchase / sale / inventory / finance | Retail and trading activities without a dedicated specialist profile | A new specialist trade should get a reviewed profile-specific record-type allowlist before it exposes specialist records. |
+| General services | `commercial.other_services` | `general_service/service_case` | Professional, administrative and service occupations not yet covered by a named workflow | Captures the service category, case summary, responsible person and requested date. It does not imply specialized licensing, regulatory, medical, legal, tax or sector-specific parity. |
+| General manufacturing | `industrial.other_manufacturing` | `general_manufacturing/production_job` | Manufacturing occupations not yet covered by a named production workflow | Captures product, planned/actual quantity, waste and quality state; recipes, costing, capacity and equipment integrations require separate acceptance. |
+| Contracting and projects | `contracting.independent`, `contracting.company`, `contracting.project_team` | `contracting_projects/contract_record` | Project-based businesses and contractors | Tracks administrative milestones/valuations; contract-law, guarantees, financial certification and postings remain governed by their own modules and jurisdiction. |
+
+These templates make additional occupation types usable at the shared Workspace layer without claiming that every global profession or every vendor-specific package already has a bespoke integration. When a new occupational domain is added, its server-owned profile, organization type, modules, route/navigation/permission contribution, record-type allowlist, source comparison and acceptance tests must be added together.
