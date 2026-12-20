@@ -238,3 +238,15 @@ Counts are unique identifiers from the server-owned module contribution catalogu
 ## Interpretation
 
 Distinct profile IDs can intentionally reuse one shared engine. A Store-focused profile is supported by Store, Operations, Inventory and Finance foundations; that is not proof of a separate bespoke module. A dedicated workflow domain is marked separately. Workflow V1 means a candidate implementation, not completed exact-head CI or full vendor parity.
+
+
+## Generic occupational fallbacks
+
+| Catch-all profile | Workspace engine | Designed scope | What it does not claim |
+|---|---|---|---|
+| `commercial.retail` | Store, Operations, Inventory, Finance | General trade/retail businesses without a named specialist workflow | A dedicated vertical's catalogue, kit, pricing, unit conversion or regulatory parity. |
+| `commercial.other_services` | `general_service` | Open-text service category and service case lifecycle | Regulated professional service, clinical/legal/tax workflows or external-provider integration. |
+| `industrial.other_manufacturing` | `general_manufacturing` | General production order, planned/actual quantity, waste and quality status | Recipe costing, detailed MRP, equipment automation or product-specific production parity. |
+| Contracting profiles | Projects and Project Accounting plus `contracting_projects` | Generic project and contract administration | Jurisdiction-specific contract/guarantee obligations or automatic ledger certification. |
+
+These fallback profiles allow new occupation types to onboard with the shared platform while a dedicated profile/domain is researched and accepted. They are intentionally labelled generic and are not represented as full specialist implementations.
