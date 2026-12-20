@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Procurement\WorkspaceProcurementService;
 use Illuminate\Http\RedirectResponse;
