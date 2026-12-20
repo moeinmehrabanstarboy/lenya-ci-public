@@ -6,6 +6,7 @@ use App\Models\PayrollContract;
 use App\Models\PayrollEmployee;
 use App\Models\PayrollSlip;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -36,6 +37,10 @@ class PayrollFoundationSchemaTest extends TestCase
 
     public function test_payroll_correction_cancellation_migration_is_safe_when_schema_already_has_its_fields(): void
     {
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('MySQL migration replay is covered by the dedicated MySQL workflow.');
+        }
+
         $migration = require database_path(
             'migrations/2026_12_05_304000_add_payroll_correction_draft_cancellation.php',
         );
