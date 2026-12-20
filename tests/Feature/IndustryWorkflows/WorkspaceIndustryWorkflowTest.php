@@ -184,6 +184,44 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_workflow_events_are_immutable_and_append_only(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.immutable-events.0001'),
+        );
+        $event = IndustryWorkflowEvent::query()->where('item_id', $item->getKey())->firstOrFail();
+
+        try {
+            $event->forceFill(['to_status' => 'cancelled'])->save();
+            $this->fail('Workflow audit events must reject Eloquent updates.');
+        } catch (\LogicException $exception) {
+            $this->assertSame('Industry workflow events are immutable.', $exception->getMessage());
+        }
+
+        $event = IndustryWorkflowEvent::query()->where('item_id', $item->getKey())->firstOrFail();
+
+        try {
+            $event->delete();
+            $this->fail('Workflow audit events must reject Eloquent deletion.');
+        } catch (\LogicException $exception) {
+            $this->assertSame('Industry workflow events cannot be deleted.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+        $this->assertDatabaseHas('industry_workflow_events', [
+            'id' => $event->getKey(),
+            'item_id' => $item->getKey(),
+            'event_type' => 'created',
+            'to_status' => 'received',
+            'revision' => 1,
+        ]);
+    }
+
     public function test_specialist_workflow_is_available_for_every_profile_with_a_workflow_domain(): void
     {
         $profiles = array_filter(
