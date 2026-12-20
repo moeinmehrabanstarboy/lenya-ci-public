@@ -126,7 +126,7 @@ Each module below contributes only the named routes, navigation keys, assignable
 
 ## Interpretation and boundaries
 
-- `commercial.legacy` is included in registry compatibility so existing Workspaces continue resolving, but its manifest status is `compatibility`; do not count it as an active occupational pack.
+- `commercial.legacy` is included in registry compatibility so existing Workspaces continue resolving, but its manifest status is `compatibility`; it is not shown in the new-workspace selector, is not returned in onboarding's active pack list, and is rejected by both `StoreBusinessWorkspaceController` validation and `CreateBusinessWorkspace::execute`. Do not count it as an active occupational pack.
 - Shared modules such as finance, branches, members and reports add common route and permission contributions to a profile. Their presence does not prove a vertical-specific workflow is complete.
 - Multiple distinct profile IDs intentionally share one domain module: restaurant/cafe use `restaurant`; hotel/guest-house use `hospitality`; factory/workshop/production/assembly use `manufacturing`; contracting variants use `projects` and `project_accounting`.
 - The pack registry currently exposes the `branches` module as optional for all existing profiles; all other profile-declared modules remain required. Do not infer extra optional kit availability from vendor category pages.
@@ -135,7 +135,8 @@ Each module below contributes only the named routes, navigation keys, assignable
 
 ## Verification contract
 
-- Registry unit tests assert the manifest keys match `WorkspaceProfileCatalog::ids()`, all profile definitions are represented, the legacy profile is marked `compatibility`, and all manifest permissions and route names are valid.
+- Registry unit tests assert the manifest keys match `WorkspaceProfileCatalog::ids()`, all 15 profile definitions are represented, exactly 14 are active, the legacy profile alone is marked `compatibility`, and all manifest permissions and route names are valid.
+- `test_legacy_compatibility_profile_cannot_be_used_to_create_a_new_workspace` verifies that the legacy profile is absent from both onboarding lists and rejected at both HTTP and domain-service boundaries.
 - The route contribution catalogue is server-owned; each route is validated with Laravel's named route registry and each permission with the assignable Workspace permission catalog.
 - Profile reuse must be explicit in domain acceptance. A shared module is not a separate full domain implementation.
 - A profile may be marked complete only after its domain lifecycle, tenant/workspace/branch scope, role matrix, audit history, reporting and ledger effects are tested and owner acceptance is recorded.
