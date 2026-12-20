@@ -135,6 +135,7 @@ final class WorkspaceIndustryWorkflowService
                 'status' => $item->status,
                 'statusLabel' => $statusLabels[$item->status] ?? $item->status,
                 'details' => $detailRows,
+                'editableDetails' => $canManage ? ($item->details ?? []) : [],
                 'revision' => (int) $item->revision,
                 'updatedAt' => $item->updated_at?->toIso8601String(),
                 'transitions' => $canManage
@@ -469,7 +470,7 @@ final class WorkspaceIndustryWorkflowService
 
             $currentDetails = $lockedItem->details ?? [];
 
-            if ($normalizedDetails === $currentDetails && $updatedScheduledAt == $lockedItem->scheduled_at) {
+            if ($normalizedDetails === $currentDetails) {
                 throw ValidationException::withMessages([
                     'details' => 'هیچ تغییری برای ثبت وجود ندارد.',
                 ]);
