@@ -117,8 +117,8 @@ final class WorkspaceIndustryWorkflowService
                 'recordType' => $item->record_type,
                 'recordTypeLabel' => $record['label'],
                 'title' => $item->title,
-                'contactName' => $item->contact_name,
-                'contactPhone' => $item->contact_phone,
+                'contactName' => $definition['key'] === 'medical_practice' ? null : $item->contact_name,
+                'contactPhone' => $definition['key'] === 'medical_practice' ? null : $item->contact_phone,
                 'scheduledAt' => $item->scheduled_at?->toIso8601String(),
                 'dueOn' => $item->due_on?->toDateString(),
                 'quantity' => $item->quantity === null ? null : (string) $item->quantity,
@@ -357,6 +357,13 @@ final class WorkspaceIndustryWorkflowService
         ): IndustryWorkflowItem {
             [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, true);
             $definition = IndustryWorkflowCatalog::forProfile($profile);
+
+            if ($definition['key'] === 'medical_practice' && is_string($reason) && trim($reason) !== '') {
+                throw ValidationException::withMessages([
+                    'reason' => 'یادداشت آزاد در گردش‌کار اداری مطب مجاز نیست.',
+                ]);
+            }
+
             $lockedItem = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
