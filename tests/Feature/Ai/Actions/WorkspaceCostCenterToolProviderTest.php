@@ -187,6 +187,19 @@ final class WorkspaceCostCenterToolProviderTest extends TestCase
             'name' => 'مرکز هزینه تازه ـ نام اصلاح‌شده',
             'is_active' => false,
         ]);
+
+        $auditMetadata = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.cost_center.renamed')
+            ->where('subject_type', 'cost_center')
+            ->where('subject_id', $renameTarget['selector_id'])
+            ->value('metadata');
+        $this->assertIsString($auditMetadata);
+        $this->assertSame([
+            'name_before' => 'مرکز هزینه تازه',
+            'name_after' => 'مرکز هزینه تازه ـ نام اصلاح‌شده',
+        ], json_decode($auditMetadata, true, flags: JSON_THROW_ON_ERROR));
     }
 
     public function test_cost_center_status_rejects_a_stale_revision(): void
