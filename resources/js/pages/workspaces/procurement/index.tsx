@@ -142,6 +142,7 @@ type Props = {
 
 type RequestLineForm = { product_id: string; unit_id: string; quantity: string; estimated_unit_price: string; notes: string };
 type RequestFormData = {
+    revision?: number;
     warehouse_id: string;
     budget_id: string;
     required_by: string;
@@ -262,6 +263,7 @@ function RequestCard({
         && !['converted', 'cancelled', 'rejected'].includes(request.status);
 
     const updateForm = useForm<RequestFormData>({
+        revision: request.revision,
         warehouse_id: String(request.warehouseId),
         budget_id: request.budgetId ? String(request.budgetId) : '',
         required_by: request.requiredBy,
@@ -306,7 +308,10 @@ function RequestCard({
         event.preventDefault();
         updateForm.patch(base + '/requests/' + request.id, {
             preserveScroll: true,
-            onSuccess: () => setUpdateOpen(false),
+            onSuccess: () => {
+                updateForm.setData('revision', (updateForm.data.revision ?? request.revision) + 1);
+                setUpdateOpen(false);
+            },
         });
     }
     function submitDecision(event: FormEvent<HTMLFormElement>) {
