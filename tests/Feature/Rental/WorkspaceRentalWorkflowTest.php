@@ -441,6 +441,20 @@ class WorkspaceRentalWorkflowTest extends TestCase
         $this->assertDatabaseCount('rental_contracts', 1);
         $this->assertSame('active', $contract->status);
         $this->assertSame('200.0000', (string) $contract->deposit_received_amount);
+
+        try {
+            $service->createBooking(
+                $workspace,
+                $branch,
+                $owner,
+                $this->bookingData($asset, 'rental.booking.active-contract-overlap.0001'),
+            );
+            $this->fail('An active rental contract must block an overlapping reservation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('rental_asset_id', $exception->errors());
+        }
+        $this->assertDatabaseCount('rental_bookings', 1);
+
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $contract->deposit_ledger_entry_id,
             'tenant_id' => $tenant->getKey(),
