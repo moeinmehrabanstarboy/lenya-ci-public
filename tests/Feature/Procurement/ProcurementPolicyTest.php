@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceRole;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
@@ -149,6 +150,40 @@ class ProcurementPolicyTest extends TestCase
         ] as $permission) {
             $this->assertFalse($payload['permissions'][$permission], $permission.' must be false in a read-only Workspace.');
         }
+    }
+
+    public function test_purchase_order_conversion_control_requires_procurement_and_operations_permissions(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+
+        $operator = User::factory()->create();
+        $tenant->users()->attach($operator->getKey(), [
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $workspace->users()->attach($operator->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'operations_only',
+            'status' => 'active',
+        ]);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'operations_only',
+            'name' => 'مدیر عملیات بدون مدیریت تدارکات',
+            'permissions' => [
+                'procurement.view',
+                'operations.manage',
+            ],
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $payload = app(WorkspaceProcurementService::class)->pageData($workspace, $operator);
+
+        $this->assertSame('operations_only', $payload['currentRole']);
+        $this->assertFalse($payload['permissions']['canConvert']);
+        $this->assertFalse($payload['permissions']['canManage']);
+        $this->assertFalse($payload['permissions']['canManagePolicy']);
     }
 
     public function test_request_creation_rejects_a_warehouse_outside_the_workspace(): void
