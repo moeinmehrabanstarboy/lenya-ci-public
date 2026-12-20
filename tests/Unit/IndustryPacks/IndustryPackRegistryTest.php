@@ -40,6 +40,28 @@ final class IndustryPackRegistryTest extends TestCase
 
 
     #[Test]
+    public function registry_distinguishes_active_packs_from_legacy_compatibility_profile(): void
+    {
+        $manifests = app(IndustryPackRegistry::class)->all();
+        $statuses = array_map(
+            static fn (IndustryPackManifest $manifest): string => (string) $manifest->toArray()['status'],
+            $manifests,
+        );
+        $activeProfiles = array_keys(array_filter(
+            $statuses,
+            static fn (string $status): bool => $status === 'active',
+        ));
+        $compatibilityProfiles = array_keys(array_filter(
+            $statuses,
+            static fn (string $status): bool => $status === 'compatibility',
+        ));
+
+        $this->assertCount(15, $manifests);
+        $this->assertCount(14, $activeProfiles);
+        $this->assertSame(['commercial.legacy'], $compatibilityProfiles);
+    }
+
+    #[Test]
     public function registry_exposes_branches_as_an_optional_module_for_existing_business_profiles(): void
     {
         $manifests = app(IndustryPackRegistry::class)->all();
