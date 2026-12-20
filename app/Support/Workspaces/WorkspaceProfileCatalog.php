@@ -232,7 +232,7 @@ final class WorkspaceProfileCatalog
             'modules' => ['industry_workflows', 'store', 'operations', 'inventory', 'finance', 'branches', 'members', 'reports'],
             'dashboard_path' => '/workspaces/{workspace}/industry-workflows',
             'business_type' => 'confectionery',
-            'workflow_domain' => 'retail_trade',
+            'workflow_domain' => 'food_retail',
         ],
         'commercial.supermarket' => [
             'id' => 'commercial.supermarket',
@@ -245,7 +245,7 @@ final class WorkspaceProfileCatalog
             'modules' => ['industry_workflows', 'store', 'operations', 'inventory', 'finance', 'branches', 'members', 'reports'],
             'dashboard_path' => '/workspaces/{workspace}/industry-workflows',
             'business_type' => 'supermarket',
-            'workflow_domain' => 'retail_trade',
+            'workflow_domain' => 'food_retail',
         ],
         'commercial.iron' => [
             'id' => 'commercial.iron',
