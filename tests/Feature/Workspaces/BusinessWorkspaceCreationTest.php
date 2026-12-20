@@ -60,11 +60,11 @@ class BusinessWorkspaceCreationTest extends TestCase
                 ->has('industryPacks', count(WorkspaceProfileCatalog::selectableIds()))
                 ->where(
                     'workspaceProfiles',
-                    fn (array $profiles): bool => ! collect($profiles)->contains('id', 'commercial.legacy'),
+                    fn ($profiles): bool => ! collect($profiles)->contains('id', 'commercial.legacy'),
                 )
                 ->where(
                     'industryPacks',
-                    fn (array $packs): bool => ! collect($packs)->contains('profile_id', 'commercial.legacy'),
+                    fn ($packs): bool => ! collect($packs)->contains('profile_id', 'commercial.legacy'),
                 )
             );
 
