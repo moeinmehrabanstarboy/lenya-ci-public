@@ -1,0 +1,21 @@
+<?php
+
+use App\Http\Controllers\Workspaces\WorkspaceIndustryWorkflowController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware([...$dashboardMiddleware, 'workspace.module:industry_workflows'])
+    ->get('/workspaces/{workspace}/industry-workflows', [WorkspaceIndustryWorkflowController::class, 'workspaceEntry'])
+    ->name('workspaces.industry-workflows.entry');
+
+Route::middleware([...$dashboardMiddleware, 'workspace.module:industry_workflows'])
+    ->prefix('/workspaces/{workspace}/branches/{branch}/industry-workflows')
+    ->group(function (): void {
+        Route::get('/', [WorkspaceIndustryWorkflowController::class, 'show'])
+            ->name('workspaces.industry-workflows.show');
+        Route::post('/items', [WorkspaceIndustryWorkflowController::class, 'store'])
+            ->middleware('throttle:hospitality-write')
+            ->name('workspaces.industry-workflows.items.store');
+        Route::post('/items/{item}/transition', [WorkspaceIndustryWorkflowController::class, 'transition'])
+            ->middleware('throttle:hospitality-critical')
+            ->name('workspaces.industry-workflows.items.transition');
+    });
