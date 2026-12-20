@@ -22,8 +22,17 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('procurement_budget_commitments', function (Blueprint $table): void {
-            $table->dropForeign('procurement_commitments_reconciler_fk');
+        $driver = Schema::getConnection()->getDriverName();
+
+        Schema::table('procurement_budget_commitments', function (Blueprint $table) use ($driver): void {
+            // SQLite rebuilds the table when dropping a foreign key and needs
+            // the referenced column list. MySQL can drop the explicit key name.
+            if ($driver === 'sqlite') {
+                $table->dropForeign(['reconciled_by']);
+            } else {
+                $table->dropForeign('procurement_commitments_reconciler_fk');
+            }
+
             $table->dropColumn([
                 'reconciled_amount',
                 'reconciliation_variance',

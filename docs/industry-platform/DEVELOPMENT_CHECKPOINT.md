@@ -396,3 +396,10 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - The exact-head SQLite run `4429a6b8b6586301ec535018f31d39626632b1c0` reduced the full suite to one assertion mismatch: the test expected a 23.50 payable, but the Workspace test organization currency has zero fractional precision, so the existing FinancialDocumentService correctly rounds each 11.75 unit-price snapshot to 12 and records total payable 24.00.
 - The E2E now expects `reconciled_amount=24.0000` and `reconciliation_variance=0.5000` against the 23.50 commitment, explicitly testing the accounting variance instead of assuming a four-decimal currency.
 - No production rounding or ledger behavior changed. Exact-head CI must be rerun for this corrected test.
+
+
+### SQLite migration rollback correction — 2026-12-20
+- Exact-head run `50633986371` passed the 1,500-test SQLite PHPUnit suite (13 skipped) and preceding quality steps, but failed in the dedicated `migrate:rollback --step=3` check.
+- The reconciliation migration's `down()` dropped its explicitly named foreign key without a column list; Laravel's SQLite grammar requires the referenced column list to rebuild the table. The migration now uses `dropForeign(['reconciled_by'])` on SQLite and retains the explicit constraint name for other drivers.
+- Exact-head MySQL run `50633986356` was still running the full Laravel suite; it is superseded by a fresh run after this migration change. No migration failure was observed on MySQL at the time of this correction.
+- Rerun SQLite full suite/rollback/reapply, MySQL 8.4 full suite/rollback/reapply and security audit on the corrected head.
