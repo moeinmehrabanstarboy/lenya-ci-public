@@ -190,7 +190,6 @@ final class UserPreferenceService
         return $this->forUser($user);
     }
 
-
     /**
      * Persist each onboarding step independently so concurrent tabs cannot
      * overwrite progress for another step.

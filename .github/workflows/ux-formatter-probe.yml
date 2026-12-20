@@ -6,6 +6,10 @@ on:
       - feature/lenya-comprehensive-ux-experience
     paths:
       - '.github/workflows/ux-formatter-probe.yml'
+      - 'resources/js/pages/workspaces/index.tsx'
+      - 'tests/Frontend/DesignSystem/contextual-help.test.mjs'
+      - 'tests/Frontend/DesignSystem/onboarding-checklist.test.mjs'
+      - 'tests/Frontend/DesignSystem/workspace-directory.test.mjs'
 
 permissions:
   contents: read
@@ -34,8 +38,10 @@ jobs:
         run: |
           set -euo pipefail
           files=(
+            resources/js/pages/workspaces/index.tsx
             tests/Frontend/DesignSystem/contextual-help.test.mjs
             tests/Frontend/DesignSystem/onboarding-checklist.test.mjs
+            tests/Frontend/DesignSystem/workspace-directory.test.mjs
           )
           ./node_modules/.bin/vp fmt "${files[@]}"
           git diff -- "${files[@]}"

@@ -4,9 +4,9 @@ use App\Http\Controllers\Settings\PrivacySettingsController;
 use App\Http\Controllers\Settings\ProductFeedbackController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
-use App\Http\Controllers\Settings\UpdatePalettePreferenceController;
 use App\Http\Controllers\Settings\UpdateContextualHelpPreferenceController;
 use App\Http\Controllers\Settings\UpdateOnboardingStepController;
+use App\Http\Controllers\Settings\UpdatePalettePreferenceController;
 /* @chisel-password-confirmation */
 use Illuminate\Auth\Middleware\RequirePassword;
 /* @end-chisel-password-confirmation */

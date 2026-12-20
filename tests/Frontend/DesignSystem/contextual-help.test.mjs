@@ -53,11 +53,17 @@ void test('help dismissal is persisted with CSRF and account-scoped backend pref
     assert.match(guide, /X-CSRF-TOKEN/);
     assert.match(preferenceService, /setContextualHelpDismissed/);
     assert.match(preferenceService, /contextual_help_dismissed\./);
-    assert.match(preferenceRoute, /settings\.preferences\.contextual-help\.update/);
+    assert.match(
+        preferenceRoute,
+        /settings\.preferences\.contextual-help\.update/,
+    );
     assert.match(preferenceService, /where\('user_id', \$user->getKey\(\)\)/);
 });
 
 void test('the contextual help control is mounted in both app shell variants', () => {
-    assert.match(shell, /import ContextualHelp from '@\/components\/contextual-help'/);
+    assert.match(
+        shell,
+        /import ContextualHelp from '@\/components\/contextual-help'/,
+    );
     assert.equal((shell.match(/<ContextualHelp \/>/g) ?? []).length, 2);
 });

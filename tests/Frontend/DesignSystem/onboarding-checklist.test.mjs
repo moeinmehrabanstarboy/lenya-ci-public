@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
 const checklist = readFileSync(
-    fromRoot('../../../resources/js/components/progressive-onboarding-checklist.tsx'),
+    fromRoot(
+        '../../../resources/js/components/progressive-onboarding-checklist.tsx',
+    ),
     'utf8',
 );
 const dashboard = readFileSync(
@@ -17,13 +19,12 @@ const service = readFileSync(
     'utf8',
 );
 const request = readFileSync(
-    fromRoot('../../../app/Http/Requests/Settings/UpdateOnboardingStepRequest.php'),
+    fromRoot(
+        '../../../app/Http/Requests/Settings/UpdateOnboardingStepRequest.php',
+    ),
     'utf8',
 );
-const route = readFileSync(
-    fromRoot('../../../routes/settings.php'),
-    'utf8',
-);
+const route = readFileSync(fromRoot('../../../routes/settings.php'), 'utf8');
 
 void test('the short onboarding checklist is mounted on the personal dashboard', () => {
     assert.match(dashboard, /<ProgressiveOnboardingChecklist \/>/);

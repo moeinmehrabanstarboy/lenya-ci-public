@@ -47,6 +47,7 @@ use App\Http\Controllers\Workspaces\WorkspaceMembersController;
 use App\Http\Controllers\Workspaces\WorkspaceOwnershipTransferController;
 use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::get('/', LandingController::class)->name('home');
 
@@ -75,6 +76,8 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->name('personal-account.open');
 
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/workspaces', fn () => Inertia::render('workspaces/index'))
+        ->name('workspaces.index');
 
     Route::get('/club', LenyaClubController::class)->middleware('throttle:60,1')->name('club.index');
     Route::get('/club/flame', LenyaClubFlameLabController::class)->middleware('throttle:30,1')->name('club.flame.index');
