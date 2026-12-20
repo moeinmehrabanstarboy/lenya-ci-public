@@ -284,3 +284,9 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 4. Continue official Holoo/Spad source-to-route/role/permission/ledger mapping without inferring workflows from product labels.
 5. Keep local WAMP visual/browser acceptance separate and outstanding.
 6. Keep `development` and `main` untouched; do not reconcile this diverged history without an explicit reviewed integration plan.
+
+
+### Revision-fixture correction — 2026-12-20
+- Rechecked the budget resubmission sequence: the request revision is 1 at creation, 2 after submission, and 3 after the return decision. Updated the budget resubmission regression input to send revision `3`, matching the locked current row.
+- Corrected test commit: `b89b472e29cb70e221becdb3aa2a607955b0e299`.
+- Exact-head Actions were queued/in progress when this correction was recorded. No pass is claimed for `b89b472e...` until its SQLite/quality, MySQL 8.4 and security-audit runs complete.
