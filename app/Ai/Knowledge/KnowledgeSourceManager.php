@@ -638,6 +638,7 @@ final class KnowledgeSourceManager
             }
 
             try {
+                try {
                 $result = DB::transaction(function () use (
                     $tenantId,
                     $workspaceId,
