@@ -286,10 +286,19 @@ final class LoyaltyReadToolProviderTest extends TestCase
             'role' => 'member',
             'status' => 'active',
         ]);
+        $regularConversation = AiConversation::query()->create([
+            'user_id' => $regularMember->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Regular loyalty member access test',
+        ]);
         $regularContext = [
             ...$context,
+            'request_id' => (string) Str::uuid(),
             'user' => $regularMember,
             'user_id' => (int) $regularMember->getKey(),
+            'conversation_id' => (int) $regularConversation->getKey(),
         ];
         $regularKeys = array_column($extensions->toolDefinitions($regularContext), 'key');
         $this->assertContains('loyalty.overview.read', $regularKeys);
@@ -325,10 +334,19 @@ final class LoyaltyReadToolProviderTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        $branchManagerConversation = AiConversation::query()->create([
+            'user_id' => $branchManager->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Branch manager loyalty access test',
+        ]);
         $branchManagerContext = [
             ...$context,
+            'request_id' => (string) Str::uuid(),
             'user' => $branchManager,
             'user_id' => (int) $branchManager->getKey(),
+            'conversation_id' => (int) $branchManagerConversation->getKey(),
         ];
         $branchManagerKeys = array_column($extensions->toolDefinitions($branchManagerContext), 'key');
         $this->assertNotContains('loyalty.member.balance.read', $branchManagerKeys);
