@@ -14,7 +14,7 @@ The inspected Spad page advertises asset classification, identifiers/plates, loc
 ### Version 1 — register and operational lifecycle
 
 - Asset identity: code, display name, category, serial/plate, manufacturer and model.
-- Acquisition facts: acquisition date, acquisition cost, currency and optional purchase reference.
+- Acquisition facts: acquisition date, acquisition cost, currency and optional purchase/invoice source reference (stored as an editable reference string; it does not create or post a financial transaction).
 - Organization scope: Tenant, Workspace, optional Branch, location and custodian.
 - Operational status: active, idle, under maintenance, disposed.
 - Actions: register, update descriptive details, transfer branch/location/custodian, begin/end maintenance, mark idle/active, dispose with mandatory reason and date.
@@ -93,7 +93,7 @@ Events must reject model updates and deletes. Asset updates and event insertion 
 
 Do not silently re-activate a disposed asset. A correction requires a separate, reviewed adjustment operation that preserves the original disposal event.
 
-Transfers are distinct events. A transfer changes branch, location and/or custodian without changing asset identity or resetting acquisition data. Branch-scoped users can only read/write assets in assigned branches; they cannot create or move Workspace-wide assets.
+Transfers are distinct events. A transfer changes branch, location and/or custodian without changing asset identity or resetting acquisition data. Branch-scoped users can only read/write assets in assigned branches; they cannot create or move Workspace-wide assets. An active branch membership with the explicit `viewer` role is read-only even when a misconfigured custom Workspace role also grants `finance.manage`. The UI must hide mutation controls for viewer-only branch assets and offer mutation choices only for writable branches.
 
 ## 4. Authorization and isolation
 
@@ -124,7 +124,7 @@ Depreciation, revaluation, impairment, disposals and tax book require a separate
 
 A dedicated Workspace page should include:
 - summary counts by state;
-- register list with search by code/name/serial and filters by category, branch and status;
+- register list with search by code/name/serial and filters by category, readable branch and status; filter options must stay within the user's read scope, while create/transfer branch options must be limited to writable branches;
 - register form with required identity and acquisition fields;
 - edit descriptive details without mutating immutable asset identity;
 - transfer action with branch/location/custodian fields;
@@ -155,8 +155,10 @@ All mutations should use throttles and server-side authorization. Routes are par
 | Validation | Invalid currency, negative cost, malformed date and duplicate code are rejected | Validation tests |
 | Tenant isolation | A second Tenant cannot read, update or move the asset | IDOR / tenant security test |
 | Workspace isolation | Same Tenant cannot mutate asset through another Workspace route | Workspace-boundary test |
-| Branch scope | Branch member sees and updates only assigned branch assets | Branch security tests |
-| Custodian | Inactive/non-member/other-tenant user cannot be assigned | Membership tests |
+| Branch scope | Branch member sees only assigned branch assets; cannot update another branch; viewer remains read-only even if an erroneous custom role grants finance.manage | Branch and read-only viewer tests |
+| Custodian | Inactive/non-member/other-tenant user cannot be assigned; a branch-scoped custodian must belong to the destination branch | Membership tests |
+| Source reference | Optional purchase/invoice reference is retained and can be corrected without creating a ledger entry | Source-reference feature assertion |
+| List filters | Category, branch, status and text search combine without widening Tenant/Workspace/branch scope | Inertia filter test |
 | Lifecycle | Allowed transitions persist status and immutable events | State-machine tests |
 | Disposal | Disposal needs reason/date and asset record is retained | Disposal / no-delete tests |
 | Audit | Event update and delete are rejected; one event per revision | Immutable event tests |
