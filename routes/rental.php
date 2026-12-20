@@ -1,0 +1,38 @@
+<?php
+
+use App\Http\Controllers\Workspaces\WorkspaceRentalController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,rental'])
+    ->get('/workspaces/{workspace}/rental', [WorkspaceRentalController::class, 'workspaceEntry'])
+    ->name('workspaces.rental.entry');
+
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,rental'])
+    ->prefix('/workspaces/{workspace}/branches/{branch}/rental')
+    ->group(function (): void {
+        Route::get('/', [WorkspaceRentalController::class, 'show'])->name('workspaces.rental.show');
+        Route::get('/assets', [WorkspaceRentalController::class, 'assets'])->name('workspaces.rental.assets');
+        Route::get('/bookings', [WorkspaceRentalController::class, 'bookings'])->name('workspaces.rental.bookings');
+        Route::get('/contracts', [WorkspaceRentalController::class, 'contracts'])->name('workspaces.rental.contracts');
+
+        Route::post('/assets', [WorkspaceRentalController::class, 'storeAsset'])
+            ->middleware('throttle:hospitality-write')->name('workspaces.rental.assets.store');
+        Route::patch('/assets/{asset}', [WorkspaceRentalController::class, 'updateAsset'])
+            ->middleware('throttle:hospitality-write')->name('workspaces.rental.assets.update');
+        Route::patch('/assets/{asset}/status', [WorkspaceRentalController::class, 'transitionAsset'])
+            ->middleware('throttle:hospitality-critical')->name('workspaces.rental.assets.status');
+
+        Route::post('/bookings', [WorkspaceRentalController::class, 'storeBooking'])
+            ->middleware('throttle:hospitality-write')->name('workspaces.rental.bookings.store');
+        Route::post('/bookings/{booking}/cancel', [WorkspaceRentalController::class, 'cancelBooking'])
+            ->middleware('throttle:hospitality-critical')->name('workspaces.rental.bookings.cancel');
+        Route::post('/bookings/{booking}/handover', [WorkspaceRentalController::class, 'handover'])
+            ->middleware('throttle:hospitality-critical')->name('workspaces.rental.bookings.handover');
+
+        Route::post('/contracts/{contract}/return', [WorkspaceRentalController::class, 'returnContract'])
+            ->middleware('throttle:hospitality-critical')->name('workspaces.rental.contracts.return');
+        Route::post('/contracts/{contract}/deposit-refunds', [WorkspaceRentalController::class, 'refundDeposit'])
+            ->middleware('throttle:hospitality-critical')->name('workspaces.rental.contracts.deposit-refunds');
+        Route::post('/contracts/{contract}/payments', [WorkspaceRentalController::class, 'receiveBalance'])
+            ->middleware('throttle:hospitality-critical')->name('workspaces.rental.contracts.payments');
+    });

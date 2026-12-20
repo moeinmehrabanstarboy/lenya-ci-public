@@ -1,0 +1,201 @@
+<?php
+
+namespace App\Http\Controllers\Workspaces;
+
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\RentalAsset;
+use App\Models\RentalBooking;
+use App\Models\RentalContract;
+use App\Models\Workspace;
+use App\Services\Rental\WorkspaceRentalService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class WorkspaceRentalController extends Controller
+{
+    public function workspaceEntry(Request $request, Workspace $workspace, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $branchId = $rental->workspaceEntryBranchId((int) $workspace->getKey(), $request->user());
+        if ($branchId === null) {
+            return redirect()->route('workspaces.branches.index', ['workspace' => $workspace->getKey()]);
+        }
+
+        return redirect()->route('workspaces.rental.show', [
+            'workspace' => $workspace->getKey(),
+            'branch' => $branchId,
+        ]);
+    }
+
+    public function show(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): Response
+    {
+        return $this->renderPage($request, $workspace, $branch, $rental, 'overview');
+    }
+
+    public function assets(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): Response
+    {
+        return $this->renderPage($request, $workspace, $branch, $rental, 'assets');
+    }
+
+    public function bookings(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): Response
+    {
+        return $this->renderPage($request, $workspace, $branch, $rental, 'bookings');
+    }
+
+    public function contracts(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): Response
+    {
+        return $this->renderPage($request, $workspace, $branch, $rental, 'contracts');
+    }
+
+    public function storeAsset(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'asset_code' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9][A-Za-z0-9._\/-]*$/'],
+            'name' => ['required', 'string', 'max:160'],
+            'category' => ['required', 'string', 'max:100'],
+            'serial_number' => ['nullable', 'string', 'max:120'],
+            'daily_rate' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'late_fee_per_day' => ['sometimes', 'numeric', 'gte:0', 'decimal:0,4'],
+            'security_deposit_amount' => ['sometimes', 'numeric', 'gte:0', 'decimal:0,4'],
+            'location' => ['nullable', 'string', 'max:160'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $asset = $rental->createAsset($workspace, $branch, $request->user(), $data);
+
+        return back()->with('status', 'rental-asset-created')->with('created_rental_asset_id', $asset->getKey());
+    }
+
+    public function updateAsset(Request $request, Workspace $workspace, Branch $branch, RentalAsset $asset, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'name' => ['sometimes', 'required', 'string', 'max:160'],
+            'category' => ['sometimes', 'required', 'string', 'max:100'],
+            'serial_number' => ['nullable', 'string', 'max:120'],
+            'daily_rate' => ['sometimes', 'numeric', 'gt:0', 'decimal:0,4'],
+            'late_fee_per_day' => ['sometimes', 'numeric', 'gte:0', 'decimal:0,4'],
+            'security_deposit_amount' => ['sometimes', 'numeric', 'gte:0', 'decimal:0,4'],
+            'location' => ['nullable', 'string', 'max:160'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $updated = $rental->updateAsset($workspace, $branch, $asset, $request->user(), $data);
+
+        return back()->with('status', 'rental-asset-updated')->with('updated_rental_asset_id', $updated->getKey());
+    }
+
+    public function transitionAsset(Request $request, Workspace $workspace, Branch $branch, RentalAsset $asset, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'status' => ['required', 'in:available,maintenance,retired'],
+            'asset_condition' => ['sometimes', 'in:good,fair,damaged,maintenance'],
+            'reason' => ['required', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $updated = $rental->transitionAsset($workspace, $branch, $asset, $request->user(), $data);
+
+        return back()->with('status', 'rental-asset-status-updated')->with('updated_rental_asset_id', $updated->getKey());
+    }
+
+    public function storeBooking(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'rental_asset_id' => ['required', 'integer', 'min:1'],
+            'customer_party_id' => ['nullable', 'integer', 'min:1'],
+            'customer_name' => ['required', 'string', 'max:180'],
+            'customer_phone' => ['nullable', 'string', 'max:40'],
+            'customer_email' => ['nullable', 'email', 'max:190'],
+            'start_date' => ['required', 'date_format:Y-m-d'],
+            'expected_return_date' => ['required', 'date_format:Y-m-d', 'after:start_date'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $booking = $rental->createBooking($workspace, $branch, $request->user(), $data);
+
+        return back()->with('status', 'rental-booking-created')->with('created_rental_booking_id', $booking->getKey());
+    }
+
+    public function cancelBooking(Request $request, Workspace $workspace, Branch $branch, RentalBooking $booking, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $cancelled = $rental->cancelBooking($workspace, $branch, $booking, $request->user(), $data);
+
+        return back()->with('status', 'rental-booking-cancelled')->with('updated_rental_booking_id', $cancelled->getKey());
+    }
+
+    public function handover(Request $request, Workspace $workspace, Branch $branch, RentalBooking $booking, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'handover_condition' => ['sometimes', 'in:good,fair,damaged'],
+            'handover_notes' => ['nullable', 'string', 'max:2000'],
+            'deposit_financial_account_id' => ['nullable', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $contract = $rental->handover($workspace, $branch, $booking, $request->user(), $data);
+
+        return back()->with('status', 'rental-contract-handed-over')->with('created_rental_contract_id', $contract->getKey());
+    }
+
+    public function returnContract(Request $request, Workspace $workspace, Branch $branch, RentalContract $contract, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'actual_return_date' => ['required', 'date_format:Y-m-d'],
+            'return_condition' => ['required', 'in:good,damaged,maintenance'],
+            'return_notes' => ['nullable', 'string', 'max:2000'],
+            'damage_fee_amount' => ['sometimes', 'numeric', 'gte:0', 'decimal:0,4'],
+            'damage_reason' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $returned = $rental->returnContract($workspace, $branch, $contract, $request->user(), $data);
+
+        return back()->with('status', 'rental-contract-returned')->with('updated_rental_contract_id', $returned->getKey());
+    }
+
+    public function refundDeposit(Request $request, Workspace $workspace, Branch $branch, RentalContract $contract, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $updated = $rental->refundDeposit($workspace, $branch, $contract, $request->user(), $data);
+
+        return back()->with('status', 'rental-deposit-refunded')->with('updated_rental_contract_id', $updated->getKey());
+    }
+
+    public function receiveBalance(Request $request, Workspace $workspace, Branch $branch, RentalContract $contract, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $updated = $rental->receiveBalance($workspace, $branch, $contract, $request->user(), $data);
+
+        return back()->with('status', 'rental-balance-received')->with('updated_rental_contract_id', $updated->getKey());
+    }
+
+    private function renderPage(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental, string $pageMode): Response
+    {
+        return Inertia::render('workspaces/rental/index', [
+            ...$rental->pageData($workspace, $branch, $request->user()),
+            'pageMode' => $pageMode,
+        ]);
+    }
+}
