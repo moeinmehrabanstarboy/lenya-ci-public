@@ -669,7 +669,9 @@ final class IndustryWorkflowCatalog
     {
         $record = self::forRecordType($domain, $recordType);
         $rules = [
-            'title' => ['required', 'string', 'max:180'],
+            'title' => $domain === 'medical_practice'
+                ? ['prohibited']
+                : ['required', 'string', 'max:180'],
             'contact_name' => $domain === 'medical_practice'
                 ? ['prohibited']
                 : ['nullable', 'string', 'max:180'],
