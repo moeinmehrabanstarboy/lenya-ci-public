@@ -202,6 +202,7 @@ final class WorkspaceIndustryWorkflowService
             'definition' => [
                 'key' => $definition['key'],
                 'title' => $definition['title'],
+                'workflowTitle' => $definition['workflow_title'] ?? $definition['title'],
                 'description' => $definition['description'],
                 'recordTypes' => $typeOptions,
                 'statuses' => $statusCounts,
