@@ -882,6 +882,44 @@ export function buildShortcutGroups(
             });
         }
 
+        if (workspace.canReadRental && businessType === 'rental_goods') {
+            groups.push({
+                id: 'rental',
+                title: 'مدیریت اجاره کالا',
+                description: 'دارایی‌های قابل اجاره، رزرو، قرارداد، تحویل و بازگشت',
+                items: [
+                    shortcut(
+                        'مرکز اجاره کالا',
+                        'نمای کلی دارایی‌ها و قراردادهای اجاره',
+                        workspaceBase + '/rental',
+                        Package,
+                    ),
+                    ...(branchBase
+                        ? [
+                              shortcut(
+                                  'دارایی‌های اجاره‌ای',
+                                  'ثبت و مدیریت کالاهای قابل اجاره',
+                                  branchBase + '/rental/assets',
+                                  Boxes,
+                              ),
+                              shortcut(
+                                  'رزروها',
+                                  'بررسی رزروهای فعال و آینده',
+                                  branchBase + '/rental/bookings',
+                                  CalendarDays,
+                              ),
+                              shortcut(
+                                  'قراردادها',
+                                  'تحویل، بازگشت و وضعیت قراردادها',
+                                  branchBase + '/rental/contracts',
+                                  ClipboardList,
+                              ),
+                          ]
+                        : []),
+                ],
+            });
+        }
+
         const administration: ShortcutItem[] = [];
 
         if (workspace.canViewWorkspaceSettings) {

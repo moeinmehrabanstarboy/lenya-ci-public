@@ -198,6 +198,50 @@ class BusinessWorkspaceCreationTest extends TestCase
         ]);
     }
 
+    public function test_workspace_creation_persists_rental_goods_profile_and_installation(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $response = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.business.store'), [
+                'name' => 'مرکز اجاره کالا',
+                'workspace_profile' => 'commercial.rental_goods',
+                'organization' => [
+                    'name' => 'سازمان اجاره کالا',
+                    'business_type' => 'rental_goods',
+                ],
+            ]);
+
+        $response->assertRedirect(route('dashboard'))
+            ->assertSessionHas('status', 'workspace-created')
+            ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
+        $workspaceId = session('created_workspace_id');
+
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspaceId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_profile' => 'commercial.rental_goods',
+            'type' => 'business',
+        ]);
+        $this->assertDatabaseHas('organizations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'business_type' => 'rental_goods',
+        ]);
+
+        $installation = IndustryPackInstallation::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->firstOrFail();
+
+        $this->assertSame('active', $installation->status);
+        $this->assertContains('rental', $installation->enabled_modules);
+        $this->assertContains('finance', $installation->enabled_modules);
+    }
+
     public function test_workspace_creation_rejects_unregistered_business_types(): void
     {
         [$owner, $tenant] = $this->createOwnerTenant();

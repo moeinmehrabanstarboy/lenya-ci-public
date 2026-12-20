@@ -290,6 +290,8 @@ require __DIR__.'/store-catalog.php';
 
 require __DIR__.'/hospitality.php';
 
+require __DIR__.'/rental.php';
+
 require __DIR__.'/personal-finance-recurring.php';
 
 require __DIR__.'/restaurant.php';

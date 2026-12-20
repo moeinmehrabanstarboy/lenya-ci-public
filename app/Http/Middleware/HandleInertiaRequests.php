@@ -389,6 +389,8 @@ class HandleInertiaRequests extends Middleware
                     'guest_house', 'guesthouse', 'resort', 'hotel_guesthouse',
                     'هتل', 'اقامتگاه', 'هتل و اقامتگاه',
                 ], true);
+                $isRentalGoods = $isBusiness
+                    && ($profileId === 'commercial.rental_goods' || $businessType === 'rental_goods');
                 $isWorkspaceManager = $isBusiness
                     && ! $isArchived
                     && $permissions->allows($workspace['role'], 'workspace.manage', (int) $workspace['id']);
@@ -572,6 +574,19 @@ class HandleInertiaRequests extends Middleware
                     && ($permissions->allows($workspace['role'], 'hospitality.manage', (int) $workspace['id'])
                         || $hasScopedBranchManagement)
                     && ! $isReadOnly;
+                $workspace['canReadRental'] = $industryPackActive && ! $isArchived
+                    && $moduleIsAvailable('rental')
+                    && in_array('rental', $profileModules, true)
+                    && $isRentalGoods
+                    && ($permissions->allows($workspace['role'], 'rental.view', (int) $workspace['id'])
+                        || $hasAnyBranchMembership);
+                $workspace['canWriteRental'] = $industryPackActive && ! $isArchived
+                    && $moduleIsAvailable('rental')
+                    && in_array('rental', $profileModules, true)
+                    && $isRentalGoods
+                    && ($permissions->allows($workspace['role'], 'rental.manage', (int) $workspace['id'])
+                        || $hasScopedBranchManagement)
+                    && ! $isReadOnly;
                 $workspace['canViewReports'] = $industryPackActive && ! $isArchived
                     && in_array('reports', $profileModules, true)
                     && $moduleIsAvailable('reports')
@@ -587,6 +602,7 @@ class HandleInertiaRequests extends Middleware
                         $workspace['canReadRestaurant']
                         || $workspace['canReadGaming']
                         || $workspace['canReadHospitality']
+                        || $workspace['canReadRental']
                     )
                 ) {
                     $defaultBranchId = DB::table('branches')
