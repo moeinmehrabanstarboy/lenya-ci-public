@@ -80,7 +80,7 @@ final class IndustryWorkflowCatalog
                         'statuses' => ['scheduled' => 'برنامه‌ریزی‌شده', 'confirmed' => 'تأیید شده', 'checked_in' => 'مراجعه ثبت شد', 'completed' => 'انجام‌شده', 'no_show' => 'عدم حضور', 'cancelled' => 'لغوشده'],
                         'transitions' => ['scheduled' => ['confirmed', 'cancelled'], 'confirmed' => ['checked_in', 'no_show', 'cancelled'], 'checked_in' => ['completed'], 'completed' => [], 'no_show' => ['scheduled'], 'cancelled' => []],
                         'fields' => [
-                            'patient_reference' => ['label' => 'شناسه داخلی غیرقابل‌معنا', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9._-]+$/']],
+                            'patient_reference' => ['label' => 'شناسه UUID داخلی مراجعه', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'uuid']],
                             'practitioner' => ['label' => 'پزشک یا ارائه‌دهنده خدمت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
                             'appointment_type' => ['label' => 'نوع نوبت اداری', 'type' => 'select', 'required' => true, 'options' => ['مشاوره', 'پیگیری', 'اداری', 'سایر'], 'rules' => ['required', 'string', 'in:مشاوره,پیگیری,اداری,سایر']],
                             'scheduled_at' => ['label' => 'زمان مراجعه', 'type' => 'datetime-local', 'required' => true, 'rules' => ['required', 'date']],
