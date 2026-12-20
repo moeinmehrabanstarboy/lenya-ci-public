@@ -54,8 +54,9 @@ Server validation checks:
 
 ### 2. Submission and approvals
 
-- Submission locks the requisition and snapshots the applicable approval-policy revision.
-- Policy resolution creates ordered approval steps. Each step records its required role/permission and sequence; it cannot be altered after submission.
+- Submission locks the requisition and snapshots the applicable approval-policy revision and approval round.
+- V1 stores an ordered, unique list of eligible Workspace role keys in the versioned policy JSON and creates round-scoped approval-step rows. Threshold ranges and multi-vote quorum are not exposed in V1; the chain is sequential and one approval per step is required.
+- Older policy versions and completed approval rounds are retained; resubmission after a return creates a new round rather than deleting the previous decisions.
 - Approvals must be made by active Workspace members with the policy-required role and procurement.approve.
 - The requester cannot vote on their own request.
 - A reject or return requires a reason.
@@ -65,8 +66,8 @@ Server validation checks:
 
 ### 3. Stock availability
 
-- The workflow records a stock-check snapshot for each line at a selected warehouse.
-- Existing on-hand and reserved quantities remain authoritative.
+- V1 records on-hand and reserved-quantity snapshots for each line at draft creation or revision, at the selected warehouse; the snapshot timestamp is stored with the request line.
+- Existing on-hand and reserved quantities remain authoritative. There is no separate refresh-stock endpoint in V1; editing and re-saving the draft creates a new snapshot.
 - The stock check is advisory at request time; it does not reserve stock or reduce balances.
 - A request must not be silently reduced or auto-fulfilled from stock.
 - The requester may split or amend a request following a documented shortage, subject to the same approval process.
@@ -86,8 +87,8 @@ Server validation checks:
 - A requisition may reference an active Workspace financial budget compatible with the requisition's currency, branch, category and required date.
 - Submission reserves an estimated commitment, separate from ledger actuals.
 - Available budget must be calculated as target budget minus ledger actual expenses and other active commitments for the matching budget period/scope.
-- Commitments are append-only state transitions with amount snapshots and actor/reason metadata.
-- A commitment is not posted to the ledger. It must not be represented as an expense.
+- Commitment lifecycle is held → ordered or held → released in V1. Each transition is accompanied by a procurement event and actor/reason metadata; amount and currency snapshots are retained in the commitment record.
+- A commitment is not posted to the ledger. It must not be represented as an expense. Final reconciliation of ordered commitments against paid/posted purchase documents is not implemented in V1.
 - Resubmission revalidates the amount and budget; cancellation/rejection releases a reserved commitment.
 - On purchase-order conversion, the commitment is linked to the generated order and remains visible as an outstanding commitment until the PO/payable workflow explicitly reconciles it.
 - Budget overrun/override behavior must be an explicit, permissioned policy. No silent override is allowed.
@@ -106,14 +107,14 @@ Server validation checks:
 All tables use tenant_id, workspace_id, timestamps and composite foreign keys to prevent cross-Workspace relationships.
 
 - procurement_approval_policies: policy revision, active flag and Workspace-level configuration.
-- procurement_approval_policy_steps: sequence, threshold range, required approver role/permission and required votes.
-- procurement_requisitions: number, requester, department, branch, warehouse, budget, currency, dates, status, revision, estimated total, policy revision, conversion references and idempotency key.
-- procurement_requisition_items: product, requested/approved quantity, estimate, unit and line note.
-- procurement_approval_steps: frozen step snapshot, approver requirement, pending/approved/rejected state and decision reference.
+- procurement_approval_policies: immutable Workspace policy versions with an ordered JSON list of eligible roles and the budget-required flag. Monetary thresholds and vote quorum are not implemented in V1.
+- procurement_requests: number, requester, department, branch, warehouse, budget, currency, dates, status, revision, approval round/policy version, estimated total, conversion references and optional idempotency key.
+- procurement_request_items: product, requested quantity, estimate, unit, stock on-hand/reserved snapshot, stock-check timestamp and line note.
+- procurement_approval_steps: round-scoped role snapshot, sequence, pending/approved/rejected/returned state and decision metadata; the procurement event stream preserves every decision.
 - procurement_events: append-only submission, return, rejection, approval, amendment, stock-check, quote award, cancellation and conversion events.
 - procurement_supplier_quotes: supplier, external reference, currency, validity, delivery estimate, totals and evaluation metadata.
 - procurement_supplier_quote_items: product, quantity, unit, unit price and line total snapshot.
-- procurement_budget_commitments: requisition, budget, amount/currency snapshot, held/ordered/released/reconciled state and optional purchase-order reference.
+- procurement_budget_commitments: requisition, budget, amount/currency snapshot, held/ordered/released state and optional purchase-order reference. The schema reserves a possible reconciled state, but V1 does not yet expose a reconciliation action.
 
 Before creating migrations, confirm all existing unique keys and FK names from the exact branch migrations. Use restrictive deletion for procurement records; history is not deleted when users, suppliers, budgets or products become inactive.
 
@@ -145,4 +146,4 @@ Pack contributions must be registered server-side for the relevant operations, i
 
 ## Decisions intentionally left configurable
 
-No source inspected so far establishes a universal approval threshold, department hierarchy, required approver chain, supplier-score weighting, budget override threshold, or cross-currency conversion authority. Those values must be confirmed from an actual Workspace policy or detailed product manual before they can be activated. The first implementation should therefore support versioned policy configuration rather than inventing jurisdiction- or organization-specific defaults.
+No source inspected so far establishes a universal approval threshold, department hierarchy, supplier-score weighting, budget override threshold, or cross-currency conversion authority. V1 therefore uses an explicitly configured role sequence, separate score fields, same-currency quotes, and a manager-recorded award reason. Monetary approval thresholds, quorum rules, category-to-budget mappings, request consolidation and commitment reconciliation remain future, policy-driven work rather than invented defaults.
