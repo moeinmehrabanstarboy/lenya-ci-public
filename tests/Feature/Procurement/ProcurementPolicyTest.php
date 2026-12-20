@@ -152,7 +152,7 @@ class ProcurementPolicyTest extends TestCase
         }
     }
 
-    public function test_purchase_order_conversion_control_requires_procurement_and_operations_permissions(): void
+    public function test_purchase_order_conversion_control_requires_procurement_and_store_permissions(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
 
@@ -170,10 +170,10 @@ class ProcurementPolicyTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'role_key' => 'operations_only',
-            'name' => 'مدیر عملیات بدون مدیریت تدارکات',
+            'name' => 'مدیر فروشگاه بدون مدیریت تدارکات',
             'permissions' => [
                 'procurement.view',
-                'operations.manage',
+                'store.manage',
             ],
             'created_by' => $owner->getKey(),
         ]);
