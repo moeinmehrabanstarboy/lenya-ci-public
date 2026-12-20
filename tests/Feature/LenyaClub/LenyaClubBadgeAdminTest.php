@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\\Feature\\LenyaClub;
+namespace Tests\Feature\LenyaClub;
 
-use App\\Models\\LenyaClubBadge;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Models\LenyaClubBadge;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class LenyaClubBadgeAdminTest extends TestCase
 {
