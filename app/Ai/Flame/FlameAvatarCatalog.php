@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Ai\\Flame;
+namespace App\Ai\Flame;
 
 final class FlameAvatarCatalog
 {
