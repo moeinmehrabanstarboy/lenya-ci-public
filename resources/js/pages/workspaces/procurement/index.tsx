@@ -571,6 +571,7 @@ function RequestCard({
                             <h4 className="font-semibold">اصلاح پیش‌نویس / درخواست برگشتی</h4>
                             <Badge variant="outline">نسخه بعدی: {request.revision + 1}</Badge>
                         </div>
+                        <FieldError message={updateForm.errors.revision} />
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                             <div className="space-y-1.5">
                                 <Label>انبار دریافت</Label>
