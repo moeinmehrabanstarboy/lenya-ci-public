@@ -1054,6 +1054,219 @@ final class KnowledgeSourceManager
     }
 
 
+
+    /**
+     * Restore a retained superseded document as the active version without deleting history.
+     *
+     * @return array{previous_source_id: int, source_id: int, title: string, version_number: int, restored_from_version: int}
+     */
+    public function restoreDocumentVersionIfRevision(
+        User $user,
+        int $sourceId,
+        string $expectedUpdatedAt,
+        string $expectedRevision,
+        int $historicalSourceId,
+        string $historicalExpectedUpdatedAt,
+        string $historicalExpectedRevision,
+    ): array {
+        if ($sourceId < 1 || $historicalSourceId < 1 || $sourceId === $historicalSourceId) {
+            throw ValidationException::withMessages([
+                'historical_source_id' => 'Choose a different retained document version to restore.',
+            ]);
+        }
+
+        $workspace = $this->access->assertCanManage($user);
+        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw ValidationException::withMessages(['workspace' => 'Document version restoration requires an active business Workspace.']);
+        }
+
+        $tenantId = (int) $workspace->tenant_id;
+        $workspaceId = (int) $workspace->getKey();
+        $lock = Cache::lock('ai-knowledge-lifecycle:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
+
+        try {
+            $lock->block(10);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([
+                'source_id' => 'This knowledge document is undergoing another version change. Refresh the catalog before retrying.',
+            ]);
+        }
+
+        try {
+            return DB::transaction(function () use (
+                $tenantId,
+                $workspaceId,
+                $sourceId,
+                $expectedUpdatedAt,
+                $expectedRevision,
+                $historicalSourceId,
+                $historicalExpectedUpdatedAt,
+                $historicalExpectedRevision,
+            ): array {
+                $sources = AiKnowledgeSource::query()
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNull('deleted_at')
+                    ->where('retention_until', '>', now())
+                    ->whereIn('id', [$sourceId, $historicalSourceId])
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy(fn (AiKnowledgeSource $source): int => (int) $source->getKey());
+
+                if ($sources->count() !== 2) {
+                    throw ValidationException::withMessages([
+                        'historical_source_id' => 'Both versions must exist in the authenticated active Workspace and remain within retention.',
+                    ]);
+                }
+
+                /** @var AiKnowledgeSource $current */
+                $current = $sources->get($sourceId);
+                /** @var AiKnowledgeSource $historical */
+                $historical = $sources->get($historicalSourceId);
+
+                $currentUpdatedAt = $current->updated_at?->toISOString() ?? '';
+                if ($currentUpdatedAt === ''
+                    || ! hash_equals($currentUpdatedAt, $expectedUpdatedAt)
+                    || ! hash_equals($this->managementRevision($current), $expectedRevision)) {
+                    throw ValidationException::withMessages([
+                        'expected_revision' => 'The active document changed after it was reviewed. Request a new preview.',
+                    ]);
+                }
+
+                $historicalUpdatedAt = $historical->updated_at?->toISOString() ?? '';
+                if ($historicalUpdatedAt === ''
+                    || ! hash_equals($historicalUpdatedAt, $historicalExpectedUpdatedAt)
+                    || ! hash_equals($this->managementRevision($historical), $historicalExpectedRevision)) {
+                    throw ValidationException::withMessages([
+                        'historical_expected_revision' => 'The retained version changed after it was reviewed. Request a new preview.',
+                    ]);
+                }
+
+                if ($current->status !== 'ready' || $historical->status !== 'superseded') {
+                    throw ValidationException::withMessages([
+                        'historical_source_id' => 'Restore requires one active ready version and one retained superseded version.',
+                    ]);
+                }
+
+                $currentMetadata = is_array($current->metadata) ? $current->metadata : [];
+                $historicalMetadata = is_array($historical->metadata) ? $historical->metadata : [];
+                $versionGroupId = $currentMetadata['version_group_id'] ?? null;
+                if (! is_string($versionGroupId)
+                    || ! Str::isUuid($versionGroupId)
+                    || ! hash_equals($versionGroupId, (string) ($historicalMetadata['version_group_id'] ?? ''))
+                    || ($currentMetadata['is_current_version'] ?? true) !== true
+                    || ($historicalMetadata['is_current_version'] ?? true) !== false) {
+                    throw ValidationException::withMessages([
+                        'historical_source_id' => 'The selected source is not part of this document version history.',
+                    ]);
+                }
+
+                $currentVersion = (int) ($currentMetadata['version_number'] ?? 0);
+                $historicalVersion = (int) ($historicalMetadata['version_number'] ?? 0);
+                if ($currentVersion < 1
+                    || $currentVersion >= 999_999
+                    || $historicalVersion < 1
+                    || $historicalVersion >= $currentVersion) {
+                    throw ValidationException::withMessages([
+                        'historical_source_id' => 'The selected historical version or next version number is invalid.',
+                    ]);
+                }
+
+                $currentExtension = strtolower(pathinfo((string) $current->original_filename, PATHINFO_EXTENSION));
+                $historicalExtension = strtolower(pathinfo((string) $historical->original_filename, PATHINFO_EXTENSION));
+                $currentIsPdf = $currentExtension === 'pdf';
+                $historicalIsPdf = $historicalExtension === 'pdf';
+                if (! in_array($currentExtension, self::DOCUMENT_EXTENSIONS, true)
+                    || ! in_array($historicalExtension, self::DOCUMENT_EXTENSIONS, true)
+                    || $currentIsPdf !== $historicalIsPdf
+                    || hash_equals((string) $current->checksum, (string) $historical->checksum)) {
+                    throw ValidationException::withMessages([
+                        'historical_source_id' => 'The retained version does not match the active document type or content.',
+                    ]);
+                }
+
+                foreach ([$current, $historical] as $document) {
+                    $path = (string) $document->storage_path;
+                    if ($path === '' || ! Storage::disk('local')->exists($path)) {
+                        throw ValidationException::withMessages([
+                            'historical_source_id' => 'A retained encrypted document is unavailable; restoration was stopped.',
+                        ]);
+                    }
+
+                    $ciphertext = Storage::disk('local')->get($path);
+                    if (! is_string($ciphertext) || $ciphertext === '') {
+                        throw ValidationException::withMessages([
+                            'historical_source_id' => 'A retained encrypted document could not be verified.',
+                        ]);
+                    }
+
+                    try {
+                        $plaintext = Crypt::decryptString($ciphertext);
+                    } catch (Throwable) {
+                        throw ValidationException::withMessages([
+                            'historical_source_id' => 'A retained encrypted document failed its integrity check.',
+                        ]);
+                    }
+
+                    if (! hash_equals((string) $document->checksum, hash('sha256', $plaintext))) {
+                        throw ValidationException::withMessages([
+                            'historical_source_id' => 'A retained document checksum does not match its encrypted file.',
+                        ]);
+                    }
+
+                    if (! AiKnowledgeChunk::query()
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('source_id', $document->getKey())
+                        ->exists()) {
+                        throw ValidationException::withMessages([
+                            'historical_source_id' => 'Both versions must retain a completed searchable index before restoration.',
+                        ]);
+                    }
+                }
+
+                $nextVersion = $currentVersion + 1;
+                $timestamp = now();
+                $historicalMetadata['is_current_version'] = true;
+                unset($historicalMetadata['superseded_by_source_id'], $historicalMetadata['superseded_at']);
+
+                $current->forceFill([
+                    'status' => 'superseded',
+                    'metadata' => array_merge($currentMetadata, [
+                        'is_current_version' => false,
+                        'superseded_by_source_id' => (int) $historical->getKey(),
+                        'superseded_at' => $timestamp->toISOString(),
+                    ]),
+                ])->save();
+
+                $historical->forceFill([
+                    'status' => 'ready',
+                    'title' => (string) $current->title,
+                    'metadata' => array_merge($historicalMetadata, [
+                        'version_number' => $nextVersion,
+                        'is_current_version' => true,
+                        'previous_source_id' => (int) $current->getKey(),
+                        'restored_from_version_number' => $historicalVersion,
+                        'activated_at' => $timestamp->toISOString(),
+                        'restored_at' => $timestamp->toISOString(),
+                    ]),
+                ])->save();
+
+                return [
+                    'previous_source_id' => (int) $current->getKey(),
+                    'source_id' => (int) $historical->getKey(),
+                    'title' => (string) $historical->title,
+                    'version_number' => $nextVersion,
+                    'restored_from_version' => $historicalVersion,
+                ];
+            }, 3);
+        } finally {
+            $lock->release();
+        }
+    }
+
+
     public function deleteIfRevision(
         User $user,
         int $sourceId,
