@@ -31,7 +31,12 @@ void test('secondary Personal Finance pages exist and use the shared shell', () 
 
 void test('Personal Finance pages avoid raw HTTP and browser persistence APIs outside the preview endpoint', () => {
     for (const path of pages.filter(
-        (path) => !path.endsWith('/recurring/index.tsx'),
+        (path) =>
+            path !==
+            resolve(
+                root,
+                'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+            ),
     )) {
         const source = readFileSync(path, 'utf8');
         assert.doesNotMatch(
