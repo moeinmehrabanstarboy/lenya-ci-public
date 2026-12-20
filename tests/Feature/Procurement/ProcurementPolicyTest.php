@@ -416,6 +416,78 @@ class ProcurementPolicyTest extends TestCase
         }
     }
 
+    public function test_submission_rejects_a_policy_whose_approver_role_was_removed(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'temporary-procurement-approver',
+            'name' => 'Temporary procurement approver',
+            'permissions' => json_encode(['procurement.approve'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $unitId = $operations->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'procurement-stale-policy-product',
+            'name' => 'کالای سیاست منقضی',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار سیاست منقضی',
+        ]);
+
+        $procurement = app(WorkspaceProcurementService::class);
+        $procurement->configurePolicy($workspace, $owner, [
+            'approval_steps' => [['role' => 'temporary-procurement-approver']],
+            'require_budget' => false,
+        ]);
+
+        $requestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'آزمون نقش حذف‌شده',
+            'justification' => 'سیاست باید در زمان ارسال دوباره اعتبارسنجی شود.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '2.0000',
+            ]],
+        ]);
+
+        DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('role_key', 'temporary-procurement-approver')
+            ->delete();
+
+        try {
+            $procurement->submit($workspace, $requestId, $owner);
+            $this->fail('A requisition must not be submitted with a removed approver role.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('policy', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'status' => 'draft',
+            'approval_round' => 0,
+        ]);
+        $this->assertDatabaseCount('procurement_approval_steps', 0);
+        $this->assertDatabaseMissing('procurement_events', [
+            'procurement_request_id' => $requestId,
+            'event_type' => 'submitted',
+        ]);
+    }
+
     public function test_request_can_be_approved_sourced_and_converted_to_the_existing_purchase_order_flow(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
