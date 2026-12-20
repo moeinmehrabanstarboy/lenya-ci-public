@@ -9,6 +9,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Operations\Decimal;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -298,11 +299,12 @@ class ProcurementPolicyTest extends TestCase
             'status' => 'draft',
             'requested_by' => $owner->getKey(),
         ]);
-        $this->assertDatabaseHas('procurement_request_items', [
-            'procurement_request_id' => $requestId,
-            'product_id' => $productId,
-            'quantity' => '2.0000',
-        ]);
+        $storedQuantity = DB::table('procurement_request_items')
+            ->where('procurement_request_id', $requestId)
+            ->where('product_id', $productId)
+            ->value('quantity');
+
+        $this->assertSame('2.0000', Decimal::add((string) $storedQuantity, '0'));
 
         $procurement->submit($workspace, $requestId, $owner);
 
