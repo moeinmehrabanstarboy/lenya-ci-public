@@ -801,6 +801,6 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             $secondOrderNumber,
             array_column($readerSummary['recent_sales'], 'order_number'),
         );
-        $this->assertFalse($readerSummary['capabilities']['can_view_financials']);
+        $this->assertFalse($readerSummary['can_view_financials']);
     }
 }
