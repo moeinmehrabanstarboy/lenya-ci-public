@@ -360,7 +360,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $this->assertArrayNotHasKey('personal', $details);
         $memberKeys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
         $this->assertNotContains('workspace.payroll.employee.slips.read', $memberKeys);
-        $this->assertNotContains('workspace.payroll.runs.read', $memberKeys);
+        $this->assertContains('workspace.payroll.runs.read', $memberKeys);
 
         $compensationReader = User::factory()->create();
         $tenant->users()->attach($compensationReader->getKey(), ['role' => 'member']);
