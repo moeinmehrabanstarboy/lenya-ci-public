@@ -3817,3 +3817,14 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - `development` before this documentation commit: `7279d5abf09aa10bea6ec6ef745c0aa77bde640e`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. No changes or merge were made to `main`; no PR or feature branch was merged.
 
 **Next:** pull the current `origin/development` into the isolated Windows/WAMP checkout, review pending migrations before applying them (preserve/backup the existing local database), then run the dashboard/Club/Flame/QR/poster/game smoke tests. Keep `main` untouched.
+
+
+## Flame retry request identity repair — 2026-12-20
+
+- Work was performed only on `development`; no change was made to `main`, and no merge/rebase was performed.
+- Root cause confirmed in `ChatGateway::replay`: a repeated `client_request_id` for a terminal failed/cancelled/expired request is deliberately replayed as an error instructing the client to issue a fresh ID. The frontend `useAiChat.retry()` previously reused the same `PendingRequest.requestId` unconditionally, so the retry repeated the terminal request forever.
+- Updated `resources/js/hooks/ai/use-ai-chat.ts`: terminal SSE errors now rotate the client request ID before the next explicit retry; `request_in_progress` keeps the same idempotency key so an active request is not duplicated. An intentional local abort also prepares a fresh ID for the next retry. The local assistant message identity is retained so the retry replaces the same pending bubble.
+- Added a frontend contract assertion in `tests/Frontend/AI/flame-assistant-contract.test.mjs` for terminal ID rotation and in-flight replay preservation.
+- Commits: implementation `353a226e2fba3f00f82cebaf59c810fbb50d69c9`; regression contract `fb794b4512c1ae4395ccaa11a4de4ac167451486` (latest candidate when recorded).
+- Validation is not yet complete: GitHub Actions for the candidate are pending/in progress — security audit run `50689283952`, tests run `50689283997`, frontend formatter run `50689283953`, and Operations MySQL run `50689283941`. No passing result is claimed. Local WAMP/browser reproduction and runtime smoke test remain pending.
+- Next: collect exact-candidate CI results; repair only evidence-backed failures; then verify locally by sending a greeting, forcing/observing a terminal failure or cancellation, and pressing retry once. Confirm a fresh request is created and the assistant responds. Keep `main` untouched.
