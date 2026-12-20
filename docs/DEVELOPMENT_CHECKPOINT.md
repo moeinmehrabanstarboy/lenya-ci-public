@@ -3755,3 +3755,17 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - Owner-side Windows/WAMP visual and local acceptance were not run in this environment. The existing `C:\\wamp64\\www\\lenya` checkout was not modified; local acceptance remains a separate owner-side step.
 
 **Next:** pull `origin/development` into the isolated local test checkout and perform the Windows/WAMP smoke test. Do not edit or merge `main`.
+
+
+## Lenya Club personal experience — development continuation — 2026-12-20
+
+- Implementation and CI repairs were applied only to `development`; current code/format head before this documentation commit: `0f8976af6a674dcf0bb23287d3d3d90db0d36684`.
+- Added the authenticated Lenya Club personal area, XP/level/badge ledger, learning games, Flame idea lab, QR/poster tools, Growth administration routes and navigation.
+- Preserved the newer Flame AI implementation already in development; reconciled rather than replaced shared AI components.
+- Fixed Pint, TypeScript/Wayfinder breadcrumbs, SPA native-download contract, Assistant Composer voice callback compatibility, and duplicate stop-response announcement.
+- Growth validation on `fa8a71376b593bd6c5781dd41de530bb9f337eec` passed: 81 tests / 873 assertions, Pint, production build, TypeScript, Growth security audit, and Growth MySQL migration/behavior checks. Live Qwen3.5 and Persian Piper/Whisper round-trip checks passed on that run.
+- Exact current code head `0f8976af6a674dcf0bb23287d3d3d90db0d36684`: security audit `50685699578` passed; SQLite/full quality run `50685694672` was pending and MySQL run `50685697182` was in progress at checkpoint time. Exact-head browser/voice and full MySQL results remain to be collected; prior duplicate stop-announcement failure was repaired in `134be6d9518fdfa7fd83035383a3247c6c79505e`.
+- New detailed handoff: `docs/checkpoints/LENYA_CLUB.md`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not changed. No branch or PR was merged.
+- Next: collect exact-head tests/browser/MySQL results, fix only verified failures, update both checkpoints, and leave `main` untouched.
+
