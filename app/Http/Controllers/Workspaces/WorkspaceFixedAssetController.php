@@ -192,7 +192,6 @@ final class WorkspaceFixedAssetController extends Controller
                         ->where('branch_memberships.tenant_id', $tenant->getKey())
                         ->where('branch_memberships.workspace_id', $workspace->getKey())
                         ->whereIn('branch_memberships.branch_id', $manageableBranchScope)
-                        ->whereIn('branch_memberships.role', ['branch_manager', 'supervisor', 'employee', 'operator', 'organization_manager'])
                         ->where('branch_memberships.status', 'active');
                 });
             })
