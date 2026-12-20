@@ -289,6 +289,86 @@ final class IndustryWorkflowCatalog
                     ],
                 ],
             ],
+
+            'stone_processing' => [
+                'title' => 'سنگ‌بری و سنگ‌فروشی',
+                'description' => 'ثبت سفارش سنگ، مشخصات قطعه، ابعاد، برآورد و کنترل کیفیت؛ بدون دستور کار ماشین‌آلات.',
+                'record_types' => [
+                    'stone_job' => [
+                        'label' => 'سفارش سنگ',
+                        'initial_status' => 'draft',
+                        'statuses' => ['draft' => 'پیش‌نویس', 'measured' => 'اندازه‌گیری ثبت شد', 'quoted' => 'برآورد ارائه شد', 'approved' => 'تأیید مشتری', 'in_process' => 'در حال آماده‌سازی', 'quality_check' => 'کنترل کیفیت', 'ready' => 'آماده تحویل', 'delivered' => 'تحویل‌شده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['draft' => ['measured', 'cancelled'], 'measured' => ['quoted', 'cancelled'], 'quoted' => ['approved', 'cancelled'], 'approved' => ['in_process', 'cancelled'], 'in_process' => ['quality_check'], 'quality_check' => ['in_process', 'ready'], 'ready' => ['delivered'], 'delivered' => [], 'cancelled' => []],
+                        'fields' => [
+                            'stone_type' => ['label' => 'نوع سنگ', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'finish_type' => ['label' => 'نوع پرداخت', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
+                            'length_mm' => ['label' => 'طول (میلی‌متر)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'gt:0', 'max:30000']],
+                            'width_mm' => ['label' => 'عرض (میلی‌متر)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'gt:0', 'max:30000']],
+                            'thickness_mm' => ['label' => 'ضخامت (میلی‌متر)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'gt:0', 'max:1000']],
+                            'quantity' => ['label' => 'تعداد یا مقدار', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100000']],
+                            'unit' => ['label' => 'واحد', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:24']],
+                        ],
+                    ],
+                ],
+            ],
+            'currency_exchange' => [
+                'title' => 'دفتر خدمات ارزی',
+                'description' => 'ثبت و پیگیری درخواست و مستندات اداری؛ نرخ‌گذاری، اجرای تبدیل ارز، دریافت/پرداخت و تسویه در این گردش‌کار انجام نمی‌شود و نیازمند مجوز و اتصال قانونی جداگانه است.',
+                'record_types' => [
+                    'exchange_service_case' => [
+                        'label' => 'درخواست خدمات ارزی',
+                        'initial_status' => 'received',
+                        'statuses' => ['received' => 'دریافت درخواست', 'compliance_review' => 'بررسی انطباق', 'documents_pending' => 'در انتظار مدارک', 'external_quote_recorded' => 'مرجع پیشنهاد ثبت شد', 'authorized_for_external_service' => 'تأیید مرجع مجاز ثبت شد', 'closed' => 'پرونده بسته شد', 'rejected' => 'ردشده'],
+                        'transitions' => ['received' => ['compliance_review', 'rejected'], 'compliance_review' => ['documents_pending', 'external_quote_recorded', 'rejected'], 'documents_pending' => ['compliance_review', 'rejected'], 'external_quote_recorded' => ['authorized_for_external_service', 'rejected'], 'authorized_for_external_service' => ['closed'], 'closed' => [], 'rejected' => []],
+                        'fields' => [
+                            'service_reference' => ['label' => 'شناسه درخواست', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:80']],
+                            'requested_service' => ['label' => 'نوع خدمت درخواستی', 'type' => 'select', 'required' => true, 'options' => ['information', 'account_documentation', 'licensed_provider_referral'], 'rules' => ['required', 'string', 'in:information,account_documentation,licensed_provider_referral']],
+                            'source_currency' => ['label' => 'ارز مبدأ (کد)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'size:3']],
+                            'target_currency' => ['label' => 'ارز مقصد (کد)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'size:3']],
+                            'provider_reference' => ['label' => 'مرجع ارائه‌دهنده مجاز', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'compliance_reference' => ['label' => 'مرجع بررسی انطباق', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'documents_reference' => ['label' => 'مرجع نگهداری مستندات', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                        ],
+                    ],
+                ],
+            ],
+            'general_service' => [
+                'title' => 'سایر مشاغل خدماتی',
+                'description' => 'قالب عمومی برای مشاغل خدماتی که هنوز گردش‌کار اختصاصی تأییدشده ندارند.',
+                'record_types' => [
+                    'service_case' => [
+                        'label' => 'پرونده خدمت',
+                        'initial_status' => 'received',
+                        'statuses' => ['received' => 'ثبت‌شده', 'scheduled' => 'برنامه‌ریزی‌شده', 'in_progress' => 'در حال انجام', 'waiting_customer' => 'در انتظار مشتری', 'completed' => 'تکمیل‌شده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['received' => ['scheduled', 'cancelled'], 'scheduled' => ['in_progress', 'cancelled'], 'in_progress' => ['waiting_customer', 'completed'], 'waiting_customer' => ['in_progress', 'cancelled'], 'completed' => [], 'cancelled' => []],
+                        'fields' => [
+                            'service_category' => ['label' => 'دسته خدمت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'assigned_professional' => ['label' => 'مسئول ارائه خدمت', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'service_summary' => ['label' => 'شرح درخواست', 'type' => 'textarea', 'required' => true, 'rules' => ['required', 'string', 'max:1200']],
+                            'requested_for' => ['label' => 'تاریخ موردنظر', 'type' => 'date', 'required' => false, 'rules' => ['nullable', 'date']],
+                        ],
+                    ],
+                ],
+            ],
+            'general_manufacturing' => [
+                'title' => 'سایر واحدهای تولیدی',
+                'description' => 'قالب عمومی ثبت سفارش تولید، مقدار برنامه و واقعی، ضایعات و کنترل کیفیت.',
+                'record_types' => [
+                    'production_job' => [
+                        'label' => 'سفارش تولید',
+                        'initial_status' => 'planned',
+                        'statuses' => ['planned' => 'برنامه‌ریزی‌شده', 'in_progress' => 'در حال تولید', 'quality_hold' => 'در انتظار کنترل کیفیت', 'released' => 'آزادشده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['planned' => ['in_progress', 'cancelled'], 'in_progress' => ['quality_hold', 'released'], 'quality_hold' => ['in_progress', 'released'], 'released' => [], 'cancelled' => []],
+                        'fields' => [
+                            'product_name' => ['label' => 'محصول', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:140']],
+                            'planned_quantity' => ['label' => 'مقدار برنامه‌ریزی‌شده', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100000000']],
+                            'actual_quantity' => ['label' => 'مقدار تولید واقعی', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
+                            'waste_quantity' => ['label' => 'مقدار ضایعات', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
+                            'unit' => ['label' => 'واحد سنجش', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:24']],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 
