@@ -46,6 +46,11 @@ final class WorkspaceProcurementService
                     ->on('branches.workspace_id', '=', 'requests.workspace_id')
                     ->on('branches.id', '=', 'requests.branch_id');
             })
+            ->leftJoin('financial_budgets as budgets', function ($join): void {
+                $join->on('budgets.tenant_id', '=', 'requests.tenant_id')
+                    ->on('budgets.workspace_id', '=', 'requests.workspace_id')
+                    ->on('budgets.id', '=', 'requests.budget_id');
+            })
             ->where('requests.tenant_id', $tenant->getKey())
             ->where('requests.workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('requests.branch_id', $branchScope))
@@ -66,6 +71,7 @@ final class WorkspaceProcurementService
                 'requesters.name as requester_name',
                 'warehouses.name as warehouse_name',
                 'branches.name as branch_name',
+                'budgets.name as budget_name',
                 'requests.budget_id',
                 'requests.selected_quote_id',
                 'requests.purchase_order_id',
@@ -130,6 +136,42 @@ final class WorkspaceProcurementService
                 ->get()
                 ->groupBy('procurement_request_id');
 
+        $quoteItems = $requestIds === []
+            ? collect()
+            : DB::table('procurement_supplier_quote_items as items')
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.tenant_id', '=', 'items.tenant_id')
+                        ->on('products.workspace_id', '=', 'items.workspace_id')
+                        ->on('products.id', '=', 'items.product_id');
+                })
+                ->join('operations_units as units', function ($join): void {
+                    $join->on('units.tenant_id', '=', 'items.tenant_id')
+                        ->on('units.workspace_id', '=', 'items.workspace_id')
+                        ->on('units.id', '=', 'items.unit_id');
+                })
+                ->where('items.tenant_id', $tenant->getKey())
+                ->where('items.workspace_id', $workspace->getKey())
+                ->whereIn('items.quote_id', function ($query) use ($tenant, $workspace, $requestIds): void {
+                    $query->select('id')
+                        ->from('procurement_supplier_quotes')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->whereIn('procurement_request_id', $requestIds);
+                })
+                ->orderBy('items.id')
+                ->get([
+                    'items.quote_id',
+                    'items.product_id',
+                    'items.unit_id',
+                    'items.quantity',
+                    'items.unit_price',
+                    'items.line_total',
+                    'products.name as product_name',
+                    'products.sku',
+                    'units.name as unit_name',
+                ])
+                ->groupBy('quote_id');
+
         $quotes = $requestIds === []
             ? collect()
             : DB::table('procurement_supplier_quotes as quotes')
@@ -160,7 +202,7 @@ final class WorkspaceProcurementService
                 ])
                 ->groupBy('procurement_request_id');
 
-        $requests = $requests->map(function ($request) use ($items, $approvalSteps, $quotes, $events, $actor): array {
+        $requests = $requests->map(function ($request) use ($items, $approvalSteps, $quotes, $quoteItems, $events, $actor): array {
             return [
                 'id' => (int) $request->id,
                 'number' => $request->request_number,
@@ -178,6 +220,7 @@ final class WorkspaceProcurementService
                 'warehouseName' => $request->warehouse_name,
                 'branchName' => $request->branch_name,
                 'budgetId' => $request->budget_id ? (int) $request->budget_id : null,
+                'budgetName' => $request->budget_name,
                 'purchaseOrderId' => $request->purchase_order_id ? (int) $request->purchase_order_id : null,
                 'isMine' => (int) $request->requested_by === (int) $actor->getKey(),
                 'items' => ($items->get($request->id) ?? collect())->map(fn ($item): array => [
@@ -222,6 +265,16 @@ final class WorkspaceProcurementService
                     'status' => $quote->status,
                     'evaluationNotes' => $quote->evaluation_notes,
                     'awardReason' => $quote->award_reason,
+                    'items' => ($quoteItems->get($quote->id) ?? collect())->map(fn ($item): array => [
+                        'productId' => (int) $item->product_id,
+                        'productName' => $item->product_name,
+                        'sku' => $item->sku,
+                        'unitId' => (int) $item->unit_id,
+                        'unitName' => $item->unit_name,
+                        'quantity' => $item->quantity,
+                        'unitPrice' => $item->unit_price,
+                        'lineTotal' => $item->line_total,
+                    ])->values()->all(),
                 ])->values()->all(),
             ];
         })->values();
@@ -264,6 +317,23 @@ final class WorkspaceProcurementService
             ->orderBy('name')
             ->get(['id', 'name', 'currency', 'starts_on', 'ends_on', 'branch_id']);
 
+        $approvalRoles = collect([
+            ['role' => 'owner', 'name' => 'مالک فضای کاری'],
+            ['role' => 'admin', 'name' => 'مدیر سامانه'],
+            ['role' => 'manager', 'name' => 'مدیر'],
+        ])->filter(fn (array $candidate): bool => $this->permissions->allows($candidate['role'], 'procurement.approve', (int) $workspace->getKey()))
+            ->merge(DB::table('workspace_roles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->orderBy('name')
+                ->get(['role_key', 'name'])
+                ->map(fn ($candidate): array => [
+                    'role' => (string) $candidate->role_key,
+                    'name' => (string) $candidate->name,
+                ])
+                ->filter(fn (array $candidate): bool => $this->permissions->allows($candidate['role'], 'procurement.approve', (int) $workspace->getKey())))
+            ->values();
+
         $policy = DB::table('procurement_approval_policies')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -290,6 +360,7 @@ final class WorkspaceProcurementService
                 'approvalSteps' => json_decode((string) $policy->approval_steps, true) ?: [],
                 'requireBudget' => (bool) $policy->require_budget,
             ] : null,
+            'approvalRoles' => $approvalRoles,
             'permissions' => [
                 'canRequest' => $this->permissions->allows($role, 'procurement.request', (int) $workspace->getKey()),
                 'canApprove' => $this->permissions->allows($role, 'procurement.approve', (int) $workspace->getKey()),
