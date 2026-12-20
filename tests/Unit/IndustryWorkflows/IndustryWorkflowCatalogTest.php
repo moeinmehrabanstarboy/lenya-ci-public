@@ -375,6 +375,19 @@ final class IndustryWorkflowCatalogTest extends TestCase
             ['item_specification', 'measured_goods', 'special_order'],
             array_keys($iron['record_types']),
         );
+
+        $retailProfiles = array_filter(
+            WorkspaceProfileCatalog::selectableProfiles(),
+            static fn (array $profile): bool => ($profile['workflow_domain'] ?? null) === 'retail_trade',
+        );
+        $domainRecordTypeCount = count(IndustryWorkflowCatalog::forDomain('retail_trade')['record_types']);
+        $this->assertCount(25, $retailProfiles);
+
+        foreach ($retailProfiles as $profileId => $profile) {
+            $profileRecordTypeCount = count(IndustryWorkflowCatalog::forProfile($profile)['record_types']);
+            $this->assertGreaterThan(0, $profileRecordTypeCount, $profileId);
+            $this->assertLessThan($domainRecordTypeCount, $profileRecordTypeCount, $profileId.' must not expose the entire shared retail catalogue.');
+        }
     }
 
     #[Test]
