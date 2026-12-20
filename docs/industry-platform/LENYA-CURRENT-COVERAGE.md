@@ -186,3 +186,12 @@ Status distinctions:
 - **Full vendor parity:** not declared until product manuals, editions, optional kits, reports, integrations, accounting effects and owner acceptance have been verified.
 
 Medical workflows are administrative-only and minimize personal data; the engine does not store clinical information. Currency workflows do not execute transactions or settle money. Recycling workflows exclude hazardous materials. Wood/MDF and stone workflows capture administrative order specifications, not machinery instructions. Sports workflows do not provide betting.
+
+
+## Workflow integrity delta — 2026-12-20
+
+- Workflow event rows are append-only at the Eloquent model boundary: event updates and deletions throw, while item lifecycle changes append a new revisioned event.
+- Creation idempotency is bound to the tenant, Workspace, branch, profile-domain, record type and canonical payload. Transition idempotency is bound to the specific item and branch so a key cannot replay across records.
+- Currency-service cases are administrative compliance/referral records only. Transaction amount, unit, quantity and currency fields are prohibited; an organization default currency is not copied into the currency-service item.
+- Medical-practice appointment records use a fixed generic title, reject direct contact-name/phone fields, accept only a non-identifying opaque reference, and reject free-form transition notes. No diagnosis, prescription or clinical-history schema is provided.
+- These are code/test additions on the mission branch. They remain unverified by exact-head CI until the full workflow matrix runs.
