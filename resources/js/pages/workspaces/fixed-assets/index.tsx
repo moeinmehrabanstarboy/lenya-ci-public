@@ -114,6 +114,7 @@ function AssetManagement({
         manufacturer: asset.manufacturer ?? '',
         model: asset.model ?? '',
         serial_number: asset.serialNumber ?? '',
+        source_reference: asset.sourceReference ?? '',
         location: asset.location ?? '',
         notes: asset.notes ?? '',
     });
@@ -197,6 +198,11 @@ function AssetManagement({
                     <div className="space-y-1.5">
                         <Label htmlFor={'asset-serial-' + asset.id}>شماره سریال</Label>
                         <Input id={'asset-serial-' + asset.id} value={update.data.serial_number} onChange={(event) => update.setData('serial_number', event.target.value)} maxLength={120} />
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label htmlFor={'asset-source-' + asset.id}>مرجع خرید / سند منبع</Label>
+                        <Input id={'asset-source-' + asset.id} value={update.data.source_reference} onChange={(event) => update.setData('source_reference', event.target.value)} maxLength={150} />
+                        <FieldError message={update.errors.source_reference} />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor={'asset-location-' + asset.id}>محل استقرار</Label>
