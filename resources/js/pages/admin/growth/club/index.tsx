@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Award, BadgeCheck, Gamepad2, ImagePlus, Save, ShieldCheck, Sparkles, Trophy, Users, Zap } from 'lucide-react';
+import { Award, BadgeCheck, ClipboardList, Gamepad2, ImagePlus, Save, ShieldCheck, Sparkles, Trophy, Users, Zap } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 type Level = { id: number; key: string; title: string; minXp: number; sortOrder: number; isActive: boolean };
@@ -11,15 +11,34 @@ type GameScenario = {
     options: { key: string; label: string }[]; correctOption: string; explanation: string;
     xpReward: number; isActive: boolean; sortOrder: number; attemptsCount: number;
 };
+type AuditEvent = { id: number; actorUserId: number; eventKey: string; subjectType: string | null; subjectId: number | null; occurredAt: string | null };
 type Props = {
     levels: Level[];
     badges: Badge[];
     posterTemplates: PosterTemplate[];
     gameScenarios: GameScenario[];
     settings: { enabled: boolean; dailyXpCap: number; weeklyXpCap: number; flameLabEnabled: boolean; qrEnabled: boolean; posterEnabled: boolean; dailyFlameLabLimit: number; inventoryGameEnabled: boolean; financialGameEnabled: boolean };
-    stats: { activeUsers30d: number; xpDistributed: number; xpToday: number; activeMissions: number; completedMissions: number; gameScenarios: number; activeGameScenarios: number };
+    stats: {
+        activeUsers30d: number; xpDistributed: number; xpToday: number; activeMissions: number;
+        completedMissions: number; gameScenarios: number; activeGameScenarios: number;
+        badgesAwarded: number; gameAttempts: number; correctGameAttempts: number;
+        qrCodesCreated: number; postersCreated: number; flameUsesToday: number;
+    };
+    recentEvents: AuditEvent[];
 };
 const number = (value: number) => value.toLocaleString('fa-IR');
+const dateTime = (value: string | null) => value ? new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
+const eventLabels: Record<string, string> = {
+    'club.settings.updated': 'تنظیمات باشگاه تغییر کرد',
+    'club.level.created': 'سطح جدید ساخته شد',
+    'club.level.updated': 'تنظیمات سطح تغییر کرد',
+    'club.badge.created': 'نشان جدید ساخته شد',
+    'club.badge.updated': 'نشان به‌روزرسانی شد',
+    'club.game_scenario.created': 'سناریوی آموزشی ساخته شد',
+    'club.game_scenario.updated': 'سناریوی آموزشی تغییر کرد',
+    'club.poster_template.created': 'قالب پوستر ساخته شد',
+    'club.poster_template.updated': 'قالب پوستر تغییر کرد',
+};
 function PosterTemplateEditor({ template }: { template: PosterTemplate }) {
     const form = useForm({
         title: template.title,
@@ -178,7 +197,7 @@ function LevelEditor({ level }: { level: Level }) {
         {Object.values(form.errors).map((error) => <p key={error} className="text-xs text-destructive sm:col-span-4">{error}</p>)}
     </form>;
 }
-export default function LenyaClubAdmin({ levels, badges, posterTemplates, gameScenarios, settings, stats }: Props) {
+export default function LenyaClubAdmin({ levels, badges, posterTemplates, gameScenarios, settings, stats, recentEvents }: Props) {
     const settingForm = useForm({ enabled: settings.enabled, daily_xp_cap: String(settings.dailyXpCap), weekly_xp_cap: String(settings.weeklyXpCap), flame_lab_enabled: settings.flameLabEnabled, qr_enabled: settings.qrEnabled, poster_enabled: settings.posterEnabled, daily_flame_lab_limit: String(settings.dailyFlameLabLimit), inventory_game_enabled: settings.inventoryGameEnabled, financial_game_enabled: settings.financialGameEnabled });
     const newTemplate = useForm({ key: '', title: '', description: '', accent_color: '#8B5CF6' });
     const newBadge = useForm({
@@ -208,15 +227,37 @@ export default function LenyaClubAdmin({ levels, badges, posterTemplates, gameSc
         <Head title="مدیریت Lenya Club" />
         <main dir="rtl" className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
             <header><p className="text-sm font-bold text-primary">مدیریت پلتفرم لنیا</p><h1 className="mt-1 text-3xl font-black">مرکز مدیریت Lenya Club</h1><p className="mt-2 text-sm text-muted-foreground">تنظیم سطح‌ها، سقف XP و مشاهده شاخص‌های تجمیعی باشگاه.</p></header>
-            <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {[
-                    { label: 'کاربران فعال ۳۰ روزه', value: stats.activeUsers30d, icon: <Users /> },
+                    { label: 'کاربران دارای فعالیت در ۳۰ روز', value: stats.activeUsers30d, icon: <Users /> },
                     { label: 'XP توزیع‌شده', value: stats.xpDistributed, icon: <Zap /> },
                     { label: 'XP امروز', value: stats.xpToday, icon: <Sparkles /> },
                     { label: 'مأموریت فعال', value: stats.activeMissions, icon: <Trophy /> },
                     { label: 'مأموریت تکمیل‌شده', value: stats.completedMissions, icon: <Award /> },
+                    { label: 'نشان‌های دریافت‌شده', value: stats.badgesAwarded, icon: <BadgeCheck /> },
+                    { label: 'تلاش بازی', value: stats.gameAttempts, icon: <Gamepad2 /> },
+                    { label: 'پاسخ درست بازی', value: stats.correctGameAttempts, icon: <Target /> },
+                    { label: 'کدهای QR ساخته‌شده', value: stats.qrCodesCreated, icon: <QrCode /> },
+                    { label: 'پوسترهای ذخیره‌شده', value: stats.postersCreated, icon: <ImagePlus /> },
+                    { label: 'درخواست شعله امروز', value: stats.flameUsesToday, icon: <Sparkles /> },
                 ].map((item) => <Card key={item.label}><CardContent className="flex items-center gap-3 p-4"><span className="rounded-xl bg-primary/10 p-3 text-primary">{item.icon}</span><div><p className="text-xs text-muted-foreground">{item.label}</p><p className="text-2xl font-black tabular-nums">{number(item.value)}</p></div></CardContent></Card>)}
             </section>
+            <Card>
+                <CardHeader><CardTitle className="flex items-center gap-2"><ClipboardList className="size-5 text-primary" /> رویدادهای مدیریتی Lenya Club</CardTitle></CardHeader>
+                <CardContent className="space-y-3">
+                    {recentEvents.length ? recentEvents.map((event) => (
+                        <div key={event.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 last:border-0 last:pb-0">
+                            <div className="min-w-0">
+                                <p className="text-sm font-semibold">{eventLabels[event.eventKey] ?? event.eventKey}</p>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    مدیر #{number(event.actorUserId)} · {event.subjectType ?? 'رویداد'}{event.subjectId ? ' #' + number(event.subjectId) : ''}
+                                </p>
+                            </div>
+                            <time className="shrink-0 text-xs text-muted-foreground">{dateTime(event.occurredAt)}</time>
+                        </div>
+                    )) : <p className="text-sm text-muted-foreground">هنوز رویداد مدیریتی ثبت نشده است.</p>}
+                </CardContent>
+            </Card>
             <section className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">
                 <Card><CardHeader><CardTitle className="flex items-center gap-2"><Trophy className="size-5 text-primary" /> مدیریت سطح‌ها</CardTitle></CardHeader><CardContent className="space-y-3">
                     {levels.map((level) => <LevelEditor key={level.id} level={level} />)}
