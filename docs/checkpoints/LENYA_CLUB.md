@@ -69,3 +69,22 @@
 - No PR or branch was merged by this continuation.
 
 **Next action:** collect the exact-head CI job results, repair any remaining failure, and update this checkpoint. Do not edit or merge `main`.
+
+
+## Final integration verification update — 2026-12-20
+
+- Current implementation/test head: `ec988735c8f012b1c37bc9fcf5fcbe6e9aac48f4`.
+- Recent follow-up commits after the prior checkpoint: `4eed08c78910b5d28dfd74603fe7b1a3710f0a08` (Windows-safe Personal Finance contract path), `e271a8fdb50c8de7fb39f9fb0ba4bec9882ed488` (Assistant 4 cancellation handling and deterministic mobile search), `c94d0a6e1df44f58185f83aee64173b4d53d1b68` (wait for mobile history response), and `ec988735c8f012b1c37bc9fcf5fcbe6e9aac48f4` (keep stream test request pending until Stop is clicked).
+- Assistant 4 cancellation handling now identifies cancellation from the controller signal and avoids duplicate status presentation. Browser fixtures wait for the real search request response and keep the streaming response open long enough for deterministic Stop interaction.
+- Exact-head security audit: SUCCESS (`50688239499`).
+- Exact-head frontend formatter: SUCCESS (`50688239525`).
+- Exact-head live Persian speech validation including local WebSocket round trip/replay protection: SUCCESS (`50688239538`).
+- Exact-head Qwen3.5 Persian generation/function-call validation: SUCCESS (job in `50688239558`).
+- Exact-head Assistant 4 browser/accessibility validation: SUCCESS, **14/14 tests passed**, including Axe (`50688239508`).
+- Exact-head unmocked browser-to-Laravel AI API and real tool/form approval lifecycle: SUCCESS (`50688239508`).
+- Exact-head SQLite quality run: SUCCESS (`50688239558`). Full Laravel suite **1,699 tests / 16,872 assertions / 13 skipped**; SQLite receipt integrity, workflow regression and migration rollback/reapply passed; static checks, OpenAPI lint, frontend contracts, production build and separate SQLite Loyalty regression passed.
+- Exact-head MySQL 8.4 run `50688239528`: migrations passed; complete Laravel suite still running at checkpoint time. MySQL migration rollback/reapply is not yet reported as complete.
+- Latest observed `development`: `ec988735c8f012b1c37bc9fcf5fcbe6e9aac48f4`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to `main`; no merge was performed.
+- Owner-side Windows/WAMP visual/local acceptance remains outstanding; no local WAMP checkout was modified in this work.
+
+**Next:** confirm MySQL full-suite and rollback/reapply results; fix only an evidenced failure, rerun on the resulting code head, then finalize this checkpoint. Keep `main` untouched.
