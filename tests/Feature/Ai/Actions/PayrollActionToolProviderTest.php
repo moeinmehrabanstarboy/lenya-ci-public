@@ -47,11 +47,12 @@ final class PayrollActionToolProviderTest extends TestCase
         $provider = app(PayrollActionToolProvider::class);
         $definitions = $provider->definitions($context);
 
-        $this->assertCount(8, $definitions);
+        $this->assertCount(9, $definitions);
         $this->assertSame('payroll.time_entry.create', $definitions[0]['key']);
         $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
         $this->assertContains('payroll.time_entry.create', $registryKeys);
         $this->assertContains('workspace.payroll.time.entries.read', $registryKeys);
+        $this->assertContains('workspace.payroll.runs.read', $registryKeys);
         $this->assertSame(['payroll.manage'], $definitions[0]['permissions']);
         $this->assertSame('payroll_sensitive', $definitions[0]['sensitivity']);
         $this->assertTrue($definitions[0]['requires_approval']);
@@ -70,6 +71,69 @@ final class PayrollActionToolProviderTest extends TestCase
 
         $this->assertSame(0, DB::table('payroll_time_entries')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         $this->assertSame(0, DB::table('ai_action_runs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
+    }
+
+    public function test_payroll_run_summaries_are_branch_scoped_and_require_compensation_permission(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $period = PayrollPeriod::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_code' => 'RUN-READ-2026-01',
+            'title' => 'دوره اجرای حقوق',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-01-31',
+            'pay_frequency' => 'monthly',
+            'payable_on' => '2026-02-05',
+            'status' => 'locked',
+            'locked_by' => $owner->getKey(),
+            'locked_at' => now(),
+            'created_by' => $owner->getKey(),
+        ]);
+        PayrollRun::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_id' => $period->getKey(),
+            'tax_rule_set_id' => null,
+            'insurance_rule_set_id' => null,
+            'branch_id' => null,
+            'run_scope_key' => 'workspace:IRR',
+            'revision' => 1,
+            'status' => 'locked',
+            'currency' => 'IRR',
+            'employee_count' => 2,
+            'gross_total' => '1000.0000',
+            'deduction_total' => '100.0000',
+            'tax_total' => '50.0000',
+            'employee_insurance_total' => '25.0000',
+            'employer_insurance_total' => '25.0000',
+            'net_total' => '825.0000',
+            'journal_entry_id' => null,
+            'calculation_hash' => hash('sha256', 'run-read-test'),
+            'idempotency_key' => 'run-read-test',
+            'idempotency_hash' => hash('sha256', 'run-read-test'),
+            'generated_by' => $owner->getKey(),
+            'locked_by' => $owner->getKey(),
+            'locked_at' => now(),
+        ]);
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertContains('workspace.payroll.runs.read', $keys);
+
+        $result = app(ToolRegistry::class)->preview('workspace.payroll.runs.read', [], $context);
+        $this->assertSame(1, $result['total']);
+        $this->assertFalse($result['truncated']);
+        $this->assertCount(1, $result['runs']);
+        $this->assertSame('RUN-READ-2026-01', $result['runs'][0]['period_code']);
+        $this->assertSame('locked', $result['runs'][0]['status']);
+        $this->assertSame('IRR', $result['runs'][0]['currency']);
+        $this->assertSame('1000.0000', $result['runs'][0]['gross_total']);
+        $this->assertSame('825.0000', $result['runs'][0]['net_total']);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['calculation_hash', 'idempotency_key', 'journal_entry_id', 'generated_by', 'approved_by'] as $privateField) {
+            $this->assertStringNotContainsString($privateField, $encoded);
+        }
     }
 
     public function test_payroll_component_directory_omits_default_amount_and_sensitive_calculation_fields(): void
