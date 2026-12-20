@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use LogicException;
 use Inertia\Testing\AssertableInertia as Assert;
+use LogicException;
 use Tests\TestCase;
 
 final class WorkspaceIndustryWorkflowTest extends TestCase
