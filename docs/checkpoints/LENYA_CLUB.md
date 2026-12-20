@@ -79,3 +79,36 @@ Modified files:
 ## Resume protocol
 
 Before continuing, re-fetch GitHub refs and this checkpoint, confirm current branch HEAD and inspect the diff after the recorded checkpoint commit. Continue only on `feature/lenya-club-personal-experience`. Keep `development` and `main` unchanged. The owner must explicitly authorize any merge.
+
+
+## Lenya Club continuation — 2026-12-20 (latest resume checkpoint)
+
+- Active branch: `feature/lenya-club-personal-experience`
+- Latest feature branch commit before this checkpoint: `e3099c4df2469ed1c860f1e1670494e65b1da88e`
+- `development`: `45ab2b96570bc65dd87ff787275cef59d16836eb` (read-only for this mission)
+- `main`: `0339f608ea3055254128e7008210a1311838a14d` (read-only; unchanged by this mission)
+- The branch was compared with the current `development` before continuing; it is behind development because development has advanced separately. Do not rebase or merge implicitly. Re-check the comparison before proposing integration.
+- New progress since the prior checkpoint:
+  - Server-awarded achievement badges with user-scoped, unique awards and immutable award records; seeded criteria include mission completions, inventory/finance game answers, total correct games and XP thresholds.
+  - Badge awards are synchronized after verified automatic/manual mission completion and correct game submissions; the user Club page shows earned and locked badges.
+  - The admin controller now supports creating/updating badge definitions with validated criteria and audit events. The badge admin page, protected routes and feature tests have also been added on this feature branch.
+  - The badge catalog keeps already-earned badges visible to their owner when the definition is later disabled.
+  - The duplicate game-enabled helper that caused PHP process termination was removed; the Club dashboard was also normalized to one set of QR/poster links.
+- New/updated badge files:
+  - `database/migrations/2026_12_20_260000_create_lenya_club_badges_tables.php`
+  - `app/Models/LenyaClubBadge.php`
+  - `app/Models/LenyaClubUserBadge.php`
+  - `app/Services/LenyaClub/LenyaClubAchievementService.php`
+  - `tests/Feature/LenyaClub/LenyaClubAchievementsTest.php`
+  - `tests/Feature/LenyaClub/LenyaClubBadgeAdminTest.php`
+  - `resources/js/pages/club/index.tsx`
+  - `resources/js/pages/admin/growth/club/index.tsx`
+  - `app/Http/Controllers/Growth/LenyaClubAdminController.php`
+  - `routes/growth.php`
+- The latest CI state observed for this exact head:
+- security-audit: completed / success — run 50680915897 (https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50680915897)
+- operations-mysql: in_progress — run 50680915765 (https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50680915765)
+- tests: in_progress — run 50680915733 (https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50680915733)
+- Test truth: no success is claimed unless the exact workflow result above reports success. The previous SQLite run was terminated by a duplicate method in the game service; that method has been removed. Re-run the suite on this head and fix any remaining quality/SQLite/MySQL/security failures.
+- Remaining mission work: Flame/avatar progression and level-gated existing avatar catalog; additional quest progression and user profile details; management controls for badge/level content beyond the current initial set; browser/device QA; responsive, RTL, light/dark, Reduced Motion and keyboard accessibility review; final security review and SQLite/MySQL migration rollback/re-apply checks.
+- No PR or merge was performed. No commit/push/rebase was made to `development` or `main`. Keep all future code on `feature/lenya-club-personal-experience`.
