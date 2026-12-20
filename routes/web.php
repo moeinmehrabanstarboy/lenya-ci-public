@@ -6,6 +6,7 @@ use App\Http\Controllers\DocsController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LenyaClubController;
+use App\Http\Controllers\LenyaClubGamesController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
@@ -66,6 +67,12 @@ if (config('auth.email_verification_required', true)) {
 Route::middleware($dashboardMiddleware)->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('/club', LenyaClubController::class)->middleware('throttle:60,1')->name('club.index');
+    Route::get('/club/games', [LenyaClubGamesController::class, 'index'])->middleware('throttle:60,1')->name('club.games.index');
+    Route::get('/club/games/{game}', [LenyaClubGamesController::class, 'show'])->whereIn('game', ['inventory', 'financial'])->middleware('throttle:60,1')->name('club.games.show');
+    Route::post('/club/games/{game}/start', [LenyaClubGamesController::class, 'start'])->whereIn('game', ['inventory', 'financial'])->middleware('throttle:10,1')->name('club.games.start');
+    Route::get('/club/games/{game}/attempts/{attempt}', [LenyaClubGamesController::class, 'attempt'])->whereIn('game', ['inventory', 'financial'])->whereNumber('attempt')->middleware('throttle:60,1')->name('club.games.attempt');
+    Route::post('/club/games/{game}/attempts/{attempt}/submit', [LenyaClubGamesController::class, 'submit'])->whereIn('game', ['inventory', 'financial'])->whereNumber('attempt')->middleware('throttle:10,1')->name('club.games.submit');
+
 
     Route::get('/dashboard/activity', [UserActivityController::class, 'index'])
         ->middleware('throttle:60,1')

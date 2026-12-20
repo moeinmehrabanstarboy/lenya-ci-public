@@ -74,7 +74,7 @@ export default function LenyaClub({ enabled, profile, history, missions, stats, 
                     <Link href="/missions" className="inline-flex items-center gap-2 pt-1 text-sm font-bold text-primary">همه مأموریت‌ها <ArrowLeft className="size-4" /></Link>
                 </CardContent></Card>
                 <Card><CardHeader><CardTitle className="flex items-center gap-2"><Gamepad2 className="size-5 text-primary" /> فعالیت‌های باشگاه</CardTitle></CardHeader><CardContent className="space-y-3">
-                    <div className="rounded-xl border p-4"><p className="font-bold">چالش‌های آموزشی</p><p className="mt-1 text-sm leading-6 text-muted-foreground">بازی‌ها و تمرین‌های تعاملی در مرحله توسعه هستند؛ امتیاز پیشرفت فقط پس از اعتبارسنجی سمت سرور ثبت می‌شود.</p></div>
+                    <div className="rounded-xl border p-4"><p className="font-bold">چالش انبار و هوش مالی</p><p className="mt-1 text-sm leading-6 text-muted-foreground">تصمیم‌های تمرینی را در محیط جداگانه بررسی کن؛ اطلاعات واقعی کسب‌وکارت تغییر نمی‌کند.</p><Link href="/club/games" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">ورود به مرکز بازی‌ها <ArrowLeft className="size-4" /></Link></div>
                     <div className="rounded-xl border p-4"><p className="font-bold">آزمایشگاه شعله</p><p className="mt-1 text-sm leading-6 text-muted-foreground">شخصیت و تنظیمات آواتار موجود لنیا از همین‌جا قابل دسترسی است.</p><Link href="/settings/avatar" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary">تنظیم شخصیت <ArrowLeft className="size-4" /></Link></div>
                 </CardContent></Card>
             </section>

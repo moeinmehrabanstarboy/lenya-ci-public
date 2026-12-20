@@ -1,0 +1,49 @@
+<?php
+
+namespace Tests\Feature\LenyaClub;
+
+use App\Models\User;
+use App\Services\LenyaClub\LenyaClubExperienceService;
+use App\Services\LenyaClub\LenyaClubGameService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class LenyaClubGamesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_correct_inventory_decision_awards_server_verified_xp_once(): void
+    {
+        $user = User::factory()->create();
+        $games = app(LenyaClubGameService::class);
+        $attempt = $games->start($user, 'inventory');
+
+        $correctOption = (string) $attempt->scenario->correct_option;
+        $first = $games->submit($user, $attempt, $correctOption);
+        $retry = $games->submit($user, $first, 'not-the-same-answer');
+
+        $this->assertSame('completed', $first->status);
+        $this->assertTrue((bool) $first->is_correct);
+        $this->assertSame($first->getKey(), $retry->getKey());
+        $this->assertSame((int) $first->xp_awarded, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
+        $this->assertDatabaseCount('lenya_club_game_attempts', 1);
+        $this->assertDatabaseCount('lenya_club_xp_ledger', 1);
+    }
+
+    public function test_wrong_financial_answer_does_not_award_xp_or_change_real_financial_records(): void
+    {
+        $user = User::factory()->create();
+        $games = app(LenyaClubGameService::class);
+        $attempt = $games->start($user, 'financial');
+        $wrongOption = collect($attempt->scenario->options)
+            ->first(fn (array $option): bool => $option['key'] !== $attempt->scenario->correct_option)['key'];
+
+        $completed = $games->submit($user, $attempt, $wrongOption);
+
+        $this->assertFalse((bool) $completed->is_correct);
+        $this->assertSame(0, (int) $completed->xp_awarded);
+        $this->assertSame(0, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
+        $this->assertDatabaseCount('lenya_club_xp_ledger', 0);
+        $this->assertDatabaseCount('financial_transactions', 0);
+    }
+}
