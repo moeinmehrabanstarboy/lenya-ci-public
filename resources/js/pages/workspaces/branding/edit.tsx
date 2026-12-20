@@ -19,6 +19,7 @@ type Logo = {
 
 type Props = {
     workspace: { id: number; name: string };
+    canManage: boolean;
     organization: {
         name: string | null;
         email: string | null;
@@ -58,7 +59,7 @@ const logoVariants: { value: LogoForm['variant']; label: string }[] = [
     { value: 'symbol', label: 'نشان فشرده' },
 ];
 
-export default function EditWorkspaceBrand({ workspace, organization, brand }: Props) {
+export default function EditWorkspaceBrand({ workspace, organization, brand, canManage }: Props) {
     const form = useForm<BrandForm>({
         display_name: brand.displayName ?? '',
         slogan: brand.slogan ?? '',
@@ -72,7 +73,7 @@ export default function EditWorkspaceBrand({ workspace, organization, brand }: P
     function submitBrand(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        if (!form.processing) {
+        if (canManage && !form.processing) {
             form.patch(`/workspaces/${workspace.id}/branding`, {
                 preserveScroll: true,
             });
@@ -82,7 +83,7 @@ export default function EditWorkspaceBrand({ workspace, organization, brand }: P
     function submitLogo(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        if (!logoForm.processing && logoForm.data.file) {
+        if (canManage && !logoForm.processing && logoForm.data.file) {
             logoForm.post(`/workspaces/${workspace.id}/branding/assets`, {
                 forceFormData: true,
                 preserveScroll: true,
@@ -104,19 +105,28 @@ export default function EditWorkspaceBrand({ workspace, organization, brand }: P
                             نام نمایشی، شعار و لوگو را مدیریت کنید. اطلاعات حقوقی و تماس از پرونده رسمی سازمان خوانده می‌شود و نشان Lenya در محیط پلتفرم باقی می‌ماند.
                         </p>
                     </div>
-                    <Button variant="outline" asChild>
-                        <Link href={`/workspaces/${workspace.id}/organization`}>
-                            <ArrowRight className="ml-2 size-4" aria-hidden="true" />
-                            تنظیمات سازمان
-                        </Link>
-                    </Button>
+                    {canManage && (
+                        <Button variant="outline" asChild>
+                            <Link href={`/workspaces/${workspace.id}/organization`}>
+                                <ArrowRight className="ml-2 size-4" aria-hidden="true" />
+                                تنظیمات سازمان
+                            </Link>
+                        </Button>
+                    )}
                 </header>
+
+                {!canManage && (
+                    <p className="rounded-xl border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground" role="status">
+                        این فضای کاری در حال حاضر فقط‌خواندنی است. پیش‌نمایش هویت برند در دسترس می‌ماند، اما ویرایش و بارگذاری تا بازگشت دسترسی نوشتن غیرفعال است.
+                    </p>
+                )}
 
                 <OrganizationSection
                     title="پروفایل برند"
                     description="این اطلاعات در فضای کاری و بخش‌های مجاز نمایش داده می‌شوند."
                 >
-                    <form onSubmit={submitBrand} className="space-y-4">
+                    <form onSubmit={submitBrand}>
+                        <fieldset disabled={!canManage} className="space-y-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
                                 <Label htmlFor="display_name">نام تجاری نمایشی</Label>
@@ -156,11 +166,12 @@ export default function EditWorkspaceBrand({ workspace, organization, brand }: P
                             <InputError message={form.errors.description} />
                         </div>
                         <div className="flex justify-end">
-                            <Button type="submit" disabled={form.processing}>
+                            <Button type="submit" disabled={!canManage || form.processing}>
                                 <Save className="ml-2 size-4" aria-hidden="true" />
                                 {form.processing ? 'در حال ذخیره...' : 'ذخیره هویت برند'}
                             </Button>
                         </div>
+                        </fieldset>
                     </form>
                 </OrganizationSection>
 
@@ -197,7 +208,8 @@ export default function EditWorkspaceBrand({ workspace, organization, brand }: P
                         })}
                     </div>
 
-                    <form onSubmit={submitLogo} className="mt-6 grid gap-4 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
+                    <form onSubmit={submitLogo} className="mt-6">
+                        <fieldset disabled={!canManage} className="grid gap-4 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
                         <div className="space-y-2">
                             <Label htmlFor="variant">نوع فایل</Label>
                             <select
@@ -221,10 +233,11 @@ export default function EditWorkspaceBrand({ workspace, organization, brand }: P
                             />
                             <InputError message={logoForm.errors.file} />
                         </div>
-                        <Button type="submit" disabled={logoForm.processing || !logoForm.data.file}>
+                        <Button type="submit" disabled={!canManage || logoForm.processing || !logoForm.data.file}>
                             <Upload className="ml-2 size-4" aria-hidden="true" />
                             {logoForm.processing ? 'در حال بارگذاری...' : 'بارگذاری نسخه جدید'}
                         </Button>
+                        </fieldset>
                     </form>
                 </OrganizationSection>
 
