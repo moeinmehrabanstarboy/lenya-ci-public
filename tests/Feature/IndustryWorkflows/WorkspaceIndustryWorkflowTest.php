@@ -313,6 +313,106 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 0);
     }
 
+    public function test_food_retail_print_hvac_catering_and_tannery_profiles_create_domain_records(): void
+    {
+        [$foodOwner, $foodTenant, $foodWorkspace, $foodBranch] = $this->industryWorkspace('commercial.produce_market');
+        $food = app(WorkspaceIndustryWorkflowService::class)->create(
+            $foodWorkspace,
+            $foodBranch,
+            $foodOwner,
+            [
+                'record_type' => 'food_lot',
+                'title' => 'محموله میوه فصلی',
+                'idempotency_key' => 'industry-workflow.food-lot.0000001',
+                'details' => [
+                    'product_reference' => 'STORE-PRODUCE-001',
+                    'lot_reference' => 'LOT-2026-001',
+                    'received_on' => '2026-12-20',
+                    'expires_on' => '2026-12-28',
+                    'quantity_received' => 80,
+                    'unit' => 'kg',
+                ],
+            ],
+        );
+        $this->assertSame('food_retail', $food->domain_key);
+        $this->assertSame('received', $food->status);
+
+        [$printOwner, $printTenant, $printWorkspace, $printBranch] = $this->industryWorkspace('commercial.print_copy_center');
+        $print = app(WorkspaceIndustryWorkflowService::class)->create(
+            $printWorkspace,
+            $printBranch,
+            $printOwner,
+            [
+                'record_type' => 'print_job',
+                'title' => 'سفارش چاپ بروشور',
+                'idempotency_key' => 'industry-workflow.print-job.0000001',
+                'details' => [
+                    'print_product' => 'بروشور',
+                    'paper_size' => 'A4',
+                    'color_mode' => 'color',
+                    'page_count' => 4,
+                    'copy_count' => 250,
+                ],
+            ],
+        );
+        $this->assertSame('print_service', $print->domain_key);
+
+        [$hvacOwner, $hvacTenant, $hvacWorkspace, $hvacBranch] = $this->industryWorkspace('commercial.heating_cooling');
+        $hvac = app(WorkspaceIndustryWorkflowService::class)->create(
+            $hvacWorkspace,
+            $hvacBranch,
+            $hvacOwner,
+            [
+                'record_type' => 'service_order',
+                'title' => 'بازدید دوره‌ای سامانه تهویه',
+                'idempotency_key' => 'industry-workflow.hvac.0000001',
+                'details' => [
+                    'equipment_category' => 'سامانه تهویه',
+                    'equipment_reference' => 'HVAC-SITE-001',
+                    'service_summary' => 'درخواست بازدید و ثبت گزارش خدمات',
+                ],
+            ],
+        );
+        $this->assertSame('hvac_service', $hvac->domain_key);
+
+        [$cateringOwner, $cateringTenant, $cateringWorkspace, $cateringBranch] = $this->industryWorkspace('commercial.catering');
+        $catering = app(WorkspaceIndustryWorkflowService::class)->create(
+            $cateringWorkspace,
+            $cateringBranch,
+            $cateringOwner,
+            [
+                'record_type' => 'catering_order',
+                'title' => 'سفارش پذیرایی رویداد',
+                'idempotency_key' => 'industry-workflow.catering.0000001',
+                'details' => [
+                    'event_reference' => 'EVENT-2026-001',
+                    'event_date' => '2027-01-15',
+                    'guest_count' => 120,
+                    'menu_reference' => 'MENU-001',
+                ],
+            ],
+        );
+        $this->assertSame('catering_service', $catering->domain_key);
+
+        [$tanneryOwner, $tanneryTenant, $tanneryWorkspace, $tanneryBranch] = $this->industryWorkspace('industrial.tannery');
+        $tannery = app(WorkspaceIndustryWorkflowService::class)->create(
+            $tanneryWorkspace,
+            $tanneryBranch,
+            $tanneryOwner,
+            [
+                'record_type' => 'production_job',
+                'title' => 'سفارش تولید سری چرم',
+                'idempotency_key' => 'industry-workflow.tannery.0000001',
+                'details' => [
+                    'product_name' => 'محصول چرمی',
+                    'planned_quantity' => 300,
+                    'unit' => 'قطعه',
+                ],
+            ],
+        );
+        $this->assertSame('general_manufacturing', $tannery->domain_key);
+    }
+
     public function test_medical_workflow_exposes_administration_only_without_clinical_data_fields(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
