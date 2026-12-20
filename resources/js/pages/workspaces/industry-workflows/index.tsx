@@ -1,0 +1,499 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ArrowRight, ClipboardList, Plus, RefreshCw, Workflow } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+type WorkflowField = {
+    key: string;
+    label: string;
+    type: 'text' | 'number' | 'date' | 'datetime-local' | 'textarea' | 'select';
+    required: boolean;
+    options?: string[];
+};
+
+type RecordTypeOption = {
+    key: string;
+    label: string;
+    initialStatus: string;
+    fields: WorkflowField[];
+};
+
+type WorkflowTransition = { key: string; label: string };
+
+type WorkflowItem = {
+    id: number;
+    reference: string;
+    recordType: string;
+    recordTypeLabel: string;
+    title: string;
+    contactName: string | null;
+    contactPhone: string | null;
+    scheduledAt: string | null;
+    dueOn: string | null;
+    quantity: string | null;
+    unit: string | null;
+    amount: string | null;
+    currency: string | null;
+    status: string;
+    statusLabel: string;
+    details: Record<string, string | number | boolean | null>;
+    revision: number;
+    updatedAt: string | null;
+    transitions: WorkflowTransition[];
+};
+
+type WorkflowEvent = {
+    id: number;
+    itemId: number;
+    revision: number;
+    eventType: string;
+    fromStatus: string | null;
+    toStatus: string;
+    actor: string;
+    createdAt: string | null;
+};
+
+type Props = {
+    workspace: { id: number; name: string; profileId: string };
+    branch: { id: number; name: string };
+    definition: {
+        key: string;
+        title: string;
+        description: string;
+        recordTypes: RecordTypeOption[];
+        statuses: Record<string, number>;
+        total: number;
+    };
+    items: WorkflowItem[];
+    events: WorkflowEvent[];
+    canManage: boolean;
+};
+
+type WorkflowForm = {
+    record_type: string;
+    title: string;
+    contact_name: string;
+    contact_phone: string;
+    scheduled_at: string;
+    due_on: string;
+    quantity: string;
+    unit: string;
+    amount: string;
+    currency: string;
+    details: Record<string, string>;
+    idempotency_key: string;
+};
+
+function makeIdempotencyKey(prefix: string): string {
+    const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : Math.random().toString(16).slice(2, 18);
+
+    return prefix + '.' + Date.now() + '.' + random;
+}
+
+function Field({
+    id,
+    label,
+    required,
+    error,
+    children,
+}: {
+    id: string;
+    label: string;
+    required?: boolean;
+    error?: string;
+    children: ReactNode;
+}) {
+    return (
+        <div className="space-y-1.5">
+            <Label htmlFor={id}>
+                {label}
+                {required ? ' *' : ''}
+            </Label>
+            {children}
+            <InputError message={error} />
+        </div>
+    );
+}
+
+function ItemCard({
+    item,
+    branchBase,
+    canManage,
+}: {
+    item: WorkflowItem;
+    branchBase: string;
+    canManage: boolean;
+}) {
+    const [reason, setReason] = useState('');
+    const [processing, setProcessing] = useState(false);
+
+    function moveTo(status: string) {
+        if (!canManage || processing || !item.transitions.some((option) => option.key === status)) {
+            return;
+        }
+
+        setProcessing(true);
+        router.post(
+            branchBase + '/items/' + item.id + '/transition',
+            {
+                to_status: status,
+                revision: item.revision,
+                idempotency_key: makeIdempotencyKey('industry-workflow.' + item.id),
+                reason,
+            },
+            {
+                preserveScroll: true,
+                onFinish: () => setProcessing(false),
+                onSuccess: () => setReason(''),
+            },
+        );
+    }
+
+    const terminal = ['cancelled', 'rejected'].includes(item.status);
+    const complete = ['completed', 'delivered', 'closed', 'sold', 'settled'].includes(item.status);
+
+    return (
+        <article className="rounded-2xl border bg-card p-4 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold">{item.title}</h3>
+                        <Badge variant={terminal ? 'destructive' : complete ? 'default' : 'secondary'}>
+                            {item.statusLabel}
+                        </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        {item.recordTypeLabel} · <span dir="ltr">{item.reference}</span>
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                        {item.contactName ? 'مخاطب: ' + item.contactName : 'بدون نام مخاطب'}
+                        {item.contactPhone ? ' · ' + item.contactPhone : ''}
+                    </p>
+                </div>
+                <div className="text-left text-xs text-muted-foreground">
+                    <p>نسخه {item.revision}</p>
+                    <p dir="ltr">{item.updatedAt ?? '—'}</p>
+                </div>
+            </div>
+
+            {Object.keys(item.details).length > 0 && (
+                <dl className="mt-4 grid gap-3 rounded-xl bg-muted/40 p-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {Object.entries(item.details).map(([key, value]) => (
+                        <div key={key} className="min-w-0">
+                            <dt className="text-xs text-muted-foreground">{key.replaceAll('_', ' ')}</dt>
+                            <dd className="mt-1 break-words text-sm font-medium">{String(value ?? '—')}</dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
+
+            {item.transitions.length > 0 && canManage && (
+                <div className="mt-4 space-y-3 border-t pt-4">
+                    <Field id={'workflow-reason-' + item.id} label="یادداشت تغییر وضعیت (اختیاری)">
+                        <Input
+                            id={'workflow-reason-' + item.id}
+                            value={reason}
+                            onChange={(event) => setReason(event.target.value)}
+                            maxLength={1000}
+                            placeholder="توضیح کوتاه برای سابقه پرونده"
+                        />
+                    </Field>
+                    <div className="flex flex-wrap gap-2">
+                        {item.transitions.map((option) => (
+                            <Button
+                                key={option.key}
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={processing}
+                                onClick={() => moveTo(option.key)}
+                            >
+                                {processing ? 'در حال ثبت...' : option.label}
+                            </Button>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </article>
+    );
+}
+
+export default function IndustryWorkflowsIndex({
+    workspace,
+    branch,
+    definition,
+    items,
+    events,
+    canManage,
+}: Props) {
+    const firstRecordType = definition.recordTypes[0];
+    const [showForm, setShowForm] = useState(false);
+    const [recordType, setRecordType] = useState(firstRecordType?.key ?? '');
+    const selectedRecordType = useMemo(
+        () => definition.recordTypes.find((option) => option.key === recordType) ?? firstRecordType,
+        [definition.recordTypes, firstRecordType, recordType],
+    );
+    const form = useForm<WorkflowForm>({
+        record_type: recordType,
+        title: '',
+        contact_name: '',
+        contact_phone: '',
+        scheduled_at: '',
+        due_on: '',
+        quantity: '',
+        unit: '',
+        amount: '',
+        currency: '',
+        details: {},
+        idempotency_key: makeIdempotencyKey('industry-workflow.' + definition.key),
+    });
+    const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
+
+    function chooseRecordType(value: string) {
+        setRecordType(value);
+        form.setData('record_type', value);
+        form.setData('details', {});
+        form.clearErrors();
+    }
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!canManage || form.processing || !selectedRecordType) return;
+
+        form.setData('record_type', selectedRecordType.key);
+        form.post(branchBase + '/items', {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
+                form.setData({
+                    record_type: selectedRecordType.key,
+                    title: '',
+                    contact_name: '',
+                    contact_phone: '',
+                    scheduled_at: '',
+                    due_on: '',
+                    quantity: '',
+                    unit: '',
+                    amount: '',
+                    currency: '',
+                    details: {},
+                    idempotency_key: makeIdempotencyKey('industry-workflow.' + definition.key),
+                });
+                setShowForm(false);
+            },
+        });
+    }
+
+    function updateDetail(key: string, value: string) {
+        form.setData('details', {
+            ...form.data.details,
+            [key]: value,
+        });
+    }
+
+    return (
+        <>
+            <Head title={definition.title} />
+            <main
+                dir="rtl"
+                className="workspace-command-page mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
+            >
+                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-2">
+                        <p className="text-xs font-medium text-muted-foreground">Lenya · Workspace OS</p>
+                        <h1 className="text-2xl font-bold">{definition.title}</h1>
+                        <p className="text-sm leading-7 text-muted-foreground">{definition.description}</p>
+                        <p className="text-xs text-muted-foreground">{workspace.name} · {branch.name}</p>
+                    </div>
+                    <Button variant="outline" asChild>
+                        <Link href="/dashboard">
+                            <ArrowRight className="ml-2 size-4" aria-hidden="true" />
+                            بازگشت به داشبورد
+                        </Link>
+                    </Button>
+                </header>
+
+                {!canManage && (
+                    <div className="rounded-xl border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground" role="status">
+                        دسترسی شما فقط برای مشاهده این گردش‌کار است. برای ثبت یا تغییر پرونده با مدیر فضای کاری تماس بگیرید.
+                    </div>
+                )}
+
+                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="rounded-2xl border bg-card p-4">
+                        <p className="text-xs text-muted-foreground">کل پرونده‌ها</p>
+                        <p className="mt-2 text-2xl font-bold tabular-nums">{definition.total}</p>
+                    </div>
+                    {Object.entries(definition.statuses).slice(0, 3).map(([status, count]) => (
+                        <div key={status} className="rounded-2xl border bg-card p-4">
+                            <p className="text-xs text-muted-foreground">{status.replaceAll('_', ' ')}</p>
+                            <p className="mt-2 text-2xl font-bold tabular-nums">{count}</p>
+                        </div>
+                    ))}
+                </section>
+
+                <section className="rounded-2xl border bg-card p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                            <span className="flex size-10 items-center justify-center rounded-xl border bg-muted/40">
+                                <ClipboardList className="size-5" aria-hidden="true" />
+                            </span>
+                            <div>
+                                <h2 className="font-semibold">پرونده‌های {definition.title}</h2>
+                                <p className="text-xs text-muted-foreground">فهرست آخرین ۱۰۰ پرونده؛ شاخص‌ها بر اساس کل شعبه محاسبه می‌شوند.</p>
+                            </div>
+                        </div>
+                        {canManage && (
+                            <Button type="button" onClick={() => setShowForm((value) => !value)}>
+                                <Plus className="ml-2 size-4" aria-hidden="true" />
+                                {showForm ? 'بستن فرم' : 'ثبت پرونده'}
+                            </Button>
+                        )}
+                    </div>
+
+                    {showForm && canManage && selectedRecordType && (
+                        <form onSubmit={submit} className="mt-5 space-y-4 rounded-xl border bg-muted/20 p-4">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <Field id="workflow-record-type" label="نوع پرونده" required error={form.errors.record_type}>
+                                    <select
+                                        id="workflow-record-type"
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={recordType}
+                                        onChange={(event) => chooseRecordType(event.target.value)}
+                                    >
+                                        {definition.recordTypes.map((option) => (
+                                            <option key={option.key} value={option.key}>{option.label}</option>
+                                        ))}
+                                    </select>
+                                </Field>
+                                <Field id="workflow-title" label="عنوان پرونده" required error={form.errors.title}>
+                                    <Input
+                                        id="workflow-title"
+                                        value={form.data.title}
+                                        onChange={(event) => form.setData('title', event.target.value)}
+                                        maxLength={180}
+                                        required
+                                    />
+                                </Field>
+                                <Field id="workflow-contact-name" label="نام مخاطب" error={form.errors.contact_name}>
+                                    <Input id="workflow-contact-name" value={form.data.contact_name} onChange={(event) => form.setData('contact_name', event.target.value)} maxLength={180} />
+                                </Field>
+                                <Field id="workflow-contact-phone" label="تلفن مخاطب" error={form.errors.contact_phone}>
+                                    <Input id="workflow-contact-phone" value={form.data.contact_phone} onChange={(event) => form.setData('contact_phone', event.target.value)} maxLength={40} dir="ltr" />
+                                </Field>
+                            </div>
+
+                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                {selectedRecordType.fields.map((field) => {
+                                    const id = 'workflow-detail-' + field.key;
+                                    const value = form.data.details[field.key] ?? '';
+                                    const error = form.errors[('details.' + field.key) as keyof typeof form.errors] as string | undefined;
+
+                                    return (
+                                        <Field key={field.key} id={id} label={field.label} required={field.required} error={error}>
+                                            {field.type === 'textarea' ? (
+                                                <textarea
+                                                    id={id}
+                                                    value={value}
+                                                    onChange={(event) => updateDetail(field.key, event.target.value)}
+                                                    required={field.required}
+                                                    maxLength={1500}
+                                                    rows={3}
+                                                    className="min-h-24 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                />
+                                            ) : field.type === 'select' ? (
+                                                <select
+                                                    id={id}
+                                                    value={value}
+                                                    onChange={(event) => updateDetail(field.key, event.target.value)}
+                                                    required={field.required}
+                                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                >
+                                                    <option value="">انتخاب کنید</option>
+                                                    {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
+                                                </select>
+                                            ) : (
+                                                <Input
+                                                    id={id}
+                                                    type={field.type}
+                                                    value={value}
+                                                    onChange={(event) => updateDetail(field.key, event.target.value)}
+                                                    required={field.required}
+                                                    dir={field.type === 'number' ? 'ltr' : undefined}
+                                                />
+                                            )}
+                                        </Field>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                                <p className="text-xs text-muted-foreground">پس از ثبت، سابقه تغییرات و نسخه پرونده ذخیره می‌شود.</p>
+                                <div className="flex gap-2">
+                                    <Button type="button" variant="outline" disabled={form.processing} onClick={() => setShowForm(false)}>انصراف</Button>
+                                    <Button type="submit" disabled={form.processing || !canManage}>
+                                        <Plus className="ml-2 size-4" aria-hidden="true" />
+                                        {form.processing ? 'در حال ثبت...' : 'ثبت پرونده'}
+                                    </Button>
+                                </div>
+                            </div>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                {Object.entries(form.errors).filter(([key]) => key.startsWith('details.')).map(([key, message]) => (
+                                    <InputError key={key} message={message} />
+                                ))}
+                            </div>
+                        </form>
+                    )}
+
+                    <div className="mt-5 grid gap-3">
+                        {items.length > 0 ? items.map((item) => (
+                            <ItemCard key={item.id} item={item} branchBase={branchBase} canManage={canManage} />
+                        )) : (
+                            <div className="rounded-xl border border-dashed p-8 text-center">
+                                <Workflow className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
+                                <h3 className="mt-3 font-semibold">هنوز پرونده‌ای ثبت نشده است</h3>
+                                <p className="mt-1 text-sm text-muted-foreground">با ثبت اولین پرونده، گردش‌کار این شغل در همین صفحه قابل پیگیری می‌شود.</p>
+                            </div>
+                        )}
+                    </div>
+                </section>
+
+                <section className="rounded-2xl border bg-card p-4 sm:p-5">
+                    <div className="flex items-center gap-2">
+                        <RefreshCw className="size-4 text-muted-foreground" aria-hidden="true" />
+                        <h2 className="font-semibold">آخرین رویدادها</h2>
+                    </div>
+                    {events.length > 0 ? (
+                        <ol className="mt-4 divide-y">
+                            {events.map((event) => (
+                                <li key={event.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                                    <div>
+                                        <p className="font-medium">
+                                            {event.eventType === 'created' ? 'پرونده ثبت شد' : 'وضعیت پرونده تغییر کرد'}
+                                            {' · '}
+                                            <span className="text-muted-foreground">{event.actor}</span>
+                                        </p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {event.fromStatus ? event.fromStatus + ' ← ' : ''}{event.toStatus} · نسخه {event.revision} · پرونده #{event.itemId}
+                                        </p>
+                                    </div>
+                                    <time className="text-xs text-muted-foreground" dir="ltr">{event.createdAt ?? '—'}</time>
+                                </li>
+                            ))}
+                        </ol>
+                    ) : (
+                        <p className="mt-3 text-sm text-muted-foreground">رویدادی برای نمایش وجود ندارد.</p>
+                    )}
+                </section>
+            </main>
+        </>
+    );
+}
