@@ -1073,7 +1073,6 @@ export function useAiChat() {
                                 : message,
                         ),
                     );
-                    setError('پاسخ متوقف شد.');
                     return null;
                 }
 
