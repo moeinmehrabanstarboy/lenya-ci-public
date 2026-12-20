@@ -67,6 +67,7 @@ type Props = {
     definition: {
         key: string;
         title: string;
+        workflowTitle: string;
         description: string;
         recordTypes: RecordTypeOption[];
         statuses: Record<string, number>;
@@ -317,7 +318,7 @@ export default function IndustryWorkflowsIndex({
             >
                 <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-2">
-                        <p className="text-xs font-medium text-muted-foreground">Lenya · Workspace OS</p>
+                        <p className="text-xs font-medium text-muted-foreground">Lenya · {definition.workflowTitle}</p>
                         <h1 className="text-2xl font-bold">{definition.title}</h1>
                         <p className="text-sm leading-7 text-muted-foreground">{definition.description}</p>
                         <p className="text-xs text-muted-foreground">{workspace.name} · {branch.name}</p>
