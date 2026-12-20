@@ -632,3 +632,34 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 4. Close or explicitly defer the remaining occupational gaps (auto-service, sports, clinical/beauty, bakery, scrap/recycling, insurance, woodworking/MDF and distribution) based on approved scope and complete vendor manuals/kit eligibility; do not claim vendor parity from product labels.
 5. Keep depreciation/tax book/insurance/stocktake/impairment/revaluation and automatic fixed-asset journals gated on approved accounting policy.
 6. Keep PR #174 Draft until these gates pass; do not merge/rebase. `development` and `main` remain untouched.
+
+
+## Active versus compatibility profile selection — 2026-12-20
+
+### Profile lifecycle correction
+- Registry profile inventory is 15 definitions: 14 active Industry Pack manifests plus the single `commercial.legacy` compatibility manifest. The registry status test confirms exactly 14 active and `commercial.legacy` as the sole compatibility entry.
+- Added `WorkspaceProfileCatalog::selectableProfiles()` and `selectableIds()` so a compatibility profile remains resolvable for old Workspaces but cannot be selected when creating a new Workspace.
+- `CreateBusinessWorkspaceController` now returns only selectable profile and pack options.
+- `StoreBusinessWorkspaceController` validates `workspace_profile` and resolves the optional-module allowlist only against selectable IDs.
+- `CreateBusinessWorkspace::execute` independently rejects compatibility-only IDs before entering the provisioning transaction. Existing legacy Workspace records continue to resolve through the full catalog.
+- Added Unit coverage `selectable_profiles_exclude_the_legacy_compatibility_entry`; the Registry Unit suite now contains 21 test methods.
+- Added Feature coverage `test_legacy_compatibility_profile_cannot_be_used_to_create_a_new_workspace`; the Business Workspace creation Feature suite now contains 14 test methods and verifies onboarding omits the legacy entry, HTTP creation rejects it, and the domain service rejects direct calls.
+- Added `docs/industry-platform/PROFILE-ROUTE-PERMISSION-MATRIX.md`, derived from the actual profile and server-owned contribution catalogs. It documents all 15 profile definitions, 14 module contribution sets, route/permission/report counts, shared domain reuse and the difference between contribution coverage and full business-domain parity.
+- Updated README, Feature Gap, Roadmap, Acceptance and Traceability documents with the active/compatibility distinction and new regression evidence.
+
+### Current Git and validation state
+- Latest application/test code commit: `f420a8c2c6481a6a1b5afe714f2b2de2ad747eee` (includes final import ordering and Create Workspace controller method formatting).
+- Latest branch documentation tip before this checkpoint append: `d121c17bdd743f26c2dd16b052e9846d37eab018`.
+- Branch comparison immediately before this append: 344 commits ahead / 97 behind `development`, diverged from `5025b7206f11cd52b054680de421aea2e1bd0200`; 101 changed paths, with only root `docs/DEVELOPMENT_CHECKPOINT.md` overlapping the Development changed-path set.
+- `development` remains `4abfec3d804688cd7e00721346ae2904976e0114`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
+- Exact-head Actions/status lookups for code SHA `f420a8c...` returned no workflow runs and no commit statuses. No pass is claimed for the latest profile compatibility and permission-projection changes. Earlier predecessor CI evidence does not substitute for the latest head. No local PHPUnit or browser/WAMP run is claimed.
+- PR #174 remains open Draft and unmerged.
+- Root checkpoint content continues to preserve the common base plus exact append-only Development and feature checkpoint tails. This append only extends the feature branch checkpoint; it does not merge branch history.
+
+### Remaining before merge
+1. Exact-head full SQLite/PHPUnit, static quality/Pint, OpenAPI/frontend contracts and Vite production build, MySQL 8.4 migrations/full suite/rollback-reapply, plus Composer/npm audits.
+2. Owner WAMP and real-browser RTL, responsive, keyboard/focus, accessibility and branded-theme acceptance.
+3. Systematic role-by-route deny-by-default sweep and MySQL high-contention reservation/financial retry tests.
+4. Complete or explicitly defer the remaining occupational domains (auto-service, sports, clinical/beauty, bakery, scrap/recycling, insurance, woodworking/MDF and distribution) using approved scope and complete vendor manuals/kit eligibility; do not claim vendor parity from product labels.
+5. Keep depreciation/tax book/insurance/stocktake/impairment/revaluation and automatic fixed-asset journal posting gated by approved accounting policy.
+6. Keep PR #174 Draft; no merge/rebase/force update without explicit owner authorization.
