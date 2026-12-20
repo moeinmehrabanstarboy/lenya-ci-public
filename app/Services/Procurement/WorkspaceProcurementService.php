@@ -456,6 +456,151 @@ final class WorkspaceProcurementService
         });
     }
 
+    /** @param array<string, mixed> $data */
+    public function updateDraft(Workspace $workspace, int $requestId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspace, $requestId, $actor, $data): void {
+            [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.request');
+            $request = $this->lockRequest($tenant, $workspace, $requestId);
+
+            if (! in_array($request->status, ['draft', 'returned'], true)) {
+                throw ValidationException::withMessages([
+                    'request' => 'فقط پیش‌نویس یا درخواست برگشتی قابل ویرایش است.',
+                ]);
+            }
+
+            if ((int) $request->requested_by !== (int) $actor->getKey()
+                && ! $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey())) {
+                throw new AuthorizationException('فقط درخواست‌دهنده یا مدیر تدارکات می‌تواند درخواست را ویرایش کند.');
+            }
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', (int) ($data['warehouse_id'] ?? 0))
+                ->where('status', 'active')
+                ->first();
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'انبار فعال متعلق به همین فضای کاری انتخاب کنید.',
+                ]);
+            }
+
+            $this->assertBranchAccess(
+                $tenant,
+                $workspace,
+                $actor,
+                $role,
+                $warehouse->branch_id ? (int) $warehouse->branch_id : null,
+                true,
+            );
+
+            $organizationCurrency = strtoupper((string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('currency'));
+
+            if ($organizationCurrency !== strtoupper((string) $request->currency)) {
+                throw ValidationException::withMessages([
+                    'currency' => 'ارز درخواست پس از ثبت اولیه قابل تغییر نیست؛ ابتدا واحد پول سازمان را بررسی کنید.',
+                ]);
+            }
+
+            $lines = $data['items'] ?? [];
+            if (! is_array($lines)) {
+                throw ValidationException::withMessages(['items' => 'ساختار اقلام درخواست معتبر نیست.']);
+            }
+
+            [$normalizedLines, $total] = $this->normalizeLines(
+                $tenant,
+                $workspace,
+                (int) $warehouse->id,
+                $lines,
+            );
+
+            $budgetId = isset($data['budget_id']) && $data['budget_id'] !== ''
+                ? (int) $data['budget_id']
+                : null;
+
+            if ($budgetId !== null) {
+                $this->assertBudgetReference(
+                    $tenant,
+                    $workspace,
+                    $budgetId,
+                    $warehouse->branch_id ? (int) $warehouse->branch_id : null,
+                    $organizationCurrency,
+                );
+            }
+
+            $previousItems = DB::table('procurement_request_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('procurement_request_id', $requestId)
+                ->orderBy('id')
+                ->get([
+                    'product_id',
+                    'unit_id',
+                    'quantity',
+                    'estimated_unit_price',
+                    'stock_on_hand_snapshot',
+                    'stock_reserved_snapshot',
+                    'stock_checked_at',
+                    'notes',
+                ])
+                ->map(static fn ($item): array => (array) $item)
+                ->all();
+
+            DB::table('procurement_request_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('procurement_request_id', $requestId)
+                ->delete();
+
+            foreach ($normalizedLines as $line) {
+                DB::table('procurement_request_items')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'procurement_request_id' => $requestId,
+                    ...$line,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            DB::table('procurement_requests')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $requestId)
+                ->update([
+                    'branch_id' => $warehouse->branch_id,
+                    'warehouse_id' => $warehouse->id,
+                    'budget_id' => $budgetId,
+                    'required_by' => $data['required_by'],
+                    'department' => trim((string) ($data['department'] ?? '')) ?: null,
+                    'purpose' => trim((string) $data['purpose']),
+                    'justification' => trim((string) $data['justification']),
+                    'estimated_total' => $total,
+                    'revision' => (int) $request->revision + 1,
+                    'updated_at' => now(),
+                ]);
+
+            $this->event($tenant, $workspace, $requestId, $actor, 'revised', (string) $request->status, (string) $request->status, [
+                'revision' => (int) $request->revision + 1,
+                'previous_warehouse_id' => (int) $request->warehouse_id,
+                'warehouse_id' => (int) $warehouse->id,
+                'previous_budget_id' => $request->budget_id ? (int) $request->budget_id : null,
+                'budget_id' => $budgetId,
+                'previous_required_by' => (string) $request->required_by,
+                'required_by' => (string) $data['required_by'],
+                'previous_estimated_total' => (string) $request->estimated_total,
+                'estimated_total' => $total,
+                'previous_items' => $previousItems,
+                'items' => $normalizedLines,
+            ]);
+        });
+    }
+
     public function submit(Workspace $workspace, int $requestId, User $actor): void
     {
         DB::transaction(function () use ($workspace, $requestId, $actor): void {
