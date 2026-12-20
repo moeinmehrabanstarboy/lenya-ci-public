@@ -369,7 +369,7 @@ final class PayrollActionToolProviderTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'role_key' => 'payroll-branch-compensation-reader-test',
             'name' => 'مشاهده‌گر مبالغ حقوق شعبه',
-            'permissions' => ['payroll.compensation.view'],
+            'permissions' => ['payroll.view', 'payroll.compensation.view'],
             'created_by' => $owner->getKey(),
         ]);
         $workspace->users()->attach($compensationReader->getKey(), [
