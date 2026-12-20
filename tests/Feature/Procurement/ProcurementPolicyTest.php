@@ -6,6 +6,8 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Procurement\WorkspaceProcurementService;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -149,6 +151,103 @@ class ProcurementPolicyTest extends TestCase
             'approval_steps' => [['role' => 'manager']],
             'require_budget' => false,
         ]);
+    }
+
+    public function test_branch_scoped_manager_cannot_view_other_branch_or_change_workspace_policy(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+
+        $mainBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز تدارکات',
+            'code' => 'PROC-ALLOWED',
+            'is_main' => true,
+        ]);
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه غیرمجاز تدارکات',
+            'code' => 'PROC-DENIED',
+            'is_main' => false,
+        ]);
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $mainBranch,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $unitId = $operations->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'procurement-branch-product-01',
+            'name' => 'کالای شعبه‌ای تدارکات',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ]);
+        $allowedWarehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار شعبه مجاز',
+            'branch_id' => $mainBranch->getKey(),
+        ]);
+        $deniedWarehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار شعبه غیرمجاز',
+            'branch_id' => $otherBranch->getKey(),
+        ]);
+
+        $procurement = app(WorkspaceProcurementService::class);
+        $requestId = $procurement->createDraft($workspace, $manager, [
+            'warehouse_id' => $allowedWarehouseId,
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'درخواست شعبه مجاز',
+            'justification' => 'این درخواست فقط به محدوده شعبه مجاز تعلق دارد.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '5.0000',
+            ]],
+        ]);
+
+        try {
+            $procurement->createDraft($workspace, $manager, [
+                'warehouse_id' => $deniedWarehouseId,
+                'required_by' => now()->addWeek()->toDateString(),
+                'purpose' => 'درخواست خارج از محدوده',
+                'justification' => 'این درخواست نباید برای شعبه دیگر ثبت شود.',
+                'items' => [[
+                    'product_id' => $productId,
+                    'unit_id' => $unitId,
+                    'quantity' => '1.0000',
+                    'estimated_unit_price' => '5.0000',
+                ]],
+            ]);
+            $this->fail('A branch-scoped manager must not create requests for another branch.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertDatabaseCount('procurement_requests', 1);
+        }
+
+        $payload = $procurement->pageData($workspace, $manager);
+        $this->assertCount(1, $payload['requests']);
+        $this->assertSame($requestId, $payload['requests'][0]['id']);
+        $this->assertCount(1, $payload['warehouses']);
+        $this->assertSame($allowedWarehouseId, (int) $payload['warehouses'][0]->id);
+        $this->assertFalse($payload['permissions']['canManagePolicy']);
+
+        try {
+            $procurement->configurePolicy($workspace, $manager, [
+                'approval_steps' => [['role' => 'manager']],
+                'require_budget' => false,
+            ]);
+            $this->fail('A branch-scoped manager must not change workspace-wide procurement policy.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertDatabaseCount('procurement_approval_policies', 0);
+        }
     }
 
     public function test_request_can_be_approved_sourced_and_converted_to_the_existing_purchase_order_flow(): void
