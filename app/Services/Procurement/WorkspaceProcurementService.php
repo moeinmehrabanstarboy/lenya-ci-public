@@ -536,7 +536,7 @@ final class WorkspaceProcurementService
     {
         DB::transaction(function () use ($workspace, $requestId, $actor, $data): void {
             [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.request');
-            $request = $this->lockRequest($tenant, $workspace, $requestId);
+            $request = $this->lockRequest($tenant, $workspace, $requestId, $actor);
 
             if (! in_array($request->status, ['draft', 'returned'], true)) {
                 throw ValidationException::withMessages([
@@ -681,7 +681,7 @@ final class WorkspaceProcurementService
     {
         DB::transaction(function () use ($workspace, $requestId, $actor): void {
             [$tenant, $workspace] = $this->context($workspace, $actor, 'procurement.request');
-            $request = $this->lockRequest($tenant, $workspace, $requestId);
+            $request = $this->lockRequest($tenant, $workspace, $requestId, $actor);
             if (! in_array($request->status, ['draft', 'returned'], true)) {
                 throw ValidationException::withMessages(['request' => 'فقط پیش‌نویس یا درخواست برگشتی قابل ارسال است.']);
             }
@@ -745,7 +745,7 @@ final class WorkspaceProcurementService
 
         DB::transaction(function () use ($workspace, $requestId, $actor, $decision, $reason): void {
             [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.approve');
-            $request = $this->lockRequest($tenant, $workspace, $requestId);
+            $request = $this->lockRequest($tenant, $workspace, $requestId, $actor);
             if ($request->status !== 'awaiting_approval') {
                 throw ValidationException::withMessages(['request' => 'این درخواست در انتظار تأیید نیست.']);
             }
@@ -822,7 +822,7 @@ final class WorkspaceProcurementService
     {
         return DB::transaction(function () use ($workspace, $requestId, $actor, $data): int {
             [$tenant, $workspace] = $this->context($workspace, $actor, 'procurement.evaluate');
-            $request = $this->lockRequest($tenant, $workspace, $requestId);
+            $request = $this->lockRequest($tenant, $workspace, $requestId, $actor);
             if (! in_array($request->status, ['approved', 'sourcing'], true)) {
                 throw ValidationException::withMessages(['request' => 'برای ثبت پیشنهاد تأمین‌کننده، درخواست باید تأیید شده باشد.']);
             }
@@ -939,7 +939,7 @@ final class WorkspaceProcurementService
     {
         DB::transaction(function () use ($workspace, $requestId, $quoteId, $actor, $reason): void {
             [$tenant, $workspace] = $this->context($workspace, $actor, 'procurement.manage');
-            $request = $this->lockRequest($tenant, $workspace, $requestId);
+            $request = $this->lockRequest($tenant, $workspace, $requestId, $actor);
             if (! in_array($request->status, ['sourcing', 'approved'], true)) {
                 throw ValidationException::withMessages(['request' => 'این درخواست در مرحله انتخاب تأمین‌کننده نیست.']);
             }
@@ -1017,7 +1017,7 @@ final class WorkspaceProcurementService
     {
         return DB::transaction(function () use ($workspace, $requestId, $actor): int {
             [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.manage');
-            $request = $this->lockRequest($tenant, $workspace, $requestId);
+            $request = $this->lockRequest($tenant, $workspace, $requestId, $actor);
             if ($request->purchase_order_id) {
                 return (int) $request->purchase_order_id;
             }
@@ -1106,7 +1106,7 @@ final class WorkspaceProcurementService
     {
         DB::transaction(function () use ($workspace, $requestId, $actor, $reason): void {
             [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.request');
-            $request = $this->lockRequest($tenant, $workspace, $requestId);
+            $request = $this->lockRequest($tenant, $workspace, $requestId, $actor);
             if (in_array($request->status, ['converted', 'cancelled', 'rejected'], true)) {
                 throw ValidationException::withMessages(['request' => 'این درخواست در وضعیت قابل لغو نیست.']);
             }
@@ -1567,14 +1567,31 @@ final class WorkspaceProcurementService
         }
     }
 
-    private function lockRequest(Tenant $tenant, Workspace $workspace, int $requestId): object
-    {
-        return DB::table('procurement_requests')
+    private function lockRequest(
+        Tenant $tenant,
+        Workspace $workspace,
+        int $requestId,
+        User $actor,
+    ): object {
+        $request = DB::table('procurement_requests')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $requestId)
             ->lockForUpdate()
             ->firstOrFail();
+
+        $role = $this->membershipRole($tenant, $workspace, $actor);
+
+        $this->assertBranchAccess(
+            $tenant,
+            $workspace,
+            $actor,
+            $role,
+            $request->branch_id ? (int) $request->branch_id : null,
+            true,
+        );
+
+        return $request;
     }
 
     private function setStatus(
