@@ -7,6 +7,9 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialBudget;
+use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Procurement\WorkspaceProcurementService;
@@ -317,6 +320,116 @@ class ProcurementPolicyTest extends TestCase
                 ->count(),
             'Holding a procurement commitment must never post an accounting journal entry.',
         );
+    }
+
+    public function test_budget_commitment_uses_net_ledger_expenses_after_reversals(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه بودجه و هزینه',
+            'code' => 'PROC-BUDGET-ACTUAL',
+            'is_main' => true,
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه مرتبط با تدارکات',
+        );
+        $budget = app(CreateFinancialBudget::class)->execute($workspace, $owner, [
+            'name' => 'بودجه خالص تدارکات',
+            'category_id' => $category->getKey(),
+            'target_amount' => '100.0000',
+            'currency' => 'USD',
+            'starts_on' => now()->subDay()->toDateString(),
+            'ends_on' => now()->addDays(30)->toDateString(),
+            'branch_id' => $branch->getKey(),
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق هزینه تدارکات',
+            'type' => 'cash',
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $expense = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'expense',
+            'amount' => '60.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'هزینه واقعی پیش از تعهد',
+            'idempotency_key' => 'procurement-actual-expense-01',
+            'occurred_at' => now()->toDateTimeString(),
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $unitId = $operations->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'procurement-actual-product-01',
+            'name' => 'کالای متصل به هزینه واقعی',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار هزینه واقعی',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $procurement = app(WorkspaceProcurementService::class);
+        $procurement->configurePolicy($workspace, $owner, [
+            'approval_steps' => [['role' => 'manager']],
+            'require_budget' => true,
+        ]);
+        $requestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'budget_id' => $budget->getKey(),
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'درخواست پس از هزینه واقعی',
+            'justification' => 'بودجه باید هزینه قطعی و برگشت آن را محاسبه کند.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '50.0000',
+            ]],
+        ]);
+
+        try {
+            $procurement->submit($workspace, $requestId, $owner);
+            $this->fail('A 60 expense plus a 50 commitment must exceed a 100 budget.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('budget_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'status' => 'draft',
+        ]);
+        $this->assertDatabaseMissing('procurement_budget_commitments', [
+            'procurement_request_id' => $requestId,
+        ]);
+
+        app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            $expense,
+            $owner,
+            'برگشت بخشی از هزینه پیشین',
+        );
+
+        $procurement->submit($workspace, $requestId, $owner);
+
+        $this->assertDatabaseHas('procurement_budget_commitments', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'procurement_request_id' => $requestId,
+            'budget_id' => $budget->getKey(),
+            'amount' => '50.0000',
+            'status' => 'held',
+        ]);
     }
 
     public function test_branch_viewer_can_read_requisitions_but_cannot_create_them(): void
