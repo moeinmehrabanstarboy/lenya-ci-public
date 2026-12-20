@@ -894,8 +894,15 @@ class FinancialDocumentService
             ->value('purchase_order_id');
 
         return DB::transaction(function () use ($tenant, $workspace, $payableId, $purchaseOrderId, $actor, $data, $branchScope, $payrollBranchScope): int {
-            // Receipt creation also locks purchase order before workspace.
-            // Keep the same order to avoid lock inversion during receipt/posting.
+            // Receipt creation locks Workspace before the purchase order via
+            // SharedOperationsService::context(). Match that order here to avoid
+            // lock inversion when a receipt and its payable are processed at once.
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             if ($purchaseOrderId !== null) {
                 $purchaseOrder = DB::table('operations_purchase_orders')
                     ->where('tenant_id', $tenant->getKey())
@@ -906,12 +913,6 @@ class FinancialDocumentService
 
                 abort_unless($purchaseOrder, 404);
             }
-
-            Workspace::query()
-                ->where('tenant_id', $tenant->getKey())
-                ->whereKey($workspace->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
 
             if ($purchaseOrderId !== null) {
                 $purchasePayables = DB::table('financial_payables')

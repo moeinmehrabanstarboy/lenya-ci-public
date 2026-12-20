@@ -417,3 +417,25 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - The exact-head run for `1a0994fd489df1da16305af9466aa9514283666d` passed the PHPUnit suite and migration rollback/reapply, but Static Quality/Pint reported import ordering, method-brace spacing and two extra blank lines in `InstallWorkspaceIndustryPack.php`, plus a fully-qualified test reference that should use an import.
 - Applied only those formatter-reported changes; downgrade behavior and its test assertions are unchanged.
 - MySQL 8.4 run for `1a0994fd...` was still executing the full Laravel suite; it is superseded by exact-head CI after this formatting commit.
+
+
+## Receipt/payable lock-order alignment — 2026-12-20
+
+### Confirmed CI for pre-lock-order head
+- Exact HEAD `abc823f4fc972d9723b72b8bbe9cb9916b1f809a`:
+  - Tests run `50636179220`: SUCCESS. Full SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, Static Quality/Pint, OpenAPI lint, frontend contract tests, Vite production build and loyalty regression all passed.
+  - MySQL 8.4 run `50636179200`: SUCCESS. Migrations, complete Laravel suite and migration rollback/reapply all passed.
+  - Security audit `50636179187`: SUCCESS. Composer and npm audits passed.
+- CI's optional AI staging, live model/audio and assistant4-browser jobs were skipped by their workflow gates; no real-browser/WAMP visual accessibility acceptance is claimed.
+
+### Concurrency correction
+- Source inspection confirmed `SharedOperationsService::receivePurchase` locks Workspace first in its write context, then locks the purchase order.
+- Aligned `FinancialDocumentService::postPayable` to the same Workspace → purchase order → all PO payables ordered by ID sequence. Its previous PO → Workspace order could deadlock against a simultaneous receipt, despite the old comment claiming the reverse.
+- This is a production lock-order fix; it does not change finance authorization, journal content, receipt posting or reconciliation calculations.
+- New exact-head SQLite/MySQL/security CI is required before this correction is considered validated.
+
+### Integration preparation
+- Read-only tree comparison from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`: feature changed 78 paths; current development changed 63 paths; one shared changed path: root `docs/DEVELOPMENT_CHECKPOINT.md`. No source-code file overlap was detected by the tree comparison.
+- Root checkpoint histories on both branches have append-only changes; a future merge must preserve both development's Flame Visi PR #172/#173 history and this branch's industry-platform history. Do not overwrite either tail.
+- Current integration topology remains divergent: feature 211 ahead / 97 behind development. Use a normal reviewed merge (not rebase) only after final exact-head CI and owner browser/WAMP acceptance; no merge/PR is created here.
+- `development` remains `4abfec3d804688cd7e00721346ae2904976e0114`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
