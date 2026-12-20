@@ -8,6 +8,7 @@ use App\Ai\Actions\Models\AiActionRun;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\WorkspaceKnowledgeSourceManagementToolProvider;
 use App\Ai\Actions\ToolRegistry;
+use App\Ai\Knowledge\AiTextSearch;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
@@ -374,6 +375,200 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         }
     }
 
+
+    public function test_manager_can_promote_ready_pdf_version_only_after_approval_and_preserve_history(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
+        Queue::fake();
+        $manager = app(KnowledgeSourceManager::class);
+
+        $current = $this->createReadyVersionDocument(
+            $manager,
+            $owner,
+            'warehouse-policy-v1.pdf',
+            'Warehouse policy',
+            'Legacy warehouse receiving instruction requires the blue signed delivery docket.',
+            'pdf',
+        );
+        $candidate = $this->createReadyVersionDocument(
+            $manager,
+            $owner,
+            'warehouse-policy-v2.pdf',
+            'Uploaded replacement proposal',
+            'Updated warehouse receiving instruction requires a digitally verified delivery docket.',
+            'pdf',
+        );
+
+        $currentStorage = (string) $current->storage_path;
+        $candidateStorage = (string) $candidate->storage_path;
+        $currentChunks = AiKnowledgeChunk::query()->where('source_id', $current->getKey())->count();
+        $candidateChunks = AiKnowledgeChunk::query()->where('source_id', $candidate->getKey())->count();
+        $this->assertGreaterThan(0, $currentChunks);
+        $this->assertGreaterThan(0, $candidateChunks);
+
+        $registry = app(ToolRegistry::class);
+        $available = array_column($registry->availableTo($context), 'key');
+        $this->assertContains('workspace.knowledge.sources.manage.read', $available);
+        $this->assertContains('workspace.knowledge.source.promote_version', $available);
+
+        $catalog = $registry->preview(
+            'workspace.knowledge.sources.manage.read',
+            ['status' => 'all', 'limit' => 20],
+            $context,
+        );
+        $currentItem = collect($catalog['sources'])->firstWhere('source_id', (int) $current->getKey());
+        $candidateItem = collect($catalog['sources'])->firstWhere('source_id', (int) $candidate->getKey());
+        $this->assertSame(1, $currentItem['version_number']);
+        $this->assertTrue($currentItem['is_current_version']);
+        $this->assertSame(1, $candidateItem['version_number']);
+        $this->assertTrue($candidateItem['is_current_version']);
+
+        $arguments = [
+            'source_id' => (int) $current->getKey(),
+            'expected_updated_at' => $currentItem['updated_at'],
+            'expected_revision' => $currentItem['revision'],
+            'candidate_source_id' => (int) $candidate->getKey(),
+            'candidate_expected_updated_at' => $candidateItem['updated_at'],
+            'candidate_expected_revision' => $candidateItem['revision'],
+            'confirm_promote' => true,
+        ];
+
+        $actions = app(ActionLifecycleService::class);
+        $pending = $actions->createForChat(
+            'workspace.knowledge.source.promote_version',
+            $arguments,
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $pending['status']);
+        $this->assertSame(2, $pending['preview']['next_version']);
+        $this->assertSame('ready', $current->fresh()->status);
+        $this->assertSame('ready', $candidate->fresh()->status);
+
+        $approval = $this->ownerActionContext($owner, $tenant, $workspace, $pending['id']);
+        $actions->approve($pending['id'], $pending['snapshot_hash'], $approval);
+        $completed = $actions->execute($pending['id'], $pending['snapshot_hash'], $approval);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('promoted', $completed->result['status']);
+        $this->assertSame((int) $current->getKey(), $completed->result['previous_source_id']);
+        $this->assertSame((int) $candidate->getKey(), $completed->result['source_id']);
+        $this->assertSame(2, $completed->result['version_number']);
+
+        $previous = $current->fresh();
+        $active = $candidate->fresh();
+        $this->assertSame('superseded', $previous->status);
+        $this->assertSame('ready', $active->status);
+        $this->assertSame('Warehouse policy', $active->title);
+        $this->assertSame(1, $previous->metadata['version_number']);
+        $this->assertFalse($previous->metadata['is_current_version']);
+        $this->assertSame((int) $candidate->getKey(), $previous->metadata['superseded_by_source_id']);
+        $this->assertSame(2, $active->metadata['version_number']);
+        $this->assertTrue($active->metadata['is_current_version']);
+        $this->assertSame((int) $current->getKey(), $active->metadata['previous_source_id']);
+        $this->assertSame($previous->metadata['version_group_id'], $active->metadata['version_group_id']);
+
+        Storage::disk('local')->assertExists($currentStorage);
+        Storage::disk('local')->assertExists($candidateStorage);
+        $this->assertSame($currentChunks, AiKnowledgeChunk::query()->where('source_id', $current->getKey())->count());
+        $this->assertSame($candidateChunks, AiKnowledgeChunk::query()->where('source_id', $candidate->getKey())->count());
+
+        $supersededCatalog = $registry->preview(
+            'workspace.knowledge.sources.manage.read',
+            ['status' => 'superseded', 'limit' => 10],
+            $context,
+        );
+        $this->assertSame(1, $supersededCatalog['returned']);
+        $this->assertSame(1, $supersededCatalog['sources'][0]['version_number']);
+        $this->assertFalse($supersededCatalog['sources'][0]['is_current_version']);
+    }
+
+    public function test_version_promotion_rejects_missing_confirmation_stale_revision_and_unsupported_candidate(): void
+    {
+        [$owner, , , $context] = $this->createWorkspaceContext();
+        Queue::fake();
+        $manager = app(KnowledgeSourceManager::class);
+        $current = $this->createReadyVersionDocument(
+            $manager,
+            $owner,
+            'current-policy.pdf',
+            'Current PDF',
+            'Current document has signed warehouse receiving instructions.',
+            'pdf',
+        );
+        $candidate = $this->createReadyVersionDocument(
+            $manager,
+            $owner,
+            'candidate-policy.pdf',
+            'Candidate PDF',
+            'Candidate document has approved digitally verified receiving instructions.',
+            'pdf',
+        );
+
+        $currentSnapshot = $manager->findForManagement($owner, (int) $current->getKey());
+        $candidateSnapshot = $manager->findForManagement($owner, (int) $candidate->getKey());
+        $baseArguments = [
+            'source_id' => (int) $current->getKey(),
+            'expected_updated_at' => $currentSnapshot->updated_at->toISOString(),
+            'expected_revision' => $manager->managementRevision($currentSnapshot),
+            'candidate_source_id' => (int) $candidate->getKey(),
+            'candidate_expected_updated_at' => $candidateSnapshot->updated_at->toISOString(),
+            'candidate_expected_revision' => $manager->managementRevision($candidateSnapshot),
+        ];
+        $registry = app(ToolRegistry::class);
+
+        try {
+            $registry->preview('workspace.knowledge.source.promote_version', [
+                ...$baseArguments,
+                'confirm_promote' => false,
+            ], $context);
+            $this->fail('Version promotion must require explicit confirmation.');
+        } catch (ValidationException) {
+            $this->assertSame('ready', $current->fresh()->status);
+            $this->assertSame('ready', $candidate->fresh()->status);
+        }
+
+        $candidate->forceFill(['title' => 'Changed after preview'])->save();
+        try {
+            $registry->preview('workspace.knowledge.source.promote_version', [
+                ...$baseArguments,
+                'confirm_promote' => true,
+            ], $context);
+            $this->fail('A candidate with a stale revision must not be approved.');
+        } catch (ValidationException) {
+            $this->assertSame('ready', $current->fresh()->status);
+            $this->assertSame('ready', $candidate->fresh()->status);
+        }
+
+        $textCandidate = $this->createReadyVersionDocument(
+            $manager,
+            $owner,
+            'candidate-policy.txt',
+            'Text candidate',
+            'A text source cannot replace a PDF document version.',
+            'text',
+        );
+        $currentSnapshot = $manager->findForManagement($owner, (int) $current->getKey());
+        $textSnapshot = $manager->findForManagement($owner, (int) $textCandidate->getKey());
+
+        try {
+            $registry->preview('workspace.knowledge.source.promote_version', [
+                'source_id' => (int) $current->getKey(),
+                'expected_updated_at' => $currentSnapshot->updated_at->toISOString(),
+                'expected_revision' => $manager->managementRevision($currentSnapshot),
+                'candidate_source_id' => (int) $textCandidate->getKey(),
+                'candidate_expected_updated_at' => $textSnapshot->updated_at->toISOString(),
+                'candidate_expected_revision' => $manager->managementRevision($textSnapshot),
+                'confirm_promote' => true,
+            ], $context);
+            $this->fail('A PDF cannot be replaced by a text source.');
+        } catch (ValidationException) {
+            $this->assertSame('ready', $current->fresh()->status);
+            $this->assertSame('ready', $textCandidate->fresh()->status);
+        }
+    }
+
+
     public function test_only_workspace_managers_can_discover_management_catalog_or_source_deletion(): void
     {
         [$owner, $tenant, $workspace, $ownerContext] = $this->createWorkspaceContext();
@@ -403,6 +598,7 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $this->assertNotContains('workspace.knowledge.source.create_text', $memberKeys);
         $this->assertNotContains('workspace.knowledge.source.replace_text', $memberKeys);
         $this->assertNotContains('workspace.knowledge.source.delete', $memberKeys);
+        $this->assertNotContains('workspace.knowledge.source.promote_version', $memberKeys);
 
         try {
             $provider->preview('workspace.knowledge.sources.manage.read', [], $memberContext);
@@ -659,6 +855,59 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
             $this->assertGreaterThan(0, AiKnowledgeChunk::query()->where('source_id', $source->getKey())->count());
         }
     }
+
+
+    private function createReadyVersionDocument(
+        KnowledgeSourceManager $manager,
+        User $owner,
+        string $filename,
+        string $title,
+        string $chunkContent,
+        string $kind,
+    ): AiKnowledgeSource {
+        $raw = $kind === 'pdf'
+            ? "%PDF-1.7\n".$chunkContent."\n%%EOF"
+            : $chunkContent;
+        $file = UploadedFile::fake()->createWithContent($filename, $raw);
+        $source = $manager->ingest($owner, $file, $title, true);
+        $metadata = is_array($source->metadata) ? $source->metadata : [];
+        $source->forceFill([
+            'status' => 'ready',
+            'processed_at' => now(),
+            'processing_error_code' => null,
+            'metadata' => array_merge($metadata, [
+                'character_count' => mb_strlen($chunkContent, 'UTF-8'),
+                'chunk_count' => 1,
+                'page_count' => 1,
+                'ocr_pages' => 0,
+                'table_count' => 0,
+                'extraction_method' => $kind === 'pdf' ? 'pdf_text' : 'plain_text',
+            ]),
+        ])->save();
+
+        AiKnowledgeChunk::query()->where('source_id', $source->getKey())->delete();
+        $search = app(AiTextSearch::class);
+        $tokens = $search->tokens($chunkContent, 500);
+        AiKnowledgeChunk::query()->create([
+            'tenant_id' => (int) $source->tenant_id,
+            'workspace_id' => (int) $source->workspace_id,
+            'source_id' => (int) $source->getKey(),
+            'chunk_index' => 0,
+            'page_number' => 1,
+            'content' => $chunkContent,
+            'search_terms' => $search->hashes($tokens, (int) $source->tenant_id, (int) $source->workspace_id),
+            'token_count' => count($tokens),
+            'content_hash' => hash('sha256', $chunkContent),
+            'metadata' => [
+                'trust_boundary' => 'untrusted_source_data',
+                'extraction_method' => $kind === 'pdf' ? 'pdf_text' : 'plain_text',
+                'table_count' => 0,
+            ],
+        ]);
+
+        return $source->fresh();
+    }
+
 
     private function createWorkspaceContext(): array
     {
