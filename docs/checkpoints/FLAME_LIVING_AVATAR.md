@@ -287,3 +287,11 @@ Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch
 - An existing Draft PR #166 targets development but its head is `feature/flame-full-application-intelligence`, not this branch. It was not modified. No PR yet exists for `feature/flame-living-avatar-visi`.
 - Next: trigger exact-head CI after this checkpoint update, inspect PR mergeability for this precise feature branch, and only merge into development if conflicts are absent/resolved and the latest validation is green. Keep main untouched.
 - Browser/WAMP visual review is still owner-side; container-responsive behavior is covered by source-contract tests but no actual screenshot-based browser assertion is claimed.
+
+
+## Integration into development — 2026-12-20
+
+- Reconciled the only overlapping path, `docs/DEVELOPMENT_CHECKPOINT.md`, by preserving the development-side checkpoint history and appending the Visi avatar mission state.
+- The standalone Flame Visi checkpoint is retained alongside the development checkpoint.
+- Responsive avatar preview uses container queries to adapt to the actual Settings content width.
+- PR #172 is the integration path into `development`; exact-head CI and final merge status must be recorded before declaring completion.

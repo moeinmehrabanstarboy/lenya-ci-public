@@ -1734,209 +1734,108 @@
 - Next: confirm this checkpoint commit, poll exact-head SQLite/static/frontend build, MySQL 8.4, security and relevant browser workflows; fix only evidence-backed failures. Keep all further work on `development` and leave `main` unchanged.
 
 
-## Flame Living Avatar — Visi integration — 2026-12-19
+## ColorTown native Android game — 2026-12-19
 
-- Mission branch: feature/flame-living-avatar-visi. It was created from the exact latest Development SHA 5025b7206f11cd52b054680de421aea2e1bd0200 after confirming the mission branch did not previously exist.
-- main was observed at 0339f608ea3055254128e7008210a1311838a14d; development remained at the base SHA during implementation preparation. No changes were made to either branch.
-- Reviewed the upstream Visi repository and package manifest: visi-react@0.2.0, MIT, React peer range ^18.0.0 || ^19.0.0. The built-in flame figure, feelings, activity API, voice-level input, transparent WebGL canvas and React cleanup contract were inspected.
-- Added a Visi adapter/controller and lazy-loaded avatar component. Visi is the primary living avatar; the existing Canvas Flame is retained as a compatibility fallback when WebGL or package initialization is unavailable.
-- Existing Lenya chat, permission model, voice capture and playback remain the operational source of truth. Voice levels are forwarded from the existing live-voice output analyser only while the UI reports the speaking state. No additional microphone/audio pipeline was created.
-- Mapped actual runtime/chat/tool states to Visi activities and feelings; added user settings for reduced motion, performance-light still mode, speech sync and avatar scale.
-- Added frontend contract coverage and pinned the package in the dependency manifest and lockfile.
-- Local build, typecheck, frontend tests, browser/WebGL checks and npm install have not yet been executed in this GitHub-only environment. CI must be checked on the exact feature commit before claiming any pass.
-- Next: verify this branch commit's Actions runs; resolve only concrete source/test failures; refresh the mission checkpoint with exact outcomes. No PR or merge is authorized. Keep main and development untouched.
-
-
-## Flame Living Avatar — Visi implementation continuation — 2026-12-19
-
-- Work remains only on `feature/flame-living-avatar-visi`, created from `development=5025b7206f11cd52b054680de421aea2e1bd0200`. At continuation check, feature HEAD was `373ad20f6817413c17aa275faba4f00a6be7599d`; development remained at base; main remained `0339f608ea3055254128e7008210a1311838a14d`.
-- Exact parent-commit CI record: security audit run `50521993477` passed (Composer/npm); MySQL 8.4 run `50521993473` passed (migrations/full Laravel suite/rollback-reapply); SQLite full suite, purchase-receipt/workflow regressions and migration rollback-reapply passed in tests run `50521993522`. That tests run failed static quality solely on an unused adapter type import and two escaped template interpolations in the new contract test. Frontend contracts and build were skipped; those skipped checks are not counted as passed.
-- The correction commit adds separate light/dark palettes driven by Lenya's resolved appearance, follows OS color-scheme changes, caches WebGL support detection, and verifies the mounted canvas actually resized/drew so a swallowed shader/render failure activates the legacy Flame fallback.
-- Real status gestures now use Visi's supported listening/speaking accents. Saved assistant-audio replay and generated TTS playback are now connected to the same Flame Speaking state and existing output audio analyser. No parallel voice pipeline is created.
-- The frontend static-quality defects from the parent run were corrected; new exact-head CI is still required. No local WAMP/browser/WebGL/microphone validation is claimed.
-- Owner-specified branch restriction was documented on this feature branch in `AGENTS.md` and `docs/coordination/branch-governance.md`; those files were not edited on development or main.
-- Next: validate the new feature commit at its exact SHA, record the current results in the mission checkpoint, and continue any remaining failures. Do not open a PR or merge/rebase/synchronize; leave `development` and `main` untouched.
+- Starting Development HEAD before this task: `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- Current implementation branch: `development`. Current application source commit: `38ea5d57a163a1e658b042556416a5ab20a3f1b0`; checkpoint update follows separately.
+- Main was re-checked and remains `0339f608ea3055254128e7008210a1311838a14d`; no main changes, merge, PR merge or release publication were performed.
+- Added a standalone native Android Studio project at repository root for ColorTown, package `com.colortown.app`, minSdk 24, targetSdk 35, Gradle Android plugin 8.7.3.
+- Game catalogue contains 12 themed districts, with three emoji characters per district and three paintable areas per character (nine successful color matches complete one level). Themes: football, animals, vehicles, fruit, jobs, food, sports, space, family, nature, music and celebrations.
+- Implemented English color names with Persian translations, color selection and correctness validation, progress/stars, unlockable sequential districts, local SharedPreferences persistence, and spoken color words via Android TextToSpeech.
+- Android manifest declares no Internet permission and disables backup and cleartext traffic. The app is designed to work offline.
+- Added Node source smoke tests at `tests/colortown/smoke.test.mjs`; local run passed: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress, and no Internet permission. Android manifest XML parse passed.
+- Added `.github/workflows/colortown-android.yml`, triggered only for relevant commits on `development` or manual dispatch. The workflow provisions Java 17, Android SDK 35 and Gradle 8.9, runs source checks, builds `assembleDebug`, calculates APK SHA-256, and uploads artifact `ColorTown-debug-apk` for 30 days.
+- Files added: `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `app/src/main/java/com/colortown/app/MainActivity.java`, `tests/colortown/smoke.test.mjs`, `README-FA.md`, `.github/workflows/colortown-android.yml`.
+- Container did not have Android SDK/Gradle; native APK compile has not been claimed locally. The first actual Android build must be verified via the GitHub Actions run on the application commit.
+- APK will be debug-signed for direct install/testing, not release-signed for Play Store. Do not configure or publish a public release without explicit approval.
+- Next: verify GitHub Actions run for app commit `38ea5d57a163a1e658b042556416a5ab20a3f1b0`; resolve any actual workflow/build failures; retrieve artifact, check ZIP/APK type and SHA-256, then provide the real installable APK. Keep `main` unchanged.
 
 
-## Flame Living Avatar — formatter correction continuation — 2026-12-19
+## ColorTown Android CI retry — 2026-12-19
 
-- Correction work continues only on feature/flame-living-avatar-visi. Verified starting feature HEAD: 5be716522d81567b549772515425a5d37563c8ac; development=5025b7206f11cd52b054680de421aea2e1bd0200; main=0339f608ea3055254128e7008210a1311838a14d. No writes to development or main.
-- Exact CI for 5be7165: security audit 50522987317 succeeded; MySQL 8.4 50522987332 succeeded; SQLite full PHPUnit, purchase receipt regression, workflow regression and migration rollback/reapply succeeded in 50522987323.
-- The same tests workflow stopped at Oxfmt on five changed files: assistant-chat.tsx, assistant-message.tsx, flame-living-avatar.css, flame-living-avatar.tsx, and flame-living-avatar-contract.test.mjs. The logged lint step had no warnings or errors. Frontend contract tests and frontend build were skipped; no green result is inferred for those steps.
-- Formatter-only corrections have been prepared for the five files. Also corrected a source-contract assertion that still expected a ternary even though the implementation intentionally uses explicit state checks, and moved the type-only status import to the shared Flame status module.
-- New correction commit still needs exact-head CI. No local WAMP/browser/WebGL/microphone validation is claimed.
-- Next: validate the new branch SHA, record exact CI results, and resume the remaining visual and runtime acceptance checklist. Keep the work branch only; no PR, merge, rebase or development/main update.
-
-## Flame Living Avatar — exact Oxfmt correction and parent validation — 2026-12-19
-
-- Feature branch remained independent. Parent for the formatting slice was `23edd7372b22e34673a51fdda986925a826c45bb`; branch is now formatted on `b67b0f3be7fa6b7312d2a58d7934323034b42049`. `development=5025b7206f11cd52b054680de421aea2e1bd0200`; `main=0339f608ea3055254128e7008210a1311838a14d`.
-- Exact parent CI for `23edd73`: SQLite PHPUnit, purchase receipt tests, workflow regression and migration rollback/reapply passed; MySQL 8.4 run `50524322324` passed; dependency security audit `50524322260` passed. Static quality failed only on Oxfmt for four files. Lint had no warnings/errors; frontend contracts and frontend build were skipped, so these checks are not reported as passing.
-- The exact repository formatter was run by temporary feature-only GitHub Actions workflow `flame-visi-branch-formatter` (run `50525040136`): npm ci, pinned `vp fmt` and `vp fmt --check` succeeded. The formatter committed only four formatted Flame files as `b67b0f3be7fa6b7312d2a58d7934323034b42049` on the assigned feature branch.
-- The one-use formatter workflow was removed in the cleanup commit; it did not alter development or main. The new cleaned feature SHA needs its own full push CI before any frontend contracts, TypeScript or build checks are claimed passed.
-- Local Windows/WAMP, browser/WebGL, microphone permission and visual acceptance remain outstanding.
-- Next: check exact-head validation from the cleanup commit; address only evidence-backed failures, then resume Visi expression integration through the existing server-authorized read-only tool provider pipeline. No PR or merge is authorized; development and main stay untouched.
-
-## Flame Living Avatar — model expression pipeline and launcher completion — 2026-12-19
-
-- Starting verified refs: feature 7b1c58337f88f56c59e2b16bbc0f1117b576058d; development=5025b7206f11cd52b054680de421aea2e1bd0200; main=0339f608ea3055254128e7008210a1311838a14d. Work remains exclusively on feature/flame-living-avatar-visi.
-- Registered the Visi expression tool flame.express through the existing trusted server-side AI tool-provider system. Its schema restricts axes to [-1,1], hold to [0.3,60], and gesture to Visi's allowlist; it is read-only, needs no business-action approval, has no write operation and cannot set business success/failure.
-- The Orchestrator executes the expression provider only via its existing read-only preview path and duplicate/turn limits. A dedicated flame.expression event is revalidated by ChatGateway and sent through SSE. No expression is stored in message metadata.
-- The bootstrap stream contract and PHPUnit tests now cover provider registration, bounded schema, safe normalization, SSE delivery, and the guarantee that expression does not produce an action preview.
-- Frontend SSE handling normalizes the allowlisted expression into transient assistant-message state. Both the global launcher and /ai page now use Visi as the primary Flame avatar. The original Canvas component remains only as the graceful fallback. The page and launcher clear stale expression state when put to sleep.
-- Expanded light/dark Visi palettes to all documented feelings. Updated frontend contracts so the launcher must no longer render Canvas directly.
-- Files changed include the new app/Ai/Flame provider/service, AI provider registration, Orchestrator, ChatGateway, bootstrap controller, launcher/panel/chat/avatar/page components, AI chat hook/types, and unit/feature/frontend contract tests. Full paths and ownership are recorded in docs/checkpoints/FLAME_LIVING_AVATAR.md.
-- This code slice has not yet been validated by exact-head CI. Re-run changed-file Oxfmt as required, then verify PHP static checks, full SQLite suite, frontend contracts, TypeScript/build, security audit and MySQL 8.4 on the exact formatted SHA. Do not copy earlier parent results onto this commit. Local Windows/WAMP/WebGL/microphone smoke test remains outstanding.
-- The prior checkpoint statement that model expressions awaited registration is superseded by this work. No PR or merge is authorized; keep development and main untouched.
-
-## Flame Living Avatar — formatter validation and branch drift — 2026-12-19
-
-- Code implementation is on feature/flame-living-avatar-visi; source commit 9c28f6c8f352d5be950988934892a6aad46a5bcf. Exact-parent CI: SQLite full suite succeeded (1,432 tests, 12,938 assertions, 13 skipped), plus receipt, workflow-regression and migration rollback/reapply checks; MySQL 8.4 full suite and rollback/reapply succeeded; dependency security audit succeeded.
-- The same tests workflow stopped later at Pint formatting only (six style issues on six changed PHP files); frontend contracts, TypeScript and build were skipped. One-use formatter workflow run 50528007230 then passed: Pint fixed six issues and Pint --test passed on seven PHP files; pinned Oxfmt check passed all ten frontend files. It committed formatted source as c3ec29f38ddf8a998124eb5420c1342e3bb301c3.
-- A cleanup commit removes that one-use workflow and extends the provider test with explicit [-1,1] schema-bound assertions. This test-file change triggers fresh CI on the cleaned formatted HEAD. Exact-head frontend contracts, TypeScript/build, security and MySQL still require confirmation on that new SHA.
-- Branch drift detected: development=509d29f64eb01c2ac112a4fc832494fa960ce25f; main=0339f608ea3055254128e7008210a1311838a14d. Feature-vs-development comparison is diverged: ahead 12, behind 15, merge base 5025b7206f11cd52b054680de421aea2e1bd0200. Development moved externally; do not rebase or merge without explicit owner authorization. No work was pushed to development or main.
-- Local Windows/WAMP/WebGL/microphone acceptance is not yet performed. Next: verify CI for the cleaned feature SHA and retain the independent branch histories. No PR or merge is authorized.
-
-## Flame Living Avatar — launcher audio meter TypeScript correction — 2026-12-19
-
-- Exact cleanup HEAD df8753243e1c8f59880661e4419f2fa4f2e8f833 test workflow 50528555345: full SQLite PHPUnit, purchase receipt, workflow regression and migration rollback/reapply passed; npm ci and Wayfinder generation passed; vp check --no-fmt passed with no warnings/errors. TypeScript then reported two launcher issues: audioLevel was undefined in assistant-host.tsx and AssistantFloatingPanel did not receive required onAudioLevel. OpenAPI lint, frontend contract tests and build were skipped on that head.
-- Security audit run 50528555340 succeeded for Composer and npm. MySQL run 50528555330 completed containers/PHP installation/migrations and was still running the full Laravel suite at the last poll; migration rollback/reapply and final conclusion remain outstanding.
-- Corrected launcher audio-meter wiring by adding local audioLevel state, passing setAudioLevel to the floating panel and resetting it on close. This reuses the established output audio analyser and does not add a recording/playback path. Extended the launcher contract test for the callback.
-- Fix and checkpoint are now prepared for a branch-only commit. Re-run exact-head CI for SQLite, TypeScript, frontend contracts, build, OpenAPI lint, security and MySQL. No PR, merge, rebase or sync; development remains externally advanced and main remains unchanged.
-
-## Flame Living Avatar — exact CI result and frontend contract correction — 2026-12-19
-
-- On exact feature HEAD ca38bfefd74f4eed134894e3bbf8a2d56022542c: SQLite Full PHPUnit, purchase receipt tests, workflow regression tests and migration rollback/reapply passed; Composer/npm security audit passed; MySQL 8.4 migrations, full Laravel suite and rollback/reapply passed.
-- Static quality succeeded on ca38: Pint/PHP checks, vp lint (333 files, no warnings or lint errors), TypeScript noEmit and public OpenAPI lint all passed. Frontend dependencies and Wayfinder generation passed.
-- Frontend contract suite executed 498 tests: 496 passed and 2 failed due to stale assertions. Flame assistant test expected an outdated status expression; SPA navigation test expected JSX attributes on the same line. The rest of the Flame/Visi expression tests passed. Vite build was skipped because the contract test command failed.
-- Corrected the two contracts only: assert real error/speaking/working/success status mapping and permit the formatted multiline `/ai` Link. This is a tests-only correction; no production source change in this slice. Re-run the exact contract suite and Vite build on the next HEAD.
-- Previous TypeScript failure in assistant-host was fixed in ca38 by adding launcher audioLevel state, passing onAudioLevel to the floating panel and clearing the level on close. It uses the pre-existing output analyser; no extra audio recorder/player was introduced.
-- Branch refs last checked: feature ca38bfefd74f4eed134894e3bbf8a2d56022542c; development 509d29f64eb01c2ac112a4fc832494fa960ce25f; main 0339f608ea3055254128e7008210a1311838a14d. Development has externally diverged since the original feature base; preserve both histories and do not rebase/synchronize.
-- Next: commit test-only fixes on the feature branch; rerun exact-head SQLite/Frontend Contract/Build, Security and MySQL as triggered. No PR or merge is authorized. Local WAMP/WebGL/microphone/visual QA remains outstanding.
-
-## Flame Living Avatar — final test-contract formatting and cleanup — 2026-12-19
-
-- Exact parent HEAD 1dfc0a2c9584da33feef597575d9385d0e1aeae9: SQLite full PHPUnit, receipt integrity, workflow regression and migration rollback/reapply all passed; frontend install and Wayfinder generation passed; Pint and vp lint passed. Static quality failed only on Oxfmt for tests/Frontend/AI/flame-assistant-contract.test.mjs; the remaining OpenAPI/frontend contracts/TS/build steps were skipped.
-- Security audit 50530083140 passed Composer and npm. MySQL 8.4 run 50530083091 completed successfully including full Laravel tests and rollback/reapply.
-- One-use feature formatter run 50530668606 successfully ran npm ci, pinned vp fmt and vp fmt --check on the single failing test file and committed the formatted result as 1d1da01e13bbfa6ce4135cab8f12c9e4dd868eed. The two stale frontend assertions had already been corrected in the previous commit. No production source changes occurred during this formatter step.
-- The temporary formatter workflow is removed in the cleanup commit; exact-head standard tests/security/MySQL will be checked again after cleanup. This will validate the updated 498-test frontend contract suite, OpenAPI, TypeScript and Vite build.
-- Branch policy unchanged: feature only; development=509d29f64eb01c2ac112a4fc832494fa960ce25f moved externally, main=0339f608ea3055254128e7008210a1311838a14d untouched. Do not rebase or merge. Local WAMP/WebGL/microphone testing remains outstanding.
-
-## Flame Living Avatar — final test trigger after formatter cleanup — 2026-12-19
-
-- Pinned Oxfmt workflow run 50530668606 passed and committed `1d1da01e13bbfa6ce4135cab8f12c9e4dd868eed`. The one-use workflow was removed in cleanup commit `1fb93720c687ae276ca64e822423fd750f36b34e`. Since this cleanup changed docs/workflow only, path-filtered standard CI did not trigger.
-- Added an explicit frontend contract assertion that the global launcher resets its output audio level on close. This checks an actual state cleanup invariant and will trigger the standard `tests`/security/MySQL workflows on the next feature commit.
-- Refs before the next test-trigger commit: feature=1fb93720c687ae276ca64e822423fd750f36b34e, development=509d29f64eb01c2ac112a4fc832494fa960ce25f, main=0339f608ea3055254128e7008210a1311838a14d. No writes to development or main; no rebase/merge.
-
-## Flame Living Avatar — exact CI complete and local validation handoff — 2026-12-19
-
-- Exact source/test SHA validated: `996e781897b473bfad229214d7c6768007a24aed`.
-- Tests workflow `50531216047` succeeded: SQLite full PHPUnit 1,432 tests / 12,944 assertions / 13 skipped; purchase receipt checks; workflow regressions; SQLite migrations rollback/reapply; static quality/Pint/Oxfmt; TypeScript; OpenAPI lint; frontend contract suite 498/498; Vite production build (2,573 modules); SQLite loyalty regression.
-- Security workflow `50531216103` succeeded: Composer and npm audits.
-- MySQL 8.4 workflow `50531216104` succeeded: migrations, complete Laravel test suite, rollback/reapply.
-- Existing workflow-gated live Persian Piper/Whisper, Qwen inference, authenticated staging load and Assistant4 browser job were skipped on this branch due to their current conditions; do not claim those ran.
-- Exact refs before documentation update: feature `996e781897b473bfad229214d7c6768007a24aed`; development `509d29f64eb01c2ac112a4fc832494fa960ce25f`; main `0339f608ea3055254128e7008210a1311838a14d`. Feature is diverged from development (19 ahead, 15 behind; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`). No merge/rebase/sync/PR; main untouched.
-- Remaining owner-side acceptance: Windows/WAMP setup, real WebGL/device fallback, mic press/release/cancel, actual model-driven expression event over the chosen inference driver, audio playback meter, launcher sleep/wake, light/dark, reduced motion and low-power preference. Keep operational truth in Lenya's lifecycle, independent from model expression.
-- Next: owner local smoke test; address evidence-backed defects on feature/flame-living-avatar-visi only. The branch is CI-validated and ready for local acceptance, not merged.
-
-## Flame floating assistant overlay redesign — 2026-12-19
-
-- Active feature branch: `feature/flame-living-avatar-visi`; base HEAD `1e94e69462e32175a464aa4c43e59b3f5fc1ae80`.
-- The assistant overlay is redesigned as a top-aligned compact dock. The page behind it is dimmed and blurred while the portal assistant remains sharp.
-- Entrance is a soft, slow downward transition. Header, mode picker, chat surface and composer lose decorative separator lines; text input surfaces are simplified.
-- Mobile panel is reduced to a 70dvh / 560px maximum footprint, with tighter header, controls and composer; short-height screens have a dedicated sizing rule.
-- Existing dialog semantics, Escape close, focus trap, scroll lock, safe-area padding and reduced-motion handling are preserved.
-- Files: `resources/js/components/ai/assistant-floating-panel.css`, `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`, `docs/checkpoints/FLAME_LIVING_AVATAR.md`, this checkpoint.
-- Validation is pending exact-head CI and local browser QA; no test/build success is claimed yet.
-- `development` and `main` were not changed; no merge, rebase or PR was performed.
-- Next: run frontend contract, Oxfmt, TypeScript, Vite build and desktop/mobile visual review on this feature branch.
+- First workflow run `50528052138` failed before build: the pinned Android SDK setup action attempted to install the retired SDK package named `tools` (SDK Manager reported “Failed to find package 'tools'”).
+- Corrected `.github/workflows/colortown-android.yml` to install only the supported `platform-tools` package through the action; Android platform 35 and build tools 35.0.0 are installed in the next explicit sdkmanager step.
+- Retry workflow run: `50528116038`, associated with commit `63ba75e6acee87ad0cd7c0a5d8cbb595b7acd44d`.
+- At checkpoint update time: checkout, Java 17, Android SDK setup, Android 35 package installation, Gradle 8.9 setup, and `tests/colortown/smoke.test.mjs` all succeeded. The `assembleDebug` step is still running; no APK artifact is claimed until the job reports success and its output is downloaded and verified.
+- Current Development parent before this checkpoint update: `63ba75e6acee87ad0cd7c0a5d8cbb595b7acd44d`. Main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: inspect run `50528116038`; diagnose any actual Gradle/compiler failure; on success retrieve `ColorTown-debug-apk`, inspect package and checksum, then hand over the APK.
 
 
-## Natural Flame motion and response-aware reactions — 2026-12-19
+## ColorTown compiler fix and third APK build — 2026-12-19
 
-- Starting feature HEAD: `f839b1fcfdc179c922091f0f245992a6817f135f`; `development` observed at `da090896ae49c07d472dd3ad81214db5a6338152`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`. No development/main updates or merges performed.
-- Root cause confirmed: Visi was configured with `followPointer: true`, making eye direction pointer-led. Changed to `false`.
-- Added low-frequency autonomous idle accents while ready (glance, look-away, tilt, eye-lead, soft-nod), with randomized intervals and explicit timer cleanup on state changes/disposal. Added distinct gestures for listening, thinking, responding, working, speaking, success and error.
-- Added deterministic Persian/English response-text classification for greeting, empathy/apology, thanks, refusal, error/warning, success, question, explanation and creative responses. Existing explicit model-supplied expression takes precedence; text-derived cues only affect transient avatar emotion/gesture and never operational status.
-- Expanded frontend contract tests. Exact-head tests, TypeScript, Oxfmt, Vite build and browser/WebGL review are pending; no test result is claimed until run on this commit.
-- Files changed: flame-avatar-adapter.ts, flame-avatar-controller.ts, flame-avatar-state.ts, assistant-chat.tsx, flame-living-avatar-contract.test.mjs, this checkpoint and docs/DEVELOPMENT_CHECKPOINT.md.
-- Next: validate exact commit CI and inspect real Visi motion; adjust only against observed issues. Keep work on this feature branch; do not merge/rebase/sync development or modify main.
-
-- Follow-up refinement: text-derived reactions now fire only when an assistant text message reaches `complete`, preventing expression resets on every streamed token. Explicit model expression events still take precedence and may update immediately.
+- Reviewed run `50528116038` logs: Java compilation failed because `addCharacter(int)` declared local variable `expected` twice in the click listener. This was an actual compiler error, not an SDK or dependency issue.
+- Fixed the listener variable name to `expectedColor` in `app/src/main/java/com/colortown/app/MainActivity.java`; committed as `29fe8ab76191e5a4d3d13bbeb2d5d3769d1a7e1c` on `development`.
+- Third exact-source build run: `50528244470` (job `155908649479`). At this checkpoint, Android SDK setup, Android 35 platform/build-tools installation, Gradle 8.9 configuration, and the ColorTown Node source test all passed. The native `assembleDebug` step was in progress; the APK artifact is not yet confirmed.
+- Source test output: “ColorTown source smoke tests passed: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress and no Internet permission.”
+- Main rechecked at `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Next: inspect run `50528244470` until terminal; on success retrieve and verify the APK artifact and checksum. Do not mark the branch APK-ready or report an APK link until the binary has been downloaded and validated.
 
 
-## Flame natural movement and response reactions — validation handoff — 2026-12-19
+## ColorTown Android APK successfully built and verified — 2026-12-19
 
-- Application source/test implementation is committed through `c01eb7b35b61a422ef10288393d3fe28a8fc93fa`; this checkpoint-only commit follows it.
-- Confirmed root cause: Visi pointer-following was enabled. It is now disabled; idle state receives randomized, low-frequency gaze/tilt/nod accents with timer cleanup on state changes and disposal.
-- Lifecycle reactions are differentiated for listening, thinking, responding, working, speaking, success and error. Completed assistant text receives a deterministic Persian/English expression cue for greeting, empathy/apology, thanks, refusal, error/warning, success, question, explanation and creative content. Explicit model expression takes precedence. Text-derived reactions wait for message completion to avoid restarting on each streamed token.
-- Changed source/tests: `resources/js/components/ai/flame-avatar-adapter.ts`, `flame-avatar-controller.ts`, `flame-avatar-state.ts`, `assistant-chat.tsx`, `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`.
-- Exact-head GitHub Actions for source/test SHA `c01eb7b35b61a422ef10288393d3fe28a8fc93fa`: tests run `50553747007` was pending without a job assigned at last poll; security run `50553746993` and MySQL run `50553747043` were in progress. No exact-head test, typecheck, build, audit or MySQL success is claimed yet. Earlier parent run `50553583220` security passed on `77a80e8`, but is not the final SHA; its MySQL run was cancelled and its tests were still in progress at last poll.
-- The AI browser workflow is configured for development/PR only and did not trigger on this feature branch. Browser/WebGL, real Visi movement, mobile, microphone and TTS visual QA remain outstanding.
-- Latest observed independent refs: development `da090896ae49c07d472dd3ad81214db5a6338152`; main `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified; no merge, rebase, synchronization or PR merge was performed.
-- Next: poll the exact-head runs above, inspect and fix any real failure on this same feature branch, then ask the owner to pull the feature branch into WAMP for visual acceptance. Do not merge or sync with development/main.
-
-
-## Multi-character Visi avatar selection and chat glass redesign — 2026-12-19
-
-- Starting branch: `feature/flame-living-avatar-visi`, exact HEAD `4dfa7d82759cfece6e037419ba811543f5dd01c2`. Independent refs at start: `development=da090896ae49c07d472dd3ad81214db5a6338152`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed; no rebase, merge or PR was performed.
-- Verified Visi `0.2.0` source: seven official figures (`keeper`, `visitor`, `sprout`, `sentinel`, `lantern`, `flame`, `warden`), eleven shared feelings, and the same activity/gesture API for every figure.
-- Exact prior implementation SHA `c01eb7b35b61a422ef10288393d3fe28a8fc93fa` CI refresh: security audit `50553746993` SUCCESS; MySQL 8.4 `50553747043` SUCCESS. SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply all succeeded in tests run `50553747007`. Static quality stopped only at Oxfmt for `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`; lint checks passed, while TypeScript, OpenAPI lint, frontend contracts and build were skipped.
-- Added a persistent per-user `flame_avatar_figure` preference, strict server allow-list validation and an authenticated Settings > Avatar page. The page shows one live Visi preview and seven selectable official character choices; the selection propagates to the launcher, floating chat and full AI experience. Existing feelings, lifecycle activities, text-derived expressions, voice sync and safe fallback remain shared.
-- Added selected-state, responsive and accessible gallery styling. The chat modal now uses a stronger warm/cool tinted backdrop blur matched to the deep chat surface, expanded desktop width and refined glass header/composer surfaces.
-- Added migration, settings request/controller/route, avatar catalog and PHP/frontend contract coverage. New test files and changed-file formatter checks are part of CI.
-- Changed/added implementation includes the user model, settings controller/routes/navigation, Visi adapter/controller/component, avatar catalog, avatar settings page/CSS, chat panel CSS, migration and tests. The feature branch has not been merged or synchronized.
-- Pending exact-head CI and owner-side Windows/WAMP/WebGL visual review. No local browser test is claimed from this session.
-- Next: inspect the new feature HEAD, poll exact-head tests/security/MySQL, fix any actual failures on this feature branch, and update this checkpoint with results. Keep development and main untouched; do not merge or create a PR without explicit permission.
+- Successful GitHub Actions run: `50528244470`, commit built: `29fe8ab76191e5a4d3d13bbeb2d5d3769d1a7e1c`; conclusion: `success`.
+- All workflow steps succeeded: checkout, Java 17, Android SDK setup, Android 35 platform/build-tools, Gradle 8.9, Node smoke tests, `assembleDebug`, and artifact upload.
+- Node test output: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress and no Internet permission — passed.
+- GitHub Actions artifact: `ColorTown-debug-apk`, ID `17325762856`, available at verification time, retention 30 days.
+- Downloaded `ColorTown-debug.apk` (15,133 bytes). File identification reports Android package (APK) with APK Signing Block; internal ZIP integrity test passes; SHA-256 verified against the workflow-generated checksum: `bc2ca4aa2bd20a71927340147377c2796310e9350ff94f2ba4ea49ac75e9fc70`.
+- APK copied to the user delivery path `/mnt/data/ColorTown-debug.apk` after verification.
+- Current Development parent for this checkpoint update: `4cbfd644b1412632d29b69ab093e4ba7a520defa`; Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- The APK is a debug-signed test build intended for direct installation; it is not a Play Store release. No public Release was published and no merge or PR was performed.
+- Next: install and manually test on a physical Android device; refine original character illustrations and coloring interactions based on feedback. Keep working only on `development`.
 
 
-## Avatar selection formatter cleanup and validation handoff — 2026-12-19
+## Lenya Industry Pack continuation handoff — 2026-12-19
 
-- Latest application implementation parent: `a4120f848f3f0e836fdf3160efd05da4db4e1037`; it fixes the Pint import ordering reported by the immediately previous CI run. The two avatar contract files were formatted by the repository-pinned Oxfmt using a one-use feature-only workflow.
-- Formatter workflow run `50555992813` completed SUCCESS. It installed the locked dependencies, ran `vp fmt` and `vp fmt --check` on exactly `tests/Frontend/AI/avatar-selection-contract.test.mjs` and `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`, then committed only their formatted output as `e2c18e4d7de4bc85a5f93b2978aa3d039edc3c42`.
-- The temporary workflow was removed from this feature branch in cleanup commit `1bba63861a496cf9abe7918ae4f22b18fa76082a`. No formatter workflow is intended to remain in the final branch. This did not alter application code.
-- On exact app SHA `a4120f848f3f0e836fdf3160efd05da4db4e1037`, security audit `50555729291` reported SUCCESS. At checkpoint update, tests run `50555729273` and MySQL run `50555729202` were still active; do not report them as passed. The previous `cdee51a` tests run showed SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply all succeeded, and then stopped only at Oxfmt before frontend contracts/TypeScript/build. That SHA predates the formatter output and is not final validation.
-- Added another frontend contract assertion for the account navigation entry, fillable persistence attribute and GET/PATCH routes; the normal tests workflow is triggered by this source-test commit and must be checked at its exact HEAD.
-- Branch refs before this checkpoint follow-up: feature `1bba63861a496cf9abe7918ae4f22b18fa76082a`; development last observed `da090896ae49c07d472dd3ad81214db5a6338152`; main last observed `0339f608ea3055254128e7008210a1311838a14d`. Neither development nor main has been modified. No rebase, synchronization, PR or merge was performed.
-- Owner-side Windows/WAMP/WebGL browser review remains outstanding. The assistant has not tested the user's local environment.
-- Next: poll the new exact-head tests/security/MySQL results, fix only evidence-backed failures on this feature branch, then record final CI outcomes here and in `docs/DEVELOPMENT_CHECKPOINT.md`. Keep main and development untouched; no merge without explicit owner approval.
-
-
-## Frontend contract failure correction — 2026-12-19
-
-- Exact test run `50555729273` on parent implementation SHA `a4120f848f3f0e836fdf3160efd05da4db4e1037` completed all SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply steps successfully. Pint/lint, Oxfmt changed-file checks and OpenAPI lint succeeded. The 505-test frontend contract suite had 504 passes and one failure: a source-contract regex expected the `idleGestures` array to be single-line, but the repository formatter correctly wrapped it across lines. This is a brittle test assertion, not an application runtime failure. Vite build was skipped because the frontend test command exited nonzero.
-- Updated `tests/Frontend/AI/flame-living-avatar-contract.test.mjs` to accept whitespace/newlines between the same five documented idle gestures. No application behavior changed.
-- Parent exact head `4685eb57767a80d005214855dd2c18fe76a43fcf`: security run `50556131215` SUCCESS; tests run `50556131209` pending; MySQL run `50556131236` active at last poll. The avatar contract files' repository Oxfmt formatting was independently verified by successful formatter run `50555992813`; its one-use workflow was removed before this follow-up.
-- Next: trigger and verify tests, security and MySQL on the corrected exact SHA; confirm all frontend contracts, TypeScript and Vite build. Owner-side Windows/WAMP/WebGL browser review remains outstanding. Keep this feature branch separate; development/main remain untouched and no merge is authorized.
+- This is a handoff note on `development` only. No application code from the separate mission branch was merged, cherry-picked, rebased or copied into this branch.
+- The previous session's active mission branch was `feature/lenya-industry-pack-platform`. Its observed HEAD during this continuation is `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; at verification it was 55 commits ahead and 15 behind `development`. This divergent history must not be reconciled without explicit authorization.
+- Added on the mission branch (not yet integrated): optional `branches` module selection with persisted `enabled_modules`, immutable configuration events, settings schema registry with strict enum/boolean validation, persisted reporting preferences, manager UI and routes, bounded semantic-version dependency ranges, and module enforcement on all branch-related web routes.
+- Added regression coverage for optional-module access (including direct branch URLs), installation/configuration lifecycle, settings validation, manifest dependency ranges and workspace manager routes.
+- Exact-head security audit for mission HEAD `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`: **success** (run `50535477515`).
+- Exact-head MySQL 8.4 run `50535477530`: migrations passed; full Laravel suite was still in progress at checkpoint time.
+- Exact-head test run `50535477517`: full SQLite PHPUnit suite was still in progress at checkpoint time. Do not claim either full suite green until terminal success is observed on this exact SHA.
+- Previous SQLite run on parent `699b23acea823557034f9763a2d55751424e8e02` exposed three test errors and one outdated assertion. The causes were: Inertia collection assertion used `in_array`, tests queried tenant-scoped models after HTTP requests without restoring CurrentTenant, and workspace creation preview tests still expected branches to be required. These were corrected in the later mission commit `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; verify via exact-head CI.
+- `development` before this handoff note: `509d29f64eb01c2ac112a4fc832494fa960ce25f`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No local WAMP/browser visual test was run.
+- Next: verify terminal CI results for mission HEAD `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`. Follow the standing rule to make all further source development on `development`; do not merge/rebase/cherry-pick the diverged mission branch or touch `main` without explicit authorization.
 
 
-## Current validation snapshot after expression-contract fix — 2026-12-19
+## Lenya Industry Pack CI result update — 2026-12-19
 
-- Latest application/test implementation: `1a0065e06a1a4402a644dae47e29fa4032c90528`. This changes only the whitespace-tolerant idle-gesture test assertion and checkpoint notes; Visi runtime behavior is unchanged from the reviewed implementation.
-- Previous exact test run `50555729273` (parent `a4120f8`) passed SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality and OpenAPI lint. Its frontend suite reported 504/505 passing; the one failure was the overly strict single-line `idleGestures` source regex. The Vite build was skipped because of that test failure. The regex is now whitespace/newline tolerant and must be revalidated.
-- Exact current SHA CI: security audit `50556306931` SUCCESS; tests run `50556306926` pending; MySQL 8.4 run `50556307029` in progress (container initialization at last poll). These states refer to `1a0065e`, not a parent commit.
-- Formatter run `50555992813` SUCCESS. It used the locked repository formatter to format and verify both avatar contract files, then its one-use workflow was removed in cleanup commit `1bba63861a496cf9abe7918ae4f22b18fa76082a`. No temporary formatter workflow remains in the feature branch.
-- Latest observed independent refs: `development=985b348a9cfa3c1fa656ba55b9e748d55708f851`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither was modified; no merge, rebase or synchronization was performed.
-- Owner-side Windows/WAMP/WebGL browser review remains outstanding. Do not claim user-local installation or browser validation.
-- Next: verify current SHA `1a0065e` frontend contracts, TypeScript, Vite build, security and MySQL. If all pass, record exact IDs and hand off the feature branch for local acceptance. Keep development/main untouched; no PR or merge without explicit owner approval.
-
-
-## Final ref and workflow audit — 2026-12-19
-
-- Branch handoff HEAD: `36b6914a82d08917eb27f1d85e661836f9d7ad59`; application/test SHA carried by this docs-only follow-up: `1a0065e06a1a4402a644dae47e29fa4032c90528`.
-- Latest refs re-read at handoff: feature `36b6914a82d08917eb27f1d85e661836f9d7ad59`, development `7b64fe247b42bc99ed460398a7436905e4de1bf0`, main `0339f608ea3055254128e7008210a1311838a14d`. Development advanced independently since the previous checkpoint observation; no writes were made to development or main. No sync, rebase, PR or merge was performed.
-- Exact app/test SHA `1a0065e` workflows at this poll: security audit `50556306931` SUCCESS; tests `50556306926` pending/no runner assigned; MySQL 8.4 `50556307029` in progress. Do not mark the latter two passed.
-- Verified the temporary formatter workflow file is absent from the feature tree after cleanup.
-- Owner-side Windows/WAMP/WebGL browser smoke test remains outstanding.
+- Mission branch at verification: `feature/lenya-industry-pack-platform`, HEAD `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; 55 commits ahead / 16 behind the current `development`. This remains a separate, diverged workstream and must not be merged/rebased/cherry-picked without explicit authorization.
+- Exact-head security audit run `50535477515`: **success** (Composer and npm audits passed).
+- Exact-head SQLite suite in run `50535477517`: PHPUnit full suite **success** — 1,464 tests, 13,297 assertions, 13 skipped. Purchase receipt integrity and workflow regression suites passed. SQLite migration rollback/reapply passed.
+- The same test workflow failed afterwards at static quality/format only: Pint reported two formatting issues in `tests/Feature/IndustryPacks/WorkspaceIndustryPackManagementTest.php` (extra blank lines) and `tests/Feature/Workspaces/BusinessWorkspaceCreationTest.php` (import order and extra blank line). Frontend/OpenAPI/format-dependent stages were skipped after that failure.
+- Exact-head MySQL run `50535477530`: MySQL 8.4 migrations passed; the complete Laravel suite was still running when last checked. No success is claimed for the full MySQL suite.
+- Latest mission SHA remains `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; no further source changes were made after that SHA.
+- Next: obey the standing development-only rule. Obtain explicit authorization before continuing source fixes on a feature branch or integrating this diverged mission branch. If approved to continue on `development`, first design a safe reconciliation plan for the 55-ahead/16-behind history; do not merge/rebase automatically. Keep `main` unchanged.
 
 
-## Avatar preview responsive repair — 2026-12-19
+## AI document versioning — checkpoint update 2026-12-20
 
-- Root cause: the account Settings content is constrained to a `max-w-xl` column, but the original preview layout switched only on viewport media breakpoints. On wide desktops with a narrow settings column, it could retain a squeezed two-column grid and a viewport-sized hero stage.
-- Repaired `resources/css/settings-avatar.css` to make the settings page a named inline-size container. The preview now uses the real content width: a centered stacked card below 46rem, and a balanced two-column card only above that width. The avatar stage scales with container width via `cqi`, text wraps safely, gallery columns collapse below 32rem, and the footer/actions wrap on narrow layouts.
-- Added a frontend source contract asserting container-aware breakpoints and stage sizing in `tests/Frontend/AI/avatar-selection-contract.test.mjs`.
-- Repository-pinned formatter run `50557800545` completed SUCCESS and formatted/verified `resources/css/settings-avatar.css` plus the avatar selection contract. The one-use workflow was removed in cleanup commit `798e51c073f5718544bea4e89f3f55fce7fb00ad`; the feature tree contains no temporary formatter workflow.
-- CI before the responsive addition: tests at SHA `1a0065e` failed one frontend assertion because a gesture array was reformatted across lines; this was made whitespace tolerant in commit `1a0065e`. MySQL 8.4 and security passed on that SHA. The responsive change and formatted files need a new exact-head tests/security/MySQL run.
-- Feature head at this checkpoint: `798e51c073f5718544bea4e89f3f55fce7fb00ad`; observed development `a80b3922b9a577d7453feac5745302129a548d0c`; main `0339f608ea3055254128e7008210a1311838a14d`. The branch is 47 commits ahead and 25 behind development (merge base `5025b7206f11cd52b054680de421aea2e1bd0200`). No changes to development/main, no rebase or synchronization has occurred.
-- An existing Draft PR #166 targets development but its head is `feature/flame-full-application-intelligence`, not this branch. It was not modified. No PR yet exists for `feature/flame-living-avatar-visi`.
-- Next: trigger exact-head CI after this checkpoint update, inspect PR mergeability for this precise feature branch, and only merge into development if conflicts are absent/resolved and the latest validation is green. Keep main untouched.
-- Browser/WAMP visual review is still owner-side; container-responsive behavior is covered by source-contract tests but no actual screenshot-based browser assertion is claimed.
+- Active development branch: `development`. Current code/test HEAD: `a80b3922b9a577d7453feac5745302129a548d0c` (`test(ai): isolate superseded knowledge content search`).
+- Added manager-only knowledge source catalog and approval-gated PDF/image document version promotion through the existing `ActionsToolProvider` and ActionLifecycleService. Binary upload remains exclusively in the authenticated Workspace knowledge UI; the AI action links a separately uploaded candidate only after processing has completed and status is `ready`.
+- Manager-only catalog `workspace.knowledge.sources.manage.read` returns a bounded (maximum 20) active-business-Workspace list with safe title/MIME/status/counts/timestamps/version metadata and an opaque HMAC revision. It never returns original filenames, checksums, storage paths, ciphertext or internal version-group IDs.
+- `workspace.knowledge.source.promote_version` requires `workspace.manage`, separate preview and explicit approval, exact current and candidate timestamps/revisions, and like-for-like PDF→PDF or supported-image→supported-image replacement. It validates encrypted files/checksums and both searchable indexes under a per-document cache lock and database row locks, preserves previous encrypted files and chunks as `superseded`, and activates the candidate with the next version number. Retrieval excludes the superseded source because it is no longer `ready`.
+- The authenticated knowledge API now exposes only `version_number` and `is_current_version`. Prompt guidance explicitly requires normal authenticated file upload first, waiting for `ready`, selecting the exact candidate and getting approval; it prohibits claiming the JSON tool accepts binary bytes or guessing candidate identity.
+- Changed files: `app/Ai/Knowledge/KnowledgeSourceManager.php`, `app/Http/Controllers/Ai/Knowledge/KnowledgeController.php`, `app/Ai/Actions/Providers/ActionsToolProvider.php`, `app/Ai/Core/Orchestration/PromptComposer.php`, `tests/Feature/Ai/Actions/WorkspaceKnowledgeVersionToolTest.php`, `tests/Unit/Ai/Core/Orchestration/KnowledgeVersionPromptTest.php`.
+- Exact-head CI for code/test SHA `a80b3922b9a577d7453feac5745302129a548d0c`:
+  - SQLite/quality run `50557364991`, job `155999744124`: **1,431 tests, 12,976 assertions, 13 skipped, 0 failures**. Purchase-receipt integrity, SQLite workflow regression, migration rollback/reapply, static quality/Pint, OpenAPI lint, frontend contract tests, frontend build and separately owned SQLite loyalty regressions passed.
+  - Security audit run `50557365044`, job `155999719683`: passed.
+  - MySQL 8.4 run `50557364993`, job `155999807025`: migrations passed; full Laravel suite was still running at checkpoint time. Do not claim MySQL suite green until its exact-head job completes.
+  - Tests workflow's live Persian Piper/Faster-Whisper round-trip `155999743718` passed. Live Qwen3.5 Persian generation/tool-call job `155999744045` was in progress. Assistant4 browser/API/action approval job `155999744017` had passed accessibility and unmocked API validation; final browser action/form E2E step was still being checked.
+  - Authenticated external staging load is intentionally skipped by the CI environment; no external staging load result is claimed.
+- Failure history on the way to this verified SQLite run: (1) the first assertion incorrectly searched for English “version 2” inside a Persian summary; fixed by asserting structured `next_version === 2`. (2) a retrieval assertion used overlapping words shared by the old and new PDFs; fixed by using the old-version-only query “blue signed”. The exact-head SQLite suite now passes with both fixes.
+- `main` stayed at `0339f608ea3055254128e7008210a1311838a14d`; `feature/flame-full-application-intelligence` stayed at `d346be08246c21ad9b32f451885a106097677dad`. Neither was modified. No merge, cherry-pick, rebase or PR action occurred. PR #166 remains separate and unmerged.
+- Local Windows/WAMP visual and user acceptance were not run. Existing `C:\\wamp64\\www\\lenya` checkout was not modified.
+- Next: verify the exact-head MySQL full-suite/rollback result and final browser/Qwen job conclusions, then append their results. Continue remaining capability work only on `development`; keep `main` unchanged.
+
+
+## Flame Visi responsive avatar integration — 2026-12-20
+
+- Feature source: `feature/flame-living-avatar-visi` at `2a2622a379bdf12d352ec322baa7b448891af6dc`; target `development` at merge base snapshot `df0dcc6fb70a531eefba4332d241b2f0e0356444`. Protected `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and is not part of this merge.
+- PR #172 targets only `development`: <https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/172>.
+- Integrated the Visi living-avatar feature set: seven official Visi figures, validated per-user avatar preference, Settings > Avatar route/page, a live preview, shared emotions/gestures/reactions, and the tinted glass chat surface.
+- Responsive repair: avatar settings now uses an inline-size container; constrained settings columns stack the preview, the avatar stage scales from container width, gallery columns collapse at narrow widths, and text/footer controls wrap safely. The frontend source contract covers these breakpoints.
+- Conflict reconciliation retained the full current `development` checkpoint history and appended this feature-specific status. The standalone `docs/checkpoints/FLAME_LIVING_AVATAR.md` is retained from the feature branch.
+- An existing Draft PR #166 has a different head branch (`feature/flame-full-application-intelligence`) and was not changed.
+- This entry records merge preparation only. Confirm exact-head CI and PR mergeability before completing the authorized merge into `development`. Never alter `main`.
