@@ -37,7 +37,9 @@ class WorkspaceFixedAssetTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->count();
 
-        $asset = $service->create($workspace, $owner, $this->assetData($origin));
+        $registration = $this->assetData($origin);
+        $registration['source_reference'] = 'PO-REF-001';
+        $asset = $service->create($workspace, $owner, $registration);
 
         $this->assertDatabaseHas('fixed_assets', [
             'id' => $asset->getKey(),
