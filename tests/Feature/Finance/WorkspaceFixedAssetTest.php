@@ -15,10 +15,10 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
 use Tests\TestCase;
 
@@ -332,6 +332,15 @@ class WorkspaceFixedAssetTest extends TestCase
                 'revision' => 1,
             ]);
         }
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.fixed-assets.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canManage', false)
+                ->where('assets.0.canManage', false)
+            );
     }
 
     public function test_fixed_asset_index_filters_by_branch_category_and_status(): void
