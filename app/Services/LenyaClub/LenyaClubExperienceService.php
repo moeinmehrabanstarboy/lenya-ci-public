@@ -142,7 +142,7 @@ final class LenyaClubExperienceService
         $expected = $now->copy()->startOfDay();
 
         if (! $dates->contains($today)) {
-            $expected->subDay();
+            $expected = $expected->subDay();
         }
 
         $streak = 0;
@@ -152,7 +152,7 @@ final class LenyaClubExperienceService
 
             if ($date === $expectedDate) {
                 $streak++;
-                $expected->subDay();
+                $expected = $expected->subDay();
                 continue;
             }
 
