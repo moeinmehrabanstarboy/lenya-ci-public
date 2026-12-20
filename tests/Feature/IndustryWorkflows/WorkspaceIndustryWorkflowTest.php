@@ -575,6 +575,33 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 0);
     }
 
+    public function test_workspace_member_without_active_branch_membership_cannot_read_workflow(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $unassignedMember = User::factory()->create();
+
+        $tenant->users()->attach($unassignedMember->getKey(), [
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $workspace->users()->attach($unassignedMember->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($unassignedMember)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
+    }
+
     public function test_branch_viewer_cannot_mutate_even_with_workspace_manager_role(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
