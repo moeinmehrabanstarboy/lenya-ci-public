@@ -151,21 +151,28 @@ final class WorkspaceIndustryWorkflowService
             ->orderByDesc('id')
             ->limit(30)
             ->get()
-            ->map(static fn (IndustryWorkflowEvent $event): array => [
-                'id' => (int) $event->getKey(),
-                'itemId' => (int) $event->item_id,
-                'revision' => (int) $event->revision,
-                'eventType' => $event->event_type,
-                'fromStatus' => $event->from_status,
-                'toStatus' => $event->to_status,
-                'toStatusLabel' => (IndustryWorkflowCatalog::forRecordType(
+            ->map(static function (IndustryWorkflowEvent $event) use ($definition): array {
+                $record = IndustryWorkflowCatalog::forRecordType(
                     $definition['key'],
                     (string) $event->item?->record_type,
-                )['statuses'][$event->to_status] ?? $event->to_status),
-                'itemTitle' => $event->item?->title,
-                'actor' => $event->actor?->name ?? 'سامانه',
-                'createdAt' => $event->created_at?->toIso8601String(),
-            ])->values()->all();
+                );
+
+                return [
+                    'id' => (int) $event->getKey(),
+                    'itemId' => (int) $event->item_id,
+                    'revision' => (int) $event->revision,
+                    'eventType' => $event->event_type,
+                    'fromStatus' => $event->from_status,
+                    'fromStatusLabel' => $event->from_status === null
+                        ? null
+                        : ($record['statuses'][$event->from_status] ?? $event->from_status),
+                    'toStatus' => $event->to_status,
+                    'toStatusLabel' => $record['statuses'][$event->to_status] ?? $event->to_status,
+                    'itemTitle' => $event->item?->title,
+                    'actor' => $event->actor?->name ?? 'سامانه',
+                    'createdAt' => $event->created_at?->toIso8601String(),
+                ];
+            })->values()->all();
 
         $typeOptions = [];
         $statusLabels = [];
