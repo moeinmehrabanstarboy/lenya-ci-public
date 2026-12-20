@@ -663,3 +663,42 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 4. Complete or explicitly defer the remaining occupational domains (auto-service, sports, clinical/beauty, bakery, scrap/recycling, insurance, woodworking/MDF and distribution) using approved scope and complete vendor manuals/kit eligibility; do not claim vendor parity from product labels.
 5. Keep depreciation/tax book/insurance/stocktake/impairment/revaluation and automatic fixed-asset journal posting gated by approved accounting policy.
 6. Keep PR #174 Draft; no merge/rebase/force update without explicit owner authorization.
+
+
+## Occupational coverage and integrity continuation — 2026-12-20
+
+### Verified branch snapshot
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Last application/test code commit before this checkpoint append: `ee1b579472fe30bb5018a3c8778517313121521d`.
+- Latest documentation commits include occupational traceability, acceptance, feature-gap, roadmap, README and current coverage refreshes.
+- Last observed comparison to `development`: 519 commits ahead / 1,818 behind; branch is diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; 118 changed paths.
+- `development` observed at `c94d0a6e1df44f58185f83aee64173b4d53d1b68`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed.
+- PR #174 remains open, Draft, unmerged, and not mergeable. No merge, rebase or force update has been performed.
+
+### Occupational coverage and implementation
+- Workspace catalogue: 65 definitions = 64 selectable profiles + one compatibility-only `commercial.legacy`.
+- 57 selectable profiles are workflow-bound to 23 server-owned domain definitions. The remaining selectable profiles continue using existing Store, Restaurant, Gaming, Hospitality and Rental modules.
+- Added a data-driven Feature regression which creates one valid first-record instance for every workflow-bound profile (expected count: 57).
+- Specialist workflow UI now renders server-owned select option values using localized labels rather than exposing internal option keys.
+- Medical appointments remain administrative-only: fixed generic title, no contact-name/phone fields, UUID-only reference, allow-listed appointment kinds, no free-form medical notes, and no clinical schema.
+- Currency-service cases do not inherit an organization currency and have no quantity, unit, amount or currency transaction fields.
+- Workflow history is now protected twice: Eloquent model hooks reject updates/deletes, and SQLite/MySQL migration triggers reject direct SQL update/delete attempts.
+- Payroll correction cancellation migration checks existing columns and its named foreign key before adding anything; `down()` checks presence before dropping. Its Feature test re-runs `up()` twice on both SQLite and MySQL.
+
+### Regression inventory
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`: 13 tests.
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`: 20 tests. Includes all 57 profile create paths, cross-branch/item idempotency, member/viewer denial, medical HTTP privacy, currency-service non-financial boundary, localized select values and Eloquent/direct-SQL event immutability.
+- `tests/Feature/Payroll/PayrollFoundationSchemaTest.php`: 5 tests, including cross-engine cancellation migration replay.
+- Latest exact-head Actions/status lookups for the branch head returned no workflow runs and no commit statuses. No PHPUnit, Pint, MySQL, Vite, WAMP or browser pass is claimed for the latest head.
+- Previous candidate `5efbe343be988b68939b3ecb88e18a056c7425aa` ran 1,544 SQLite tests, 16,693 assertions, one failure (incorrect expected event count after creating a second item), and 13 skipped. Its security audit passed. Its MySQL 8.4 migrations passed, but the complete suite was cancelled and rollback/reapply failed when the older payroll correction migration attempted to add an existing `cancelled_at` column. The event-count assertion and migration idempotency changes now exist after that run; exact-head confirmation is pending.
+
+### Official-source traceability update
+- The official APEX menu snapshot still records 27 visible occupational categories; standalone product pages, the 11 published APEX Academy courses and five general guidebooks are recorded separately.
+- Three directly retrievable order pages (Bread & Grain, Scrap & Salvage, Insurance Agency) showed level-first selection and filtered selectable kits, but the captured static pages did not expose a complete level-to-kit table.
+- Exact manuals, edition entitlements, vendor hardware/API contracts, detailed stock/ledger integrations, specialized reports and owner browser acceptance remain open. No full Holoo parity is claimed.
+
+### Next actions
+1. Continue closing concrete missing workflow, authorization, read-model and reporting gaps; inspect every new profile/record schema before adding data.
+2. Run exact-head SQLite/PHPUnit, Pint/static checks, OpenAPI/frontend contracts and Vite build, Composer/npm audit, MySQL 8.4 full suite and migration rollback/reapply once an Actions run is available.
+3. Complete role-by-route denial sweep, high-contention MySQL retries, RTL/responsive/keyboard/accessibility acceptance in owner WAMP.
+4. Keep PR #174 Draft. Never merge/rebase/force-update or modify `main` without explicit authorization.
