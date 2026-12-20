@@ -94,7 +94,7 @@ final class LenyaClubExperienceService
         $progressPercent = $next ? min(100, (int) floor(($progressXp / max(1, $nextThreshold - $currentThreshold)) * 100)) : 100;
         $periodNow = now(config('platform_missions.timezone', 'UTC'));
         $dailyStartUtc = $periodNow->copy()->startOfDay()->utc();
-        $weeklyStartUtc = $periodNow->copy()->startOfWeek()->utc();
+        $weeklyStartUtc = $periodNow->copy()->startOfWeek(\Carbon\Carbon::MONDAY)->utc();
 
         return [
             'totalXp' => $totalXp,
