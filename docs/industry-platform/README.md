@@ -55,6 +55,7 @@ The profile catalogue defines 15 profile entries: 14 active Industry Pack manife
 - [Rental Goods V1 domain specification](RENTAL-GOODS-DOMAIN-SPEC.md)
 - [Route, permission, workflow and ledger traceability matrix](TRACEABILITY-MATRIX.md)
 - [Workspace profile route and permission coverage matrix](PROFILE-ROUTE-PERMISSION-MATRIX.md)
+- [Acceptance matrix](ACCEPTANCE-MATRIX.md)
 - [Mission checkpoint](DEVELOPMENT_CHECKPOINT.md)
 
 ## Important research limitation
