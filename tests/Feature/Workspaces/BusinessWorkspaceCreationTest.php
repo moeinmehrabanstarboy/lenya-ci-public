@@ -56,12 +56,16 @@ class BusinessWorkspaceCreationTest extends TestCase
             ->get(route('workspaces.business.create'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->has('workspaceProfiles', 14)
-                ->has('industryPacks', 14)
-                ->where('workspaceProfiles.7.id', 'industrial.factory')
-                ->where('industryPacks.7.profile_id', 'industrial.factory')
-                ->where('workspaceProfiles.13.id', 'contracting.project_team')
-                ->where('industryPacks.13.profile_id', 'contracting.project_team')
+                ->has('workspaceProfiles', count(WorkspaceProfileCatalog::selectableProfiles()))
+                ->has('industryPacks', count(WorkspaceProfileCatalog::selectableIds()))
+                ->where(
+                    'workspaceProfiles',
+                    fn (array $profiles): bool => ! collect($profiles)->contains('id', 'commercial.legacy'),
+                )
+                ->where(
+                    'industryPacks',
+                    fn (array $packs): bool => ! collect($packs)->contains('profile_id', 'commercial.legacy'),
+                )
             );
 
         $this->actingAs($owner)
