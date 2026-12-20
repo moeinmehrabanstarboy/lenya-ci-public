@@ -479,7 +479,7 @@ final class IndustryWorkflowCatalog
                         'label' => 'پرونده پیمان',
                         'initial_status' => 'draft',
                         'statuses' => ['draft' => 'پیش‌نویس', 'submitted' => 'ارائه‌شده', 'approved' => 'تأییدشده', 'in_progress' => 'در حال اجرا', 'valuation_pending' => 'در انتظار بررسی صورت‌وضعیت', 'certified' => 'پیشرفت تأیید شد', 'completed' => 'تکمیل‌شده', 'suspended' => 'متوقف', 'cancelled' => 'لغوشده'],
-                        'transitions' => ['draft' => ['submitted', 'cancelled'], 'submitted' => ['approved', 'draft', 'cancelled'], 'approved' => ['in_progress', 'suspended'], 'in_progress' => ['valuation_pending', 'suspended', 'completed'], 'valuation_pending' => ['certified', 'in_progress'], 'certified' => ['in_progress', 'completed'], 'suspended' => ['in_progress', 'cancelled'], 'completed' => [], 'cancelled' => []],
+                        'transitions' => ['draft' => ['submitted', 'cancelled'], 'submitted' => ['approved', 'draft', 'cancelled'], 'approved' => ['in_progress', 'suspended'], 'in_progress' => ['valuation_pending', 'completed', 'suspended'], 'valuation_pending' => ['certified', 'in_progress'], 'certified' => ['in_progress', 'completed'], 'completed' => [], 'suspended' => ['in_progress', 'cancelled'], 'cancelled' => []],
                         'fields' => [
                             'contract_reference' => ['label' => 'شناسه پیمان', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
                             'client_reference' => ['label' => 'مرجع کارفرما', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
@@ -693,7 +693,7 @@ final class IndustryWorkflowCatalog
                 ? ['prohibited']
                 : ['nullable', 'string', 'size:3'],
             'idempotency_key' => ['required', 'string', 'min:20', 'max:100'],
-            'details' => ['sometimes', 'array'],
+            'details' => ['sometimes', 'array:'.implode(',', array_keys($record['fields']))],
         ];
 
         foreach ($record['fields'] as $key => $field) {
