@@ -439,3 +439,12 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Root checkpoint histories on both branches have append-only changes; a future merge must preserve both development's Flame Visi PR #172/#173 history and this branch's industry-platform history. Do not overwrite either tail.
 - Current integration topology remains divergent: feature 211 ahead / 97 behind development. Use a normal reviewed merge (not rebase) only after final exact-head CI and owner browser/WAMP acceptance; no merge/PR is created here.
 - `development` remains `4abfec3d804688cd7e00721346ae2904976e0114`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+### CI result and Pint follow-up for lock-order head — 2026-12-20
+- Exact HEAD `302edc4f2ea8466b13d89c1570ece1cf94691c03`:
+  - MySQL 8.4 run `50636963398`: SUCCESS; migrations, complete Laravel suite and rollback/reapply passed.
+  - Security audit `50636963463`: SUCCESS; Composer and npm audits passed.
+  - Tests run `50636963545`: failed only at Static Quality/Pint step 16. The same run passed the full SQLite PHPUnit suite, receipt integrity tests, workflow regression tests and SQLite migration rollback/reapply. The sole reported style issue is import order in `FinancialDocumentService.php` (`Integrations` imports must precede `Procurement`).
+- This batch fixes only that import order and updates the Spad capability map to reflect implemented V1 procurement reconciliation and current asset status.
+- New exact-head SQLite/quality, MySQL 8.4 and security validation is required after this documentation/style batch. Browser/WAMP acceptance remains outstanding.
