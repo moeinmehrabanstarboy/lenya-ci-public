@@ -23,6 +23,115 @@ class StoreCatalogExtensionService
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
 
+    /**
+     * Read a bounded Store price-list directory without exposing internal selectors.
+     * Financial unit prices are included only for readers with finance.view/manage.
+     *
+     * @return array{total: int, truncated: bool, financials_visible: bool, lists: list<array<string, mixed>>}
+     */
+    public function assistantPriceLists(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace, $allowedBranchIds] = $this->context($workspaceId, $actor);
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canViewFinancials = is_string($workspaceRole) && (
+            $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey())
+        );
+
+        $query = DB::table('operations_price_lists as lists')
+            ->leftJoin('branches', function ($join): void {
+                $join->on('branches.id', '=', 'lists.branch_id')
+                    ->on('branches.tenant_id', '=', 'lists.tenant_id')
+                    ->on('branches.workspace_id', '=', 'lists.workspace_id');
+            })
+            ->where('lists.tenant_id', $tenant->getKey())
+            ->where('lists.workspace_id', $workspace->getKey())
+            ->when($allowedBranchIds !== null, fn ($builder) => $builder->where(
+                fn ($scope) => $scope->whereNull('lists.branch_id')
+                    ->orWhereIn('lists.branch_id', $allowedBranchIds),
+            ));
+
+        $total = (clone $query)->count();
+        $rows = (clone $query)
+            ->orderByDesc('lists.updated_at')
+            ->orderByDesc('lists.id')
+            ->limit(21)
+            ->get([
+                'lists.id',
+                'lists.code',
+                'lists.name',
+                'lists.currency',
+                'lists.branch_id',
+                'lists.valid_from',
+                'lists.valid_until',
+                'lists.status',
+                'branches.name as branch_name',
+            ]);
+
+        $lists = $rows->take(20)->map(function (object $list) use ($tenant, $workspace, $canViewFinancials): array {
+            $itemsQuery = DB::table('operations_price_list_items as items')
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.id', '=', 'items.product_id')
+                        ->on('products.tenant_id', '=', 'items.tenant_id')
+                        ->on('products.workspace_id', '=', 'items.workspace_id');
+                })
+                ->where('items.tenant_id', $tenant->getKey())
+                ->where('items.workspace_id', $workspace->getKey())
+                ->where('items.price_list_id', $list->id);
+
+            $itemsTotal = (clone $itemsQuery)->count();
+            $itemColumns = ['products.sku', 'products.name'];
+            if ($canViewFinancials) {
+                $itemColumns[] = 'items.unit_price';
+            }
+
+            $items = (clone $itemsQuery)
+                ->orderBy('products.sku')
+                ->limit(51)
+                ->get($itemColumns)
+                ->take(50)
+                ->map(static function (object $item) use ($canViewFinancials): array {
+                    $result = [
+                        'sku' => (string) $item->sku,
+                        'name' => mb_substr((string) $item->name, 0, 180, 'UTF-8'),
+                    ];
+
+                    if ($canViewFinancials) {
+                        $result['unit_price'] = (string) $item->unit_price;
+                    }
+
+                    return $result;
+                })
+                ->values()
+                ->all();
+
+            return [
+                'code' => (string) $list->code,
+                'name' => mb_substr((string) $list->name, 0, 140, 'UTF-8'),
+                'currency' => strtoupper((string) $list->currency),
+                'branch_name' => mb_substr((string) ($list->branch_name ?? 'همه شعب'), 0, 150, 'UTF-8'),
+                'valid_from' => $list->valid_from === null ? '' : (string) $list->valid_from,
+                'valid_until' => $list->valid_until === null ? '' : (string) $list->valid_until,
+                'status' => (string) $list->status,
+                'items_total' => $itemsTotal,
+                'items_truncated' => $itemsTotal > count($items),
+                'items' => $items,
+            ];
+        })->values()->all();
+
+        return [
+            'total' => $total,
+            'truncated' => $total > count($lists),
+            'financials_visible' => $canViewFinancials,
+            'lists' => $lists,
+        ];
+    }
+
     private function context(
         int $workspaceId,
         User $actor,
