@@ -981,6 +981,7 @@ export function useAiChat() {
             const controller = new AbortController();
             controllerRef.current = controller;
             let assistantContent = '';
+            let requestFinalized = false;
 
             try {
                 await aiClient.streamMessage(
@@ -1029,6 +1030,8 @@ export function useAiChat() {
                             const payload = isRecord(event.data)
                                 ? event.data
                                 : {};
+                            const errorCode = asString(payload.code);
+                            requestFinalized = errorCode !== 'request_in_progress';
                             const errors = Array.isArray(payload.errors)
                                 ? payload.errors
                                 : [];
@@ -1074,8 +1077,19 @@ export function useAiChat() {
                                 : message,
                         ),
                     );
+                    retryRef.current = {
+                        ...pending,
+                        requestId: newId(),
+                    };
                     setError('پاسخ متوقف شد.');
                     return null;
+                }
+
+                if (requestFinalized) {
+                    retryRef.current = {
+                        ...pending,
+                        requestId: newId(),
+                    };
                 }
 
                 const message =
