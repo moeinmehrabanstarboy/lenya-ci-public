@@ -40,7 +40,7 @@ export default function LenyaClubGameShow({
             breadcrumbs={[
                 { title: 'Lenya Club', href: '/club' },
                 { title: 'بازی‌ها', href: '/club/games' },
-                { title: game.title },
+                { title: game.title, href: '/club/games/' + game.key },
             ]}
         >
             <Head title={game.title} />

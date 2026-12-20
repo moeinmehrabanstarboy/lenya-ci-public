@@ -114,7 +114,7 @@ export default function LenyaClubFlameLab({
         <AppLayout
             breadcrumbs={[
                 { title: 'Lenya Club', href: '/club' },
-                { title: 'آزمایشگاه شعله' },
+                { title: 'آزمایشگاه شعله', href: '/club/flame' },
             ]}
         >
             <Head title="آزمایشگاه هوشمند شعله" />

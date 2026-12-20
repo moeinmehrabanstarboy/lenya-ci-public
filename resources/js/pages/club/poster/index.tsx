@@ -341,7 +341,7 @@ export default function LenyaClubPosterStudio({
         <AppLayout
             breadcrumbs={[
                 { title: 'Lenya Club', href: '/club' },
-                { title: 'استودیوی پوستر' },
+                { title: 'استودیوی پوستر', href: '/club/posters' },
             ]}
         >
             <Head title="استودیوی پوستر | Lenya Club" />

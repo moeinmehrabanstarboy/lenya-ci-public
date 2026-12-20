@@ -135,7 +135,7 @@ final class LenyaClubAdminController extends Controller
             'sort_order' => ['required', 'integer', 'min:0', 'max:1000'],
             'is_active' => ['required', 'boolean'],
         ]);
-        if ((int) $level->min_xp === 0 && ! $data['is_active']) {
+        if ((int) $level->min_xp === 0 && !$data['is_active']) {
             throw ValidationException::withMessages(['is_active' => 'سطح پایه با XP صفر باید فعال بماند.']);
         }
         if ((int) $level->min_xp === 0 && (int) $data['min_xp'] !== 0) {
@@ -215,7 +215,7 @@ final class LenyaClubAdminController extends Controller
             'is_active' => ['required', 'boolean'],
         ]);
 
-        if (! $data['is_active'] && $template->is_active
+        if (!$data['is_active'] && $template->is_active
             && LenyaClubPosterTemplate::query()->where('is_active', true)->count() <= 1) {
             throw ValidationException::withMessages([
                 'is_active' => 'حداقل یک قالب پوستر باید فعال باقی بماند.',
@@ -318,13 +318,13 @@ final class LenyaClubAdminController extends Controller
 
     private function validateScenarioStructure(mixed $options, mixed $scenarioData, string $correctOption): void
     {
-        if (! is_array($scenarioData) || array_is_list($scenarioData)) {
+        if (!is_array($scenarioData) || array_is_list($scenarioData)) {
             throw ValidationException::withMessages([
                 'scenario_data' => 'اطلاعات سناریو باید یک شیء JSON معتبر باشد.',
             ]);
         }
 
-        if (! is_array($options) || ! array_is_list($options) || count($options) < 2 || count($options) > 6) {
+        if (!is_array($options) || !array_is_list($options) || count($options) < 2 || count($options) > 6) {
             throw ValidationException::withMessages([
                 'options' => 'هر سناریو باید بین ۲ تا ۶ گزینه داشته باشد.',
             ]);
@@ -332,10 +332,10 @@ final class LenyaClubAdminController extends Controller
 
         $keys = [];
         foreach ($options as $option) {
-            if (! is_array($option)
-                || ! is_string($option['key'] ?? null)
-                || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $option['key'])
-                || ! is_string($option['label'] ?? null)
+            if (!is_array($option)
+                || !is_string($option['key'] ?? null)
+                || !preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $option['key'])
+                || !is_string($option['label'] ?? null)
                 || trim($option['label']) === ''
                 || mb_strlen($option['label']) > 500) {
                 throw ValidationException::withMessages([
@@ -346,7 +346,7 @@ final class LenyaClubAdminController extends Controller
             $keys[] = $option['key'];
         }
 
-        if (count($keys) !== count(array_unique($keys)) || ! in_array($correctOption, $keys, true)) {
+        if (count($keys) !== count(array_unique($keys)) || !in_array($correctOption, $keys, true)) {
             throw ValidationException::withMessages([
                 'correct_option' => 'گزینه صحیح باید یکی از گزینه‌های یکتای همین سناریو باشد.',
             ]);
@@ -415,15 +415,15 @@ final class LenyaClubAdminController extends Controller
             'financial_correct',
         ];
 
-        if (! is_array($criteria) || array_is_list($criteria) || $criteria === [] || count($criteria) > count($allowed)) {
+        if (!is_array($criteria) || array_is_list($criteria) || $criteria === [] || count($criteria) > count($allowed)) {
             throw ValidationException::withMessages([
                 'criteria' => 'شرط نشان باید یک شیء JSON با حداقل یک معیار داشته باشد.',
             ]);
         }
 
         foreach ($criteria as $key => $threshold) {
-            if (! in_array($key, $allowed, true)
-                || ! is_int($threshold)
+            if (!in_array($key, $allowed, true)
+                || !is_int($threshold)
                 || $threshold < 1
                 || $threshold > 1000000000) {
                 throw ValidationException::withMessages([

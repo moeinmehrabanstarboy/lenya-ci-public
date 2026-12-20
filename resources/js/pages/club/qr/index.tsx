@@ -49,7 +49,7 @@ export default function LenyaClubQr({ codes, selected }: Props) {
         <AppLayout
             breadcrumbs={[
                 { title: 'Lenya Club', href: '/club' },
-                { title: 'سازنده QR' },
+                { title: 'سازنده QR', href: '/club/qr' },
             ]}
         >
             <Head title="سازنده QR | Lenya Club" />

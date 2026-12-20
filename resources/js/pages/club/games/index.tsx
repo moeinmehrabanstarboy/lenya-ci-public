@@ -30,7 +30,7 @@ export default function LenyaClubGamesIndex({ games }: Props) {
         <AppLayout
             breadcrumbs={[
                 { title: 'Lenya Club', href: '/club' },
-                { title: 'بازی‌های آموزشی' },
+                { title: 'بازی‌های آموزشی', href: '/club/games' },
             ]}
         >
             <Head title="بازی‌های آموزشی Lenya Club" />
