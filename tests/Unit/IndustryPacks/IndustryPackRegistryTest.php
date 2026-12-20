@@ -3,13 +3,13 @@
 namespace Tests\Unit\IndustryPacks;
 
 use App\Support\IndustryPacks\IndustryPackManifest;
-use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\IndustryPacks\IndustryPackRegistry;
-use App\Support\Workspaces\WorkspaceProfileCatalog;
+use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
+use Illuminate\Support\Facades\Route;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
-use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 final class IndustryPackRegistryTest extends TestCase
