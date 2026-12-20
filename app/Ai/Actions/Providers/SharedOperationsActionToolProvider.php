@@ -415,7 +415,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -479,7 +479,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
@@ -507,18 +507,62 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
                 $actor,
                 [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)],
             ),
-            'operations.party.update' => (function () use ($workspaceId, $actor, $arguments, $trustedContext): int { $this->operations->updateParty($workspaceId, (int) $arguments['party_id'], $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]); return (int) $arguments['party_id']; })(),
-            'operations.unit.update' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->updateUnit($workspaceId, (int) $arguments['unit_id'], $actor, $arguments); return (int) $arguments['unit_id']; })(),
-            'operations.product.update' => (function () use ($workspaceId, $actor, $arguments, $trustedContext): int { $this->operations->updateProduct($workspaceId, (int) $arguments['product_id'], $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]); return (int) $arguments['product_id']; })(),
+            'operations.party.update' => (function () use ($workspaceId, $actor, $arguments, $trustedContext): int {
+                $this->operations->updateParty($workspaceId, (int) $arguments['party_id'], $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]);
+
+                return (int) $arguments['party_id'];
+            })(),
+            'operations.unit.update' => (function () use ($workspaceId, $actor, $arguments): int {
+                $this->operations->updateUnit($workspaceId, (int) $arguments['unit_id'], $actor, $arguments);
+
+                return (int) $arguments['unit_id'];
+            })(),
+            'operations.product.update' => (function () use ($workspaceId, $actor, $arguments, $trustedContext): int {
+                $this->operations->updateProduct($workspaceId, (int) $arguments['product_id'], $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]);
+
+                return (int) $arguments['product_id'];
+            })(),
             'operations.product.unit_conversion.set' => $this->operations->storeProductUnitConversion($workspaceId, (int) $arguments['product_id'], $actor, $arguments),
-            'operations.category.update' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->updateCategory($workspaceId, (int) $arguments['category_id'], $actor, (string) $arguments['name']); return (int) $arguments['category_id']; })(),
-            'operations.warehouse.update' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->updateWarehouse($workspaceId, (int) $arguments['warehouse_id'], $actor, $arguments); return (int) $arguments['warehouse_id']; })(),
-            'operations.party.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setPartyStatus($workspaceId, (int) $arguments['party_id'], $actor, (string) $arguments['status']); return (int) $arguments['party_id']; })(),
-            'operations.category.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setCategoryStatus($workspaceId, (int) $arguments['category_id'], $actor, (string) $arguments['status']); return (int) $arguments['category_id']; })(),
-            'operations.warehouse.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setWarehouseStatus($workspaceId, (int) $arguments['warehouse_id'], $actor, (string) $arguments['status']); return (int) $arguments['warehouse_id']; })(),
-            'operations.unit.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setUnitStatus($workspaceId, (int) $arguments['unit_id'], $actor, (string) $arguments['status']); return (int) $arguments['unit_id']; })(),
-            'operations.product.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setProductStatus($workspaceId, (int) $arguments['product_id'], $actor, (string) $arguments['status']); return (int) $arguments['product_id']; })(),
-            'operations.inventory.adjust.create' => (function () use ($workspaceId, $actor, $arguments, $trustedContext): int { $this->operations->adjustInventory($workspaceId, $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]); return (int) $arguments['product_id']; })(),
+            'operations.category.update' => (function () use ($workspaceId, $actor, $arguments): int {
+                $this->operations->updateCategory($workspaceId, (int) $arguments['category_id'], $actor, (string) $arguments['name']);
+
+                return (int) $arguments['category_id'];
+            })(),
+            'operations.warehouse.update' => (function () use ($workspaceId, $actor, $arguments): int {
+                $this->operations->updateWarehouse($workspaceId, (int) $arguments['warehouse_id'], $actor, $arguments);
+
+                return (int) $arguments['warehouse_id'];
+            })(),
+            'operations.party.status.set' => (function () use ($workspaceId, $actor, $arguments): int {
+                $this->operations->setPartyStatus($workspaceId, (int) $arguments['party_id'], $actor, (string) $arguments['status']);
+
+                return (int) $arguments['party_id'];
+            })(),
+            'operations.category.status.set' => (function () use ($workspaceId, $actor, $arguments): int {
+                $this->operations->setCategoryStatus($workspaceId, (int) $arguments['category_id'], $actor, (string) $arguments['status']);
+
+                return (int) $arguments['category_id'];
+            })(),
+            'operations.warehouse.status.set' => (function () use ($workspaceId, $actor, $arguments): int {
+                $this->operations->setWarehouseStatus($workspaceId, (int) $arguments['warehouse_id'], $actor, (string) $arguments['status']);
+
+                return (int) $arguments['warehouse_id'];
+            })(),
+            'operations.unit.status.set' => (function () use ($workspaceId, $actor, $arguments): int {
+                $this->operations->setUnitStatus($workspaceId, (int) $arguments['unit_id'], $actor, (string) $arguments['status']);
+
+                return (int) $arguments['unit_id'];
+            })(),
+            'operations.product.status.set' => (function () use ($workspaceId, $actor, $arguments): int {
+                $this->operations->setProductStatus($workspaceId, (int) $arguments['product_id'], $actor, (string) $arguments['status']);
+
+                return (int) $arguments['product_id'];
+            })(),
+            'operations.inventory.adjust.create' => (function () use ($workspaceId, $actor, $arguments, $trustedContext): int {
+                $this->operations->adjustInventory($workspaceId, $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]);
+
+                return (int) $arguments['product_id'];
+            })(),
             'operations.inventory.transfer.create' => $this->operations->transferInventory($workspaceId, $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]),
             'operations.inventory.stocktake.record' => $this->operations->recordStocktake($workspaceId, $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]),
             'operations.purchase.return.create' => (function () use ($workspaceId, $actor, $arguments, $trustedContext, $tenant): int {

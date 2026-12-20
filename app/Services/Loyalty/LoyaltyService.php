@@ -461,7 +461,6 @@ final class LoyaltyService
         });
     }
 
-
     /**
      * Return bounded loyalty program configuration and aggregate statistics without member records.
      *

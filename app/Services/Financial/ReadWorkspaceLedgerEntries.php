@@ -5,13 +5,11 @@ namespace App\Services\Financial;
 use App\Models\FinancialAccount;
 use App\Models\LedgerEntry;
 use App\Models\LedgerLine;
-use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
-use DateTimeZone;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +17,7 @@ use Illuminate\Validation\ValidationException;
 final class ReadWorkspaceLedgerEntries
 {
     private const MAX_RANGE_DAYS = 93;
+
     private const MAX_LIMIT = 30;
 
     public function __construct(
@@ -27,7 +26,7 @@ final class ReadWorkspaceLedgerEntries
     ) {}
 
     /**
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
     public function execute(Workspace $workspace, User $actor, array $filters = []): array

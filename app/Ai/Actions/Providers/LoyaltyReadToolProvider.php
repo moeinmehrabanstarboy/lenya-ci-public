@@ -10,8 +10,8 @@ use App\Services\Loyalty\LoyaltyService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspacePermission;
-use App\Support\Workspaces\WorkspaceWideAccess;
 use App\Support\Workspaces\WorkspaceProfileAccess;
+use App\Support\Workspaces\WorkspaceWideAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -91,11 +91,11 @@ final class LoyaltyReadToolProvider implements AiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array

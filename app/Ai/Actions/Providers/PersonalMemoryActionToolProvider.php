@@ -50,7 +50,7 @@ final class PersonalMemoryActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -66,7 +66,7 @@ final class PersonalMemoryActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
@@ -265,7 +265,7 @@ final class PersonalMemoryActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function executeCreate(User $actor, array $arguments, array $trustedContext): array
@@ -440,7 +440,7 @@ final class PersonalMemoryActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param list<string> $allowed
+     * @param  list<string>  $allowed
      */
     private function assertArguments(array $arguments, array $allowed): void
     {

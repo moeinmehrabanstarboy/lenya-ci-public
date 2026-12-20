@@ -638,8 +638,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     /**
      * Expose only the active branch's raw-material warehouse selector and setting revision.
      *
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewRestaurantInventorySettings(array $arguments, array $trustedContext): array

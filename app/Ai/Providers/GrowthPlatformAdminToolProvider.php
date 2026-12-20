@@ -45,7 +45,7 @@ final class GrowthPlatformAdminToolProvider implements AiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -192,7 +192,6 @@ final class GrowthPlatformAdminToolProvider implements AiToolProvider
     }
 
     /**
-     * @param mixed $amounts
      * @return list<array{currency: string, amount_minor: string}>
      */
     private function minorAmountMap(mixed $amounts): array

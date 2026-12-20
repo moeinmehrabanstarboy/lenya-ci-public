@@ -91,8 +91,7 @@ final class ActionsContextFactory
         Request $request,
         bool $personalFinancePrivateAction,
         bool $personalMemoryPrivateAction,
-    ): array
-    {
+    ): array {
         $requestId = $request->attributes->get('ai_request_id');
         if (! is_string($requestId) || trim($requestId) === '') {
             $requestId = (string) Str::uuid();

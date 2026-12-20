@@ -22,7 +22,7 @@ final class ListWorkspaceCostCenters
      * Return cost centers visible to the active financial user. Shared
      * workspace centers remain readable; branch-owned centers are restricted.
      *
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
     public function execute(Workspace $workspace, User $actor, array $filters = []): array

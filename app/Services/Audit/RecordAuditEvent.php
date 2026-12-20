@@ -1498,7 +1498,6 @@ class RecordAuditEvent
             ];
         }
 
-
         if ($eventKey === 'financial.cost_center.renamed') {
             $nameBefore = $metadata['name_before'] ?? null;
             $nameAfter = $metadata['name_after'] ?? null;

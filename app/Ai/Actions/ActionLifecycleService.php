@@ -177,8 +177,8 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
     }
 
     /** @template T
-     * @param array<string, mixed> $trustedContext
-     * @param callable(): T $callback
+     * @param  array<string, mixed>  $trustedContext
+     * @param  callable(): T  $callback
      * @return T
      */
     private function withPersonalWorkspaceContext(array $trustedContext, callable $callback): mixed

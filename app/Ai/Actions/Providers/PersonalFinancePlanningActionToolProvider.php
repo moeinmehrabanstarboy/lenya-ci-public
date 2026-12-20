@@ -59,7 +59,7 @@ final class PersonalFinancePlanningActionToolProvider implements ExecutableAiToo
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -74,7 +74,7 @@ final class PersonalFinancePlanningActionToolProvider implements ExecutableAiToo
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
@@ -457,7 +457,7 @@ final class PersonalFinancePlanningActionToolProvider implements ExecutableAiToo
     }
 
     /** @template T
-     * @param callable(): T $callback
+     * @param  callable(): T  $callback
      * @return T
      */
     private function withActiveScope(Tenant $tenant, Workspace $workspace, callable $callback): mixed

@@ -8,6 +8,7 @@ use App\Models\Workspace;
 final class ReadWorkspaceDataExchangeStatus
 {
     private const DEFAULT_LIMIT = 10;
+
     private const MAX_LIMIT = 10;
 
     public function __construct(
@@ -21,7 +22,7 @@ final class ReadWorkspaceDataExchangeStatus
      * branch-level export filtering. The returned DTO deliberately excludes
      * file names/paths, source data, column mappings, error details and IDs.
      *
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
     public function execute(Workspace $workspace, User $actor, array $filters = []): array

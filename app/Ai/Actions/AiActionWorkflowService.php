@@ -2,7 +2,6 @@
 
 namespace App\Ai\Actions;
 
-use App\Ai\Actions\Models\AiActionEvent;
 use App\Ai\Actions\Models\AiActionRun;
 use App\Ai\Actions\Models\AiActionWorkflow;
 use App\Ai\Actions\Models\AiActionWorkflowEvent;
@@ -12,13 +11,12 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Container\Container;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
-use Illuminate\Auth\Access\AuthorizationException;
 
 final class AiActionWorkflowService
 {
@@ -29,7 +27,7 @@ final class AiActionWorkflowService
     ) {}
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function previewPlan(array $arguments, array $trustedContext): array
@@ -51,7 +49,7 @@ final class AiActionWorkflowService
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function createWorkflow(array $arguments, array $trustedContext): array

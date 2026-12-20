@@ -127,7 +127,7 @@ final class LoyaltyActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -156,7 +156,7 @@ final class LoyaltyActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
@@ -169,6 +169,7 @@ final class LoyaltyActionToolProvider implements ExecutableAiToolProvider
             'loyalty.reward.create' => $this->loyalty->storeReward($workspaceId, $actor, $arguments),
             'loyalty.reward.status.set' => (function () use ($workspaceId, $actor, $arguments): int {
                 $this->loyalty->setRewardActive($workspaceId, (int) $arguments['reward_id'], $actor, (bool) $arguments['is_active']);
+
                 return (int) $arguments['reward_id'];
             })(),
             'loyalty.campaign.draft.create' => $this->loyalty->storeCampaign($workspaceId, $actor, $arguments),

@@ -12,7 +12,6 @@ use App\Services\Restaurant\RestaurantService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspaceProfileAccess;
-use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -1015,10 +1014,6 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
 
         return 'میز شماره '.mb_substr((string) $table->table_number, 0, 40, 'UTF-8');
     }
-
-
-
-
 
     /** @return array<string, mixed> */
     private function inputSchema(string $key): array

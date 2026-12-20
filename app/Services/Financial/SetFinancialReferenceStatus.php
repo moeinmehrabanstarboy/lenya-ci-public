@@ -255,5 +255,4 @@ class SetFinancialReferenceStatus
             return $lockedCostCenter->refresh();
         });
     }
-
 }

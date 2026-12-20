@@ -1170,7 +1170,6 @@ class StoreCatalogExtensionService
         ];
     }
 
-
     /**
      * Return non-sensitive Store reference data for the current authorized workspace.
      *
@@ -1266,7 +1265,6 @@ class StoreCatalogExtensionService
         ];
     }
 
-
     /**
      * Read bounded Store sales or purchase order status without exposing party or financial fields.
      *
@@ -1361,7 +1359,6 @@ class StoreCatalogExtensionService
             'orders' => $orders,
         ];
     }
-
 
     /**
      * Read safe line-level details for one visible Store sale/purchase order.

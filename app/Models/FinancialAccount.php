@@ -36,7 +36,7 @@ class FinancialAccount extends Model
 
     public function revisionFingerprint(): string
     {
-        return hash('sha256', implode("\\0", [
+        return hash('sha256', implode('\\0', [
             (string) $this->getKey(),
             (string) $this->name,
             (string) $this->type,

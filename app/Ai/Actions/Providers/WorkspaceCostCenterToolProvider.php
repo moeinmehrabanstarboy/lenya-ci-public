@@ -20,8 +20,11 @@ use Illuminate\Validation\ValidationException;
 final class WorkspaceCostCenterToolProvider implements ExecutableAiToolProvider
 {
     private const READ_KEY = 'finance.cost_centers.read';
+
     private const CREATE_KEY = 'finance.cost_center.create';
+
     private const UPDATE_KEY = 'finance.cost_center.update';
+
     private const STATUS_KEY = 'finance.cost_center.status.set';
 
     public function __construct(
@@ -117,7 +120,7 @@ final class WorkspaceCostCenterToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $inputSchema
-     * @param array<string, mixed> $subjectSchema
+     * @param  array<string, mixed>  $subjectSchema
      * @return array<string, mixed>
      */
     private function writeDefinition(
@@ -168,7 +171,6 @@ final class WorkspaceCostCenterToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-
     /** @return array<string, mixed> */
     private function updateDefinition(): array
     {
@@ -212,7 +214,7 @@ final class WorkspaceCostCenterToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -259,7 +261,6 @@ final class WorkspaceCostCenterToolProvider implements ExecutableAiToolProvider
                 ),
             ];
         }
-
 
         if ($toolKey === self::UPDATE_KEY) {
             $center = CostCenter::query()
@@ -345,7 +346,7 @@ final class WorkspaceCostCenterToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
@@ -368,7 +369,6 @@ final class WorkspaceCostCenterToolProvider implements ExecutableAiToolProvider
                 'status' => 'created',
             ];
         }
-
 
         if ($toolKey === self::UPDATE_KEY) {
             $tenant = $trustedContext['tenant'];

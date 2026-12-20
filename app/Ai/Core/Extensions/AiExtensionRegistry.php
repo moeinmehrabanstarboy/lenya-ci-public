@@ -135,6 +135,7 @@ class AiExtensionRegistry
                         || ! is_string($encodedDefinition)
                         || $definitionBytes + strlen($encodedDefinition) > $maximumDefinitionBytes) {
                         $omittedDefinitions++;
+
                         continue;
                     }
 

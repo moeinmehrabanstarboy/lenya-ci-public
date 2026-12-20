@@ -56,7 +56,7 @@ final class PersonalMemorySearchToolProvider implements AiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -141,7 +141,6 @@ final class PersonalMemorySearchToolProvider implements AiToolProvider
     }
 
     /** @param array<string, mixed> $trustedContext
-     * @return User|null
      */
     private function privateUser(array $trustedContext): ?User
     {

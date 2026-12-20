@@ -14,6 +14,8 @@ use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -71,7 +73,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -93,7 +95,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
@@ -708,7 +710,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
         }
 
         $history = $this->sources->listVersionHistoryForManagement($actor, $sourceId, $limit);
-        /** @var \Illuminate\Support\Collection<int, AiKnowledgeSource> $records */
+        /** @var Collection<int, AiKnowledgeSource> $records */
         $records = $history['sources'];
         $versions = $records->map(function (AiKnowledgeSource $source): array {
             $metadata = is_array($source->metadata) ? $source->metadata : [];
@@ -855,7 +857,6 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
         ];
     }
 
-
     /** @param array<string, mixed> $arguments
      * @return array<string, mixed>
      */
@@ -948,8 +949,6 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
         ];
     }
 
-
-
     /** @param array<string, mixed> $arguments
      * @return array<string, mixed>
      */
@@ -971,7 +970,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
         $historicalMetadata = is_array($historical->metadata) ? $historical->metadata : [];
         $versionGroupId = $currentMetadata['version_group_id'] ?? null;
         if (! is_string($versionGroupId)
-            || ! \Illuminate\Support\Str::isUuid($versionGroupId)
+            || ! Str::isUuid($versionGroupId)
             || ! hash_equals($versionGroupId, (string) ($historicalMetadata['version_group_id'] ?? ''))
             || ($currentMetadata['is_current_version'] ?? true) !== true
             || ($historicalMetadata['is_current_version'] ?? true) !== false) {
@@ -1039,7 +1038,6 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
             'restored_from_version_number' => (int) $restored['restored_from_version'],
         ];
     }
-
 
     /** @param array<string, mixed> $arguments
      * @return array<string, mixed>
@@ -1165,7 +1163,6 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
         ];
     }
 
-
     /** @param array<string, mixed> $arguments
      * @return array{
      *   source_id: int,
@@ -1223,8 +1220,6 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
         ];
     }
 
-
-
     /** @param array<string, mixed> $arguments
      * @return array{
      *   source_id: int,
@@ -1281,7 +1276,6 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
             'historical_expected_revision' => $historicalRevision,
         ];
     }
-
 
     /** @param array<string, mixed> $arguments
      * @return array{title: string, content: string}
@@ -1421,7 +1415,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
     }
 
     /** @param array<string, mixed> $arguments
-     * @param list<string> $allowed
+     * @param  list<string>  $allowed
      */
     private function assertArguments(array $arguments, array $allowed): void
     {

@@ -182,7 +182,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $base
+     * @param  array<string, mixed>  $base
      * @return list<array<string, mixed>>
      */
     private function bomActionDefinitions(array $base): array
@@ -211,7 +211,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $base
+     * @param  array<string, mixed>  $base
      * @return list<array<string, mixed>>
      */
     private function productionOrderActionDefinitions(array $base): array
@@ -335,7 +335,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -374,7 +374,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
@@ -417,7 +417,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewBomOperationAction(array $arguments, array $trustedContext): array
@@ -437,6 +437,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
             : '';
 
         $subject = 'مرحله «'.trim((string) $arguments['name']).'» برای '.$context['product_name'];
+
         return [
             'operation' => 'manufacturing.bom.operation.draft.create',
             'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
@@ -451,7 +452,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function executeBomOperationAction(array $arguments, array $trustedContext): array
@@ -481,7 +482,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewProductionOrderAction(string $toolKey, array $arguments, array $trustedContext): array
@@ -543,7 +544,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $details
-     * @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $arguments
      */
     private function materialConsumptionSubject(array $details, array $arguments, string $orderLabel): string
     {
@@ -559,7 +560,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $details
-     * @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $arguments
      */
     private function operationTransitionSubject(array $details, array $arguments, string $orderLabel): string
     {
@@ -577,7 +578,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function executeProductionOrderAction(string $toolKey, array $arguments, array $trustedContext): array
