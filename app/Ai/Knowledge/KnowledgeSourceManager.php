@@ -370,7 +370,7 @@ final class KnowledgeSourceManager
     /**
      * Return a bounded, Workspace-scoped version history without exposing private file details.
      *
-     * @return array{sources: Collection<int, AiKnowledgeSource>, total: int, truncated: bool}
+     * @return array{source: AiKnowledgeSource, sources: Collection<int, AiKnowledgeSource>, total: int, truncated: bool}
      */
     public function listVersionHistoryForManagement(User $user, int $sourceId, int $limit = 20): array
     {
@@ -410,6 +410,7 @@ final class KnowledgeSourceManager
             ]);
 
         return [
+            'source' => $source,
             'sources' => $records->take($limit)->values(),
             'total' => $total,
             'truncated' => $total > $limit,
