@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
-use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\Workspaces\OrganizationBusinessType;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Http\RedirectResponse;
