@@ -168,3 +168,19 @@ Before continuing, re-fetch GitHub refs and this checkpoint, confirm current bra
 3. Have the owner pull a test candidate and perform Windows/WAMP smoke and visual acceptance without running destructive migrations against an unbacked-up local database.
 4. For integration, port only the incremental deltas listed above to the latest development tree or prepare a properly based review branch after explicit direction. Do not merge/rebase this 1,731-commit-behind feature branch wholesale.
 5. Keep `main` unchanged. No PR, merge, rebase or cherry-pick was performed.
+
+
+## CI failure diagnosis and regression repair — 2026-12-20
+
+- Exact SQLite run `50691352691` on code SHA `66e95d345aa28fae56397475874d00aa02f276f6`: FAILED — 1,474 tests, 13,295 assertions, 3 failures, 13 skipped. No later quality/frontend/build stage was run because PHPUnit failed.
+- Exact failures:
+  1. XP streak fixture expected 2 but returned 1; the Carbon test clock was pinned to UTC while asserting Berlin local calendar dates.
+  2. Weekly XP profile test included the previous Sunday record; weekly caps must explicitly use ISO Monday to match Platform Missions' `o-W` period key.
+  3. Avatar unlock fixture requested 700 XP while the seeded daily cap is 500, so the award was correctly capped and the avatar remained locked.
+- Fixes committed sequentially on this feature branch:
+  - `7157a0c7479c77f500b603a0099bec75a95c4024`: use explicit `Carbon::MONDAY` weekly boundaries for XP cap and profile queries.
+  - `0d08b1e27e26ab9a52d5fc7bcc6b5b3c4bf988d3`: pin timezone-sensitive tests using a Europe/Berlin test clock so the local-date fixture is unambiguous.
+  - `38d5587b44f2313b8c8171c3aeda379206a2edf2`: raise the daily XP cap only in the 700-XP avatar-unlock test fixture.
+- Latest application/test SHA: `38d5587b44f2313b8c8171c3aeda379206a2edf2`.
+- New tests run `50691789083` and MySQL run `50691789092` were pending immediately after the final repair. Their exact-head conclusions must be polled; no pass is yet claimed.
+- Security audit success at `66e95d3...` does not validate the later repair commits. Keep merge blocked until exact-head security, SQLite/quality, MySQL and migration rollback/reapply checks complete.
