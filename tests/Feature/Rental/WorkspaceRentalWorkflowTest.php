@@ -259,6 +259,9 @@ class WorkspaceRentalWorkflowTest extends TestCase
         [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('کنترل فضای فقط‌خواندنی');
 
         $this->mock(EntitlementService::class, function ($mock): void {
+            $mock->shouldReceive('snapshotForTenant')
+                ->zeroOrMoreTimes()
+                ->andReturn(['subscription' => null, 'features' => [], 'writable_business_workspace_ids' => [], 'quotas' => []]);
             $mock->shouldReceive('assertCanWriteBusinessWorkspace')
                 ->times(3)
                 ->andThrow(new AuthorizationException('Workspace is read-only because of plan quota.'));
