@@ -37,7 +37,8 @@ export class FlameAvatarController {
             this.idleMotionTimer = null;
             if (this.lastStatus !== 'ready') return;
 
-            const gesture = idleGestures[this.idleGestureIndex % idleGestures.length];
+            const gesture =
+                idleGestures[this.idleGestureIndex % idleGestures.length];
             this.idleGestureIndex += 1;
 
             try {

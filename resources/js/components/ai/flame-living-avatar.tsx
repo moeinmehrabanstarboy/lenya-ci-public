@@ -141,9 +141,7 @@ export default function FlameLivingAvatar({
     };
     const selectedFigure =
         figure ??
-        normalizeFlameAvatarFigure(
-            pageProps.auth?.user?.flame_avatar_figure,
-        );
+        normalizeFlameAvatarFigure(pageProps.auth?.user?.flame_avatar_figure);
     const { appearance } = useAppearance();
     const [systemThemeDark, setSystemThemeDark] = useState(false);
     const activeTheme: ResolvedAppearance =

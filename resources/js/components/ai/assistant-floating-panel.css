@@ -630,7 +630,6 @@
     );
 }
 
-
 /* ChatGPT-inspired floating assistant: quiet backdrop, top dock and borderless composer. */
 .flame-assistant-overlay {
     align-items: flex-start;
@@ -741,7 +740,8 @@
     box-shadow: none !important;
 }
 
-.flame-assistant-panel__chat :where(button, a, textarea, input, select):focus-visible {
+.flame-assistant-panel__chat
+    :where(button, a, textarea, input, select):focus-visible {
     outline-offset: 3px;
 }
 
@@ -817,12 +817,19 @@
     }
 }
 
-
 /* Warm, tinted glass treatment: the dimmed canvas and chat surface share one palette. */
 .flame-assistant-overlay::before {
     background:
-        radial-gradient(ellipse at 50% 0%, rgb(74 126 186 / 24%), transparent 58%),
-        radial-gradient(ellipse at 88% 76%, rgb(224 132 64 / 12%), transparent 52%),
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgb(74 126 186 / 24%),
+            transparent 58%
+        ),
+        radial-gradient(
+            ellipse at 88% 76%,
+            rgb(224 132 64 / 12%),
+            transparent 52%
+        ),
         linear-gradient(155deg, rgb(6 13 27 / 82%), rgb(9 17 34 / 88%));
     backdrop-filter: blur(28px) saturate(148%) brightness(0.78);
     -webkit-backdrop-filter: blur(28px) saturate(148%) brightness(0.78);
@@ -833,8 +840,16 @@
     height: min(90dvh, 58rem);
     border: 1px solid rgb(157 190 229 / 28%);
     background:
-        radial-gradient(ellipse at 84% 0%, rgb(77 147 207 / 17%), transparent 45%),
-        radial-gradient(ellipse at 8% 100%, rgb(214 123 61 / 9%), transparent 42%),
+        radial-gradient(
+            ellipse at 84% 0%,
+            rgb(77 147 207 / 17%),
+            transparent 45%
+        ),
+        radial-gradient(
+            ellipse at 8% 100%,
+            rgb(214 123 61 / 9%),
+            transparent 42%
+        ),
         linear-gradient(150deg, rgb(10 23 43 / 97%), rgb(6 14 29 / 98%));
     box-shadow:
         0 34px 110px rgb(0 0 0 / 54%),
@@ -848,13 +863,21 @@
 .flame-assistant-panel__header {
     border-bottom-color: rgb(158 190 230 / 13%);
     background:
-        radial-gradient(ellipse at 8% 0%, rgb(225 151 84 / 9%), transparent 52%),
+        radial-gradient(
+            ellipse at 8% 0%,
+            rgb(225 151 84 / 9%),
+            transparent 52%
+        ),
         linear-gradient(120deg, rgb(17 35 60 / 94%), rgb(9 22 42 / 91%));
 }
 
 .flame-assistant-panel__mark {
     border-color: rgb(243 169 99 / 45%);
-    background: radial-gradient(circle at 50% 68%, rgb(233 128 61 / 38%), rgb(43 31 39 / 88%) 74%);
+    background: radial-gradient(
+        circle at 50% 68%,
+        rgb(233 128 61 / 38%),
+        rgb(43 31 39 / 88%) 74%
+    );
     box-shadow: 0 0 23px rgb(228 133 69 / 22%);
 }
 
@@ -865,7 +888,11 @@
 
 .flame-assistant-panel__chat > section {
     background:
-        radial-gradient(ellipse at 50% 0%, rgb(71 123 176 / 8%), transparent 55%),
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgb(71 123 176 / 8%),
+            transparent 55%
+        ),
         linear-gradient(180deg, rgb(7 17 33 / 25%), rgb(5 12 25 / 16%));
 }
 
