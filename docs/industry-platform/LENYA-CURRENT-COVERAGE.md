@@ -189,6 +189,9 @@ Medical workflows are administrative-only and minimize personal data; the engine
 
 
 ## Workflow integrity delta — 2026-12-20
+- The 25 retail/trading profiles that share `retail_trade` now have profile-specific record-type allowlists. The same filtered catalog feeds both the UI selector and the service-side validator, preventing a request from submitting an unrelated trade form. The full mapping is recorded in `PROFILE-ROUTE-PERMISSION-MATRIX.md`.
+- The specialist workflow regression inventory is now 14 catalogue Unit tests and 21 Feature tests, including all 57 profile create paths and cross-trade record-type rejection.
+
 - HTTP-level medical appointment creation is covered by `test_medical_appointment_can_be_created_through_the_http_route_without_patient_contact_fields`; the UI hides title and direct contact fields in administrative-only mode, and the server remains the enforcing boundary.
 - `PayrollFoundationSchemaTest::test_payroll_correction_cancellation_migration_can_be_reapplied_when_fields_already_exist` now exercises the idempotent payroll-cancellation migration twice on both SQLite and MySQL, rather than skipping MySQL.
 
