@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Http\Controllers\Workspaces;
+
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\IndustryWorkflowItem;
+use App\Models\Workspace;
+use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+use InvalidArgumentException;
+
+final class WorkspaceIndustryWorkflowController extends Controller
+{
+    public function workspaceEntry(
+        Request $request,
+        Workspace $workspace,
+        WorkspaceIndustryWorkflowService $service,
+    ): RedirectResponse {
+        $branchId = $service->workspaceEntryBranchId((int) $workspace->getKey(), $request->user());
+
+        abort_unless($branchId !== null, 404);
+
+        return to_route('workspaces.industry-workflows.show', [
+            'workspace' => $workspace->getKey(),
+            'branch' => $branchId,
+        ]);
+    }
+
+    public function show(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): InertiaResponse {
+        return Inertia::render(
+            'workspaces/industry-workflows/index',
+            $service->pageData($workspace, $branch, $request->user()),
+        );
+    }
+
+    public function store(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): RedirectResponse {
+        $definition = $service->definition($workspace, $branch, $request->user());
+        $recordType = $request->input('record_type');
+
+        if (! is_string($recordType) || ! isset($definition['record_types'][$recordType])) {
+            throw ValidationException::withMessages([
+                'record_type' => 'نوع پرونده برای این شغل معتبر نیست.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'record_type' => ['required', 'string'],
+            ...IndustryWorkflowCatalog::createRules($definition['key'], $recordType),
+        ]);
+
+        $service->create($workspace, $branch, $request->user(), $validated);
+
+        return back()->with('status', 'industry-workflow-created');
+    }
+
+    public function transition(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        WorkspaceIndustryWorkflowService $service,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'to_status' => ['required', 'string', 'max:32'],
+            'revision' => ['required', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:20', 'max:100'],
+            'reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $service->transition(
+            $workspace,
+            $branch,
+            $item,
+            $request->user(),
+            $validated['to_status'],
+            (int) $validated['revision'],
+            $validated['idempotency_key'],
+            $validated['reason'] ?? null,
+        );
+
+        return back()->with('status', 'industry-workflow-transitioned');
+    }
+}
