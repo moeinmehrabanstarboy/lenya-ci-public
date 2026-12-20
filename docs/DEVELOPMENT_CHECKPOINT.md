@@ -2248,3 +2248,48 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI is still mandatory: full SQLite suite, Pint/static/OpenAPI/frontend contracts, Vite build, Composer/npm audit, MySQL 8.4 migrations/full suite/rollback-reapply and high-contention tests.
 - Browser/WAMP RTL/responsive/keyboard/accessibility acceptance, systematic role-by-route review, product manuals/kit eligibility and approved inventory/ledger handoffs remain open.
 - PR #174 stays Draft; merge/rebase remains prohibited without explicit owner approval.
+
+
+## Current Lenya industry-platform continuation — 2026-12-20
+
+### Exact feature-branch state
+- Work remains on `feature/lenya-industry-pack-platform`, the mission branch assigned by the repository owner.
+- Latest implementation/test tip before this root checkpoint append: `22f08f14209d7028ecf0ac73f1eb2ac662adb4e0`; latest feature documentation append before this root update: `044b5a7b8ccfa02420d2a1658ef130ca07c98f1e`.
+- At the latest verified comparison: **591 ahead / 1,828 behind** `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; `development` observed at `487e0ba6bc1a554d7523a246e6564c0a74234757`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` and `main` have not been changed by this mission.
+- PR #174 remains open Draft, unmerged and mergeable=false. Its base branch is `development`. No merge/rebase/force update was performed.
+- GitHub Actions run and combined-status queries for the exact current code SHA returned no records. No current-head CI pass is claimed.
+
+### Occupational support inventory
+- 65 Workspace profile definitions: 64 selectable and one compatibility-only `commercial.legacy`.
+- 57 selectable profiles map to 23 server-owned workflow domains; 17 modules are registered in the contribution catalogue.
+- The 27 visible APEX occupational-menu categories are represented, with standalone official products and their evidence tracked separately.
+- General catch-all templates remain available for general Store/trade, other services, other manufacturing and contracting/project administration. They permit a new occupation to use shared Workspace services without falsely claiming a bespoke specialist module or vendor parity.
+- Profile-specific record type restrictions are server-enforced. Confectionery-only `food_batch`; distribution-only `delivery_stop`; insurance `claim_case`; salon `service_package`; car-wash `wash_membership`; and computer/mobile-only `assembly_job` have focused Unit/Feature coverage.
+- Retail trade record types are restricted by the selected profile. Cross-trade submissions fail closed. Delivery stops are registered under Distribution and not Catering.
+- The 64 selectable profile definitions were structurally compared with the organization type catalogues: 51 canonical commercial types, 10 industrial types and three contracting types, with no missing or conflicting family mapping. Registry Unit coverage now asserts bidirectional set equality for all three families.
+- Store, Inventory, Manufacturing, Operations, Project Accounting and Finance remain authoritative for their core stock, project-accounting and ledger data; the workflow layer records occupational lifecycle and audit references rather than duplicate ledgers.
+
+### Privacy and security
+- Medical appointments remain administrative-only: fixed generic title, no patient contact-name/phone fields, UUID-only opaque reference, fixed appointment-kind options, and no diagnosis/prescription/clinical-history data.
+- Free-form medical transition notes are now prohibited at both the HTTP controller and domain-service boundaries. The service normalizes an empty note to null before audit-event persistence; a Feature test checks both rejection paths and unchanged status/revision/event count.
+- Currency-service cases are compliance/referral-only. No exchange rate, execution, cash movement or settlement; transaction amount, quantity, unit and currency are prohibited.
+- Recycling excludes hazardous material categories; sports has no betting; MDF/stone workflows expose no equipment or machine-control instructions.
+- Workflow records/events are tenant/Workspace/branch scoped, with membership, active-branch, entitlement, permission, revision and item/branch-bound idempotency checks.
+- Audit events reject Eloquent update/delete and SQLite/MySQL triggers reject direct Query Builder update/delete.
+
+### Authored test inventory (not yet executed on this HEAD)
+- Industry Pack Registry Unit: **22 methods**.
+- Industry Workflow Catalog Unit: **15 methods**.
+- Industry Workflow Feature: **23 methods**.
+- Payroll schema Feature: **5 methods**.
+- All 57 workflow-bound profiles have data-driven valid-create coverage. Additional Feature coverage includes specialty record types, medical HTTP privacy, transition-note denial, tenant/branch isolation, idempotency and append-only event enforcement.
+- PHP import order was textually checked in the newly touched workflow controller/service, catalog, migration, Registry/Workflow Unit, Workflow/Payroll Feature and Plans Feature files; two unsorted import groups were corrected. This is not a full Pint execution.
+
+### Current verification boundary and required next work
+- No local repository checkout is available in this runtime; container DNS could not resolve github.com. No local PHPUnit, MySQL, Pint, TypeScript/Vite, WAMP or browser test is claimed.
+- Exact-head full SQLite/PHPUnit, Pint/static/OpenAPI/frontend contracts, Vite production build, Composer/npm audits, MySQL 8.4 migrations/full suite/rollback-reapply and high-contention/idempotency tests remain mandatory.
+- Owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance remain open.
+- Systematic role-by-route deny-by-default review, official product manuals and exact software-level/kit eligibility, approved inventory/ledger handoffs, domain reports and provider/device integrations remain open.
+- Both Checkpoint files are append-only resume references. Continue from this state without repeating completed work.
+- Preserve PR #174 as Draft. No merge/rebase or change to `main` without explicit owner authorization.
