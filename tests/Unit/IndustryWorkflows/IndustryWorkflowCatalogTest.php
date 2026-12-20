@@ -499,6 +499,19 @@ final class IndustryWorkflowCatalogTest extends TestCase
     }
 
     #[Test]
+    public function delivery_stop_cancellation_is_an_explicit_pre_dispatch_terminal_state(): void
+    {
+        $distribution = IndustryWorkflowCatalog::forDomain('distribution');
+        $stop = $distribution['record_types']['delivery_stop'];
+
+        $this->assertArrayHasKey('cancelled', $stop['statuses']);
+        $this->assertContains('cancelled', $stop['transitions']['pending']);
+        $this->assertSame([], $stop['transitions']['cancelled']);
+        $this->assertNotContains('cancelled', $stop['transitions']['arrived']);
+        $this->assertNotContains('cancelled', $stop['transitions']['partially_delivered']);
+    }
+
+    #[Test]
     public function unsupported_domain_and_record_type_fail_closed(): void
     {
         try {
