@@ -375,6 +375,40 @@ class WorkspaceRentalWorkflowTest extends TestCase
             ]))
             ->assertForbidden();
 
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($reader)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/rental/index')
+                ->where('canManage', false)
+            );
+
+        $this->actingAs($reader)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.rental.assets.store', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]), $this->assetData('RENT-READONLY-001'))
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('rental_assets', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'asset_code' => 'RENT-READONLY-001',
+        ]);
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.rental.show', [
