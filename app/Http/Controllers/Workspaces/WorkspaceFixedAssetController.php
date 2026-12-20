@@ -29,6 +29,30 @@ final class WorkspaceFixedAssetController extends Controller
         $authorization->assertCanView($workspace, $tenant, $request->user());
         $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
         $search = trim((string) $request->query('search', ''));
+        $categoryFilter = trim((string) $request->query('category', ''));
+        $requestedStatus = trim((string) $request->query('status', ''));
+        $statusFilter = in_array($requestedStatus, FixedAsset::STATUSES, true) ? $requestedStatus : null;
+        $requestedBranch = trim((string) $request->query('branch_id', ''));
+        $branchFilter = null;
+        $unassignedBranchFilter = $requestedBranch === 'unassigned';
+        $invalidBranchFilter = false;
+
+        if ($requestedBranch !== '' && ! $unassignedBranchFilter) {
+            $validatedBranchId = filter_var($requestedBranch, FILTER_VALIDATE_INT);
+            if ($validatedBranchId === false || $validatedBranchId < 1) {
+                $invalidBranchFilter = true;
+            } else {
+                $branchFilter = (int) $validatedBranchId;
+                $validBranch = Branch::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('status', 'active')
+                    ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
+                    ->whereKey($branchFilter)
+                    ->exists();
+                $invalidBranchFilter = ! $validBranch;
+            }
+        }
 
         $assetsQuery = FixedAsset::query()
             ->with(['branch:id,name', 'custodian:id,name'])
@@ -48,7 +72,12 @@ final class WorkspaceFixedAssetController extends Controller
                         ->orWhere('name', 'like', '%'.$search.'%')
                         ->orWhere('serial_number', 'like', '%'.$search.'%');
                 });
-            });
+            })
+            ->when($categoryFilter !== '', fn ($query) => $query->where('category', $categoryFilter))
+            ->when($statusFilter !== null, fn ($query) => $query->where('status', $statusFilter))
+            ->when($branchFilter !== null, fn ($query) => $query->where('branch_id', $branchFilter))
+            ->when($unassignedBranchFilter, fn ($query) => $query->whereNull('branch_id'))
+            ->when($invalidBranchFilter, fn ($query) => $query->whereRaw('1 = 0'));
 
         $assets = $assetsQuery->orderByDesc('updated_at')->limit(200)->get()
             ->map(fn (FixedAsset $asset): array => [
@@ -62,6 +91,7 @@ final class WorkspaceFixedAssetController extends Controller
                 'acquiredOn' => $asset->acquired_on->toDateString(),
                 'acquisitionCost' => $asset->acquisition_cost,
                 'currency' => $asset->currency,
+                'sourceReference' => $asset->source_reference,
                 'branchId' => $asset->branch_id,
                 'branchName' => $asset->branch?->name,
                 'location' => $asset->location,
@@ -98,6 +128,15 @@ final class WorkspaceFixedAssetController extends Controller
             ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
             ->orderBy('name')
             ->get(['id', 'name']);
+
+        $categories = FixedAsset::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->orderBy('category')
+            ->distinct()
+            ->pluck('category')
+            ->values();
 
         $custodians = DB::table('tenant_user as tenant_members')
             ->join('workspace_user as workspace_members', function ($join): void {
@@ -176,6 +215,12 @@ final class WorkspaceFixedAssetController extends Controller
                 'disposed' => (int) ($statusCounts['disposed'] ?? 0),
             ],
             'branches' => $branches,
+            'categories' => $categories,
+            'filters' => [
+                'category' => $categoryFilter,
+                'branchId' => $unassignedBranchFilter ? 'unassigned' : ($branchFilter ? (string) $branchFilter : ''),
+                'status' => $statusFilter ?? '',
+            ],
             'custodians' => $custodians,
             'recentEvents' => $recentEvents,
             'search' => $search,
@@ -196,6 +241,7 @@ final class WorkspaceFixedAssetController extends Controller
             'acquired_on' => ['required', 'date_format:Y-m-d'],
             'acquisition_cost' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'source_reference' => ['nullable', 'string', 'max:150'],
             'branch_id' => ['nullable', 'integer', 'min:1'],
             'location' => ['nullable', 'string', 'max:160'],
             'custodian_user_id' => ['nullable', 'integer', 'min:1'],
