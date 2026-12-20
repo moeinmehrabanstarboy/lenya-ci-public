@@ -60,7 +60,7 @@ export default function LenyaClub({ enabled, profile, history, missions, badges,
                         { label: 'مأموریت‌های تکمیل‌شده', value: stats.completedMissions, icon: <Target className="size-5" /> },
                         { label: 'XP امروز', value: profile.dailyXp, icon: <Zap className="size-5" /> },
                         { label: 'XP این هفته', value: profile.weeklyXp, icon: <Sparkles className="size-5" /> },
-                        { label: 'روزهای پیوسته فعالیت', value: profile.activityStreakDays + ' روز', icon: <Flame className="size-5" /> },
+                        { label: 'روزهای پیاپی کسب XP', value: profile.activityStreakDays + ' روز', icon: <Flame className="size-5" /> },
                         { label: 'نشان‌های دریافت‌شده', value: badges.filter((badge) => badge.earned).length, icon: <BadgeCheck className="size-5" /> },
                         { label: 'فضای شخصی', value: personalSpace.exists ? 'فعال' : 'در انتظار ایجاد', icon: <Footprints className="size-5" /> },
                     ].map((item) => <Card key={item.label}><CardContent className="flex h-full min-h-28 flex-col justify-between p-4"><span className="text-primary">{item.icon}</span><div><p className="text-lg font-black tabular-nums">{typeof item.value === 'number' ? number(item.value) : item.value}</p><p className="mt-1 text-xs text-muted-foreground">{item.label}</p></div></CardContent></Card>)}
