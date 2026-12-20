@@ -140,7 +140,7 @@ The recursive source-tree review did not identify a dedicated domain implementat
 - At this checkpoint, `development` is `509d29f64eb01c2ac112a4fc832494fa960ce25f`, while the mission branch is 43 ahead and 15 behind. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed or merged by this work.
 - The platform is not an executable third-party plugin marketplace.
 - Optional-module population beyond branches remains pending product-level verification; exact/bounded SemVer contracts, bounded settings-schema validation and role-specific permission matrices are implemented.
-- Occupational feature coverage remains incomplete for auto service, sports facilities, clinical practice, beauty clinics, rentals, scrap/recycling, insurance, and any unverified woodworking workflows.
+- Auto service, sports facilities, administrative medical appointments, beauty clinic, bakery/grains, non-hazardous recycling, insurance administration, wood/MDF and distribution now have V1 profile/workflow bindings. Full vendor parity, detailed manuals/edition kits, specialist stock/ledger integrations, reports, exact-head CI and owner browser/WAMP acceptance remain incomplete.
 - No live external provider integrations are claimed. No local WAMP run or visual browser acceptance has been performed.
 
 ## Spad source-to-Lenya comparison — 2026-12-19
@@ -171,7 +171,7 @@ The following remain explicit limits rather than implied features: vendor-specif
 
 ## Current occupational profile and workflow coverage — 2026-12-20
 
-The [Occupational Domain Matrix](OCCUPATIONAL-DOMAIN-MATRIX.md) maps the 27 visible APEX menu categories and the standalone official products to the current Lenya Workspace catalogue. Profile IDs are selectable in onboarding except the compatibility-only `commercial.legacy` entry.
+The [Occupational Domain Matrix](OCCUPATIONAL-DOMAIN-MATRIX.md) maps the 27 visible APEX menu categories and standalone official products to the current Lenya Workspace catalogue. The server-owned catalogue has 65 definitions: 64 selectable profiles and one compatibility-only `commercial.legacy` entry. 57 selectable profiles bind to 23 workflow-domain definitions; the remaining profiles use dedicated Store, Restaurant, Gaming, Hospitality and Rental engines.
 
 The server-owned `IndustryWorkflowCatalog` provides the shared V1 workflow engine for the profile bindings in [PROFILE-ROUTE-PERMISSION-MATRIX.md](PROFILE-ROUTE-PERMISSION-MATRIX.md). It covers specialist intake, item/job/policy/membership/appointment/booking/order records, validated field schemas, closed state transitions, revisions, tenant/Workspace/branch scoping and append-only history. Profiles reuse shared Store, Inventory, Manufacturing, Operations, Project Accounting and Finance modules rather than duplicating their records or ledger logic.
 
