@@ -13,6 +13,7 @@ final class IndustryWorkflowCatalog
      * @var array<string, list<string>>
      */
     private const PROFILE_RECORD_TYPE_ALLOWLISTS = [
+        'commercial.confectionery' => ['food_lot', 'food_batch'],
         'commercial.iron' => ['item_specification', 'measured_goods', 'special_order'],
         'commercial.tile_ceramic' => ['item_specification', 'measured_goods', 'special_order'],
         'commercial.glass' => ['item_specification', 'measured_goods', 'special_order'],
