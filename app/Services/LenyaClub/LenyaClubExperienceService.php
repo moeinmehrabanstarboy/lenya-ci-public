@@ -31,6 +31,10 @@ final class LenyaClubExperienceService
 
     public function award(User $user, int $xp, string $operationKey, string $sourceType, ?int $sourceId, string $description, ?User $actor = null, array $metadata = []): ?LenyaClubXpLedger
     {
+        if (! $this->isEnabled()) {
+            return null;
+        }
+
         if ($xp < 1 || $xp > 1000000 || trim($operationKey) === '' || strlen($operationKey) > 190
             || trim($sourceType) === '' || strlen($sourceType) > 80 || trim($description) === '') {
             throw ValidationException::withMessages(['xp' => 'اطلاعات پاداش تجربه معتبر نیست.']);
