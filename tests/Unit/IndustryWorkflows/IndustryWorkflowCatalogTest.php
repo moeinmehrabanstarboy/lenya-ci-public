@@ -391,6 +391,32 @@ final class IndustryWorkflowCatalogTest extends TestCase
     }
 
     #[Test]
+    public function official_product_specific_record_types_cover_confectionery_claims_delivery_and_service_packages(): void
+    {
+        $confectionery = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.confectionery'));
+        $this->assertArrayHasKey('food_batch', $confectionery['record_types']);
+        $this->assertContains('manufacturing', WorkspaceProfileCatalog::find('commercial.confectionery')['modules']);
+
+        $supermarket = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.supermarket'));
+        $this->assertArrayNotHasKey('food_batch', $supermarket['record_types']);
+
+        $claim = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.insurance_agency'));
+        $this->assertArrayHasKey('claim_case', $claim['record_types']);
+        $this->assertNotContains('claim_amount_approved', array_keys($claim['record_types']['claim_case']['fields']));
+        $this->assertNotContains('coverage_calculation', array_keys($claim['record_types']['claim_case']['fields']));
+
+        $distribution = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.distribution'));
+        $this->assertArrayHasKey('delivery_stop', $distribution['record_types']);
+
+        $salon = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.hair_salon'));
+        $this->assertArrayHasKey('service_package', $salon['record_types']);
+        $this->assertContains('inventory', WorkspaceProfileCatalog::find('commercial.hair_salon')['modules']);
+
+        $carWash = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.car_wash'));
+        $this->assertArrayHasKey('wash_membership', $carWash['record_types']);
+    }
+
+    #[Test]
     public function unsupported_domain_and_record_type_fail_closed(): void
     {
         try {
