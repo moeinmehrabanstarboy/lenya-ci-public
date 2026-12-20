@@ -261,7 +261,7 @@ class ProcurementPolicyTest extends TestCase
         ]);
 
         $procurement->updateDraft($workspace, $requestId, $owner, [
-            'revision' => 1,
+            'revision' => 3,
             'warehouse_id' => $warehouseId,
             'budget_id' => $budget->getKey(),
             'required_by' => now()->addWeek()->toDateString(),
