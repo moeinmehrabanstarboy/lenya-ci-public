@@ -233,3 +233,15 @@ Before continuing, re-fetch GitHub refs and this checkpoint, confirm current bra
 - Exact-head CI for `bba4c9a...`: tests run `50692734819` PENDING, MySQL run `50692734814` PENDING, security run `50692734833` QUEUED at last poll.
 - The previous exact-head `6d63b48...` workflows were still running/pending; their outcome will not replace the required bba4c9a exact-head checks.
 - Next: wait for exact-head SQLite/quality, MySQL 8.4 full suite and rollback/reapply, plus security. The streak test stays at expected 2; do not weaken the assertion.
+
+
+## Static formatter repair and refreshed exact-head CI — 2026-12-20
+
+- Code/test commit `bba4c9ac8828c8049ac876e1a0f95cdf43e1fb41` fixed the immutable-date XP streak cursor, and its SQLite pipeline confirmed full PHPUnit, receipt integrity, workflow regression and migration rollback/reapply all succeeded.
+- That same run failed only the static changed-PHP formatter check for `app/Services/LenyaClub/LenyaClubExperienceService.php`; later OpenAPI/frontend/build stages were skipped.
+- Applied the exact repository formatter changes to the service (Carbon import, spacing, Monday constant import reference and method formatting), without changing behavior.
+- Latest application/test SHA: `f6db959787a332e023f4301ee6d339b7f9930ca1`.
+- Exact-head workflows for `f6db959...`: tests `50693114232` queued; security-audit `50693114240` queued; operations-mysql `50693114226` pending at the last poll.
+- Earlier security on bba succeeded, but current f6 security must complete before claiming a current-head result.
+- MySQL run `50692734814` on bba passed migrations and was running the full Laravel suite; it is not exact-head f6 evidence.
+- Next: verify current f6 SQLite full suite, static quality, OpenAPI, frontend contracts, build, separate loyalty regressions, security, MySQL migrations/full suite/rollback-reapply. Fix only any evidence-backed current-head failure.
