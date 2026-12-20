@@ -325,6 +325,10 @@ class ProcurementPolicyTest extends TestCase
     public function test_budget_commitment_uses_net_ledger_expenses_after_reversals(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency')) ?: 'IRR';
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه بودجه و هزینه',
             'code' => 'PROC-BUDGET-ACTUAL',
@@ -340,7 +344,7 @@ class ProcurementPolicyTest extends TestCase
             'name' => 'بودجه خالص تدارکات',
             'category_id' => $category->getKey(),
             'target_amount' => '100.0000',
-            'currency' => 'USD',
+            'currency' => $currency,
             'starts_on' => now()->subDay()->toDateString(),
             'ends_on' => now()->addDays(30)->toDateString(),
             'branch_id' => $branch->getKey(),
@@ -348,13 +352,13 @@ class ProcurementPolicyTest extends TestCase
         $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق هزینه تدارکات',
             'type' => 'cash',
-            'currency' => 'USD',
+            'currency' => $currency,
             'branch_id' => $branch->getKey(),
         ]);
         $expense = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'expense',
             'amount' => '60.0000',
-            'currency' => 'USD',
+            'currency' => $currency,
             'financial_account_id' => $account->getKey(),
             'destination_account_id' => null,
             'category_id' => $category->getKey(),
