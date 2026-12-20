@@ -167,3 +167,18 @@ Lenya now has a server-owned profile for each of the 27 visible APEX menu catego
 The specialist workflow engine is backed by the common item/event model, tenant/Workspace/branch scoping, role/entitlement gates, schema allowlists, idempotency, revisions and append-only event history. It is not a generic CRUD escape hatch: each profile references a fixed, code-owned schema and status graph.
 
 The following remain explicit limits rather than implied features: vendor-specific edition/kit parity; all detailed manuals; external APIs and hardware integrations; complete inventory/ledger automation for new specialist processes; advanced schedules/route optimisation; legal/privacy approval for sensitive domains; and exact-head CI/WAMP browser acceptance.
+
+
+## Current occupational profile and workflow coverage — 2026-12-20
+
+The [Occupational Domain Matrix](OCCUPATIONAL-DOMAIN-MATRIX.md) maps the 27 visible APEX menu categories and the standalone official products to the current Lenya Workspace catalogue. Profile IDs are selectable in onboarding except the compatibility-only `commercial.legacy` entry.
+
+The server-owned `IndustryWorkflowCatalog` provides the shared V1 workflow engine for the profile bindings in [PROFILE-ROUTE-PERMISSION-MATRIX.md](PROFILE-ROUTE-PERMISSION-MATRIX.md). It covers specialist intake, item/job/policy/membership/appointment/booking/order records, validated field schemas, closed state transitions, revisions, tenant/Workspace/branch scoping and append-only history. Profiles reuse shared Store, Inventory, Manufacturing, Operations, Project Accounting and Finance modules rather than duplicating their records or ledger logic.
+
+Status distinctions:
+- **Profile support:** a business can select a matching Workspace profile and receives its module/domain configuration.
+- **Workflow V1:** a baseline profile-specific form and safe lifecycle exist.
+- **Existing-module support:** the profile uses an existing dedicated engine (for example Restaurant or Rental Goods).
+- **Full vendor parity:** not declared until product manuals, editions, optional kits, reports, integrations, accounting effects and owner acceptance have been verified.
+
+Medical workflows are administrative-only and minimize personal data; the engine does not store clinical information. Currency workflows do not execute transactions or settle money. Recycling workflows exclude hazardous materials. Wood/MDF and stone workflows capture administrative order specifications, not machinery instructions. Sports workflows do not provide betting.
