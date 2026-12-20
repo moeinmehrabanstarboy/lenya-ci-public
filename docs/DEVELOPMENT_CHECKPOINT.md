@@ -3906,3 +3906,30 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - تصمیم اصلاح: ایجاد صفحه دایرکتوری `/workspaces` که فقط داده‌های مجاز shared tenancy را فهرست کند و برای تغییر فضای فعال از endpoint موجود/سرویس مجوز فعلی استفاده کند؛ هیچ ID دلخواه یا دسترسی جدیدی به backend اضافه نمی‌شود. تست مسیر و تغییر وضعیت به مجموعه Feature/Frontend اضافه خواهد شد.
 - CI فعلی روی SHA `5348b6723e9a265a10379b192cb4a624d2eca5b8` باید ابتدا تمام شود؛ Commit جدید کد قبل از آن push نمی‌شود تا اجرای جاری لغو نشود.
 - آخرین refs پیش از این یادداشت: feature=`0ded970e93fbbafae30eb8d881b82817aa80fa2f`; development و main بدون تغییر این مأموریت باقی می‌مانند.
+
+
+## Workspace Directory — 2026-12-20
+- Mission branch at implementation commit: `4bd31b3eb245a1954d100e39144d94c35a1b5e07`.
+- Base development used to create the branch: `3fb61c6efa47cc7ff718a757d24ddfe5050c822c`.
+- The new authenticated `GET /workspaces` route renders `resources/js/pages/workspaces/index.tsx` using the already-authorized `tenancy.availableWorkspaces` projection. It does not query or expose workspaces outside active workspace + tenant memberships.
+- The switch action calls the existing `POST /workspace/switch` route. The existing `SwitchCurrentWorkspace` service checks both active membership edges and rejects archived/unavailable IDs.
+- Feature test `tests/Feature/Workspaces/WorkspaceDirectoryTest.php` verifies only the account's own active membership is returned and guests are redirected.
+- Frontend contract `tests/Frontend/DesignSystem/workspace-directory.test.mjs` is registered in `test:frontend:contracts`.
+- The onboarding destination `/workspaces` is now a real route.
+- Validation on exact SHA `4bd31b3`:
+  - SQLite full PHPUnit suite: success.
+  - SQLite receipt-integrity tests: success.
+  - SQLite workflow-regression tests: success.
+  - SQLite migration rollback/reapply: success.
+  - PHP Pint and VP static check: success.
+  - Frontend format check: failure only on Oxfmt formatting in `resources/js/pages/workspaces/index.tsx`; canonical diff is prepared from formatter run `50685400239` (job `156400229431`).
+  - OpenAPI lint, frontend contract suite and frontend build were skipped because static formatting failed.
+  - Dependency audit: success (run `50685400234`).
+  - MySQL 8.4: migrations successful; full Laravel suite in progress (run `50685400238`, job `156400229716`).
+- The temporary workflow `.github/workflows/ux-formatter-probe.yml` was added by this branch for canonical formatting output and should be removed after applying the diff. The separate `.github/workflows/ux-comprehensive-formatter.yml` file was present in the branch parent and has not been removed.
+- Exact refs at checkpoint update: feature=`4bd31b3eb245a1954d100e39144d94c35a1b5e07`, development=`0f8976af6a674dcf0bb23287d3d3d90db0d36684`, main=`0339f608ea3055254128e7008210a1311838a14d`. No changes were made to development or main by this mission.
+- Next actions:
+  1. Let MySQL 8.4 suite and rollback/reapply finish on SHA `4bd31b3`.
+  2. Apply canonical Oxfmt changes to the workspace directory page and remove only `ux-formatter-probe.yml`.
+  3. Re-run SQLite, MySQL, static, frontend contract, OpenAPI and build on the resulting exact SHA.
+  4. Continue with server-backed locale preference, five-language switcher, RTL/LTR document direction and Persian/Gregorian date formatting.
