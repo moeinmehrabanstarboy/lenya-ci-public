@@ -42,7 +42,7 @@ type WorkflowItem = {
     currency: string | null;
     status: string;
     statusLabel: string;
-    details: Record<string, string | number | boolean | null>;
+    details: { key: string; label: string; value: string | number | boolean | null }[];
     revision: number;
     updatedAt: string | null;
     transitions: WorkflowTransition[];
@@ -68,6 +68,7 @@ type Props = {
         description: string;
         recordTypes: RecordTypeOption[];
         statuses: Record<string, number>;
+        statusLabels: Record<string, string>;
         total: number;
     };
     items: WorkflowItem[];
@@ -184,12 +185,12 @@ function ItemCard({
                 </div>
             </div>
 
-            {Object.keys(item.details).length > 0 && (
+            {item.details.length > 0 && (
                 <dl className="mt-4 grid gap-3 rounded-xl bg-muted/40 p-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {Object.entries(item.details).map(([key, value]) => (
-                        <div key={key} className="min-w-0">
-                            <dt className="text-xs text-muted-foreground">{key.replaceAll('_', ' ')}</dt>
-                            <dd className="mt-1 break-words text-sm font-medium">{String(value ?? '—')}</dd>
+                    {item.details.map((detail) => (
+                        <div key={detail.key} className="min-w-0">
+                            <dt className="text-xs text-muted-foreground">{detail.label}</dt>
+                            <dd className="mt-1 break-words text-sm font-medium">{String(detail.value ?? '—')}</dd>
                         </div>
                     ))}
                 </dl>
@@ -334,7 +335,7 @@ export default function IndustryWorkflowsIndex({
                     </div>
                     {Object.entries(definition.statuses).slice(0, 3).map(([status, count]) => (
                         <div key={status} className="rounded-2xl border bg-card p-4">
-                            <p className="text-xs text-muted-foreground">{status.replaceAll('_', ' ')}</p>
+                            <p className="text-xs text-muted-foreground">{definition.statusLabels[status] ?? status.replaceAll('_', ' ')}</p>
                             <p className="mt-2 text-2xl font-bold tabular-nums">{count}</p>
                         </div>
                     ))}
