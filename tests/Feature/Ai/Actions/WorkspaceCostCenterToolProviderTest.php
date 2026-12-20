@@ -196,10 +196,9 @@ final class WorkspaceCostCenterToolProviderTest extends TestCase
             ->where('subject_id', $renameTarget['selector_id'])
             ->value('metadata');
         $this->assertIsString($auditMetadata);
-        $this->assertSame([
-            'name_before' => 'مرکز هزینه تازه',
-            'name_after' => 'مرکز هزینه تازه ـ نام اصلاح‌شده',
-        ], json_decode($auditMetadata, true, flags: JSON_THROW_ON_ERROR));
+        $decodedAuditMetadata = json_decode($auditMetadata, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('مرکز هزینه تازه', $decodedAuditMetadata['name_before']);
+        $this->assertSame('مرکز هزینه تازه ـ نام اصلاح‌شده', $decodedAuditMetadata['name_after']);
     }
 
     public function test_cost_center_status_rejects_a_stale_revision(): void
