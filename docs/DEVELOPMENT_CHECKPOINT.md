@@ -6492,3 +6492,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 **Estimated Flame completion:** 72% (rough working estimate only). The update reflects another bounded Store read, not full application operation coverage.
 
 **Next action:** collect/fix exact-head SQLite, MySQL 8.4, security and browser/API results; expand the reservation regression with persisted test records if the existing Store stock fixtures can be reused safely; then continue only the next audited page-operation gaps.
+
+## Requested merge to development — blocked by GitHub merge conflicts — 2026-12-20
+
+- User explicitly requested merging PR #166 into `development`. PR target is confirmed as `development`; no retargeting occurred.
+- PR #166 current head: `d2738af4c0f3d8d2a7e563e5dad260a86eb648dd`; current state `open`; Draft `false`; merged `false`; GitHub mergeable `false`. It was changed from Draft to Ready-for-review as the necessary first step for the requested merge.
+- A merge attempt using merge-commit method and expected head `d2738af4c0f3d8d2a7e563e5dad260a86eb648dd` was rejected by GitHub with HTTP 405: **Pull Request has merge conflicts**. No merge commit was created and neither target branch changed.
+- Current branch refs verified via GitHub: `development=4abfec3d804688cd7e00721346ae2904976e0114`; `main=0339f608ea3055254128e7008210a1311838a14d`. Feature vs development comparison: 1666 ahead / 1140 behind, merge base `0339f608ea3055254128e7008210a1311838a14d`, 173 changed files. The PR metadata still reports the historical base SHA `0339f608ea3055254128e7008210a1311838a14d`; the actual live `development` ref is the separately verified SHA above. This divergence is the reason the PR is not safely mergeable.
+- Latest exact head remains `d2738af4c0f3d8d2a7e563e5dad260a86eb648dd`. The most recent all-green test/MySQL/security workflows visible for the feature branch ran on `c5b82154cb698fe7e90b9be20792a965405eadfd`, five commits behind the PR head; those five commits are documentation/checkpoint-only. Do not describe the exact PR head as freshly tested. Browser validation last passed on an earlier code tree; it should be rerun after conflict resolution.
+- `main` remains unchanged. `development` remains unchanged. No force update, rebase or manual ref move was attempted. PR #166 remains open and ready for review, but unmerged.
+
+**Next action:** resolve the real three-way conflicts by integrating the current `development` tree into the feature branch while preserving both sides' changes, rerun SQLite/MySQL/security/browser validation on the resulting head, then retry the PR merge into `development`. Do not push to `main`.
