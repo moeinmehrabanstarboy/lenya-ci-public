@@ -162,7 +162,7 @@ Idempotency keys are required for booking creation, booking cancellation, asset 
 | Handover, return charges, partial receipt and balanced journal entries; replaying handover/return/payment does not duplicate journals or events | `test_handover_return_and_balance_receipt_post_balanced_ledger_entries` |
 | Deposit refund is bounded, idempotent and ledger-backed | `test_unused_deposit_is_refunded_once_and_refund_is_ledger_backed` |
 
-These seven methods are authored in `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php`. The first five lifecycle/security tests plus the original asset-summary version were on a previously SQLite-tested head; the expanded full-scope aggregate fixture and route-level isolation test are later code additions and still require an exact-head CI run.
+These seven methods are authored in `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php`. The five original lifecycle/security methods (asset/booking, retirement, branch isolation, handover/return/payment and deposit refund) were included in the full SQLite run on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`. The full-scope summary test and route-level permission/IDOR test were added after that run. Additional active-contract-overlap, finance retry, same-key payload mismatch and overpayment/over-refund assertions were also added after that run. None of these post-baseline changes has an observed exact-head CI result.
 
 ## 9. Remaining V1+ work and acceptance gates
 
