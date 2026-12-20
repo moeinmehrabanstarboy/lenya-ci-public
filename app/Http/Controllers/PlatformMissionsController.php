@@ -53,6 +53,7 @@ final class PlatformMissionsController extends Controller
                 'description' => $mission->description,
                 'category' => $mission->category,
                 'points_reward' => (int) $mission->points_reward,
+                'xp_reward' => (int) $mission->xp_reward,
                 'recurrence' => $mission->recurrence,
                 'mission_type' => $mission->mission_type,
                 'verification_method' => $mission->verification_method,
