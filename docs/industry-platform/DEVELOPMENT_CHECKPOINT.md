@@ -536,3 +536,23 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 4. Fixed-asset depreciation, insurance, stocktake, impairment/revaluation, tax book and automatic journal posting remain excluded until approved accounting policy exists.
 5. Review and reconcile both append-only root checkpoint histories. Do not rebase or force-update. Merge only after all mission requirements and validations are complete and owner authorization covers the final integration.
 - `development` and `main` were not modified; this branch remains isolated.
+
+
+## Rental dashboard summary correctness update — 2026-12-20
+
+### Latest work
+- Latest application-code head: `ae6d9d190d32edce0722c5199edfe30bc956c9bd`.
+- Pre-checkpoint documentation branch tip: `02d06c4e7c5e039f47a6c9ed5d5470ef84039ed1`.
+- Found and fixed a pagination/reporting defect in `WorkspaceRentalService::pageData`: visible asset/booking/contract lists are intentionally capped at 200/100/100, but summary metrics had been computed from those truncated collections and therefore understated the branch totals above those caps.
+- Summary counts now query the full tenant/Workspace/branch scope for total/available assets, confirmed bookings, active contracts and overdue contracts. Outstanding balances are streamed from the full branch scope and accumulated using the decimal helper rather than summing only the latest 100 visible contracts.
+- Added `test_rental_summary_counts_full_scope_beyond_bounded_page_lists`: inserts 201 branch assets, asserts the page lists 200 but the total and available summary counts both remain 201.
+- Rental Goods now has six focused feature tests in the test file. The first five were included in and passed as part of the full SQLite suite on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`; the sixth summary regression and aggregate-query fix were added after that CI run and remain unexecuted pending exact-head CI.
+- Updated `FEATURE-GAP-MATRIX.md`, `ACCEPTANCE-MATRIX.md`, `README.md`, and `IMPLEMENTATION-ROADMAP.md` to reflect six tests and the V1 delivery boundary.
+
+### Validation / integration state
+- Exact-head workflow lookup for `ae6d9d190d32edce0722c5199edfe30bc956c9bd` returned no Actions runs. No exact-head pass is claimed.
+- Predecessor `dbfb5af4...`: full SQLite PHPUnit and SQLite migration rollback/reapply passed; static quality failed only on two import-order findings, corrected in `9540cf6...` and `145b2bb...`; security audit passed; MySQL 8.4 run was cancelled.
+- Latest comparison at pre-checkpoint documentation tip: feature is 241 ahead / 97 behind `development`, diverged from `5025b7206f11cd52b054680de421aea2e1bd0200`. Development is still `4abfec3d804688cd7e00721346ae2904976e0114`; main is still `0339f608ea3055254128e7008210a1311838a14d`.
+- Draft PR #174 remains open against `development`; no merge has occurred. The root checkpoint is an overlapping changed file and both append-only histories must be reconciled in a future reviewed integration.
+- Remaining merge gates are unchanged: exact-head full CI including MySQL and security, owner WAMP and real-browser RTL/responsive/keyboard/accessibility acceptance, complete domain/permission/ledger traceability, and closure or explicit scope approval for the remaining occupational gaps.
+- No changes were made to `development` or `main`.
