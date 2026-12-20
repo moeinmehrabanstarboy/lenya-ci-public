@@ -792,9 +792,9 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             $readerContext,
         );
 
-        $this->assertSame(1, $readerSummary['metrics']['total_warehouses']);
-        $this->assertSame(1, $readerSummary['metrics']['total_products']); // Catalog count is Workspace-wide.
-        $this->assertSame(1, $readerSummary['metrics']['total_sales_orders']);
+        $this->assertSame(1, $readerSummary['metrics']['visible_warehouses_total']);
+        $this->assertSame(1, $readerSummary['metrics']['catalog_products_total']); // Catalog count is Workspace-wide.
+        $this->assertSame(1, $readerSummary['metrics']['visible_sales_orders_total']);
         $this->assertSame(1, count($readerSummary['recent_sales']));
         $this->assertSame($mainOrderNumber, $readerSummary['recent_sales'][0]['order_number']);
         $this->assertNotContains(
