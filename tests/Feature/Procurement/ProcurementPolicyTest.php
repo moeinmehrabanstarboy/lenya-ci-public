@@ -14,6 +14,7 @@ use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Procurement\WorkspaceProcurementService;
+use App\Services\Subscriptions\EntitlementService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -122,6 +123,32 @@ class ProcurementPolicyTest extends TestCase
             array_column($payload['approvalRoles']->all(), 'role'),
         );
         $this->assertSame((int) $tenant->getKey(), app(CurrentTenant::class)->id());
+    }
+
+    public function test_read_only_quota_hides_all_procurement_mutation_permissions(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+
+        $this->mock(EntitlementService::class, function ($mock): void {
+            $mock->shouldReceive('assertCanWriteBusinessWorkspace')
+                ->once()
+                ->andThrow(new AuthorizationException('Workspace is read-only because of plan quota.'));
+        });
+
+        $payload = app(WorkspaceProcurementService::class)->pageData($workspace, $owner);
+
+        $this->assertSame((int) $tenant->getKey(), app(CurrentTenant::class)->id());
+        $this->assertCount(0, $payload['requests']);
+        foreach ([
+            'canRequest',
+            'canApprove',
+            'canEvaluate',
+            'canManage',
+            'canConvert',
+            'canManagePolicy',
+        ] as $permission) {
+            $this->assertFalse($payload['permissions'][$permission], $permission.' must be false in a read-only Workspace.');
+        }
     }
 
     public function test_request_creation_rejects_a_warehouse_outside_the_workspace(): void
