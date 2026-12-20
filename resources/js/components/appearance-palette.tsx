@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { useLenyaPalette, type LenyaPalette } from '@/hooks/use-lenya-palette';
 
@@ -35,6 +36,24 @@ const options: {
 
 export default function AppearancePalette() {
     const { palette, updatePalette } = useLenyaPalette();
+    const [isSaving, setIsSaving] = useState(false);
+    const [syncStatus, setSyncStatus] = useState<'saved' | 'local' | null>(
+        null,
+    );
+
+    const selectPalette = async (value: LenyaPalette): Promise<void> => {
+        if (value === palette || isSaving) {
+            return;
+        }
+
+        setIsSaving(true);
+        setSyncStatus(null);
+
+        const saved = await updatePalette(value);
+
+        setSyncStatus(saved ? 'saved' : 'local');
+        setIsSaving(false);
+    };
 
     return (
         <section
@@ -54,6 +73,7 @@ export default function AppearancePalette() {
                 className="lenya-palette-options"
                 role="group"
                 aria-label="انتخاب رنگ‌بندی"
+                aria-busy={isSaving}
             >
                 {options.map((option) => {
                     const selected = palette === option.value;
@@ -66,7 +86,8 @@ export default function AppearancePalette() {
                             data-palette={option.value}
                             aria-label={`انتخاب رنگ‌بندی ${option.label}`}
                             aria-pressed={selected}
-                            onClick={() => updatePalette(option.value)}
+                            disabled={isSaving}
+                            onClick={() => void selectPalette(option.value)}
                         >
                             <span
                                 className="lenya-palette-swatch"
@@ -87,6 +108,18 @@ export default function AppearancePalette() {
                     );
                 })}
             </div>
+
+            <p
+                className="text-sm text-muted-foreground"
+                role="status"
+                aria-live="polite"
+            >
+                {syncStatus === 'saved'
+                    ? 'رنگ‌بندی در حساب کاربری ذخیره شد.'
+                    : syncStatus === 'local'
+                      ? 'همگام‌سازی حساب در دسترس نبود؛ رنگ فعلی روی این دستگاه باقی ماند.'
+                      : ''}
+            </p>
         </section>
     );
 }

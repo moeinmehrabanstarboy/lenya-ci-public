@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\UserPreferences\UserPreferenceService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspacePermission;
@@ -591,6 +592,9 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => ['user' => $user],
+            'uxPreferences' => fn () => $user === null
+                ? ['palette' => 'default']
+                : app(UserPreferenceService::class)->forUser($user),
             'userActivityTimezone' => $user && Schema::hasColumn('users', 'activity_timezone')
                 ? ($user->activity_timezone ?: config('app.timezone', 'UTC'))
                 : config('app.timezone', 'UTC'),
