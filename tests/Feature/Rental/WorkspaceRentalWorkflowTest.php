@@ -473,6 +473,16 @@ class WorkspaceRentalWorkflowTest extends TestCase
         $this->assertSame($handoverEventCount, DB::table('rental_events')->count());
         $this->assertSame($handoverJournalCount, DB::table('ledger_entries')->count());
         $this->assertDatabaseCount('rental_contracts', 1);
+
+        $mismatchedHandover = $handoverData;
+        $mismatchedHandover['handover_notes'] = 'متن متفاوت با همان کلید';
+        try {
+            $service->handover($workspace, $branch, $booking, $owner, $mismatchedHandover);
+            $this->fail('A handover idempotency key must not be reused with a different payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('booking', $exception->errors());
+        }
+
         $this->assertSame('active', $contract->status);
         $this->assertSame('200.0000', (string) $contract->deposit_received_amount);
 
@@ -514,6 +524,16 @@ class WorkspaceRentalWorkflowTest extends TestCase
         $this->assertSame((int) $returned->settlement_ledger_entry_id, (int) $replayedReturn->settlement_ledger_entry_id);
         $this->assertSame($returnEventCount, DB::table('rental_events')->count());
         $this->assertSame($returnJournalCount, DB::table('ledger_entries')->count());
+
+        $mismatchedReturn = $returnData;
+        $mismatchedReturn['damage_fee_amount'] = '21.0000';
+        try {
+            $service->returnContract($workspace, $branch, $returned, $owner, $mismatchedReturn);
+            $this->fail('A return idempotency key must not be reused with a different settlement payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
         $this->assertSame('returned', $returned->status);
         $this->assertSame(3, (int) $returned->rental_days);
         $this->assertSame(2, (int) $returned->late_days);
@@ -530,6 +550,17 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'note' => 'دریافت بخشی از مانده',
             'idempotency_key' => 'rental.contract.payment.0001',
         ];
+        $overpaymentData = $paymentData;
+        $overpaymentData['amount'] = '500.0000';
+        $overpaymentData['idempotency_key'] = 'rental.contract.payment.over-limit.0001';
+        try {
+            $service->receiveBalance($workspace, $branch, $returned, $owner, $overpaymentData);
+            $this->fail('A balance receipt must not exceed the outstanding contract amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+        $this->assertDatabaseCount('rental_contract_payments', 0);
+
         $payment = $service->receiveBalance($workspace, $branch, $returned, $owner, $paymentData);
         $paymentEventCount = DB::table('rental_events')->count();
         $paymentJournalCount = DB::table('ledger_entries')->count();
@@ -540,6 +571,15 @@ class WorkspaceRentalWorkflowTest extends TestCase
         $this->assertSame('340.0000', (string) $replayedPayment->outstanding_amount);
         $this->assertSame($paymentEventCount, DB::table('rental_events')->count());
         $this->assertSame($paymentJournalCount, DB::table('ledger_entries')->count());
+
+        $mismatchedPayment = $paymentData;
+        $mismatchedPayment['amount'] = '101.0000';
+        try {
+            $service->receiveBalance($workspace, $branch, $payment, $owner, $mismatchedPayment);
+            $this->fail('A payment idempotency key must not be reused with a different amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
         $this->assertDatabaseCount('rental_contract_payments', 1);
 
         $paymentJournalId = (int) DB::table('rental_contract_payments')
@@ -589,10 +629,30 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'note' => 'استرداد مانده تضمین',
             'idempotency_key' => 'rental.contract.refund.payment.0001',
         ];
+        $excessiveRefund = $data;
+        $excessiveRefund['amount'] = '500.0000';
+        $excessiveRefund['idempotency_key'] = 'rental.contract.refund.too-large.0001';
+        try {
+            $service->refundDeposit($workspace, $branch, $returned, $owner, $excessiveRefund);
+            $this->fail('A deposit refund must not exceed the refundable deposit balance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+        $this->assertDatabaseCount('rental_contract_deposit_refunds', 0);
+
         $refunded = $service->refundDeposit($workspace, $branch, $returned, $owner, $data);
         $replayed = $service->refundDeposit($workspace, $branch, $refunded, $owner, $data);
 
         $this->assertSame('0.0000', (string) $replayed->deposit_refundable_amount);
+
+        $mismatchedRefund = $data;
+        $mismatchedRefund['amount'] = '399.0000';
+        try {
+            $service->refundDeposit($workspace, $branch, $replayed, $owner, $mismatchedRefund);
+            $this->fail('A refund idempotency key must not be reused with a different amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
         $this->assertDatabaseCount('rental_contract_deposit_refunds', 1);
         $refundJournalId = (int) DB::table('rental_contract_deposit_refunds')
             ->where('rental_contract_id', $contract->getKey())
