@@ -185,7 +185,12 @@ class LenyaClubExperienceTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('admin/growth/club/index')
-                ->has('levels', 5));
+                ->has('levels', 5)
+                ->where('stats.badgesAwarded', 7)
+                ->where('stats.gameAttempts', 0)
+                ->where('stats.qrCodesCreated', 0)
+                ->where('stats.postersCreated', 0)
+                ->has('recentEvents', 0));
     }
 
     public function test_database_rejects_direct_xp_ledger_updates(): void
