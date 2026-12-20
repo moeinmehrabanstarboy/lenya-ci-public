@@ -446,6 +446,14 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
+            $this->assertDeliveryTransition(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $lockedItem,
+                $toStatus,
+            );
+
             $fromStatus = $lockedItem->status;
             $lockedItem->forceFill([
                 'status' => $toStatus,
@@ -718,9 +726,9 @@ final class WorkspaceIndustryWorkflowService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $run || in_array($run->status, ['delivered', 'returned', 'cancelled'], true)) {
+            if (! $run || ! in_array($run->status, ['draft', 'planned'], true)) {
                 throw ValidationException::withMessages([
-                    'details.run_reference' => 'توقف تحویل باید به سری ارسال باز و ثبت‌شده در همین شعبه متصل باشد.',
+                    'details.run_reference' => 'توقف تحویل فقط پیش از اعزام و در سری ارسال همین شعبه ثبت می‌شود.',
                 ]);
             }
 
@@ -747,6 +755,89 @@ final class WorkspaceIndustryWorkflowService
             if ($duplicateSequence) {
                 throw ValidationException::withMessages([
                     'details.stop_sequence' => 'برای این ترتیب توقف در سری ارسال، پرونده دیگری ثبت شده است.',
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Keeps delivery-run state and delivery-stop child records consistent.
+     */
+    private function assertDeliveryTransition(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        string $toStatus,
+    ): void {
+        if ($item->domain_key !== 'distribution') {
+            return;
+        }
+
+        if ($item->record_type === 'delivery_stop') {
+            $runReference = trim((string) ($item->details['run_reference'] ?? ''));
+            $run = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'distribution')
+                ->where('record_type', 'delivery_run')
+                ->where('reference', $runReference)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $run || ! in_array($run->status, ['dispatched', 'in_transit', 'partially_delivered'], true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'تغییر وضعیت توقف فقط پس از اعزام و تا پیش از بسته‌شدن سری ارسال مجاز است.',
+                ]);
+            }
+
+            return;
+        }
+
+        if ($item->record_type !== 'delivery_run') {
+            return;
+        }
+
+        $expectedStopCount = (int) ($item->details['stop_count'] ?? 0);
+        $stops = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('domain_key', 'distribution')
+            ->where('record_type', 'delivery_stop')
+            ->where('details->run_reference', $item->reference)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        if ($toStatus === 'dispatched') {
+            $sequences = $stops
+                ->map(static fn (IndustryWorkflowItem $stop): int => (int) ($stop->details['stop_sequence'] ?? 0))
+                ->sort()
+                ->values()
+                ->all();
+
+            if (
+                count($sequences) !== $expectedStopCount
+                || $sequences !== range(1, $expectedStopCount)
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'پیش از اعزام باید تمام توقف‌های سری ارسال با ترتیب پیوسته ثبت شده باشند.',
+                ]);
+            }
+
+            return;
+        }
+
+        if (in_array($toStatus, ['delivered', 'returned'], true)) {
+            $allStopsClosed = $stops->every(
+                static fn (IndustryWorkflowItem $stop): bool => in_array($stop->status, ['delivered', 'returned'], true),
+            );
+
+            if (count($stops) !== $expectedStopCount || ! $allStopsClosed) {
+                throw ValidationException::withMessages([
+                    'status' => 'بستن سری ارسال منوط به تعیین تکلیف همه توقف‌ها و ثبت تحویل یا مرجوعی هر توقف است.',
                 ]);
             }
         }
