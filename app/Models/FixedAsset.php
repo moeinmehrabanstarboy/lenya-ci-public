@@ -28,6 +28,7 @@ class FixedAsset extends Model
         'acquired_on',
         'acquisition_cost',
         'currency',
+        'source_reference',
         'location',
         'status',
         'disposed_at',
