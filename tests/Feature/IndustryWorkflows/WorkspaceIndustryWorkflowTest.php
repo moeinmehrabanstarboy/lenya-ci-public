@@ -328,7 +328,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
     public function test_retail_and_contracting_profiles_create_their_specialized_records(): void
     {
-        [$retailOwner, $retailTenant, $retailWorkspace, $retailBranch] = $this->industryWorkspace('commercial.confectionery');
+        [$retailOwner, $retailTenant, $retailWorkspace, $retailBranch] = $this->industryWorkspace('commercial.iron');
         $retailItem = app(WorkspaceIndustryWorkflowService::class)->create(
             $retailWorkspace,
             $retailBranch,
@@ -747,14 +747,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
         [$foreignOwner, $foreignTenant, $foreignWorkspace, $foreignBranch] = $this->industryWorkspace('commercial.auto_service');
 
+        app(CurrentTenant::class)->set($tenant);
+
         $item = app(WorkspaceIndustryWorkflowService::class)->create(
             $workspace,
             $branch,
             $owner,
             $this->autoServiceCaseData('industry-workflow.create.auto-service.foreign-branch'),
         );
-
-        app(CurrentTenant::class)->set($tenant);
 
         try {
             app(WorkspaceIndustryWorkflowService::class)->transition(
