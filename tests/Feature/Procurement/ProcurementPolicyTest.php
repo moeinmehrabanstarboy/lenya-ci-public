@@ -443,7 +443,7 @@ class ProcurementPolicyTest extends TestCase
             'require_budget' => false,
         ]);
 
-        $requestId = $procurement->createDraft($workspace, $owner, [
+        $requestData = [
             'warehouse_id' => $warehouseId,
             'required_by' => now()->addWeek()->toDateString(),
             'purpose' => 'تجهیز واحد فناوری',
@@ -455,7 +455,23 @@ class ProcurementPolicyTest extends TestCase
                 'quantity' => '2.0000',
                 'estimated_unit_price' => '12.5000',
             ]],
-        ]);
+        ];
+        $requestId = $procurement->createDraft($workspace, $owner, $requestData);
+        $retriedRequestId = $procurement->createDraft($workspace, $owner, $requestData);
+
+        $this->assertSame($requestId, $retriedRequestId);
+        $this->assertDatabaseCount('procurement_requests', 1);
+        $this->assertDatabaseCount('procurement_events', 1);
+
+        $changedRequestData = $requestData;
+        $changedRequestData['items'][0]['estimated_unit_price'] = '13.0000';
+
+        try {
+            $procurement->createDraft($workspace, $owner, $changedRequestData);
+            $this->fail('A request idempotency key must not be reused for altered data.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
 
         $this->assertDatabaseHas('procurement_requests', [
             'id' => $requestId,
