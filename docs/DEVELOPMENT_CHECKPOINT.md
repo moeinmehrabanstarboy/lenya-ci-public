@@ -2215,3 +2215,36 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 3. Systematic role-by-route deny-by-default review and owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance.
 4. Official manuals, edition-specific kit eligibility, provider/device integrations, specialist reporting and approved inventory/ledger handoffs.
 5. Keep PR #174 Draft. No merge/rebase or change to `main` without explicit owner authorization.
+
+
+## Profile-family and occupational verification continuation — 2026-12-20
+
+### Git and PR snapshot
+- All work remains on `feature/lenya-industry-pack-platform`, explicitly assigned for this mission.
+- Latest profile-family test commit: `8261ec8d6bdcdc64d7703443470851046cdc9483`; latest feature tip immediately before this append: `0ec3815ef4ce7c5bc99c8fe9027e797e93b69d65` (mission checkpoint append).
+- Latest compare observed: **569 ahead / 1,828 behind** `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; `development` at `487e0ba6bc1a554d7523a246e6564c0a74234757`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither `main` nor `development` was changed.
+- PR #174 remains open Draft, unmerged, not mergeable; no merge/rebase/force update was performed.
+- Current-head Actions/status lookups returned no workflow run and no commit status. The latest candidate is not CI-verified.
+
+### Additional profile validation
+- Added `every_selectable_profile_resolves_to_a_supported_organization_type` to `tests/Unit/IndustryPacks/IndustryPackRegistryTest.php`.
+- It iterates all 64 selectable profiles and verifies that commercial profiles map to `OrganizationBusinessType::options()`, industrial profiles map to `WorkspaceProfileCatalog::industryTypes()`, and contracting profiles map to `WorkspaceProfileCatalog::contractingTypes()`, with no conflicting family attributes.
+- Current authored test inventory:
+  - Industry Pack Registry Unit: **22 methods**.
+  - Industry Workflow Catalog Unit: **15 methods**.
+  - Industry Workflow Feature: **22 methods**, including a valid create path for each of the 57 workflow-bound profiles.
+  - Payroll schema Feature: **5 methods**.
+- Test counts are source inventory only; the full suites have not been executed on the current SHA.
+
+### Current profile/domain state
+- 65 profile definitions, 64 selectable, one compatibility-only; 57 bind to 23 workflow domains.
+- New profile-specific record types remain restricted: confectionery `food_batch`; distribution `delivery_stop`; insurance `claim_case`; salon `service_package`; car-wash `wash_membership`; computer/mobile `assembly_job`.
+- The delivery-stop record is explicitly under Distribution and not Catering; the test asserts this boundary.
+- Occupational and source documentation is updated: 27 visible APEX occupational-menu categories and separately listed official products, including current product-page capability observations and explicit manual/edition/kit evidence gaps.
+
+### Validation status and next action
+- No local PHPUnit, MySQL, Pint, TypeScript/Vite, WAMP or browser test is claimed. The runtime has no source checkout and could not resolve github.com from the container.
+- Exact-head CI is still mandatory: full SQLite suite, Pint/static/OpenAPI/frontend contracts, Vite build, Composer/npm audit, MySQL 8.4 migrations/full suite/rollback-reapply and high-contention tests.
+- Browser/WAMP RTL/responsive/keyboard/accessibility acceptance, systematic role-by-route review, product manuals/kit eligibility and approved inventory/ledger handoffs remain open.
+- PR #174 stays Draft; merge/rebase remains prohibited without explicit owner approval.
