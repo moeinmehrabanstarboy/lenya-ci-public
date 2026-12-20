@@ -578,6 +578,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ];
 
+        $expectedTotal = 0;
+
         foreach ($cases as $index => [$profileId, $recordType, $firstDetails, $overlappingDetails, $backToBackStart]) {
             [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
             $service = app(WorkspaceIndustryWorkflowService::class);
@@ -610,8 +612,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]);
 
             $this->assertNotSame((int) $first->getKey(), (int) $backToBack->getKey());
-            $this->assertDatabaseCount('industry_workflow_items', 2);
-            $this->assertDatabaseCount('industry_workflow_events', 2);
+            $expectedTotal += 2;
+            $this->assertDatabaseCount('industry_workflow_items', $expectedTotal);
+            $this->assertDatabaseCount('industry_workflow_events', $expectedTotal);
         }
     }
 
