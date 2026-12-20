@@ -794,6 +794,176 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 2);
     }
 
+    public function test_distribution_run_requires_complete_stop_set_before_dispatch_and_resolution_before_close(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال دو توقف',
+            'idempotency_key' => 'industry-workflow.delivery-lifecycle.run.0001',
+            'details' => [
+                'route_name' => 'مسیر جنوب',
+                'driver_name' => 'راننده نمونه',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 2,
+            ],
+        ]);
+
+        $makeStop = static fn (int $sequence, string $key): array => [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف '.$sequence,
+            'idempotency_key' => $key,
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => $sequence,
+                'customer_reference' => 'CUSTOMER-'.$sequence,
+                'order_reference' => 'ORDER-'.$sequence,
+            ],
+        ];
+
+        $firstStop = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $makeStop(1, 'industry-workflow.delivery-lifecycle.stop.0001'),
+        );
+        $plannedRun = $service->transition(
+            $workspace,
+            $branch,
+            $run,
+            $owner,
+            'planned',
+            1,
+            'industry-workflow.delivery-lifecycle.run-planned.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $firstStop,
+                $owner,
+                'arrived',
+                1,
+                'industry-workflow.delivery-lifecycle.stop-early.0001',
+            );
+            $this->fail('A delivery stop cannot progress before its parent run is dispatched.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $plannedRun,
+                $owner,
+                'dispatched',
+                2,
+                'industry-workflow.delivery-lifecycle.run-incomplete.0001',
+            );
+            $this->fail('A delivery run cannot be dispatched before every declared stop is registered.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $secondStop = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $makeStop(2, 'industry-workflow.delivery-lifecycle.stop.0002'),
+        );
+        $dispatchedRun = $service->transition(
+            $workspace,
+            $branch,
+            $plannedRun,
+            $owner,
+            'dispatched',
+            2,
+            'industry-workflow.delivery-lifecycle.run-dispatched.0001',
+        );
+
+        $arrivedStop = $service->transition(
+            $workspace,
+            $branch,
+            $firstStop,
+            $owner,
+            'arrived',
+            1,
+            'industry-workflow.delivery-lifecycle.stop-arrived.0001',
+        );
+        $deliveredStop = $service->transition(
+            $workspace,
+            $branch,
+            $arrivedStop,
+            $owner,
+            'delivered',
+            2,
+            'industry-workflow.delivery-lifecycle.stop-delivered.0001',
+        );
+        $failedStop = $service->transition(
+            $workspace,
+            $branch,
+            $secondStop,
+            $owner,
+            'failed',
+            1,
+            'industry-workflow.delivery-lifecycle.stop-failed.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $dispatchedRun,
+                $owner,
+                'delivered',
+                3,
+                'industry-workflow.delivery-lifecycle.run-premature-close.0001',
+            );
+            $this->fail('A delivery run cannot be closed while any stop remains unresolved.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $returnedStop = $service->transition(
+            $workspace,
+            $branch,
+            $failedStop,
+            $owner,
+            'returned',
+            2,
+            'industry-workflow.delivery-lifecycle.stop-returned.0001',
+        );
+        $closedRun = $service->transition(
+            $workspace,
+            $branch,
+            $dispatchedRun,
+            $owner,
+            'delivered',
+            3,
+            'industry-workflow.delivery-lifecycle.run-delivered.0001',
+        );
+
+        $this->assertSame('delivered', $deliveredStop->status);
+        $this->assertSame('returned', $returnedStop->status);
+        $this->assertSame('delivered', $closedRun->status);
+        $this->assertSame(4, (int) $closedRun->revision);
+
+        $lateStop = $makeStop(1, 'industry-workflow.delivery-lifecycle.stop-after-close.0001');
+
+        try {
+            $service->create($workspace, $branch, $owner, $lateStop);
+            $this->fail('A closed delivery run must not accept new child stops.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.run_reference', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 3);
+        $this->assertDatabaseCount('industry_workflow_events', 9);
+    }
+
     public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
