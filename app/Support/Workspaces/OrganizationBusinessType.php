@@ -19,7 +19,7 @@ final class OrganizationBusinessType
         'property_agency', 'hair_salon', 'car_wash', 'after_sales', 'confectionery', 'supermarket', 'iron',
         'tile_ceramic', 'glass', 'paint_tools', 'building_materials', 'clothing', 'bags_shoes', 'eyewear',
         'textile_trade', 'cosmetics', 'auto_parts', 'tire', 'battery', 'computer_mobile', 'home_appliances',
-        'electronics', 'watch', 'gold_jewelry',
+        'electronics', 'watch', 'gold_jewelry', 'currency_exchange', 'other_services',
     ];
 
     /** @var array<string, string> */
@@ -120,6 +120,8 @@ final class OrganizationBusinessType
             'electronics' => 'الکترونیک',
             'watch' => 'فروش ساعت',
             'gold_jewelry' => 'طلا و جواهر',
+            'currency_exchange' => 'دفتر خدمات ارزی',
+            'other_services' => 'سایر مشاغل خدماتی',
         ];
     }
 }
