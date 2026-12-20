@@ -3769,3 +3769,14 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not changed. No branch or PR was merged.
 - Next: collect exact-head tests/browser/MySQL results, fix only verified failures, update both checkpoints, and leave `main` untouched.
 
+## Windows local frontend contract portability fix — 2026-12-20
+
+- Reproduced local WAMP frontend-contract result: 507 passed, 1 failed. The only failure was the Personal Finance contract's raw-network guard incorrectly inspecting `recurring/index.tsx` on Windows.
+- Root cause: `resolve()` produces Windows backslash paths, while the exclusion used `path.endsWith('/recurring/index.tsx')`; the recurring page is intentionally excluded from the generic raw-network guard because its preview endpoint uses the approved bounded fetch contract, which is independently asserted below.
+- Changed the exclusion to compare the resolved recurring-page absolute path using `resolve(root, ...)`. No application runtime code was modified.
+- Fix commit on `development`: `4eed08c78910b5d28dfd74603fe7b1a3710f0a08`.
+- Local validation after this fix is pending: rerun the targeted Personal Finance contract, complete frontend contract suite, TypeScript check, and production build in the Windows/WAMP checkout.
+- Database migration state from the local checkout has not yet been confirmed in this checkpoint; do not infer that pending migrations were applied merely from `migrate --pretend`.
+- `main` remains untouched. No merge or rebase was performed.
+
+**Next:** pull the latest `origin/development` fast-forward into the clean local checkout, confirm the migration status, then continue frontend contracts, TypeScript and production build. Preserve the existing local database and back it up before applying pending migrations.
