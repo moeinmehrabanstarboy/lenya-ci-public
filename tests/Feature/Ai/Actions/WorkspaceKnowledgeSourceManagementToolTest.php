@@ -72,6 +72,22 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $this->assertSame('Delivery note policy', $catalog['sources'][0]['title']);
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $catalog['sources'][0]['revision']);
 
+        $singleVersionHistory = $registry->preview(
+            'workspace.knowledge.source.history.read',
+            ['source_id' => (int) $source->getKey(), 'limit' => 10],
+            $context,
+        );
+        $this->assertSame((int) $source->getKey(), $singleVersionHistory['source_id']);
+        $this->assertSame(1, $singleVersionHistory['total_versions']);
+        $this->assertSame(1, $singleVersionHistory['returned']);
+        $this->assertSame((int) $source->getKey(), $singleVersionHistory['versions'][0]['source_id']);
+        $this->assertTrue($singleVersionHistory['versions'][0]['is_current_version']);
+        $singleHistoryJson = json_encode($singleVersionHistory, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('private-internal-filename.txt', $singleHistoryJson);
+        $this->assertStringNotContainsString((string) $source->checksum, $singleHistoryJson);
+        $this->assertStringNotContainsString((string) $source->storage_path, $singleHistoryJson);
+
+
         $encodedCatalog = json_encode($catalog, JSON_THROW_ON_ERROR);
         foreach ([
             'private-internal-filename.txt',
@@ -540,6 +556,32 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $this->assertSame($currentChunks, AiKnowledgeChunk::query()->where('source_id', $current->getKey())->count());
         $this->assertSame($candidateChunks, AiKnowledgeChunk::query()->where('source_id', $candidate->getKey())->count());
 
+        $versionHistory = $registry->preview(
+            'workspace.knowledge.source.history.read',
+            ['source_id' => (int) $current->getKey(), 'limit' => 20],
+            $context,
+        );
+        $this->assertSame(2, $versionHistory['total_versions']);
+        $this->assertSame(2, $versionHistory['returned']);
+        $restoredHistoryItem = collect($versionHistory['versions'])->firstWhere('source_id', (int) $current->getKey());
+        $formerHistoryItem = collect($versionHistory['versions'])->firstWhere('source_id', (int) $candidate->getKey());
+        $this->assertSame(3, $restoredHistoryItem['version_number']);
+        $this->assertTrue($restoredHistoryItem['is_current_version']);
+        $this->assertSame(2, $formerHistoryItem['version_number']);
+        $this->assertFalse($formerHistoryItem['is_current_version']);
+        $historyJson = json_encode($versionHistory, JSON_THROW_ON_ERROR);
+        foreach ([
+            'warehouse-policy-v1.pdf',
+            'warehouse-policy-v2.pdf',
+            'storage_path',
+            (string) $current->checksum,
+            (string) $candidate->checksum,
+            $currentStorage,
+            $candidateStorage,
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $historyJson);
+        }
+
     }
 
     public function test_version_promotion_rejects_missing_confirmation_stale_revision_and_unsupported_candidate(): void
@@ -734,6 +776,7 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $this->assertNotContains('workspace.knowledge.source.replace_text', $memberKeys);
         $this->assertNotContains('workspace.knowledge.source.delete', $memberKeys);
         $this->assertNotContains('workspace.knowledge.source.promote_version', $memberKeys);
+        $this->assertNotContains('workspace.knowledge.source.history.read', $memberKeys);
         $this->assertNotContains('workspace.knowledge.source.restore_version', $memberKeys);
 
         try {
