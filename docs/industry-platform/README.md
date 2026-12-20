@@ -48,6 +48,7 @@ These categories must not be collapsed into one universal feature list. A featur
 - [Branding specification](BRANDING-SPECIFICATION.md)
 - [Implementation roadmap](IMPLEMENTATION-ROADMAP.md)
 - [Acceptance matrix](ACCEPTANCE-MATRIX.md)
+- [Route, permission, workflow and ledger traceability matrix](TRACEABILITY-MATRIX.md)
 - [Mission checkpoint](DEVELOPMENT_CHECKPOINT.md)
 
 ## Important research limitation
