@@ -735,6 +735,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $readModel = app(WorkspaceIndustryWorkflowService::class)->pageData($workspace, $branch, $owner);
         $this->assertSame('administrative_only', $readModel['definition']['privacyMode']);
+        $appointmentOptions = collect($readModel['definition']['recordTypes'][0]['fields'])
+            ->firstWhere('key', 'appointment_type')['options'] ?? [];
+        $this->assertSame(
+            [
+                ['value' => 'مشاوره', 'label' => 'مشاوره'],
+                ['value' => 'پیگیری', 'label' => 'پیگیری'],
+                ['value' => 'اداری', 'label' => 'امور اداری'],
+                ['value' => 'سایر', 'label' => 'سایر'],
+            ],
+            $appointmentOptions,
+        );
         $this->assertSame('نوبت اداری', $readModel['items'][0]['title']);
         $this->assertNull($readModel['items'][0]['contactName']);
         $this->assertNull($readModel['items'][0]['contactPhone']);
