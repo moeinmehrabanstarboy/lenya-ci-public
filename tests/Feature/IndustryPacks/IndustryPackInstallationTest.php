@@ -320,6 +320,61 @@ final class IndustryPackInstallationTest extends TestCase
         );
     }
 
+    public function test_install_rejects_pack_downgrade_without_changing_installation_or_history(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'فضای کاری جلوگیری از تنزل نسخه',
+                'workspace_profile' => 'industrial.workshop',
+            ],
+            [
+                'name' => 'سازمان جلوگیری از تنزل نسخه',
+                'industry_type' => 'workshop',
+            ],
+        );
+
+        $installation = $workspace->industryPackInstallations()->firstOrFail();
+        $this->assertSame('1.0.0', $installation->pack_version);
+        $this->assertSame(1, (int) $installation->revision);
+        $this->assertSame(1, $installation->events()->count());
+
+        DB::table('industry_pack_installations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('pack_id', 'industrial.workshop')
+            ->update(['pack_version' => '2.0.0']);
+
+        config()->set('industry-packs.pack_version', '1.5.0');
+        app()->forgetInstance(\App\Support\IndustryPacks\IndustryPackRegistry::class);
+        app()->forgetInstance(InstallWorkspaceIndustryPack::class);
+
+        try {
+            app(InstallWorkspaceIndustryPack::class)->execute($workspace, $owner);
+            $this->fail('A lower pack version must never downgrade an installed Workspace.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('pack', $exception->errors());
+        }
+
+        $preserved = DB::table('industry_pack_installations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('pack_id', 'industrial.workshop')
+            ->first();
+
+        $this->assertSame('2.0.0', $preserved->pack_version);
+        $this->assertSame('active', $preserved->status);
+        $this->assertSame(1, (int) $preserved->revision);
+        $this->assertSame(
+            1,
+            DB::table('industry_pack_installation_events')
+                ->where('installation_id', $preserved->id)
+                ->count(),
+        );
+    }
+
     public function test_install_is_idempotent_and_disable_preserves_the_installation_history(): void
     {
         [$owner, $tenant] = $this->createOwnerTenant();

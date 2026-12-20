@@ -132,6 +132,17 @@ final class InstallWorkspaceIndustryPack
             }
 
             $fromVersion = $installation->pack_version;
+
+            if (version_compare($manifest->version(), $fromVersion, '<')) {
+                throw ValidationException::withMessages([
+                    'pack' => sprintf(
+                        'نسخه نصب‌شده %s از نسخه موجود %s جدیدتر است؛ کاهش نسخه مجاز نیست.',
+                        $fromVersion,
+                        $manifest->version(),
+                    ),
+                ]);
+            }
+
             $sameVersion = $fromVersion === $manifest->version();
             $sameManifest = hash_equals($installation->manifest_hash, $manifest->hash());
 

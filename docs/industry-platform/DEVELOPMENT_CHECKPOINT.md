@@ -403,3 +403,11 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - The reconciliation migration's `down()` dropped its explicitly named foreign key without a column list; Laravel's SQLite grammar requires the referenced column list to rebuild the table. The migration now uses `dropForeign(['reconciled_by'])` on SQLite and retains the explicit constraint name for other drivers.
 - Exact-head MySQL run `50633986356` was still running the full Laravel suite; it is superseded by a fresh run after this migration change. No migration failure was observed on MySQL at the time of this correction.
 - Rerun SQLite full suite/rollback/reapply, MySQL 8.4 full suite/rollback/reapply and security audit on the corrected head.
+
+
+## Industry Pack downgrade protection — 2026-12-20
+
+- Added a server-side version guard: if the installed pack's SemVer is newer than the currently registered manifest, install/reactivation/upgrade is rejected with a field validation error.
+- Added a feature regression simulating an installed `2.0.0` pack with only `1.5.0` available, proving the active status, stored version, revision and immutable event count remain unchanged.
+- The guard does not change module permissions, pack content hashes or migration state.
+- Exact-head CI for the preceding migration correction `d7a22d87ef718e1e8b0703f3e72560a10ccb65c2`: SQLite full tests and rollback/reapply/quality passed; Composer/npm security audit passed. MySQL 8.4 full Laravel suite and rollback/reapply are still running at checkpoint time. This downgrade-guard commit requires its own exact-head SQLite/MySQL/security CI.
