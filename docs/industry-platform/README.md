@@ -60,7 +60,7 @@ The latest official navigation refresh is recorded in the source catalogue. The 
 
 ## Spad comparison status
 
-The detailed Spad-to-Lenya comparison is recorded in [SPAD-CAPABILITY-MAP.md](SPAD-CAPABILITY-MAP.md). It distinguishes substantial existing domains (accounting, treasury, payroll, inventory/trade and manufacturing) from the dedicated fixed-assets and organization-procurement workflows that still require implementation. Spad product-page claims are not treated as automatic proof of parity or live integration.
+The detailed Spad-to-Lenya comparison is recorded in [SPAD-CAPABILITY-MAP.md](SPAD-CAPABILITY-MAP.md). It distinguishes substantial existing domains (accounting, treasury, payroll, inventory/trade and manufacturing), the newly implemented fixed-asset register V1, and the organizational procurement V1 now entering exact-head validation. Depreciation/accounting integration and advanced procurement controls remain separate gaps. Spad product-page claims are not treated as automatic proof of parity or live integration.
 
 ## Fixed Asset delivery boundary
 
