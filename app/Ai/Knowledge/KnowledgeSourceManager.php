@@ -552,7 +552,6 @@ final class KnowledgeSourceManager
 
         try {
             $newStoragePath = null;
-            try {
                 $source = $this->findForManagement($user, $sourceId);
                 $actualUpdatedAt = $source->updated_at?->toISOString() ?? '';
                 if ($actualUpdatedAt === ''
