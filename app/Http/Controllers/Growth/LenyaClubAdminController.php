@@ -1,0 +1,111 @@
+<?php
+namespace App\Http\Controllers\Growth;
+
+use App\Http\Controllers\Controller;
+use App\Models\LenyaClubLevel;
+use App\Models\LenyaClubXpLedger;
+use App\Models\PlatformMission;
+use App\Models\PlatformMissionAuditEvent;
+use App\Models\UserMissionProgress;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class LenyaClubAdminController extends Controller
+{
+    public function index(): Response
+    {
+        $levels = LenyaClubLevel::query()->orderBy('min_xp')->orderBy('sort_order')->get()
+            ->map(fn (LenyaClubLevel $level): array => [
+                'id' => (int) $level->getKey(), 'key' => $level->level_key,
+                'title' => $level->title, 'minXp' => (int) $level->min_xp,
+                'sortOrder' => (int) $level->sort_order, 'isActive' => (bool) $level->is_active,
+            ]);
+        return Inertia::render('admin/growth/club/index', [
+            'levels' => $levels,
+            'settings' => [
+                'enabled' => $this->setting('enabled', true),
+                'dailyXpCap' => $this->setting('daily_xp_cap', 500),
+                'weeklyXpCap' => $this->setting('weekly_xp_cap', 2000),
+            ],
+            'stats' => [
+                'activeUsers30d' => LenyaClubXpLedger::query()->where('created_at', '>=', now()->subDays(30))->distinct('user_id')->count('user_id'),
+                'xpDistributed' => (int) LenyaClubXpLedger::query()->where('xp_delta', '>', 0)->sum('xp_delta'),
+                'xpToday' => (int) LenyaClubXpLedger::query()->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfDay())->sum('xp_delta'),
+                'activeMissions' => PlatformMission::query()->where('status', 'active')->count(),
+                'completedMissions' => UserMissionProgress::query()->where('status', 'completed')->count(),
+            ],
+        ]);
+    }
+
+    public function storeLevel(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'key' => ['required', 'string', 'min:2', 'max:80', 'regex:/^[a-z][a-z0-9_]*$/', 'unique:lenya_club_levels,level_key'],
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'min_xp' => ['required', 'integer', 'min:0', 'max:1000000000', 'unique:lenya_club_levels,min_xp'],
+        ]);
+        $level = LenyaClubLevel::query()->create([
+            'level_key' => $data['key'], 'title' => $data['title'],
+            'min_xp' => $data['min_xp'], 'sort_order' => (int) LenyaClubLevel::query()->max('sort_order') + 1,
+            'is_active' => true,
+        ]);
+        $this->audit($request, 'club.level.created', $level, ['min_xp' => $level->min_xp]);
+        return back()->with('success', 'سطح جدید به Lenya Club اضافه شد.');
+    }
+
+    public function updateLevel(Request $request, LenyaClubLevel $level): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:2', 'max:120'],
+            'min_xp' => ['required', 'integer', 'min:0', 'max:1000000000', Rule::unique('lenya_club_levels', 'min_xp')->ignore($level->getKey())],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:1000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+        if ((int) $level->min_xp === 0 && ! $data['is_active']) {
+            throw ValidationException::withMessages(['is_active' => 'سطح پایه با XP صفر باید فعال بماند.']);
+        }
+        $level->fill($data)->save();
+        $this->audit($request, 'club.level.updated', $level, $data);
+        return back()->with('success', 'تنظیمات سطح ذخیره شد.');
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'daily_xp_cap' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'weekly_xp_cap' => ['required', 'integer', 'min:0', 'max:5000000', 'gte:daily_xp_cap'],
+        ]);
+        DB::transaction(function () use ($data, $request): void {
+            foreach ($data as $key => $value) {
+                DB::table('lenya_club_settings')->updateOrInsert(
+                    ['setting_key' => $key],
+                    ['setting_value' => json_encode($value, JSON_THROW_ON_ERROR), 'updated_by' => $request->user()->getKey(), 'updated_at' => now(), 'created_at' => now()],
+                );
+            }
+        });
+        $this->audit($request, 'club.settings.updated', new LenyaClubLevel, $data);
+        return back()->with('success', 'تنظیمات Lenya Club ذخیره شد.');
+    }
+
+    private function setting(string $key, mixed $default): mixed
+    {
+        $value = DB::table('lenya_club_settings')->where('setting_key', $key)->value('setting_value');
+        $decoded = is_string($value) ? json_decode($value, true) : null;
+        return $decoded ?? $default;
+    }
+
+    private function audit(Request $request, string $event, LenyaClubLevel $subject, array $metadata = []): void
+    {
+        PlatformMissionAuditEvent::query()->create([
+            'actor_user_id' => $request->user()->getKey(), 'event_key' => $event,
+            'subject_type' => LenyaClubLevel::class, 'subject_id' => $subject->exists ? $subject->getKey() : null,
+            'metadata' => $metadata, 'occurred_at' => now(),
+        ]);
+    }
+}
