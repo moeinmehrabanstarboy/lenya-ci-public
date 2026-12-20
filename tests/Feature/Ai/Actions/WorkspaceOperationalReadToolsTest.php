@@ -744,7 +744,7 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             array_keys($ownerSummary['recent_sales'][0]),
         );
         $this->assertSame([], $ownerSummary['recent_purchases']);
-        $this->assertSame([], $ownerSummary['recent_stock_movements']);
+        $this->assertSame([], $ownerSummary['recent_movements']);
         $encodedOwner = json_encode($ownerSummary, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         foreach (['party_name', 'party_id', 'total_amount', 'unit_price', 'created_by', 'warehouse_id', 'ledger_entry_id'] as $privateField) {
             $this->assertStringNotContainsString($privateField, $encodedOwner);
