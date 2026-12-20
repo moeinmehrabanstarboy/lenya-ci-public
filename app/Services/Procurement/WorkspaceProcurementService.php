@@ -45,11 +45,6 @@ final class WorkspaceProcurementService
                     ->on('branches.workspace_id', '=', 'requests.workspace_id')
                     ->on('branches.id', '=', 'requests.branch_id');
             })
-            ->leftJoin('operations_parties as suppliers', function ($join): void {
-                $join->on('suppliers.tenant_id', '=', 'requests.tenant_id')
-                    ->on('suppliers.workspace_id', '=', 'requests.workspace_id')
-                    ->on('suppliers.id', '=', 'requests.selected_quote_id');
-            })
             ->where('requests.tenant_id', $tenant->getKey())
             ->where('requests.workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('requests.branch_id', $branchScope))
@@ -106,6 +101,7 @@ final class WorkspaceProcurementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->whereIn('procurement_request_id', $requestIds)
+                ->orderBy('approval_round')
                 ->orderBy('sequence')
                 ->get()
                 ->groupBy('procurement_request_id');
@@ -140,7 +136,7 @@ final class WorkspaceProcurementService
                 ])
                 ->groupBy('procurement_request_id');
 
-        $requests = $requests->map(function ($request) use ($items, $approvalSteps, $quotes): array {
+        $requests = $requests->map(function ($request) use ($items, $approvalSteps, $quotes, $actor): array {
             return [
                 'id' => (int) $request->id,
                 'number' => $request->request_number,
@@ -158,7 +154,7 @@ final class WorkspaceProcurementService
                 'branchName' => $request->branch_name,
                 'budgetId' => $request->budget_id ? (int) $request->budget_id : null,
                 'purchaseOrderId' => $request->purchase_order_id ? (int) $request->purchase_order_id : null,
-                'isMine' => false,
+                'isMine' => (int) $request->requested_by === (int) $actor->getKey(),
                 'items' => ($items->get($request->id) ?? collect())->map(fn ($item): array => [
                     'productId' => (int) $item->product_id,
                     'productName' => $item->product_name,
@@ -166,9 +162,13 @@ final class WorkspaceProcurementService
                     'unitId' => (int) $item->unit_id,
                     'quantity' => $item->quantity,
                     'estimatedUnitPrice' => $item->estimated_unit_price,
+                    'stockOnHand' => $item->stock_on_hand_snapshot,
+                    'stockReserved' => $item->stock_reserved_snapshot,
+                    'stockCheckedAt' => $item->stock_checked_at,
                     'notes' => $item->notes,
                 ])->values()->all(),
                 'approvalSteps' => ($approvalSteps->get($request->id) ?? collect())->map(fn ($step): array => [
+                    'round' => (int) $step->approval_round,
                     'sequence' => (int) $step->sequence,
                     'role' => $step->role_key,
                     'status' => $step->status,
@@ -368,52 +368,12 @@ final class WorkspaceProcurementService
                 throw ValidationException::withMessages(['items' => 'درخواست باید حداقل یک و حداکثر صد قلم داشته باشد.']);
             }
 
-            $productIds = [];
-            $normalizedLines = [];
-            $total = '0.0000';
-            foreach ($lines as $line) {
-                if (! is_array($line)) {
-                    throw ValidationException::withMessages(['items' => 'ساختار اقلام درخواست معتبر نیست.']);
-                }
-                $productId = filter_var($line['product_id'] ?? null, FILTER_VALIDATE_INT);
-                $unitId = filter_var($line['unit_id'] ?? null, FILTER_VALIDATE_INT);
-                if ($productId === false || $productId < 1 || $unitId === false || $unitId < 1 || in_array($productId, $productIds, true)) {
-                    throw ValidationException::withMessages(['items' => 'کالا یا واحد تکراری و نامعتبر است.']);
-                }
-                $productIds[] = $productId;
-                $product = DB::table('operations_products')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('id', $productId)
-                    ->where('status', 'active')
-                    ->where('track_inventory', true)
-                    ->first();
-                if (! $product) {
-                    throw ValidationException::withMessages(['items' => 'کالای فعال و موجودی‌پذیر متعلق به همین فضا انتخاب کنید.']);
-                }
-                $quantity = Decimal::add((string) ($line['quantity'] ?? '0'), '0');
-                $unitPrice = Decimal::add((string) ($line['estimated_unit_price'] ?? '0'), '0');
-                if (Decimal::compare($quantity, '0') <= 0 || Decimal::compare($unitPrice, '0') < 0) {
-                    throw ValidationException::withMessages(['items' => 'تعداد باید مثبت و برآورد قیمت نمی‌تواند منفی باشد.']);
-                }
-                $this->unitConversions->toStockUnit(
-                    (int) $tenant->getKey(),
-                    (int) $workspace->getKey(),
-                    $product,
-                    $quantity,
-                    $unitId,
-                    'purchase',
-                );
-                $lineTotal = Decimal::multiply($quantity, $unitPrice);
-                $total = Decimal::add($total, $lineTotal);
-                $normalizedLines[] = [
-                    'product_id' => $productId,
-                    'unit_id' => $unitId,
-                    'quantity' => $quantity,
-                    'estimated_unit_price' => $unitPrice,
-                    'notes' => trim((string) ($line['notes'] ?? '')) ?: null,
-                ];
-            }
+            [$normalizedLines, $total] = $this->normalizeLines(
+                $tenant,
+                $workspace,
+                (int) $warehouse->id,
+                $lines,
+            );
 
             $budgetId = isset($data['budget_id']) && $data['budget_id'] !== ''
                 ? (int) $data['budget_id']
@@ -499,17 +459,13 @@ final class WorkspaceProcurementService
                 $this->holdBudgetCommitment($tenant, $workspace, $request, $actor, (string) $request->estimated_total);
             }
 
-            DB::table('procurement_approval_steps')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('procurement_request_id', $requestId)
-                ->delete();
-
+            $approvalRound = (int) $request->approval_round + 1;
             foreach (array_values($steps) as $index => $roleKey) {
                 DB::table('procurement_approval_steps')->insert([
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
                     'procurement_request_id' => $requestId,
+                    'approval_round' => $approvalRound,
                     'sequence' => $index + 1,
                     'role_key' => (string) $roleKey,
                     'status' => 'pending',
@@ -520,7 +476,10 @@ final class WorkspaceProcurementService
 
             $this->setStatus($tenant, $workspace, $request, $actor, 'awaiting_approval', 'submitted', [
                 'approval_policy_version' => (int) $policy->version,
-            ], ['approval_policy_version' => (int) $policy->version]);
+            ], [
+                'approval_policy_version' => (int) $policy->version,
+                'approval_round' => $approvalRound,
+            ]);
         });
     }
 
@@ -544,6 +503,7 @@ final class WorkspaceProcurementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('procurement_request_id', $requestId)
+                ->where('approval_round', (int) $request->approval_round)
                 ->where('status', 'pending')
                 ->orderBy('sequence')
                 ->lockForUpdate()
@@ -592,6 +552,7 @@ final class WorkspaceProcurementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('procurement_request_id', $requestId)
+                ->where('approval_round', (int) $request->approval_round)
                 ->where('status', 'pending')
                 ->exists();
             $targetStatus = $next ? 'awaiting_approval' : 'approved';
@@ -905,6 +866,86 @@ final class WorkspaceProcurementService
             $this->releaseCommitment($tenant, $workspace, $requestId, $actor, trim($reason));
             $this->setStatus($tenant, $workspace, $request, $actor, 'cancelled', 'cancelled', ['reason' => trim($reason)]);
         });
+    }
+
+    /** @param list<array<string, mixed>> $lines
+     *  @return array{list<array<string, mixed>>, string}
+     */
+    private function normalizeLines(
+        Tenant $tenant,
+        Workspace $workspace,
+        int $warehouseId,
+        array $lines,
+    ): array {
+        if ($lines === [] || count($lines) > 100) {
+            throw ValidationException::withMessages(['items' => 'درخواست باید حداقل یک و حداکثر صد قلم داشته باشد.']);
+        }
+
+        $productIds = [];
+        $normalized = [];
+        $total = '0.0000';
+
+        foreach ($lines as $line) {
+            if (! is_array($line)) {
+                throw ValidationException::withMessages(['items' => 'ساختار اقلام درخواست معتبر نیست.']);
+            }
+            $productId = filter_var($line['product_id'] ?? null, FILTER_VALIDATE_INT);
+            $unitId = filter_var($line['unit_id'] ?? null, FILTER_VALIDATE_INT);
+            if ($productId === false || $productId < 1 || $unitId === false || $unitId < 1
+                || in_array($productId, $productIds, true)) {
+                throw ValidationException::withMessages(['items' => 'کالا یا واحد تکراری و نامعتبر است.']);
+            }
+            $productIds[] = $productId;
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $productId)
+                ->where('status', 'active')
+                ->where('track_inventory', true)
+                ->first();
+            if (! $product) {
+                throw ValidationException::withMessages(['items' => 'کالای فعال و موجودی‌پذیر متعلق به همین فضا انتخاب کنید.']);
+            }
+
+            try {
+                $quantity = Decimal::add((string) ($line['quantity'] ?? '0'), '0');
+                $unitPrice = Decimal::add((string) ($line['estimated_unit_price'] ?? '0'), '0');
+            } catch (\InvalidArgumentException) {
+                throw ValidationException::withMessages(['items' => 'تعداد یا برآورد قیمت خارج از محدوده دقت مجاز است.']);
+            }
+            if (Decimal::compare($quantity, '0') <= 0 || Decimal::compare($unitPrice, '0') < 0) {
+                throw ValidationException::withMessages(['items' => 'تعداد باید مثبت و برآورد قیمت نمی‌تواند منفی باشد.']);
+            }
+
+            $this->unitConversions->toStockUnit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $product,
+                $quantity,
+                $unitId,
+                'purchase',
+            );
+            $stock = DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $warehouseId)
+                ->where('product_id', $productId)
+                ->first(['quantity', 'reserved_quantity']);
+
+            $total = Decimal::add($total, Decimal::multiply($quantity, $unitPrice));
+            $normalized[] = [
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => $quantity,
+                'estimated_unit_price' => $unitPrice,
+                'stock_on_hand_snapshot' => (string) ($stock->quantity ?? '0.0000'),
+                'stock_reserved_snapshot' => (string) ($stock->reserved_quantity ?? '0.0000'),
+                'stock_checked_at' => now(),
+                'notes' => trim((string) ($line['notes'] ?? '')) ?: null,
+            ];
+        }
+
+        return [$normalized, $total];
     }
 
     private function context(
