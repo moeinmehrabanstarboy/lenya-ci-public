@@ -48,6 +48,7 @@ return new class extends Migration
             $table->unique(['tenant_id', 'workspace_id', 'domain_key', 'record_type', 'reference'], 'industry_workflow_items_reference_unique');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'domain_key', 'status'], 'industry_workflow_items_branch_status_index');
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'domain_key', 'updated_at'], 'industry_workflow_items_branch_updated_index');
+            $table->index(['tenant_id', 'workspace_id', 'branch_id', 'domain_key', 'record_type', 'scheduled_at', 'status'], 'industry_workflow_items_schedule_index');
         });
 
         Schema::create('industry_workflow_events', function (Blueprint $table): void {
