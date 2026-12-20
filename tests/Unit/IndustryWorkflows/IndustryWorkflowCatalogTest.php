@@ -451,6 +451,54 @@ final class IndustryWorkflowCatalogTest extends TestCase
     }
 
     #[Test]
+    public function additional_reseller_trade_profiles_are_bound_to_safe_shared_workflows(): void
+    {
+        foreach ([
+            'commercial.china_crystal',
+            'commercial.kitchenware',
+            'commercial.baby_goods',
+            'commercial.sporting_goods',
+            'commercial.handicrafts',
+            'commercial.disposable_goods',
+            'commercial.animal_feed',
+        ] as $profileId) {
+            $profile = WorkspaceProfileCatalog::find($profileId);
+            $this->assertNotNull($profile, $profileId);
+            $this->assertSame('retail_trade', $profile['workflow_domain'], $profileId);
+            $this->assertContains('industry_workflows', $profile['modules'], $profileId);
+        }
+
+        $animalFeed = IndustryWorkflowCatalog::forProfile(WorkspaceProfileCatalog::find('commercial.animal_feed'));
+        $this->assertSame(['item_specification', 'expiry_lot'], array_keys($animalFeed['record_types']));
+
+        $butcher = WorkspaceProfileCatalog::find('commercial.butcher');
+        $this->assertSame('food_retail', $butcher['workflow_domain']);
+        $this->assertSame(
+            ['food_lot'],
+            array_keys(IndustryWorkflowCatalog::forProfile($butcher)['record_types']),
+        );
+
+        foreach ([
+            'commercial.china_crystal' => 'china_crystal',
+            'commercial.kitchenware' => 'kitchenware',
+            'commercial.baby_goods' => 'baby_goods',
+            'commercial.sporting_goods' => 'sporting_goods',
+            'commercial.handicrafts' => 'handicrafts',
+            'commercial.disposable_goods' => 'disposable_goods',
+            'commercial.animal_feed' => 'animal_feed',
+            'commercial.butcher' => 'butcher',
+        ] as $profileId => $businessType) {
+            $this->assertSame($businessType, WorkspaceProfileCatalog::find($profileId)['business_type']);
+            $this->assertArrayHasKey(
+                $businessType,
+                WorkspaceProfileCatalog::find($profileId) !== null
+                    ? \App\Support\Workspaces\OrganizationBusinessType::options()
+                    : [],
+            );
+        }
+    }
+
+    #[Test]
     public function unsupported_domain_and_record_type_fail_closed(): void
     {
         try {
