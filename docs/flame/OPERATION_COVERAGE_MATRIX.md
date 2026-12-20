@@ -822,3 +822,8 @@ Flame now has explicit prompt guidance for the existing read-only `workspace.kno
 ## Workspace cost-center display-name update — 2026-12-20
 
 `finance.cost_center.update` adds a narrow update to the Ledger page's cost-center subresource. It changes only the display name. The preview is read-only and the write requires separate approval, the exact revision returned by the branch-aware directory read, finance.manage, current membership and branch access. The domain service rechecks all of these inside a transaction with row locks and records an audit event. It does not change codes, branches, balances, posted transactions or ledger entries. Cost-center deletion and code/branch edits remain unavailable.
+
+
+## Payroll run summary read — 2026-12-20
+
+Added `workspace.payroll.runs.read` to close the missing run-level read contract. It requires `payroll.compensation.view`, reuses the active Workspace and exact Payroll branch scope, returns at most 100 recent run summaries with period/branch labels, status, currency, employee count, currency-specific totals and timestamps. Calculation hashes, idempotency values, journal IDs, actor IDs, employee identities and private snapshots are excluded. This is read-only and does not expose payroll calculation, approval, posting or disbursement actions.
