@@ -13,10 +13,11 @@ use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
-use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use JsonException;
@@ -67,7 +68,7 @@ final class WorkspaceIndustryWorkflowService
 
         try {
             return IndustryWorkflowCatalog::forProfile($profile);
-        } catch (InvalidArgumentException $exception) {
+        } catch (InvalidArgumentException) {
             throw new AuthorizationException('برای این پروفایل گردش‌کار تخصصی ثبت نشده است.', previous: $exception);
         }
     }
@@ -202,6 +203,12 @@ final class WorkspaceIndustryWorkflowService
         return DB::transaction(function () use ($workspace, $branch, $actor, $data): IndustryWorkflowItem {
             [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, true);
             $definition = IndustryWorkflowCatalog::forProfile($profile);
+            $recordType = is_string($data['record_type'] ?? null) ? $data['record_type'] : '';
+            $validated = Validator::make($data, [
+                'record_type' => ['required', 'string', Rule::in(array_keys($definition['record_types']))],
+                ...IndustryWorkflowCatalog::createRules($definition['key'], $recordType),
+            ])->validate();
+            $data = $validated;
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], (string) $data['record_type']);
             $details = $this->normalizeDetails($definition['key'], (string) $data['record_type'], $data['details'] ?? []);
             $normalized = [
