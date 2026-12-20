@@ -17,6 +17,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -220,6 +221,42 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'to_status' => 'received',
             'revision' => 1,
         ]);
+    }
+
+    public function test_database_rejects_direct_update_and_delete_of_workflow_events(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.database-immutable.0001'),
+        );
+        $eventId = (int) DB::table('industry_workflow_events')
+            ->where('item_id', $item->getKey())
+            ->value('id');
+
+        try {
+            DB::table('industry_workflow_events')
+                ->where('id', $eventId)
+                ->update(['to_status' => 'cancelled']);
+            $this->fail('The database must reject direct workflow-event updates.');
+        } catch (\Illuminate\Database\QueryException) {
+            $this->assertDatabaseHas('industry_workflow_events', [
+                'id' => $eventId,
+                'to_status' => 'received',
+            ]);
+        }
+
+        try {
+            DB::table('industry_workflow_events')
+                ->where('id', $eventId)
+                ->delete();
+            $this->fail('The database must reject direct workflow-event deletion.');
+        } catch (\Illuminate\Database\QueryException) {
+            $this->assertDatabaseCount('industry_workflow_events', 1);
+        }
     }
 
     public function test_specialist_workflow_is_available_for_every_profile_with_a_workflow_domain(): void
