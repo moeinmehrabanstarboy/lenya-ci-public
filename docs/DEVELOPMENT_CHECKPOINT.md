@@ -3755,3 +3755,59 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - Owner-side Windows/WAMP visual and local acceptance were not run in this environment. The existing `C:\\wamp64\\www\\lenya` checkout was not modified; local acceptance remains a separate owner-side step.
 
 **Next:** pull `origin/development` into the isolated local test checkout and perform the Windows/WAMP smoke test. Do not edit or merge `main`.
+
+
+## Comprehensive UX Experience — دستیار دوم — 2026-12-20
+
+### وضعیت Git و نقطه بازیابی
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Base branch: `development`.
+- Base SHA used to create this branch: `3fb61c6efa47cc7ff718a757d24ddfe5050c822c`.
+- Mission branch: `feature/lenya-comprehensive-ux-experience`.
+- First implementation commit: `4a98861ec6eb6a03970aa105293e7685dea43624`.
+- Main observed at mission start: `0339f608ea3055254128e7008210a1311838a14d`.
+- `development` and `main` were not changed by this mission. No merge or PR was created.
+- The mission branch was confirmed at the exact base SHA before the first implementation commit; no pre-existing local changes existed on the newly created branch.
+
+### انجام‌شده در این برش
+- موتور رنگ‌بندی مستقل از Light/Dark ایجاد شد؛ پالت‌های `default`, `orange`, `blue`, `green`, `red` پشتیبانی می‌شوند.
+- انتخاب رنگ در localStorage و cookie با نام `lenya-palette` ذخیره می‌شود؛ مقدار ورودی با whitelist اعتبارسنجی می‌شود و به‌روزرسانی بین تب‌ها از رویداد storage پشتیبانی می‌کند.
+- رنگ‌بندی چهارگانه روی توکن‌های primary، ring، sidebar و توکن تعاملی Lenya اعمال می‌شود؛ حالت default رنگ‌های فعلی محصول را حفظ می‌کند.
+- کنترل انتخاب پالت با دکمه‌های قابل پیمایش صفحه‌کلید، `aria-pressed`، نام قابل دسترس و اندازه مناسب لمس به تنظیمات ظاهر متصل شد.
+- بازخورد فشردن دکمه در محدوده محتوای اپ به سیستم CSS افزوده شد؛ `prefers-reduced-motion` رعایت می‌شود.
+- initialize موتور پالت در bootstrap اصلی برنامه ثبت شد؛ سیستم فعلی Light/Dark و Loading تغییر یا حذف نشد.
+- یک تست قراردادی جدید ساخته و به `test:frontend:contracts` اضافه شد.
+
+### فایل‌های تغییرکرده
+- `resources/js/hooks/use-lenya-palette.ts` (جدید)
+- `resources/js/components/appearance-palette.tsx` (جدید)
+- `resources/css/lenya-theme-palettes.css` (جدید)
+- `resources/js/app.tsx`
+- `resources/css/app.css`
+- `resources/js/pages/settings/appearance.tsx`
+- `package.json`
+- `tests/Frontend/DesignSystem/theme-palette.test.mjs` (جدید)
+- `docs/DEVELOPMENT_CHECKPOINT.md` (این ثبت وضعیت)
+
+### تست و شواهد
+- تست قراردادی `tests/Frontend/DesignSystem/theme-palette.test.mjs` به اسکریپت اصلی Frontend Contracts افزوده شده است.
+- اجرای تست محلی، TypeScript، Build، مرورگر و CI برای این برش هنوز در این نقطه انجام/تأیید نشده است؛ نتیجه موفق ادعا نمی‌شود.
+- به‌روزرسانی شاخه با GitHub API موفق شد؛ commit کد `4a98861ec6eb6a03970aa105293e7685dea43624` است.
+
+### کارهای در حال انجام و باقی‌مانده
+- ارزیابی کنتراست WCAG برای هر پالت در light/dark و بررسی واقعی رنگ دکمه‌ها، لینک‌ها و Sidebar.
+- اجرای exact-head frontend contracts، TypeScript و build؛ رفع خطاهای واقعی.
+- بررسی مرورگر در RTL/LTR، اندازه‌های موبایل/تبلت/دسکتاپ و هماهنگی کامل با حالت روشن/تاریک.
+- پیاده‌سازی زیرسیستم‌های بعدی بر اساس مأموریت: localization پنج‌زبانه و تقویم/زمان، contextual assistance و onboarding، فرم‌ها، layout/preferences و drag/drop، navigation/search/pinning، bulk actions، feedback/undo، notifications، privacy و analytics adoption admin.
+- ممیزی صفحه‌به‌صفحه 131 صفحه و 86 کامپوننت براساس inventory موجود؛ هیچ صفحه‌ای با این برش Completed محسوب نمی‌شود.
+- تطبیق دقیق مسیرها و قابلیت‌ها با authorization، tenant/workspace isolation و backend persistence.
+
+### موانع و محدودیت‌های محیط
+- این نشست به GitHub connector دسترسی دارد اما working tree محلی WAMP/Windows پروژه در دسترس نیست؛ بنابراین اجرای npm/composer و مرورگر واقعی از این محیط ممکن نیست. از CI شاخه برای validation exact-head استفاده می‌شود و پذیرش بصری محلی همچنان باز می‌ماند.
+- شاخه مستقل در دسترس و قابل ادامه است؛ برای هر مرحله جدید همین Checkpoint باید به‌روز شود.
+
+### اقدام بعدی دقیق
+1. وضعیت GitHub Actions را روی commit جدید شاخه بررسی کن؛ نتایج skipped یا متعلق به SHA قبلی را success محسوب نکن.
+2. تست جدید، frontend contracts، typecheck و build را اعتبارسنجی و هر شکست واقعی را اصلاح کن.
+3. کنتراست پالت‌ها را بررسی کن و سپس سراغ زیرسیستم مشترک بعدی برو؛ بدون تکرار موتور رنگ‌بندی.
+4. فقط روی `feature/lenya-comprehensive-ux-experience` توسعه بده؛ `development` و `main` بدون اجازه تغییر نکنند.
