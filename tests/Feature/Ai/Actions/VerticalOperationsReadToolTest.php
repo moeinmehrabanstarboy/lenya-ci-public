@@ -1447,6 +1447,44 @@ final class VerticalOperationsReadToolTest extends TestCase
         }
     }
 
+    public function test_store_stock_reservation_summary_is_bounded_and_count_only(): void
+    {
+        [, , $workspace, , $ownerContext] = $this->createBusinessContext('retail');
+
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $ownerKeys = array_column($provider->definitions($ownerContext), 'key');
+        $this->assertContains('store.stock.reservations.summary.read', $ownerKeys);
+
+        $summary = $provider->preview('store.stock.reservations.summary.read', [], $ownerContext);
+
+        $this->assertSame(0, $summary['total']);
+        $this->assertFalse($summary['truncated']);
+        $this->assertSame([], $summary['branches']);
+
+        try {
+            $provider->preview('store.stock.reservations.summary.read', ['branch_id' => 1], $ownerContext);
+            $this->fail('The fixed Store reservation summary must reject caller-controlled filters.');
+        } catch (ValidationException) {
+            $this->assertTrue(true);
+        }
+
+        $encoded = json_encode($summary, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'tenant_id',
+            'workspace_id',
+            'branch_id',
+            'warehouse_id',
+            'product_id',
+            'sale_order_id',
+            'reservation_id',
+            'quantity',
+            'unit_price',
+            'customer',
+        ] as $privateField) {
+            $this->assertStringNotContainsString($privateField, $encoded);
+        }
+    }
+
     public function test_store_report_read_returns_bounded_metrics_and_financial_totals_only_for_authorized_roles(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('retail');
