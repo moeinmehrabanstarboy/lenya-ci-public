@@ -825,13 +825,21 @@ final class WorkspaceIndustryWorkflowService
                 ->sort()
                 ->values()
                 ->all();
+            $allStopsReady = $stops->every(
+                static fn (IndustryWorkflowItem $stop): bool => in_array($stop->status, ['pending', 'cancelled'], true),
+            );
+            $hasDispatchableStop = $stops->contains(
+                static fn (IndustryWorkflowItem $stop): bool => $stop->status === 'pending',
+            );
 
             if (
                 count($sequences) !== $expectedStopCount
                 || $sequences !== range(1, $expectedStopCount)
+                || ! $allStopsReady
+                || ! $hasDispatchableStop
             ) {
                 throw ValidationException::withMessages([
-                    'status' => 'پیش از اعزام باید تمام توقف‌های سری ارسال با ترتیب پیوسته ثبت شده باشند.',
+                    'status' => 'برای اعزام باید همه توقف‌ها با ترتیب پیوسته ثبت شده، در وضعیت انتظار یا لغوشده باشند و دست‌کم یک توقف فعال باقی مانده باشد.',
                 ]);
             }
 
@@ -854,7 +862,7 @@ final class WorkspaceIndustryWorkflowService
 
         if (in_array($toStatus, ['delivered', 'returned'], true)) {
             $allStopsClosed = $stops->every(
-                static fn (IndustryWorkflowItem $stop): bool => in_array($stop->status, ['delivered', 'returned'], true),
+                static fn (IndustryWorkflowItem $stop): bool => in_array($stop->status, ['delivered', 'returned', 'cancelled'], true),
             );
 
             if (count($stops) !== $expectedStopCount || ! $allStopsClosed) {
