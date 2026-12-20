@@ -651,6 +651,24 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
 
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'policy_record',
+                'title' => 'بیمه‌نامه تکراری',
+                'idempotency_key' => 'industry-workflow.claim-policy-duplicate.0001',
+                'details' => [
+                    'insurer_name' => 'بیمه‌گر نمونه',
+                    'policy_type' => 'مسئولیت',
+                    'policy_reference' => 'POLICY-VALID-001',
+                    'effective_date' => '2027-01-01',
+                    'expires_on' => '2027-12-31',
+                ],
+            ]);
+            $this->fail('A policy reference must be unique within its branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.policy_reference', $exception->errors());
+        }
+
         $outOfPeriod = $claim;
         $outOfPeriod['idempotency_key'] = 'industry-workflow.claim-out-of-period.0001';
         $outOfPeriod['details']['policy_reference'] = 'POLICY-VALID-001';
@@ -717,6 +735,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'quantity_delivered' => 5,
             ],
         ];
+
+        $unknownRun = $stop;
+        $unknownRun['idempotency_key'] = 'industry-workflow.delivery-stop-unknown-run.0001';
+        $unknownRun['details']['run_reference'] = 'RUN-DOES-NOT-EXIST';
+
+        try {
+            $service->create($workspace, $branch, $owner, $unknownRun);
+            $this->fail('A delivery stop must reference a registered run in the same branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.run_reference', $exception->errors());
+        }
 
         $outOfRange = $stop;
         $outOfRange['idempotency_key'] = 'industry-workflow.delivery-stop-out-of-range.0001';
