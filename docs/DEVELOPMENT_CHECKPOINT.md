@@ -6418,3 +6418,19 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - No changes were made to `development` or `main`; no merge, rebase or force update. PR #166 remains Draft / open / unmerged. Local WAMP acceptance remains outstanding.
 
 **Next action:** collect latest exact-head tests and MySQL; rerun the cancelled AI browser job for the duplicate-free code, diagnose any independent failures, then resume the next verified page/action gap.
+
+## Loyalty member balance read — 2026-12-20
+
+- Code commit for this capability: `fa7b7525025b99bb82777c2a490c43f4d184af9b`; the feature branch has subsequent documentation-only commits. PR #166 remains OPEN / Draft / UNMERGED, base `development`.
+- Added `loyalty.member.balance.read` in `LoyaltyReadToolProvider` and `LoyaltyService::assistantMemberBalance`. It accepts only the generated exact `LC-XXXXXXXXXXXX` member code and returns only membership status, points balance, tier label and join date. The query is scoped to the current Tenant and Workspace and joins the tier with matching Tenant/Workspace keys.
+- Discovery and preview both require `operations.manage`, an active Operations-profile Workspace membership and `WorkspaceWideAccess`. Branch-assigned custom managers are excluded; ordinary `operations.view` members keep the aggregate overview but cannot discover the individual lookup. The lookup is limited to 8 per user per minute. Name/contact search is not supported.
+- Output deliberately excludes customer name, phone, email, party ID, membership row ID, ledger entries, redemptions, monetary amounts and other contact details. This is read-only and has no approval or external side effect.
+- Regression method `test_manager_can_read_one_loyalty_balance_without_customer_identity_or_ledger_data` covers owner/manager access, safe output, regular-member exclusion and branch-assigned custom-manager exclusion. This test has not yet been confirmed green at the time of this checkpoint.
+- Updated `docs/flame/OPERATION_COVERAGE_MATRIX.md`, `docs/flame/PAGE_CAPABILITY_INVENTORY.md` and `docs/flame/ACTION_CATALOG.md`. Source inventory is now **239 unique keys / 37 providers** (**98 reads, 139 approval-gated business writes, one form-draft helper and one navigation helper**). `LoyaltyReadToolProvider` has 2 read keys. This remains source-level count, not full CRUD parity across all 131 page modules.
+- Exact-head CI for code/test commit `fa7b7525025b99bb82777c2a490c43f4d184af9b`: security audit run `50632902797` SUCCESS; full SQLite/quality run `50632902828` IN PROGRESS; MySQL 8.4 run `50632902846` IN PROGRESS; real AI browser/API/action workflow `50632902809` IN PROGRESS. The browser job has completed database setup, Wayfinder, Vite and Laravel server startup; Assistant4 browser/accessibility is running. Format, live Qwen, live Piper/Faster-Whisper and authenticated staging-load jobs are skipped by the current workflow conditions and remain separate acceptance gaps.
+- Local Windows/WAMP acceptance remains outstanding; preserve the existing `C:\\wamp64\\www\\lenya` development checkout and use the isolated clone/database instructions in `docs/ai-execution/flame-assistant/LOCAL-ACCEPTANCE.md`.
+- No change, merge, rebase or force update to `development` or `main`. Verified refs: development `4abfec3d804688cd7e00721346ae2904976e0114`, main `0339f608ea3055254128e7008210a1311838a14d`. Feature branch remains 1,637 ahead / 1,140 behind development with merge base `0339f608ea3055254128e7008210a1311838a14d`.
+
+**Estimated Flame completion:** 70% (working estimate only, not a measured acceptance metric). The increase reflects one additional read capability and updated inventory; full 131-page CRUD parity and local readiness are not claimed.
+
+**Next action:** collect all four exact-head CI workflows; fix the precise failing test or implementation if any; then continue the remaining audited page/action gaps and isolated Windows/WAMP acceptance.
