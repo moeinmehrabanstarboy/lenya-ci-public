@@ -158,8 +158,14 @@ function MissionCard({ mission }: { mission: Mission }) {
                         </div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="rounded-full bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-700">+{number(mission.points_reward)} امتیاز</span>
-                        {mission.xp_reward > 0 && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">+{number(mission.xp_reward)} XP</span>}
+                        <span className="rounded-full bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-700">
+                            +{number(mission.points_reward)} امتیاز
+                        </span>
+                        {mission.xp_reward > 0 && (
+                            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                                +{number(mission.xp_reward)} XP
+                            </span>
+                        )}
                     </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground">
@@ -246,7 +252,8 @@ function MissionCard({ mission }: { mission: Mission }) {
                                         'مدرکی ارسال کنید که انجام این مأموریت را به‌روشنی نشان دهد.'}
                                 </p>
                                 <p className="mt-2 text-xs text-muted-foreground">
-                                    برای اثبات انجام، دست‌کم یکی از روش‌های مجاز زیر را ارسال کنید.
+                                    برای اثبات انجام، دست‌کم یکی از روش‌های مجاز
+                                    زیر را ارسال کنید.
                                 </p>
                                 <p className="mt-2 text-xs text-muted-foreground">
                                     روش‌های پذیرفته‌شده:{' '}
@@ -339,8 +346,8 @@ function MissionCard({ mission }: { mission: Mission }) {
                                         )
                                     }
                                 />
-                                با نگهداری امن توضیح یا فایل ارسالی برای بررسی این
-                                مأموریت و حذف آن طبق دوره اعلام‌شده موافقم.
+                                با نگهداری امن توضیح یا فایل ارسالی برای بررسی
+                                این مأموریت و حذف آن طبق دوره اعلام‌شده موافقم.
                             </label>
                         )}
                         {Object.entries(form.errors).map(([key, error]) => (
