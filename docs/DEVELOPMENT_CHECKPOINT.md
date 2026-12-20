@@ -1897,3 +1897,14 @@
 6. Continue detailed Holoo/Spad product/manual validation and remaining route/role/ledger coverage mapping.
 7. Keep this branch isolated; do not reconcile the 92 newer Development commits without explicit reviewed integration permission. Keep \`main\` unchanged.
 
+
+
+Industry Pack Platform checkpoint refresh — 2026-12-20:
+- Active mission branch: feature/lenya-industry-pack-platform; exact verified HEAD ce79ce7bf32f9736745bf76d6a0ef27a96d25339.
+- Exact-head SQLite/full quality run 50637963705 SUCCESS; MySQL 8.4 run 50637963758 SUCCESS; Composer/npm security audit 50637963711 SUCCESS.
+- CI includes full SQLite PHPUnit, procurement receipt/workflow regressions, migration rollback/reapply, Pint, OpenAPI, frontend contracts and production build; MySQL full Laravel suite and rollback/reapply; dependency security audits.
+- Real-browser Assistant4 QA was skipped by its workflow gate; local WAMP, RTL/responsive/keyboard/accessibility and visual review have not been performed.
+- Current domain gaps: rental goods, auto-service, sports, clinical/beauty, bakery, scrap/recycling, insurance, woodworking and distribution need evidenced requirements and/or new workflow implementation. Fixed-assets and organizational procurement have CI-verified V1 with clearly documented parity/policy gaps.
+- Next: build an evidence-bounded Rental Goods V1 using existing Workspace/Branch/Operations/Financial primitives; keep Holoo software-level kit names/eligibility unasserted until the complete official matrix is available.
+- Branch topology: feature 213 ahead / 97 behind development; merge base 5025b7206f11cd52b054680de421aea2e1bd0200. Only root docs/DEVELOPMENT_CHECKPOINT.md overlaps in the read-only changed-tree comparison; preserve both branch histories.
+- development remains 4abfec3d804688cd7e00721346ae2904976e0114; main remains 0339f608ea3055254128e7008210a1311838a14d. No merge, rebase or changes to either branch.

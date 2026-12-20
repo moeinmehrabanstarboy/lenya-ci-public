@@ -448,3 +448,40 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
   - Tests run `50636963545`: failed only at Static Quality/Pint step 16. The same run passed the full SQLite PHPUnit suite, receipt integrity tests, workflow regression tests and SQLite migration rollback/reapply. The sole reported style issue is import order in `FinancialDocumentService.php` (`Integrations` imports must precede `Procurement`).
 - This batch fixes only that import order and updates the Spad capability map to reflect implemented V1 procurement reconciliation and current asset status.
 - New exact-head SQLite/quality, MySQL 8.4 and security validation is required after this documentation/style batch. Browser/WAMP acceptance remains outstanding.
+
+
+## Current verified status — 2026-12-20 (HEAD ce79ce7)
+
+### Git and exact-head validation
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Exact source/documentation HEAD: `ce79ce7bf32f9736745bf76d6a0ef27a96d25339`.
+- `development`: `4abfec3d804688cd7e00721346ae2904976e0114`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed.
+- Comparison against development: 213 commits ahead / 97 behind; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Read-only changed-tree comparison found only root `docs/DEVELOPMENT_CHECKPOINT.md` overlapping between the two branches; no application source file overlap was found. Preserve both append-only root-checkpoint histories if a future merge is explicitly authorized.
+- Tests workflow `50637963705`: SUCCESS — full SQLite PHPUnit, receipt-integrity tests, procurement/workflow regressions, SQLite migration rollback/reapply, Pint/static quality, OpenAPI lint, frontend contracts, Wayfinder generation, Vite production build and loyalty regression.
+- MySQL 8.4 workflow `50637963758`: SUCCESS — migrations, complete Laravel suite and MySQL rollback/reapply.
+- Security audit `50637963711`: SUCCESS — Composer and npm audit.
+- Assistant4 browser, live model/audio and gated AI staging workflows were skipped by their workflow/ref gates. No local WAMP, real browser RTL/responsive/keyboard/accessibility or visual acceptance is claimed.
+
+### Implemented and CI-verified V1
+- Industry Pack engine: 14 current server-owned data-only manifests; Workspace-scoped install/lifecycle events; safe enable/disable/upgrade/reactivation and downgrade protection; backend family/module/tenant/plan checks; server-owned route/navigation/report/role/permission contributions; bounded settings-schema validation; exact/bounded SemVer dependency validation; six-step onboarding exposes manifest-declared optional modules. Branches is currently the only populated optional module where a profile declares it; no unverified Holoo kit/edition eligibility is enabled.
+- Workspace branding: private versioned raster logo assets, audit/quota and themed Workspace shell integration. Visual/browser acceptance remains pending.
+- Fixed-assets V1: Workspace-scoped register, identity/acquisition facts, category, branch/custodian/location, transfer and lifecycle state with immutable events. Depreciation, insurance, stocktake, impairment/revaluation, tax book and automatic journal bridge remain excluded until approved accounting/jurisdiction policy.
+- Procurement V1: requisitions and revisions, ordered approval chain, self-approval denial, branch isolation, stock snapshots, supplier quote scoring, budget holds/releases, transactional PO conversion, partial receiving, post-ledger-posting payable reconciliation, variance capture and post-reconciliation budget-capacity protection. Existing receipt, inventory valuation and ledger/payment services remain authoritative.
+- Lock order for receipt and payable posting aligned to Workspace → PO → ordered payable rows to avoid lock inversion. CI passed on this exact code head.
+
+### Current next mission scope
+- New occupational workflow selected for V1 delivery: Rental Goods. The official Holoostore Rental Goods page (WP-PRODUCT-34463) shows a software-level selector, level-filtered multi-select kits, and separate add-on/selectable-feature groups. The exact level names and eligibility matrix were not exposed in the static page capture. Vendor-specific rental lifecycle semantics remain unverified; implement only the explicit Lenya product requirement (asset availability, booking, contract, handover/return, deposit, late/damage charges, history/reports) and mark vendor parity separately.
+- Before implementation, complete source-to-code and permission/branch/finance review of reusable Operations, financial receivables and existing vertical patterns.
+- Other occupational domains still incomplete: auto-service, sports facilities, clinical practice, beauty clinics, bakery, scrap/recycling, insurance, woodworking and distribution. Medical/insurance workflows remain subject to privacy/legal/provider-policy requirements.
+- Holoo catalogue pagination, full manuals, software-level kit matrix, Spad manuals and live external provider contracts remain research backlog.
+- Owner WAMP/browser accessibility and visual acceptance remains outstanding.
+
+### Files to keep synchronized
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`
+- `docs/industry-platform/FEATURE-GAP-MATRIX.md`
+- `docs/industry-platform/SPAD-CAPABILITY-MAP.md`
+- `docs/industry-platform/IMPLEMENTATION-ROADMAP.md`
+
+### Merge readiness
+- Not ready for merge. Backend CI is green, but further occupational-domain work, broader requirements-to-code/role/ledger traceability and owner WAMP/browser acceptance remain. Do not merge or rebase without explicit authorization.

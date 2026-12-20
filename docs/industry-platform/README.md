@@ -60,7 +60,7 @@ The latest official navigation refresh is recorded in the source catalogue. The 
 
 ## Spad comparison status
 
-The detailed Spad-to-Lenya comparison is recorded in [SPAD-CAPABILITY-MAP.md](SPAD-CAPABILITY-MAP.md). It distinguishes substantial existing domains (accounting, treasury, payroll, inventory/trade and manufacturing), the newly implemented fixed-asset register V1, and the organizational procurement V1 now entering exact-head validation. Depreciation/accounting integration and advanced procurement controls remain separate gaps. Spad product-page claims are not treated as automatic proof of parity or live integration.
+The detailed Spad-to-Lenya comparison is recorded in [SPAD-CAPABILITY-MAP.md](SPAD-CAPABILITY-MAP.md). It distinguishes substantial existing domains, the fixed-asset register V1 and organizational procurement V1. Exact-head SQLite, MySQL 8.4 and dependency security checks passed on `ce79ce7`; owner WAMP/browser acceptance remains outstanding. Depreciation/accounting policy and advanced procurement controls remain separate gaps. Spad product-page claims are not treated as automatic proof of parity or live integration.
 
 ## Fixed Asset delivery boundary
 
@@ -68,7 +68,7 @@ The first dedicated new domain is specified in [FIXED-ASSET-DOMAIN-SPEC.md](FIXE
 
 ## Organizational procurement delivery boundary
 
-The gap between direct purchase orders and organization-level procurement is documented in [PROCUREMENT-DOMAIN-SPEC.md](PROCUREMENT-DOMAIN-SPEC.md). The specification covers department-originated requisitions, approval policy, stock checks, supplier quotation/evaluation, budget commitments and a controlled handoff to existing purchase orders. It does not claim that those workflows are implemented yet.
+The V1 gap between direct purchase orders and organization-level procurement is implemented and documented in [PROCUREMENT-DOMAIN-SPEC.md](PROCUREMENT-DOMAIN-SPEC.md): department-originated requisitions, approvals, stock snapshots, supplier quote evaluation, budget commitments, controlled PO handoff, partial receipts and payable reconciliation. Consolidation, dedicated discrepancy/acceptance states, thresholds/quorum and cost-centre crosswalks remain future policy-backed gaps.
 
 ## Decision rule
 

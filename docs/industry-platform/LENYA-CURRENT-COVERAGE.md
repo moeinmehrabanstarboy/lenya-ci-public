@@ -16,7 +16,7 @@ Verified source files:
 Observed state:
 - 14 fixed profiles across 3 families: commercial (7), industrial (4), contracting (3).
 - 13 canonical module identifiers: operations, store, restaurant, gaming, hospitality, manufacturing, inventory, projects, project_accounting, finance, branches, members and reports.
-- Profile catalogue is hard-coded in PHP; it is not a versioned manifest registry.
+- The 14-profile PHP catalogue remains the compatibility/source catalogue, but `IndustryPackRegistry` now maps it to validated versioned, server-owned manifests and Workspace installation records. The platform is not a dynamic third-party executable plug-in marketplace.
 - Workspace creation accepts a chosen profile and normalizes Organization business/industry/contracting fields.
 - Middleware checks authentication, active tenant, workspace tenant ownership, business status, active membership, family and module support.
 - Module access also checks active plan entitlements; legacy plans without a module entitlement are kept compatible.
@@ -89,7 +89,7 @@ The recursive source-tree review did not identify a dedicated domain implementat
 - `database/migrations/2026_12_19_030000_create_industry_pack_installations.php` and `031000_adopt_existing_workspaces_into_industry_packs.php` provide schema and non-destructive legacy adoption.
 - `WorkspaceProfileAccess` resolves family and module authorization from trusted manifests, while preserving the existing profile adapter, active tenant, permission and plan-entitlement checks.
 - The workspace shell hides module entry points when the pack is not active. The pack manager/settings links remain available so an owner can reactivate or inspect the installation.
-- The create-Workspace wizard shows the selected pack's version, required modules, declared capabilities and platform minimum before submission. This is a preview only; reviewed optional-module selection is still pending.
+- The create-Workspace wizard shows the selected pack's version, required modules, declared capabilities, platform minimum and server-validated manifest-declared optional modules. The currently populated optional choice is `branches` for profiles that already declare it; other occupational kit selections remain gated on product/level evidence.
 
 ### Workspace branding baseline now present
 
@@ -101,15 +101,15 @@ The recursive source-tree review did not identify a dedicated domain implementat
 ### Current implementation limitations
 
 - The manifest registry is server-owned and generated from the 14 current profiles. It is not yet a third-party plugin marketplace or arbitrary executable plug-in runtime.
-- All existing profile modules are currently declared required; optional-module selection and compatible version ranges are not implemented.
-- Route/navigation/report/role/settings-schema contribution registries need implementation and mapping to real existing application routes and services.
+- Existing required modules remain required; `branches` is the currently populated optional module for eligible profiles. Exact and bounded SemVer dependency contracts are validated, although no cross-pack dependency is currently declared.
+- Server-owned route/navigation/report/role/permission and bounded settings-schema contribution registries are implemented and checked against actual Laravel routes and assignable permission keys. No manifest can execute arbitrary code.
 - The domain gap table remains a research/implementation backlog. None of the new occupational domains listed there is marked complete solely because the pack manager exists.
 
 ### Test and delivery status
 
 - Automated tests were added for manifest validation, install/event lifecycle, tenant isolation, reactivation, disabled access, brand update/upload/asset isolation, themed logo props, pack management and onboarding manifest preview.
-- Exact-head CI at the last recorded source inspection: security audit and MySQL/SQLite workflows were in progress or pending; no full-suite pass is claimed.
-- The exact latest branch HEAD and workflow outcomes must be rechecked before delivery. No local WAMP/browser smoke test is claimed.
+- Exact-head CI on `ce79ce7bf32f9736745bf76d6a0ef27a96d25339`: SQLite/full quality workflow `50637963705` SUCCESS; MySQL 8.4 full Laravel suite and migration rollback/reapply `50637963758` SUCCESS; Composer/npm security audit `50637963711` SUCCESS.
+- The `assistant4-browser` job was skipped by its branch/ref gate. No local WAMP, real-browser RTL/responsive/keyboard or visual acceptance is claimed.
 
 
 ## Verified implementation and exact-head test update — 2026-12-19
@@ -139,7 +139,7 @@ The recursive source-tree review did not identify a dedicated domain implementat
 
 - At this checkpoint, `development` is `509d29f64eb01c2ac112a4fc832494fa960ce25f`, while the mission branch is 43 ahead and 15 behind. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed or merged by this work.
 - The platform is not an executable third-party plugin marketplace.
-- Optional modules, semantic version ranges, a schema-backed per-pack settings contract and per-role permission matrices are still incomplete.
+- Optional-module population beyond branches remains pending product-level verification; exact/bounded SemVer contracts, bounded settings-schema validation and role-specific permission matrices are implemented.
 - Occupational feature coverage remains incomplete for auto service, sports facilities, clinical practice, beauty clinics, rentals, scrap/recycling, insurance, and any unverified woodworking workflows.
 - No live external provider integrations are claimed. No local WAMP run or visual browser acceptance has been performed.
 
@@ -155,6 +155,6 @@ A detailed public-page review now exists in `docs/industry-platform/SPAD-CAPABIL
 - **Trade:** purchase/sales orders, staged receipts, sales/returns and supplier/party foundations exist; channel commission, consignment and complete distribution workflow parity remains unverified.
 - **Production:** BOMs, work centres, production orders, scheduling, material issue, output, WIP and cost-ledger posting exist. Compare formula variants, shortage, scrap and remaining cost rules.
 - **Taxpayer:** tax invoice profiles, schema approval, fiscal memory, outbox, dispatch/retry/reconciliation exist; no live production authority-provider link is claimed.
-- **Fixed assets:** no dedicated asset register, location/custodian, depreciation, maintenance, transfer/disposal or stocktake lifecycle found. The GL fixed-asset nominal account is not a substitute.
-- **Organizational procurement:** current purchase orders/receipts/returns are useful foundations; a dedicated unit-originated request, approval, supplier evaluation, budget commitment and delivery-acceptance workflow is still missing.
+- **Fixed assets:** a Workspace-scoped V1 register now covers identity, acquisition facts, category, branch/custodian/location, transfers, lifecycle state and immutable history. Depreciation, insurance, stocktake, impairment/revaluation, tax book and automatic journal bridge remain policy-gated.
+- **Organizational procurement:** a V1 unit-originated requisition/approval/quote/budget-commitment/PO/partial-receipt/payable-reconciliation path exists and has passed exact-head SQLite/MySQL CI. Request consolidation, delivery discrepancy/acceptance, approved thresholds/quorum and category/cost-centre crosswalk remain incomplete.
 

@@ -72,14 +72,15 @@ Each vertical needs a written domain model, workflow state machine, roles, finan
 ## Phase 7 — Quality and delivery
 
 - [x] Confirm full PHPUnit feature/unit suite, SQLite and MySQL 8.4, migration rollback/reapply, frontend contracts, static quality/format, OpenAPI lint and production build on the earlier verified source HEAD f7d7e88825767a3468ae5ce5999e275e09f3712f.
-- [ ] Re-run SQLite and MySQL 8.4, frontend contracts, static quality/format, OpenAPI lint and production build on the latest mission HEAD after the optional-module, schema, adoption and role-matrix changes.
+- [x] Run exact-head SQLite full PHPUnit, receipt/workflow regressions, migration rollback/reapply, Pint/static quality, OpenAPI lint, frontend contracts and Vite production build on `ce79ce7bf32f9736745bf76d6a0ef27a96d25339` (run `50637963705`).
+- [x] Run exact-head MySQL 8.4 migrations, full Laravel suite and migration rollback/reapply (run `50637963758`) and Composer/npm audits (run `50637963711`).
 - [x] Add and run authorization, tenant-isolation and Workspace media-isolation tests for the implemented pack/branding operations.
 - [x] Define the dedicated fixed-asset register, lifecycle, branch security and acceptance boundary in `FIXED-ASSET-DOMAIN-SPEC.md`.
-- [x] Implement the fixed-asset V1 code path: register, identity, acquisition facts, custody/location, branch-scoped transfer, maintenance/idle/disposal state and append-only event history; exact-head SQLite/MySQL validation remains pending.
+- [x] Implement and validate the fixed-asset V1 code path: register, identity, acquisition facts, custody/location, branch-scoped transfer, maintenance/idle/disposal state and append-only event history. Exact-head SQLite/MySQL suites passed on `ce79ce7`.
 - [ ] Obtain and approve depreciation, capitalization, tax-book and disposal-journal policy before implementing any calculation or automatic posting.
 - [x] Define the departmental procurement domain, approval, supplier evaluation, budget commitment and purchase-order handoff in `PROCUREMENT-DOMAIN-SPEC.md`.
-- [x] Implement the procurement V1 data model, versioned approval policy, role/branch-scoped decisions, supplier quotation/evaluation, budget commitments and transactional purchase-order handoff. Exact-head tests and MySQL rollback validation remain pending.
+- [x] Implement and validate procurement V1: versioned requisition/approval, quote evaluation, budget hold/release, atomic PO conversion, multi-receipt supplier-payable reconciliation, variance capture and post-reconciliation budget-capacity protection. Exact-head SQLite/MySQL/security CI passed on `ce79ce7`.
 - [ ] Expand abuse/race testing across all future vertical operations and large media uploads.
-- [ ] Confirm real-browser RTL, responsive, keyboard and accessibility checks; GitHub frontend build/contract tests do not replace visual browser acceptance.
+- [ ] Confirm real-browser RTL, responsive, keyboard and accessibility checks; the Assistant4 browser job was skipped by its workflow gate and GitHub frontend build/contract tests do not replace visual browser acceptance.
 - [ ] Update both checkpoint files after every meaningful stage.
 - [ ] Prepare the branch for local owner testing; request merge authorization only after an evidence-backed final report.
