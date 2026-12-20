@@ -83,6 +83,9 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
 
         $this->mock(EntitlementService::class, function ($mock): void {
+            $mock->shouldReceive('snapshotForTenant')
+                ->zeroOrMoreTimes()
+                ->andReturn(['subscription' => null, 'features' => [], 'writable_business_workspace_ids' => [], 'quotas' => []]);
             $mock->shouldReceive('assertCanWriteBusinessWorkspace')
                 ->twice()
                 ->andThrow(new AuthorizationException('Workspace is read-only because of plan quota.'));
