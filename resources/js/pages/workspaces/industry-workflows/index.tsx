@@ -55,6 +55,8 @@ type WorkflowEvent = {
     eventType: string;
     fromStatus: string | null;
     toStatus: string;
+    toStatusLabel: string;
+    itemTitle: string | null;
     actor: string;
     createdAt: string | null;
 };
@@ -135,6 +137,7 @@ function ItemCard({
 }) {
     const [reason, setReason] = useState('');
     const [processing, setProcessing] = useState(false);
+    const [transitionError, setTransitionError] = useState('');
 
     function moveTo(status: string) {
         if (!canManage || processing || !item.transitions.some((option) => option.key === status)) {
@@ -142,6 +145,7 @@ function ItemCard({
         }
 
         setProcessing(true);
+        setTransitionError('');
         router.post(
             branchBase + '/items/' + item.id + '/transition',
             {
@@ -153,6 +157,9 @@ function ItemCard({
             {
                 preserveScroll: true,
                 onFinish: () => setProcessing(false),
+                onError: (errors) => setTransitionError(
+                    String(errors.to_status ?? errors.revision ?? errors.idempotency_key ?? 'تغییر وضعیت ثبت نشد؛ پرونده را تازه‌سازی کنید.'),
+                ),
                 onSuccess: () => setReason(''),
             },
         );
@@ -221,6 +228,7 @@ function ItemCard({
                             </Button>
                         ))}
                     </div>
+                    {transitionError !== '' && <p className="text-sm text-destructive" role="alert">{transitionError}</p>}
                 </div>
             )}
         </article>
@@ -483,7 +491,7 @@ export default function IndustryWorkflowsIndex({
                                             <span className="text-muted-foreground">{event.actor}</span>
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {event.fromStatus ? event.fromStatus + ' ← ' : ''}{event.toStatus} · نسخه {event.revision} · پرونده #{event.itemId}
+                                            {event.fromStatus ? event.fromStatus + ' ← ' : ''}{event.toStatusLabel} · {event.itemTitle ?? 'پرونده'} · نسخه {event.revision}
                                         </p>
                                     </div>
                                     <time className="text-xs text-muted-foreground" dir="ltr">{event.createdAt ?? '—'}</time>
