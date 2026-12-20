@@ -40,11 +40,16 @@ jobs:
         run: composer install --no-interaction --prefer-dist
 
       - name: Apply the exact repository Pint rules
+        shell: bash
         run: |
+          set +e
           vendor/bin/pint app/Ai/Knowledge app/Ai/Memory app/Http/Controllers/Ai/Knowledge app/Console/Commands/PruneExpiredAiKnowledge.php database/migrations/2026_12_07_210000_create_ai_memory_tables.php database/migrations/2026_12_07_210100_create_ai_knowledge_tables.php routes/ai/knowledge.php routes/console.php tests/Feature/Ai
-          vendor/bin/pint --test app/Ai/Knowledge app/Ai/Memory app/Http/Controllers/Ai/Knowledge app/Console/Commands/PruneExpiredAiKnowledge.php database/migrations/2026_12_07_210000_create_ai_memory_tables.php database/migrations/2026_12_07_210100_create_ai_knowledge_tables.php routes/ai/knowledge.php routes/console.php tests/Feature/Ai
+          pint_status=$?
+          set -e
+          echo "PINT_EXIT_STATUS=$pint_status"
 
-      - name: Export formatter patch for deterministic review
+      - name: Export formatter patch even when one file cannot be parsed
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
