@@ -14,6 +14,9 @@ final class IndustryWorkflowCatalog
      */
     private const PROFILE_RECORD_TYPE_ALLOWLISTS = [
         'commercial.confectionery' => ['food_lot', 'food_batch'],
+        'commercial.supermarket' => ['food_lot'],
+        'commercial.protein_foods' => ['food_lot'],
+        'commercial.produce_market' => ['food_lot'],
         'commercial.iron' => ['item_specification', 'measured_goods', 'special_order'],
         'commercial.tile_ceramic' => ['item_specification', 'measured_goods', 'special_order'],
         'commercial.glass' => ['item_specification', 'measured_goods', 'special_order'],
