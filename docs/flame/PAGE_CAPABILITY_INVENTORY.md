@@ -553,7 +553,7 @@ The Gaming reports page now has a dedicated bounded aggregate read for completed
 
 ## Tool catalog count reconciliation — 2026-12-19
 
-The current source inventory contains **240 unique keys across 37 tagged providers**: **99 read-only tools, 139 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool**. Counts were regenerated from the registered provider definitions and cross-checked against `ActionsServiceProvider`. They are static source-level counts, not a claim that every key is visible in one conversation. `AiExtensionRegistry::toolDefinitions` filters each provider using trusted context and applies the configured 192-definition / 192,000-byte bounds; it records omitted-definition telemetry when a conversation exceeds either bound. The 131-page inventory remains a route/controller/operation-family map and does not imply full CRUD coverage or service-level verification for every page.
+The current source inventory contains **241 unique keys across 37 tagged providers**: **100 read-only tools, 139 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool**. Counts were regenerated from the registered provider definitions and cross-checked against `ActionsServiceProvider`. They are static source-level counts, not a claim that every key is visible in one conversation. `AiExtensionRegistry::toolDefinitions` filters each provider using trusted context and applies the configured 192-definition / 192,000-byte bounds; it records omitted-definition telemetry when a conversation exceeds either bound. The 131-page inventory remains a route/controller/operation-family map and does not imply full CRUD coverage or service-level verification for every page.
 
 
 ## Hospitality read-to-action selectors — 2026-12-18
@@ -889,3 +889,8 @@ The Ledger page now exposes `finance.cost_center.update` for manager-approved di
 ## Payroll run read capability audit — 2026-12-20
 
 The existing `workspace.payroll.runs.read` action is registered in `ActionsToolProvider` and covered by `PayrollTimeEntrySummaryReadToolTest`. It reuses PayrollAuthorization, scopes operational summaries to authorized branches and only returns run-level amounts after a separate `payroll.compensation.view` check with branch-scope revalidation. This audit found no missing unique key; no duplicate registration should be added to PayrollActionToolProvider. Payroll calculations, approvals, posting, disbursement and corrections remain human/reviewer-controlled.
+
+
+## Store stock reservation overview — 2026-12-20
+
+The Store inventory/operations assistant surface now exposes `store.stock.reservations.summary.read` as a read-only aggregate. It returns up to 50 branch groups with total reservation counts and reserved/released/consumed counts, scoped to the active Tenant/Workspace and authorized branch assignments. No quantities, product details, customer data, reservation/order IDs, stock balances or financial values are returned. The action is available to Store-profile users with `operations.view` or an active branch membership; mutations, release/consume transitions and stock movement stay in the normal authenticated UI/service workflow.
