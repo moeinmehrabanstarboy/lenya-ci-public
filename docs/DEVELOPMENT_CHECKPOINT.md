@@ -3839,3 +3839,29 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - در کد قبلی `4a98861` تست PHP و rollback/reapply SQLite موفق بودند؛ بررسی امنیت dependency موفق بود؛ static quality فقط به دلیل قالب‌بندی چهار فایل شکست خورد. قالب‌بندی canonical از Oxfmt روی SHA `77bdf1b40d28444068d02de28fb7cbc6902bb406` استخراج، اعمال و فایل موقت حذف شد. این نتیجه جای CI نهایی را نمی‌گیرد.
 - آخرین refs هنگام ثبت: feature=`2b06ab4658c134fc1603900d738598ec7120e46d`, development=`ff6720529ecb024c84db85a6a35d7b10d6d0dbc5`, main=`0339f608ea3055254128e7008210a1311838a14d`. تغییر مستقل development به شاخه مأموریت منتقل نشده؛ main دست‌نخورده است.
 - اقدام بعدی: CI روی `2b06ab4` را بررسی کن؛ شکست Pint/Oxfmt/PHPUnit/frontend/build را با log واقعی اصلاح کن؛ سپس viewport/RTL/light-dark و کنتراست را بررسی و زیرسیستم بعدی preferences/onboarding را ادامه بده.
+
+## برش سوم — Contextual Assistance و Progressive Onboarding (2026-12-20)
+- Branch: `feature/lenya-comprehensive-ux-experience`.
+- Base branch SHA: `3fb61c6efa47cc7ff718a757d24ddfe5050c822c`.
+- آخرین Commit کد: `0f20d7d7748f6305144d302cc04a1e3e4e95e45d`.
+- Commit قبلی Contextual Assistance: `65791412fdba821ac32b289db077da26cab0736c`.
+- Commit اصلاح CSS reduced-motion: `e218daccbd4eaeb8077e0a70972605e5797e5959`.
+- Commit قبلی server-backed preferences: `2b06ab4658c134fc1603900d738598ec7120e46d`.
+- آخرین refs بررسی‌شده: development=`fa8a71376b593bd6c5781dd41de530bb9f337eec`, main=`0339f608ea3055254128e7008210a1311838a14d`. هیچ commit از سوی این مأموریت روی آن دو شاخه ایجاد نشده است.
+- **Contextual Assistance**: راهنمای صفحه با ۷ context، نکات و تور سه مرحله‌ای، Sheet/Focus قابل دسترس، auto-open محدود در dashboard، قابلیت بازکردن دستی و لینک /docs پیاده شد. dismissal per-user در preference row مستقل ذخیره می‌شود.
+- **Progressive Onboarding**: چک‌لیست ۴ مرحله‌ای در dashboard افزوده شد؛ لینک profile/appearance/workspace/docs، وضعیت complete/skipped/pending، progressbar، state feedback و persist per-account.
+- **Backend**: UserPreferenceService allow-list مراحل راهنما و onboarding را نگه می‌دارد؛ controller/request و routeهای authenticated، CSRF و throttle برای update اضافه شدند. هر مرحله یک کلید مستقل دارد تا write هم‌زمان مرحله‌های مختلف overwrite نشود.
+- **Frontend files جدید**: `resources/js/components/contextual-help.tsx`, `resources/js/components/progressive-onboarding-checklist.tsx`, `tests/Frontend/DesignSystem/contextual-help.test.mjs`, `tests/Frontend/DesignSystem/onboarding-checklist.test.mjs`.
+- **Dashboard**: `resources/js/pages/dashboard.tsx` چک‌لیست را پیش از فعال‌ترین فضاها نمایش می‌دهد.
+- **PHP files**: controller/request راهنما و onboarding، `UserPreferenceService` و `routes/settings.php` توسعه یافتند؛ Feature testهای preference و onboarding افزوده شدند.
+- **تست‌های جدید**: `ContextualHelpPreferenceTest`, `OnboardingChecklistPreferenceTest`, `theme-palette.test.mjs`, `contextual-help.test.mjs`, `onboarding-checklist.test.mjs`؛ به اسکریپت frontend contracts متصل شده‌اند.
+- **CI روی 6579141**: security audit موفق شد. quality در full SQLite PHPUnit in progress بود و سپس با push Commit بعدی از ادامه بازماند؛ MySQL migrations موفق شدند، اجرای کامل Laravel در MySQL قبل از پایان با push بعدی cancelled شد، migration rollback/reapply موفق بود. بنابراین هیچ ادعای قبولی کامل روی این SHA نداریم.
+- **CI روی 0f20d7d**: سه run جدید (tests/security-audit/operations-mysql) ساخته شده‌اند و هنگام ثبت این Checkpoint هنوز queued/pending بودند. نتیجه skipped، cancelled یا متعلق به SHA قبلی قبول محسوب نمی‌شود.
+- **قالب‌بندی**: CSS reduced-motion selector که در static quality روی SHA قبلی fail شده بود در `e218dacc` اصلاح شد. باید نتیجه formatter/static quality روی exact-head جدید بررسی شود.
+- **محیط**: working tree محلی WAMP در دسترس نشست نیست؛ تست‌های واقعی از GitHub Actions گزارش می‌شوند. مرورگر واقعی و contrast audit هنوز انجام نشده‌اند.
+- اقدام بعدی:
+  1. runهای commit `0f20d7d` را تا پایان دنبال کن؛ quality job log را برای Oxfmt/Pint/tsc/contracts/build بازبینی کن.
+  2. شکست‌های واقعی را اصلاح و روی همین branch commit کن.
+  3. MySQL 8.4 کامل، SQLite/PHPUnit، frontend contracts و build باید exact-head green شوند.
+  4. سپس گسترش UserPreferenceService برای locale/direction/timezone و بعد Contextual Assistance عمیق‌تر و onboarding plan-aware.
+  5. قبل از هر ادامه، refهای branch/development/main و همین Checkpoint را دوباره بخوان.
