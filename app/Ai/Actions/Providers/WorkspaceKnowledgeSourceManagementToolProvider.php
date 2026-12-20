@@ -555,9 +555,10 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                 'output_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['status', 'previous_source_id', 'source_id', 'source_title', 'version_number'],
+                    'required' => ['status', 'scope', 'previous_source_id', 'source_id', 'source_title', 'version_number'],
                     'properties' => [
                         'status' => ['type' => 'string', 'enum' => ['promoted']],
+                        'scope' => ['type' => 'string', 'enum' => ['workspace']],
                         'previous_source_id' => ['type' => 'integer', 'minimum' => 1],
                         'source_id' => ['type' => 'integer', 'minimum' => 1],
                         'source_title' => ['type' => 'string', 'maxLength' => 180],
@@ -613,9 +614,10 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                 'output_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['status', 'previous_source_id', 'source_id', 'source_title', 'version_number', 'restored_from_version_number'],
+                    'required' => ['status', 'scope', 'previous_source_id', 'source_id', 'source_title', 'version_number', 'restored_from_version_number'],
                     'properties' => [
                         'status' => ['type' => 'string', 'enum' => ['restored']],
+                        'scope' => ['type' => 'string', 'enum' => ['workspace']],
                         'previous_source_id' => ['type' => 'integer', 'minimum' => 1],
                         'source_id' => ['type' => 'integer', 'minimum' => 1],
                         'source_title' => ['type' => 'string', 'maxLength' => 180],
