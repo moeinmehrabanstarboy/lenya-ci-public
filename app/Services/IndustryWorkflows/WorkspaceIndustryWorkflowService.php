@@ -204,6 +204,7 @@ final class WorkspaceIndustryWorkflowService
                 'title' => $definition['title'],
                 'workflowTitle' => $definition['workflow_title'] ?? $definition['title'],
                 'description' => $definition['description'],
+                'privacyMode' => $definition['privacy_mode'] ?? null,
                 'recordTypes' => $typeOptions,
                 'statuses' => $statusCounts,
                 'statusLabels' => $statusLabels,
