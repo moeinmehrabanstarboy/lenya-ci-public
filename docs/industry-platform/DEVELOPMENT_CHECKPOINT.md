@@ -876,3 +876,38 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 3. Systematic role-by-route deny-by-default review and owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance.
 4. Official manuals, edition-specific kit eligibility, provider/device integrations, specialist reporting and approved inventory/ledger handoffs.
 5. Keep PR #174 Draft. No merge/rebase or change to `main` without explicit owner approval.
+
+
+## Resume checkpoint — 2026-12-20 (active branch membership denial)
+
+### Exact feature state
+- Latest branch tip before this mission checkpoint append: `1ebe831134b9ea47a25463d1b09e368e7b46e584` (`docs: record active-branch assignment security coverage`).
+- At this check: **600 ahead / 1,828 behind** `development`; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; `development` observed at `487e0ba6bc1a554d7523a246e6564c0a74234757`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #174 remains open Draft, unmerged and mergeable=false. No merge/rebase/force update was performed.
+- Exact-head GitHub Actions run and combined-status lookup returned no records. No current-head CI pass is claimed.
+
+### New branch authorization regression
+- Added `test_workspace_member_without_active_branch_membership_cannot_read_workflow` to `WorkspaceIndustryWorkflowTest.php`.
+- It creates a valid owner, tenant, business Workspace and active branch; then creates a tenant/workspace member without any active branch-membership row and asserts the HTTP show route returns 403, with no workflow items or events created.
+- The service already derives branch scope for all non-owner/admin users and denies a requested branch not in the active assignment list. This test makes the empty assignment case explicit; a user cannot infer all-branch access from Workspace membership alone.
+
+### Current source test inventory
+- Industry Pack Registry Unit: **22 methods** (including complete/bidirectional mapping of all 64 selectable profiles to the 51 commercial, 10 industrial and three contracting type values).
+- Industry Workflow Catalog Unit: **15 methods**.
+- Industry Workflow Feature: **24 methods** (all 57 workflow-bound profiles have data-driven create coverage).
+- Payroll schema Feature: **5 methods**.
+- The 24 Feature methods include no-branch-membership read denial, branch-viewer write denial, member read-only, cross-branch/item idempotency, append-only audit events, medical transition-note rejection, localized select read model and profile-specific occupational records.
+- These are authored test methods only. No local or exact-head test pass is claimed.
+
+### Documentation
+- README, current coverage, acceptance, traceability, feature-gap and implementation roadmap now state 24 Workflow Feature methods and record the active branch membership requirement.
+- The profile/route/permission matrix and occupational matrix still cover 65 profile definitions, 64 selectable profiles, 57 workflow bindings, 23 domains and the 27 visible APEX occupational-menu categories.
+- The source catalogue documents official product feature descriptions and distinguishes them from complete manuals or edition/kit eligibility evidence.
+
+### Remaining gates
+1. Exact-head full SQLite/PHPUnit, Pint/static/OpenAPI/frontend contracts, Vite production build, Composer/npm audits.
+2. Exact-head MySQL 8.4 migrations, full suite, rollback/reapply and high-contention/idempotency tests.
+3. Systematic role-by-route deny-by-default review and owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance.
+4. Official manuals, edition-specific kit eligibility, provider/device integrations, specialist reporting and approved inventory/ledger handoffs.
+5. Keep PR #174 Draft. No merge/rebase or change to `main` without explicit owner approval.
