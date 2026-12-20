@@ -3,9 +3,9 @@
 namespace App\Ai\Actions\Providers;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
+use App\Ai\Actions\ToolPermissionGuard;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
-use App\Ai\Actions\ToolPermissionGuard;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
@@ -2941,6 +2941,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 
         return [
             'operation' => 'document.version.promote',
+            'scope' => 'workspace',
             'source_id' => (int) $current->getKey(),
             'source_title' => mb_substr((string) $current->title, 0, 180, 'UTF-8'),
             'current_version' => $currentVersion,
