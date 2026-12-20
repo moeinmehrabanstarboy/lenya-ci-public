@@ -159,7 +159,7 @@ Idempotency keys are required for booking creation, booking cancellation, asset 
 | Reserved asset cannot be retired until booking is cancelled | `test_asset_cannot_be_retired_until_its_booking_is_cancelled` |
 | Branch-scoped manager cannot cross branch read/write boundary | `test_branch_scoped_manager_cannot_read_or_manage_another_branch` |
 | HTTP route enforces Workspace membership and foreign tenant/record isolation | `test_rental_routes_enforce_workspace_and_record_tenant_scope` |
-| Handover, return charges, partial receipt and balanced journal entries | `test_handover_return_and_balance_receipt_post_balanced_ledger_entries` |
+| Handover, return charges, partial receipt and balanced journal entries; replaying handover/return/payment does not duplicate journals or events | `test_handover_return_and_balance_receipt_post_balanced_ledger_entries` |
 | Deposit refund is bounded, idempotent and ledger-backed | `test_unused_deposit_is_refunded_once_and_refund_is_ledger_backed` |
 
 These seven methods are authored in `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php`. The first five lifecycle/security tests plus the original asset-summary version were on a previously SQLite-tested head; the expanded full-scope aggregate fixture and route-level isolation test are later code additions and still require an exact-head CI run.
