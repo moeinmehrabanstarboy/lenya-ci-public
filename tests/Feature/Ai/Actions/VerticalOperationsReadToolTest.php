@@ -18,6 +18,7 @@ use App\Services\Restaurant\RestaurantService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -1341,7 +1342,7 @@ final class VerticalOperationsReadToolTest extends TestCase
         $this->assertTrue($ownerResult['financials_visible']);
         $ownerAllowedList = collect($ownerResult['lists'])->firstWhere('name', 'فهرست شعبه مجاز');
         $this->assertNotNull($ownerAllowedList);
-        $this->assertSame('1250.5000', $ownerAllowedList['items'][0]['unit_price']);
+        $this->assertSame(0, Decimal::compare('1250.5000', $ownerAllowedList['items'][0]['unit_price']));
 
         $reader = User::factory()->create();
         $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
