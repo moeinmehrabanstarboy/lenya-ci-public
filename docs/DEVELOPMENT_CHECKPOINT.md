@@ -1886,3 +1886,17 @@
 - Temporary formatter workflows were all removed; there are no `temporary-*` workflows remaining in the development or final feature tree.
 - Final protected refs at the time of checkpoint: `development=4d9b9d6a7258d19939c256bbeb6afba8c8b1791f`; `main=0339f608ea3055254128e7008210a1311838a14d`. Main was never modified.
 - Owner-side Windows/WAMP local visual smoke test remains to be done after pulling development; this CI browser test ran in isolated Chromium, not on the owner's local WAMP environment.
+
+
+## Lenya Club — isolated mission checkpoint (2026-12-20)
+
+- Dedicated mission branch: `feature/lenya-club-personal-experience`; created directly from `development` SHA `4abfec3d804688cd7e00721346ae2904976e0114` after confirming that the branch did not exist.
+- Protected refs at initial creation: `development=4abfec3d804688cd7e00721346ae2904976e0114`, `main=0339f608ea3055254128e7008210a1311838a14d`. Both have remained untouched by this mission.
+- Latest implementation commit before this checkpoint: `20bfde251cc83cf12ce90bbf43f461bbab0480cb`. This checkpoint is committed after that implementation SHA on the same feature branch.
+- Implemented foundation: independent append-only `lenya_club_xp_ledger`; user-keyed idempotent server award service with per-user row locking and daily/weekly caps; five configurable seeded levels; settings for enabled state and caps; user-facing `/club` Inertia page; platform-admin Club center routes and UI; mission XP field distinct from redeemable points; XP awards on trusted automatic mission completion and admin-approved manual completion.
+- Admin authorization reuses the existing `EnsureGrowthPlatformAdmin` middleware inherited from the current `/admin/growth` route group. User Club route is in the existing authenticated/verified group and is not subscription- or Workspace-entitlement-gated. All progress queries and ledger entries are keyed by authenticated user ID.
+- Changed/new implementation files are enumerated in `docs/checkpoints/LENYA_CLUB.md`.
+- Tests added: `tests/Feature/LenyaClub/LenyaClubExperienceTest.php` covers XP idempotency, ledger separation from spendable points, daily cap enforcement, trusted mission integration and append-only behavior. These tests have **not yet been verified green**.
+- CI: exact implementation head `39363295adcb896a139cca64ef61f710c9a8b832` had a successful security-audit run `50674935967`; its tests run was canceled after later rapid commits. The current head before checkpoint `20bfde251cc83cf12ce90bbf43f461bbab0480cb` has a tests run queued/pending (`50675056615`); no full-suite, MySQL or browser success is claimed for current head yet.
+- Not implemented yet: game engines (inventory and financial intelligence), Flame Lab capabilities and quota controls, QR generator, poster studio/template library, quests beyond existing Platform Missions, badges/customizable cosmetics, comprehensive analytics/audit console, browser/device QA and full responsive/RTL/theme/accessibility review.
+- Next actions: verify final-head SQLite/quality, MySQL, and security workflows; fix failures; add isolated game/creative tools and server-verifiable progression; extend administration; run browser tests; update checkpoints after each major milestone. Do not merge this branch or alter `development`/`main` without explicit owner authorization.
