@@ -808,3 +808,34 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 4. Finish product manuals and exact software-level/kit eligibility mapping; verify standalone product pages that were unavailable in the current web pass.
 5. Implement and validate approved inventory/ledger handoffs, domain reports, supplier/customer integrations and device-specific external services without duplicating core Store/Finance ledgers.
 6. Keep PR #174 Draft. No merge/rebase, force update or change to `main` without explicit authorization.
+
+
+## Resume checkpoint — 2026-12-20 (profile-family validation)
+
+### Exact branch and comparison
+- Latest test/code commit: `8261ec8d6bdcdc64d7703443470851046cdc9483` (`test(workspaces): verify every selectable profile maps to a valid organization type`).
+- At this check: `feature/lenya-industry-pack-platform` was **568 ahead / 1,828 behind** `development`, diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- `development` observed at `487e0ba6bc1a554d7523a246e6564c0a74234757`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #174 is still open Draft, unmerged and mergeable=false. Its base branch is `development`; no merge, rebase or force update has been performed.
+- Actions and combined-status lookup for the current HEAD returned no records. No CI pass is claimed.
+
+### New validation for every selectable profile family
+- Added `every_selectable_profile_resolves_to_a_supported_organization_type` to `IndustryPackRegistryTest` (registry Unit suite now **22 methods**).
+- The test iterates the 64 selectable profiles and verifies:
+  - Commercial profiles have a `business_type` present in `OrganizationBusinessType::options()`, with no conflicting industrial or contracting key.
+  - Industrial profiles have an `industry_type` present in `WorkspaceProfileCatalog::industryTypes()`, with no commercial or contracting key.
+  - Contracting profiles have a `contracting_type` present in `WorkspaceProfileCatalog::contractingTypes()`, with no commercial or industrial key.
+- Existing profile create-path coverage still exercises all 57 workflow-bound profiles through the shared Workspace provisioning service.
+
+### Current test inventory (authored, not executed on this HEAD)
+- `tests/Unit/IndustryPacks/IndustryPackRegistryTest.php`: **22 methods**.
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`: **15 methods**.
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`: **22 methods**.
+- `tests/Feature/Payroll/PayrollFoundationSchemaTest.php`: **5 methods**.
+- The explicit Unit assertion now confirms `delivery_stop` belongs to Distribution and is not exposed by Catering. The catalog type remains profile-filtered for confectionery `food_batch` and computer/mobile `assembly_job`.
+
+### Remaining
+- The exact-head SQLite/PHPUnit, static/Pint, OpenAPI/frontend contracts, Vite build, dependency audits and MySQL 8.4 migration/full-suite/rollback-reapply remain mandatory.
+- Owner WAMP/browser, responsive/RTL/keyboard/accessibility acceptance, deny-by-default role-route review, vendor manuals/edition-kit eligibility and approved inventory/ledger integrations remain open.
+- No local tests were run: no repository checkout was available in the active runtime and container DNS could not resolve github.com.
+- Preserve PR #174 as Draft; no merge/rebase or change to `main` without explicit authorization.
