@@ -157,30 +157,32 @@ class ProcurementPolicyTest extends TestCase
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
 
         $operator = User::factory()->create();
+        $roleKey = '4b9d1c32-f7ac-4dd7-903c-188efad4ab79';
         $tenant->users()->attach($operator->getKey(), [
             'role' => 'member',
             'status' => 'active',
         ]);
         $workspace->users()->attach($operator->getKey(), [
             'tenant_id' => $tenant->getKey(),
-            'role' => 'operations_only',
+            'role' => $roleKey,
             'status' => 'active',
         ]);
         WorkspaceRole::query()->create([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'role_key' => 'operations_only',
+            'role_key' => $roleKey,
             'name' => 'مدیر فروشگاه بدون مدیریت تدارکات',
             'permissions' => [
                 'procurement.view',
                 'store.manage',
+                'store.view',
             ],
             'created_by' => $owner->getKey(),
         ]);
 
         $payload = app(WorkspaceProcurementService::class)->pageData($workspace, $operator);
 
-        $this->assertSame('operations_only', $payload['currentRole']);
+        $this->assertSame($roleKey, $payload['currentRole']);
         $this->assertFalse($payload['permissions']['canConvert']);
         $this->assertFalse($payload['permissions']['canManage']);
         $this->assertFalse($payload['permissions']['canManagePolicy']);
