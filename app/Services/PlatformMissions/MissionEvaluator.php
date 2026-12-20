@@ -184,6 +184,8 @@ final class MissionEvaluator
                 metadata: ['event_key' => $lockedMission->event_key, 'source_id' => $sourceId],
             );
 
+            app(\App\Services\LenyaClub\LenyaClubAchievementService::class)->sync($lockedUser);
+
             PlatformMissionAuditEvent::query()->create([
                 'subject_user_id' => $lockedUser->getKey(),
                 'event_key' => 'mission.automatically_completed',
