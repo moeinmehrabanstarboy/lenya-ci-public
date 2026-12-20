@@ -3820,3 +3820,22 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - Commit نقشه پوشش: `f00cfb380e84412a5593cdce253dbc77a461fed1`.
 - در بررسی هم‌زمان، development به `193dc11c52eacc7f85753fad911365a31fde8bac` پیش رفته بود؛ این حرکت خارج از مأموریت است و عمداً به شاخه مستقل وارد نشد. مبنای شاخه همان `3fb61c6efa47cc7ff718a757d24ddfe5050c822c` باقی است.
 - main همچنان `0339f608ea3055254128e7008210a1311838a14d` مشاهده شد و از سوی این مأموریت تغییر نکرد.
+
+
+## برش دوم — ذخیره‌سازی ترجیحات حساب (2026-12-20)
+- Branch فعلی: `feature/lenya-comprehensive-ux-experience`.
+- Base development: `3fb61c6efa47cc7ff718a757d24ddfe5050c822c`.
+- آخرین Commit کد: `2b06ab4658c134fc1603900d738598ec7120e46d`.
+- Commit قالب‌بندی Oxfmt: `708f7752b0632bdb9a6acd591c32e4ff0926ac7c`; فایل probe موقت CI در همان تغییر نهایی حذف شده و در شاخه باقی نمانده است.
+- Commit پیشین موتور پالت: `4a98861ec6eb6a03970aa105293e7685dea43624`.
+- ذخیره palette در جدول `user_preferences`، با unique key روی user_id + preference_key و cascade delete انجام می‌شود.
+- `UserPreferenceService` با allow-list، خروجی پیش‌فرض و خواندن/نوشتن بر اساس شناسه کاربر پیاده‌سازی شد.
+- API تنظیم palette زیر auth، CSRF، validation و throttle ثبت شد.
+- `uxPreferences` به Inertia props اضافه شد؛ palette در شروع اپ از سرور hydrate می‌شود و در صورت نبود مقدار سرور از localStorage استفاده می‌کند.
+- تغییر palette local-first است؛ سپس endpoint سرور فراخوانی می‌شود. شکست شبکه مقدار محلی را نگه می‌دارد و پیام وضعیت به کاربر می‌دهد.
+- تست‌های Feature برای ذخیره مقدار، رد palette ناشناخته، جداسازی داده دو حساب در props و عدم دسترسی مهمان اضافه شد.
+- تغییرات اصلی این برش: migration، UserPreferenceService، FormRequest، Controller، route، Inertia middleware، palette hook/UI و دو تست Feature/Frontend.
+- CI روی Commit کد `2b06ab4658c134fc1603900d738598ec7120e46d` در زمان ثبت این وضعیت هنوز queued/pending است؛ آزمون محلی در این محیط انجام نشده است.
+- در کد قبلی `4a98861` تست PHP و rollback/reapply SQLite موفق بودند؛ بررسی امنیت dependency موفق بود؛ static quality فقط به دلیل قالب‌بندی چهار فایل شکست خورد. قالب‌بندی canonical از Oxfmt روی SHA `77bdf1b40d28444068d02de28fb7cbc6902bb406` استخراج، اعمال و فایل موقت حذف شد. این نتیجه جای CI نهایی را نمی‌گیرد.
+- آخرین refs هنگام ثبت: feature=`2b06ab4658c134fc1603900d738598ec7120e46d`, development=`ff6720529ecb024c84db85a6a35d7b10d6d0dbc5`, main=`0339f608ea3055254128e7008210a1311838a14d`. تغییر مستقل development به شاخه مأموریت منتقل نشده؛ main دست‌نخورده است.
+- اقدام بعدی: CI روی `2b06ab4` را بررسی کن؛ شکست Pint/Oxfmt/PHPUnit/frontend/build را با log واقعی اصلاح کن؛ سپس viewport/RTL/light-dark و کنتراست را بررسی و زیرسیستم بعدی preferences/onboarding را ادامه بده.
