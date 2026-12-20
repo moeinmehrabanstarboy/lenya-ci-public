@@ -13,6 +13,7 @@ use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -303,6 +304,23 @@ final class WorkspaceIndustryWorkflowService
                 return $existing;
             }
 
+            $this->assertScheduleAvailability(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $definition['key'],
+                $recordType,
+                $details,
+            );
+            $this->assertLinkedRecordReferences(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $definition['key'],
+                $recordType,
+                $details,
+            );
+
             $organization = $lockedWorkspace->organization;
             $item = IndustryWorkflowItem::query()->create([
                 'tenant_id' => $tenant->getKey(),
@@ -518,6 +536,198 @@ final class WorkspaceIndustryWorkflowService
         }
 
         return [$tenant, $lockedWorkspace, $lockedBranch, $profile, (string) $membership->role, $canManage];
+    }
+
+    /**
+     * Prevents double-booking of shared time-bound resources.
+     *
+     * Workspace writes lock the parent Workspace row in context(), so two
+     * concurrent bookings in one Workspace cannot both pass this check.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    private function assertScheduleAvailability(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        string $domain,
+        string $recordType,
+        array $details,
+    ): void {
+        $resourceFields = match ([$domain, $recordType]) {
+            ['sports_facility', 'facility_booking'] => ['facility_name', 'instructor_name'],
+            ['medical_practice', 'appointment'] => ['practitioner'],
+            ['beauty_clinic', 'appointment'] => ['room_name', 'specialist_name'],
+            ['hair_salon', 'appointment'] => ['staff_name', 'staff_schedule_reference'],
+            default => [],
+        };
+
+        $scheduledAt = $details['scheduled_at'] ?? null;
+        $durationMinutes = (int) ($details['duration_minutes'] ?? 0);
+
+        if ($resourceFields === [] || ! is_string($scheduledAt) || $durationMinutes < 1) {
+            return;
+        }
+
+        $start = CarbonImmutable::parse($scheduledAt);
+        $end = $start->addMinutes($durationMinutes);
+        $record = IndustryWorkflowCatalog::forRecordType($domain, $recordType);
+        $nonBlockingStatuses = [
+            'cancelled',
+            'completed',
+            'no_show',
+            'rejected',
+            'withdrawn',
+            'closed',
+            'expired',
+            'returned',
+            'sold_out',
+            'settled',
+            'delivered',
+        ];
+        $blockingStatuses = array_values(array_diff(
+            array_keys($record['statuses']),
+            $nonBlockingStatuses,
+        ));
+
+        $candidates = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('domain_key', $domain)
+            ->where('record_type', $recordType)
+            ->whereIn('status', $blockingStatuses)
+            ->whereNotNull('scheduled_at')
+            ->where('scheduled_at', '<', $end)
+            ->where('scheduled_at', '>=', $start->subHours(24))
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($candidates as $candidate) {
+            $candidateDetails = $candidate->details ?? [];
+            $sharesResource = false;
+
+            foreach ($resourceFields as $field) {
+                $requestedResource = trim((string) ($details[$field] ?? ''));
+                $existingResource = trim((string) ($candidateDetails[$field] ?? ''));
+
+                if (
+                    $requestedResource !== ''
+                    && $existingResource !== ''
+                    && Str::lower($requestedResource) === Str::lower($existingResource)
+                ) {
+                    $sharesResource = true;
+
+                    break;
+                }
+            }
+
+            if (! $sharesResource || $candidate->scheduled_at === null) {
+                continue;
+            }
+
+            $candidateStart = CarbonImmutable::instance($candidate->scheduled_at);
+            $candidateDuration = max(1, (int) ($candidateDetails['duration_minutes'] ?? 60));
+            $candidateEnd = $candidateStart->addMinutes($candidateDuration);
+
+            if ($candidateStart->lt($end) && $start->lt($candidateEnd)) {
+                throw ValidationException::withMessages([
+                    'details.scheduled_at' => 'این منبع یا ارائه‌دهنده خدمت در بازه انتخاب‌شده رزرو دیگری دارد.',
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Validates references between records that form one occupational workflow.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    private function assertLinkedRecordReferences(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        string $domain,
+        string $recordType,
+        array $details,
+    ): void {
+        if ($domain === 'insurance_agency' && $recordType === 'claim_case') {
+            $policyReference = trim((string) ($details['policy_reference'] ?? ''));
+            $policy = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'insurance_agency')
+                ->where('record_type', 'policy_record')
+                ->where('details->policy_reference', $policyReference)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $policy) {
+                throw ValidationException::withMessages([
+                    'details.policy_reference' => 'پرونده خسارت باید به بیمه‌نامه ثبت‌شده در همین شعبه متصل باشد.',
+                ]);
+            }
+
+            $policyDetails = $policy->details ?? [];
+            $reportedOn = (string) ($details['reported_on'] ?? '');
+            $effectiveDate = (string) ($policyDetails['effective_date'] ?? '');
+            $expiresOn = (string) ($policyDetails['expires_on'] ?? '');
+
+            if (
+                ($effectiveDate !== '' && $reportedOn < $effectiveDate)
+                || ($expiresOn !== '' && $reportedOn > $expiresOn)
+            ) {
+                throw ValidationException::withMessages([
+                    'details.reported_on' => 'تاریخ گزارش خسارت خارج از بازه اعتبار بیمه‌نامه ثبت‌شده است.',
+                ]);
+            }
+        }
+
+        if ($domain === 'distribution' && $recordType === 'delivery_stop') {
+            $runReference = trim((string) ($details['run_reference'] ?? ''));
+            $run = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'distribution')
+                ->where('record_type', 'delivery_run')
+                ->where('reference', $runReference)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $run || in_array($run->status, ['delivered', 'returned', 'cancelled'], true)) {
+                throw ValidationException::withMessages([
+                    'details.run_reference' => 'توقف تحویل باید به سری ارسال باز و ثبت‌شده در همین شعبه متصل باشد.',
+                ]);
+            }
+
+            $sequence = (int) ($details['stop_sequence'] ?? 0);
+            $stopCount = (int) ($run->details['stop_count'] ?? 0);
+
+            if ($sequence < 1 || $sequence > $stopCount) {
+                throw ValidationException::withMessages([
+                    'details.stop_sequence' => 'ترتیب توقف باید در محدوده تعداد توقف‌های سری ارسال باشد.',
+                ]);
+            }
+
+            $duplicateSequence = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'distribution')
+                ->where('record_type', 'delivery_stop')
+                ->where('details->run_reference', $runReference)
+                ->where('details->stop_sequence', $sequence)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($duplicateSequence) {
+                throw ValidationException::withMessages([
+                    'details.stop_sequence' => 'برای این ترتیب توقف در سری ارسال، پرونده دیگری ثبت شده است.',
+                ]);
+            }
+        }
     }
 
     private function membership(Tenant $tenant, Workspace $workspace, User $actor): object
