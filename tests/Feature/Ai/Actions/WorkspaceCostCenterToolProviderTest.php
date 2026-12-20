@@ -253,7 +253,7 @@ final class WorkspaceCostCenterToolProviderTest extends TestCase
             ->where('id', $center->getKey())
             ->update(['name' => 'مرکز هزینه تغییرکرده', 'updated_at' => now()]);
 
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->expectException(ValidationException::class);
         app(ActionLifecycleService::class)->createPreview(
             'finance.cost_center.update',
             [
