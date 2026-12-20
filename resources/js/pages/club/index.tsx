@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 type Level = { key: string; title: string; minXp: number; isCurrent: boolean; isUnlocked: boolean };
 type HistoryEntry = { id: number; xp: number; description: string; source: string; createdAt: string | null };
-type Mission = { id: number; title: string; description: string | null; xpReward: number; status: string; recurrence: string };
+type Mission = { id: number; title: string; description: string | null; xpReward: number; status: string; recurrence: string; progressValue: number; targetValue: number; progressPercent: number };
 type Badge = { id: number; key: string; title: string; description: string; icon: string; earned: boolean; earnedAt: string | null };
 type Props = {
     enabled: boolean;
@@ -21,6 +21,7 @@ type Props = {
 };
 const number = (value: number) => value.toLocaleString('fa-IR');
 const date = (value: string | null) => value ? new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
+const recurrenceLabel = (value: string) => ({ daily: 'روزانه', weekly: 'هفتگی', monthly: 'ماهانه', once: 'یک‌بار' })[value] ?? 'ویژه';
 
 export default function LenyaClub({ enabled, profile, history, missions, badges, stats, personalSpace }: Props) {
     return <AppLayout breadcrumbs={[{ title: 'Lenya Club', href: '/club' }]}>
@@ -75,7 +76,7 @@ export default function LenyaClub({ enabled, profile, history, missions, badges,
 
             <section className="grid gap-6 lg:grid-cols-2">
                 <Card><CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-5 text-primary" /> مأموریت‌های پیشنهادی</CardTitle></CardHeader><CardContent className="space-y-3">
-                    {missions.length ? missions.map((mission) => <div key={mission.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{mission.title}</p><p className="mt-1 truncate text-xs text-muted-foreground">{mission.description || 'یک قدم کوچک برای رشد بردار.'}</p><p className="mt-1 text-xs text-primary">+{number(mission.xpReward)} XP · {mission.status === 'completed' ? 'تکمیل‌شده' : mission.status === 'submitted' ? 'در انتظار بررسی' : 'قابل انجام'}</p></div><Link href="/missions" aria-label={'مشاهده مأموریت ' + mission.title} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" /></Link></div>) : <p className="text-sm text-muted-foreground">در حال حاضر مأموریت فعالی وجود ندارد.</p>}
+                    {missions.length ? missions.map((mission) => <div key={mission.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{mission.title}</p><p className="mt-1 truncate text-xs text-muted-foreground">{mission.description || 'یک قدم کوچک برای رشد بردار.'}</p><p className="mt-1 text-xs text-primary">+{number(mission.xpReward)} XP · {recurrenceLabel(mission.recurrence)} · {mission.status === 'completed' ? 'تکمیل‌شده' : mission.status === 'submitted' ? 'در انتظار بررسی' : 'قابل انجام'}</p><div className="mt-2 flex items-center gap-2"><div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={'پیشرفت مأموریت ' + mission.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={mission.progressPercent}><div className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none" style={{ width: mission.progressPercent + '%' }} /></div><span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">{number(mission.progressValue)} / {number(mission.targetValue)}</span></div></div><Link href="/missions" aria-label={'مشاهده مأموریت ' + mission.title} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" /></Link></div>) : <p className="text-sm text-muted-foreground">در حال حاضر مأموریت فعالی وجود ندارد.</p>}
                     <Link href="/missions" className="inline-flex items-center gap-2 pt-1 text-sm font-bold text-primary">همه مأموریت‌ها <ArrowLeft className="size-4" /></Link>
                 </CardContent></Card>
                 <Card><CardHeader><CardTitle className="flex items-center gap-2"><Gamepad2 className="size-5 text-primary" /> فعالیت‌های باشگاه</CardTitle></CardHeader><CardContent className="space-y-3">
