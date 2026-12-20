@@ -212,7 +212,7 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - Medical-practice appointment records use a fixed generic title, reject direct contact-name/phone fields, accept only a non-identifying opaque reference, and reject free-form transition notes. No diagnosis, prescription or clinical-history schema is provided.
 - A data-driven Feature test now creates a valid first record in every one of the 65 workflow-bound selectable Workspace profiles (not only the nine requested new verticals). Focused create-path tests also cover the additional confectionery production batch, insurance claim case, delivery stop, salon service package, car-wash membership card and computer/mobile assembly job. The catalogue Unit test separately checks every registered domain and every record type's state graph and field schema.
 - Select-type field values are still stored as stable catalogue keys but are rendered in read models using the corresponding server-owned localized option labels.
-- The Industry Workflow suite now contains 17 catalogue Unit tests and 27 Feature tests. The payroll schema Feature suite contains a migration replay check; the dedicated MySQL workflow independently exercises migration rollback/reapply.
+- The Industry Workflow suite now contains 17 catalogue Unit tests and 29 Feature tests. The payroll schema Feature suite contains a migration replay check; the dedicated MySQL workflow independently exercises migration rollback/reapply.
 - These are code/test additions on the mission branch. They remain unverified by exact-head CI until the full workflow matrix runs.
 
 
