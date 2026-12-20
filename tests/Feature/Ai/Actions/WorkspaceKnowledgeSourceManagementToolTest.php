@@ -376,7 +376,7 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
     }
 
 
-    public function test_manager_can_promote_ready_pdf_version_only_after_approval_and_preserve_history(): void
+    public function test_manager_can_promote_and_restore_pdf_versions_only_after_approval_and_preserve_history(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
         Queue::fake();
@@ -480,7 +480,60 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         );
         $this->assertSame(1, $supersededCatalog['returned']);
         $this->assertSame(1, $supersededCatalog['sources'][0]['version_number']);
+
         $this->assertFalse($supersededCatalog['sources'][0]['is_current_version']);
+
+        $activeSnapshot = $manager->findForManagement($owner, (int) $candidate->getKey());
+        $historicalSnapshot = $manager->findForManagement($owner, (int) $current->getKey());
+        $restoreArguments = [
+            'source_id' => (int) $candidate->getKey(),
+            'expected_updated_at' => $activeSnapshot->updated_at->toISOString(),
+            'expected_revision' => $manager->managementRevision($activeSnapshot),
+            'historical_source_id' => (int) $current->getKey(),
+            'historical_expected_updated_at' => $historicalSnapshot->updated_at->toISOString(),
+            'historical_expected_revision' => $manager->managementRevision($historicalSnapshot),
+            'confirm_restore' => true,
+        ];
+        $restorePending = $actions->createForChat(
+            'workspace.knowledge.source.restore_version',
+            $restoreArguments,
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $restorePending['status']);
+        $this->assertSame(1, $restorePending['preview']['historical_version']);
+        $this->assertSame(3, $restorePending['preview']['next_version']);
+        $this->assertSame('ready', $candidate->fresh()->status);
+        $this->assertSame('superseded', $current->fresh()->status);
+
+        $restoreApproval = $this->ownerActionContext($owner, $tenant, $workspace, $restorePending['id']);
+        $actions->approve($restorePending['id'], $restorePending['snapshot_hash'], $restoreApproval);
+        $restored = $actions->execute($restorePending['id'], $restorePending['snapshot_hash'], $restoreApproval);
+
+        $this->assertSame('completed', $restored->status);
+        $this->assertSame('restored', $restored->result['status']);
+        $this->assertSame((int) $candidate->getKey(), $restored->result['previous_source_id']);
+        $this->assertSame((int) $current->getKey(), $restored->result['source_id']);
+        $this->assertSame(3, $restored->result['version_number']);
+        $this->assertSame(1, $restored->result['restored_from_version_number']);
+
+        $restoredDocument = $current->fresh();
+        $formerActive = $candidate->fresh();
+        $this->assertSame('ready', $restoredDocument->status);
+        $this->assertSame('Warehouse policy', $restoredDocument->title);
+        $this->assertSame(3, $restoredDocument->metadata['version_number']);
+        $this->assertTrue($restoredDocument->metadata['is_current_version']);
+        $this->assertSame(1, $restoredDocument->metadata['restored_from_version_number']);
+        $this->assertSame('superseded', $formerActive->status);
+        $this->assertSame(2, $formerActive->metadata['version_number']);
+        $this->assertFalse($formerActive->metadata['is_current_version']);
+        $this->assertSame((int) $current->getKey(), $formerActive->metadata['superseded_by_source_id']);
+
+        Storage::disk('local')->assertExists($currentStorage);
+        Storage::disk('local')->assertExists($candidateStorage);
+        $this->assertSame($currentChunks, AiKnowledgeChunk::query()->where('source_id', $current->getKey())->count());
+        $this->assertSame($candidateChunks, AiKnowledgeChunk::query()->where('source_id', $candidate->getKey())->count());
+
     }
 
     public function test_version_promotion_rejects_missing_confirmation_stale_revision_and_unsupported_candidate(): void
@@ -569,6 +622,82 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
     }
 
 
+
+    public function test_version_restore_requires_confirmation_and_a_matching_version_history(): void
+    {
+        [$owner, , , $context] = $this->createWorkspaceContext();
+        Queue::fake();
+        $manager = app(KnowledgeSourceManager::class);
+        $current = $this->createReadyVersionDocument(
+            $manager,
+            $owner,
+            'current-v3.pdf',
+            'Current PDF',
+            'Current approved policy version.',
+            'pdf',
+        );
+        $historical = $this->createReadyVersionDocument(
+            $manager,
+            $owner,
+            'unrelated-v1.pdf',
+            'Unrelated PDF',
+            'Unrelated previous policy version.',
+            'pdf',
+        );
+
+        $current->forceFill([
+            'metadata' => array_merge($current->metadata ?? [], [
+                'version_group_id' => (string) Str::uuid(),
+                'version_number' => 3,
+                'is_current_version' => true,
+            ]),
+        ])->save();
+        $historical->forceFill([
+            'status' => 'superseded',
+            'metadata' => array_merge($historical->metadata ?? [], [
+                'version_group_id' => (string) Str::uuid(),
+                'version_number' => 1,
+                'is_current_version' => false,
+                'superseded_by_source_id' => (int) $current->getKey(),
+            ]),
+        ])->save();
+
+        $currentSnapshot = $manager->findForManagement($owner, (int) $current->getKey());
+        $historicalSnapshot = $manager->findForManagement($owner, (int) $historical->getKey());
+        $arguments = [
+            'source_id' => (int) $current->getKey(),
+            'expected_updated_at' => $currentSnapshot->updated_at->toISOString(),
+            'expected_revision' => $manager->managementRevision($currentSnapshot),
+            'historical_source_id' => (int) $historical->getKey(),
+            'historical_expected_updated_at' => $historicalSnapshot->updated_at->toISOString(),
+            'historical_expected_revision' => $manager->managementRevision($historicalSnapshot),
+        ];
+        $registry = app(ToolRegistry::class);
+
+        try {
+            $registry->preview('workspace.knowledge.source.restore_version', [
+                ...$arguments,
+                'confirm_restore' => false,
+            ], $context);
+            $this->fail('Restoration must require explicit confirmation.');
+        } catch (ValidationException) {
+            $this->assertSame('ready', $current->fresh()->status);
+            $this->assertSame('superseded', $historical->fresh()->status);
+        }
+
+        try {
+            $registry->preview('workspace.knowledge.source.restore_version', [
+                ...$arguments,
+                'confirm_restore' => true,
+            ], $context);
+            $this->fail('A document from a different version group must not be restored.');
+        } catch (ValidationException) {
+            $this->assertSame('ready', $current->fresh()->status);
+            $this->assertSame('superseded', $historical->fresh()->status);
+        }
+    }
+
+
     public function test_only_workspace_managers_can_discover_management_catalog_or_source_deletion(): void
     {
         [$owner, $tenant, $workspace, $ownerContext] = $this->createWorkspaceContext();
@@ -599,6 +728,7 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $this->assertNotContains('workspace.knowledge.source.replace_text', $memberKeys);
         $this->assertNotContains('workspace.knowledge.source.delete', $memberKeys);
         $this->assertNotContains('workspace.knowledge.source.promote_version', $memberKeys);
+        $this->assertNotContains('workspace.knowledge.source.restore_version', $memberKeys);
 
         try {
             $provider->preview('workspace.knowledge.sources.manage.read', [], $memberContext);
