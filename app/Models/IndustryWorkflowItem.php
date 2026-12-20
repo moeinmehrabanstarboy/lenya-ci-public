@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class IndustryWorkflowItem extends Model
 {
+    use HasTenantScope;
+
     protected $fillable = [
         'tenant_id',
         'workspace_id',
