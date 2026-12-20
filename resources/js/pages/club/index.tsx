@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Award, Flame, Gamepad2, Sparkles, Target, Trophy, Zap } from 'lucide-react';
+import { ArrowLeft, Award, Flame, Gamepad2, QrCode, Sparkles, Target, Trophy, Zap } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -68,6 +68,15 @@ export default function LenyaClub({ enabled, profile, history, missions, stats, 
                     {profile.levels.map((level) => <Card key={level.key} className={level.isCurrent ? 'border-primary/50 bg-primary/[0.04] shadow-sm' : ''}><CardContent className="p-4"><div className="flex items-center justify-between gap-2"><span className={'flex size-10 items-center justify-center rounded-xl ' + (level.isUnlocked ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}><Trophy className="size-5" /></span>{level.isCurrent && <span className="text-[11px] font-bold text-primary">سطح فعلی</span>}{!level.isUnlocked && <span className="text-[11px] text-muted-foreground">قفل</span>}</div><h3 className="mt-3 font-bold">{level.title}</h3><p className="mt-1 text-xs text-muted-foreground">{number(level.minXp)} XP</p></CardContent></Card>)}
                 </div>
             </section>
+
+            <section className="grid gap-3 sm:grid-cols-2">
+                <Link href="/club/qr" className="group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><QrCode className="size-5" /></span>
+                    <span className="min-w-0 flex-1"><span className="block font-bold">سازنده QR</span><span className="mt-1 block text-xs text-muted-foreground">ساخت، شخصی‌سازی و دریافت خروجی برداری</span></span>
+                    <ArrowLeft className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
+                </Link>
+            </section>
+
             <section className="grid gap-6 lg:grid-cols-2">
                 <Card><CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-5 text-primary" /> مأموریت‌های پیشنهادی</CardTitle></CardHeader><CardContent className="space-y-3">
                     {missions.length ? missions.map((mission) => <div key={mission.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{mission.title}</p><p className="mt-1 truncate text-xs text-muted-foreground">{mission.description || 'یک قدم کوچک برای رشد بردار.'}</p><p className="mt-1 text-xs text-primary">+{number(mission.xpReward)} XP · {mission.status === 'completed' ? 'تکمیل‌شده' : mission.status === 'submitted' ? 'در انتظار بررسی' : 'قابل انجام'}</p></div><Link href="/missions" aria-label={'مشاهده مأموریت ' + mission.title} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" /></Link></div>) : <p className="text-sm text-muted-foreground">در حال حاضر مأموریت فعالی وجود ندارد.</p>}
