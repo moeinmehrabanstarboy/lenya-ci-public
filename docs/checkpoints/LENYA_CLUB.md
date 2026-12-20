@@ -245,3 +245,14 @@ Before continuing, re-fetch GitHub refs and this checkpoint, confirm current bra
 - Earlier security on bba succeeded, but current f6 security must complete before claiming a current-head result.
 - MySQL run `50692734814` on bba passed migrations and was running the full Laravel suite; it is not exact-head f6 evidence.
 - Next: verify current f6 SQLite full suite, static quality, OpenAPI, frontend contracts, build, separate loyalty regressions, security, MySQL migrations/full suite/rollback-reapply. Fix only any evidence-backed current-head failure.
+
+
+## Second exact Pint correction — 2026-12-20
+
+- The f6 exact-head tests run `50693114232` confirmed full SQLite PHPUnit, receipt integrity, workflow regression and SQLite migration rollback/reapply all succeeded, but static quality still reported two formatting differences in `LenyaClubExperienceService.php`:
+  - required a blank line before the idempotent `return $existing`.
+  - required the imported `Carbon::MONDAY` reference instead of the fully qualified class name at both ISO week boundaries.
+- Both exact formatter differences are fixed in `6fc55e0275e3106688cf5bcc319332989d950126`. No business logic changed in this formatting-only repair.
+- Fresh exact-head CI for `6fc55e...`: tests `50693464478` QUEUED; security `50693464584` QUEUED; operations-mysql `50693464455` PENDING.
+- f6 MySQL run `50693114226` had passed migrations and was still running the full Laravel suite; new exact-head MySQL run is required for final evidence.
+- Next: require Pint, OpenAPI lint, frontend contracts, Vite build, SQLite loyalty regressions, full MySQL suite and MySQL rollback/reapply to complete successfully before calling the candidate validated.
