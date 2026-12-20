@@ -565,7 +565,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
                     cardScrollWidth: element.scrollWidth,
                     columnCount: getComputedStyle(element)
                         .gridTemplateColumns.trim()
-                        .split(/\\s+/).length,
+                        .split(/\s+/).length,
                     figureWidth: figure?.clientWidth ?? 0,
                     figureScrollWidth: figure?.scrollWidth ?? 0,
                     figureRight: figureBounds?.right ?? 0,
