@@ -110,3 +110,8 @@ This is broad Lenya category support, not a claim of full vendor parity. Detaile
 The 64 selectable profile definitions were structurally cross-checked against the organization-type catalogues: 51 canonical commercial business-type values, 10 industrial-type values and three contracting-type values, with no missing or conflicting family mapping. All 57 workflow-bound profiles declare `industry_workflows` as a primary module and resolve to one of the 23 registered workflow domains. This source-catalogue consistency check does not substitute for executing the Unit and Feature suites.
 
 The authored test inventory is 22 Industry Pack Registry Unit methods, 15 Industry Workflow Catalog Unit methods, 22 Industry Workflow Feature methods and five Payroll schema Feature methods. Exact-head test execution remains pending.
+
+
+### Generic occupation support
+
+Beyond the 27 visible APEX menu categories and the standalone products in the source catalogue, Lenya keeps three explicit catch-all routes: general retail through `commercial.retail` and Store; general services through `commercial.other_services` and `general_service/service_case`; and general manufacturing through `industrial.other_manufacturing` and `general_manufacturing/production_job`. Contracting profiles cover generic project/contract administration. These let additional occupations work in a shared Workspace without claiming every profession already has a bespoke workflow, vendor manual or external integration.
