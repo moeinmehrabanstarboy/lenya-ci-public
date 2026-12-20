@@ -42,6 +42,14 @@ final class IndustryWorkflowCatalog
         'commercial.haberdashery' => ['item_specification', 'measured_goods'],
         'commercial.medical_supplies' => ['item_specification', 'expiry_lot'],
         'commercial.trading_company' => ['item_specification', 'measured_goods', 'expiry_lot', 'special_order'],
+        'commercial.china_crystal' => ['item_specification', 'special_order'],
+        'commercial.kitchenware' => ['item_specification', 'special_order'],
+        'commercial.baby_goods' => ['item_specification', 'special_order'],
+        'commercial.sporting_goods' => ['item_specification', 'special_order'],
+        'commercial.handicrafts' => ['item_specification', 'special_order'],
+        'commercial.disposable_goods' => ['item_specification', 'special_order'],
+        'commercial.animal_feed' => ['item_specification', 'expiry_lot'],
+        'commercial.butcher' => ['food_lot'],
     ];
 
     /** @return array<string, array<string, mixed>> */
