@@ -516,6 +516,28 @@ final class IndustryWorkflowCatalog
                     ],
                 ],
             ],
+            'catering_service' => [
+                'title' => 'تهیه غذا و خدمات پذیرایی',
+                'description' => 'مدیریت سفارش تهیه غذا، رویداد، تعداد مهمان، برنامه آماده‌سازی و تحویل.',
+                'record_types' => [
+                    'catering_order' => [
+                        'label' => 'سفارش تهیه غذا',
+                        'initial_status' => 'received',
+                        'statuses' => ['received' => 'دریافت سفارش', 'quoted' => 'برآورد ارائه شد', 'confirmed' => 'تأیید مشتری', 'planned' => 'برنامه‌ریزی‌شده', 'preparing' => 'در حال آماده‌سازی', 'ready' => 'آماده تحویل', 'delivered' => 'تحویل‌شده', 'completed' => 'تکمیل‌شده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['received' => ['quoted', 'cancelled'], 'quoted' => ['confirmed', 'cancelled'], 'confirmed' => ['planned', 'cancelled'], 'planned' => ['preparing', 'cancelled'], 'preparing' => ['ready'], 'ready' => ['delivered'], 'delivered' => ['completed'], 'completed' => [], 'cancelled' => []],
+                        'fields' => [
+                            'event_reference' => ['label' => 'شناسه رویداد یا سفارش', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'event_date' => ['label' => 'تاریخ رویداد', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date']],
+                            'guest_count' => ['label' => 'تعداد مهمان', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:1', 'max:100000']],
+                            'menu_reference' => ['label' => 'مرجع منو یا سفارش اقلام', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'service_location' => ['label' => 'محل ارائه خدمت', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:180']],
+                            'delivery_time' => ['label' => 'زمان تحویل', 'type' => 'datetime-local', 'required' => false, 'rules' => ['nullable', 'date']],
+                            'preparation_reference' => ['label' => 'مرجع برنامه آماده‌سازی', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'food_safety_check_reference' => ['label' => 'مرجع کنترل ایمنی غذایی', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                        ],
+                    ],
+                ],
+            ],
             'general_service' => [
                 'title' => 'سایر مشاغل خدماتی',
                 'description' => 'قالب عمومی برای مشاغل خدماتی که هنوز گردش‌کار اختصاصی تأییدشده ندارند.',
