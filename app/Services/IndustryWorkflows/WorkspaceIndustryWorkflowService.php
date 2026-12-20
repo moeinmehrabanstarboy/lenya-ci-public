@@ -1,0 +1,511 @@
+<?php
+
+namespace App\Services\IndustryWorkflows;
+
+use App\Models\Branch;
+use App\Models\IndustryWorkflowEvent;
+use App\Models\IndustryWorkflowItem;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceProfileAccess;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use JsonException;
+
+final class WorkspaceIndustryWorkflowService
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceProfileAccess $profileAccess,
+        private readonly WorkspacePermission $permissions,
+        private readonly FinancialAccountAuthorization $financialAuthorization,
+    ) {}
+
+    public function workspaceEntryBranchId(int $workspaceId, User $actor): ?int
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+
+        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw new AuthorizationException('این گردش‌کار فقط در فضای کاری تجاری فعال در دسترس است.');
+        }
+
+        $this->profileAccess->assertSupportsModule($workspace, 'industry_workflows');
+        $membership = $this->membership($tenant, $workspace, $actor);
+        if (! $this->permissions->allows($membership->role, 'industry_workflows.view', (int) $workspace->getKey())) {
+            throw new AuthorizationException('مجوز مشاهده گردش‌کارهای تخصصی را ندارید.');
+        }
+
+        $branchScope = $this->financialAuthorization->branchScope($workspace, $tenant, $actor);
+
+        return Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
+            ->orderByDesc('is_main')
+            ->orderBy('id')
+            ->value('id');
+    }
+
+    /** @return array<string, mixed> */
+    public function definition(Workspace $workspace, Branch $branch, User $actor): array
+    {
+        [$profile] = $this->context($workspace, $branch, $actor, false);
+
+        try {
+            return IndustryWorkflowCatalog::forProfile($profile);
+        } catch (InvalidArgumentException $exception) {
+            throw new AuthorizationException('برای این پروفایل گردش‌کار تخصصی ثبت نشده است.', previous: $exception);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    public function pageData(Workspace $workspace, Branch $branch, User $actor): array
+    {
+        [$tenant, $lockedWorkspace, $lockedBranch, $profile, $role, $canManage] = $this->context($workspace, $branch, $actor, false);
+        $definition = IndustryWorkflowCatalog::forProfile($profile);
+        $baseQuery = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('domain_key', $definition['key']);
+
+        $items = (clone $baseQuery)
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
+
+        $statusCounts = (clone $baseQuery)
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->map(static fn ($count): int => (int) $count)
+            ->all();
+
+        $itemsPayload = $items->map(function (IndustryWorkflowItem $item) use ($definition, $canManage): array {
+            $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $item->record_type);
+            $statusLabels = $record['statuses'];
+
+            return [
+                'id' => (int) $item->getKey(),
+                'reference' => $item->reference,
+                'recordType' => $item->record_type,
+                'recordTypeLabel' => $record['label'],
+                'title' => $item->title,
+                'contactName' => $item->contact_name,
+                'contactPhone' => $item->contact_phone,
+                'scheduledAt' => $item->scheduled_at?->toIso8601String(),
+                'dueOn' => $item->due_on?->toDateString(),
+                'quantity' => $item->quantity === null ? null : (string) $item->quantity,
+                'unit' => $item->unit,
+                'amount' => $item->amount === null ? null : (string) $item->amount,
+                'currency' => $item->currency,
+                'status' => $item->status,
+                'statusLabel' => $statusLabels[$item->status] ?? $item->status,
+                'details' => $item->details ?? [],
+                'revision' => (int) $item->revision,
+                'updatedAt' => $item->updated_at?->toIso8601String(),
+                'transitions' => $canManage
+                    ? array_map(
+                        static fn (string $status): array => [
+                            'key' => $status,
+                            'label' => $statusLabels[$status] ?? $status,
+                        ],
+                        IndustryWorkflowCatalog::allowedTransitions($definition['key'], $item->record_type, $item->status),
+                    )
+                    : [],
+            ];
+        })->values()->all();
+
+        $events = IndustryWorkflowEvent::query()
+            ->with('actor:id,name')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->whereIn('item_id', $items->modelKeys())
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get()
+            ->map(static fn (IndustryWorkflowEvent $event): array => [
+                'id' => (int) $event->getKey(),
+                'itemId' => (int) $event->item_id,
+                'revision' => (int) $event->revision,
+                'eventType' => $event->event_type,
+                'fromStatus' => $event->from_status,
+                'toStatus' => $event->to_status,
+                'actor' => $event->actor?->name ?? 'سامانه',
+                'createdAt' => $event->created_at?->toIso8601String(),
+            ])->values()->all();
+
+        $typeOptions = [];
+        foreach ($definition['record_types'] as $key => $record) {
+            $typeOptions[] = [
+                'key' => $key,
+                'label' => $record['label'],
+                'initialStatus' => $record['initial_status'],
+                'fields' => array_map(
+                    static fn (string $fieldKey, array $field): array => [
+                        'key' => $fieldKey,
+                        'label' => $field['label'],
+                        'type' => $field['type'],
+                        'required' => (bool) ($field['required'] ?? false),
+                        'options' => $field['options'] ?? [],
+                    ],
+                    array_keys($record['fields']),
+                    array_values($record['fields']),
+                ),
+            ];
+        }
+
+        return [
+            'workspace' => [
+                'id' => (int) $lockedWorkspace->getKey(),
+                'name' => $lockedWorkspace->name,
+                'profileId' => (string) $profile['id'],
+            ],
+            'branch' => [
+                'id' => (int) $lockedBranch->getKey(),
+                'name' => $lockedBranch->name,
+            ],
+            'definition' => [
+                'key' => $definition['key'],
+                'title' => $definition['title'],
+                'description' => $definition['description'],
+                'recordTypes' => $typeOptions,
+                'statuses' => $statusCounts,
+                'total' => (clone $baseQuery)->count(),
+            ],
+            'items' => $itemsPayload,
+            'events' => $events,
+            'canManage' => $canManage,
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    public function create(Workspace $workspace, Branch $branch, User $actor, array $data): IndustryWorkflowItem
+    {
+        return DB::transaction(function () use ($workspace, $branch, $actor, $data): IndustryWorkflowItem {
+            [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, true);
+            $definition = IndustryWorkflowCatalog::forProfile($profile);
+            $record = IndustryWorkflowCatalog::forRecordType($definition['key'], (string) $data['record_type']);
+            $details = $this->normalizeDetails($definition['key'], (string) $data['record_type'], $data['details'] ?? []);
+            $normalized = [
+                'record_type' => (string) $data['record_type'],
+                'title' => trim((string) $data['title']),
+                'contact_name' => isset($data['contact_name']) ? trim((string) $data['contact_name']) : null,
+                'contact_phone' => isset($data['contact_phone']) ? trim((string) $data['contact_phone']) : null,
+                'scheduled_at' => $data['scheduled_at'] ?? ($details['scheduled_at'] ?? null),
+                'due_on' => $data['due_on'] ?? null,
+                'quantity' => $data['quantity'] ?? null,
+                'unit' => $data['unit'] ?? null,
+                'amount' => $data['amount'] ?? null,
+                'currency' => isset($data['currency']) ? strtoupper((string) $data['currency']) : null,
+                'details' => $details,
+            ];
+            $payloadHash = $this->payloadHash($normalized);
+            $existing = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', (string) $data['idempotency_key'])
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'کلید تکرار با اطلاعات متفاوت قابل استفاده نیست.',
+                    ]);
+                }
+
+                return $existing;
+            }
+
+            $organization = $lockedWorkspace->organization;
+            $item = IndustryWorkflowItem::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $lockedBranch->getKey(),
+                'domain_key' => $definition['key'],
+                'record_type' => $record['key'],
+                'reference' => Str::upper(Str::random(10)),
+                'title' => $normalized['title'],
+                'contact_name' => $normalized['contact_name'],
+                'contact_phone' => $normalized['contact_phone'],
+                'scheduled_at' => $normalized['scheduled_at'],
+                'due_on' => $normalized['due_on'],
+                'quantity' => $normalized['quantity'],
+                'unit' => $normalized['unit'],
+                'amount' => $normalized['amount'],
+                'currency' => $normalized['currency'] ?? $organization?->currency,
+                'status' => $record['initial_status'],
+                'details' => $details,
+                'revision' => 1,
+                'created_by' => $actor->getKey(),
+                'updated_by' => $actor->getKey(),
+                'idempotency_key' => (string) $data['idempotency_key'],
+                'payload_hash' => $payloadHash,
+            ]);
+
+            $this->appendEvent(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $item,
+                $actor,
+                'created',
+                null,
+                $item->status,
+                'create-'.hash('sha256', (string) $data['idempotency_key']),
+                $payloadHash,
+                ['record_type' => $item->record_type],
+            );
+
+            return $item;
+        }, 3);
+    }
+
+    public function transition(
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        User $actor,
+        string $toStatus,
+        int $expectedRevision,
+        string $idempotencyKey,
+        ?string $reason = null,
+    ): IndustryWorkflowItem {
+        return DB::transaction(function () use (
+            $workspace,
+            $branch,
+            $item,
+            $actor,
+            $toStatus,
+            $expectedRevision,
+            $idempotencyKey,
+            $reason,
+        ): IndustryWorkflowItem {
+            [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, true);
+            $definition = IndustryWorkflowCatalog::forProfile($profile);
+            $lockedItem = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('domain_key', $definition['key'])
+                ->whereKey($item->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $transitionKey = 'transition-'.hash('sha256', $idempotencyKey);
+            $payload = ['to_status' => $toStatus, 'revision' => $expectedRevision, 'reason' => $reason];
+            $payloadHash = $this->payloadHash($payload);
+            $existing = IndustryWorkflowEvent::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $transitionKey)
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'کلید تکرار با وضعیت یا توضیح متفاوت قابل استفاده نیست.',
+                    ]);
+                }
+
+                return $lockedItem;
+            }
+
+            if ((int) $lockedItem->revision !== $expectedRevision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'این پرونده توسط کاربر دیگری تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $allowed = IndustryWorkflowCatalog::allowedTransitions(
+                $definition['key'],
+                $lockedItem->record_type,
+                $lockedItem->status,
+            );
+
+            if (! in_array($toStatus, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'تغییر وضعیت انتخاب‌شده در گردش‌کار این شغل مجاز نیست.',
+                ]);
+            }
+
+            $fromStatus = $lockedItem->status;
+            $lockedItem->forceFill([
+                'status' => $toStatus,
+                'revision' => $expectedRevision + 1,
+                'updated_by' => $actor->getKey(),
+            ])->save();
+
+            $this->appendEvent(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $lockedItem,
+                $actor,
+                'transitioned',
+                $fromStatus,
+                $toStatus,
+                $transitionKey,
+                $payloadHash,
+                ['reason' => $reason],
+            );
+
+            return $lockedItem->refresh();
+        }, 3);
+    }
+
+    /**
+     * @return array{0: Tenant, 1: Workspace, 2: Branch, 3: array<string, mixed>, 4: string, 5: bool}
+     */
+    private function context(Workspace $workspace, Branch $branch, User $actor, bool $forWrite): array
+    {
+        $tenant = $this->currentTenant->require();
+        $lockedWorkspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->firstOrFail();
+        $lockedBranch = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('status', 'active')
+            ->whereKey($branch->getKey())
+            ->firstOrFail();
+
+        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
+            throw new AuthorizationException('گردش‌کار تخصصی فقط در فضای کاری تجاری فعال مجاز است.');
+        }
+
+        $profile = $this->profileAccess->profile($lockedWorkspace);
+        $this->profileAccess->assertSupportsModule($lockedWorkspace, 'industry_workflows');
+        $membership = $this->membership($tenant, $lockedWorkspace, $actor);
+        $branchScope = $this->financialAuthorization->branchScope($lockedWorkspace, $tenant, $actor);
+
+        if ($branchScope !== null && ! in_array((int) $lockedBranch->getKey(), $branchScope, true)) {
+            throw new AuthorizationException('این شعبه در محدوده دسترسی شما نیست.');
+        }
+
+        $branchMembership = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+        $isBranchViewer = $branchMembership?->role === 'viewer';
+        $canManage = ! $isBranchViewer
+            && $this->permissions->allows($membership->role, 'industry_workflows.manage', (int) $lockedWorkspace->getKey());
+
+        if ($forWrite) {
+            if (! $canManage) {
+                throw new AuthorizationException('مجوز مدیریت گردش‌کار تخصصی در این شعبه را ندارید.');
+            }
+
+            $this->permissions->assert($membership->role, 'industry_workflows.manage', (int) $lockedWorkspace->getKey());
+        } elseif ($canManage) {
+            try {
+                $this->permissions->assert($membership->role, 'industry_workflows.manage', (int) $lockedWorkspace->getKey());
+            } catch (AuthorizationException) {
+                $canManage = false;
+            }
+        }
+
+        if (! $this->permissions->allows($membership->role, 'industry_workflows.view', (int) $lockedWorkspace->getKey())) {
+            throw new AuthorizationException('مجوز مشاهده گردش‌کار تخصصی را ندارید.');
+        }
+
+        return [$tenant, $lockedWorkspace, $lockedBranch, $profile, (string) $membership->role, $canManage];
+    }
+
+    private function membership(Tenant $tenant, Workspace $workspace, User $actor): object
+    {
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        if (! $tenantMembership || ! $membership) {
+            throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
+        }
+
+        return $membership;
+    }
+
+    /** @param array<string, mixed> $details */
+    private function normalizeDetails(string $domain, string $recordType, array $details): array
+    {
+        try {
+            return IndustryWorkflowCatalog::normalizeDetails($domain, $recordType, $details);
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages([
+                'details' => 'فیلدهای خارج از تعریف گردش‌کار ارسال شده‌اند.',
+            ]);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @throws JsonException
+     */
+    private function payloadHash(array $payload): string
+    {
+        return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function appendEvent(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        User $actor,
+        string $eventType,
+        ?string $fromStatus,
+        string $toStatus,
+        string $idempotencyKey,
+        string $payloadHash,
+        array $payload = [],
+    ): IndustryWorkflowEvent {
+        return IndustryWorkflowEvent::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'item_id' => $item->getKey(),
+            'revision' => $item->revision,
+            'event_type' => $eventType,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'actor_id' => $actor->getKey(),
+            'idempotency_key' => $idempotencyKey,
+            'payload_hash' => $payloadHash,
+            'payload' => $payload,
+        ]);
+    }
+}
