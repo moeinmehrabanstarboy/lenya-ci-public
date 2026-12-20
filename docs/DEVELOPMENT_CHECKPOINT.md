@@ -2156,3 +2156,62 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Branch at last verified comparison: 344 ahead / 97 behind `development`; diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; only overlapping changed file remains this root Checkpoint. `development` remains `4abfec3d804688cd7e00721346ae2904976e0114`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - Exact-head workflow/status lookup for `f420a8c...` returned no Actions runs or commit statuses. The latest profile tests and permission changes are unverified by CI; no local PHPUnit/WAMP test is claimed.
 - PR #174 remains open Draft and unmerged. Do not merge or rebase. Keep both append-only root checkpoint tails.
+
+
+## Lenya occupational platform continuation — 2026-12-20
+
+### Authoritative mission branch snapshot
+- All work in this update is confined to `feature/lenya-industry-pack-platform`, which the owner explicitly assigned for this mission.
+- Latest mission implementation/test SHA before this checkpoint append: `493e0ecd428856955b439dda87abfff4ea5e30f4`. Latest feature tip immediately before this append: `04b4215759c815d5cbf6d4e0259a7623cf34c4e2` (mission checkpoint append).
+- Latest comparison observed before this append: **566 ahead / 1,825 behind** `development`; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. `development` was `d74dae4bd3f858f6e08b00fd37ae1af1b165b1b5`.
+- `main` remained `0339f608ea3055254128e7008210a1311838a14d`; `development` and `main` were not changed by this mission.
+- PR #174 remains open Draft, unmerged and unmergeable. It points to `development`; no merge, rebase or force update was performed.
+- Current-head Actions/status lookups returned no workflow run and no commit status. No pass is claimed.
+
+### New occupational support
+- The profile catalogue contains 65 definitions: 64 selectable profiles plus one compatibility-only `commercial.legacy` entry. 57 selectable profiles bind to 23 server-owned workflow domains; remaining profiles use the existing Store, Restaurant, Gaming, Hospitality and Rental engines.
+- Expanded the shared server-owned workflow catalogue and profile-specific forms for auto service, sports facilities, administrative medical appointments, beauty clinic, bakery/grains, non-hazardous recycling, insurance policy/claim administration, wood/MDF, distribution, stone processing, retail/trade, contracting, print/copy, HVAC, catering, property, salons, car wash and after-sales.
+- Added specialized record paths for confectionery batch production (only confectionery), insurance claim cases, distribution delivery stops (only distribution, not catering), salon service packages, car-wash membership cards and computer/mobile assembly jobs (only computer/mobile).
+- Enforced server-side profile/type allowlists so the UI selector and service API cannot create unrelated trade or occupational record types.
+- Kept Store, Inventory, Manufacturing, Operations, Project Accounting and Finance authoritative for their core stock and ledger data; the workflow layer stores specialist lifecycle, references and audit history rather than duplicating financial ledgers.
+
+### Security, data and UX protections
+- Medical appointments remain administrative-only with a system-generated generic title, no contact-name/phone fields, UUID-only opaque reference, fixed appointment-kind options and no clinical record, diagnosis, prescription or medical history.
+- Currency service is a compliance/referral case log only; transaction amount, unit, quantity and currency are prohibited and no rate, exchange execution, cash movement or settlement is implemented.
+- Recycling material groups are limited to paper, cardboard, glass, plastic and common non-hazardous metals. Sports betting is not supported. Wood/MDF and stone workflows do not expose machine settings, toolpaths or equipment commands.
+- Workflow service rechecks tenant, Workspace, branch, membership, profile/plan entitlement, permissions, revision and item/branch-bound idempotency.
+- Event history is append-only at the Eloquent model and SQLite/MySQL database-trigger layers. A Feature test attempts direct Query Builder update/delete and expects rejection.
+- The generic RTL Workspace UI renders server-owned field/status labels and localized select options.
+
+### Tests and official source comparison
+- Workflow catalog Unit suite: **15 methods**. Workflow Feature suite: **22 methods**. Payroll schema Feature suite: **5 methods**.
+- A data-driven Feature test exercises a create path for each of the 57 workflow-bound profiles; focused paths cover confectionery, claim cases, distribution stops, salon packages, wash-membership cards and computer/mobile assembly.
+- Official evidence documentation now maps the 27 visible APEX occupational-menu categories and separately records standalone products. It includes current product-page capability observations for stone, currency exchange, confectionery, salon, car wash, property, auto parts, computer/mobile and iron, plus the 2026-12-20 APEX menu/Academy/official order-page verification.
+- Product descriptions and order selectors are not full technical manuals or proof of software-level kit eligibility. Full vendor parity is not claimed.
+- None of the current code tests or builds were run locally in this environment. No exact-head GitHub Actions run/status is available. The previously observed SQLite candidate failure, cancelled MySQL suite and payroll migration replay issue are recorded in the mission checkpoint; later fixes still await exact-head confirmation.
+
+### Updated mission files
+- `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`
+- `app/Support/Workspaces/WorkspaceProfileCatalog.php`
+- `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`
+- `resources/js/pages/workspaces/industry-workflows/index.tsx`
+- `database/migrations/2026_12_20_170000_create_industry_workflow_domain.php`
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`
+- `tests/Feature/Payroll/PayrollFoundationSchemaTest.php`
+- `docs/industry-platform/OCCUPATIONAL-DOMAIN-MATRIX.md`
+- `docs/industry-platform/HOLoo-SOURCE-CATALOG.md`
+- `docs/industry-platform/PROFILE-ROUTE-PERMISSION-MATRIX.md`
+- `docs/industry-platform/FEATURE-GAP-MATRIX.md`
+- `docs/industry-platform/LENYA-CURRENT-COVERAGE.md`
+- `docs/industry-platform/ACCEPTANCE-MATRIX.md`
+- `docs/industry-platform/TRACEABILITY-MATRIX.md`
+- `docs/industry-platform/IMPLEMENTATION-ROADMAP.md`
+- `docs/industry-platform/README.md`
+
+### Remaining gates
+1. Exact-head full SQLite/PHPUnit, Pint/static quality, OpenAPI/frontend contracts, Vite production build and Composer/npm audits.
+2. Exact-head MySQL 8.4 migrations, full suite, rollback/reapply and high-contention/idempotency checks.
+3. Systematic role-by-route deny-by-default review and owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance.
+4. Official manuals, edition-specific kit eligibility, provider/device integrations, specialist reporting and approved inventory/ledger handoffs.
+5. Keep PR #174 Draft. No merge/rebase or change to `main` without explicit owner authorization.
