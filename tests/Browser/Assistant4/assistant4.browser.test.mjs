@@ -792,7 +792,8 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             );
         });
         await search.fill('گزارش فروش');
-        await searchRequest;
+        const request = await searchRequest;
+        await request.response();
 
         assert.ok(
             apiState.conversationSearches.includes('گزارش فروش'),
