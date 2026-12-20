@@ -429,7 +429,9 @@ final class WorkspaceProcurementService
                 'canApprove' => $canWriteWorkspace && $this->permissions->allows($role, 'procurement.approve', (int) $workspace->getKey()),
                 'canEvaluate' => $canWriteWorkspace && $this->permissions->allows($role, 'procurement.evaluate', (int) $workspace->getKey()),
                 'canManage' => $canWriteWorkspace && $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey()),
-                'canConvert' => $canWriteWorkspace && $this->permissions->allows($role, $orderPermission, (int) $workspace->getKey()),
+                'canConvert' => $canWriteWorkspace
+                    && $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey())
+                    && $this->permissions->allows($role, $orderPermission, (int) $workspace->getKey()),
                 'canManagePolicy' => $canWriteWorkspace && $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey())
                     && $branchScope === null,
             ],
