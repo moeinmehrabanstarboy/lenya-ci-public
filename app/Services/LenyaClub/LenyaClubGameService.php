@@ -200,6 +200,10 @@ final class LenyaClubGameService
                 'completed_at' => now(),
             ])->save();
 
+            if ($isCorrect) {
+                app(LenyaClubAchievementService::class)->sync($lockedUser);
+            }
+
             return $lockedAttempt->fresh('scenario');
         }, 3);
     }
