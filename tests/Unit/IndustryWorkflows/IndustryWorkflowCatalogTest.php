@@ -98,6 +98,11 @@ final class IndustryWorkflowCatalogTest extends TestCase
         $this->assertContains('practitioner', $fieldNames);
         $this->assertContains('scheduled_at', $fieldNames);
         $this->assertContains('appointment_type', $fieldNames);
+        $this->assertSame('uuid', $appointment['fields']['patient_reference']['rules'][1]);
+        $this->assertSame(
+            ['general', 'consultation', 'follow_up', 'administrative'],
+            $appointment['fields']['appointment_type']['options'],
+        );
     }
 
     #[Test]
