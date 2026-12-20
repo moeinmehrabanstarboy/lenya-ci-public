@@ -26,7 +26,7 @@ These categories must not be collapsed into one universal feature list. A featur
 
 ## Current profile inventory
 
-The profile catalogue defines 15 profile entries: 14 active Industry Pack manifests and one `commercial.legacy` compatibility manifest. The compatibility entry remains resolvable for existing Workspaces but is excluded from new-workspace onboarding and rejected by the new Workspace creation API/service. See the [profile-to-module route and permission matrix](PROFILE-ROUTE-PERMISSION-MATRIX.md); route contribution coverage does not itself imply complete vertical parity.
+The server-owned catalogue defines **65 profile entries: 64 selectable business profiles and one `commercial.legacy` compatibility profile**. The compatibility entry remains resolvable for existing Workspaces but is excluded from new-workspace onboarding and rejected by the Workspace creation API/service. Of the 64 selectable profiles, 57 bind to 23 server-owned workflow domains; the remaining profiles use the existing Store, Restaurant, Gaming, Hospitality or Rental engines. See the [profile-to-module route and permission matrix](PROFILE-ROUTE-PERMISSION-MATRIX.md); route contribution coverage does not itself imply complete vendor parity.
 
 ## Status vocabulary
 
@@ -98,6 +98,8 @@ Rental Goods V1 is now implemented on the mission branch as a Workspace/tenant/b
 
 ## Occupational coverage — 2026-12-20
 
-The mission now maps the 27 visible APEX menu categories and the separately listed specialist products into Lenya's Workspace profile catalogue. See [OCCUPATIONAL-DOMAIN-MATRIX.md](OCCUPATIONAL-DOMAIN-MATRIX.md) for the official source links and per-category coverage boundary, and [INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md](INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md) for the shared domain engine, workflow definitions, security and V1 limitations.
+The mission maps all **27 visible official APEX menu categories** plus separately listed official specialist products into Lenya's Workspace profiles. The current inventory is 65 profile definitions (64 selectable plus one compatibility-only entry), with 57 workflow-bound profiles reusing 23 domain definitions. The requested domains—auto service, sports facilities, administrative medical appointments, beauty clinic, bakery/grains, non-hazardous recycling, insurance administration, wood/MDF and distribution—have V1 workflow schemas on the shared, tenant/Workspace/branch-scoped engine. Additional categories such as print/copy, HVAC, catering, property, salons, car wash, after-sales, food retail and contracting also have profile/domain bindings.
 
-All newly added domains remain subject to exact-head CI, MySQL 8.4, security and owner browser acceptance. The mapping is broad product-category support, not a claim that every vendor feature, edition kit or external integration is complete.
+See [OCCUPATIONAL-DOMAIN-MATRIX.md](OCCUPATIONAL-DOMAIN-MATRIX.md) for official source links and per-category boundaries, and [INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md](INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md) for the shared engine, lifecycle, authorization, privacy and V1 limitations.
+
+This is broad Lenya category support, not a claim of full vendor parity. Detailed product manuals, editions/optional kits, provider/hardware integrations, complete inventory/ledger handoffs, domain reports, exact-head CI, MySQL 8.4 concurrency and owner browser/WAMP acceptance remain open. The vendor's “150 specialist software” marketing statement is not counted as 150 individually verified products or manuals.
