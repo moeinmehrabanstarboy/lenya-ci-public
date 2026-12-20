@@ -13,7 +13,7 @@ This directory contains the evidence-backed audit and implementation plan for tu
 
 ## Audit baseline (2026-12-19)
 
-The current application has a substantial set of real business capabilities: shared store/catalogue, purchasing and sales, inventory, finance, payroll, restaurant, gaming, hospitality, manufacturing, and project accounting. Workspace selection currently uses a fixed PHP profile catalogue rather than a versioned pack engine. The reviewed source tree did not show an established Workspace business-branding aggregate or media lifecycle.
+At the original audit baseline, the application already had substantial business capabilities: shared store/catalogue, purchasing and sales, inventory, finance, payroll, restaurant, gaming, hospitality, manufacturing and project accounting. The profile list was initially fixed PHP configuration; this mission adds the versioned Industry Pack engine and Workspace-scoped branding/media lifecycle. The profile count and current implementation state are recorded below.
 
 The Holoo sources distinguish among:
 1. vertical software products,
