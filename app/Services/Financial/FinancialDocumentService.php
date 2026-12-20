@@ -731,8 +731,8 @@ class FinancialDocumentService
      * Return a bounded, privacy-minimized view of supplier payables or customer
      * receivables. Payroll-linked payables and all payment details are excluded.
      *
-     * @param 'payables'|'receivables' $kind
-     * @param array<string, mixed> $filters
+     * @param  'payables'|'receivables'  $kind
+     * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
     public function assistantFinancialDocumentsRead(

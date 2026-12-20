@@ -418,7 +418,6 @@ final class KnowledgeSourceManager
             ]);
     }
 
-
     /**
      * Return a bounded, Workspace-scoped version history without exposing private file details.
      *
@@ -468,7 +467,6 @@ final class KnowledgeSourceManager
             'truncated' => $total > $limit,
         ];
     }
-
 
     public function findForManagement(User $user, int $sourceId): AiKnowledgeSource
     {
@@ -552,95 +550,95 @@ final class KnowledgeSourceManager
 
         try {
             $newStoragePath = null;
-                $source = $this->findForManagement($user, $sourceId);
-                $actualUpdatedAt = $source->updated_at?->toISOString() ?? '';
-                if ($actualUpdatedAt === ''
-                    || ! hash_equals($actualUpdatedAt, $expectedUpdatedAt)
-                    || ! hash_equals($this->managementRevision($source), $expectedRevision)) {
-                    throw ValidationException::withMessages([
-                        'expected_revision' => 'The knowledge source changed after it was reviewed. Request a new preview.',
-                    ]);
-                }
+            $source = $this->findForManagement($user, $sourceId);
+            $actualUpdatedAt = $source->updated_at?->toISOString() ?? '';
+            if ($actualUpdatedAt === ''
+                || ! hash_equals($actualUpdatedAt, $expectedUpdatedAt)
+                || ! hash_equals($this->managementRevision($source), $expectedRevision)) {
+                throw ValidationException::withMessages([
+                    'expected_revision' => 'The knowledge source changed after it was reviewed. Request a new preview.',
+                ]);
+            }
 
-                $extension = strtolower(pathinfo((string) $source->original_filename, PATHINFO_EXTENSION));
-                if ($source->status !== 'ready' || ! in_array($extension, self::TEXT_EXTENSIONS, true)) {
-                    throw ValidationException::withMessages([
-                        'source_id' => 'Only ready TXT, Markdown and CSV knowledge sources can be replaced through this text action. Binary document replacement is not supported.',
-                    ]);
-                }
+            $extension = strtolower(pathinfo((string) $source->original_filename, PATHINFO_EXTENSION));
+            if ($source->status !== 'ready' || ! in_array($extension, self::TEXT_EXTENSIONS, true)) {
+                throw ValidationException::withMessages([
+                    'source_id' => 'Only ready TXT, Markdown and CSV knowledge sources can be replaced through this text action. Binary document replacement is not supported.',
+                ]);
+            }
 
-                $checksum = hash('sha256', $content);
-                if (hash_equals((string) $source->checksum, $checksum)) {
-                    return [
-                        'source_id' => (int) $source->getKey(),
-                        'title' => (string) $source->title,
-                        'status' => 'unchanged',
-                        'chunk_count' => max(0, (int) (($source->metadata ?? [])['chunk_count'] ?? 0)),
-                        'cleanup_pending' => false,
-                    ];
-                }
+            $checksum = hash('sha256', $content);
+            if (hash_equals((string) $source->checksum, $checksum)) {
+                return [
+                    'source_id' => (int) $source->getKey(),
+                    'title' => (string) $source->title,
+                    'status' => 'unchanged',
+                    'chunk_count' => max(0, (int) (($source->metadata ?? [])['chunk_count'] ?? 0)),
+                    'cleanup_pending' => false,
+                ];
+            }
 
-                $oldStoragePath = (string) $source->storage_path;
-                if ($oldStoragePath === '' || ! Storage::disk('local')->exists($oldStoragePath)) {
-                    throw ValidationException::withMessages([
-                        'source_id' => 'The existing encrypted source file is unavailable and cannot be replaced safely.',
-                    ]);
-                }
+            $oldStoragePath = (string) $source->storage_path;
+            if ($oldStoragePath === '' || ! Storage::disk('local')->exists($oldStoragePath)) {
+                throw ValidationException::withMessages([
+                    'source_id' => 'The existing encrypted source file is unavailable and cannot be replaced safely.',
+                ]);
+            }
 
-                $oldCiphertext = Storage::disk('local')->get($oldStoragePath);
-                if (! is_string($oldCiphertext) || $oldCiphertext === '') {
-                    throw ValidationException::withMessages([
-                        'source_id' => 'The existing encrypted source file could not be verified.',
-                    ]);
-                }
+            $oldCiphertext = Storage::disk('local')->get($oldStoragePath);
+            if (! is_string($oldCiphertext) || $oldCiphertext === '') {
+                throw ValidationException::withMessages([
+                    'source_id' => 'The existing encrypted source file could not be verified.',
+                ]);
+            }
 
-                try {
-                    $oldRaw = Crypt::decryptString($oldCiphertext);
-                } catch (Throwable) {
-                    throw ValidationException::withMessages([
-                        'source_id' => 'The existing encrypted source file failed its integrity check.',
-                    ]);
-                }
+            try {
+                $oldRaw = Crypt::decryptString($oldCiphertext);
+            } catch (Throwable) {
+                throw ValidationException::withMessages([
+                    'source_id' => 'The existing encrypted source file failed its integrity check.',
+                ]);
+            }
 
-                if (! hash_equals((string) $source->checksum, hash('sha256', $oldRaw))) {
-                    throw ValidationException::withMessages([
-                        'source_id' => 'The existing source content checksum does not match its stored revision.',
-                    ]);
-                }
+            if (! hash_equals((string) $source->checksum, hash('sha256', $oldRaw))) {
+                throw ValidationException::withMessages([
+                    'source_id' => 'The existing source content checksum does not match its stored revision.',
+                ]);
+            }
 
-                $mimeType = match ($extension) {
-                    'md' => 'text/markdown',
-                    'csv' => 'text/csv',
-                    default => 'text/plain',
-                };
-                $newStoragePath = 'ai-knowledge/'.$tenantId.'/'.$workspaceId.'/'.Str::uuid().'.'.$extension.'.enc';
-                $encryptedContent = Crypt::encryptString($content);
-                $reservationId = $this->storageQuota->reserve(
-                    $tenantId,
-                    $workspaceId,
-                    (int) $user->getKey(),
-                    'local',
-                    $newStoragePath,
-                    strlen($encryptedContent),
-                );
-                if (! Storage::disk('local')->put($newStoragePath, $encryptedContent)) {
-                    $this->storageQuota->releaseReservation($reservationId);
-                    throw new RuntimeException('The replacement knowledge file could not be stored.');
-                }
+            $mimeType = match ($extension) {
+                'md' => 'text/markdown',
+                'csv' => 'text/csv',
+                default => 'text/plain',
+            };
+            $newStoragePath = 'ai-knowledge/'.$tenantId.'/'.$workspaceId.'/'.Str::uuid().'.'.$extension.'.enc';
+            $encryptedContent = Crypt::encryptString($content);
+            $reservationId = $this->storageQuota->reserve(
+                $tenantId,
+                $workspaceId,
+                (int) $user->getKey(),
+                'local',
+                $newStoragePath,
+                strlen($encryptedContent),
+            );
+            if (! Storage::disk('local')->put($newStoragePath, $encryptedContent)) {
+                $this->storageQuota->releaseReservation($reservationId);
+                throw new RuntimeException('The replacement knowledge file could not be stored.');
+            }
 
-                try {
-                    $storedSize = (int) Storage::disk('local')->size($newStoragePath);
-                    if ($storedSize < 1 || $storedSize !== strlen($encryptedContent)) {
-                        throw new RuntimeException('The replacement knowledge file size could not be verified.');
-                    }
-                } catch (Throwable $exception) {
-                    Storage::disk('local')->delete($newStoragePath);
-                    $this->storageQuota->releaseReservation($reservationId);
-                    throw $exception;
+            try {
+                $storedSize = (int) Storage::disk('local')->size($newStoragePath);
+                if ($storedSize < 1 || $storedSize !== strlen($encryptedContent)) {
+                    throw new RuntimeException('The replacement knowledge file size could not be verified.');
                 }
+            } catch (Throwable $exception) {
+                Storage::disk('local')->delete($newStoragePath);
+                $this->storageQuota->releaseReservation($reservationId);
+                throw $exception;
+            }
 
-                try {
-                    $result = DB::transaction(function () use (
+            try {
+                $result = DB::transaction(function () use (
                     $tenantId,
                     $workspaceId,
                     $sourceId,
@@ -734,13 +732,13 @@ final class KnowledgeSourceManager
                         'chunk_count' => count($preparedChunks),
                     ];
                 }, 3);
-                } catch (Throwable $exception) {
-                    if (is_string($newStoragePath) && $newStoragePath !== '') {
-                        Storage::disk('local')->delete($newStoragePath);
-                    }
-                    $this->storageQuota->releaseReservation($reservationId);
-                    throw $exception;
+            } catch (Throwable $exception) {
+                if (is_string($newStoragePath) && $newStoragePath !== '') {
+                    Storage::disk('local')->delete($newStoragePath);
                 }
+                $this->storageQuota->releaseReservation($reservationId);
+                throw $exception;
+            }
 
             try {
                 $cleanupPending = ! Storage::disk('local')->delete($oldStoragePath);
@@ -1196,8 +1194,6 @@ final class KnowledgeSourceManager
         }
     }
 
-
-
     /**
      * Restore a retained superseded document as the active version without deleting history.
      *
@@ -1408,7 +1404,6 @@ final class KnowledgeSourceManager
             $lock->release();
         }
     }
-
 
     public function deleteIfRevision(
         User $user,
