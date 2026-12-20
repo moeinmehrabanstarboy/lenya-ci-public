@@ -421,7 +421,7 @@ return new class extends Migration
 
         if ($driver === 'pgsql') {
             return DB::table('information_schema.key_column_usage')
-                ->where('table_schema', 'current_schema')
+                ->whereRaw('table_schema = current_schema()')
                 ->where('table_name', 'payroll_run_corrections')
                 ->where('column_name', 'cancelled_by')
                 ->where('referenced_table_name', 'users')
