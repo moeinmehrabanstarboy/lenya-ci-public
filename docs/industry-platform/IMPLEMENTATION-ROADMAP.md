@@ -47,13 +47,14 @@
 - [x] Map all 27 visible official APEX menu categories and separately listed specialist products in `OCCUPATIONAL-DOMAIN-MATRIX.md`.
 - [x] Expand the Workspace catalogue to 65 definitions: 64 selectable profiles and one compatibility-only legacy profile.
 - [x] Bind 57 selectable profiles to 23 server-owned specialist workflow definitions; retain the established Restaurant, Store, Gaming, Hospitality and Rental engines where those are authoritative.
+- [x] Add 13 workflow catalogue Unit tests and 16 workflow Feature tests, including medical HTTP privacy, currency-service non-financial storage, cross-branch/item idempotency, append-only events and specialist-domain smoke coverage.
 - [x] Implement the shared tenant/Workspace/branch-scoped workflow engine, schema allowlists, state graphs, revision checks, idempotency, append-only events, role/plan gates and RTL workspace UI.
 - [x] Add V1 domain schemas for auto service, sports facilities, medical administration, beauty clinic, bakery/grains, non-hazardous recycling, insurance policy administration, wood/MDF, distribution, retail specialization, food lots, stone, contracting, print/copy, HVAC, catering, property, salon, car wash, after-sales, currency-service compliance and generic service/manufacturing profiles.
 - [x] Record source-to-profile/domain/permission boundaries and readiness limits in `OCCUPATIONAL-DOMAIN-MATRIX.md`, `PROFILE-ROUTE-PERMISSION-MATRIX.md`, `FEATURE-GAP-MATRIX.md`, and `TRACEABILITY-MATRIX.md`.
 - [ ] Exhaust detailed manuals and product-level edition/optional-kit eligibility; a product title or menu label is not evidence of full capability parity.
 - [ ] Complete specialist inventory/stock reservation and accounting handoffs, domain-specific reports, attendance/resource-conflict tests, mobile distribution and hardware/API integrations where requirements and contracts are verified.
 - [ ] Complete legal/privacy review before any sensitive medical/treatment records, premium rating, policy issuance or financial service execution is added.
-- [ ] Run exact-head SQLite/PHPUnit, static quality, frontend contract/build, MySQL 8.4, migration rollback/reapply and Composer/npm audits; complete owner WAMP and browser RTL/accessibility acceptance.
+- [ ] Run exact-head SQLite/PHPUnit, static quality, frontend contract/build, MySQL 8.4 full suite and migration rollback/reapply, Composer/npm audits; complete owner WAMP and browser RTL/accessibility acceptance. On candidate `5efbe34`, SQLite reported 1,544 tests / one incorrect event-count assertion; the assertion now expects three events after a second item is created. The old MySQL rollback/reapply run hit a duplicate payroll cancellation column; the current migration is idempotent and its Feature test now re-applies it twice on SQLite/MySQL, but those fixes still need exact-head CI.
 
 V1 profile/workflow support is implemented; vendor parity and release acceptance remain open. Do not equate the vendor's broader “150 specialist software” marketing claim with 150 verified product manuals or standalone SKUs.
 
