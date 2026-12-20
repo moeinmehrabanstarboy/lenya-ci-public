@@ -29,6 +29,10 @@ const preferences = readFileSync(
     fromRoot('../../../app/Services/UserPreferences/UserPreferenceService.php'),
     'utf8',
 );
+const datePicker = readFileSync(
+    fromRoot('../../../resources/js/components/ui/persian-date-picker.tsx'),
+    'utf8',
+);
 
 void test('the locale engine supports all five required languages', () => {
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
@@ -51,6 +55,8 @@ void test('date formatters use explicit calendars and timezone awareness', () =>
     assert.match(locale, /formatLocaleDate\(/);
     assert.match(locale, /formatLocaleDateTime\(/);
     assert.match(locale, /timeZone,/);
+    assert.match(locale, /parsed\.dateOnly \? 'UTC' : timeZone/);
+    assert.match(locale, /getUserTimeZone\(\)/);
     assert.match(locale, /dateStyle: 'medium'/);
     assert.match(locale, /timeStyle: 'short'/);
 });
@@ -63,4 +69,14 @@ void test('language changes are account-persisted and update the root direction'
     assert.match(bootstrap, /SetUserLocale::class/);
     assert.match(middleware, /UserPreferenceService::LOCALES/);
     assert.match(blade, /app\(\)->getLocale\(\) === 'fa' \? 'rtl' : 'ltr'/);
+});
+
+void test('date inputs select the application calendar and retain ISO values', () => {
+    assert.match(datePicker, /locale !== 'fa'/);
+    assert.match(datePicker, /type=\{type\}/);
+    assert.match(datePicker, /lang=\{locale\}/);
+    assert.match(datePicker, /dir="ltr"/);
+    assert.match(datePicker, /type="hidden"/);
+    assert.match(datePicker, /if \(type === 'date'\)/);
+    assert.match(locale, /calendar: normalized === 'fa' \? 'persian' : 'gregory'/);
 });

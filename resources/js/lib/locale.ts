@@ -35,6 +35,43 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'palette.saved': 'رنگ‌بندی در حساب کاربری ذخیره شد.',
         'palette.local': 'همگام‌سازی حساب در دسترس نبود؛ رنگ فعلی روی این دستگاه باقی ماند.',
         'palette.select': 'انتخاب رنگ‌بندی',
+        'navigation.breadcrumbs': 'مسیر صفحه',
+        'navigation.workspace': 'ناوبری فضای کاری',
+        'navigation.quick': 'ناوبری سریع',
+        'navigation.openNavigation': 'بازکردن ناوبری',
+        'navigation.collapseNavigation': 'جمع‌کردن ناوبری',
+        'navigation.activeWorkspace': 'فضای فعال',
+        'navigation.selectedWorkspace': 'فضای کاری انتخاب‌شده',
+        'navigation.commandSearch': 'جست‌وجو و فرمان‌ها',
+        'navigation.sections': 'بخش‌های فضای کاری',
+        'navigation.announcements': 'اعلانات',
+        'navigation.unreadAnnouncements': '{count} اعلان خوانده‌نشده',
+        'navigation.availableWorkspaces': 'فضاهای کاری در دسترس',
+        'navigation.myWorkspaces': 'فضاهای کاری من',
+        'navigation.platformManagement': 'مدیریت پلتفرم',
+        'navigation.adminPanel': 'پنل مدیریت لنیا',
+        'navigation.activeBranches': 'شعب فعال',
+        'navigation.managerWorkspace': 'فضای مدیریتی',
+        'navigation.openAll': 'بازکردن همه بخش‌ها',
+        'navigation.all': 'همه',
+        'workspace.active': 'فضای کاری فعال',
+        'workspace.changing': 'در حال تغییر فضای کاری فعال',
+        'workspace.change': 'تغییر فضای کاری فعال',
+        'workspace.personal': 'شخصی',
+        'workspace.business': 'کسب‌وکار',
+        'user.settings': 'تنظیمات',
+        'user.logout': 'خروج از حساب',
+        'header.skipToMain': 'رفتن به محتوای اصلی',
+        'header.openNavigation': 'باز کردن منوی ناوبری',
+        'header.goDashboard': 'رفتن به داشبورد لنیا',
+        'header.desktopNavigation': 'پیمایش دسکتاپ',
+        'header.accountMenu': 'منوی حساب کاربری',
+        'header.dashboard': 'داشبورد',
+        'header.projectRepository': 'مخزن پروژه',
+        'header.documentation': 'مستندات',
+        'navigation.platformTagline': 'محیط یکپارچه مدیریت لنیا',
+        'navigation.activeUsersAndPoints': 'کاربران و کیف امتیاز',
+        'navigation.manageAnnouncements': 'مدیریت اعلانات',
     },
     en: {
         'language.title': 'Interface language',
@@ -65,6 +102,43 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'palette.saved': 'Color palette saved to your account.',
         'palette.local': 'Account sync is unavailable; this device keeps the selected color.',
         'palette.select': 'Select color palette',
+        'navigation.breadcrumbs': 'Page path',
+        'navigation.workspace': 'Workspace navigation',
+        'navigation.quick': 'Quick navigation',
+        'navigation.openNavigation': 'Open navigation',
+        'navigation.collapseNavigation': 'Collapse navigation',
+        'navigation.activeWorkspace': 'Active workspace',
+        'navigation.selectedWorkspace': 'Selected workspace',
+        'navigation.commandSearch': 'Search and commands',
+        'navigation.sections': 'Workspace sections',
+        'navigation.announcements': 'Announcements',
+        'navigation.unreadAnnouncements': '{count} unread announcements',
+        'navigation.availableWorkspaces': 'Available workspaces',
+        'navigation.myWorkspaces': 'My workspaces',
+        'navigation.platformManagement': 'Platform management',
+        'navigation.adminPanel': 'Lenya admin panel',
+        'navigation.activeBranches': 'Active branches',
+        'navigation.managerWorkspace': 'Management workspace',
+        'navigation.openAll': 'Open all sections',
+        'navigation.all': 'All',
+        'workspace.active': 'Active workspace',
+        'workspace.changing': 'Changing active workspace',
+        'workspace.change': 'Change active workspace',
+        'workspace.personal': 'Personal',
+        'workspace.business': 'Business',
+        'user.settings': 'Settings',
+        'user.logout': 'Sign out',
+        'header.skipToMain': 'Skip to main content',
+        'header.openNavigation': 'Open navigation menu',
+        'header.goDashboard': 'Go to Lenya dashboard',
+        'header.desktopNavigation': 'Desktop navigation',
+        'header.accountMenu': 'Account menu',
+        'header.dashboard': 'Dashboard',
+        'header.projectRepository': 'Project repository',
+        'header.documentation': 'Documentation',
+        'navigation.platformTagline': 'Unified Lenya workspace',
+        'navigation.activeUsersAndPoints': 'Users and points wallet',
+        'navigation.manageAnnouncements': 'Manage announcements',
     },
     zh: {
         'language.title': '界面语言',
@@ -95,6 +169,43 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'palette.saved': '配色已保存到您的账户。',
         'palette.local': '账户同步暂不可用；此设备会保留所选颜色。',
         'palette.select': '选择配色',
+        'navigation.breadcrumbs': '页面路径',
+        'navigation.workspace': '工作区导航',
+        'navigation.quick': '快速导航',
+        'navigation.openNavigation': '打开导航',
+        'navigation.collapseNavigation': '收起导航',
+        'navigation.activeWorkspace': '当前工作区',
+        'navigation.selectedWorkspace': '已选择的工作区',
+        'navigation.commandSearch': '搜索和命令',
+        'navigation.sections': '工作区栏目',
+        'navigation.announcements': '公告',
+        'navigation.unreadAnnouncements': '{count} 条未读公告',
+        'navigation.availableWorkspaces': '可用工作区',
+        'navigation.myWorkspaces': '我的工作区',
+        'navigation.platformManagement': '平台管理',
+        'navigation.adminPanel': 'Lenya 管理面板',
+        'navigation.activeBranches': '活跃分支',
+        'navigation.managerWorkspace': '管理工作区',
+        'navigation.openAll': '打开所有栏目',
+        'navigation.all': '全部',
+        'workspace.active': '当前工作区',
+        'workspace.changing': '正在切换工作区',
+        'workspace.change': '切换当前工作区',
+        'workspace.personal': '个人',
+        'workspace.business': '企业',
+        'user.settings': '设置',
+        'user.logout': '退出登录',
+        'header.skipToMain': '跳转到主要内容',
+        'header.openNavigation': '打开导航菜单',
+        'header.goDashboard': '前往 Lenya 仪表板',
+        'header.desktopNavigation': '桌面导航',
+        'header.accountMenu': '账户菜单',
+        'header.dashboard': '仪表板',
+        'header.projectRepository': '项目仓库',
+        'header.documentation': '文档',
+        'navigation.platformTagline': 'Lenya 一体化管理平台',
+        'navigation.activeUsersAndPoints': '用户和积分钱包',
+        'navigation.manageAnnouncements': '公告管理',
     },
     fr: {
         'language.title': 'Langue de l’interface',
@@ -125,6 +236,43 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'palette.saved': 'Palette enregistrée dans votre compte.',
         'palette.local': 'Synchronisation du compte indisponible ; cette couleur reste sur cet appareil.',
         'palette.select': 'Sélectionner une palette',
+        'navigation.breadcrumbs': 'Fil d’Ariane',
+        'navigation.workspace': 'Navigation de l’espace de travail',
+        'navigation.quick': 'Navigation rapide',
+        'navigation.openNavigation': 'Ouvrir la navigation',
+        'navigation.collapseNavigation': 'Réduire la navigation',
+        'navigation.activeWorkspace': 'Espace actif',
+        'navigation.selectedWorkspace': 'Espace de travail sélectionné',
+        'navigation.commandSearch': 'Recherche et commandes',
+        'navigation.sections': 'Sections de l’espace de travail',
+        'navigation.announcements': 'Annonces',
+        'navigation.unreadAnnouncements': '{count} annonces non lues',
+        'navigation.availableWorkspaces': 'Espaces disponibles',
+        'navigation.myWorkspaces': 'Mes espaces de travail',
+        'navigation.platformManagement': 'Gestion de la plateforme',
+        'navigation.adminPanel': 'Panneau d’administration Lenya',
+        'navigation.activeBranches': 'Succursales actives',
+        'navigation.managerWorkspace': 'Espace de gestion',
+        'navigation.openAll': 'Ouvrir toutes les sections',
+        'navigation.all': 'Tout',
+        'workspace.active': 'Espace de travail actif',
+        'workspace.changing': 'Changement de l’espace actif',
+        'workspace.change': 'Changer d’espace actif',
+        'workspace.personal': 'Personnel',
+        'workspace.business': 'Entreprise',
+        'user.settings': 'Paramètres',
+        'user.logout': 'Se déconnecter',
+        'header.skipToMain': 'Aller au contenu principal',
+        'header.openNavigation': 'Ouvrir le menu de navigation',
+        'header.goDashboard': 'Accéder au tableau de bord Lenya',
+        'header.desktopNavigation': 'Navigation de bureau',
+        'header.accountMenu': 'Menu du compte',
+        'header.dashboard': 'Tableau de bord',
+        'header.projectRepository': 'Dépôt du projet',
+        'header.documentation': 'Documentation',
+        'navigation.platformTagline': 'Espace de gestion intégré Lenya',
+        'navigation.activeUsersAndPoints': 'Utilisateurs et portefeuille de points',
+        'navigation.manageAnnouncements': 'Gérer les annonces',
     },
     ru: {
         'language.title': 'Язык интерфейса',
@@ -155,6 +303,43 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'palette.saved': 'Цветовая палитра сохранена в вашей учётной записи.',
         'palette.local': 'Синхронизация недоступна; выбранный цвет сохранён на этом устройстве.',
         'palette.select': 'Выбрать цветовую палитру',
+        'navigation.breadcrumbs': 'Навигационная цепочка',
+        'navigation.workspace': 'Навигация по рабочему пространству',
+        'navigation.quick': 'Быстрая навигация',
+        'navigation.openNavigation': 'Открыть навигацию',
+        'navigation.collapseNavigation': 'Свернуть навигацию',
+        'navigation.activeWorkspace': 'Активное пространство',
+        'navigation.selectedWorkspace': 'Выбранное пространство',
+        'navigation.commandSearch': 'Поиск и команды',
+        'navigation.sections': 'Разделы рабочего пространства',
+        'navigation.announcements': 'Объявления',
+        'navigation.unreadAnnouncements': '{count} непрочитанных объявлений',
+        'navigation.availableWorkspaces': 'Доступные пространства',
+        'navigation.myWorkspaces': 'Мои рабочие пространства',
+        'navigation.platformManagement': 'Управление платформой',
+        'navigation.adminPanel': 'Панель администратора Lenya',
+        'navigation.activeBranches': 'Активные филиалы',
+        'navigation.managerWorkspace': 'Пространство управления',
+        'navigation.openAll': 'Открыть все разделы',
+        'navigation.all': 'Все',
+        'workspace.active': 'Активное рабочее пространство',
+        'workspace.changing': 'Переключение рабочего пространства',
+        'workspace.change': 'Изменить активное пространство',
+        'workspace.personal': 'Личное',
+        'workspace.business': 'Бизнес',
+        'user.settings': 'Настройки',
+        'user.logout': 'Выйти из аккаунта',
+        'header.skipToMain': 'Перейти к основному содержимому',
+        'header.openNavigation': 'Открыть меню навигации',
+        'header.goDashboard': 'Перейти к панели Lenya',
+        'header.desktopNavigation': 'Навигация на компьютере',
+        'header.accountMenu': 'Меню аккаунта',
+        'header.dashboard': 'Панель управления',
+        'header.projectRepository': 'Репозиторий проекта',
+        'header.documentation': 'Документация',
+        'navigation.platformTagline': 'Единая платформа управления Lenya',
+        'navigation.activeUsersAndPoints': 'Пользователи и бонусный счёт',
+        'navigation.manageAnnouncements': 'Управление объявлениями',
     },
 };
 
@@ -169,10 +354,25 @@ export function localeDirection(value: unknown): TextDirection {
     return normalizeLocale(value) === 'fa' ? 'rtl' : 'ltr';
 }
 
-export function translate(locale: unknown, key: string): string {
+export function translate(
+    locale: unknown,
+    key: string,
+    replacements?: Readonly<Record<string, string | number>>,
+): string {
     const normalized = normalizeLocale(locale);
+    const message = messages[normalized][key] ?? messages.fa[key] ?? key;
 
-    return messages[normalized][key] ?? messages.fa[key] ?? key;
+    if (!replacements) {
+        return message;
+    }
+
+    return message.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
+        if (!Object.prototype.hasOwnProperty.call(replacements, name)) {
+            return placeholder;
+        }
+
+        return String(replacements[name]);
+    });
 }
 
 function localeTag(locale: LenyaLocale): string {
@@ -190,49 +390,67 @@ function localeTag(locale: LenyaLocale): string {
     }
 }
 
-function toDate(value: Date | string | number): Date | null {
+export function getUserTimeZone(): string {
+    try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    } catch {
+        return 'UTC';
+    }
+}
+
+function toDate(
+    value: Date | string | number,
+): { date: Date; dateOnly: boolean } | null {
     if (
         typeof value === 'string' &&
         /^\d{4}-\d{2}-\d{2}$/.test(value)
     ) {
         const [year, month, day] = value.split('-').map(Number);
 
-        return new Date(Date.UTC(year, month - 1, day, 12));
+        return {
+            date: new Date(Date.UTC(year, month - 1, day, 12)),
+            dateOnly: true,
+        };
     }
 
-    const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
+    const date =
+        value instanceof Date ? new Date(value.getTime()) : new Date(value);
 
-    return Number.isNaN(date.getTime()) ? null : date;
+    return Number.isNaN(date.getTime())
+        ? null
+        : { date, dateOnly: false };
 }
 
 export function formatLocaleDate(
     value: Date | string | number,
     locale: unknown,
-    timeZone = 'UTC',
+    timeZone = getUserTimeZone(),
 ): string {
     const normalized = normalizeLocale(locale);
-    const date = toDate(value);
+    const parsed = toDate(value);
 
-    if (!date) {
+    if (!parsed) {
         return '';
     }
 
     return new Intl.DateTimeFormat(localeTag(normalized), {
         calendar: normalized === 'fa' ? 'persian' : 'gregory',
         dateStyle: 'medium',
-        timeZone,
-    }).format(date);
+        // Date-only values are calendar dates, not instants; keep their ISO
+        // day stable regardless of the viewer's UTC offset.
+        timeZone: parsed.dateOnly ? 'UTC' : timeZone,
+    }).format(parsed.date);
 }
 
 export function formatLocaleDateTime(
     value: Date | string | number,
     locale: unknown,
-    timeZone = 'UTC',
+    timeZone = getUserTimeZone(),
 ): string {
     const normalized = normalizeLocale(locale);
-    const date = toDate(value);
+    const parsed = toDate(value);
 
-    if (!date) {
+    if (!parsed) {
         return '';
     }
 
@@ -241,5 +459,5 @@ export function formatLocaleDateTime(
         dateStyle: 'medium',
         timeStyle: 'short',
         timeZone,
-    }).format(date);
+    }).format(parsed.date);
 }

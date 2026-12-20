@@ -1,8 +1,9 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { ArrowLeftRight, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 
 import type { WorkspaceSummary } from '@/types';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type Props = {
     currentWorkspaceId: number | null;
@@ -13,6 +14,9 @@ export default function WorkspaceSwitcher({
     currentWorkspaceId,
     workspaces,
 }: Props) {
+    const locale = normalizeLocale(
+        usePage<{ locale?: string }>().props.locale,
+    );
     const [switching, setSwitching] = useState(false);
 
     function switchWorkspace(value: string) {
@@ -43,9 +47,12 @@ export default function WorkspaceSwitcher({
     }
 
     return (
-        <div className="lenya-workspace-switcher flex min-w-0 items-center gap-2">
+        <div
+            className="lenya-workspace-switcher flex min-w-0 items-center gap-2"
+            dir={localeDirection(locale)}
+        >
             <label htmlFor="active-workspace" className="sr-only">
-                فضای کاری فعال
+                {translate(locale, 'workspace.active')}
             </label>
             <div className="relative min-w-0">
                 <select
@@ -54,20 +61,20 @@ export default function WorkspaceSwitcher({
                     disabled={workspaces.length < 2 || switching}
                     onChange={(event) => switchWorkspace(event.target.value)}
                     aria-describedby="workspace-switch-help"
-                    className="lenya-workspace-switch-select h-11 min-h-11 max-w-52 appearance-none rounded-xl border py-1 pr-3 pl-8 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70 sm:max-w-64"
+                    className="lenya-workspace-switch-select h-11 min-h-11 max-w-52 appearance-none rounded-xl border py-1 ps-3 pe-8 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70 sm:max-w-64"
                 >
                     {workspaces.map((workspace) => (
                         <option key={workspace.id} value={String(workspace.id)}>
                             {workspace.type === 'personal'
-                                ? 'شخصی · '
-                                : 'کسب‌وکار · '}
+                                ? `${translate(locale, 'workspace.personal')} · `
+                                : `${translate(locale, 'workspace.business')} · `}
                             {workspace.name}
                         </option>
                     ))}
                 </select>
                 <ChevronDown
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute top-1/2 end-2 size-4 -translate-y-1/2 text-muted-foreground"
                 />
             </div>
             <span
@@ -76,8 +83,8 @@ export default function WorkspaceSwitcher({
                 aria-live="polite"
             >
                 {switching
-                    ? 'در حال تغییر فضای کاری فعال'
-                    : 'تغییر فضای کاری فعال'}
+                    ? translate(locale, 'workspace.changing')
+                    : translate(locale, 'workspace.change')}
             </span>
             <ArrowLeftRight
                 aria-hidden="true"

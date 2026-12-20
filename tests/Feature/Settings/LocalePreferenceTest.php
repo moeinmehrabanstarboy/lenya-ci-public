@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -68,11 +69,15 @@ class LocalePreferenceTest extends TestCase
                 ->where('direction', 'rtl'),
             );
 
-        $this->assertDatabaseHas('user_preferences', [
-            'user_id' => $user->getKey(),
-            'preference_key' => 'locale',
-            'value' => '"fr"',
-        ]);
+        $storedLocale = DB::table('user_preferences')
+            ->where('user_id', $user->getKey())
+            ->where('preference_key', 'locale')
+            ->value('value');
+
+        $this->assertSame(
+            'fr',
+            json_decode((string) $storedLocale, true, 512, JSON_THROW_ON_ERROR),
+        );
         $this->assertDatabaseMissing('user_preferences', [
             'user_id' => $otherUser->getKey(),
             'preference_key' => 'locale',

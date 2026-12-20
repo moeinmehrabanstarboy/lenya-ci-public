@@ -1,5 +1,5 @@
-import { Link } from '@inertiajs/react';
-import { ChevronLeft } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Fragment } from 'react';
 import {
     Breadcrumb,
@@ -10,16 +10,24 @@ import {
     BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
+import { localeDirection, translate } from '@/lib/locale';
 
 export function Breadcrumbs({
     breadcrumbs,
 }: {
     breadcrumbs: BreadcrumbItemType[];
 }) {
+    const locale = usePage<{ locale?: string }>().props.locale;
+    const direction = localeDirection(locale);
+    const SeparatorIcon = direction === 'rtl' ? ChevronLeft : ChevronRight;
+
     return (
         <>
             {breadcrumbs.length > 0 && (
-                <Breadcrumb dir="rtl" aria-label="مسیر صفحه">
+                <Breadcrumb
+                    dir={direction}
+                    aria-label={translate(locale, 'navigation.breadcrumbs')}
+                >
                     <BreadcrumbList>
                         {breadcrumbs.map((item, index) => {
                             const isLast = index === breadcrumbs.length - 1;
@@ -41,7 +49,7 @@ export function Breadcrumbs({
                                     </BreadcrumbItem>
                                     {!isLast && (
                                         <BreadcrumbSeparator>
-                                            <ChevronLeft aria-hidden="true" />
+                                            <SeparatorIcon aria-hidden="true" />
                                         </BreadcrumbSeparator>
                                     )}
                                 </Fragment>

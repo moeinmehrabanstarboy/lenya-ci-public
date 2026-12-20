@@ -252,3 +252,19 @@ await test('cheque issue and due dates use a centered, dimmed Persian calendar m
         2,
     );
 });
+
+
+await test(
+    'date controls use Gregorian browser inputs for LTR locales and preserve the Persian picker for fa',
+    () => {
+    const picker = read('resources/js/components/ui/persian-date-picker.tsx');
+
+    assert.match(picker, /locale !== 'fa'/);
+    assert.match(picker, /lang=\{locale\}/);
+    assert.match(picker, /dir="ltr"/);
+    assert.match(picker, /type=\{type\}/);
+    assert.match(picker, /if \(type === 'date'\)/);
+    assert.match(picker, /formatPersianDateInput/);
+    assert.match(picker, /formatPersianTimeInput/);
+    },
+);

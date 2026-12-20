@@ -34,6 +34,7 @@ import {
 } from '@/components/app-top-navigation';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { Tenancy } from '@/types';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 import '../../css/app-navigation.css';
 import '../../css/app-workspace-sidebar.css';
@@ -54,13 +55,13 @@ const PLATFORM_ADMIN_LINKS = [
     },
     {
         href: '/admin/growth/missions/users',
-        title: 'کاربران و کیف امتیاز',
+        title: 'navigation.activeUsersAndPoints',
         icon: Users,
     },
     { href: '/admin/growth/articles', title: 'انتشار مقاله', icon: BookOpen },
     {
         href: '/admin/growth/announcements',
-        title: 'مدیریت اعلانات',
+        title: 'navigation.manageAnnouncements',
         icon: Megaphone,
     },
     {
@@ -96,11 +97,18 @@ export function AppWorkspaceNavigation({
     onOpenCommandCenter,
 }: Props) {
     const { currentUrl } = useCurrentUrl();
-    const { tenancy, announcements, growth } = usePage<{
+    const {
+        tenancy,
+        announcements,
+        growth,
+        locale: localePreference,
+    } = usePage<{
         tenancy?: Tenancy | null;
         announcements: { unreadCount: number };
         growth: { isPlatformAdmin: boolean };
+        locale?: string;
     }>().props;
+    const locale = normalizeLocale(localePreference);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState<
         number | null
@@ -206,9 +214,19 @@ export function AppWorkspaceNavigation({
                     type="button"
                     className="lenya-workspace-sidebar-toggle"
                     onClick={onToggleCollapsed}
-                    aria-label={collapsed ? 'بازکردن ناوبری' : 'جمع‌کردن ناوبری'}
+                    aria-label={translate(
+                        locale,
+                        collapsed
+                            ? 'navigation.openNavigation'
+                            : 'navigation.collapseNavigation',
+                    )}
                     aria-expanded={!collapsed}
-                    title={collapsed ? 'بازکردن ناوبری' : 'جمع‌کردن ناوبری'}
+                    title={translate(
+                        locale,
+                        collapsed
+                            ? 'navigation.openNavigation'
+                            : 'navigation.collapseNavigation',
+                    )}
                 >
                     {collapsed ? (
                         <PanelRightOpen aria-hidden="true" />
@@ -229,13 +247,13 @@ export function AppWorkspaceNavigation({
                     <span className="lenya-workspace-context-copy">
                         <small>
                             {growth.isPlatformAdmin
-                                ? 'سطح دسترسی'
-                                : 'فضای فعال'}
+                                ? translate(locale, 'navigation.platformManagement')
+                                : translate(locale, 'navigation.activeWorkspace')}
                         </small>
-                        <strong title={activeWorkspace?.name ?? 'مرکز مدیریت'}>
+                        <strong title={activeWorkspace?.name ?? translate(locale, 'navigation.adminPanel')}>
                             {growth.isPlatformAdmin && !activeWorkspace
-                                ? 'مدیر کل پلتفرم'
-                                : (activeWorkspace?.name ?? 'مرکز مدیریت')}
+                                ? translate(locale, 'navigation.platformManagement')
+                                : (activeWorkspace?.name ?? translate(locale, 'navigation.adminPanel'))}
                         </strong>
                     </span>
                 )}
@@ -243,7 +261,7 @@ export function AppWorkspaceNavigation({
                     <span
                         className="lenya-workspace-context-state"
                         role="img"
-                        aria-label="فضای کاری انتخاب‌شده"
+                        aria-label={translate(locale, 'navigation.selectedWorkspace')}
                     >
                         <span />
                     </span>
@@ -255,13 +273,17 @@ export function AppWorkspaceNavigation({
                     type="button"
                     className="lenya-workspace-command-trigger"
                     onClick={onOpenCommandCenter}
-                    aria-label={collapsed ? 'جست‌وجو و فرمان‌ها' : undefined}
-                    title="جست‌وجو و فرمان‌ها"
+                    aria-label={
+                        collapsed
+                            ? translate(locale, 'navigation.commandSearch')
+                            : undefined
+                    }
+                    title={translate(locale, 'navigation.commandSearch')}
                 >
                     <Search aria-hidden="true" />
                     {!collapsed && (
                         <>
-                            <span>جست‌وجو و فرمان‌ها</span>
+                            <span>{translate(locale, 'navigation.commandSearch')}</span>
                             <kbd>
                                 <Command aria-hidden="true" /> K
                             </kbd>
@@ -272,7 +294,7 @@ export function AppWorkspaceNavigation({
 
             <nav
                 className="lenya-workspace-sidebar-nav"
-                aria-label="بخش‌های فضای کاری"
+                aria-label={translate(locale, 'navigation.sections')}
             >
                 <Link
                     href="/announcements"
@@ -283,7 +305,11 @@ export function AppWorkspaceNavigation({
                         'lenya-workspace-nav-item lenya-workspace-announcement-link' +
                         (isActive('/announcements') ? ' is-active' : '')
                     }
-                    title={collapsed ? 'اعلانات' : undefined}
+                    title={
+                        collapsed
+                            ? translate(locale, 'navigation.announcements')
+                            : undefined
+                    }
                 >
                     <Bell
                         aria-hidden="true"
@@ -291,21 +317,21 @@ export function AppWorkspaceNavigation({
                     />
                     {!collapsed && (
                         <span className="lenya-workspace-nav-item-label">
-                            اعلانات
+                            {translate(locale, 'navigation.announcements')}
                         </span>
                     )}
                     {announcements.unreadCount > 0 && (
                         <span
                             className="lenya-workspace-announcement-count"
                             aria-label={
-                                announcements.unreadCount + ' اعلان خوانده‌نشده'
+                                translate(locale, 'navigation.unreadAnnouncements', {
+                                    count: announcements.unreadCount.toLocaleString(locale),
+                                })
                             }
                         >
                             {announcements.unreadCount > 99
-                                ? '۹۹+'
-                                : announcements.unreadCount.toLocaleString(
-                                      'fa-IR',
-                                  )}
+                                ? '99+'
+                                : announcements.unreadCount.toLocaleString(locale)}
                         </span>
                     )}
                 </Link>
@@ -313,15 +339,13 @@ export function AppWorkspaceNavigation({
                 {availableWorkspaces.length > 0 && (
                     <section
                         className="lenya-workspace-access-section"
-                        aria-label="فضاهای کاری در دسترس"
+                        aria-label={translate(locale, 'navigation.availableWorkspaces')}
                     >
                         {!collapsed && (
                             <div className="lenya-workspace-access-heading">
-                                <strong>فضاهای کاری من</strong>
+                                <strong>{translate(locale, 'navigation.myWorkspaces')}</strong>
                                 <span>
-                                    {availableWorkspaces.length.toLocaleString(
-                                        'fa-IR',
-                                    )}
+                                    {availableWorkspaces.length.toLocaleString(locale)}
                                 </span>
                             </div>
                         )}
@@ -382,8 +406,8 @@ export function AppWorkspaceNavigation({
                                                     {' · '}
                                                     {workspace.type ===
                                                     'business'
-                                                        ? 'کسب‌وکار'
-                                                        : 'شخصی'}
+                                                        ? translate(locale, 'workspace.business')
+                                                        : translate(locale, 'workspace.personal')}
                                                 </small>
                                             </span>
                                         )}
@@ -409,11 +433,11 @@ export function AppWorkspaceNavigation({
                 {growth.isPlatformAdmin && (
                     <section
                         className="lenya-workspace-admin-nav"
-                        aria-label="مدیریت پلتفرم"
+                        aria-label={translate(locale, 'navigation.platformManagement')}
                     >
                         <div className="lenya-workspace-admin-nav-heading">
                             <ShieldCheck aria-hidden="true" />
-                            {!collapsed && <span>پنل مدیریت لنیا</span>}
+                            {!collapsed && <span>{translate(locale, 'navigation.adminPanel')}</span>}
                         </div>
                         <div className="lenya-workspace-admin-nav-items">
                             {PLATFORM_ADMIN_LINKS.map((item) => {
@@ -588,20 +612,20 @@ export function AppWorkspaceNavigation({
                     </span>
                     {!collapsed && (
                         <span className="lenya-workspace-footer-copy">
-                            <strong>شعب فعال</strong>
+                            <strong>{translate(locale, 'navigation.activeBranches')}</strong>
                             <small>
                                 {activeWorkspace
                                     ? activeWorkspace.active_branches_count.toLocaleString(
-                                          'fa-IR',
+                                          locale,
                                       )
-                                    : 'فضای مدیریتی'}
+                                    : translate(locale, 'navigation.managerWorkspace')}
                             </small>
                         </span>
                     )}
                 </div>
                 {!collapsed && (
                     <span className="lenya-workspace-footer-caption">
-                        محیط یکپارچه مدیریت لنیا
+                        {translate(locale, 'navigation.platformTagline')}
                     </span>
                 )}
             </footer>
