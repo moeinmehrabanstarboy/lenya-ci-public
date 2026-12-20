@@ -24,6 +24,7 @@ import '../../css/dashboard-experience.css';
 import '../../css/dashboard-profile.css';
 
 import UserActivityCalendar from '@/components/UserActivityCalendar';
+import ProgressiveOnboardingChecklist from '@/components/progressive-onboarding-checklist';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -1050,6 +1051,7 @@ export default function Dashboard() {
                     />
                 </section>
 
+                <ProgressiveOnboardingChecklist />
                 <MostActiveWorkspaces
                     workspaces={mostActiveWorkspaces ?? []}
                     timezone={userActivityTimezone ?? 'UTC'}
