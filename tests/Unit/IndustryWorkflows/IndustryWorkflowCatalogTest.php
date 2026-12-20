@@ -215,6 +215,120 @@ final class IndustryWorkflowCatalogTest extends TestCase
     }
 
     #[Test]
+    public function official_specialist_extensions_cover_food_print_hvac_and_catering_records(): void
+    {
+        $food = IndustryWorkflowCatalog::forRecordType('food_retail', 'food_lot');
+        $foodFields = array_keys($food['fields']);
+        foreach (['product_reference', 'lot_reference', 'received_on', 'expires_on', 'quantity_received'] as $field) {
+            $this->assertContains($field, $foodFields);
+        }
+
+        $print = IndustryWorkflowCatalog::forRecordType('print_service', 'print_job');
+        $printFields = array_keys($print['fields']);
+        foreach (['paper_size', 'page_count', 'copy_count', 'finishing_type', 'file_reference'] as $field) {
+            $this->assertContains($field, $printFields);
+        }
+
+        $hvac = IndustryWorkflowCatalog::forRecordType('hvac_service', 'service_order');
+        $hvacFields = array_keys($hvac['fields']);
+        foreach (['equipment_reference', 'serial_number', 'site_location', 'technician_name', 'warranty_reference'] as $field) {
+            $this->assertContains($field, $hvacFields);
+        }
+
+        $catering = IndustryWorkflowCatalog::forRecordType('catering_service', 'catering_order');
+        $cateringFields = array_keys($catering['fields']);
+        foreach (['event_date', 'guest_count', 'menu_reference', 'service_location', 'food_safety_check_reference'] as $field) {
+            $this->assertContains($field, $cateringFields);
+        }
+    }
+
+    #[Test]
+    public function every_selectable_specialty_profile_is_bound_to_a_server_owned_module_and_workflow(): void
+    {
+        $profiles = WorkspaceProfileCatalog::selectableProfiles();
+        $workflowCatalog = IndustryWorkflowCatalog::domains();
+
+        foreach ($profiles as $profileId => $profile) {
+            if (! isset($profile['workflow_domain'])) {
+                continue;
+            }
+
+            $this->assertContains(
+                'industry_workflows',
+                $profile['modules'],
+                $profileId.' must install the workflow module.',
+            );
+            $this->assertSame(
+                'industry_workflows',
+                $profile['primary_module'],
+                $profileId.' must enter the specialist workflow screen.',
+            );
+            $this->assertArrayHasKey(
+                $profile['workflow_domain'],
+                $workflowCatalog,
+                $profileId.' must resolve a registered workflow definition.',
+            );
+        }
+
+        foreach ([
+            'commercial.confectionery',
+            'commercial.supermarket',
+            'commercial.iron',
+            'commercial.tile_ceramic',
+            'commercial.glass',
+            'commercial.paint_tools',
+            'commercial.building_materials',
+            'commercial.clothing',
+            'commercial.bags_shoes',
+            'commercial.eyewear',
+            'commercial.textile_trade',
+            'commercial.cosmetics',
+            'commercial.auto_parts',
+            'commercial.tire',
+            'commercial.battery',
+            'commercial.computer_mobile',
+            'commercial.home_appliances',
+            'commercial.electronics',
+            'commercial.watch',
+            'commercial.gold_jewelry',
+            'commercial.stationery',
+            'commercial.bedding',
+            'commercial.carpet',
+            'commercial.protein_foods',
+            'commercial.produce_market',
+            'commercial.safety_equipment',
+            'commercial.haberdashery',
+            'commercial.medical_supplies',
+            'commercial.trading_company',
+        ] as $retailProfile) {
+            $this->assertSame(
+                'retail_trade',
+                $profiles[$retailProfile]['workflow_domain'],
+                $retailProfile,
+            );
+        }
+
+        foreach ([
+            'industrial.factory',
+            'industrial.workshop',
+            'industrial.production_unit',
+            'industrial.assembly_unit',
+            'industrial.other_manufacturing',
+            'industrial.tannery',
+        ] as $industrialProfile) {
+            $this->assertSame('general_manufacturing', $profiles[$industrialProfile]['workflow_domain']);
+        }
+
+        foreach ([
+            'contracting.independent',
+            'contracting.company',
+            'contracting.project_team',
+        ] as $contractingProfile) {
+            $this->assertSame('contracting_projects', $profiles[$contractingProfile]['workflow_domain']);
+        }
+    }
+
+    #[Test]
     public function unsupported_domain_and_record_type_fail_closed(): void
     {
         try {
