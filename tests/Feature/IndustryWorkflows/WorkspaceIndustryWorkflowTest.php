@@ -18,6 +18,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -136,6 +137,24 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $this->assertDatabaseCount('industry_workflow_events', 2);
+
+        $event = IndustryWorkflowEvent::query()->firstOrFail();
+        try {
+            $event->update(['to_status' => 'cancelled']);
+            $this->fail('Workflow history records must reject model updates.');
+        } catch (LogicException) {
+            $this->assertDatabaseHas('industry_workflow_events', [
+                'id' => $event->getKey(),
+                'to_status' => 'received',
+            ]);
+        }
+
+        try {
+            $event->delete();
+            $this->fail('Workflow history records must reject model deletion.');
+        } catch (LogicException) {
+            $this->assertDatabaseCount('industry_workflow_events', 2);
+        }
     }
 
     public function test_specialist_workflow_is_available_for_every_profile_with_a_workflow_domain(): void
@@ -531,6 +550,60 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertDatabaseCount('industry_workflow_items', 0);
         $this->assertDatabaseCount('industry_workflow_events', 0);
+    }
+
+    public function test_medical_appointment_uses_a_generic_title_and_rejects_personal_contact_fields(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
+
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            [
+                'record_type' => 'appointment',
+                'idempotency_key' => 'industry-workflow.medical-admin.0001',
+                'details' => [
+                    'patient_reference' => 'PATIENT-REF-1042',
+                    'practitioner' => 'ارائه‌دهنده نمونه',
+                    'appointment_type' => 'نوبت عمومی',
+                    'scheduled_at' => '2027-01-15 10:30:00',
+                    'duration_minutes' => 20,
+                ],
+            ],
+        );
+
+        $this->assertSame('نوبت اداری', $item->title);
+        $this->assertNull($item->contact_name);
+        $this->assertNull($item->contact_phone);
+        $this->assertSame('PATIENT-REF-1042', $item->details['patient_reference']);
+        $this->assertArrayNotHasKey('diagnosis', $item->details);
+        $this->assertArrayNotHasKey('prescription', $item->details);
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $branch,
+                $owner,
+                [
+                    'record_type' => 'appointment',
+                    'title' => 'تشخیص یا نام مراجعه‌کننده',
+                    'idempotency_key' => 'industry-workflow.medical-privacy.0002',
+                    'details' => [
+                        'practitioner' => 'ارائه‌دهنده نمونه',
+                        'appointment_type' => 'نوبت عمومی',
+                        'scheduled_at' => '2027-01-15 11:00:00',
+                        'duration_minutes' => 20,
+                    ],
+                ],
+            );
+            $this->fail('Free-form patient-identifying or clinical titles are prohibited.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('title', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
     }
 
     public function test_foreign_branch_cannot_read_or_transition_a_workflow_item(): void
