@@ -369,3 +369,11 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 2. Fix only confirmed failures and rerun exact-head CI.
 3. Keep request consolidation, category/cost-centre crosswalk, and unapproved monetary thresholds/quorum outside V1.
 4. Keep `development` and `main` unchanged; no merge or rebase. Prepare a reviewed integration plan for the 97 commits behind before any merge decision.
+
+
+## Reconciled payable budget-consumption protection — 2026-12-20
+
+- Reconciled commitments are included in subsequent budget availability checks using `reconciled_amount`, not the original estimate. This prevents a fully received and ledger-posted purchase from freeing the same budget capacity for a second commitment.
+- The two-receipt E2E now submits a second request for 980 against a 1,000 budget after a 23.50 payable has been reconciled; submission must be rejected and no commitment may be created.
+- The same rule is documented in the procurement domain spec, acceptance matrix and industry gap matrix.
+- This guard requires its own exact-head SQLite/MySQL/security CI run; no pass is claimed until it finishes.

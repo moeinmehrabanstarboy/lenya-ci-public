@@ -1419,6 +1419,36 @@ class ProcurementPolicyTest extends TestCase
             'to_status' => 'converted',
         ]);
 
+        $overBudgetRequestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'budget_id' => $budget->getKey(),
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'درخواست بیش از مانده پس از تطبیق',
+            'justification' => 'مبلغ واقعی خرید قبلی باید همچنان ظرفیت بودجه را مصرف کند.',
+            'idempotency_key' => 'procurement-after-reconcile-over-budget',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '980.0000',
+            ]],
+        ]);
+
+        try {
+            $procurement->submit($workspace, $overBudgetRequestId, $owner);
+            $this->fail('A reconciled payable must continue consuming the approved budget amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('budget_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $overBudgetRequestId,
+            'status' => 'draft',
+        ]);
+        $this->assertDatabaseMissing('procurement_budget_commitments', [
+            'procurement_request_id' => $overBudgetRequestId,
+        ]);
+
         $this->assertSame(
             $purchaseOrderId,
             $procurement->convertToPurchaseOrder($workspace, $requestId, $manager),

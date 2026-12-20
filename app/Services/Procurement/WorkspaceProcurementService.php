@@ -1819,9 +1819,17 @@ final class WorkspaceProcurementService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('budget_id', $budgetId)
-            ->whereIn('status', ['held', 'ordered'])
+            ->whereIn('status', ['held', 'ordered', 'reconciled'])
             ->when($updateExisting, fn ($query) => $query->where('procurement_request_id', '<>', $request->id))
-            ->sum('amount');
+            ->selectRaw("
+                COALESCE(SUM(
+                    CASE
+                        WHEN status = 'reconciled' AND reconciled_at IS NOT NULL THEN reconciled_amount
+                        ELSE amount
+                    END
+                ), 0) AS committed_amount
+            ")
+            ->value('committed_amount') ?? '0.0000';
 
         $available = Decimal::subtract(
             Decimal::subtract((string) $budget->target_amount, (string) $actual),
