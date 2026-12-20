@@ -6,6 +6,7 @@ use App\Models\LenyaClubPoster;
 use App\Models\LenyaClubPosterTemplate;
 use App\Models\User;
 use App\Services\LenyaClub\LenyaClubPosterRenderer;
+use App\Services\LenyaClub\LenyaClubExperienceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,8 +16,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class LenyaClubPosterController extends Controller
 {
-    public function index(Request $request, LenyaClubPosterRenderer $renderer): Response
+    public function index(Request $request, LenyaClubPosterRenderer $renderer, LenyaClubExperienceService $experience): Response
     {
+        abort_unless($experience->isEnabled() && $experience->settingBool('poster_enabled', true), 404);
+
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
@@ -70,8 +73,10 @@ final class LenyaClubPosterController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, LenyaClubExperienceService $experience): RedirectResponse
     {
+        abort_unless($experience->isEnabled() && $experience->settingBool('poster_enabled', true), 404);
+
         $data = $request->validate([
             'title' => ['required', 'string', 'min:2', 'max:120'],
             'template_key' => ['required', 'string', 'exists:lenya_club_poster_templates,template_key'],
@@ -119,8 +124,10 @@ final class LenyaClubPosterController extends Controller
             ->with('success', 'طرح پوستر ذخیره شد.');
     }
 
-    public function download(Request $request, int $poster, LenyaClubPosterRenderer $renderer): StreamedResponse
+    public function download(Request $request, int $poster, LenyaClubPosterRenderer $renderer, LenyaClubExperienceService $experience): StreamedResponse
     {
+        abort_unless($experience->isEnabled() && $experience->settingBool('poster_enabled', true), 404);
+
         $design = LenyaClubPoster::query()
             ->with('template')
             ->where('user_id', $request->user()->getKey())
@@ -149,8 +156,10 @@ final class LenyaClubPosterController extends Controller
         );
     }
 
-    public function destroy(Request $request, int $poster): RedirectResponse
+    public function destroy(Request $request, int $poster, LenyaClubExperienceService $experience): RedirectResponse
     {
+        abort_unless($experience->isEnabled() && $experience->settingBool('poster_enabled', true), 404);
+
         $design = LenyaClubPoster::query()
             ->where('user_id', $request->user()->getKey())
             ->whereKey($poster)

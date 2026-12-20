@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LenyaClubQrCode;
 use App\Models\User;
+use App\Services\LenyaClub\LenyaClubExperienceService;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -21,8 +22,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class LenyaClubQrController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, LenyaClubExperienceService $experience): Response
     {
+        abort_unless($experience->isEnabled() && $experience->settingBool('qr_enabled', true), 404);
+
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
@@ -62,8 +65,10 @@ final class LenyaClubQrController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, LenyaClubExperienceService $experience): RedirectResponse
     {
+        abort_unless($experience->isEnabled() && $experience->settingBool('qr_enabled', true), 404);
+
         $data = $request->validate([
             'title' => ['required', 'string', 'min:2', 'max:120'],
             'payload' => ['required', 'string', 'min:1', 'max:2048'],
@@ -95,8 +100,10 @@ final class LenyaClubQrController extends Controller
             ->with('success', 'کد QR ساخته و در فضای شخصی ذخیره شد.');
     }
 
-    public function download(Request $request, int $qr): StreamedResponse
+    public function download(Request $request, int $qr, LenyaClubExperienceService $experience): StreamedResponse
     {
+        abort_unless($experience->isEnabled() && $experience->settingBool('qr_enabled', true), 404);
+
         $code = LenyaClubQrCode::query()
             ->where('user_id', $request->user()->getKey())
             ->whereKey($qr)
@@ -118,8 +125,10 @@ final class LenyaClubQrController extends Controller
         );
     }
 
-    public function destroy(Request $request, int $qr): RedirectResponse
+    public function destroy(Request $request, int $qr, LenyaClubExperienceService $experience): RedirectResponse
     {
+        abort_unless($experience->isEnabled() && $experience->settingBool('qr_enabled', true), 404);
+
         $code = LenyaClubQrCode::query()
             ->where('user_id', $request->user()->getKey())
             ->whereKey($qr)

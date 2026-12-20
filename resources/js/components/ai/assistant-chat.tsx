@@ -65,12 +65,14 @@ export default function AssistantChat({
     lockPrivateScope = false,
     promptRequest = null,
     onPromptRequestComplete,
+    onBeforeSend,
 }: {
     variant?: 'page' | 'panel';
     hideHeader?: boolean;
     lockPrivateScope?: boolean;
     promptRequest?: { id: string; content: string } | null;
     onPromptRequestComplete?: (id: string) => void;
+    onBeforeSend?: () => Promise<boolean>;
     experienceMode?: AiExperienceMode;
     navigationSection?:
         | 'assistant'
@@ -89,6 +91,24 @@ export default function AssistantChat({
     const { tenancy } = usePage<SharedProps>().props;
     const currentWorkspace = lockPrivateScope ? null : tenancy?.currentWorkspace ?? null;
     const handledPromptRequestRef = useRef<string | null>(null);
+    const handleSend = useCallback(async (content: string): Promise<boolean> => {
+        if (onBeforeSend && !(await onBeforeSend())) {
+            return false;
+        }
+
+        return chat.sendMessage(content);
+    }, [chat.sendMessage, onBeforeSend]);
+
+    const handleVoiceSend = useCallback(async (
+        ...args: Parameters<typeof chat.sendVoiceMessage>
+    ): Promise<string | null> => {
+        if (onBeforeSend && !(await onBeforeSend())) {
+            return null;
+        }
+
+        return chat.sendVoiceMessage(...args);
+    }, [chat.sendVoiceMessage, onBeforeSend]);
+
     const scrollRef = useRef<HTMLDivElement>(null);
     const scrollContentRef = useRef<HTMLDivElement>(null);
     const shouldFollowRef = useRef(true);
@@ -169,12 +189,12 @@ export default function AssistantChat({
         }
 
         handledPromptRequestRef.current = promptRequest.id;
-        void chat.sendMessage(promptRequest.content).finally(() => {
+        void handleSend(promptRequest.content).finally(() => {
             onPromptRequestComplete?.(promptRequest.id);
         });
     }, [
         chat.scope,
-        chat.sendMessage,
+        handleSend,
         lockPrivateScope,
         onPromptRequestComplete,
         promptRequest?.content,
@@ -1261,7 +1281,7 @@ export default function AssistantChat({
                                                         key={suggestion}
                                                         type="button"
                                                         onClick={() =>
-                                                            void chat.sendMessage(
+                                                            void handleSend(
                                                                 suggestion,
                                                             )
                                                         }
@@ -1323,8 +1343,8 @@ export default function AssistantChat({
                         <AssistantComposer
                             sending={chat.sending}
                             disabled={chat.loading}
-                            onSubmit={chat.sendMessage}
-                            onVoiceSubmit={chat.sendVoiceMessage}
+                            onSubmit={handleSend}
+                            onVoiceSubmit={handleVoiceSend}
                             onVoiceAudioReady={saveVoiceReplyAudio}
                             onAudioLevel={onAudioLevel}
                             onLiveVoiceActiveChange={setLiveVoiceActive}

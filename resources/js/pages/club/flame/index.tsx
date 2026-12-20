@@ -10,13 +10,15 @@ import type { AiFlameExpression } from '@/lib/ai/types';
 import type { FlameAssistantStatus } from '@/components/ai/flame-avatar-state';
 
 type Prompt = { key: string; title: string; description: string; prompt: string };
-type Props = { dailySuggestion: Prompt; prompts: Prompt[] };
+type Props = { dailySuggestion: Prompt; prompts: Prompt[]; quota: { limit: number; used: number; remaining: number; resetsAt: string } };
 type PromptRequest = { id: string; content: string };
 
-export default function LenyaClubFlameLab({ dailySuggestion, prompts }: Props) {
+export default function LenyaClubFlameLab({ dailySuggestion, prompts, quota: initialQuota }: Props) {
     const [promptRequest, setPromptRequest] = useState<PromptRequest | null>(null);
     const [assistantStatus, setAssistantStatus] = useState<FlameAssistantStatus>('ready');
     const [assistantExpression, setAssistantExpression] = useState<AiFlameExpression | null>(null);
+    const [quota, setQuota] = useState(initialQuota);
+    const [quotaMessage, setQuotaMessage] = useState<string | null>(null);
 
     const requestPrompt = useCallback((prompt: string) => {
         setPromptRequest({
@@ -27,6 +29,44 @@ export default function LenyaClubFlameLab({ dailySuggestion, prompts }: Props) {
 
     const completePrompt = useCallback((id: string) => {
         setPromptRequest((current) => current?.id === id ? null : current);
+    }, []);
+
+    const reserveRequest = useCallback(async (): Promise<boolean> => {
+        try {
+            const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+            const requestKey = window.crypto?.randomUUID
+                ? window.crypto.randomUUID()
+                : 'club-flame-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12);
+            const response = await fetch('/club/flame/reserve', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+                },
+                body: JSON.stringify({ request_key: requestKey }),
+            });
+            const result = await response.json() as typeof initialQuota & { allowed: boolean };
+            setQuota({
+                limit: result.limit,
+                used: result.used,
+                remaining: result.remaining,
+                resetsAt: result.resetsAt,
+            });
+
+            if (!response.ok || !result.allowed) {
+                setQuotaMessage('سهمیه روزانه آزمایشگاه شعله به پایان رسیده است. پس از شروع روز بعد دوباره می‌توانی درخواست بفرستی.');
+                return false;
+            }
+
+            setQuotaMessage(null);
+            return true;
+        } catch {
+            setQuotaMessage('ثبت سهمیه انجام نشد؛ برای جلوگیری از ارسال بدون کنترل مصرف، درخواست فعلاً ارسال نشد.');
+            return false;
+        }
     }, []);
 
     return (
@@ -65,6 +105,7 @@ export default function LenyaClubFlameLab({ dailySuggestion, prompts }: Props) {
                                     <p className="mt-1 text-xs text-muted-foreground">
                                         ایده‌ها را بررسی کن؛ تصمیم نهایی با توست.
                                     </p>
+                                    <p className="mt-2 text-xs font-semibold text-primary">سهمیه امروز: {quota.remaining.toLocaleString('fa-IR')} از {quota.limit.toLocaleString('fa-IR')} درخواست</p>
                                 </div>
                             </CardContent>
                         </Card>
@@ -140,6 +181,7 @@ export default function LenyaClubFlameLab({ dailySuggestion, prompts }: Props) {
                             <AssistantChat
                                 variant="panel"
                                 lockPrivateScope
+                                onBeforeSend={reserveRequest}
                                 promptRequest={promptRequest}
                                 onPromptRequestComplete={completePrompt}
                                 onAssistantStatusChange={setAssistantStatus}
@@ -150,6 +192,7 @@ export default function LenyaClubFlameLab({ dailySuggestion, prompts }: Props) {
                 </section>
 
                 <p className="text-xs leading-6 text-muted-foreground">
+                    {quotaMessage && <span role="alert" className="block rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-amber-700">{quotaMessage}</span>}
                     گفت‌وگوهای متنی به‌تنهایی XP تولید نمی‌کنند. پاداش پیشرفت فقط برای فعالیت‌های آموزشی و نتیجه‌های معتبرِ بررسی‌شده در سرور ثبت خواهد شد.
                 </p>
             </main>

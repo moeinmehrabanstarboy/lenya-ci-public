@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,14 +63,33 @@ final class LenyaClubFlameLabController extends Controller
         ],
     ];
 
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, LenyaClubExperienceService $experience, LenyaClubFlameLabQuota $quota): Response
     {
         $ideas = self::IDEAS;
         $dayIndex = now(config('platform_missions.timezone', 'UTC'))->dayOfYear % count($ideas);
 
+        abort_unless($experience->isEnabled() && $experience->settingBool('flame_lab_enabled', true), 404);
+
         return Inertia::render('club/flame/index', [
             'dailySuggestion' => $ideas[$dayIndex],
             'prompts' => self::PROMPTS,
+            'quota' => $quota->snapshot($request->user()),
         ]);
     }
+    public function reserve(
+        Request $request,
+        LenyaClubExperienceService $experience,
+        LenyaClubFlameLabQuota $quota,
+    ): JsonResponse {
+        abort_unless($experience->isEnabled() && $experience->settingBool('flame_lab_enabled', true), 404);
+
+        $data = $request->validate([
+            'request_key' => ['required', 'uuid'],
+        ]);
+
+        $result = $quota->reserve($request->user(), $data['request_key']);
+
+        return response()->json($result, $result['allowed'] ? 200 : 429);
+    }
+
 }
