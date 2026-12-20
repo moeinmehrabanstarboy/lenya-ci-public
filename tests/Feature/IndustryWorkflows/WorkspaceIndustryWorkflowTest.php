@@ -606,6 +606,142 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 1);
     }
 
+    public function test_requested_specialist_domains_accept_their_profile_specific_payloads(): void
+    {
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $cases = [
+            [
+                'commercial.sports_facility',
+                'membership',
+                'عضویت فصل جدید',
+                [
+                    'plan_name' => 'عضویت سالانه',
+                    'start_date' => '2027-01-01',
+                    'end_date' => '2027-12-31',
+                    'sessions_included' => 24,
+                ],
+                'pending',
+            ],
+            [
+                'commercial.beauty_clinic',
+                'appointment',
+                'رزرو خدمت زیبایی',
+                [
+                    'service_name' => 'خدمت نمونه',
+                    'specialist_name' => 'کارشناس نمونه',
+                    'room_name' => 'اتاق یک',
+                    'scheduled_at' => '2027-01-12 10:00:00',
+                    'duration_minutes' => 45,
+                ],
+                'scheduled',
+            ],
+            [
+                'industrial.bakery_grains',
+                'production_batch',
+                'بچ تولید نان',
+                [
+                    'product_name' => 'نان روزانه',
+                    'planned_quantity' => 100,
+                    'actual_quantity' => 96,
+                    'waste_quantity' => 4,
+                    'unit' => 'kg',
+                    'production_date' => '2027-01-12',
+                    'best_before' => '2027-01-14',
+                ],
+                'planned',
+            ],
+            [
+                'industrial.recycling',
+                'material_lot',
+                'محموله کاغذ',
+                [
+                    'material_group' => 'paper',
+                    'source_reference' => 'SUPPLIER-REF-01',
+                    'net_weight' => 250,
+                    'weight_unit' => 'kg',
+                    'quality_grade' => 'A',
+                    'agreed_rate' => 3.2,
+                ],
+                'received',
+            ],
+            [
+                'commercial.insurance_agency',
+                'policy_record',
+                'پرونده اداری بیمه',
+                [
+                    'insurer_name' => 'بیمه نمونه',
+                    'policy_type' => 'مسئولیت',
+                    'policy_reference' => 'POLICY-REF-01',
+                    'effective_date' => '2027-01-01',
+                    'expires_on' => '2027-12-31',
+                    'premium_amount' => 1200,
+                    'commission_amount' => 80,
+                    'renewal_due_on' => '2027-12-01',
+                ],
+                'lead',
+            ],
+            [
+                'industrial.wood_mdf',
+                'production_job',
+                'سفارش ساخت MDF',
+                [
+                    'board_material' => 'MDF',
+                    'thickness_mm' => 18,
+                    'length_mm' => 2440,
+                    'width_mm' => 1220,
+                    'sheet_count' => 12,
+                    'waste_percent' => 8,
+                    'material_grade' => 'MR',
+                ],
+                'draft',
+            ],
+            [
+                'commercial.distribution',
+                'delivery_run',
+                'سری ارسال منطقه یک',
+                [
+                    'route_name' => 'مسیر شمال',
+                    'driver_name' => 'راننده نمونه',
+                    'vehicle_label' => 'VAN-01',
+                    'dispatch_date' => '2027-01-12',
+                    'stop_count' => 8,
+                    'order_references' => 'ORDER-1, ORDER-2',
+                    'dispatch_slip_reference' => 'DISPATCH-01',
+                    'collection_reference' => 'COLLECTION-01',
+                ],
+                'draft',
+            ],
+        ];
+
+        foreach ($cases as $index => [$profileId, $recordType, $title, $details, $initialStatus]) {
+            [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
+
+            $item = $service->create($workspace, $branch, $owner, [
+                'record_type' => $recordType,
+                'title' => $title,
+                'idempotency_key' => 'industry-workflow.vertical-smoke.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'details' => $details,
+            ]);
+
+            $this->assertSame($profileId === 'industrial.bakery_grains' ? 'bakery_grains' : match ($profileId) {
+                'commercial.sports_facility' => 'sports_facility',
+                'commercial.beauty_clinic' => 'beauty_clinic',
+                'industrial.recycling' => 'recycling',
+                'commercial.insurance_agency' => 'insurance_agency',
+                'industrial.wood_mdf' => 'wood_mdf',
+                'commercial.distribution' => 'distribution',
+            }, $item->domain_key, $profileId);
+            $this->assertSame($recordType, $item->record_type, $profileId);
+            $this->assertSame($initialStatus, $item->status, $profileId);
+            $this->assertSame((int) $tenant->getKey(), (int) $item->tenant_id, $profileId);
+            $this->assertSame((int) $workspace->getKey(), (int) $item->workspace_id, $profileId);
+            $this->assertSame((int) $branch->getKey(), (int) $item->branch_id, $profileId);
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', count($cases));
+        $this->assertDatabaseCount('industry_workflow_events', count($cases));
+    }
+
     public function test_foreign_branch_cannot_read_or_transition_a_workflow_item(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
