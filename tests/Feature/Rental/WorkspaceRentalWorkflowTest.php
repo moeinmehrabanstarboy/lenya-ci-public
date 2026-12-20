@@ -208,7 +208,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
         $account = $this->financialAccount($workspace, $owner, $branch);
         $today = CarbonImmutable::now('UTC')->startOfDay();
         $expectedReturn = $today->addDay();
-        Carbon::setTestNow(Carbon::parse($today->format('Y-m-d').' 10:00:00', 'UTC'));
+        $this->freezeAt($today->format('Y-m-d').' 10:00:00');
 
         $booking = $service->createBooking($workspace, $branch, $owner, [
             ...$this->bookingData($asset, 'rental.booking.finance.0001'),
@@ -231,7 +231,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
         ]);
 
         $actualReturn = $today->addDays(3);
-        Carbon::setTestNow(Carbon::parse($actualReturn->format('Y-m-d').' 16:00:00', 'UTC'));
+        $this->freezeAt($actualReturn->format('Y-m-d').' 16:00:00');
         $returned = $service->returnContract($workspace, $branch, $contract, $owner, [
             'actual_return_date' => $actualReturn->toDateString(),
             'return_condition' => 'damaged',
@@ -286,7 +286,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
         );
         $account = $this->financialAccount($workspace, $owner, $branch);
         $today = CarbonImmutable::now('UTC')->startOfDay();
-        Carbon::setTestNow(Carbon::parse($today->format('Y-m-d').' 10:00:00', 'UTC'));
+        $this->freezeAt($today->format('Y-m-d').' 10:00:00');
 
         $booking = $service->createBooking($workspace, $branch, $owner, $this->bookingData($asset, 'rental.booking.refund.0001'));
         $contract = $service->handover($workspace, $branch, $booking, $owner, [
@@ -321,6 +321,13 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'type' => 'journal',
         ]);
+    }
+
+    private function freezeAt(string $datetime): void
+    {
+        $now = Carbon::parse($datetime, 'UTC');
+        Carbon::setTestNow($now);
+        CarbonImmutable::setTestNow(CarbonImmutable::instance($now));
     }
 
     private function rentalWorkspace(string $name): array
