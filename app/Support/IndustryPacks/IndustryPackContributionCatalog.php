@@ -117,6 +117,17 @@ final class IndustryPackContributionCatalog
             'permissions' => ['hospitality.view', 'hospitality.manage'],
             'reports' => ['workspaces.hospitality.reports'],
         ],
+        'industry_workflows' => [
+            'routes' => [
+                'workspaces.industry-workflows.entry',
+                'workspaces.industry-workflows.show',
+                'workspaces.industry-workflows.items.store',
+                'workspaces.industry-workflows.items.transition',
+            ],
+            'navigation' => ['operations'],
+            'permissions' => ['industry_workflows.view', 'industry_workflows.manage'],
+            'reports' => [],
+        ],
         'rental' => [
             'routes' => [
                 'workspaces.rental.entry',
