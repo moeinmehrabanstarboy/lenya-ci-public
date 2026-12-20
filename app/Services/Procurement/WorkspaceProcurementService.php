@@ -32,7 +32,7 @@ final class WorkspaceProcurementService
     public function pageData(Workspace $workspace, User $actor): array
     {
         [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.view', false);
-        $branchScope = $this->branchScope($tenant, $workspace, $actor, $role);
+        $branchScope = $this->branchScope($tenant, $workspace, $actor, $role, false);
 
         $requests = DB::table('procurement_requests as requests')
             ->join('users as requesters', 'requesters.id', '=', 'requests.requested_by')
@@ -1438,8 +1438,13 @@ final class WorkspaceProcurementService
     }
 
     /** @return list<int>|null */
-    private function branchScope(Tenant $tenant, Workspace $workspace, User $actor, string $role): ?array
-    {
+    private function branchScope(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+        string $role,
+        bool $write = true,
+    ): ?array {
         if (in_array($role, ['owner', 'admin'], true)) {
             return null;
         }
@@ -1457,13 +1462,18 @@ final class WorkspaceProcurementService
             return null;
         }
 
-        $memberships = $memberships->whereIn('role', [
+        $allowedBranchRoles = [
             'branch_manager',
             'supervisor',
             'employee',
             'operator',
             'organization_manager',
-        ]);
+        ];
+        if (! $write) {
+            $allowedBranchRoles[] = 'viewer';
+        }
+
+        $memberships = $memberships->whereIn('role', $allowedBranchRoles);
 
         $branchIds = $memberships->pluck('branch_id')
             ->map(static fn ($id): int => (int) $id)
@@ -1510,7 +1520,7 @@ final class WorkspaceProcurementService
         ?int $branchId,
         bool $write,
     ): void {
-        $scope = $this->branchScope($tenant, $workspace, $actor, $role);
+        $scope = $this->branchScope($tenant, $workspace, $actor, $role, $write);
 
         if ($branchId === null) {
             if ($scope === null) {
