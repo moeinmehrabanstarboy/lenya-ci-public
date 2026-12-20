@@ -166,7 +166,7 @@ async function installApiMocks(targetPage, options = {}) {
             );
 
             if (options.messageMode === 'stall') {
-                await new Promise((resolve) => setTimeout(resolve, 1800));
+                await new Promise((resolve) => setTimeout(resolve, 12000));
                 try {
                     await route.fulfill({
                         status: 200,
@@ -902,7 +902,17 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await openFixture({ messageMode: 'stall' });
 
         await page.getByLabel('نوشتن پیام برای فاکی').fill('پاسخ طولانی بده');
+        const messageRequest = page.waitForRequest((request) => {
+            const url = new URL(request.url());
+
+            return (
+                request.method() === 'POST' &&
+                url.pathname.startsWith('/api/ai/v1/conversations/') &&
+                url.pathname.endsWith('/messages')
+            );
+        });
         await page.getByRole('button', { name: 'ارسال پیام' }).click();
+        await messageRequest;
 
         const stopButton = page.getByRole('button', { name: 'توقف پاسخ' });
         await stopButton.waitFor({ state: 'visible' });
