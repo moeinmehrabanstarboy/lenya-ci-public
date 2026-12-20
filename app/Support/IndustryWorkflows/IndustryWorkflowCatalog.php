@@ -73,7 +73,6 @@ final class IndustryWorkflowCatalog
                 'title' => 'مدیریت اداری مطب',
                 'description' => 'نوبت‌دهی، حضور، ظرفیت و پیگیری اداری؛ پرونده بالینی، تشخیص و نسخه در این ماژول ذخیره نمی‌شود.',
                 'privacy_mode' => 'administrative_only',
-                'privacy_mode' => 'administrative_only',
                 'record_types' => [
                     'appointment' => [
                         'label' => 'نوبت مراجعه',
