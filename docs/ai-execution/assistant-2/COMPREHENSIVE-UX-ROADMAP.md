@@ -32,7 +32,7 @@
 | 15 | Breadcrumbs & Pinned Items | 🟡 Breadcrumb موجود است؛ pin manager و recent items باز | مسیر قابل فهم و ذخیره سنجاق‌های کاربر |
 | 16 | Unified Search & Feature Discovery | 🟡 Command Center و Docs search موجود؛ جست‌وجوی مجاز سراسری و Hub باز | index چنددامنه‌ای permission-aware و feature discovery واقعی |
 | 17 | Admin Feature Adoption | 🟡 Platform Intelligence و feature.used موجود؛ گزارش per-account کامل نیست | checklist هر کاربر، last-used/count، filters و export |
-| 18 | Dashboard Layout Builder & Theme | 🟡 layout builder باز؛ موتور پالت اضافه شد و CI در حال بررسی است | widget CRUD/reorder/resize/profile، ذخیره کاربر و پنج palette در light/dark |
+| 18 | Dashboard Layout Builder & Theme | 🟡 پنج پالت light/dark و ذخیره per-user روی backend/local افزوده شد؛ layout builder باز و CI برش جدید در صف است | widget CRUD/reorder/resize/profile، مرورگر و CI exact-head پالت |
 | 19 | Inline Editing & Quick Actions | ⬜ ممیزی و پیاده‌سازی سراسری باز | ویرایش درجا با مجوز و حفظ عملیات قابل دسترس |
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
 | 21 | Unified Notification Center | 🟡 inbox اعلان پلتفرم موجود است؛ انواع رویداد و ترجیحات باز | دسته‌بندی، جست‌وجو، آرشیو، retry و deduplication |
@@ -46,7 +46,7 @@
 | 29 | Cognitive UX / Progressive Complexity | ⬜ ممیزی سراسری باز | سلسله‌مراتب، اصطلاحات سازگار و progressive disclosure بدون مخفی‌سازی |
 | 30 | Clipboard, Deep Links & Sharing | 🟡 Clipboard helper موجود؛ feedback، deep-link و read-only share باز | کپی با feedback، لینک امن و بازیابی حذف |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
-| 32 | Shared Architecture & Services | 🟡 tokens، CSS و Platform Intelligence موجود؛ preference/layout/motion/form services باز | یک source of truth با قرارداد و تست مشترک |
+| 32 | Shared Architecture & Services | 🟡 UserPreferenceService و ذخیره account-scoped palette افزوده شد؛ سایر preferenceها و form/layout/motion services باز | یک source of truth با قرارداد و تست مشترک برای locale/layout/onboarding |
 | 33 | Unit / Integration / E2E | 🟡 مجموعه تست بزرگ موجود؛ coverage اختصاصی این مأموریت در حال اضافه‌شدن | tests روی exact head و browser acceptance |
 | 34 | Security & Tenant Isolation | 🟡 guardها و policyهای موجود؛ regression این مأموریت باز | عدم cross-user/tenant leak، whitelist و server validation |
 | 35 | Visual QA و Route Inventory | 🟡 inventory اولیه 131 صفحه و 86 component موجود | route:list runtime، ماتریس 131 صفحه و مرورگر در breakpointها |
@@ -61,9 +61,10 @@
 - CSS: `resources/css/lenya-theme-palettes.css`.
 - Bootstrap: `resources/js/app.tsx`.
 - Contract: `tests/Frontend/DesignSystem/theme-palette.test.mjs`؛ در `test:frontend:contracts` ثبت شده.
-- Default پالت فعلی را حفظ می‌کند؛ orange/blue/green/red توکن‌های primary/ring/sidebar/interactive دارند.
-- Light/Dark فعلی مستقل و فعال باقی می‌ماند؛ ذخیره محلی و همگام‌سازی بین تب‌ها پیاده‌سازی شده است.
-- نتیجه CI و آزمون مرورگر هنوز باید روی SHA نهایی تأیید شود؛ این برش به‌تنهایی تکمیل Theme Customization یا کل مأموریت نیست.
+- Default پالت فعلی را حفظ می‌کند؛ orange/blue/green/red توکن‌های primary/ring/sidebar/interactive در light/dark دارند.
+- UserPreferenceService در جدول user_preferences ترجیح palette را account-scoped نگه می‌دارد؛ Inertia prop از backend hydrate می‌کند و localStorage/cookie نمایش فوری و fallback را حفظ می‌کنند.
+- API فقط مقادیر allow-list شده را می‌پذیرد، CSRF/auth/throttle دارد و وضعیت شکست sync به کاربر اعلام می‌شود.
+- نتیجه CI و آزمون مرورگر روی exact-head هنوز باید تأیید شود؛ این برش به‌تنهایی تکمیل Dashboard Layout Builder یا کل Theme Customization نیست.
 
 ## ترتیب ادامه
 
