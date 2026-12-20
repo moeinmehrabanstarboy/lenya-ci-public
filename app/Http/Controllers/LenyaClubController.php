@@ -5,16 +5,19 @@ namespace App\Http\Controllers;
 use App\Models\PlatformMission;
 use App\Models\User;
 use App\Services\LenyaClub\LenyaClubExperienceService;
+use App\Services\LenyaClub\LenyaClubAchievementService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 final class LenyaClubController extends Controller
 {
-    public function __invoke(Request $request, LenyaClubExperienceService $experience): Response
+    public function __invoke(Request $request, LenyaClubExperienceService $experience, LenyaClubAchievementService $achievements): Response
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
+
+        $achievements->sync($user);
         $missions = PlatformMission::query()->where('status', PlatformMission::STATUS_ACTIVE)
             ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
             ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
@@ -32,6 +35,7 @@ final class LenyaClubController extends Controller
             'enabled' => $experience->isEnabled(),
             'profile' => $experience->profile($user),
             'history' => $experience->recentHistory($user),
+            'badges' => $achievements->catalog($user),
             'missions' => $missions,
             'stats' => [
                 'completedMissions' => $user->missionProgress()->where('status', 'completed')->count(),
