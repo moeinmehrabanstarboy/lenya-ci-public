@@ -1,4 +1,5 @@
 <?php
+
 namespace Tests\Feature\LenyaClub;
 
 use App\Models\PlatformMission;
@@ -166,6 +167,5 @@ class LenyaClubExperienceTest extends TestCase
             ->where('id', $entry->getKey())
             ->update(['description' => 'ویرایش مستقیم']);
     }
-
 
 }

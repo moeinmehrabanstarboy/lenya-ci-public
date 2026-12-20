@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services\LenyaClub;
 
 use App\Models\LenyaClubLevel;
@@ -31,7 +32,7 @@ final class LenyaClubExperienceService
 
     public function award(User $user, int $xp, string $operationKey, string $sourceType, ?int $sourceId, string $description, ?User $actor = null, array $metadata = []): ?LenyaClubXpLedger
     {
-        if (! $this->isEnabled()) {
+        if (!$this->isEnabled()) {
             return null;
         }
 
@@ -48,7 +49,7 @@ final class LenyaClubExperienceService
                     && $existing->source_type === $sourceType
                     && (($existing->source_id === null && $sourceId === null) || (int) $existing->source_id === $sourceId)
                     && $existing->description === $description;
-                if (! $sameRequest) {
+                if (!$sameRequest) {
                     throw new HttpException(409, 'کلید عملیات XP قبلاً با اطلاعات دیگری استفاده شده است.');
                 }
                 return $existing;

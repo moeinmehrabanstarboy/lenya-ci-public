@@ -5,7 +5,6 @@ namespace App\Services\LenyaClub;
 use App\Models\LenyaClubGameAttempt;
 use App\Models\LenyaClubGameScenario;
 use App\Models\User;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -59,7 +58,7 @@ final class LenyaClubGameService
         $game = self::GAMES[$gameKey] ?? null;
 
         if (! $game) {
-            throw new NotFoundHttpException;
+            throw new NotFoundHttpException();
         }
 
         return $game;

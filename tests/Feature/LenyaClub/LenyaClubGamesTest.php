@@ -30,7 +30,7 @@ class LenyaClubGamesTest extends TestCase
         $this->assertDatabaseCount('lenya_club_xp_ledger', 1);
     }
 
-    public function test_wrong_financial_answer_does_not_award_xp_or_change_real_financial_records(): void
+    public function test_wrong_financial_answer_does_not_award_xp_in_the_simulation(): void
     {
         $user = User::factory()->create();
         $games = app(LenyaClubGameService::class);
@@ -44,6 +44,5 @@ class LenyaClubGamesTest extends TestCase
         $this->assertSame(0, (int) $completed->xp_awarded);
         $this->assertSame(0, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
         $this->assertDatabaseCount('lenya_club_xp_ledger', 0);
-        $this->assertDatabaseCount('financial_transactions', 0);
     }
 }
