@@ -670,8 +670,35 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertNull($item->contact_name);
         $this->assertNull($item->contact_phone);
         $this->assertSame('e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631', $item->details['patient_reference']);
-        $this->assertSame('consultation', $item->details['appointment_type']);
+        $this->assertSame('مشاوره', $item->details['appointment_type']);
         $this->assertDatabaseCount('industry_workflow_events', 1);
+    }
+
+    public function test_medical_appointment_http_route_rejects_unlisted_appointment_types(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.store', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]), [
+                'record_type' => 'appointment',
+                'idempotency_key' => 'industry-workflow.medical-invalid-kind.0001',
+                'details' => [
+                    'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
+                    'practitioner' => 'ارائه‌دهنده نمونه',
+                    'appointment_type' => 'متن آزاد بالینی',
+                    'scheduled_at' => '2027-01-15 14:30:00',
+                    'duration_minutes' => 20,
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('details.appointment_type');
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
     }
 
     public function test_medical_appointment_uses_a_generic_title_and_rejects_personal_contact_fields(): void
