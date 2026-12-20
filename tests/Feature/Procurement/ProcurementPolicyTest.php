@@ -5,6 +5,7 @@ namespace Tests\Feature\Procurement;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Procurement\WorkspaceProcurementService;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -148,6 +149,165 @@ class ProcurementPolicyTest extends TestCase
             'approval_steps' => [['role' => 'manager']],
             'require_budget' => false,
         ]);
+    }
+
+    public function test_request_can_be_approved_sourced_and_converted_to_the_existing_purchase_order_flow(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+
+        $operations = app(SharedOperationsService::class);
+        $unitId = $operations->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'procurement-e2e-product-0001',
+            'name' => 'کالای آزمایشی تدارکات',
+            'type' => 'product',
+            'unit_id' => $unitId,
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار دریافت تدارکات',
+        ]);
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده آزمایشی تدارکات',
+            'type' => 'supplier',
+        ]);
+
+        $procurement = app(WorkspaceProcurementService::class);
+        $procurement->configurePolicy($workspace, $owner, [
+            'approval_steps' => [['role' => 'manager']],
+            'require_budget' => false,
+        ]);
+
+        $requestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'تجهیز واحد فناوری',
+            'justification' => 'اقلام برای ادامه فعالیت واحد ضروری هستند.',
+            'idempotency_key' => 'procurement-e2e-request-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '2.0000',
+                'estimated_unit_price' => '12.5000',
+            ]],
+        ]);
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'draft',
+            'requested_by' => $owner->getKey(),
+        ]);
+        $this->assertDatabaseHas('procurement_request_items', [
+            'procurement_request_id' => $requestId,
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+
+        $procurement->submit($workspace, $requestId, $owner);
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        try {
+            $procurement->decide($workspace, $requestId, $owner, 'approve', 'تأیید توسط درخواست‌دهنده');
+            $this->fail('A requester must never approve their own procurement request.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertDatabaseHas('procurement_requests', [
+                'id' => $requestId,
+                'status' => 'awaiting_approval',
+            ]);
+        }
+
+        $procurement->decide($workspace, $requestId, $manager, 'approve', 'درخواست از نظر نیاز سازمانی تأیید شد.');
+
+        $request = DB::table('procurement_requests')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $requestId)
+            ->firstOrFail();
+
+        $this->assertSame('approved', $request->status);
+
+        $quoteId = $procurement->addQuote($workspace, $requestId, $manager, [
+            'supplier_party_id' => $supplierId,
+            'quote_reference' => 'SUP-Q-0001',
+            'currency' => $request->currency,
+            'valid_until' => now()->addDays(14)->toDateString(),
+            'delivery_lead_days' => 5,
+            'price_score' => '90',
+            'quality_score' => '85',
+            'delivery_score' => '80',
+            'evaluation_notes' => 'قیمت و زمان تحویل بررسی شد.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '2.0000',
+                'unit_price' => '11.7500',
+            ]],
+        ]);
+
+        $procurement->awardQuote(
+            $workspace,
+            $requestId,
+            $quoteId,
+            $manager,
+            'بهترین تناسب مستند قیمت و زمان تحویل',
+        );
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'status' => 'awarded',
+            'selected_quote_id' => $quoteId,
+        ]);
+
+        $purchaseOrderId = $procurement->convertToPurchaseOrder($workspace, $requestId, $manager);
+
+        $this->assertGreaterThan(0, $purchaseOrderId);
+        $this->assertDatabaseHas('operations_purchase_orders', [
+            'id' => $purchaseOrderId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'status' => 'draft',
+            'currency' => $request->currency,
+        ]);
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'status' => 'converted',
+            'purchase_order_id' => $purchaseOrderId,
+        ]);
+        $this->assertDatabaseHas('procurement_supplier_quotes', [
+            'id' => $quoteId,
+            'status' => 'awarded',
+            'award_reason' => 'بهترین تناسب مستند قیمت و زمان تحویل',
+        ]);
+        $this->assertDatabaseHas('procurement_events', [
+            'procurement_request_id' => $requestId,
+            'event_type' => 'purchase_order_created',
+            'to_status' => 'converted',
+        ]);
+
+        $this->assertSame(
+            $purchaseOrderId,
+            $procurement->convertToPurchaseOrder($workspace, $requestId, $manager),
+            'Retried conversion must return the already-linked purchase order.',
+        );
+        $this->assertSame(
+            1,
+            DB::table('operations_purchase_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', 'procurement-'.$requestId.'-r4')
+                ->count(),
+        );
     }
 
     /**
