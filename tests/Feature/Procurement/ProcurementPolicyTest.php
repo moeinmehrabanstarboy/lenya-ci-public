@@ -404,7 +404,7 @@ class ProcurementPolicyTest extends TestCase
             DB::table('operations_purchase_orders')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', 'procurement-'.$requestId.'-r4')
+                ->where('idempotency_key', 'procurement-'.$requestId.'-r5')
                 ->count(),
         );
     }
