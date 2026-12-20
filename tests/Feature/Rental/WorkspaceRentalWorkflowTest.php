@@ -424,13 +424,21 @@ class WorkspaceRentalWorkflowTest extends TestCase
             ...$this->bookingData($asset, 'rental.booking.finance.0001'),
             'expected_return_date' => $expectedReturn->toDateString(),
         ]);
-        $contract = $service->handover($workspace, $branch, $booking, $owner, [
+        $handoverData = [
             'deposit_financial_account_id' => $account->getKey(),
             'handover_condition' => 'good',
             'handover_notes' => 'تحویل کامل و سالم',
             'idempotency_key' => 'rental.contract.handover.0001',
-        ]);
+        ];
+        $contract = $service->handover($workspace, $branch, $booking, $owner, $handoverData);
+        $handoverEventCount = DB::table('rental_events')->count();
+        $handoverJournalCount = DB::table('ledger_entries')->count();
+        $replayedHandover = $service->handover($workspace, $branch, $booking, $owner, $handoverData);
 
+        $this->assertSame((int) $contract->getKey(), (int) $replayedHandover->getKey());
+        $this->assertSame($handoverEventCount, DB::table('rental_events')->count());
+        $this->assertSame($handoverJournalCount, DB::table('ledger_entries')->count());
+        $this->assertDatabaseCount('rental_contracts', 1);
         $this->assertSame('active', $contract->status);
         $this->assertSame('200.0000', (string) $contract->deposit_received_amount);
         $this->assertDatabaseHas('ledger_entries', [
@@ -442,15 +450,22 @@ class WorkspaceRentalWorkflowTest extends TestCase
 
         $actualReturn = $today->addDays(3);
         $this->freezeAt($actualReturn->format('Y-m-d').' 16:00:00');
-        $returned = $service->returnContract($workspace, $branch, $contract, $owner, [
+        $returnData = [
             'actual_return_date' => $actualReturn->toDateString(),
             'return_condition' => 'damaged',
             'return_notes' => 'بازگشت با ایراد ثبت‌شده',
             'damage_fee_amount' => '20.0000',
             'damage_reason' => 'آسیب به بدنه',
             'idempotency_key' => 'rental.contract.return.0001',
-        ]);
+        ];
+        $returned = $service->returnContract($workspace, $branch, $contract, $owner, $returnData);
+        $returnEventCount = DB::table('rental_events')->count();
+        $returnJournalCount = DB::table('ledger_entries')->count();
+        $replayedReturn = $service->returnContract($workspace, $branch, $returned, $owner, $returnData);
 
+        $this->assertSame((int) $returned->settlement_ledger_entry_id, (int) $replayedReturn->settlement_ledger_entry_id);
+        $this->assertSame($returnEventCount, DB::table('rental_events')->count());
+        $this->assertSame($returnJournalCount, DB::table('ledger_entries')->count());
         $this->assertSame('returned', $returned->status);
         $this->assertSame(3, (int) $returned->rental_days);
         $this->assertSame(2, (int) $returned->late_days);
@@ -461,14 +476,23 @@ class WorkspaceRentalWorkflowTest extends TestCase
         $this->assertSame('440.0000', (string) $returned->outstanding_amount);
         $this->assertSame('maintenance', $returned->asset()->firstOrFail()->status);
 
-        $payment = $service->receiveBalance($workspace, $branch, $returned, $owner, [
+        $paymentData = [
             'amount' => '100.0000',
             'financial_account_id' => $account->getKey(),
             'note' => 'دریافت بخشی از مانده',
             'idempotency_key' => 'rental.contract.payment.0001',
-        ]);
+        ];
+        $payment = $service->receiveBalance($workspace, $branch, $returned, $owner, $paymentData);
+        $paymentEventCount = DB::table('rental_events')->count();
+        $paymentJournalCount = DB::table('ledger_entries')->count();
+        $replayedPayment = $service->receiveBalance($workspace, $branch, $payment, $owner, $paymentData);
+
         $this->assertSame('340.0000', (string) $payment->outstanding_amount);
         $this->assertSame('100.0000', (string) $payment->received_amount);
+        $this->assertSame('340.0000', (string) $replayedPayment->outstanding_amount);
+        $this->assertSame($paymentEventCount, DB::table('rental_events')->count());
+        $this->assertSame($paymentJournalCount, DB::table('ledger_entries')->count());
+        $this->assertDatabaseCount('rental_contract_payments', 1);
 
         $paymentJournalId = (int) DB::table('rental_contract_payments')
             ->where('rental_contract_id', $contract->getKey())
