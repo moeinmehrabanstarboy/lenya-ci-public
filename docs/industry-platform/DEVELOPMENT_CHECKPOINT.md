@@ -974,3 +974,36 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 4. Perform role-by-route and browser/WAMP acceptance; complete product-manual and approved accounting/inventory integration review.
 5. Keep PR #174 Draft. Do not merge or rebase until the owner explicitly authorizes integration after review.
 
+
+
+## Resume checkpoint — 2026-12-20 (coordinated delivery cancellation)
+
+### Latest source snapshot before this checkpoint append
+- Feature branch: `feature/lenya-industry-pack-platform`.
+- Latest source/docs HEAD before these two checkpoint commits: `4f2abde2d27a1a117acea134fac9aace8b2d4ad5`.
+- Latest observed `development`: `49f636e810495da520745f08d4cdfe61c89d6516`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: **667 ahead / 1,837 behind** `development`, diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- PR #174 remains open Draft, unmerged, and `mergeable=false`. The updated PR body records current profile/test scope. Its reported base SHA remains `4abfec3d804688cd7e00721346ae2904976e0114`, which is older than the observed development tip; treat this as another integration checkpoint and re-fetch before any future action.
+- No rebase/merge was made. `main` was not changed.
+
+### Additional delivery cancellation integrity
+- `distribution.delivery_stop` now has a terminal `cancelled` state reachable only from `pending`.
+- A stop may be cancelled only while its parent delivery run is `draft` or `planned`; after dispatch, the stop lifecycle must progress through operational states instead.
+- A draft/planned run may be cancelled only when there are no stops or every registered stop has already been cancelled. This prevents a cancelled parent run from retaining active pending child stops.
+- Added Unit regression `delivery_stop_cancellation_is_an_explicit_pre_dispatch_terminal_state`.
+- Added Feature regression `test_delivery_run_cancellation_requires_each_registered_stop_to_be_cancelled_first`.
+- Current authored test inventory: Registry Unit **22**, Workflow Catalog Unit **17**, Workflow Feature **29**, Payroll schema Feature **5**.
+- Previous distribution lifecycle regression remains: dispatch needs all declared contiguous stops; stops cannot advance before dispatch; delivered/returned run closure needs all stops terminal; closed runs reject new children.
+
+### Latest verification and docs
+- The exact-head Actions and combined-status lookups for `4f2abde` returned no workflow runs and no commit statuses. No exact-head passing status is claimed.
+- README, acceptance, traceability, current-coverage, feature-gap, roadmap and profile matrix reflect 17 Workflow Catalog Unit methods and 29 Workflow Feature methods. Source and acceptance docs describe coordinated delivery cancellation.
+- No local PHPUnit, MySQL, Pint, Vite, Composer/npm audit, WAMP or browser test was run; the earlier runtime still lacks a local repository checkout and could not resolve GitHub DNS.
+- Exact-head tests/static audits/MySQL 8.4/concurrency, route-role denial review, owner WAMP/browser accessibility, detailed manufacturer manuals/kit mapping and approved inventory/ledger/provider integrations remain open.
+
+### Next action
+1. Inspect latest branch SHA, development SHA, PR #174, and both checkpoint tails.
+2. Run the exact-head suite in a connected repository checkout; resolve failures based on logs, not assumptions.
+3. Complete role-by-route, MySQL/high-contention and browser/WAMP acceptance.
+4. Keep PR #174 Draft. No rebase or merge until explicit owner authorization.
+
