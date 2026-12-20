@@ -3589,3 +3589,17 @@
 - No safe automated three-way resolution is available through the current GitHub operations used here; local Git network access is unavailable in this environment. Therefore PR #166 remains open and ready, without changing `development` or `main`, until overlapping changes can be reconciled and validated. No force push, rebase or manual ref move was performed.
 
 **Next action:** perform a real three-way merge of `development` into the feature branch with all overlapping file histories preserved; resolve the core AI/provider and workflow diffs (do not blindly take either side), run SQLite/MySQL/security/browser validation on the merged tree, then retry merging PR #166 into `development`. Never alter `main`.
+
+
+## 2026-12-20 — Flame / development conflict reconciliation
+
+- Working PR: #166, `feature/flame-full-application-intelligence` → `development`.
+- Source head before reconciliation: `7cb3d6d73932b171dc6e2df068891b447784445f`.
+- Development head used as second parent: `4abfec3d804688cd7e00721346ae2904976e0114`.
+- Main was not modified; main head observed: `0339f608ea3055254128e7008210a1311838a14d`.
+- Reconciled all 33 overlapping tracked files after comparing complete recursive Git trees. Preserved all 419 development-only changed files, retained the six feature-side provider/schema/test files after checking that the Flame versions carry the newer capability set, and produced conflict-safe combined blobs for the remaining 27 files.
+- Restored the development branch's tenant storage quota reserve/commit/release accounting inside the feature's advanced knowledge-source lifecycle (ingest, queued documents, text replacement, revision-checked deletion and regular deletion). Added the two development knowledge-management prompt rules and registered the development restaurant reservation provider in the Flame service provider.
+- Preserved additional development-only approval/idempotency and authorization tests in the feature test files.
+- Reconciled Git merge commit created (not yet published to a branch): `1f3659d81735820b024688e89d1836cd591cfd3d`; parents are feature head first, development head second.
+- Validation status at checkpoint creation: no tests or CI have run against this merge commit yet. Do not mark the PR merge-ready until GitHub checks complete successfully and the merged tree passes required PHP/frontend/security checks.
+- Next: publish the merge commit as a fast-forward update to the feature branch using an expected-head lease; verify PR #166 now has development as an ancestor; inspect and fix CI failures on the feature branch; update this checkpoint with actual results before merging PR #166 into development. Never modify main.

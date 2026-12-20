@@ -1487,3 +1487,14 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - Fresh exact-head workflows for `efdb3567b30471ecc979001ed197e6cffaebb270`: tests `50563525462` (pending), MySQL 8.4 `50563525470` (in progress), security audit `50563525468` (in progress). Do not mark the suite green until these finish.
 - The previous exact-head SQLite suite `50563031121` was still running when last inspected; no pass/fail result is claimed for it yet.
 - No production code change was needed for this correction; the audit event is allowlisted, validated and recorded inside the same transaction as the cost-center rename.
+
+
+## 2026-12-20 — Conflict-safe merge checkpoint
+
+- PR #166 / branch: `feature/flame-full-application-intelligence`, target `development`.
+- Reconciled recursive-tree overlaps: 33 shared changed files; all 419 development-only changed files are preserved. Twenty-seven shared files have combined blobs; six capability-sensitive provider/schema/test files intentionally retain the feature version. Three test files were extended with development-specific approval/idempotency and access-guard coverage.
+- Knowledge-source quota management restored from development while keeping Flame's revision-checked editing, version promotion/restoration, history and reprocessing behavior.
+- Added development manager-only knowledge catalog and PDF/image promotion prompt rules. Added the restaurant reservation tool provider to Flame registration.
+- Two-parent merge commit prepared: `1f3659d81735820b024688e89d1836cd591cfd3d` (feature parent `7cb3d6d73932b171dc6e2df068891b447784445f`; development parent `4abfec3d804688cd7e00721346ae2904976e0114`).
+- At this checkpoint, the merge commit has not yet been published and no CI/test result exists for it. Earlier CI runs on older commits are not proof for this merged tree.
+- Next action: fast-forward the feature branch under an expected-head check, then validate the exact commit via GitHub CI and fix any failures before merging the PR into development. Main remains untouched.
