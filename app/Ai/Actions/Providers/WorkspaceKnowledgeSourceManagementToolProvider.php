@@ -31,8 +31,10 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
 
     private const TITLE_UPDATE = 'workspace.knowledge.source.title.update';
 
+    private const PROMOTE_VERSION = 'workspace.knowledge.source.promote_version';
+
     /** @var list<string> */
-    private const STATUSES = ['all', 'ready', 'pending', 'processing', 'failed', 'deleting'];
+    private const STATUSES = ['all', 'ready', 'pending', 'processing', 'failed', 'deleting', 'superseded'];
 
     /** @var list<string> */
     private const REPROCESSABLE_EXTENSIONS = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'tif', 'tiff'];
@@ -79,6 +81,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
             self::DELETE => $this->previewDelete($actor, $arguments),
             self::REPROCESS => $this->previewReprocess($actor, $arguments),
             self::TITLE_UPDATE => $this->previewTitleUpdate($actor, $arguments),
+            self::PROMOTE_VERSION => $this->previewPromoteVersion($actor, $arguments),
             default => throw new AuthorizationException('The requested knowledge source management operation is unavailable.'),
         };
     }
@@ -97,6 +100,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
             self::DELETE => $this->executeDelete($actor, $arguments),
             self::REPROCESS => $this->executeReprocess($actor, $arguments),
             self::TITLE_UPDATE => $this->executeTitleUpdate($actor, $arguments),
+            self::PROMOTE_VERSION => $this->executePromoteVersion($actor, $arguments),
             default => throw new AuthorizationException('Only approved knowledge source lifecycle actions can execute.'),
         };
     }
@@ -146,7 +150,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                                 'additionalProperties' => false,
                                 'required' => [
                                     'source_id', 'title', 'mime_type', 'status', 'file_size_bytes',
-                                    'chunk_count', 'created_at', 'processed_at', 'retention_until',
+                                    'chunk_count', 'version_number', 'is_current_version', 'created_at', 'processed_at', 'retention_until',
                                     'updated_at', 'revision',
                                 ],
                                 'properties' => [
@@ -160,6 +164,8 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                                     'processed_at' => ['type' => 'string', 'maxLength' => 40],
                                     'retention_until' => ['type' => 'string', 'maxLength' => 40],
                                     'updated_at' => ['type' => 'string', 'maxLength' => 40],
+                                    'version_number' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 999999],
+                                    'is_current_version' => ['type' => 'boolean'],
                                     'revision' => ['type' => 'string', 'pattern' => '^[a-f0-9]{64}$'],
                                 ],
                             ],
@@ -431,6 +437,64 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                     ],
                 ],
             ],
+            [
+                'key' => self::PROMOTE_VERSION,
+                'version' => '1.0.0',
+                'title' => 'ارتقای نسخهٔ سند PDF یا تصویر',
+                'description' => 'Promote a separately uploaded, fully processed ready PDF/image source as the next version of an existing current PDF/image knowledge document in the authenticated active business Workspace. Binary upload is performed only through the existing authenticated Workspace knowledge UI. Requires workspace.manage, exact revisions for both source rows, confirm_promote=true and separate explicit approval. It retains the previous encrypted file and searchable chunks as a superseded version. PDF-to-image or image-to-PDF promotion is not supported.',
+                'operation' => 'write',
+                'permissions' => ['workspace.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_data_write',
+                'risk' => 'medium',
+                'requires_approval' => true,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 2,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['source_id', 'expected_updated_at', 'expected_revision', 'candidate_source_id', 'candidate_expected_updated_at', 'candidate_expected_revision', 'confirm_promote'],
+                    'properties' => [
+                        'source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'expected_updated_at' => ['type' => 'string', 'minLength' => 20, 'maxLength' => 40],
+                        'expected_revision' => ['type' => 'string', 'pattern' => '^[a-f0-9]{64}$'],
+                        'candidate_source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'candidate_expected_updated_at' => ['type' => 'string', 'minLength' => 20, 'maxLength' => 40],
+                        'candidate_expected_revision' => ['type' => 'string', 'pattern' => '^[a-f0-9]{64}$'],
+                        'confirm_promote' => ['type' => 'boolean'],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['operation', 'scope', 'source_id', 'source_title', 'current_version', 'candidate_source_id', 'candidate_title', 'candidate_file_size_bytes', 'next_version', 'summary'],
+                    'properties' => [
+                        'operation' => ['type' => 'string', 'enum' => ['document.version.promote']],
+                        'scope' => ['type' => 'string', 'enum' => ['workspace']],
+                        'source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'source_title' => ['type' => 'string', 'maxLength' => 180],
+                        'current_version' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 999998],
+                        'candidate_source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'candidate_title' => ['type' => 'string', 'maxLength' => 180],
+                        'candidate_file_size_bytes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 5242880],
+                        'next_version' => ['type' => 'integer', 'minimum' => 2, 'maximum' => 999999],
+                        'summary' => ['type' => 'string', 'maxLength' => 400],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['status', 'previous_source_id', 'source_id', 'source_title', 'version_number'],
+                    'properties' => [
+                        'status' => ['type' => 'string', 'enum' => ['promoted']],
+                        'previous_source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'source_id' => ['type' => 'integer', 'minimum' => 1],
+                        'source_title' => ['type' => 'string', 'maxLength' => 180],
+                        'version_number' => ['type' => 'integer', 'minimum' => 2, 'maximum' => 999999],
+                    ],
+                ],
+            ]
         ];
     }
 
@@ -467,6 +531,8 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                 'status' => (string) $source->status,
                 'file_size_bytes' => max(0, min(5_242_880, (int) $source->file_size)),
                 'chunk_count' => max(0, min(1400, (int) ($metadata['chunk_count'] ?? 0))),
+                'version_number' => max(1, min(999999, (int) ($metadata['version_number'] ?? 1))),
+                'is_current_version' => ($source->status !== 'superseded') && (($metadata['is_current_version'] ?? true) === true),
                 'created_at' => $source->created_at?->toISOString() ?? '',
                 'processed_at' => $source->processed_at?->toISOString() ?? '',
                 'retention_until' => $source->retention_until?->toISOString() ?? '',
@@ -597,6 +663,100 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
         ];
     }
 
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function previewPromoteVersion(User $actor, array $arguments): array
+    {
+        $data = $this->validatedVersionPromotion($arguments);
+        $current = $this->sources->findForManagement($actor, $data['source_id']);
+        $candidate = $this->sources->findForManagement($actor, $data['candidate_source_id']);
+
+        $this->assertCurrentSource($current, $data['expected_updated_at'], $data['expected_revision'], ['ready']);
+        $this->assertCurrentSource(
+            $candidate,
+            $data['candidate_expected_updated_at'],
+            $data['candidate_expected_revision'],
+            ['ready'],
+        );
+
+        $currentExtension = strtolower(pathinfo((string) $current->original_filename, PATHINFO_EXTENSION));
+        $candidateExtension = strtolower(pathinfo((string) $candidate->original_filename, PATHINFO_EXTENSION));
+        $currentIsPdf = $currentExtension === 'pdf';
+        $candidateIsPdf = $candidateExtension === 'pdf';
+        if (! in_array($currentExtension, self::REPROCESSABLE_EXTENSIONS, true)
+            || ! in_array($candidateExtension, self::REPROCESSABLE_EXTENSIONS, true)
+            || $currentIsPdf !== $candidateIsPdf) {
+            throw ValidationException::withMessages([
+                'candidate_source_id' => 'PDF documents can only be replaced by another PDF; image documents can only be replaced by another supported image.',
+            ]);
+        }
+
+        if (hash_equals((string) $current->checksum, (string) $candidate->checksum)) {
+            throw ValidationException::withMessages([
+                'candidate_source_id' => 'The uploaded candidate is identical to the current document.',
+            ]);
+        }
+
+        $currentMetadata = is_array($current->metadata) ? $current->metadata : [];
+        $candidateMetadata = is_array($candidate->metadata) ? $candidate->metadata : [];
+        if (($currentMetadata['is_current_version'] ?? true) !== true
+            || ($candidateMetadata['is_current_version'] ?? true) !== true
+            || isset($candidateMetadata['version_group_id'])) {
+            throw ValidationException::withMessages([
+                'candidate_source_id' => 'Choose the active document and a newly uploaded standalone candidate.',
+            ]);
+        }
+
+        $currentVersion = (int) ($currentMetadata['version_number'] ?? 1);
+        if ($currentVersion < 1 || $currentVersion >= 999999) {
+            throw ValidationException::withMessages([
+                'source_id' => 'The document version number is outside the supported range.',
+            ]);
+        }
+
+        return [
+            'operation' => 'document.version.promote',
+            'scope' => 'workspace',
+            'source_id' => (int) $current->getKey(),
+            'source_title' => mb_substr((string) $current->title, 0, 180, 'UTF-8'),
+            'current_version' => $currentVersion,
+            'candidate_source_id' => (int) $candidate->getKey(),
+            'candidate_title' => mb_substr((string) $candidate->title, 0, 180, 'UTF-8'),
+            'candidate_file_size_bytes' => max(1, min(5242880, (int) $candidate->file_size)),
+            'next_version' => $currentVersion + 1,
+            'summary' => 'پس از تأیید جداگانه، سند آمادهٔ جایگزین به نسخهٔ بعدی تبدیل می‌شود؛ نسخهٔ قبلی و فایل و نمایهٔ رمزگذاری‌شدهٔ آن برای تاریخچه نگه داشته می‌شود.',
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function executePromoteVersion(User $actor, array $arguments): array
+    {
+        $data = $this->validatedVersionPromotion($arguments);
+        $promoted = $this->sources->promoteDocumentVersionIfRevision(
+            $actor,
+            $data['source_id'],
+            $data['expected_updated_at'],
+            $data['expected_revision'],
+            $data['candidate_source_id'],
+            $data['candidate_expected_updated_at'],
+            $data['candidate_expected_revision'],
+        );
+
+        return [
+            'status' => 'promoted',
+            'scope' => 'workspace',
+            'previous_source_id' => (int) $promoted['previous_source_id'],
+            'source_id' => (int) $promoted['source_id'],
+            'source_title' => mb_substr((string) $promoted['title'], 0, 180, 'UTF-8'),
+            'version_number' => (int) $promoted['version_number'],
+        ];
+    }
+
+
     /** @param array<string, mixed> $arguments
      * @return array<string, mixed>
      */
@@ -720,6 +880,65 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
             'source_title' => (string) $updated['title'],
         ];
     }
+
+
+    /** @param array<string, mixed> $arguments
+     * @return array{
+     *   source_id: int,
+     *   expected_updated_at: string,
+     *   expected_revision: string,
+     *   candidate_source_id: int,
+     *   candidate_expected_updated_at: string,
+     *   candidate_expected_revision: string
+     * }
+     */
+    private function validatedVersionPromotion(array $arguments): array
+    {
+        $this->assertArguments($arguments, [
+            'source_id',
+            'expected_updated_at',
+            'expected_revision',
+            'candidate_source_id',
+            'candidate_expected_updated_at',
+            'candidate_expected_revision',
+            'confirm_promote',
+        ]);
+
+        if (($arguments['confirm_promote'] ?? null) !== true) {
+            throw ValidationException::withMessages([
+                'confirm_promote' => 'Explicit confirmation is required before promoting a knowledge document version.',
+            ]);
+        }
+
+        $current = $this->validatedSourceRevision($arguments);
+        $candidateId = $arguments['candidate_source_id'] ?? null;
+        $candidateUpdatedAt = $arguments['candidate_expected_updated_at'] ?? null;
+        $candidateRevision = $arguments['candidate_expected_revision'] ?? null;
+
+        if (! is_int($candidateId) || $candidateId < 1 || $candidateId === $current['source_id']) {
+            throw ValidationException::withMessages([
+                'candidate_source_id' => 'A different valid uploaded document is required as the replacement candidate.',
+            ]);
+        }
+        if (! is_string($candidateUpdatedAt) || strlen($candidateUpdatedAt) < 20 || strlen($candidateUpdatedAt) > 40) {
+            throw ValidationException::withMessages([
+                'candidate_expected_updated_at' => 'A current candidate timestamp is required.',
+            ]);
+        }
+        if (! is_string($candidateRevision) || preg_match('/^[a-f0-9]{64}$/D', $candidateRevision) !== 1) {
+            throw ValidationException::withMessages([
+                'candidate_expected_revision' => 'A valid candidate revision is required.',
+            ]);
+        }
+
+        return [
+            ...$current,
+            'candidate_source_id' => $candidateId,
+            'candidate_expected_updated_at' => $candidateUpdatedAt,
+            'candidate_expected_revision' => $candidateRevision,
+        ];
+    }
+
 
     /** @param array<string, mixed> $arguments
      * @return array{title: string, content: string}
