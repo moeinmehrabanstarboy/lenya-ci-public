@@ -182,4 +182,7 @@ The focused test file already includes the promotion-and-restore lifecycle plus 
 php artisan test tests/Feature/Ai/Actions/WorkspaceKnowledgeSourceManagementToolTest.php
 ```
 
-The feature code/test commit containing version restoration is `5868be44bac908dc8a262646699e71711f272174`. Fetch the latest feature branch tip in the isolated checkout and inspect exact-head CI before accepting the build locally.
+The feature code/test commit containing version restoration is `c0cf31d80640eb2a1051a68b499023e8b051ddfd`. Fetch the latest feature branch tip in the isolated checkout and inspect exact-head CI before accepting the build locally.
+## Latest syntax fix
+
+An initial full SQLite run exposed a missing comma between the two document-version tool definitions. This prevented `WorkspaceKnowledgeSourceManagementToolProvider` from loading and caused a large set of cascading failures. The separator is fixed in commit `c0cf31d80640eb2a1051a68b499023e8b051ddfd`; fresh SQLite, MySQL 8.4, browser/API and security workflows for this SHA must pass before local acceptance.
