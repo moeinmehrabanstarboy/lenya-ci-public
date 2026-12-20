@@ -72,6 +72,7 @@ final class IndustryWorkflowCatalog
             'medical_practice' => [
                 'title' => 'مدیریت اداری مطب',
                 'description' => 'نوبت‌دهی، حضور، ظرفیت و پیگیری اداری؛ پرونده بالینی، تشخیص و نسخه در این ماژول ذخیره نمی‌شود.',
+                'privacy_mode' => 'administrative_only',
                 'record_types' => [
                     'appointment' => [
                         'label' => 'نوبت مراجعه',
@@ -669,8 +670,12 @@ final class IndustryWorkflowCatalog
         $record = self::forRecordType($domain, $recordType);
         $rules = [
             'title' => ['required', 'string', 'max:180'],
-            'contact_name' => ['nullable', 'string', 'max:180'],
-            'contact_phone' => ['nullable', 'string', 'max:40'],
+            'contact_name' => $domain === 'medical_practice'
+                ? ['prohibited']
+                : ['nullable', 'string', 'max:180'],
+            'contact_phone' => $domain === 'medical_practice'
+                ? ['prohibited']
+                : ['nullable', 'string', 'max:40'],
             'scheduled_at' => ['nullable', 'date'],
             'due_on' => ['nullable', 'date'],
             'quantity' => $domain === 'currency_exchange'
