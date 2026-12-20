@@ -511,6 +511,46 @@ final class WorkspaceProfileCatalog
             'modules' => ['manufacturing', 'inventory', 'operations', 'finance', 'branches', 'members', 'reports'],
             'dashboard_path' => '/workspaces/{workspace}/manufacturing',
             'industry_type' => 'stone_processing',
+            'workflow_domain' => 'stone_processing',
+        ],
+        'commercial.currency_exchange' => [
+            'id' => 'commercial.currency_exchange',
+            'family' => 'commercial',
+            'name' => 'دفتر خدمات ارزی',
+            'name_en' => 'Currency Exchange Services',
+            'icon' => 'coins',
+            'description' => 'ثبت و پیگیری اداری درخواست‌های خدمات ارزی در چارچوب مجوزهای معتبر.',
+            'primary_module' => 'industry_workflows',
+            'modules' => ['industry_workflows', 'finance', 'branches', 'members', 'reports'],
+            'dashboard_path' => '/workspaces/{workspace}/industry-workflows',
+            'business_type' => 'currency_exchange',
+            'workflow_domain' => 'currency_exchange',
+        ],
+        'commercial.other_services' => [
+            'id' => 'commercial.other_services',
+            'family' => 'commercial',
+            'name' => 'سایر مشاغل خدماتی',
+            'name_en' => 'Other Service Businesses',
+            'icon' => 'briefcase-business',
+            'description' => 'قالب عمومی مدیریت درخواست‌ها و پرونده‌های خدماتی قابل‌توسعه.',
+            'primary_module' => 'industry_workflows',
+            'modules' => ['industry_workflows', 'finance', 'branches', 'members', 'reports'],
+            'dashboard_path' => '/workspaces/{workspace}/industry-workflows',
+            'business_type' => 'other_services',
+            'workflow_domain' => 'general_service',
+        ],
+        'industrial.other_manufacturing' => [
+            'id' => 'industrial.other_manufacturing',
+            'family' => 'industrial',
+            'name' => 'سایر واحدهای تولیدی',
+            'name_en' => 'Other Manufacturing',
+            'icon' => 'factory',
+            'description' => 'قالب عمومی ثبت سفارش تولید، مقدار واقعی، ضایعات و کنترل کیفیت.',
+            'primary_module' => 'industry_workflows',
+            'modules' => ['industry_workflows', 'manufacturing', 'inventory', 'finance', 'branches', 'members', 'reports'],
+            'dashboard_path' => '/workspaces/{workspace}/industry-workflows',
+            'industry_type' => 'other_manufacturing',
+            'workflow_domain' => 'general_manufacturing',
         ],
         'commercial.legacy' => [
             'id' => 'commercial.legacy',
@@ -621,7 +661,7 @@ final class WorkspaceProfileCatalog
             'id' => 'industrial',
             'name' => 'صنعتی',
             'name_en' => 'Industrial',
-            'description' => 'کارخانه، کارگاه، نان و غلات، بازیافت، چوب و MDF و فرایندهای تولیدی.',
+            'description' => 'کارخانه، کارگاه، نان و غلات، بازیافت، چوب و MDF، سنگ‌بری و سایر واحدهای تولیدی.',
         ],
         [
             'id' => 'contracting',
@@ -745,7 +785,7 @@ final class WorkspaceProfileCatalog
     /** @return list<string> */
     public static function industryTypes(): array
     {
-        return ['factory', 'workshop', 'production_unit', 'assembly_unit', 'bakery_grains', 'recycling', 'wood_mdf', 'stone_processing'];
+        return ['factory', 'workshop', 'production_unit', 'assembly_unit', 'bakery_grains', 'recycling', 'wood_mdf', 'stone_processing', 'other_manufacturing'];
     }
 
     /** @return list<string> */
