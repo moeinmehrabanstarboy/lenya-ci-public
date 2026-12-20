@@ -52,25 +52,18 @@ The full domain, lifecycle, authorization, event, idempotency and ledger contrac
 
 Detailed scope is implemented in the mission branch by `WorkspaceRentalService`, `RentalFinancialService`, `WorkspaceRentalController`, `routes/rental.php`, and the rental domain migration.
 
-Implemented V1 capabilities:
-- Workspace, tenant and branch-scoped rentable-asset register with revision-aware edits, lifecycle transitions and immutable event history.
-- Booking creation with future-date/range validation, same-asset overlap prevention, snapshot rates/deposits, idempotent replay and payload mismatch rejection.
-- Booking cancellation and controlled handover into a unique rental contract.
-- Return settlement from snapshotted daily/late-fee rates, damage assessment with a required reason, deposit application/refundable balance and outstanding receivable.
-- Ledger-backed deposit receipt, return settlement, balance receipt and deposit refund, with bounded amounts and idempotency.
-- Branch access checks, active membership, module/plan permission gates and write denial for branch viewers.
+The seven focused test methods currently in `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php` cover:
 
-Focused feature coverage currently includes seven tests:
-1. Asset registration, booking idempotency, overlap rejection against confirmed bookings and active contracts, and payload-mismatch rejection.
-2. Preventing retirement while a booking is active, then successful cancellation/retirement with an event.
-3. Branch-scoped manager isolation for read and write.
-4. Handover/return, late and damage charges, deposit application, partial payment and balanced journals.
-5. Single/idempotent deposit refund with a ledger-backed journal.
+1. Asset registration, booking idempotency, confirmed-booking and active-contract overlap rejection, and same-key payload mismatch.
+2. Full-scope summary counts for 201 assets, 101 bookings and 101 active/overdue contracts while visible lists remain capped at 200/100/100.
+3. Preventing retirement while a booking is active, then cancellation and terminal retirement with immutable history.
+4. Branch-scoped manager read/write isolation.
+5. HTTP route-level authorization and tenant/Workspace/record isolation: non-members are denied, ordinary members are read-only, foreign Workspaces return Not Found and foreign asset IDs cannot be updated through local routes.
+6. Handover/return/late and damage settlement/partial receipt/balanced journals; same-key retries do not duplicate journals/events; mismatched payloads and overpayment are rejected without additional postings.
+7. Deposit refund is bounded and ledger-backed; over-refund and same-key/different-amount retry are rejected, and a valid retry does not duplicate the refund.
 
-The handover/return/partial-receipt workflow test replays handover, return and payment with the same key (no extra journal/event), rejects mismatched payloads, and rejects overpayment before posting. The deposit-refund test also rejects over-refund and same-key/different-amount retries.
-6. Full-scope inventory summary: 201 branch assets remain summarized as 201 even though the visible asset list is intentionally capped at 200.
-7. HTTP route-level permission and tenant/workspace/record isolation: non-members are denied, ordinary members can read but cannot mutate, foreign-tenant Workspaces return not found, and foreign-tenant asset IDs cannot be updated through a valid local route.
+**Validation history:** Five original Rental lifecycle/security test methods ran inside the full SQLite PHPUnit suite on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`; that predecessor's migration rollback/reapply also passed. The summary-count regression, route-level IDOR/member permission test and later additional assertions for active-contract overlap, financial idempotency/payload conflicts and amount bounds were added after that run. They have not yet been executed by a confirmed CI run. The predecessor static-quality failure was limited to import ordering in two Plans test files and was corrected in `9540cf6cee9cd517afcdcca6b272a2b7ae2951aa` and `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`; its security audit passed, but its MySQL 8.4 run was cancelled.
 
-The first five focused tests and SQLite migration rollback/reapply passed as part of the full SQLite test workflow on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`. The sixth summary-regression test and the corresponding aggregate-query correction were added later in `ce198b58ee9b1f476895d2f7ef3dbbc1c7ae82ba` and `ae6d9d190d32edce0722c5199edfe30bc956c9bd`; they have not yet been executed by a confirmed CI run. The predecessor run later failed at Pint import ordering in two unrelated Plans test files; the import order was corrected in `9540cf6cee9cd517afcdcca6b272a2b7ae2951aa` and `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`. Security audit passed on the predecessor, but MySQL 8.4 was cancelled and the latest code head has no confirmed run in the available status query. Do not mark the overall acceptance Passed until exact-head SQLite/static/frontend, MySQL 8.4 and dependency-audit workflows are green.
+Do not mark Rental Goods V1 Passed or merge-ready until exact-head SQLite/PHPUnit, static quality, frontend contract/build, MySQL 8.4 migration/full-suite/rollback-reapply and Composer/npm audit are all green. Real-browser RTL/responsive/keyboard/accessibility/visual acceptance in owner WAMP is a separate required gate.
 
-Remaining: real-browser RTL/responsive/keyboard/accessibility/visual acceptance in WAMP; verified vendor manuals and software-level eligibility; contract print/signature, maintenance/inspection and reporting depth as separately scoped follow-up. This implementation is Lenya V1, not a claim of full vendor parity.
+Remaining V1+ scope includes contract print/export/signature, a customer-facing booking calendar, maintenance/inspection workflow, reporting/export and cross-branch transfer; each requires separate product requirements and acceptance tests. The inspected vendor page does not prove full rental lifecycle parity, so Lenya's implementation is described as V1 only.
