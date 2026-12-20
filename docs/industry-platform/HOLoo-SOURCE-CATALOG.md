@@ -146,6 +146,21 @@ A live refresh of the vendor's official pages confirms the following scope and l
 
 Source: [Official Holoo Store auto-service product page](https://holoostore.com/product/نرم-افزار-حسابداری-اتوسرویس-هلو).
 
+## Official Holoo Software channel refresh — 2026-12-19
+
+The public Telegram channel `@Holoo_Software` identifies itself as **گروه فناوری اطلاعات هلو** and links to the official `holoo.co.ir` and Holoostore sites. It is useful as a vendor-published update feed, but individual short posts and promotional videos are not substitutes for versioned product manuals.
+
+The currently visible channel content creates these validation leads:
+
+- **APEX stocktake:** a post describes aligning recorded inventory with physical counts through counting, recording actual quantities and final confirmation. Compare the exact role/approval, variance and kardex behavior against Lenya's existing stocktake workflow.
+- **Financial year-end close:** a post references closing accounts to prepare balance sheet and profit/loss reporting. Verify the close/lock/reopen semantics and retained-period reporting before claiming equivalent period-close functionality in Lenya.
+- **Spad payroll posting:** a post advertises payroll and automatic recording of salary-payment journals. Lenya already has a payroll-to-ledger service; compare account mapping, payment-vs-accrual timing, correction/reversal behavior and idempotency against the detailed Spad manual.
+- **Tax document submission:** a post says the newer Holoo version can upload tax ledgers/documents electronically. Treat the actual tax gateway, accepted file formats, legal authorization, acknowledgements and retry/reconciliation contract as unverified until the official guide and a sandbox contract are reviewed.
+- **Nila e-commerce connector:** the channel promotes synchronization between an online store and Holoo. The provider/API, OAuth or token model, inventory conflict rules, order idempotency and failure-recovery contract are not documented by that post; Lenya must not display this as a live connection until a real provider contract is implemented and tested.
+- **Occupational breadth:** the channel claims solutions for more than 150 occupations. This is a vendor marketing claim, not a verified list of 150 separate current product pages or software kits; retain the catalogue pagination/product-level verification backlog.
+
+Source: [Holoo Software official public channel](https://t.me/Holoo_Software). The channel profile links to [Holoo](https://holoo.co.ir/) and [Holoostore](https://holoostore.ir/).
+
 ## Research backlog
 
 1. Crawl all pages of the 60-result catalogue and save a dated product list with canonical product URLs.
