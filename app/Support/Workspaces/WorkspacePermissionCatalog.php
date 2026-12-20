@@ -69,6 +69,16 @@ final class WorkspacePermissionCatalog
                 'operations.manage' => 'مدیریت عملیات و موجودی',
             ],
         ],
+        'procurement' => [
+            'label' => 'تدارکات سازمانی',
+            'permissions' => [
+                'procurement.view' => 'مشاهده درخواست‌های خرید',
+                'procurement.request' => 'ثبت و پیگیری درخواست خرید',
+                'procurement.approve' => 'تأیید یا بازگرداندن درخواست خرید',
+                'procurement.evaluate' => 'ثبت و ارزیابی پیشنهاد تأمین‌کننده',
+                'procurement.manage' => 'مدیریت سیاست و فرایند تدارکات',
+            ],
+        ],
         'manufacturing' => [
             'label' => 'تولید و کارخانه',
             'permissions' => [
