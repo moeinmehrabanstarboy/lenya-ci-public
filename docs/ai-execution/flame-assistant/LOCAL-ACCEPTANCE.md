@@ -201,3 +201,16 @@ Current exact-head workflows: browser/API `50561720901` (job `156013585790`, in 
 ```powershell
 php artisan test tests/Feature/Ai/Actions/WorkspaceKnowledgeSourceManagementToolTest.php
 ```
+
+
+## Current cost-center rename and latest CI acceptance
+
+The isolated feature branch includes manager-only `finance.cost_center.update`. It changes only the display name after an exact directory revision, branch authorization and independent preview approval. The domain service revalidates the revision and branch under row locks and records an audit event. It does not change codes, branches, balances, transactions or ledger entries.
+
+Run the focused regression before the complete suite:
+
+```powershell
+php artisan test tests/Feature/Ai/Actions/WorkspaceCostCenterToolProviderTest.php
+```
+
+Latest code/test commit: `68e1b533124b29d0a8827f64185911d8e51544d8`. Exact-head CI is still running: SQLite suite `50562721092`, MySQL 8.4 suite `50562721177`, security audit `50562721136` (passed). Do not mark the branch ready until both full test suites finish successfully. After that, use the existing isolated-checkout instructions below; do not overwrite the current `C:\\wamp64\\www\\lenya` development checkout.
