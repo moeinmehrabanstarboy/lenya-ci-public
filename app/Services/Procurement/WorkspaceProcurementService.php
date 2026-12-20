@@ -793,6 +793,27 @@ final class WorkspaceProcurementService
                 throw new AuthorizationException('فقط درخواست‌دهنده یا مدیر تدارکات می‌تواند درخواست را ارسال کند.');
             }
 
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', (int) $request->warehouse_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $warehouse || $warehouse->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'پیش از ارسال، یک انبار فعال در همین فضای کاری انتخاب کنید.',
+                ]);
+            }
+
+            $warehouseBranchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+            $requestBranchId = $request->branch_id === null ? null : (int) $request->branch_id;
+            if ($warehouseBranchId !== $requestBranchId) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'شعبه انبار پس از ثبت پیش‌نویس تغییر کرده است؛ درخواست را بازبینی و ذخیره کنید.',
+                ]);
+            }
+
             $policy = DB::table('procurement_approval_policies')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -827,6 +848,8 @@ final class WorkspaceProcurementService
             if ((bool) $policy->require_budget && ! $request->budget_id) {
                 throw ValidationException::withMessages(['budget_id' => 'طبق سیاست تدارکات، انتخاب بودجه الزامی است.']);
             }
+
+            $this->refreshStockSnapshots($tenant, $workspace, $request, $actor);
 
             if ($request->budget_id) {
                 $this->holdBudgetCommitment($tenant, $workspace, $request, $actor, (string) $request->estimated_total);
@@ -1303,6 +1326,126 @@ final class WorkspaceProcurementService
     /** @param list<array<string, mixed>> $lines
      *  @return array{list<array<string, mixed>>, string}
      */
+    /**
+     * Refresh the advisory stock snapshot immediately before each approval round.
+     *
+     * @param  object{ id:int|string, warehouse_id:int|string, status:string }  $request
+     */
+    private function refreshStockSnapshots(
+        Tenant $tenant,
+        Workspace $workspace,
+        object $request,
+        User $actor,
+    ): void {
+        $items = DB::table('procurement_request_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('procurement_request_id', (int) $request->id)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get([
+                'id',
+                'product_id',
+                'unit_id',
+                'quantity',
+                'stock_on_hand_snapshot',
+                'stock_reserved_snapshot',
+            ]);
+
+        if ($items->isEmpty()) {
+            throw ValidationException::withMessages([
+                'items' => 'برای ارسال درخواست، دست‌کم یک قلم معتبر لازم است.',
+            ]);
+        }
+
+        $productIds = $items->pluck('product_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $products = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->where('track_inventory', true)
+            ->whereIn('id', $productIds)
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        if ($products->count() !== count($productIds)) {
+            throw ValidationException::withMessages([
+                'items' => 'یکی از کالاهای درخواست غیرفعال شده یا دیگر موجودی‌پذیر نیست؛ پیش‌نویس را بازبینی کنید.',
+            ]);
+        }
+
+        foreach ($items as $item) {
+            $product = $products->get((int) $item->product_id);
+            $this->unitConversions->toStockUnit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $product,
+                (string) $item->quantity,
+                (int) $item->unit_id,
+                'purchase',
+            );
+        }
+
+        $balances = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', (int) $request->warehouse_id)
+            ->whereIn('product_id', $productIds)
+            ->lockForUpdate()
+            ->get(['product_id', 'quantity', 'reserved_quantity'])
+            ->keyBy('product_id');
+
+        $checkedAt = now();
+        $snapshotHistory = [];
+
+        foreach ($items as $item) {
+            $balance = $balances->get((int) $item->product_id);
+            $onHand = (string) ($balance->quantity ?? '0.0000');
+            $reserved = (string) ($balance->reserved_quantity ?? '0.0000');
+
+            DB::table('procurement_request_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('procurement_request_id', (int) $request->id)
+                ->where('id', (int) $item->id)
+                ->update([
+                    'stock_on_hand_snapshot' => $onHand,
+                    'stock_reserved_snapshot' => $reserved,
+                    'stock_checked_at' => $checkedAt,
+                    'updated_at' => $checkedAt,
+                ]);
+
+            $snapshotHistory[] = [
+                'product_id' => (int) $item->product_id,
+                'previous_on_hand' => (string) $item->stock_on_hand_snapshot,
+                'previous_reserved' => (string) $item->stock_reserved_snapshot,
+                'on_hand' => $onHand,
+                'reserved' => $reserved,
+            ];
+        }
+
+        $this->event(
+            $tenant,
+            $workspace,
+            (int) $request->id,
+            $actor,
+            'stock_snapshot_refreshed',
+            (string) $request->status,
+            (string) $request->status,
+            [
+                'warehouse_id' => (int) $request->warehouse_id,
+                'checked_at' => $checkedAt->toISOString(),
+                'items' => $snapshotHistory,
+            ],
+        );
+    }
+
     private function normalizeLines(
         Tenant $tenant,
         Workspace $workspace,
