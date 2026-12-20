@@ -34,6 +34,21 @@ class PayrollFoundationSchemaTest extends TestCase
         }
     }
 
+    public function test_payroll_correction_cancellation_migration_is_safe_when_schema_already_has_its_fields(): void
+    {
+        $migration = require database_path(
+            'migrations/2026_12_05_304000_add_payroll_correction_draft_cancellation.php',
+        );
+
+        $migration->up();
+
+        $this->assertTrue(Schema::hasColumns('payroll_run_corrections', [
+            'cancelled_at',
+            'cancelled_by',
+            'cancel_reason',
+        ]));
+    }
+
     public function test_payroll_component_catalogue_is_workspace_scoped_and_preserves_tax_flags(): void
     {
         $this->assertTrue(Schema::hasTable('payroll_components'));
