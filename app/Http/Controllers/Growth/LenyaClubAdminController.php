@@ -4,9 +4,14 @@ namespace App\Http\Controllers\Growth;
 
 use App\Http\Controllers\Controller;
 use App\Models\LenyaClubBadge;
+use App\Models\LenyaClubFlameUsage;
+use App\Models\LenyaClubGameAttempt;
 use App\Models\LenyaClubGameScenario;
 use App\Models\LenyaClubLevel;
+use App\Models\LenyaClubPoster;
 use App\Models\LenyaClubPosterTemplate;
+use App\Models\LenyaClubQrCode;
+use App\Models\LenyaClubUserBadge;
 use App\Models\LenyaClubXpLedger;
 use App\Models\PlatformMission;
 use App\Models\PlatformMissionAuditEvent;
@@ -84,6 +89,33 @@ final class LenyaClubAdminController extends Controller
                 'postersCount' => $template->posters()->count(),
             ]);
 
+        $periodNow = now(config('platform_missions.timezone', 'UTC'));
+        $todayStartUtc = $periodNow->copy()->startOfDay()->utc();
+        $last30DaysUtc = $periodNow->copy()->subDays(30)->utc();
+        $recentActivityUsers = DB::table('lenya_club_xp_ledger')
+            ->select('user_id')
+            ->where('created_at', '>=', $last30DaysUtc)
+            ->union(DB::table('lenya_club_game_attempts')->select('user_id')->where('created_at', '>=', $last30DaysUtc))
+            ->union(DB::table('lenya_club_flame_usage')->select('user_id')->where('reserved_at', '>=', $last30DaysUtc))
+            ->union(DB::table('lenya_club_qr_codes')->select('user_id')->where('created_at', '>=', $last30DaysUtc))
+            ->union(DB::table('lenya_club_posters')->select('user_id')->where('created_at', '>=', $last30DaysUtc))
+            ->union(DB::table('lenya_club_user_badges')->select('user_id')->where('created_at', '>=', $last30DaysUtc))
+            ->union(DB::table('user_mission_progress')->select('user_id')->where('updated_at', '>=', $last30DaysUtc));
+
+        $recentEvents = PlatformMissionAuditEvent::query()
+            ->where('event_key', 'like', 'club.%')
+            ->latest('occurred_at')
+            ->limit(20)
+            ->get(['id', 'actor_user_id', 'event_key', 'subject_type', 'subject_id', 'occurred_at'])
+            ->map(fn (PlatformMissionAuditEvent $event): array => [
+                'id' => (int) $event->getKey(),
+                'actorUserId' => (int) $event->actor_user_id,
+                'eventKey' => $event->event_key,
+                'subjectType' => $event->subject_type ? class_basename($event->subject_type) : null,
+                'subjectId' => $event->subject_id === null ? null : (int) $event->subject_id,
+                'occurredAt' => $event->occurred_at?->toIso8601String(),
+            ])->values()->all();
+
         return Inertia::render('admin/growth/club/index', [
             'levels' => $levels,
             'badges' => $badges,
@@ -101,14 +133,21 @@ final class LenyaClubAdminController extends Controller
                 'financialGameEnabled' => $this->setting('financial_game_enabled', true),
             ],
             'stats' => [
-                'activeUsers30d' => LenyaClubXpLedger::query()->where('created_at', '>=', now()->subDays(30))->distinct('user_id')->count('user_id'),
+                'activeUsers30d' => DB::query()->fromSub($recentActivityUsers, 'club_recent_users')->count(),
                 'xpDistributed' => (int) LenyaClubXpLedger::query()->where('xp_delta', '>', 0)->sum('xp_delta'),
-                'xpToday' => (int) LenyaClubXpLedger::query()->where('xp_delta', '>', 0)->where('created_at', '>=', now()->startOfDay())->sum('xp_delta'),
+                'xpToday' => (int) LenyaClubXpLedger::query()->where('xp_delta', '>', 0)->where('created_at', '>=', $todayStartUtc)->sum('xp_delta'),
                 'activeMissions' => PlatformMission::query()->where('status', 'active')->count(),
                 'completedMissions' => UserMissionProgress::query()->where('status', 'completed')->count(),
                 'gameScenarios' => LenyaClubGameScenario::query()->count(),
                 'activeGameScenarios' => LenyaClubGameScenario::query()->where('is_active', true)->count(),
+                'badgesAwarded' => LenyaClubUserBadge::query()->count(),
+                'gameAttempts' => LenyaClubGameAttempt::query()->count(),
+                'correctGameAttempts' => LenyaClubGameAttempt::query()->where('status', 'completed')->where('is_correct', true)->count(),
+                'qrCodesCreated' => LenyaClubQrCode::query()->count(),
+                'postersCreated' => LenyaClubPoster::query()->count(),
+                'flameUsesToday' => LenyaClubFlameUsage::query()->whereDate('usage_date', $periodNow->toDateString())->count(),
             ],
+            'recentEvents' => $recentEvents,
         ]);
     }
 

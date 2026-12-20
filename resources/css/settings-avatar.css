@@ -552,3 +552,13 @@
         width: 100%;
     }
 }
+
+.lenya-avatar-option[data-locked='true'] {
+    cursor: not-allowed;
+    opacity: 0.62;
+}
+
+.lenya-avatar-option[data-locked='true']:hover {
+    border-color: var(--border);
+    box-shadow: none;
+}
