@@ -15,6 +15,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -44,6 +45,7 @@ class WorkspaceFixedAssetTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'branch_id' => $origin->getKey(),
             'asset_code' => 'LNY-ASSET-001',
+            'source_reference' => 'PO-REF-001',
             'status' => 'active',
             'revision' => 1,
         ]);
@@ -57,8 +59,10 @@ class WorkspaceFixedAssetTest extends TestCase
         $asset = $service->update($workspace, $asset, $owner, [
             'name' => 'رایانه مهندسی به‌روزشده',
             'location' => 'اتاق فنی',
+            'source_reference' => 'PO-REF-UPDATED',
         ]);
         $this->assertSame(2, (int) $asset->revision);
+        $this->assertSame('PO-REF-UPDATED', $asset->source_reference);
 
         $asset = $service->transfer($workspace, $asset, $owner, [
             'branch_id' => $destination->getKey(),
@@ -231,6 +235,157 @@ class WorkspaceFixedAssetTest extends TestCase
         }
 
         $this->assertNotSame((int) $workspace->getKey(), (int) $foreignWorkspace->getKey());
+    }
+
+    public function test_registration_rejects_invalid_date_currency_and_nonmember_custodian(): void
+    {
+        [$owner, , $workspace] = $this->businessWorkspace();
+        $branch = $this->branch($workspace, $owner, 'شعبه اعتبارسنجی تکمیلی', 'ASSET-VALIDATION-2', true);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $invalidDate = $this->assetData($branch);
+        $invalidDate['asset_code'] = 'LNY-ASSET-BAD-DATE';
+        $invalidDate['acquired_on'] = '2026-02-31';
+
+        try {
+            $service->create($workspace, $owner, $invalidDate);
+            $this->fail('Impossible acquisition dates must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('acquired_on', $exception->errors());
+        }
+
+        $invalidCurrency = $this->assetData($branch);
+        $invalidCurrency['asset_code'] = 'LNY-ASSET-BAD-CURRENCY';
+        $invalidCurrency['currency'] = 'US';
+
+        try {
+            $service->create($workspace, $owner, $invalidCurrency);
+            $this->fail('Invalid currency codes must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('currency', $exception->errors());
+        }
+
+        $outsider = User::factory()->create();
+        $invalidCustodian = $this->assetData($branch);
+        $invalidCustodian['asset_code'] = 'LNY-ASSET-OUTSIDER';
+        $invalidCustodian['custodian_user_id'] = $outsider->getKey();
+
+        try {
+            $service->create($workspace, $owner, $invalidCustodian);
+            $this->fail('A user outside the active Tenant and Workspace must not be assigned as custodian.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('custodian_user_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('fixed_assets', 0);
+    }
+
+    public function test_branch_viewer_cannot_mutate_an_asset_even_with_misconfigured_finance_manage_grant(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $branch = $this->branch($workspace, $owner, 'شعبه مشاهده‌گر دارایی', 'ASSET-VIEWER', true);
+        $asset = app(WorkspaceFixedAssetService::class)->create(
+            $workspace,
+            $owner,
+            $this->assetData($branch),
+        );
+
+        $viewer = User::factory()->create();
+        $tenant->users()->attach($viewer->getKey(), ['role' => 'member']);
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'fixed-asset-branch-viewer',
+            'name' => 'Fixed asset branch viewer',
+            'permissions' => json_encode(['finance.view', 'finance.manage'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $workspace->users()->attach($viewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'fixed-asset-branch-viewer',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $viewer->getKey(),
+            'role' => 'viewer',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            app(WorkspaceFixedAssetService::class)->update($workspace, $asset, $viewer, [
+                'name' => 'تغییر غیرمجاز توسط مشاهده‌گر',
+            ]);
+            $this->fail('Branch viewers must not mutate fixed assets, even if a custom role is over-granted.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('fixed_assets', [
+                'id' => $asset->getKey(),
+                'name' => 'رایانه مهندسی',
+                'revision' => 1,
+            ]);
+        }
+    }
+
+    public function test_fixed_asset_index_filters_by_branch_category_and_status(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $branchOne = $this->branch($workspace, $owner, 'شعبه فیلتر یک', 'ASSET-FILTER-1', true);
+        $branchTwo = $this->branch($workspace, $owner, 'شعبه فیلتر دو', 'ASSET-FILTER-2', false);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $first = $this->assetData($branchOne);
+        $first['asset_code'] = 'ASSET-FILTER-IT-01';
+        $first['category'] = 'تجهیزات فناوری اطلاعات';
+        $service->create($workspace, $owner, $first);
+
+        $second = $this->assetData($branchTwo);
+        $second['asset_code'] = 'ASSET-FILTER-ADMIN-02';
+        $second['category'] = 'تجهیزات اداری';
+        $second['name'] = 'چاپگر اداری';
+        $second['serial_number'] = 'SERIAL-ADMIN-02';
+        $secondAsset = $service->create($workspace, $owner, $second);
+        $service->transition($workspace, $secondAsset, $owner, [
+            'to_status' => 'maintenance',
+            'reason' => 'آزمون فیلتر وضعیت',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.fixed-assets.index', [
+                'workspace' => $workspace->getKey(),
+                'category' => 'تجهیزات اداری',
+                'branch_id' => (string) $branchTwo->getKey(),
+                'status' => 'maintenance',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/fixed-assets/index')
+                ->where('filters.category', 'تجهیزات اداری')
+                ->where('filters.branchId', (string) $branchTwo->getKey())
+                ->where('filters.status', 'maintenance')
+                ->has('assets', 1)
+                ->where('assets.0.assetCode', 'ASSET-FILTER-ADMIN-02')
+                ->where('assets.0.status', 'maintenance')
+                ->where('assets.0.sourceReference', null)
+            );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.fixed-assets.index', [
+                'workspace' => $workspace->getKey(),
+                'branch_id' => 'unassigned',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('assets', 0)
+                ->where('filters.branchId', 'unassigned')
+            );
     }
 
     /**
