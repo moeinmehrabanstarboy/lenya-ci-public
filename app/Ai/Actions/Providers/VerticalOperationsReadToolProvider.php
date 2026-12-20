@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
 use App\Services\Restaurant\RestaurantService;
+use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Workspaces\BuildOrganizationBranchReport;
 use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Support\Operations\Decimal;
@@ -70,6 +71,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         private readonly HospitalityService $hospitality,
         private readonly RestaurantService $restaurant,
         private readonly GamingCenterService $gaming,
+        private readonly StoreCatalogExtensionService $storeCatalog,
     ) {}
 
     /**
@@ -102,6 +104,19 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                         'from' => ['type' => 'string', 'format' => 'date'],
                         'to' => ['type' => 'string', 'format' => 'date'],
                     ],
+                ],
+            ];
+
+            $definitions[] = [
+                'key' => 'store.price_lists.read',
+                'description' => 'Read up to 20 Store price lists and up to 50 product entries per list, scoped to the active Workspace and only the branches the current user can access. Requires Store profile and the existing Store report access gate. Shows list metadata and product SKU/name. Unit prices are included only when finance.view or finance.manage is separately authorized. No internal IDs, customer data, payment records or inventory quantities are returned.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
                 ],
             ];
         }
@@ -455,6 +470,19 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     {
         if ($toolKey === 'restaurant.inventory.settings.read') {
             return $this->previewRestaurantInventorySettings($arguments, $trustedContext);
+        }
+
+        if ($toolKey === 'store.price_lists.read') {
+            if ($arguments !== []) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'خواندن فهرست قیمت فیلتر سفارشی نمی‌پذیرد.',
+                ]);
+            }
+
+            [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+            $this->profileAccess->assertSupportsModule($workspace, 'store');
+
+            return $this->storeCatalog->assistantPriceLists((int) $workspace->getKey(), $actor);
         }
 
         if ($toolKey === 'store.reports.read') {
