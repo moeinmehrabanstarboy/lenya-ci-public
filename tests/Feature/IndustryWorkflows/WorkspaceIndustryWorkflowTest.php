@@ -495,6 +495,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $payload = app(WorkspaceIndustryWorkflowService::class)->pageData($workspace, $branch, $owner);
 
         $this->assertSame('medical_practice', $payload['definition']['key']);
+        $this->assertSame('administrative_only', $payload['definition']['privacyMode']);
         $this->assertSame(['appointment'], array_column($payload['definition']['recordTypes'], 'key'));
         $fieldKeys = array_column($payload['definition']['recordTypes'][0]['fields'], 'key');
         $this->assertContains('practitioner', $fieldKeys);
@@ -502,6 +503,34 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertNotContains('diagnosis', $fieldKeys);
         $this->assertNotContains('prescription', $fieldKeys);
         $this->assertNotContains('clinical_notes', $fieldKeys);
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $branch,
+                $owner,
+                [
+                    'record_type' => 'appointment',
+                    'title' => 'نوبت اداری',
+                    'contact_name' => 'نام مراجعه‌کننده نباید ذخیره شود',
+                    'contact_phone' => '+491234567',
+                    'idempotency_key' => 'industry-workflow.medical-privacy.0001',
+                    'details' => [
+                        'practitioner' => 'پزشک نمونه',
+                        'appointment_type' => 'پیگیری اداری',
+                        'scheduled_at' => '2027-01-15 10:00:00',
+                        'duration_minutes' => 20,
+                    ],
+                ],
+            );
+            $this->fail('Medical appointment records must not collect direct patient contact fields.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('contact_name', $exception->errors());
+            $this->assertArrayHasKey('contact_phone', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
     }
 
     public function test_foreign_branch_cannot_read_or_transition_a_workflow_item(): void
