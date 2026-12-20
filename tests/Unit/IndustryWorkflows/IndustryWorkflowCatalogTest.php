@@ -240,6 +240,10 @@ final class IndustryWorkflowCatalogTest extends TestCase
         foreach (['event_date', 'guest_count', 'menu_reference', 'service_location', 'food_safety_check_reference'] as $field) {
             $this->assertContains($field, $cateringFields);
         }
+
+        $measuredGoods = IndustryWorkflowCatalog::forRecordType('retail_trade', 'measured_goods');
+        $this->assertContains('measurement_kind', array_keys($measuredGoods['fields']));
+        $this->assertContains('measured_quantity', array_keys($measuredGoods['fields']));
     }
 
     #[Test]
