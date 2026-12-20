@@ -83,6 +83,7 @@ final class LenyaClubAdminController extends Controller
                 'sortOrder' => (int) $template->sort_order,
                 'postersCount' => $template->posters()->count(),
             ]);
+
         return Inertia::render('admin/growth/club/index', [
             'levels' => $levels,
             'badges' => $badges,
@@ -124,6 +125,7 @@ final class LenyaClubAdminController extends Controller
             'is_active' => true,
         ]);
         $this->audit($request, 'club.level.created', $level, ['min_xp' => $level->min_xp]);
+
         return back()->with('success', 'سطح جدید به Lenya Club اضافه شد.');
     }
 
@@ -143,6 +145,7 @@ final class LenyaClubAdminController extends Controller
         }
         $level->fill($data)->save();
         $this->audit($request, 'club.level.updated', $level, $data);
+
         return back()->with('success', 'تنظیمات سطح ذخیره شد.');
     }
 
@@ -178,6 +181,7 @@ final class LenyaClubAdminController extends Controller
             }
         });
         $this->audit($request, 'club.settings.updated', new LenyaClubLevel, $data);
+
         return back()->with('success', 'تنظیمات Lenya Club ذخیره شد.');
     }
 
@@ -439,6 +443,7 @@ final class LenyaClubAdminController extends Controller
     {
         $value = DB::table('lenya_club_settings')->where('setting_key', $key)->value('setting_value');
         $decoded = is_string($value) ? json_decode($value, true) : null;
+
         return $decoded ?? $default;
     }
 
