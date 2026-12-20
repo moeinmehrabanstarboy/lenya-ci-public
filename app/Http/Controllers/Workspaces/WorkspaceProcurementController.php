@@ -58,7 +58,7 @@ final class WorkspaceProcurementController extends Controller
         Request $request,
         WorkspaceProcurementService $procurement,
     ): RedirectResponse {
-        $validated = $request->validate($this->requestRules());
+        $validated = $request->validate($this->requestRules(updating: true));
 
         $procurement->updateDraft($workspace, $requisition, $request->user(), $validated);
 
@@ -180,9 +180,9 @@ final class WorkspaceProcurementController extends Controller
     }
 
     /** @return array<string, array<int, string>> */
-    private function requestRules(): array
+    private function requestRules(bool $updating = false): array
     {
-        return [
+        $rules = [
             'warehouse_id' => ['required', 'integer', 'min:1'],
             'budget_id' => ['nullable', 'integer', 'min:1'],
             'required_by' => ['required', 'date', 'after_or_equal:today'],
@@ -198,5 +198,11 @@ final class WorkspaceProcurementController extends Controller
             'items.*.estimated_unit_price' => ['required', 'numeric', 'min:0', 'decimal:0,4'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
         ];
+
+        if ($updating) {
+            $rules['revision'] = ['required', 'integer', 'min:1'];
+        }
+
+        return $rules;
     }
 }
