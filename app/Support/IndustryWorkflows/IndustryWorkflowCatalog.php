@@ -301,6 +301,22 @@ final class IndustryWorkflowCatalog
                             'route_notes' => ['label' => 'توضیحات مسیر', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1500']],
                         ],
                     ],
+                    'delivery_stop' => [
+                        'label' => 'توقف تحویل',
+                        'initial_status' => 'pending',
+                        'statuses' => ['pending' => 'در انتظار تحویل', 'arrived' => 'رسیدن ثبت شد', 'partially_delivered' => 'تحویل جزئی', 'delivered' => 'تحویل کامل', 'failed' => 'تحویل ناموفق', 'returned' => 'مرجوع‌شده'],
+                        'transitions' => ['pending' => ['arrived', 'failed'], 'arrived' => ['partially_delivered', 'delivered', 'failed'], 'partially_delivered' => ['delivered', 'returned', 'failed'], 'delivered' => [], 'failed' => ['pending', 'returned'], 'returned' => []],
+                        'fields' => [
+                            'run_reference' => ['label' => 'مرجع سری ارسال', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'stop_sequence' => ['label' => 'ترتیب توقف', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:1', 'max:500']],
+                            'customer_reference' => ['label' => 'مرجع مشتری', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'order_reference' => ['label' => 'مرجع سفارش', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'quantity_delivered' => ['label' => 'مقدار تحویل‌شده', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
+                            'quantity_returned' => ['label' => 'مقدار برگشتی', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
+                            'proof_of_delivery_reference' => ['label' => 'مرجع رسید تحویل', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'failure_reason' => ['label' => 'علت عدم تحویل', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:300']],
+                        ],
+                    ],
                 ],
             ],
             'property_agency' => [
@@ -711,22 +727,7 @@ final class IndustryWorkflowCatalog
                             'food_safety_check_reference' => ['label' => 'مرجع کنترل ایمنی غذایی', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                         ],
                     ],
-                    'delivery_stop' => [
-                        'label' => 'توقف تحویل',
-                        'initial_status' => 'pending',
-                        'statuses' => ['pending' => 'در انتظار تحویل', 'arrived' => 'رسیدن ثبت شد', 'partially_delivered' => 'تحویل جزئی', 'delivered' => 'تحویل کامل', 'failed' => 'تحویل ناموفق', 'returned' => 'مرجوع‌شده'],
-                        'transitions' => ['pending' => ['arrived', 'failed'], 'arrived' => ['partially_delivered', 'delivered', 'failed'], 'partially_delivered' => ['delivered', 'returned', 'failed'], 'delivered' => [], 'failed' => ['pending', 'returned'], 'returned' => []],
-                        'fields' => [
-                            'run_reference' => ['label' => 'مرجع سری ارسال', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
-                            'stop_sequence' => ['label' => 'ترتیب توقف', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:1', 'max:500']],
-                            'customer_reference' => ['label' => 'مرجع مشتری', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
-                            'order_reference' => ['label' => 'مرجع سفارش', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
-                            'quantity_delivered' => ['label' => 'مقدار تحویل‌شده', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
-                            'quantity_returned' => ['label' => 'مقدار برگشتی', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
-                            'proof_of_delivery_reference' => ['label' => 'مرجع رسید تحویل', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
-                            'failure_reason' => ['label' => 'علت عدم تحویل', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:300']],
-                        ],
-                    ],
+
                 ],
             ],
             'general_service' => [
