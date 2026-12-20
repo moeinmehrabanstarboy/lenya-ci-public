@@ -1,0 +1,400 @@
+<?php
+
+namespace Tests\Feature\Rental;
+
+use App\Models\Branch;
+use App\Models\FinancialAccount;
+use App\Models\Plan;
+use App\Models\RentalAsset;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Rental\WorkspaceRentalService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Operations\Decimal;
+use App\Support\Tenancy\CurrentTenant;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class WorkspaceRentalWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        CarbonImmutable::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_owner_can_open_rental_page_register_asset_and_replay_booking_without_double_reserving(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('ثبت دارایی و رزرو');
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/rental/index')
+                ->where('workspace.id', $workspace->getKey())
+                ->where('branch.id', $branch->getKey())
+                ->where('pageMode', 'overview')
+                ->where('summary.assets', 0)
+                ->where('canManage', true)
+            );
+
+        $service = app(WorkspaceRentalService::class);
+        $asset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-001'));
+        $this->assertDatabaseHas('rental_assets', [
+            'id' => $asset->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'asset_code' => 'RENT-001',
+            'status' => 'available',
+            'daily_rate' => '100.0000',
+        ]);
+
+        $bookingData = $this->bookingData($asset, 'rental.booking.create.0001');
+        $booking = $service->createBooking($workspace, $branch, $owner, $bookingData);
+        $replayed = $service->createBooking($workspace, $branch, $owner, $bookingData);
+        $this->assertSame((int) $booking->getKey(), (int) $replayed->getKey());
+        $this->assertDatabaseCount('rental_bookings', 1);
+
+        try {
+            $service->createBooking(
+                $workspace,
+                $branch,
+                $owner,
+                $this->bookingData($asset, 'rental.booking.overlap.0001'),
+            );
+            $this->fail('A confirmed booking must reserve its asset for the complete date interval.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('rental_asset_id', $exception->errors());
+        }
+
+        $mismatchedReplay = $bookingData;
+        $mismatchedReplay['customer_name'] = 'مشتری دیگری';
+        try {
+            $service->createBooking($workspace, $branch, $owner, $mismatchedReplay);
+            $this->fail('An idempotency key cannot be reused for a different booking payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+    }
+
+    public function test_asset_cannot_be_retired_until_its_booking_is_cancelled(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('چرخه وضعیت دارایی');
+        $service = app(WorkspaceRentalService::class);
+        $asset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-STATUS-001'));
+        $booking = $service->createBooking(
+            $workspace,
+            $branch,
+            $owner,
+            $this->bookingData($asset, 'rental.booking.status.0001'),
+        );
+
+        try {
+            $service->transitionAsset($workspace, $branch, $asset, $owner, [
+                'revision' => $asset->revision,
+                'status' => 'retired',
+                'asset_condition' => 'good',
+                'reason' => 'خروج از چرخه',
+                'idempotency_key' => 'rental.asset.retire.0001',
+            ]);
+            $this->fail('A reserved asset must not be retired before the booking is cancelled.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $cancelled = $service->cancelBooking($workspace, $branch, $booking, $owner, [
+            'reason' => 'لغو درخواست مشتری',
+            'idempotency_key' => 'rental.booking.cancel.0001',
+        ]);
+        $this->assertSame('cancelled', $cancelled->status);
+
+        $updated = $service->transitionAsset($workspace, $branch, $asset, $owner, [
+            'revision' => $asset->fresh()->revision,
+            'status' => 'retired',
+            'asset_condition' => 'good',
+            'reason' => 'خروج از چرخه پس از لغو رزرو',
+            'idempotency_key' => 'rental.asset.retire.0002',
+        ]);
+        $this->assertSame('retired', $updated->status);
+        $this->assertDatabaseHas('rental_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'aggregate_type' => 'asset',
+            'aggregate_id' => $asset->getKey(),
+            'event_type' => 'status_changed',
+            'to_status' => 'retired',
+        ]);
+    }
+
+    public function test_branch_scoped_manager_cannot_read_or_manage_another_branch(): void
+    {
+        [$owner, $tenant, $workspace, $mainBranch] = $this->rentalWorkspace('محدودیت شعبه اجاره');
+        $otherBranch = $this->createBranch($workspace, $owner, 'شعبه دوم', 'RENT-SECOND');
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $mainBranch,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        $service = app(WorkspaceRentalService::class);
+        $asset = $service->createAsset($workspace, $mainBranch, $owner, $this->assetData('RENT-BRANCH-001'));
+        $booking = $service->createBooking(
+            $workspace,
+            $mainBranch,
+            $manager,
+            $this->bookingData($asset, 'rental.booking.branch.0001'),
+        );
+        $this->assertSame((int) $mainBranch->getKey(), (int) $booking->branch_id);
+
+        try {
+            $service->pageData($workspace, $otherBranch, $manager);
+            $this->fail('A branch-scoped manager must not read another branch rental workspace.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('rental_assets', [
+                'id' => $asset->getKey(),
+                'branch_id' => $mainBranch->getKey(),
+            ]);
+        }
+
+        try {
+            $service->createAsset($workspace, $otherBranch, $manager, $this->assetData('RENT-BRANCH-002'));
+            $this->fail('A branch-scoped manager must not create rental assets in another branch.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('rental_assets', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'asset_code' => 'RENT-BRANCH-002',
+            ]);
+        }
+    }
+
+    public function test_handover_return_and_balance_receipt_post_balanced_ledger_entries(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('تسویه قرارداد اجاره');
+        $service = app(WorkspaceRentalService::class);
+        $asset = $service->createAsset(
+            $workspace,
+            $branch,
+            $owner,
+            $this->assetData('RENT-FINANCE-001', '200.0000', '10.0000', '200.0000'),
+        );
+        $account = $this->financialAccount($workspace, $owner, $branch);
+        $today = CarbonImmutable::now('UTC')->startOfDay();
+        $expectedReturn = $today->addDay();
+        Carbon::setTestNow(Carbon::parse($today->format('Y-m-d').' 10:00:00', 'UTC'));
+
+        $booking = $service->createBooking($workspace, $branch, $owner, [
+            ...$this->bookingData($asset, 'rental.booking.finance.0001'),
+            'expected_return_date' => $expectedReturn->toDateString(),
+        ]);
+        $contract = $service->handover($workspace, $branch, $booking, $owner, [
+            'deposit_financial_account_id' => $account->getKey(),
+            'handover_condition' => 'good',
+            'handover_notes' => 'تحویل کامل و سالم',
+            'idempotency_key' => 'rental.contract.handover.0001',
+        ]);
+
+        $this->assertSame('active', $contract->status);
+        $this->assertSame('200.0000', (string) $contract->deposit_received_amount);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $contract->deposit_ledger_entry_id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'type' => 'journal',
+        ]);
+
+        $actualReturn = $today->addDays(3);
+        Carbon::setTestNow(Carbon::parse($actualReturn->format('Y-m-d').' 16:00:00', 'UTC'));
+        $returned = $service->returnContract($workspace, $branch, $contract, $owner, [
+            'actual_return_date' => $actualReturn->toDateString(),
+            'return_condition' => 'damaged',
+            'return_notes' => 'بازگشت با ایراد ثبت‌شده',
+            'damage_fee_amount' => '20.0000',
+            'damage_reason' => 'آسیب به بدنه',
+            'idempotency_key' => 'rental.contract.return.0001',
+        ]);
+
+        $this->assertSame('returned', $returned->status);
+        $this->assertSame(3, (int) $returned->rental_days);
+        $this->assertSame(2, (int) $returned->late_days);
+        $this->assertSame('600.0000', (string) $returned->rent_amount);
+        $this->assertSame('20.0000', (string) $returned->late_fee_amount);
+        $this->assertSame('20.0000', (string) $returned->damage_fee_amount);
+        $this->assertSame('200.0000', (string) $returned->deposit_applied_amount);
+        $this->assertSame('440.0000', (string) $returned->outstanding_amount);
+        $this->assertSame('maintenance', $returned->asset()->firstOrFail()->status);
+
+        $payment = $service->receiveBalance($workspace, $branch, $returned, $owner, [
+            'amount' => '100.0000',
+            'financial_account_id' => $account->getKey(),
+            'note' => 'دریافت بخشی از مانده',
+            'idempotency_key' => 'rental.contract.payment.0001',
+        ]);
+        $this->assertSame('340.0000', (string) $payment->outstanding_amount);
+        $this->assertSame('100.0000', (string) $payment->received_amount);
+
+        $paymentJournalId = (int) DB::table('rental_contract_payments')
+            ->where('rental_contract_id', $contract->getKey())
+            ->value('journal_entry_id');
+        foreach ([
+            (int) $contract->deposit_ledger_entry_id,
+            (int) $returned->settlement_ledger_entry_id,
+            $paymentJournalId,
+        ] as $entryId) {
+            $debit = (string) DB::table('ledger_lines')->where('ledger_entry_id', $entryId)->where('side', 'debit')->sum('amount');
+            $credit = (string) DB::table('ledger_lines')->where('ledger_entry_id', $entryId)->where('side', 'credit')->sum('amount');
+            $this->assertSame(0, Decimal::compare($debit, $credit), 'Every rental journal must remain balanced.');
+        }
+    }
+
+    public function test_unused_deposit_is_refunded_once_and_refund_is_ledger_backed(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('استرداد سپرده اجاره');
+        $service = app(WorkspaceRentalService::class);
+        $asset = $service->createAsset(
+            $workspace,
+            $branch,
+            $owner,
+            $this->assetData('RENT-REFUND-001', '100.0000', '0.0000', '500.0000'),
+        );
+        $account = $this->financialAccount($workspace, $owner, $branch);
+        $today = CarbonImmutable::now('UTC')->startOfDay();
+        Carbon::setTestNow(Carbon::parse($today->format('Y-m-d').' 10:00:00', 'UTC'));
+
+        $booking = $service->createBooking($workspace, $branch, $owner, $this->bookingData($asset, 'rental.booking.refund.0001'));
+        $contract = $service->handover($workspace, $branch, $booking, $owner, [
+            'deposit_financial_account_id' => $account->getKey(),
+            'handover_condition' => 'good',
+            'idempotency_key' => 'rental.contract.refund.handover.0001',
+        ]);
+        $returned = $service->returnContract($workspace, $branch, $contract, $owner, [
+            'actual_return_date' => $today->toDateString(),
+            'return_condition' => 'good',
+            'idempotency_key' => 'rental.contract.refund.return.0001',
+        ]);
+
+        $this->assertSame('400.0000', (string) $returned->deposit_refundable_amount);
+        $data = [
+            'amount' => '400.0000',
+            'financial_account_id' => $account->getKey(),
+            'note' => 'استرداد مانده تضمین',
+            'idempotency_key' => 'rental.contract.refund.payment.0001',
+        ];
+        $refunded = $service->refundDeposit($workspace, $branch, $returned, $owner, $data);
+        $replayed = $service->refundDeposit($workspace, $branch, $refunded, $owner, $data);
+
+        $this->assertSame('0.0000', (string) $replayed->deposit_refundable_amount);
+        $this->assertDatabaseCount('rental_contract_deposit_refunds', 1);
+        $refundJournalId = (int) DB::table('rental_contract_deposit_refunds')
+            ->where('rental_contract_id', $contract->getKey())
+            ->value('journal_entry_id');
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $refundJournalId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'type' => 'journal',
+        ]);
+    }
+
+    private function rentalWorkspace(string $name): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => $name, 'workspace_profile' => 'commercial.rental_goods'],
+            ['name' => $name.' سازمان', 'business_type' => 'rental_goods', 'currency' => 'USD', 'timezone' => 'UTC'],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $branch = $this->createBranch($workspace, $owner, 'شعبه مرکزی', 'RENT-MAIN');
+
+        return [$owner, $tenant, $workspace, $branch];
+    }
+
+    private function createBranch(Workspace $workspace, User $owner, string $name, string $code): Branch
+    {
+        return app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => $name,
+            'code' => $code,
+            'is_main' => $code === 'RENT-MAIN',
+        ]);
+    }
+
+    private function assetData(
+        string $code,
+        string $dailyRate = '100.0000',
+        string $lateFee = '10.0000',
+        string $deposit = '200.0000',
+    ): array {
+        return [
+            'asset_code' => $code,
+            'name' => 'دستگاه اجاره‌ای '.$code,
+            'category' => 'تجهیزات',
+            'serial_number' => null,
+            'daily_rate' => $dailyRate,
+            'late_fee_per_day' => $lateFee,
+            'security_deposit_amount' => $deposit,
+            'location' => 'انبار مرکزی',
+            'notes' => 'دارایی آزمایشی اجاره',
+        ];
+    }
+
+    private function bookingData(RentalAsset $asset, string $idempotencyKey): array
+    {
+        $timezone = (string) DB::table('organizations')
+            ->where('workspace_id', $asset->workspace_id)
+            ->value('timezone');
+        $start = CarbonImmutable::now($timezone)->startOfDay();
+
+        return [
+            'rental_asset_id' => $asset->getKey(),
+            'customer_name' => 'مشتری آزمایشی',
+            'customer_phone' => '+491234567',
+            'start_date' => $start->toDateString(),
+            'expected_return_date' => $start->addDays(4)->toDateString(),
+            'notes' => 'رزرو برای آزمون گردش‌کار',
+            'idempotency_key' => $idempotencyKey,
+        ];
+    }
+
+    private function financialAccount(Workspace $workspace, User $owner, Branch $branch): FinancialAccount
+    {
+        return app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق اجاره',
+            'type' => 'cash',
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+        ]);
+    }
+}

@@ -109,7 +109,15 @@ final class WorkspaceRentalService
             ->limit(100)
             ->get();
 
-        $canManage = $this->permissions->allows($role, 'rental.manage', (int) $lockedWorkspace->getKey());
+        $canManage = false;
+        if ($this->permissions->allows($role, 'rental.manage', (int) $lockedWorkspace->getKey())) {
+            try {
+                $this->permissions->assert($role, 'rental.manage', (int) $lockedWorkspace->getKey());
+                $canManage = true;
+            } catch (AuthorizationException) {
+                // A subscription-quota read-only workspace remains visible but cannot mutate rental data.
+            }
+        }
         $branchScope = $this->financialAuthorization->branchScope($lockedWorkspace, $tenant, $actor);
         $accounts = [];
 
@@ -397,6 +405,10 @@ final class WorkspaceRentalService
             $end = $this->date($data['expected_return_date'] ?? null, 'expected_return_date');
             if ($start >= $end) {
                 throw ValidationException::withMessages(['expected_return_date' => 'تاریخ بازگشت باید بعد از تاریخ شروع باشد.']);
+            }
+            $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
+            if ($start < $today) {
+                throw ValidationException::withMessages(['start_date' => 'تاریخ شروع رزرو نمی‌تواند در گذشته باشد.']);
             }
 
             $customerName = $this->requiredText($data['customer_name'] ?? null, 'customer_name', 180);
@@ -751,6 +763,10 @@ final class WorkspaceRentalService
                 ->firstOrFail();
 
             $returnDate = $this->date($data['actual_return_date'] ?? null, 'actual_return_date');
+            $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
+            if ($returnDate > $today) {
+                throw ValidationException::withMessages(['actual_return_date' => 'تاریخ بازگشت واقعی نمی‌تواند در آینده باشد.']);
+            }
             $condition = $this->enum($data['return_condition'] ?? 'good', ['good', 'damaged', 'maintenance'], 'return_condition');
             $returnNotes = $this->nullableText($data['return_notes'] ?? null, 2000);
             $damage = $this->money($data['damage_fee_amount'] ?? '0', $tenant, $lockedWorkspace, 'damage_fee_amount');
@@ -1077,8 +1093,11 @@ final class WorkspaceRentalService
         }
 
         $role = (string) $membership->role;
-        $permission = $write ? 'rental.manage' : 'rental.view';
-        if (! $this->permissions->allows($role, $permission, (int) $lockedWorkspace->getKey())) {
+        if ($write) {
+            // Use the canonical assertion so the subscription quota/read-only gate
+            // applies to every rental mutation, not only financial postings.
+            $this->permissions->assert($role, 'rental.manage', (int) $lockedWorkspace->getKey());
+        } elseif (! $this->permissions->allows($role, 'rental.view', (int) $lockedWorkspace->getKey())) {
             throw new AuthorizationException('مجوز لازم برای عملیات اجاره را ندارید.');
         }
 
