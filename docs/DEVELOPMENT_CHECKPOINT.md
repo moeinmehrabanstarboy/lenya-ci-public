@@ -1998,3 +1998,12 @@
 - Fresh exact-head f6 workflows: tests `50693114232` queued; security `50693114240` queued; MySQL 8.4 `50693114226` pending at the last poll.
 - Previous bba MySQL run `50692734814` passed migrations and was still running the full suite, but must not be used as exact-head f6 evidence.
 - Await current f6 results for PHPUnit, static quality, OpenAPI, frontend contracts, build, MySQL full suite and migration rollback/reapply.
+
+
+## Lenya Club final Pint follow-up — 2026-12-20
+
+- Latest code/test SHA: `6fc55e0275e3106688cf5bcc319332989d950126`.
+- f6 test run `50693114232`: full SQLite PHPUnit, SQLite receipt integrity, workflow regression and migration rollback/reapply succeeded; static quality failed on two precise Pint differences in `LenyaClubExperienceService.php`.
+- Corrected the missing blank line before idempotent return and replaced both fully qualified week constants with imported `Carbon::MONDAY`. This is formatting-only.
+- New exact-head CI: tests `50693464478` queued; security `50693464584` queued; MySQL 8.4 `50693464455` pending.
+- Await current-head static/OpenAPI/frontend/build/loyalty plus MySQL full suite and rollback/reapply before candidate validation.
