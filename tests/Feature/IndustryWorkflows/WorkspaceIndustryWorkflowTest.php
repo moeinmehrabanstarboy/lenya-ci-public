@@ -12,6 +12,7 @@ use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -150,6 +151,84 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
             $this->assertSame($profile['workflow_domain'], $definition['key']);
             $this->assertNotEmpty($definition['record_types']);
+        }
+    }
+
+    public function test_workspace_member_can_view_but_cannot_create_specialist_workflow_items(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $member = User::factory()->create();
+
+        $tenant->users()->attach($member->getKey(), ['role' => 'member', 'status' => 'active']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $member->getKey(), 'employee');
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-workflows/index')
+                ->where('canManage', false)
+            );
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.store', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]), $this->autoServiceCaseData('industry-workflow.read-only-member.0001'))
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
+    }
+
+    public function test_branch_viewer_cannot_mutate_even_with_workspace_manager_role(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $viewer = User::factory()->create();
+
+        $tenant->users()->attach($viewer->getKey(), ['role' => 'member', 'status' => 'active']);
+        $workspace->users()->attach($viewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $viewer->getKey(), 'viewer');
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-workflows/index')
+                ->where('canManage', false)
+            );
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $branch,
+                $viewer,
+                $this->autoServiceCaseData('industry-workflow.branch-viewer.0001'),
+            );
+            $this->fail('A branch viewer must not create a workflow item even when its Workspace role is manager.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('industry_workflow_items', 0);
+            $this->assertDatabaseCount('industry_workflow_events', 0);
         }
     }
 
