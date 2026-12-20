@@ -13,11 +13,20 @@ let context;
 let page;
 const pageErrors = [];
 
-async function openFixture(name, viewport = { width: 1365, height: 900 }) {
+async function openFixture(
+    name,
+    viewport = { width: 1365, height: 900 },
+    firstRun = false,
+) {
     context = await browser.newContext({ viewport });
     page = await context.newPage();
     page.on('pageerror', (error) => pageErrors.push(error.message));
-    await page.goto(fixtureUrl + '?page=' + name);
+    await page.goto(
+        fixtureUrl +
+            '?page=' +
+            name +
+            (firstRun ? '&first-run=1' : ''),
+    );
     try {
         await page.locator('#app > *').first().waitFor({
             state: 'visible',
@@ -96,6 +105,15 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         context = undefined;
         page = undefined;
         pageErrors.length = 0;
+    });
+
+    void it('offers contextual help on first dashboard visit without blocking the default fixture', async () => {
+        await openFixture('dashboard', { width: 1365, height: 900 }, true);
+
+        await page
+            .getByRole('heading', { name: 'داشبورد شخصی' })
+            .waitFor({ state: 'visible' });
+        await page.getByRole('dialog').waitFor({ state: 'visible' });
     });
 
     void it('keeps the personal workspace visible while business-family filters change', async () => {

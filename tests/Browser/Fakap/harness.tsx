@@ -269,6 +269,10 @@ const page = {
         },
         growth: { isPlatformAdmin: true },
         announcements: { unreadCount: 0, recent: [] },
+        uxPreferences: {
+            contextualHelpDismissed:
+                query.get('first-run') === '1' ? [] : ['dashboard'],
+        },
         sidebarOpen: true,
         errors: {},
     },

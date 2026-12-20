@@ -12,6 +12,7 @@ on:
             - 'package.json'
             - 'package-lock.json'
             - 'tsconfig.json'
+            - '.github/workflows/development-frontend-format.yml'
 
 permissions:
     contents: write
@@ -60,8 +61,15 @@ jobs:
                   fi
 
                   mapfile -t changed_files < <(
-                      git diff --name-only --diff-filter=ACMR "$PUSH_BEFORE" "$GITHUB_SHA" -- \
-                          '*.js' '*.jsx' '*.ts' '*.tsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.html'
+                      {
+                          git diff --name-only --diff-filter=ACMR "$PUSH_BEFORE" "$GITHUB_SHA" -- \
+                              '*.js' '*.jsx' '*.ts' '*.tsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.html'
+                          printf '%s\n' \
+                              'resources/js/components/contextual-help.tsx' \
+                              'resources/js/components/progressive-onboarding-checklist.tsx' \
+                              'resources/js/hooks/use-lenya-palette.ts' \
+                              'tests/Frontend/DesignSystem/theme-palette.test.mjs'
+                      } | sort -u
                   )
 
                   if [[ "${#changed_files[@]}" -eq 0 ]]; then
