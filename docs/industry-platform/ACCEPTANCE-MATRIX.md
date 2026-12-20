@@ -48,6 +48,8 @@ Before marking Passed, exact-head SQLite and MySQL 8.4 runs must pass. Test at l
 
 ## Rental Goods V1 acceptance — 2026-12-20
 
+The full domain, lifecycle, authorization, event, idempotency and ledger contract is specified in [RENTAL-GOODS-DOMAIN-SPEC.md](RENTAL-GOODS-DOMAIN-SPEC.md).
+
 Detailed scope is implemented in the mission branch by `WorkspaceRentalService`, `RentalFinancialService`, `WorkspaceRentalController`, `routes/rental.php`, and the rental domain migration.
 
 Implemented V1 capabilities:
