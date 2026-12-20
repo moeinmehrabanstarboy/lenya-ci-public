@@ -37,7 +37,7 @@ export default function LenyaClubGameAttempt({ attempt, game }: Props) {
     const data = attempt.scenario.scenarioData;
     const result = attempt.result;
     return (
-        <AppLayout breadcrumbs={[{ title: 'Lenya Club', href: '/club' }, { title: 'بازی‌ها', href: '/club/games' }, { title: game.title, href: '/club/games/' + game.key }, { title: 'سناریو' }]}>
+        <AppLayout breadcrumbs={[{ title: 'Lenya Club', href: '/club' }, { title: 'بازی‌ها', href: '/club/games' }, { title: game.title, href: '/club/games/' + game.key }, { title: 'سناریو', href: '/club/games/' + game.key + '/attempts/' + attempt.id }]}>
             <Head title={attempt.scenario.title} />
             <main dir="rtl" className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="space-y-2">
