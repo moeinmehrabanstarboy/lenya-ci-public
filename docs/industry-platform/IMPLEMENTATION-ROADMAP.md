@@ -53,7 +53,7 @@ Prioritize reuse before new domains. Extend the scope with the newly re-verified
 5. Sports facilities.
 6. Medical and beauty clinic (after privacy/legal review).
 7. Bakery/grains.
-8. Rental goods.
+8. Rental goods V1 implementation is delivered on the mission branch (assets, overlapping-booking prevention, contracts, handover/return, deposits, late/damage settlement, balance/refund and five focused feature tests); exact-head CI and owner browser acceptance remain pending.
 9. Scrap/recycling.
 10. Insurance agency.
 11. Wood/MDF only after official evidence is found.
