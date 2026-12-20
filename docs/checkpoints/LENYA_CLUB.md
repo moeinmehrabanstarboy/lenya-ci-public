@@ -184,3 +184,27 @@ Before continuing, re-fetch GitHub refs and this checkpoint, confirm current bra
 - Latest application/test SHA: `38d5587b44f2313b8c8171c3aeda379206a2edf2`.
 - New tests run `50691789083` and MySQL run `50691789092` were pending immediately after the final repair. Their exact-head conclusions must be polled; no pass is yet claimed.
 - Security audit success at `66e95d3...` does not validate the later repair commits. Keep merge blocked until exact-head security, SQLite/quality, MySQL and migration rollback/reapply checks complete.
+
+
+## Current test candidate and Windows/WAMP review guide — 2026-12-20
+
+- Feature branch HEAD (documentation included): `28f6e61ba032dadb6e78f43bb1bc2bebd8d5b2b8`.
+- Exact application/test SHA under final CI: `c0e2780c25c9d00f3ffd51429569e3c12aa8bf8e`. Subsequent branch commit `28f6e61...` adds only the local acceptance document.
+- Final review fixes after the previous test attempt:
+  - `7157a0c7479c77f500b603a0099bec75a95c4024`: explicit ISO Monday boundary for XP award cap calculations.
+  - `0d08b1e27e26ab9a52d5fc7bcc6b5b3c4bf988d3`: Europe/Berlin test clocks for timezone-boundary and streak regressions.
+  - `38d5587b44f2313b8c8171c3aeda379206a2edf2`: test-only daily XP cap adjustment for the 700 XP avatar unlock scenario.
+  - `f6fa483f032ac107c14bba2a8856cb154be87ad1`: align profile weekly XP counter with the same explicit Monday boundary.
+  - `452b7a2ad1ef16a0c033986e2d4dcbea93c5f960`: document the server avatar catalog return shape.
+  - `c0e2780c25c9d00f3ffd51429569e3c12aa8bf8e`: sort ProfileController service imports.
+- Added `docs/checkpoints/LENYA_CLUB_LOCAL_ACCEPTANCE.md`: safe checkout steps, non-destructive DB backup/migration guidance, Windows/WAMP commands, module-by-module manual checks, two-user privacy checks, and responsive/accessibility acceptance.
+- Exact CI for `c0e2780...`:
+  - tests run `50692011048`: IN PROGRESS at last poll; SQLite PHPUnit and quality/frontend/build conclusions are not yet available.
+  - operations-mysql run `50692011008`: IN PROGRESS at last poll; MySQL migrations were running and the Laravel suite/rollback-reapply steps were pending.
+  - security-audit run `50692011143`: SUCCESS.
+  - Earlier tests run `50691782813` on `7157a0...` was cancelled after the subsequent pushes; it is not evidence of a test result for the latest SHA.
+- Local PHP, TypeScript, build or browser tests have not been executed from this GitHub-only environment. Windows/WAMP acceptance remains owner-side.
+- Latest observed refs: development `487e0ba6bc1a554d7523a246e6564c0a74234757`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature vs development remains highly diverged (73 commits ahead / 1,731 behind, merge base `4abfec3d804688cd7e00721346ae2904976e0114`, 65 changed paths). Development already contains the baseline Club port. Do not merge this old branch wholesale; integrate only reviewed deltas onto a fresh development-based review branch when authorized.
+- No PR, merge, rebase or cherry-pick was performed. Development and main were not modified by this task; main remains untouched.
+- Next: poll runs `50692011048`, `50692011008`, and `50692011143` against exact SHA `c0e2780...`; fix any remaining exact-head failures, record final results in both checkpoint files, then use the local acceptance guide. Do not mark merge-ready until all CI stages and owner-side local acceptance are done.
