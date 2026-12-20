@@ -52,7 +52,7 @@ The full domain, lifecycle, authorization, event, idempotency and ledger contrac
 
 Detailed scope is implemented in the mission branch by `WorkspaceRentalService`, `RentalFinancialService`, `WorkspaceRentalController`, `routes/rental.php`, and the rental domain migration.
 
-The seven focused test methods currently in `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php` cover:
+The eight focused test methods currently in `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php` cover:
 
 1. Asset registration, booking idempotency, confirmed-booking and active-contract overlap rejection, and same-key payload mismatch.
 2. Full-scope summary counts for 201 assets, 101 bookings and 101 active/overdue contracts while visible lists remain capped at 200/100/100.
@@ -61,8 +61,9 @@ The seven focused test methods currently in `tests/Feature/Rental/WorkspaceRenta
 5. HTTP route-level authorization and tenant/Workspace/record isolation: non-members are denied, ordinary members are read-only, foreign Workspaces return Not Found and foreign asset IDs cannot be updated through local routes.
 6. Handover/return/late and damage settlement/partial receipt/balanced journals; same-key retries do not duplicate journals/events; mismatched payloads and overpayment are rejected without additional postings.
 7. Deposit refund is bounded and ledger-backed; over-refund and same-key/different-amount retry are rejected, and a valid retry does not duplicate the refund.
+8. Subscription-quota read-only mode hides rental and finance mutation controls and does not expose financial accounts.
 
-**Validation history:** Five original Rental lifecycle/security test methods ran inside the full SQLite PHPUnit suite on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`; that predecessor's migration rollback/reapply also passed. The summary-count regression, route-level IDOR/member permission test and later additional assertions for active-contract overlap, financial idempotency/payload conflicts and amount bounds were added after that run. They have not yet been executed by a confirmed CI run. The predecessor static-quality failure was limited to import ordering in two Plans test files and was corrected in `9540cf6cee9cd517afcdcca6b272a2b7ae2951aa` and `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`; its security audit passed, but its MySQL 8.4 run was cancelled.
+**Validation history:** Five original Rental lifecycle/security test methods ran inside the full SQLite PHPUnit suite on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`; that predecessor's migration rollback/reapply also passed. The summary-count regression, route-level IDOR/member permission test, quota read-only test and later additional assertions for active-contract overlap, financial idempotency/payload conflicts and amount bounds were added after that run. They have not yet been executed by a confirmed CI run. The predecessor static-quality failure was limited to import ordering in two Plans test files and was corrected in `9540cf6cee9cd517afcdcca6b272a2b7ae2951aa` and `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`; its security audit passed, but its MySQL 8.4 run was cancelled.
 
 Do not mark Rental Goods V1 Passed or merge-ready until exact-head SQLite/PHPUnit, static quality, frontend contract/build, MySQL 8.4 migration/full-suite/rollback-reapply and Composer/npm audit are all green. Real-browser RTL/responsive/keyboard/accessibility/visual acceptance in owner WAMP is a separate required gate.
 
