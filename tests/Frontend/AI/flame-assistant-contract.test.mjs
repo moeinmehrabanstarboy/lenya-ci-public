@@ -11,6 +11,7 @@ const visualStyles = read(
 const host = read('resources/js/components/ai/assistant-host.tsx');
 const panel = read('resources/js/components/ai/assistant-floating-panel.tsx');
 const chat = read('resources/js/components/ai/assistant-chat.tsx');
+const chatHook = read('resources/js/hooks/ai/use-ai-chat.ts');
 const panelStyles = read(
     'resources/js/components/ai/assistant-floating-panel.css',
 );
@@ -314,4 +315,12 @@ void test('waking and sleeping the launcher toggles the microphone rail', () => 
     assert.match(host, /setAwake\(false\)/);
     assert.match(host, /showMicrophone=\{awake\}/);
     assert.match(visual, /active && showMicrophone \? 'true' : 'false'/);
+});
+
+
+void test('explicit retry rotates request identity after terminal failure or cancellation but preserves idempotent in-flight replay', () => {
+    assert.match(chatHook, /let requestFinalized = false/);
+    assert.match(chatHook, /requestFinalized = errorCode !== 'request_in_progress'/);
+    assert.match(chatHook, /if \(requestFinalized\) \{[\s\S]*?requestId: newId\(\)/);
+    assert.match(chatHook, /retryRef\.current = \{[\s\S]*?requestId: newId\(\)/);
 });
