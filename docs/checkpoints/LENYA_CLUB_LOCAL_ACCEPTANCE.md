@@ -5,7 +5,7 @@ This checklist is for the isolated Windows/WAMP review of the feature branch. It
 ## Candidate references
 
 - Branch: feature/lenya-club-personal-experience
-- Application/test code currently under validation: f6db959787a332e023f4301ee6d339b7f9930ca1
+- Application/test code currently under validation: 6fc55e0275e3106688cf5bcc319332989d950126
 - Re-read docs/checkpoints/LENYA_CLUB.md for the current branch HEAD and exact CI results before testing.
 - Keep the existing local development checkout and database intact.
 
