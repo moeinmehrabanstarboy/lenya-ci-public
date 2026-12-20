@@ -1578,7 +1578,9 @@ final class WorkspaceProcurementService
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $requestId)
             ->lockForUpdate()
-            ->firstOrFail();
+            ->first();
+
+        abort_if($request === null, 404);
 
         $role = $this->membershipRole($tenant, $workspace, $actor);
 
