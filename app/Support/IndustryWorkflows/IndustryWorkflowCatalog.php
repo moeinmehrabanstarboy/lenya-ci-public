@@ -73,6 +73,7 @@ final class IndustryWorkflowCatalog
                 'title' => 'مدیریت اداری مطب',
                 'description' => 'نوبت‌دهی، حضور، ظرفیت و پیگیری اداری؛ پرونده بالینی، تشخیص و نسخه در این ماژول ذخیره نمی‌شود.',
                 'privacy_mode' => 'administrative_only',
+                'privacy_mode' => 'administrative_only',
                 'record_types' => [
                     'appointment' => [
                         'label' => 'نوبت مراجعه',
@@ -80,9 +81,9 @@ final class IndustryWorkflowCatalog
                         'statuses' => ['scheduled' => 'برنامه‌ریزی‌شده', 'confirmed' => 'تأیید شده', 'checked_in' => 'مراجعه ثبت شد', 'completed' => 'انجام‌شده', 'no_show' => 'عدم حضور', 'cancelled' => 'لغوشده'],
                         'transitions' => ['scheduled' => ['confirmed', 'cancelled'], 'confirmed' => ['checked_in', 'no_show', 'cancelled'], 'checked_in' => ['completed'], 'completed' => [], 'no_show' => ['scheduled'], 'cancelled' => []],
                         'fields' => [
-                            'patient_reference' => ['label' => 'شناسه داخلی مراجعه‌کننده', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:64']],
+                            'patient_reference' => ['label' => 'شناسه داخلی غیرقابل‌معنا', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9._-]+$/']],
                             'practitioner' => ['label' => 'پزشک یا ارائه‌دهنده خدمت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
-                            'appointment_type' => ['label' => 'نوع نوبت اداری', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'appointment_type' => ['label' => 'نوع نوبت اداری', 'type' => 'select', 'required' => true, 'options' => ['consultation', 'follow_up', 'administrative', 'other'], 'rules' => ['required', 'string', 'in:consultation,follow_up,administrative,other']],
                             'scheduled_at' => ['label' => 'زمان مراجعه', 'type' => 'datetime-local', 'required' => true, 'rules' => ['required', 'date']],
                             'duration_minutes' => ['label' => 'مدت (دقیقه)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:5', 'max:480']],
                         ],
