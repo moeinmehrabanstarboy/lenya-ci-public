@@ -75,11 +75,14 @@ final class WorkspaceIndustryWorkflowController extends Controller
         IndustryWorkflowItem $item,
         WorkspaceIndustryWorkflowService $service,
     ): RedirectResponse {
+        $definition = $service->definition($workspace, $branch, $request->user());
         $validated = $request->validate([
             'to_status' => ['required', 'string', 'max:32'],
             'revision' => ['required', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'string', 'min:20', 'max:100'],
-            'reason' => ['nullable', 'string', 'max:1000'],
+            'reason' => $definition['key'] === 'medical_practice'
+                ? ['prohibited']
+                : ['nullable', 'string', 'max:1000'],
         ]);
 
         $service->transition(
