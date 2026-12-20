@@ -196,3 +196,50 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 5. Keep real-browser RTL, responsive, keyboard, accessibility and owner's WAMP validation outstanding until actually executed.
 6. Keep development/main untouched; do not reconcile the 17 behind commits without an explicit reviewed integration plan.
 
+
+## Industry platform continuation — fixed assets V1 and procurement V1 — 2026-12-19/20
+
+### Git state at checkpoint
+- Mission branch: \`feature/lenya-industry-pack-platform\`.
+- Branch HEAD before this checkpoint append: \`233a89ef81463855c1bb3e78d2dd21af7918f0a2\`.
+- \`development\`: \`7766a730eefefc40254e85b708f64104aa25b9a1\`.
+- \`main\`: \`0339f608ea3055254128e7008210a1311838a14d\` (unchanged).
+- Live compare: diverged, 141 commits ahead / 92 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`.
+- No merge, rebase, PR merge or changes to \`development\` / \`main\`.
+
+### Fixed asset V1 delivered as an implementation candidate
+- Added a Workspace/Tenant-scoped register with asset code, category, acquisition facts, currency/cost, branch, location, custodian, identity, status and revision.
+- Added transfer and lifecycle state changes (active/idle/maintenance/disposed) with append-only event history and terminal disposal semantics.
+- Composite branch scope FK, active Workspace/custodian membership checks, branch-scoped reads and write authorization are enforced.
+- Added Inertia UI and feature tests for registration, duplicate/invalid cost rejection, lifecycle transitions, event immutability and Tenant/branch isolation.
+- Intentionally excluded depreciation, tax book, insurance, asset stocktake, impairment/revaluation and automatic ledger posting pending approved accounting and jurisdiction policy.
+
+### Procurement V1 delivered as an implementation candidate
+- Added Workspace-scoped requisition, item, versioned policy, round-scoped approval step, event, supplier quote/line and budget commitment tables.
+- Added draft create/revision, stock snapshots at draft/revision time, sequential role approvals, requester self-approval denial, return/reject/cancel, retained approval rounds and branch scope.
+- Added same-currency quote comparison, exact product/quantity/unit matching, separate price/quality/delivery scores, explicit award reason and quote-validity checks.
+- Added budget commitment held/released/re-held/ordered lifecycle using the existing ledger actual-expense calculation; a commitment does not itself post a ledger journal entry.
+- Added transactional handoff to existing \`SharedOperationsService::createPurchase()\`; existing receipt, inventory valuation, returns and payables/ledger paths remain authoritative.
+- Added UI for policy configuration, requisition create/edit, approvals, quotes/comparison, budget commitment state, history, cancellation and PO conversion; linked it from Store purchasing.
+- Added E2E tests for approval→quote→award→purchase-order conversion, branch scoping and budget hold/release/re-hold/overrun/no-ledger-posting.
+
+### Significant validation findings and corrections
+- Exact-head SQLite suite at code SHA \`452160e097dedff8c207c4d5689071f682c6a646\` ran 1,484 tests / 13 skips and failed on one error: \`pageData()\` mapped \`warehouse_id\` without selecting it. Added the missing \`requests.warehouse_id\` projection in commit \`f2c6bc994d6fc7cfc65c52d2a2d8593aba5aa8ae\`.
+- Added the dedicated budget-commitment scenario in \`ProcurementPolicyTest\`; the first helper-file attempt was consolidated back into the existing test class, and the temporary duplicate file was removed. Latest test fixture imports were committed in \`233a89ef81463855c1bb3e78d2dd21af7918f0a2\`.
+- Earlier exact-head MySQL run \`50560379424\` reported successful migrations before running the full Laravel suite; it was not the final current-head proof.
+- Latest exact-head CI for \`233a89ef81463855c1bb3e78d2dd21af7918f0a2\`:
+  - Tests run \`50561167337\`: pending / jobs not yet assigned when checked.
+  - MySQL 8.4 run \`50561167313\`: in progress at migration step.
+  - Security audit run \`50561167396\`: success.
+- The previous formatter stage was skipped in these runs; frontend formatting/build and TypeScript checks must still be confirmed in the workflow or run separately.
+- No local WAMP migration, real-browser RTL/accessibility or visual acceptance is claimed.
+
+### Remaining work and next action
+1. Poll the exact-head test and MySQL 8.4 runs for \`233a89ef...\`; inspect logs and fix only concrete failures, then rerun exact-head CI.
+2. Run/confirm frontend format, TypeScript and production build checks. Complete browser RTL, responsive, keyboard and accessibility review.
+3. Add/verify commitment concurrency tests, budget actual/reversal interaction, quote idempotency and stale-policy/revision rejection.
+4. Complete remaining procurement gaps: request consolidation, richer stock refresh/shortage handling, delivery acceptance, category/cost-centre crosswalk, explicit threshold/quorum rules and commitment reconciliation with paid/posted purchase documents.
+5. Complete fixed-asset parity gaps only from approved rules: maintenance/insurance/stocktake, depreciation schedule, impairment/revaluation and controlled disposal/ledger bridge.
+6. Continue product-level Holoo/Spad manual mapping and remaining route/role/ledger coverage matrix.
+7. Keep this branch isolated; do not reconcile the 92 newer Development commits without an explicit reviewed integration plan. Keep \`main\` untouched.
+
