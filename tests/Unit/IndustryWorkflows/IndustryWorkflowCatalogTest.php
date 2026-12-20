@@ -148,6 +148,73 @@ final class IndustryWorkflowCatalogTest extends TestCase
     }
 
     #[Test]
+    public function currency_service_prohibits_all_base_amount_and_settlement_fields(): void
+    {
+        $rules = IndustryWorkflowCatalog::createRules(
+            'currency_exchange',
+            'exchange_service_case',
+        );
+
+        foreach (['quantity', 'unit', 'amount', 'currency'] as $field) {
+            $this->assertContains('prohibited', $rules[$field], $field);
+        }
+    }
+
+    #[Test]
+    public function retail_specialization_captures_catalogue_variants_without_owning_inventory(): void
+    {
+        $specification = IndustryWorkflowCatalog::forRecordType('retail_trade', 'item_specification');
+        $keys = array_keys($specification['fields']);
+
+        foreach (['sku_reference', 'brand', 'model', 'variant', 'size', 'color', 'material', 'grade', 'serial_number', 'warranty_reference', 'expires_on'] as $field) {
+            $this->assertContains($field, $keys);
+        }
+
+        $this->assertSame(
+            ['store', 'operations', 'inventory', 'finance', 'branches', 'members', 'reports'],
+            array_values(array_intersect(
+                ['store', 'operations', 'inventory', 'finance', 'branches', 'members', 'reports'],
+                WorkspaceProfileCatalog::find('commercial.confectionery')['modules'],
+            )),
+        );
+    }
+
+    #[Test]
+    public function wood_mdf_and_distribution_workflows_capture_orders_without_machine_or_gps_controls(): void
+    {
+        $wood = IndustryWorkflowCatalog::forRecordType('wood_mdf', 'production_job');
+        $woodFields = array_keys($wood['fields']);
+        foreach (['thickness_mm', 'length_mm', 'width_mm', 'sheet_count', 'waste_percent', 'formula_reference'] as $field) {
+            $this->assertContains($field, $woodFields);
+        }
+        foreach (['machine_program', 'blade_speed', 'spindle_rpm', 'cutter_path'] as $unsafeControl) {
+            $this->assertNotContains($unsafeControl, $woodFields);
+        }
+
+        $distribution = IndustryWorkflowCatalog::forRecordType('distribution', 'delivery_run');
+        $distributionFields = array_keys($distribution['fields']);
+        foreach (['route_name', 'driver_name', 'stop_count', 'order_references', 'dispatch_slip_reference', 'collection_reference'] as $field) {
+            $this->assertContains($field, $distributionFields);
+        }
+        $this->assertNotContains('gps_coordinates', $distributionFields);
+    }
+
+    #[Test]
+    public function contracting_workflow_tracks_administrative_valuations_but_not_ledger_postings(): void
+    {
+        $contract = IndustryWorkflowCatalog::forRecordType('contracting_projects', 'contract_record');
+        $fields = array_keys($contract['fields']);
+
+        foreach (['contract_reference', 'client_reference', 'progress_percent', 'milestone_reference', 'valuation_reference', 'approval_reference'] as $field) {
+            $this->assertContains($field, $fields);
+        }
+
+        $profile = WorkspaceProfileCatalog::find('contracting.company');
+        $this->assertSame('contracting_projects', $profile['workflow_domain']);
+        $this->assertContains('project_accounting', $profile['modules']);
+    }
+
+    #[Test]
     public function unsupported_domain_and_record_type_fail_closed(): void
     {
         try {
