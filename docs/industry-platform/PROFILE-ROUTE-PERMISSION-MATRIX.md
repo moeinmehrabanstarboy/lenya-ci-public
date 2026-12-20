@@ -137,6 +137,7 @@ Each module below contributes only the named routes, navigation keys, assignable
 
 - Registry unit tests assert the manifest keys match `WorkspaceProfileCatalog::ids()`, all 15 profile definitions are represented, exactly 14 are active, the legacy profile alone is marked `compatibility`, and all manifest permissions and route names are valid.
 - `test_legacy_compatibility_profile_cannot_be_used_to_create_a_new_workspace` verifies that the legacy profile is absent from both onboarding lists and rejected at both HTTP and domain-service boundaries.
+- `selectable_profiles_exclude_the_legacy_compatibility_entry` asserts that `selectableProfiles()` and `selectableIds()` return exactly the 14 non-compatibility entries.
 - The route contribution catalogue is server-owned; each route is validated with Laravel's named route registry and each permission with the assignable Workspace permission catalog.
 - Profile reuse must be explicit in domain acceptance. A shared module is not a separate full domain implementation.
 - A profile may be marked complete only after its domain lifecycle, tenant/workspace/branch scope, role matrix, audit history, reporting and ledger effects are tested and owner acceptance is recorded.
