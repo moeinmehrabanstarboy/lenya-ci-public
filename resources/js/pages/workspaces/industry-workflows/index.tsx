@@ -212,15 +212,17 @@ function ItemCard({
 
             {item.transitions.length > 0 && canManage && (
                 <div className="mt-4 space-y-3 border-t pt-4">
-                    <Field id={'workflow-reason-' + item.id} label="یادداشت تغییر وضعیت (اختیاری)">
-                        <Input
-                            id={'workflow-reason-' + item.id}
-                            value={reason}
-                            onChange={(event) => setReason(event.target.value)}
-                            maxLength={1000}
-                            placeholder="توضیح کوتاه برای سابقه پرونده"
-                        />
-                    </Field>
+                    {privacyMode !== 'administrative_only' && (
+                        <Field id={'workflow-reason-' + item.id} label="یادداشت تغییر وضعیت (اختیاری)">
+                            <Input
+                                id={'workflow-reason-' + item.id}
+                                value={reason}
+                                onChange={(event) => setReason(event.target.value)}
+                                maxLength={1000}
+                                placeholder="توضیح کوتاه برای سابقه پرونده"
+                            />
+                        </Field>
+                    )}
                     <div className="flex flex-wrap gap-2">
                         {item.transitions.map((option) => (
                             <Button
