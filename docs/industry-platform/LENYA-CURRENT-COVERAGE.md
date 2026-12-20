@@ -209,7 +209,7 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - Medical-practice appointment records use a fixed generic title, reject direct contact-name/phone fields, accept only a non-identifying opaque reference, and reject free-form transition notes. No diagnosis, prescription or clinical-history schema is provided.
 - A data-driven Feature test now creates a valid first record in every one of the 65 workflow-bound selectable Workspace profiles (not only the nine requested new verticals). Focused create-path tests also cover the additional confectionery production batch, insurance claim case, delivery stop, salon service package, car-wash membership card and computer/mobile assembly job. The catalogue Unit test separately checks every registered domain and every record type's state graph and field schema.
 - Select-type field values are still stored as stable catalogue keys but are rendered in read models using the corresponding server-owned localized option labels.
-- The Industry Workflow suite now contains 16 catalogue Unit tests and 27 Feature tests. The payroll schema Feature suite contains a SQLite migration replay check; the dedicated MySQL workflow independently exercises migration rollback/reapply.
+- The Industry Workflow suite now contains 16 catalogue Unit tests and 27 Feature tests. The payroll schema Feature suite contains a migration replay check; the dedicated MySQL workflow independently exercises migration rollback/reapply.
 - These are code/test additions on the mission branch. They remain unverified by exact-head CI until the full workflow matrix runs.
 
 
@@ -218,7 +218,7 @@ Medical workflows are administrative-only and minimize personal data; the engine
 - Candidate `5efbe343be988b68939b3ecb88e18a056c7425aa` ran the full SQLite suite: 1,544 tests, 16,693 assertions, 1 failure, 13 skipped. The failure was an outdated event-count expectation in `test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely`: a second item creates its own immutable event, so the correct count after that item is created is three. The current test asserts three.
 - The same candidate's security-audit workflow succeeded. Its MySQL 8.4 workflow completed the initial migrations, then the full suite was cancelled; rollback/reapply subsequently failed because the old payroll-correction migration unconditionally re-added cancellation columns.
 - The current branch migration `2026_12_05_304000_add_payroll_correction_draft_cancellation.php` now checks existing columns and the named foreign key before adding anything; `down()` checks existence before dropping. Its SQLite Feature test runs `up()` twice; MySQL migration rollback/reapply is exercised by the dedicated operations workflow.
-- Current workflow counts: 16 catalogue Unit tests and 27 specialist workflow Feature tests. The payroll schema Feature suite also includes the migration replay test.
+- Current workflow counts: 16 catalogue Unit tests and 27 specialist workflow Feature tests. The profile catalogue covers 72 selectable profiles, 65 workflow bindings, 32 retail profiles and five food-retail profiles. The payroll schema Feature suite also includes the migration replay test.
 - These corrections post-date the failed candidate and are **not yet confirmed by CI on the current branch head**. No local PHPUnit, MySQL, WAMP or browser test is claimed.
 
 
