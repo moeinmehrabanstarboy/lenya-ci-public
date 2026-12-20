@@ -35,7 +35,16 @@ class CreateBusinessWorkspace
                     ? (string) $organizationData['business_type']
                     : null,
             );
-        $profile = WorkspaceProfileCatalog::find((string) $profileId);
+        if (
+            ! is_string($profileId)
+            || ! in_array($profileId, WorkspaceProfileCatalog::selectableIds(), true)
+        ) {
+            throw ValidationException::withMessages([
+                'workspace_profile' => 'پروفایل انتخاب‌شده برای ایجاد فضای کاری جدید معتبر نیست.',
+            ]);
+        }
+
+        $profile = WorkspaceProfileCatalog::find($profileId);
 
         if ($profile === null) {
             throw ValidationException::withMessages([
