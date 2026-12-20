@@ -6,6 +6,40 @@ use InvalidArgumentException;
 
 final class IndustryWorkflowCatalog
 {
+    /**
+     * A shared domain schema may serve several business profiles, but the
+     * user-facing record types must remain specific to the selected trade.
+     *
+     * @var array<string, list<string>>
+     */
+    private const PROFILE_RECORD_TYPE_ALLOWLISTS = [
+        'commercial.iron' => ['item_specification', 'measured_goods', 'special_order'],
+        'commercial.tile_ceramic' => ['item_specification', 'measured_goods', 'special_order'],
+        'commercial.glass' => ['item_specification', 'measured_goods', 'special_order'],
+        'commercial.paint_tools' => ['item_specification', 'expiry_lot', 'special_order'],
+        'commercial.building_materials' => ['item_specification', 'measured_goods', 'special_order'],
+        'commercial.clothing' => ['item_specification', 'special_order'],
+        'commercial.bags_shoes' => ['item_specification', 'special_order'],
+        'commercial.eyewear' => ['item_specification', 'special_order'],
+        'commercial.textile_trade' => ['item_specification', 'measured_goods', 'special_order'],
+        'commercial.cosmetics' => ['item_specification', 'expiry_lot'],
+        'commercial.auto_parts' => ['auto_part', 'item_specification', 'special_order'],
+        'commercial.tire' => ['auto_part', 'item_specification'],
+        'commercial.battery' => ['auto_part', 'item_specification', 'expiry_lot'],
+        'commercial.computer_mobile' => ['item_specification', 'special_order'],
+        'commercial.home_appliances' => ['item_specification', 'special_order'],
+        'commercial.electronics' => ['item_specification', 'special_order'],
+        'commercial.watch' => ['item_specification', 'valuable_item'],
+        'commercial.gold_jewelry' => ['valuable_item'],
+        'commercial.stationery' => ['item_specification', 'special_order'],
+        'commercial.bedding' => ['item_specification', 'special_order'],
+        'commercial.carpet' => ['item_specification', 'measured_goods', 'special_order'],
+        'commercial.safety_equipment' => ['item_specification', 'expiry_lot'],
+        'commercial.haberdashery' => ['item_specification', 'measured_goods'],
+        'commercial.medical_supplies' => ['item_specification', 'expiry_lot'],
+        'commercial.trading_company' => ['item_specification', 'measured_goods', 'expiry_lot', 'special_order'],
+    ];
+
     /** @return array<string, array<string, mixed>> */
     public static function domains(): array
     {
@@ -653,6 +687,22 @@ final class IndustryWorkflowCatalog
         }
 
         $definition = self::forDomain($domain);
+        $profileId = (string) ($profile['id'] ?? '');
+        $allowedRecordTypes = self::PROFILE_RECORD_TYPE_ALLOWLISTS[$profileId] ?? null;
+
+        if ($allowedRecordTypes !== null) {
+            $unknownTypes = array_values(array_diff($allowedRecordTypes, array_keys($definition['record_types'])));
+
+            if ($unknownTypes !== []) {
+                throw new InvalidArgumentException('The Workspace profile declares an unknown Industry workflow record type.');
+            }
+
+            $definition['record_types'] = array_intersect_key(
+                $definition['record_types'],
+                array_fill_keys($allowedRecordTypes, true),
+            );
+        }
+
         $definition['workflow_title'] = $definition['title'];
         $definition['title'] = (string) ($profile['name'] ?? $definition['title']);
         $definition['profile_name'] = (string) ($profile['name'] ?? $definition['title']);
