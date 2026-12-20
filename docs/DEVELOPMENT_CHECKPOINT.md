@@ -6369,3 +6369,12 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Current task branch remains `feature/flame-full-application-intelligence`; PR #166 is OPEN / Draft / UNMERGED, base `development`. Never merge or rebase without explicit authorization. `main` remains unchanged, and `development` was not modified.
 - Source inventory remains 238 keys / 37 providers (97 reads, 139 approval-gated business writes, one form-draft helper, one navigation helper). Estimated overall Flame completion remains 68% as a rough estimate; this is not full CRUD parity or local readiness.
 - Next: collect the exact-head MySQL and SQLite outcomes, fix any remaining failures, and then continue the audited 131-page operation gaps and isolated Windows/WAMP acceptance.
+
+
+## Cross-database audit assertion correction — 2026-12-20
+
+- Cost-center domain/service and audit allowlist are validated by the MySQL 8.4 run. The complete MySQL suite reached **1,471 passed, 1 failed, 1 skipped (13,722 assertions)**; the sole failure was only the new audit test comparing JSON object key order. MySQL's JSON column returned the same `name_before` / `name_after` values in a different key order, which is not semantically significant.
+- Fixed the regression to assert each decoded metadata field independently rather than comparing PHP associative arrays by insertion order. Test-only fix commit: `efdb3567b30471ecc979001ed197e6cffaebb270`.
+- Fresh exact-head workflows for `efdb3567b30471ecc979001ed197e6cffaebb270`: tests `50563525462` (pending), MySQL 8.4 `50563525470` (in progress), security audit `50563525468` (in progress). Do not mark the suite green until these finish.
+- The previous exact-head SQLite suite `50563031121` was still running when last inspected; no pass/fail result is claimed for it yet.
+- No production code change was needed for this correction; the audit event is allowlisted, validated and recorded inside the same transaction as the cost-center rename.
