@@ -43,21 +43,21 @@ class StoreBusinessWorkspaceController extends Controller
         );
 
         $manifest = is_string($profileId)
-            && in_array($profileId, WorkspaceProfileCatalog::ids(), true)
+            && in_array($profileId, WorkspaceProfileCatalog::selectableIds(), true)
                 ? $industryPacks->forProfile($profileId)
                 : null;
         $optionalModuleRule = Rule::in($manifest?->optionalModules() ?? []);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'workspace_profile' => ['required', 'string', Rule::in(WorkspaceProfileCatalog::ids())],
+            'workspace_profile' => ['required', 'string', Rule::in(WorkspaceProfileCatalog::selectableIds())],
             'optional_modules' => ['sometimes', 'array', 'max:20'],
             'optional_modules.*' => ['required', 'string', 'distinct', $optionalModuleRule],
 
             'organization.name' => ['required', 'string', 'max:150'],
             'organization.legal_name' => ['nullable', 'string', 'max:200'],
             'organization.business_type' => [
-                Rule::requiredIf($profileFamily === 'commercial' && $profileId !== 'commercial.legacy'),
+                Rule::requiredIf($profileFamily === 'commercial'),
                 'nullable',
                 'string',
                 'max:50',
