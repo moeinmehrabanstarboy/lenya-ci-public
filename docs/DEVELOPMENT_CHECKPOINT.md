@@ -1856,3 +1856,15 @@
 - Exact pre-reconciliation merge-commit CI (SHA `1785b535c37e86c37cc7863858b68a56afe11495`): security audit `50558054449` SUCCESS; tests `50558054453` pending; MySQL `50558054460` queued at last poll. These results are not final for the new merge commit.
 - Current base `development` snapshot is `b9baadd1589bb9bd9cba2076caa8b13ffdcc02c1`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No direct commit or write has been made to main or development.
 - Next: verify current PR mergeability and exact-head CI on the reconciled feature commit; merge PR #172 into development only after required checks pass. Browser/WAMP visual review remains outstanding.
+
+
+## Flame Visi responsive avatar — PR #172 merged (2026-12-20)
+
+- Owner explicitly authorized merging `feature/flame-living-avatar-visi` into `development` after requesting the Settings avatar preview responsive repair.
+- The responsive repair uses a named inline-size container in `resources/css/settings-avatar.css`: stacked preview for constrained Settings columns, balanced two-column layout only when the actual content container is wide enough, container-scaled avatar stage, safe text wrapping, collapsing gallery columns, and wrapping footer actions.
+- Added responsive layout contract coverage in `tests/Frontend/AI/avatar-selection-contract.test.mjs`.
+- PR #172 (base: `development`, head: `feature/flame-living-avatar-visi`) was successfully merged with a merge commit: `a39b7a12e5844ab7e42336c0237f47f0991a5e1d`.
+- Post-merge workflow snapshot for that exact merge commit: tests, security-audit, operations-mysql, settings-browser, AI browser, WAMP validation, and other workflows were queued or in progress at the time of this checkpoint. No post-merge green result is claimed yet.
+- Repository-pinned Oxfmt validation for the responsive CSS and frontend contract passed on the feature branch. Browser/WAMP visual review on the owner's local machine remains outstanding.
+- Verification after merge: PR #172 is closed with `merged_at` set; `development` contains the merge commit and is one commit ahead of the feature branch. `main` remains at `0339f608ea3055254128e7008210a1311838a14d` and was not modified.
+- Next: poll exact merge-commit CI, record final results, and have the owner pull `development` for local visual confirmation. Do not merge any other branch or modify `main`.
