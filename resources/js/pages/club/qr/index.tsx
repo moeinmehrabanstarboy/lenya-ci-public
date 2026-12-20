@@ -42,7 +42,7 @@ export default function LenyaClubQr({ codes, selected }: Props) {
     return (
         <AppLayout breadcrumbs={[
             { title: 'Lenya Club', href: '/club' },
-            { title: 'سازنده QR' },
+            { title: 'سازنده QR', href: '/club/qr' },
         ]}>
             <Head title="سازنده QR | Lenya Club" />
             <main dir="rtl" className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
