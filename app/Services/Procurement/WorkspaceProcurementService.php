@@ -219,6 +219,7 @@ final class WorkspaceProcurementService
                 'selectedQuoteId' => $request->selected_quote_id ? (int) $request->selected_quote_id : null,
                 'requesterId' => (int) $request->requested_by,
                 'requesterName' => $request->requester_name,
+                'warehouseId' => (int) $request->warehouse_id,
                 'warehouseName' => $request->warehouse_name,
                 'branchName' => $request->branch_name,
                 'budgetId' => $request->budget_id ? (int) $request->budget_id : null,
