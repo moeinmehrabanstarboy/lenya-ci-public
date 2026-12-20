@@ -133,13 +133,124 @@ class WorkspaceRentalWorkflowTest extends TestCase
             DB::table('rental_assets')->insert($chunk);
         }
 
+        $assetIds = DB::table('rental_assets')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->orderBy('id')
+            ->limit(101)
+            ->pluck('id')
+            ->all();
+
+        $periodStart = CarbonImmutable::now('UTC')->subDays(3)->startOfDay();
+        $periodEnd = CarbonImmutable::now('UTC')->subDay()->startOfDay();
+        $bookings = [];
+        foreach ($assetIds as $index => $assetId) {
+            $suffix = str_pad((string) ($index + 1), 5, '0', STR_PAD_LEFT);
+            $bookings[] = [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'rental_asset_id' => $assetId,
+                'customer_party_id' => null,
+                'created_by' => $owner->getKey(),
+                'customer_name' => 'مشتری گزارش '.$suffix,
+                'customer_phone' => null,
+                'customer_email' => null,
+                'start_date' => $periodStart->toDateString(),
+                'expected_return_date' => $periodEnd->toDateString(),
+                'daily_rate_snapshot' => '100.0000',
+                'late_fee_per_day_snapshot' => '10.0000',
+                'security_deposit_snapshot' => '0.0000',
+                'currency' => 'USD',
+                'status' => 'confirmed',
+                'notes' => null,
+                'revision' => 1,
+                'idempotency_key' => 'rental-summary-booking-'.$suffix,
+                'payload_hash' => str_repeat('b', 64),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        foreach (array_chunk($bookings, 50) as $chunk) {
+            DB::table('rental_bookings')->insert($chunk);
+        }
+
+        $bookingRows = DB::table('rental_bookings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->orderBy('id')
+            ->get(['id', 'rental_asset_id']);
+
+        $contracts = [];
+        foreach ($bookingRows as $index => $booking) {
+            $suffix = str_pad((string) ($index + 1), 5, '0', STR_PAD_LEFT);
+            $contracts[] = [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'rental_asset_id' => $booking->rental_asset_id,
+                'rental_booking_id' => $booking->id,
+                'customer_party_id' => null,
+                'created_by' => $owner->getKey(),
+                'contract_number' => 'RNT-SUMMARY-'.$suffix,
+                'customer_name' => 'مشتری گزارش '.$suffix,
+                'customer_phone' => null,
+                'customer_email' => null,
+                'start_date' => $periodStart->toDateString(),
+                'expected_return_date' => $periodEnd->toDateString(),
+                'handed_over_at' => $periodStart->addHours(9)->toDateTimeString(),
+                'returned_at' => null,
+                'handover_condition' => 'good',
+                'handover_notes' => null,
+                'return_condition' => null,
+                'return_notes' => null,
+                'daily_rate_snapshot' => '100.0000',
+                'late_fee_per_day_snapshot' => '10.0000',
+                'security_deposit_amount' => '0.0000',
+                'deposit_received_amount' => '0.0000',
+                'deposit_applied_amount' => '0.0000',
+                'deposit_refundable_amount' => '0.0000',
+                'deposit_financial_account_id' => null,
+                'deposit_ledger_entry_id' => null,
+                'settlement_ledger_entry_id' => null,
+                'rental_days' => 0,
+                'late_days' => 0,
+                'rent_amount' => '0.0000',
+                'late_fee_amount' => '0.0000',
+                'damage_fee_amount' => '0.0000',
+                'total_charge' => '0.0000',
+                'received_amount' => '0.0000',
+                'outstanding_amount' => '5.0000',
+                'currency' => 'USD',
+                'status' => 'active',
+                'idempotency_key' => 'rental-summary-contract-'.$suffix,
+                'payload_hash' => str_repeat('c', 64),
+                'revision' => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        foreach (array_chunk($contracts, 50) as $chunk) {
+            DB::table('rental_contracts')->insert($chunk);
+        }
+
         $page = app(WorkspaceRentalService::class)->pageData($workspace, $branch, $owner);
 
-        // The UI list deliberately shows only the first 200 rows, while its
-        // headline metrics must represent the entire branch inventory.
+        // UI lists are intentionally bounded, while all headline metrics must
+        // represent the complete tenant/Workspace/branch scope.
         $this->assertCount(200, $page['assets']);
+        $this->assertCount(100, $page['bookings']);
+        $this->assertCount(100, $page['contracts']);
         $this->assertSame(201, $page['summary']['assets']);
         $this->assertSame(201, $page['summary']['availableAssets']);
+        $this->assertSame(101, $page['summary']['confirmedBookings']);
+        $this->assertSame(101, $page['summary']['activeContracts']);
+        $this->assertSame(101, $page['summary']['overdueContracts']);
+        $this->assertSame('505.0000', $page['summary']['outstandingAmount']);
     }
 
     public function test_asset_cannot_be_retired_until_its_booking_is_cancelled(): void
