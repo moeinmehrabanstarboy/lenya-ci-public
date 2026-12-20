@@ -15,6 +15,7 @@ use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -43,6 +44,25 @@ final class WorkspaceIndustryPackController extends Controller
             ->whereKey($request->user()->getKey())
             ->wherePivot('tenant_id', $tenant->getKey())
             ->firstOrFail();
+
+        $canManage = false;
+        if ($permissions->allows(
+            $membership->pivot->role,
+            'workspace.manage',
+            (int) $workspace->getKey(),
+        )) {
+            try {
+                $authorization->assertCanManage(
+                    $workspace,
+                    $tenant,
+                    $request->user(),
+                    true,
+                );
+                $canManage = true;
+            } catch (AuthorizationException) {
+                // A quota-limited Workspace remains readable but the pack cannot be changed.
+            }
+        }
 
         $profile = $profileAccess->profile($workspace);
         $profileId = (string) $profile['id'];
@@ -154,11 +174,7 @@ final class WorkspaceIndustryPackController extends Controller
                 'fields' => $settingsFields,
             ],
             'events' => $events,
-            'canManage' => $permissions->allows(
-                $membership->pivot->role,
-                'workspace.manage',
-                (int) $workspace->getKey(),
-            ),
+            'canManage' => $canManage,
         ]);
     }
 
