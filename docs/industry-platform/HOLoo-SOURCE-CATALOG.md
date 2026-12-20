@@ -270,3 +270,42 @@ For every product, the evidence record must separate:
 5. the actual Lenya route, service, permission, report and ledger effect.
 
 Where any one of these is missing, the evidence remains “listed / partially verified” and must not be upgraded to “full parity”. An optional kit is not enabled for a profile until the product-level eligibility and operational requirements are verified.
+
+
+## Live official-source verification — 2026-12-20
+
+### APEX occupational menu
+
+The official [Holoo APEX product catalogue](https://holoo.co.ir/products/) was opened and checked on 2026-12-20. Its visible occupational menu contains 27 category links across six menu headings:
+
+| Live menu heading | Visible links |
+|---|---:|
+| Food and restaurant | 3 |
+| Building services and property | 7 |
+| Fashion and clothing | 6 |
+| Vehicle services | 4 |
+| Electronics and digital | 5 |
+| Gold, currency and coins | 2 |
+| **Total visible APEX menu categories** | **27** |
+
+This is a count of the currently visible APEX occupational menu, not a count of every Holoo product, Store catalogue item, connector, corporate suite or Spad product. Standalone product-order pages and corporate products are separate evidence sets.
+
+### Direct order-page evidence captured in this verification pass
+
+The following three official order pages were fetchable on 2026-12-20. Each page exposes a software-level selector and says that the kits shown are filtered to the selected level and that more than one kit may be selected:
+
+| Product | Product code | What the live page confirms | Evidence boundary |
+|---|---|---|---|
+| [Bread and grain panel](https://holoostore.com/product/نرم-افزار-حسابداری-نان-و-غلات) | `WP-PRODUCT-35191` | Level selector; distinct add-on and selectable-feature groups. Current visible add-ons include price tiers, product kardex, invoice summary, dispatch-slip print, serials, line commission, dual stock units, consolidation/aggregate reports, freight, cheque print, user reports, decimal documents, SMS and tax connector. Selectable options include digital scales, cost/revenue centres, customer pricing, cheque and inventory/reporting options. | The captured page does not statically expose the complete level-to-kit eligibility table or a full production/recipe manual. |
+| [Scrap and salvage panel](https://holoostore.com/product/نرم-افزار-حسابداری-ضایعات-و-اوراقی-هلو) | `WP-PRODUCT-25348` | Level selector and separate groups. Visible selectable options include digital scales, intermediaries, purchase-cost allocation, package quantity, invoice account headings, multi-currency, inventory tags and debtor reports. | The page does not document certified weighing, calibration, contamination deductions, allowed-material rules or a full settlement lifecycle. |
+| [Insurance agency panel](https://holoostore.com/product/نرم-افزار-حسابداری-بیمه) | `WP-PRODUCT-25344` | Level selector and separate groups. Visible options include serial numbers, row commission, user-performance reports, decimal documents, cheque tools, dual units, intermediary, bank reconciliation, freight and tax connector. | The visible options do not document policy coverage, insured objects, premium rating, claims, renewal rules or insurer-side settlement/API. |
+
+Other product pages (including auto service, sports facilities, medical practice, beauty clinic, Wood/MDF and distribution) remain linked in the occupational matrix, but their live page bodies were not retrievable in this verification pass. Do not silently treat an inaccessible page as verified or infer missing kit details from its product title.
+
+### Official training and help material
+
+- The live [Holoo Academy APEX occupational-training category](https://holooacademy.com/courses?category=holoo-apex-business-types-training-category) listed 11 published training courses on 2026-12-20. Visible subjects include restaurant, fashion/apparel, auto parts, salon, distribution, glass, after-sales, home appliances, confectionery/nuts, building materials and mobile/computer retail.
+- The [Academy guidebook category](https://holooacademy.com/courses?category=user-guides-category) listed five booklets: period closing, becoming an accountant, tax-payer system, Holoo terminology and add-on features.
+- The [Holoo online-help landing page](https://help.holoo.co.ir/) links APEX, Spad and Android help areas and points users to text/video learning material. The landing page itself is not a product-specific workflow manual.
+
+These public courses/booklets are useful discovery and training references, but they are not a complete technical specification for every industry, software level or selectable kit. Each detailed workflow still needs a product-specific manual/edition matrix or a verified configured selector before Lenya can claim vendor parity.
