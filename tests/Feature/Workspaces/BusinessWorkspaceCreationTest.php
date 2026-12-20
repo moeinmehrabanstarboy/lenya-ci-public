@@ -58,14 +58,10 @@ class BusinessWorkspaceCreationTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->has('workspaceProfiles', 14)
                 ->has('industryPacks', 14)
-                ->where(
-                    'workspaceProfiles',
-                    fn (array $profiles): bool => ! collect($profiles)->contains('id', 'commercial.legacy'),
-                )
-                ->where(
-                    'industryPacks',
-                    fn (array $packs): bool => ! collect($packs)->contains('profile_id', 'commercial.legacy'),
-                )
+                ->where('workspaceProfiles.7.id', 'industrial.factory')
+                ->where('industryPacks.7.profile_id', 'industrial.factory')
+                ->where('workspaceProfiles.13.id', 'contracting.project_team')
+                ->where('industryPacks.13.profile_id', 'contracting.project_team')
             );
 
         $this->actingAs($owner)
