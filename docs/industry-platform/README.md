@@ -48,6 +48,7 @@ These categories must not be collapsed into one universal feature list. A featur
 - [Branding specification](BRANDING-SPECIFICATION.md)
 - [Implementation roadmap](IMPLEMENTATION-ROADMAP.md)
 - [Acceptance matrix](ACCEPTANCE-MATRIX.md)
+- [Rental Goods V1 domain specification](RENTAL-GOODS-DOMAIN-SPEC.md)
 - [Route, permission, workflow and ledger traceability matrix](TRACEABILITY-MATRIX.md)
 - [Mission checkpoint](DEVELOPMENT_CHECKPOINT.md)
 
