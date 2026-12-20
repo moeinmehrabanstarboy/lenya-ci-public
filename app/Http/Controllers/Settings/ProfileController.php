@@ -36,14 +36,15 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $selectedAvatar = $user->flame_avatar_figure ?: 'flame';
-        $currentXp = (int) $experience->profile($user)['totalXp'];
+        $profile = $experience->profile($user);
+        $currentXp = (int) $profile['totalXp'];
 
         $avatarOptions = array_map(
             static fn (array $option): array => [
                 ...$option,
                 'unlocked' => $currentXp >= $option['requiredXp'] || $option['key'] === $selectedAvatar,
             ],
-            FlameAvatarCatalog::options(),
+            FlameAvatarCatalog::options($profile['levels']),
         );
 
         return Inertia::render('settings/avatar', [
@@ -59,8 +60,9 @@ class ProfileController extends Controller
     ): RedirectResponse {
         $user = $request->user();
         $avatar = $request->validated('flame_avatar_figure');
-        $requiredXp = FlameAvatarCatalog::requiredXp($avatar);
-        $currentXp = (int) $experience->profile($user)['totalXp'];
+        $profile = $experience->profile($user);
+        $requiredXp = FlameAvatarCatalog::requiredXp($avatar, $profile['levels']);
+        $currentXp = (int) $profile['totalXp'];
 
         if ($currentXp < $requiredXp && $user->flame_avatar_figure !== $avatar) {
             throw ValidationException::withMessages([
