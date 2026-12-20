@@ -353,6 +353,58 @@ class WorkspaceRentalWorkflowTest extends TestCase
         }
     }
 
+    public function test_rental_routes_enforce_workspace_and_record_tenant_scope(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('کنترل دسترسی مسیرهای اجاره');
+        [$foreignOwner, $foreignTenant, $foreignWorkspace, $foreignBranch] = $this->rentalWorkspace('فضای کاری اجاره دیگر');
+        $foreignAsset = app(WorkspaceRentalService::class)->createAsset(
+            $foreignWorkspace,
+            $foreignBranch,
+            $foreignOwner,
+            $this->assetData('RENT-FOREIGN-001'),
+        );
+
+        $outsider = User::factory()->create();
+        $tenant->users()->attach($outsider->getKey(), ['role' => 'member']);
+
+        $this->actingAs($outsider)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.show', [
+                'workspace' => $foreignWorkspace->getKey(),
+                'branch' => $foreignBranch->getKey(),
+            ]))
+            ->assertNotFound();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.rental.assets.update', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'asset' => $foreignAsset->getKey(),
+            ]), [
+                'revision' => 1,
+                'name' => 'تغییر غیرمجاز',
+                'category' => 'تجهیزات',
+            ])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('rental_assets', [
+            'id' => $foreignAsset->getKey(),
+            'tenant_id' => $foreignTenant->getKey(),
+            'workspace_id' => $foreignWorkspace->getKey(),
+            'name' => 'دستگاه اجاره‌ای RENT-FOREIGN-001',
+            'revision' => 1,
+        ]);
+    }
+
     public function test_handover_return_and_balance_receipt_post_balanced_ledger_entries(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('تسویه قرارداد اجاره');
