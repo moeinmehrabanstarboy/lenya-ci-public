@@ -149,9 +149,32 @@ final class WorkspaceProfileAccess
 
         $licensedModules = $moduleEntitlement['modules'] ?? null;
 
-        if (! is_array($licensedModules)
-            || ! array_is_list($licensedModules)
-            || ! in_array($module, $licensedModules, true)) {
+        if (! is_array($licensedModules) || ! array_is_list($licensedModules)) {
+            throw new AuthorizationException(
+                'The active subscription does not include this workspace module.'
+            );
+        }
+
+        if ($module === 'industry_workflows') {
+            // Specialist workflows are the profile-specific UI layer over modules
+            // the plan already licenses. Do not require a separate entitlement key
+            // that older published plans could not have known about.
+            $requiredProfileModules = array_values(array_diff(
+                $manifest->requiredModules(),
+                ['industry_workflows'],
+            ));
+            $missingProfileModules = array_values(array_diff($requiredProfileModules, $licensedModules));
+
+            if ($missingProfileModules !== []) {
+                throw new AuthorizationException(
+                    'The active subscription does not include the required modules for this industry workflow.'
+                );
+            }
+
+            return;
+        }
+
+        if (! in_array($module, $licensedModules, true)) {
             throw new AuthorizationException(
                 'The active subscription does not include this workspace module.'
             );
