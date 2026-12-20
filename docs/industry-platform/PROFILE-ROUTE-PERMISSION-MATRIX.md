@@ -102,6 +102,32 @@ Current inventory: 65 profile definitions; 64 selectable/active profiles and one
 | `general_service` | `commercial.other_services` | `service_case` |
 | `general_manufacturing` | `industrial.other_manufacturing`, `industrial.tannery`, `industrial.factory`, `industrial.workshop`, `industrial.production_unit`, `industrial.assembly_unit` | `production_job` |
 
+## Retail profile record-type allowlists
+
+The shared `retail_trade` domain does not expose every record type to every shop. The server filters the available record-type selector by the selected Workspace profile before both page rendering and service validation. This avoids irrelevant records (for example, automotive-parts cases inside a clothing Workspace).
+
+| Profile(s) | Available record types |
+|---|---|
+| `commercial.iron`, `commercial.tile_ceramic`, `commercial.glass`, `commercial.building_materials` | `item_specification`, `measured_goods`, `special_order` |
+| `commercial.paint_tools` | `item_specification`, `expiry_lot`, `special_order` |
+| `commercial.clothing`, `commercial.bags_shoes`, `commercial.eyewear` | `item_specification`, `special_order` |
+| `commercial.textile_trade` | `item_specification`, `measured_goods`, `special_order` |
+| `commercial.cosmetics` | `item_specification`, `expiry_lot` |
+| `commercial.auto_parts` | `auto_part`, `item_specification`, `special_order` |
+| `commercial.tire` | `auto_part`, `item_specification` |
+| `commercial.battery` | `auto_part`, `item_specification`, `expiry_lot` |
+| `commercial.computer_mobile`, `commercial.home_appliances`, `commercial.electronics` | `item_specification`, `special_order` |
+| `commercial.watch` | `item_specification`, `valuable_item` |
+| `commercial.gold_jewelry` | `valuable_item` |
+| `commercial.stationery`, `commercial.bedding` | `item_specification`, `special_order` |
+| `commercial.carpet` | `item_specification`, `measured_goods`, `special_order` |
+| `commercial.safety_equipment` | `item_specification`, `expiry_lot` |
+| `commercial.haberdashery` | `item_specification`, `measured_goods` |
+| `commercial.medical_supplies` | `item_specification`, `expiry_lot` (general product/expiry records only; no patient, prescription or controlled-medication workflow) |
+| `commercial.trading_company` | `item_specification`, `measured_goods`, `expiry_lot`, `special_order` |
+
+These are server-owned allowlists; the browser cannot add a record type. Any type not on the selected profile allowlist is rejected by the workflow service even when the caller bypasses the HTTP controller.
+
 ## Server-owned module contribution catalogue
 
 The following counts are unique contribution identifiers per module, not numbers of independent screens or fully implemented business features.
