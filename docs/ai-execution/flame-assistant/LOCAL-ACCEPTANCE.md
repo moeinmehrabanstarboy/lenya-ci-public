@@ -170,4 +170,4 @@ Run the focused regression before the full suite:
 php artisan test tests/Feature/Ai/Actions/WorkspaceKnowledgeSourceManagementToolTest.php
 ```
 
-The exact code/test commit is `979a6759d6a1b827f8a92eaa8210a1311838a14d`. The documentation-only updates are later commits on the same feature branch; the isolated WAMP checkout must fetch the feature branch before testing.
+The exact code/test commit is `979a6759d6a1b827f8a92eaa10279b2ec538ac0d`. The documentation-only updates are later commits on the same feature branch; the isolated WAMP checkout must fetch the feature branch before testing.
