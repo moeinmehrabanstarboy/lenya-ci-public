@@ -131,6 +131,9 @@ class ProcurementPolicyTest extends TestCase
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
 
         $this->mock(EntitlementService::class, function ($mock): void {
+            $mock->shouldReceive('snapshotForTenant')
+                ->zeroOrMoreTimes()
+                ->andReturn(['subscription' => null, 'features' => [], 'writable_business_workspace_ids' => [], 'quotas' => []]);
             $mock->shouldReceive('assertCanWriteBusinessWorkspace')
                 ->once()
                 ->andThrow(new AuthorizationException('Workspace is read-only because of plan quota.'));
