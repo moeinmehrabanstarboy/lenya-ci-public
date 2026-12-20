@@ -83,7 +83,7 @@ final class IndustryWorkflowCatalog
                         'fields' => [
                             'patient_reference' => ['label' => 'شناسه داخلی غیرقابل‌معنا', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9._-]+$/']],
                             'practitioner' => ['label' => 'پزشک یا ارائه‌دهنده خدمت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
-                            'appointment_type' => ['label' => 'نوع نوبت اداری', 'type' => 'select', 'required' => true, 'options' => ['consultation', 'follow_up', 'administrative', 'other'], 'rules' => ['required', 'string', 'in:consultation,follow_up,administrative,other']],
+                            'appointment_type' => ['label' => 'نوع نوبت اداری', 'type' => 'select', 'required' => true, 'options' => ['مشاوره', 'پیگیری', 'اداری', 'سایر'], 'rules' => ['required', 'string', 'in:مشاوره,پیگیری,اداری,سایر']],
                             'scheduled_at' => ['label' => 'زمان مراجعه', 'type' => 'datetime-local', 'required' => true, 'rules' => ['required', 'date']],
                             'duration_minutes' => ['label' => 'مدت (دقیقه)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:5', 'max:480']],
                         ],
