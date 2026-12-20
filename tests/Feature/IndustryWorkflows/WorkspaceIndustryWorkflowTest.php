@@ -964,6 +964,83 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 10);
     }
 
+    public function test_delivery_run_cancellation_requires_each_registered_stop_to_be_cancelled_first(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال لغوشدنی',
+            'idempotency_key' => 'industry-workflow.delivery-cancel.run.0001',
+            'details' => [
+                'route_name' => 'مسیر غرب',
+                'driver_name' => 'راننده نمونه',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 1,
+            ],
+        ]);
+        $stop = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف قابل لغو',
+            'idempotency_key' => 'industry-workflow.delivery-cancel.stop.0001',
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => 1,
+                'customer_reference' => 'CUSTOMER-CANCEL-001',
+                'order_reference' => 'ORDER-CANCEL-001',
+            ],
+        ]);
+        $plannedRun = $service->transition(
+            $workspace,
+            $branch,
+            $run,
+            $owner,
+            'planned',
+            1,
+            'industry-workflow.delivery-cancel.run-planned.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $plannedRun,
+                $owner,
+                'cancelled',
+                2,
+                'industry-workflow.delivery-cancel.run-early-cancel.0001',
+            );
+            $this->fail('A delivery run cannot be cancelled while a registered stop remains active.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $cancelledStop = $service->transition(
+            $workspace,
+            $branch,
+            $stop,
+            $owner,
+            'cancelled',
+            1,
+            'industry-workflow.delivery-cancel.stop-cancelled.0001',
+        );
+        $cancelledRun = $service->transition(
+            $workspace,
+            $branch,
+            $plannedRun,
+            $owner,
+            'cancelled',
+            2,
+            'industry-workflow.delivery-cancel.run-cancelled.0001',
+        );
+
+        $this->assertSame('cancelled', $cancelledStop->status);
+        $this->assertSame('cancelled', $cancelledRun->status);
+        $this->assertSame(3, (int) $cancelledRun->revision);
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 5);
+    }
+
     public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
