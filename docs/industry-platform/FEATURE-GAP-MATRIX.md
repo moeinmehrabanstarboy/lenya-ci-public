@@ -75,3 +75,12 @@ The new workflow layer covers the following product families with V1 administrat
 
 | APEX 27-category profile coverage | Official APEX page exposes 27 visible categories; detailed official category URLs and Lenya mappings are in `OCCUPATIONAL-DOMAIN-MATRIX.md` | 27 menu categories each have a selectable Workspace profile (some reuse Restaurant, Store or shared specialist workflow engines) | Profile coverage present; exact product manuals, editions, optional kits and full feature parity remain unverified | Complete route/role/report/ledger acceptance per category and record manual/edition evidence. Do not equate 27 menu labels or 150 marketing claim with verified SKU count. |
 | Additional specialist services | Official standalone listings for property, salon, car wash, after-sales, print/copy, HVAC, catering, produce, medical/lab supplies and tannery are linked in the occupational matrix | Dedicated profiles/workflow bindings or shared retail/manufacturing records are present | V1 administrative/workflow coverage; exact-head CI and source/kit parity pending | Verify each standalone manual, edition and reports; expand acceptance tests before declaring full support. |
+
+
+## Current implementation and verification delta — 2026-12-20
+
+The mission branch now has 64 selectable Workspace profiles (plus one compatibility-only entry) and 57 workflow-bound profiles across 23 shared V1 domain schemas. The 27 visible APEX menu categories are profile-mapped; standalone specialist product listings and the separate Spad product suite are tracked independently.
+
+Focused regression coverage on the latest branch includes 13 catalog Unit methods and 17 workflow Feature methods. The latest medical appointment path uses a fixed system title, excludes direct contact data, accepts only a UUID opaque reference and a fixed localized appointment-kind allow-list, and includes HTTP rejection coverage for arbitrary free-form kinds. Currency-service records are compliance/referral-only and do not inherit an organization currency. Event history rejects Eloquent updates and deletes.
+
+These implementations establish Lenya-side V1 category support, not full vendor parity. Exact product manuals, level/kit eligibility, inventory and ledger handoffs, source-specific reporting, browser RTL/responsive/keyboard acceptance, and exact-head SQLite/MySQL/static/frontend CI remain outstanding. Latest CI results must be checked against the exact branch SHA and not inferred from earlier predecessor commits.
