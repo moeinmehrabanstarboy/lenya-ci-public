@@ -85,3 +85,10 @@ A real Lenya connector requires an identified provider and documented authentica
 - Product pages sometimes separate “add-ons” from “selectable features”; preserve that distinction in the detailed product-level matrix.
 - Do not infer appointment, medical-record, membership, rental-period, vehicle-repair, insurance-policy or wood-cutting workflows solely from the product title.
 - Every Lenya implementation must define domain entities, state transitions, permissions, audit events, accounting events and tests.
+
+
+## Occupational workflow coverage — 2026-12-20
+
+The [Occupational Domain Matrix](OCCUPATIONAL-DOMAIN-MATRIX.md) is the authoritative crosswalk for the 27 visible APEX categories and standalone official occupational products. The current profile-to-domain mapping is maintained in [PROFILE-ROUTE-PERMISSION-MATRIX.md](PROFILE-ROUTE-PERMISSION-MATRIX.md).
+
+Profile availability means the Workspace can be created with the correct family/modules and a code-owned domain definition. It does not imply every manual, software level, option kit, report, hardware connector or ledger formula is implemented. Each remaining difference stays in the source/gap/acceptance matrices until verified and tested.
