@@ -133,6 +133,23 @@ The live [Holoo online-help landing page](https://help.holoo.co.ir/) identifies 
 Auto-service, sports, medical-practice, beauty-clinic, Wood/MDF and distribution product URLs remain recorded as official references, but their product bodies were not retrievable in this particular web verification pass. Their detailed edition/kit/manual evidence remains open rather than being marked as verified.
 
 
+## Additional safe reseller-listed occupation profiles — 2026-12-20
+
+These eight profile entries extend Lenya's general business-type coverage beyond the official 27-item manufacturer APEX menu. Six retail categories and animal-feed retail were discovered in third-party Holoocenter listings; butcher/meat retail uses the shared food-lot baseline. Their evidence class is deliberately separate from manufacturer manuals and official kit eligibility.
+
+| Lenya Workspace profile | Shared domain / allowed records | Source evidence | V1 scope and open parity |
+|---|---|---|---|
+| `commercial.china_crystal` | `retail_trade`: `item_specification`, `special_order` | Secondary reseller evidence; manufacturer edition/manual not captured. | Store/Inventory catalogue baseline; fragile-goods handling, breakage/pack rules and dedicated reports are open. |
+| `commercial.kitchenware` | `retail_trade`: `item_specification`, `special_order` | Secondary [Holoocenter kitchenware listing](https://www.holoocenter.com/نرم-افزار-حسابداری-هلو-لوازم-آشپزخانه/). | Shared stock and finance; manufacturer kit/manual parity and product-specific reports are open. |
+| `commercial.baby_goods` | `retail_trade`: `item_specification`, `special_order` | Secondary [Holoocenter baby-goods listing](https://www.holoocenter.com/نرم-افزار-حسابداری-هلو-سیسمونی/). | Shared inventory; age/size variants, recall workflow, warranty and dedicated reporting remain open. |
+| `commercial.sporting_goods` | `retail_trade`: `item_specification`, `special_order` | Secondary [Holoocenter sporting-goods listing](https://www.holoocenter.com/نرم-افزار-حسابداری-هلو-لوازم-ورزشی/). | This is a sports retail shop, **not** a club or sports venue. It does not replace `commercial.sports_facility` membership and booking administration. |
+| `commercial.handicrafts` | `retail_trade`: `item_specification`, `special_order` | Secondary [Holoocenter handicrafts listing](https://www.holoocenter.com/نرم-افزار-حسابداری-صنایع-دستی/). | Shared inventory/sales; provenance, consignment, maker settlement and valuation are not implemented. |
+| `commercial.disposable_goods` | `retail_trade`: `item_specification`, `special_order` | Secondary [Holoocenter disposable-goods listing](https://www.holoocenter.com/نرم-افزار-حسابداری-هلو-ظروف-یک-بار-مصرف/). | Shared stock; case/pack conversion, barcodes and supplier carton logic require further work. |
+| `commercial.animal_feed` | `retail_trade`: `item_specification`, `expiry_lot` | Secondary [Holoocenter animal-feed listing](https://www.holoocenter.com/نرم-افزار-حسابداری-هلو-خوراک-دام-و-طیور/). | Retail catalogue and expiry traceability only; no veterinary diagnosis, medication, prescription or treatment workflow. |
+| `commercial.butcher` | `food_retail`: `food_lot` | General food-trade baseline; no dedicated product manual was captured for this profile in this pass. | Lot receipt/expiry and shared store/inventory; cold-chain, carcass yield, regulated traceability and food-safety audit workflows remain open. |
+
+All eight profiles are selectable and bound to `industry_workflows`; 65 selectable profiles now resolve to 23 shared workflow definitions. The shared type schemas are server-owned and profile-specific allowlists prevent unrelated trade forms from appearing. These entries are category baselines, not independent manufacturer software SKUs or proof of product-level kit availability.
+
 ## Generic occupation fallback and extensibility
 
 Lenya provides server-owned baseline templates so a business outside the currently enumerated product pages can still use the correct core Workspace engine without inventing a fake vendor-specific module:
