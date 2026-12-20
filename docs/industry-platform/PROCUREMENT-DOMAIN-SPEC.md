@@ -66,8 +66,9 @@ Server validation checks:
 
 ### 3. Stock availability
 
-- V1 records on-hand and reserved-quantity snapshots for each line at draft creation or revision, at the selected warehouse; the snapshot timestamp is stored with the request line.
-- Existing on-hand and reserved quantities remain authoritative. There is no separate refresh-stock endpoint in V1; editing and re-saving the draft creates a new snapshot.
+- V1 records on-hand and reserved-quantity snapshots for each line at draft creation/revision and refreshes them again immediately before every submission or resubmission, at the request's selected warehouse. The timestamp is stored with the request line and the refresh is retained in the append-only procurement event history.
+- Submission locks and revalidates the selected warehouse as active and requires its branch to match the branch snapshot on the requisition. Active, inventory-tracked products and their purchase-unit conversions are revalidated before the snapshot is refreshed.
+- There is no separate manual refresh endpoint in V1. Existing on-hand and reserved quantities remain authoritative; the refreshed snapshot is advisory, never reserves stock and never reduces balances.
 - The stock check is advisory at request time; it does not reserve stock or reduce balances.
 - A request must not be silently reduced or auto-fulfilled from stock.
 - The requester may split or amend a request following a documented shortage, subject to the same approval process.
@@ -140,7 +141,7 @@ Pack contributions must be registered server-side for the relevant operations, i
 - Quotes with missing/extra products, mismatched quantities, expired validity or incompatible currencies cannot be awarded.
 - Supplier selection records its actor, reason, comparison and immutable evaluation snapshot.
 - Budget reservation accounts for ledger actual expenses and other active commitments, respects budget period/branch/category/currency and never writes a ledger line.
-- Rejection/cancellation releases the reservation exactly once.
+- Each submission/resubmission records the refreshed stock snapshot and submission-time warehouse validation; rejection/cancellation releases the budget commitment exactly once.
 - Converted requisitions link one existing purchase order and do not duplicate receipt, stock or ledger entries.
 - Existing purchase receipt/return, inventory costing and supplier payable test suites continue passing unchanged.
 - MySQL 8.4 and SQLite migrations can be applied and rolled back safely.
