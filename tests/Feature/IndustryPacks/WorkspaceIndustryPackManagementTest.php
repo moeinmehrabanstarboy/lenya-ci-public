@@ -4,9 +4,11 @@ namespace Tests\Feature\IndustryPacks;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Subscriptions\EntitlementService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -74,6 +76,51 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
             'status' => 'active',
             'revision' => 3,
         ]);
+    }
+
+    public function test_quota_read_only_workspace_hides_industry_pack_write_controls(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $this->mock(EntitlementService::class, function ($mock): void {
+            $mock->shouldReceive('assertCanWriteBusinessWorkspace')
+                ->twice()
+                ->andThrow(new AuthorizationException('Workspace is read-only because of plan quota.'));
+        });
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-packs.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-packs/index')
+                ->where('canManage', false)
+                ->where('installation.status', 'active')
+            );
+
+        $eventCount = DB::table('industry_pack_installation_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-packs.disable', $workspace))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('industry_pack_installations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'pack_id' => 'commercial.retail',
+            'status' => 'active',
+        ]);
+        $this->assertSame(
+            $eventCount,
+            DB::table('industry_pack_installation_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
     }
 
     public function test_workspace_owner_can_update_optional_modules_through_the_management_route(): void
