@@ -641,6 +641,39 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 0);
     }
 
+    public function test_medical_appointment_can_be_created_through_the_http_route_without_patient_contact_fields(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.store', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]), [
+                'record_type' => 'appointment',
+                'idempotency_key' => 'industry-workflow.medical-http.0001',
+                'details' => [
+                    'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
+                    'practitioner' => 'ارائه‌دهنده نمونه',
+                    'appointment_type' => 'consultation',
+                    'scheduled_at' => '2027-01-15 13:30:00',
+                    'duration_minutes' => 20,
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-workflow-created')
+            ->assertSessionHasNoErrors();
+
+        $item = IndustryWorkflowItem::query()->firstOrFail();
+        $this->assertSame('نوبت اداری', $item->title);
+        $this->assertNull($item->contact_name);
+        $this->assertNull($item->contact_phone);
+        $this->assertSame('e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631', $item->details['patient_reference']);
+        $this->assertSame('consultation', $item->details['appointment_type']);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+    }
+
     public function test_medical_appointment_uses_a_generic_title_and_rejects_personal_contact_fields(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
