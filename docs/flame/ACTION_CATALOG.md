@@ -1023,3 +1023,11 @@ PersonalFinancePlanningActionToolProvider adds two owner-only, private-conversat
 ## Cost-center name update — 2026-12-20
 
 `finance.cost_center.update` adds an approval-gated, branch-aware rename for an existing cost center. The action accepts only the directory selector, current content-bound revision and a new display name (1–120 characters). Preview is read-only. Execution rechecks the active Tenant/Workspace, `finance.manage`, branch access and revision under transaction/row locks, then records `financial.cost_center.renamed`. Cost-center code, branch, balances, transactions and ledger entries remain unchanged. Deletion, code changes and branch reassignment are not exposed.
+
+
+## Payroll run summaries — 2026-12-20
+
+- `workspace.payroll.runs.read` reads up to 100 recent runs in the active business Workspace, filtered through `PayrollAuthorization::branchScope(..., 'payroll.compensation.view')`.
+- It returns period and branch labels, status, currency, employee count, Decimal-backed totals and created/locked timestamps. No employee identity, journal ID, calculation hash, idempotency value, actor ID or calculation snapshot is returned.
+- It is read-only; payroll calculation, approval, posting, payment/disbursement and correction operations remain outside the AI action surface.
+- Regression: `test_payroll_run_summaries_are_branch_scoped_and_require_compensation_permission` verifies registration, output and sensitive-field exclusion.
