@@ -56,6 +56,56 @@ class LenyaClubExperienceTest extends TestCase
 
 
 
+
+    public function test_club_dashboard_shows_only_the_current_users_recurring_mission_progress(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $period = now(config('platform_missions.timezone', 'Asia/Tehran'))->format('Y-m-d');
+
+        $mission = PlatformMission::query()->create([
+            'code' => 'club-daily-progress',
+            'title' => 'پیشرفت روزانه آزمایشی',
+            'description' => 'پیشرفت فقط متعلق به حساب فعلی است.',
+            'mission_type' => 'event',
+            'verification_method' => 'automatic',
+            'points_reward' => 10,
+            'xp_reward' => 25,
+            'recurrence' => 'daily',
+            'status' => 'active',
+        ]);
+
+        UserMissionProgress::query()->create([
+            'user_id' => $owner->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+            'period_key' => $period,
+            'progress_value' => 2,
+            'target_value' => 5,
+            'status' => 'available',
+        ]);
+
+        UserMissionProgress::query()->create([
+            'user_id' => $other->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+            'period_key' => $period,
+            'progress_value' => 5,
+            'target_value' => 5,
+            'status' => 'completed',
+        ]);
+
+        $this->actingAs($owner)
+            ->get('/club')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('club/index')
+                ->where('missions.0.id', (int) $mission->getKey())
+                ->where('missions.0.recurrence', 'daily')
+                ->where('missions.0.progressValue', 2)
+                ->where('missions.0.targetValue', 5)
+                ->where('missions.0.progressPercent', 40)
+                ->where('missions.0.status', 'available'));
+    }
+
     public function test_activity_streak_uses_local_calendar_days(): void
     {
         $user = User::factory()->create();
