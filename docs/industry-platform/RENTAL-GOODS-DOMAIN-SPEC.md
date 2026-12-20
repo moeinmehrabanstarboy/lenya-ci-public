@@ -98,7 +98,7 @@ The service enforces:
 - Active business Workspace, not archived.
 - Workspace profile supports the `rental` module.
 - Active tenant membership and active Workspace membership.
-- `rental.view` for reads and `rental.manage` for mutations.
+- `rental.view` for reads and `rental.manage` for mutations. Built-in Workspace members have read-only Rental access; they can open the page but cannot create or change assets, bookings or contracts.
 - Active branch belonging to the current tenant and Workspace.
 - Canonical branch authorization; a branch viewer cannot perform mutations.
 - Financial operations additionally require `finance.manage`, a current-Workspace active financial account, matching currency, and branch compatibility.
