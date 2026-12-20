@@ -94,3 +94,10 @@ The feature inventory is a product-research catalogue, not a promise that every 
 ## Rental Goods V1 delivery boundary
 
 Rental Goods V1 is now implemented on the mission branch as a Workspace/tenant/branch-scoped workflow: rentable assets, reservations with overlap prevention, contracts, handover/return, deposit handling, late/damage settlement, balance receipt/refund and immutable events. Eight focused feature tests cover the principal lifecycle, branch isolation and ledger-backed flows. The predecessor full SQLite suite and migration rollback/reapply passed, but the latest import-order correction still needs exact-head SQLite/static/frontend, MySQL 8.4 and dependency-audit confirmation. Owner WAMP/browser RTL, responsive, keyboard, accessibility and visual acceptance remain outstanding. The public Holoo page does not yet prove the detailed software-level kit eligibility or full rental semantics, so Lenya's implementation is not described as full vendor parity.
+
+
+## Occupational coverage — 2026-12-20
+
+The mission now maps the 27 visible APEX menu categories and the separately listed specialist products into Lenya's Workspace profile catalogue. See [OCCUPATIONAL-DOMAIN-MATRIX.md](OCCUPATIONAL-DOMAIN-MATRIX.md) for the official source links and per-category coverage boundary, and [INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md](INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md) for the shared domain engine, workflow definitions, security and V1 limitations.
+
+All newly added domains remain subject to exact-head CI, MySQL 8.4, security and owner browser acceptance. The mapping is broad product-category support, not a claim that every vendor feature, edition kit or external integration is complete.
