@@ -98,6 +98,50 @@ class WorkspaceRentalWorkflowTest extends TestCase
         }
     }
 
+    public function test_rental_summary_counts_full_scope_beyond_bounded_page_lists(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('آمار کامل مرکز اجاره');
+
+        $now = now();
+        $assets = [];
+        for ($index = 1; $index <= 201; $index++) {
+            $code = 'RENT-SUMMARY-'.str_pad((string) $index, 3, '0', STR_PAD_LEFT);
+            $assets[] = [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'created_by' => $owner->getKey(),
+                'asset_code' => $code,
+                'name' => 'دارایی '.$code,
+                'category' => 'تجهیزات',
+                'serial_number' => null,
+                'daily_rate' => '100.0000',
+                'late_fee_per_day' => '10.0000',
+                'security_deposit_amount' => '0.0000',
+                'currency' => 'USD',
+                'status' => 'available',
+                'asset_condition' => 'good',
+                'location' => null,
+                'notes' => null,
+                'revision' => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        foreach (array_chunk($assets, 50) as $chunk) {
+            DB::table('rental_assets')->insert($chunk);
+        }
+
+        $page = app(WorkspaceRentalService::class)->pageData($workspace, $branch, $owner);
+
+        // The UI list deliberately shows only the first 200 rows, while its
+        // headline metrics must represent the entire branch inventory.
+        $this->assertCount(200, $page['assets']);
+        $this->assertSame(201, $page['summary']['assets']);
+        $this->assertSame(201, $page['summary']['availableAssets']);
+    }
+
     public function test_asset_cannot_be_retired_until_its_booking_is_cancelled(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('چرخه وضعیت دارایی');
