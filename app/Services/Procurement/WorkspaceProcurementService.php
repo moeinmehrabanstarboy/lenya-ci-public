@@ -297,6 +297,7 @@ final class WorkspaceProcurementService
                 'canManage' => $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey()),
             ],
             'currentUserId' => (int) $actor->getKey(),
+            'currentRole' => $role,
         ];
     }
 
