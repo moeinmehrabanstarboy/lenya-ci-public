@@ -2293,3 +2293,34 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Systematic role-by-route deny-by-default review, official product manuals and exact software-level/kit eligibility, approved inventory/ledger handoffs, domain reports and provider/device integrations remain open.
 - Both Checkpoint files are append-only resume references. Continue from this state without repeating completed work.
 - Preserve PR #174 as Draft. No merge/rebase or change to `main` without explicit owner authorization.
+
+
+## Current Lenya industry-platform continuation — 2026-12-20 (active branch access)
+
+### Exact feature state
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Latest code/test commit before this append: `87eb5077e826b6d7dcc6b0450d6c2815e8fad0cb` (active branch membership denial regression); latest branch documentation tip before this append: `1ebe831134b9ea47a25463d1b09e368e7b46e584`.
+- Latest comparison observed: **600 ahead / 1,828 behind** `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; `development` at `487e0ba6bc1a554d7523a246e6564c0a74234757`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` and `main` were not modified.
+- PR #174 remains open Draft, unmerged and unmergeable; no merge/rebase/force update was performed.
+- Exact-head Actions/status lookups returned no workflow runs and no commit statuses. No exact-head CI pass is claimed.
+
+### New active-branch authorization regression
+- Added `test_workspace_member_without_active_branch_membership_cannot_read_workflow`: an active tenant/Workspace member without an active branch assignment receives HTTP 403 when reading a branch workflow; the test also asserts no workflow records or events are present.
+- Branch scope comes from active branch memberships for non-owner/admin users. This regression explicitly covers the empty assignment set, ensuring Workspace membership alone does not grant branch data access.
+- Existing tests also cover member read-only behavior, branch-viewer write denial, cross-branch item protection and revision/idempotency boundaries.
+
+### Authored test inventory (not yet executed on this HEAD)
+- Industry Pack Registry Unit: **22 methods**.
+- Industry Workflow Catalog Unit: **15 methods**.
+- Industry Workflow Feature: **24 methods**.
+- Payroll schema Feature: **5 methods**.
+- All 57 workflow-bound profiles have data-driven valid-create coverage. Feature coverage includes specialty record types, medical HTTP privacy and transition-note rejection, tenant/branch isolation, no-branch-membership denial, idempotency, localized read models and append-only event enforcement.
+- README, coverage, acceptance, traceability, feature-gap and roadmap docs now describe the 24-method workflow Feature suite and active branch-membership requirement.
+
+### Remaining verification
+- No local PHPUnit, MySQL, Pint, TypeScript/Vite, WAMP or browser test is claimed. There is no local repository checkout in this runtime; container DNS could not resolve github.com.
+- Exact-head full SQLite/PHPUnit, Pint/static/OpenAPI/frontend contracts, Vite production build, Composer/npm audits, MySQL 8.4 migrations/full suite/rollback-reapply and high-contention/idempotency tests remain mandatory.
+- Owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance remain open.
+- Systematic role-by-route deny-by-default review, official product manuals/kit eligibility, approved inventory/ledger handoffs, domain reports and provider/device integrations remain open.
+- Preserve PR #174 as Draft. No merge/rebase or change to `main` without explicit owner authorization.
