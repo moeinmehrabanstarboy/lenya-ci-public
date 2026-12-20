@@ -19,7 +19,7 @@ final class OrganizationBusinessType
         'property_agency', 'hair_salon', 'car_wash', 'after_sales', 'confectionery', 'supermarket', 'iron',
         'tile_ceramic', 'glass', 'paint_tools', 'building_materials', 'clothing', 'bags_shoes', 'eyewear',
         'textile_trade', 'cosmetics', 'auto_parts', 'tire', 'battery', 'computer_mobile', 'home_appliances',
-        'electronics', 'watch', 'gold_jewelry', 'currency_exchange', 'other_services', 'stationery', 'bedding', 'carpet', 'protein_foods', 'safety_equipment', 'haberdashery', 'medical_supplies', 'trading_company', 'print_copy_center', 'heating_cooling',
+        'electronics', 'watch', 'gold_jewelry', 'currency_exchange', 'other_services', 'stationery', 'bedding', 'carpet', 'protein_foods', 'safety_equipment', 'haberdashery', 'medical_supplies', 'trading_company', 'print_copy_center', 'heating_cooling', 'produce_market', 'catering',
     ];
 
     /** @var array<string, string> */
@@ -132,6 +132,8 @@ final class OrganizationBusinessType
             'trading_company' => 'شرکت بازرگانی',
             'print_copy_center' => 'چاپ و فتوکپی',
             'heating_cooling' => 'گرمایش و سرمایش',
+            'produce_market' => 'میوه و تره‌بار',
+            'catering' => 'تهیه غذا و خدمات پذیرایی',
         ];
     }
 }
