@@ -1063,8 +1063,9 @@ export function useAiChat() {
                 return assistantContent;
             } catch (reason) {
                 if (
-                    reason instanceof DOMException &&
-                    reason.name === 'AbortError'
+                    controller.signal.aborted ||
+                    (reason instanceof DOMException &&
+                        reason.name === 'AbortError')
                 ) {
                     setMessages((current) =>
                         current.map((message) =>
@@ -1073,6 +1074,7 @@ export function useAiChat() {
                                 : message,
                         ),
                     );
+                    setError('پاسخ متوقف شد.');
                     return null;
                 }
 

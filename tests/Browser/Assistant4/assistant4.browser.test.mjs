@@ -782,8 +782,17 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             name: 'جست‌وجوی عنوان گفتگوها',
         });
         await search.waitFor({ state: 'visible' });
+        const searchRequest = page.waitForRequest((request) => {
+            const url = new URL(request.url());
+
+            return (
+                request.method() === 'GET' &&
+                url.pathname === '/api/ai/v1/conversations' &&
+                url.searchParams.get('search') === 'گزارش فروش'
+            );
+        });
         await search.fill('گزارش فروش');
-        await page.waitForTimeout(350);
+        await searchRequest;
 
         assert.ok(
             apiState.conversationSearches.includes('گزارش فروش'),
@@ -898,12 +907,12 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await stopButton.waitFor({ state: 'visible' });
         await stopButton.click();
 
-        const stoppedMessage = page.getByText('پاسخ متوقف شد.', {
-            exact: true,
-        });
-        await stoppedMessage.waitFor({ state: 'visible' });
+        const stoppedAlert = page
+            .getByRole('alert')
+            .filter({ hasText: 'پاسخ متوقف شد.' });
+        await stoppedAlert.waitFor({ state: 'visible' });
         assert.equal(
-            await stoppedMessage.count(),
+            await stoppedAlert.count(),
             1,
             'The stop state must be announced once.',
         );

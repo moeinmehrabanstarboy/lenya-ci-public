@@ -360,11 +360,6 @@ export default function AssistantMessage({
                                 دارد.
                             </p>
                         ) : null}
-                        {message.status === 'cancelled' ? (
-                            <p className="mt-2 text-xs text-muted-foreground">
-                                پاسخ متوقف شد.
-                            </p>
-                        ) : null}
                     </>
                 )}
 
