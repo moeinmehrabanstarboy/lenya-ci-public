@@ -702,3 +702,40 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 2. Run exact-head SQLite/PHPUnit, Pint/static checks, OpenAPI/frontend contracts and Vite build, Composer/npm audit, MySQL 8.4 full suite and migration rollback/reapply once an Actions run is available.
 3. Complete role-by-route denial sweep, high-contention MySQL retries, RTL/responsive/keyboard/accessibility acceptance in owner WAMP.
 4. Keep PR #174 Draft. Never merge/rebase/force-update or modify `main` without explicit authorization.
+
+
+## Profile-level retail workflows and expanded validation — 2026-12-20
+
+### Current application/test head before this append
+- Application/test commit: `af50ad16ae6233590122dee1ec555b0c2606d156`.
+- Branch comparison immediately before this append: 538 commits ahead / 1,819 behind `development`, diverged from `5025b7206f11cd52b054680de421aea2e1bd0200`; 118 changed paths.
+- `development` observed at `ec988735c8f012b1c37bc9fcf5fcbe6e9aac48f4`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #174 remains open Draft, unmerged and not mergeable. No merge/rebase/force update was performed.
+
+### Latest occupational coverage correction
+- Added server-owned `PROFILE_RECORD_TYPE_ALLOWLISTS` to `IndustryWorkflowCatalog` for all 25 Workspace profiles sharing `retail_trade`.
+- Profile type selection now preserves the allowlist order and filters the type list in both page data and service-side creation. Invalid type requests fail closed in the service. Examples: auto-parts profiles may create `auto_part`; clothing may create `item_specification` / `special_order`; gold-jewelry is limited to `valuable_item`.
+- Added Unit coverage for clothing, auto parts, jewelry and iron plus a count assertion proving all 25 retail profiles have a constrained subset. Added a Feature test proving a clothing Workspace cannot create an automotive-parts record.
+- Expanded the data-driven all-profile creation test to cover the selected profile-specific first record type for every workflow-bound profile.
+- Profile mappings and rationale are documented in `PROFILE-ROUTE-PERMISSION-MATRIX.md`.
+
+### Latest test inventory
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`: **14 tests**.
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`: **21 tests**.
+- `tests/Feature/Payroll/PayrollFoundationSchemaTest.php`: **5 tests**.
+- The all-profile Feature test iterates 57 profiles; one create-path instance per profile is expected.
+- The test fixture date generator covers `start_date/effective_date/production_date/received_on` and corresponding expiry/end/best-before constraints.
+- No local PHPUnit, MySQL, Pint, Vite, WAMP or browser execution is claimed. Exact-head Actions/status lookup for `af50ad1...` returned no workflow run and no commit status.
+
+### Known prior CI findings, corrected but not yet reconfirmed
+- Candidate `5efbe343be988b68939b3ecb88e18a056c7425aa` ran 1,544 SQLite tests with one failure at the incorrect expected event count after a second item was created; the assertion now expects three events.
+- The same candidate's security audit passed. Its MySQL 8.4 migrations passed, the full suite was cancelled, and rollback/reapply failed when the prior payroll-correction migration attempted to add existing `cancelled_at`. The current migration checks pre-existing columns/foreign key and has a replay test that invokes `up()` twice.
+- SQLite/MySQL migration triggers now reject direct SQL update/delete of `industry_workflow_events`; a Feature test exercises Query Builder mutation rejection. This has not been run on the latest head.
+
+### Remaining before merge
+1. Exact-head full SQLite/PHPUnit + Pint/static + OpenAPI + frontend contracts/Vite build + Composer/npm audits.
+2. Exact-head MySQL 8.4 migrations, full suite, rollback/reapply and high-contention/idempotency tests.
+3. Systematic role-by-route deny-by-default review, owner WAMP and real browser RTL/responsive/keyboard/accessibility acceptance.
+4. Detailed vendor manuals, edition-specific kit eligibility and official source evidence for each standalone product; do not claim full vendor parity based on catalogue presence.
+5. Inventory/ledger integration and specialist reports for the individual occupational domains.
+6. Keep PR #174 Draft. No merge/rebase or main-branch mutation without explicit owner authorization.
