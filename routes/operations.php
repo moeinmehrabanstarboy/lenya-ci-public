@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Workspaces\Operations\SharedOperationsController;
+use App\Http\Controllers\Workspaces\WorkspaceProcurementController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,store'])->prefix('/workspaces/{workspace}/store')->group(function (): void {
@@ -58,6 +59,38 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
         Route::post('/cash-register/shifts', [SharedOperationsController::class, 'openShift'])->middleware('throttle:10,1')->name('workspaces.operations.shifts.open');
         Route::post('/cash-register/shifts/{shift}/movements', [SharedOperationsController::class, 'cashMovement'])->middleware('throttle:30,1')->name('workspaces.operations.shifts.movement');
         Route::post('/cash-register/shifts/{shift}/close', [SharedOperationsController::class, 'closeShift'])->middleware('throttle:10,1')->name('workspaces.operations.shifts.close');
+
+        Route::middleware('workspace.module:operations|inventory')->prefix('/procurement')->group(function (): void {
+            Route::get('/', [WorkspaceProcurementController::class, 'index'])
+                ->name('workspaces.procurement.index');
+            Route::put('/policy', [WorkspaceProcurementController::class, 'configurePolicy'])
+                ->middleware('throttle:10,1')
+                ->name('workspaces.procurement.policy.update');
+            Route::post('/requests', [WorkspaceProcurementController::class, 'storeRequest'])
+                ->middleware('throttle:15,1')
+                ->name('workspaces.procurement.requests.store');
+            Route::patch('/requests/{requisition}', [WorkspaceProcurementController::class, 'updateRequest'])
+                ->middleware('throttle:15,1')
+                ->name('workspaces.procurement.requests.update');
+            Route::post('/requests/{requisition}/submit', [WorkspaceProcurementController::class, 'submitRequest'])
+                ->middleware('throttle:15,1')
+                ->name('workspaces.procurement.requests.submit');
+            Route::post('/requests/{requisition}/decision', [WorkspaceProcurementController::class, 'decideRequest'])
+                ->middleware('throttle:20,1')
+                ->name('workspaces.procurement.requests.decide');
+            Route::post('/requests/{requisition}/cancel', [WorkspaceProcurementController::class, 'cancelRequest'])
+                ->middleware('throttle:15,1')
+                ->name('workspaces.procurement.requests.cancel');
+            Route::post('/requests/{requisition}/quotes', [WorkspaceProcurementController::class, 'addQuote'])
+                ->middleware('throttle:20,1')
+                ->name('workspaces.procurement.quotes.store');
+            Route::post('/requests/{requisition}/quotes/{quote}/award', [WorkspaceProcurementController::class, 'awardQuote'])
+                ->middleware('throttle:15,1')
+                ->name('workspaces.procurement.quotes.award');
+            Route::post('/requests/{requisition}/convert', [WorkspaceProcurementController::class, 'convertRequest'])
+                ->middleware('throttle:10,1')
+                ->name('workspaces.procurement.requests.convert');
+        });
     });
 });
 
