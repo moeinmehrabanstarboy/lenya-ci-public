@@ -99,7 +99,7 @@ void test('Flame status comes from real runtime, message, tool and voice activit
 });
 
 void test('AI chat loads registered navigation targets even when no workspace is active', () => {
-    assert.ok(chat.includes(".listNavigationTargets<unknown>()"));
+    assert.ok(chat.includes('.listNavigationTargets<unknown>()'));
     const navigationEffectStart = chat.indexOf('setNavigationTargets([]);');
     const navigationEffectEnd = chat.indexOf(
         'useLayoutEffect',
