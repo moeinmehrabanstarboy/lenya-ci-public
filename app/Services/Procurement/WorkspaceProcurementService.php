@@ -69,6 +69,7 @@ final class WorkspaceProcurementService
                 'requests.revision',
                 'requests.approval_round',
                 'requests.requested_by',
+                'requests.warehouse_id',
                 'requesters.name as requester_name',
                 'warehouses.name as warehouse_name',
                 'branches.name as branch_name',
