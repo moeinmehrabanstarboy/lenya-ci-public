@@ -12,7 +12,7 @@ use App\Models\RentalEvent;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\Financial\CurrencyPolicy;
+use App\Support\Financial\CurrencyPolicy;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
