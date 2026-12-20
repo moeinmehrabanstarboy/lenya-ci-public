@@ -20,6 +20,7 @@ final class OrganizationBusinessType
         'tile_ceramic', 'glass', 'paint_tools', 'building_materials', 'clothing', 'bags_shoes', 'eyewear',
         'textile_trade', 'cosmetics', 'auto_parts', 'tire', 'battery', 'computer_mobile', 'home_appliances',
         'electronics', 'watch', 'gold_jewelry', 'currency_exchange', 'other_services', 'stationery', 'bedding', 'carpet', 'protein_foods', 'safety_equipment', 'haberdashery', 'medical_supplies', 'trading_company', 'print_copy_center', 'heating_cooling', 'produce_market', 'catering',
+        'china_crystal', 'kitchenware', 'baby_goods', 'sporting_goods', 'handicrafts', 'disposable_goods', 'animal_feed', 'butcher',
     ];
 
     /** @var array<string, string> */
@@ -134,6 +135,14 @@ final class OrganizationBusinessType
             'heating_cooling' => 'گرمایش و سرمایش',
             'produce_market' => 'میوه و تره‌بار',
             'catering' => 'تهیه غذا و خدمات پذیرایی',
+            'china_crystal' => 'چینی و بلور',
+            'kitchenware' => 'لوازم آشپزخانه',
+            'baby_goods' => 'کالا و ملزومات کودک',
+            'sporting_goods' => 'لوازم ورزشی',
+            'handicrafts' => 'صنایع دستی',
+            'disposable_goods' => 'ظروف و ملزومات یک‌بارمصرف',
+            'animal_feed' => 'خوراک دام و طیور',
+            'butcher' => 'قصابی و خرده‌فروشی گوشت',
         ];
     }
 }
