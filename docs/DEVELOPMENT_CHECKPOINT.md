@@ -2143,3 +2143,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - PR #174 remains open Draft against `development`; no merge has occurred.
 - Root checkpoint still preserves the exact append-only Development and feature branch tails from the common merge base; this append extends only the feature branch's copy. `development` and `main` remain unchanged.
 - Remaining before merge: obtain exact-head SQLite/static/frontend, MySQL 8.4, Composer/npm audit; owner WAMP and browser RTL/responsive/keyboard/accessibility tests; complete systematic role-by-route and high-contention MySQL testing; complete or explicitly defer remaining occupational-domain scope and vendor manuals; keep accounting-policy-dependent asset posting disabled.
+
+
+## Industry Pack active/compatibility profile gate — 2026-12-20
+
+- Latest application/test code commit: `f420a8c2c6481a6a1b5afe714f2b2de2ad747eee`; latest branch documentation tip before this append: `d121c17bdd743f26c2dd16b052e9846d37eab018`.
+- Workspace profile inventory is 15 definitions: 14 active packs plus `commercial.legacy` compatibility. Existing Workspaces continue resolving the compatibility entry, but new Workspace creation must not accept it.
+- Added selectable-only profile APIs and applied them to onboarding props, HTTP profile/pack validation and the domain provisioning service. Direct service calls and HTTP requests cannot create a new `commercial.legacy` Workspace.
+- Added Registry Unit regression for exactly 14 selectable profiles and the single compatibility entry (Registry Unit test file now 21 methods). Added Workspace creation Feature regression for onboarding exclusion, HTTP rejection and direct domain-service rejection (BusinessWorkspaceCreationTest now 14 methods).
+- Added and linked `docs/industry-platform/PROFILE-ROUTE-PERMISSION-MATRIX.md`, mapping all 15 profile definitions and 14 server-owned module contribution sets to routes, navigation, permissions and reports. The matrix explicitly distinguishes shared-module contributions from complete vertical parity.
+- Updated Acceptance, Traceability, README, Feature Gap and Roadmap documentation. Import ordering and the Create Workspace controller method declaration were normalized after the new code changes.
+- Branch at last verified comparison: 344 ahead / 97 behind `development`; diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; only overlapping changed file remains this root Checkpoint. `development` remains `4abfec3d804688cd7e00721346ae2904976e0114`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head workflow/status lookup for `f420a8c...` returned no Actions runs or commit statuses. The latest profile tests and permission changes are unverified by CI; no local PHPUnit/WAMP test is claimed.
+- PR #174 remains open Draft and unmerged. Do not merge or rebase. Keep both append-only root checkpoint tails.
