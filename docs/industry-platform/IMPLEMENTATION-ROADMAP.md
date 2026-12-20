@@ -13,7 +13,7 @@
 ## Phase 2 — Industry Pack platform model
 
 - [x] Add a strict, data-only, versioned manifest contract.
-- [x] Add a server-owned registry and a compatibility mapping for all 14 current Workspace profiles.
+- [x] Add a server-owned registry for the 15 Workspace profile definitions (14 active manifests plus the `commercial.legacy` compatibility manifest).
 - [x] Add versioned Workspace installation records and append-only lifecycle events.
 - [x] Implement idempotent install, upgrade, disable and reactivation with transaction/row locking.
 - [x] Adopt existing business Workspaces through a non-destructive data migration.
