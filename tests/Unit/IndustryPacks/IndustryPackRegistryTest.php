@@ -56,8 +56,8 @@ final class IndustryPackRegistryTest extends TestCase
             static fn (string $status): bool => $status === 'compatibility',
         ));
 
-        $this->assertCount(15, $manifests);
-        $this->assertCount(14, $activeProfiles);
+        $this->assertCount(count(WorkspaceProfileCatalog::ids()), $manifests);
+        $this->assertCount(count(WorkspaceProfileCatalog::selectableIds()), $activeProfiles);
         $this->assertSame(['commercial.legacy'], $compatibilityProfiles);
     }
 
@@ -71,7 +71,7 @@ final class IndustryPackRegistryTest extends TestCase
 
         $this->assertSame($expected, WorkspaceProfileCatalog::selectableIds());
         $this->assertSame($expected, array_keys(WorkspaceProfileCatalog::selectableProfiles()));
-        $this->assertCount(14, WorkspaceProfileCatalog::selectableIds());
+        $this->assertCount(count(WorkspaceProfileCatalog::ids()) - 1, WorkspaceProfileCatalog::selectableIds());
         $this->assertNotContains('commercial.legacy', WorkspaceProfileCatalog::selectableIds());
     }
 
