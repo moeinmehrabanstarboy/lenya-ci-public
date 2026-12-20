@@ -231,6 +231,10 @@ final class WorkspaceIndustryWorkflowService
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], (string) $data['record_type']);
             $details = $this->normalizeDetails($definition['key'], (string) $data['record_type'], $data['details'] ?? []);
             $normalized = [
+                'tenant_id' => (int) $tenant->getKey(),
+                'workspace_id' => (int) $lockedWorkspace->getKey(),
+                'branch_id' => (int) $lockedBranch->getKey(),
+                'domain_key' => (string) $definition['key'],
                 'record_type' => (string) $data['record_type'],
                 'title' => trim((string) $data['title']),
                 'contact_name' => isset($data['contact_name']) ? trim((string) $data['contact_name']) : null,
@@ -337,7 +341,7 @@ final class WorkspaceIndustryWorkflowService
                 ->firstOrFail();
 
             $transitionKey = 'transition-'.hash('sha256', $idempotencyKey);
-            $payload = ['to_status' => $toStatus, 'revision' => $expectedRevision, 'reason' => $reason];
+            $payload = ['item_id' => (int) $lockedItem->getKey(), 'branch_id' => (int) $lockedBranch->getKey(), 'to_status' => $toStatus, 'revision' => $expectedRevision, 'reason' => $reason];
             $payloadHash = $this->payloadHash($payload);
             $existing = IndustryWorkflowEvent::query()
                 ->where('tenant_id', $tenant->getKey())
