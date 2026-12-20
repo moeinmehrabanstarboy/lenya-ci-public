@@ -128,7 +128,7 @@ Journal effects:
 
 All journal entries use the canonical journal posting service and an idempotency key. Existing journal posting authorization, Workspace/tenant checks, active account validation, currency validation and branch checks remain authoritative.
 
-Refunds cannot exceed the remaining refundable deposit. Balance receipts cannot exceed the outstanding amount. Neither the budget commitment nor the fixed-asset register is used as a shortcut to rental cash/ledger posting.
+Refunds cannot exceed the remaining refundable deposit. Balance receipts cannot exceed the outstanding amount; attempted overpayment is rejected before journal posting. Refunds cannot exceed the remaining refundable deposit; attempted over-refund is rejected before posting. Neither the budget commitment nor the fixed-asset register is used as a shortcut to rental cash/ledger posting.
 
 ## 6. Read model and reports
 
@@ -147,7 +147,7 @@ A separate full operational reporting/export screen is not part of V1 and must n
 
 Rental mutations record tenant, Workspace, branch, aggregate type/ID, revision, event type, status transition, actor, timestamp and bounded payload. Unique tenant/Workspace/idempotency and aggregate revision constraints protect against duplicate history rows.
 
-Idempotency keys are required for booking creation, booking cancellation, asset transitions, handover, return, deposit refund and balance receipt. Reuse for an incompatible payload is rejected. Idempotent retries must not duplicate journals, payments, refunds or event history.
+Idempotency keys are required for booking creation, booking cancellation, asset transitions, handover, return, deposit refund and balance receipt. Reuse for an incompatible payload is rejected. A same-key retry must return the original result, while a changed handover note, settlement amount or payment/refund amount with the same key is rejected. Idempotent retries must not duplicate journals, payments, refunds or event history.
 
 ## 8. Feature acceptance matrix
 
