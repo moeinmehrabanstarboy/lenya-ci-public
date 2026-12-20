@@ -350,6 +350,104 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', $created);
     }
 
+    public function test_confectionery_claims_delivery_stops_salon_packages_and_car_wash_memberships_create_records(): void
+    {
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $cases = [
+            [
+                'commercial.confectionery',
+                'food_batch',
+                'industry-workflow.confectionery-batch.0001',
+                [
+                    'product_reference' => 'STORE-PRODUCT-CAKE-01',
+                    'recipe_reference' => 'RECIPE-REF-01',
+                    'batch_reference' => 'BATCH-CAKE-2027-01',
+                    'planned_quantity' => 80,
+                    'actual_quantity' => 76,
+                    'waste_quantity' => 4,
+                    'unit' => 'piece',
+                    'production_date' => '2027-01-15',
+                    'best_before' => '2027-01-17',
+                    'quality_check_reference' => 'QC-CAKE-01',
+                ],
+            ],
+            [
+                'commercial.insurance_agency',
+                'claim_case',
+                'industry-workflow.insurance-claim.0001',
+                [
+                    'claim_reference' => 'CLAIM-REF-001',
+                    'policy_reference' => 'POLICY-REF-001',
+                    'reported_on' => '2027-01-15',
+                    'claim_category' => 'property',
+                    'insurer_case_reference' => 'INSURER-CASE-001',
+                    'documentation_reference' => 'DOC-REF-001',
+                    'insurer_decision_reference' => 'INSURER-DECISION-REF-001',
+                ],
+            ],
+            [
+                'commercial.distribution',
+                'delivery_stop',
+                'industry-workflow.distribution-stop.0001',
+                [
+                    'run_reference' => 'RUN-REF-001',
+                    'stop_sequence' => 1,
+                    'customer_reference' => 'CUSTOMER-REF-001',
+                    'order_reference' => 'ORDER-REF-001',
+                    'quantity_delivered' => 8,
+                    'proof_of_delivery_reference' => 'POD-REF-001',
+                ],
+            ],
+            [
+                'commercial.hair_salon',
+                'service_package',
+                'industry-workflow.salon-package.0001',
+                [
+                    'package_name' => 'بسته نمونه خدمات',
+                    'included_sessions' => 6,
+                    'valid_from' => '2027-01-01',
+                    'valid_until' => '2027-06-30',
+                    'membership_reference' => 'SALON-MEMBER-001',
+                ],
+            ],
+            [
+                'commercial.car_wash',
+                'wash_membership',
+                'industry-workflow.car-wash-card.0001',
+                [
+                    'card_reference' => 'WASH-CARD-001',
+                    'vehicle_reference' => 'VEHICLE-REF-001',
+                    'plan_name' => 'بسته شست‌وشوی دوره‌ای',
+                    'visits_included' => 12,
+                    'valid_until' => '2027-12-31',
+                ],
+            ],
+        ];
+
+        foreach ($cases as [$profileId, $recordType, $key, $details]) {
+            [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
+            $profile = \App\Support\Workspaces\WorkspaceProfileCatalog::find($profileId);
+            $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
+
+            $item = $service->create($workspace, $branch, $owner, [
+                'record_type' => $recordType,
+                'title' => 'پرونده تخصصی '. $profileId,
+                'idempotency_key' => $key,
+                'details' => $details,
+            ]);
+
+            $this->assertSame($definition['key'], $item->domain_key, $profileId);
+            $this->assertSame($recordType, $item->record_type, $profileId);
+            $this->assertSame($definition['record_types'][$recordType]['initial_status'], $item->status, $profileId);
+            $this->assertSame((int) $tenant->getKey(), (int) $item->tenant_id);
+            $this->assertSame((int) $workspace->getKey(), (int) $item->workspace_id);
+            $this->assertSame((int) $branch->getKey(), (int) $item->branch_id);
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', count($cases));
+        $this->assertDatabaseCount('industry_workflow_events', count($cases));
+    }
+
     public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
