@@ -58,4 +58,13 @@ class PromptComposerTest extends TestCase
         $this->assertStringContainsString('workspace_id', $messages[2]['content']);
         $this->assertSame('current', $messages[3]['content']);
     }
+    public function test_final_answer_contract_is_last_system_instruction(): void
+    {
+        $messages = app(PromptComposer::class)->compose([], 'current');
+
+        $systemPrompt = $messages[0]['content'];
+        $this->assertStringContainsString('FINAL RESPONSE CONTRACT', $systemPrompt);
+        $this->assertStringContainsString('output nothing else', $systemPrompt);
+    }
+
 }
