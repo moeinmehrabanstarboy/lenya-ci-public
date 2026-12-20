@@ -107,9 +107,12 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 ],
             ];
 
+        }
+
+        if ($this->canReadStorePriceLists($actor, $workspace)) {
             $definitions[] = [
                 'key' => 'store.price_lists.read',
-                'description' => 'Read up to 20 Store price lists and up to 50 product entries per list, scoped to the active Workspace and only the branches the current user can access. Requires Store profile and the existing Store report access gate. Shows list metadata and product SKU/name. Unit prices are included only when finance.view or finance.manage is separately authorized. No internal IDs, customer data, payment records or inventory quantities are returned.',
+                'description' => 'Read up to 20 Store price lists and up to 50 product entries per list, scoped to the active Workspace and only the branches the current user can access. Requires Store profile and operations.view or an active branch membership. Shows list metadata and product SKU/name. Unit prices are included only when finance.view or finance.manage is separately authorized. No internal IDs, customer data, payment records or inventory quantities are returned.',
                 'operation' => 'read',
                 'requires_approval' => false,
                 'parameters' => [
@@ -480,7 +483,9 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             }
 
             [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
-            $this->profileAccess->assertSupportsModule($workspace, 'store');
+            if (! $this->canReadStorePriceLists($actor, $workspace)) {
+                throw new AuthorizationException('Store price-list access requires operations.view or an active branch assignment.');
+            }
 
             return $this->storeCatalog->assistantPriceLists((int) $workspace->getKey(), $actor);
         }
@@ -1736,6 +1741,34 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 ? mb_substr((string) ($report['financialNote'] ?? ''), 0, 240, 'UTF-8')
                 : 'Financial totals are omitted because the current role does not have the required finance permission.',
         ];
+    }
+
+    private function canReadStorePriceLists(User $actor, Workspace $workspace): bool
+    {
+        try {
+            $this->profileAccess->assertSupportsModule($workspace, 'store');
+        } catch (AuthorizationException) {
+            return false;
+        }
+
+        $role = DB::table('workspace_user')
+            ->where('tenant_id', $this->tenantContext->id())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        if (is_string($role)
+            && $this->permissions->allows($role, 'operations.view', (int) $workspace->getKey())) {
+            return true;
+        }
+
+        return DB::table('branch_memberships')
+            ->where('tenant_id', $this->tenantContext->id())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
     }
 
     private function canSeeStoreReport(User $actor, Workspace $workspace): bool
