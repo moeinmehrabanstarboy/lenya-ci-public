@@ -61,7 +61,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'branch' => $branch->getKey(),
             ]), $data)
             ->assertRedirect()
-            ->assertSessionHas('status', 'industry-workflow-created');
+            ->assertSessionHas('status', 'industry-workflow-created')
+            ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $item = IndustryWorkflowItem::query()->firstOrFail();
         $this->assertSame('auto_service', $item->domain_key);
