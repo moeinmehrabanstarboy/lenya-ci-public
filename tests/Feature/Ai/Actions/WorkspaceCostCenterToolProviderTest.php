@@ -60,6 +60,7 @@ final class WorkspaceCostCenterToolProviderTest extends TestCase
         $this->assertContains('finance.cost_centers.read', $keys);
         $this->assertContains('finance.cost_center.create', $keys);
         $this->assertContains('finance.cost_center.status.set', $keys);
+        $this->assertContains('finance.cost_center.update', $keys);
 
         $unfilteredDirectory = $registry->preview('finance.cost_centers.read', [], $context);
         $this->assertSame(1, $unfilteredDirectory['total'], 'The owner must see the workspace/branch cost-center row without optional filters.');
@@ -145,6 +146,47 @@ final class WorkspaceCostCenterToolProviderTest extends TestCase
             'id' => $center['selector_id'],
             'is_active' => false,
         ]);
+
+        $afterStatus = $registry->preview('finance.cost_centers.read', [
+            'search' => 'مرکز هزینه تازه',
+            'is_active' => false,
+        ], $context);
+        $renameTarget = $afterStatus['cost_centers'][0];
+        $renamePreview = $actions->createPreview(
+            'finance.cost_center.update',
+            [
+                'cost_center_id' => $renameTarget['selector_id'],
+                'expected_revision' => $renameTarget['expected_revision'],
+                'name' => 'مرکز هزینه تازه ـ نام اصلاح‌شده',
+            ],
+            'cost-center-rename-preview-0001',
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $renamePreview->status);
+        $this->assertDatabaseHas('cost_centers', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $renameTarget['selector_id'],
+            'name' => 'مرکز هزینه تازه',
+            'is_active' => false,
+        ]);
+
+        $actions->approve($renamePreview->public_id, $renamePreview->snapshot_hash, $context);
+        $renamed = $actions->execute($renamePreview->public_id, $renamePreview->snapshot_hash, $context);
+        $this->assertSame('completed', $renamed->status);
+        $this->assertSame('updated', $renamed->result['status']);
+        $this->assertSame('مرکز هزینه تازه ـ نام اصلاح‌شده', $renamed->result['name']);
+        $this->assertSame($created->result['code'], $renamed->result['code']);
+        $this->assertSame($branch->name, $renamed->result['branch_name']);
+        $this->assertFalse($renamed->result['is_active']);
+        $this->assertDatabaseHas('cost_centers', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $renameTarget['selector_id'],
+            'name' => 'مرکز هزینه تازه ـ نام اصلاح‌شده',
+            'is_active' => false,
+        ]);
     }
 
     public function test_cost_center_status_rejects_a_stale_revision(): void
@@ -175,6 +217,39 @@ final class WorkspaceCostCenterToolProviderTest extends TestCase
                 'is_active' => false,
             ],
             'cost-center-stale-preview-0001',
+            $context,
+        );
+    }
+
+
+    public function test_cost_center_rename_rejects_a_stale_revision(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext();
+        $center = app(CreateCostCenter::class)->execute(
+            $workspace,
+            $owner,
+            'مرکز هزینه قابل تغییر',
+            $branch->getKey(),
+        );
+        $registry = app(ToolRegistry::class);
+        $directory = $registry->preview('finance.cost_centers.read', ['search' => 'قابل تغییر'], $context);
+        $record = $directory['cost_centers'][0];
+
+        DB::table('cost_centers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $center->getKey())
+            ->update(['name' => 'مرکز هزینه تغییرکرده', 'updated_at' => now()]);
+
+        $this->expectException(\\Illuminate\\Validation\\ValidationException::class);
+        app(ActionLifecycleService::class)->createPreview(
+            'finance.cost_center.update',
+            [
+                'cost_center_id' => $record['selector_id'],
+                'expected_revision' => $record['expected_revision'],
+                'name' => 'نام جدید نباید پذیرفته شود',
+            ],
+            'cost-center-rename-stale-preview-0001',
             $context,
         );
     }
