@@ -171,3 +171,15 @@ php artisan test tests/Feature/Ai/Actions/WorkspaceKnowledgeSourceManagementTool
 ```
 
 The exact code/test commit is `979a6759d6a1b827f8a92eaa10279b2ec538ac0d`. The documentation-only updates are later commits on the same feature branch; the isolated WAMP checkout must fetch the feature branch before testing.
+
+## Knowledge document version restoration acceptance
+
+The manager-only action `workspace.knowledge.source.restore_version` can reactivate a retained superseded PDF/image version from the same version group as the current ready document. Restoration requires explicit confirmation, separate approval, exact current revisions for both source rows, valid retained encrypted files and their searchable indexes. It appends a new version number instead of rewinding history; the formerly active version remains superseded. No file or chunk is deleted.
+
+The focused test file already includes the promotion-and-restore lifecycle plus wrong-group and missing-confirmation rejection. Run:
+
+```powershell
+php artisan test tests/Feature/Ai/Actions/WorkspaceKnowledgeSourceManagementToolTest.php
+```
+
+The feature code/test commit containing version restoration is `5868be44bac908dc8a262646699e71711f272174`. Fetch the latest feature branch tip in the isolated checkout and inspect exact-head CI before accepting the build locally.
