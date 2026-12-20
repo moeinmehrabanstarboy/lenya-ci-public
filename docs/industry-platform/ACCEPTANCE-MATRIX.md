@@ -30,3 +30,13 @@ Detailed entity, lifecycle and security requirements are in [FIXED-ASSET-DOMAIN-
 
 
 No row should be marked Passed until the exact implementation and its tests exist on the mission branch and the relevant test result has been observed.
+
+## Procurement v1 acceptance
+
+Detailed workflow scope and known limits are in [PROCUREMENT-DOMAIN-SPEC.md](PROCUREMENT-DOMAIN-SPEC.md). The first implementation adds:
+- Workspace-scoped requisition drafts/revisions, stock snapshots, versioned role-chain policy and retained approval rounds.
+- Requester/approver separation, branch-scoped read/write access, and workspace-wide policy controls.
+- Supplier quote line matching, same-currency comparison, separate price/quality/delivery scores, award reason and quote validity checks.
+- Budget commitment holds/releases separate from ledger actuals, and transactional conversion into existing purchase orders.
+
+Before marking Passed, exact-head SQLite and MySQL 8.4 runs must pass. Test at least sequential approval ordering, requester self-approval denial, return/resubmit history, branch isolation, budget over-commit prevention and release/re-hold, quote expiry/currency/item mismatch, atomic PO conversion retry, and zero duplicate stock/ledger posting. UI/browser, RTL/accessibility and owner WAMP acceptance remain separate checks. Monetary thresholds, vote quorum, request consolidation, category crosswalk and final commitment reconciliation are not V1 capabilities.
