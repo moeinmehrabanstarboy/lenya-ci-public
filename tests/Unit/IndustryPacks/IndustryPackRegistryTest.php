@@ -75,6 +75,46 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function manifest_accepts_exact_semantic_version_dependencies(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)
+            ->forProfile('commercial.retail')
+            ->toArray();
+        $manifest['dependencies'] = [[
+            'id' => 'commercial.restaurant',
+            'version' => '1.5.0',
+        ]];
+
+        $parsed = IndustryPackManifest::fromArray($manifest);
+
+        $this->assertSame('1.5.0', $parsed->dependencies()[0]['version']);
+        $this->assertTrue(IndustryPackManifest::dependencyAllowsVersion(
+            $parsed->dependencies()[0],
+            '1.5.0',
+        ));
+        $this->assertFalse(IndustryPackManifest::dependencyAllowsVersion(
+            $parsed->dependencies()[0],
+            '1.5.1',
+        ));
+    }
+
+    #[Test]
+    public function manifest_rejects_malformed_semantic_version_dependencies(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)
+            ->forProfile('commercial.retail')
+            ->toArray();
+        $manifest['dependencies'] = [[
+            'id' => 'commercial.restaurant',
+            'version' => '1.5',
+        ]];
+
+        $this->expectException(InvalidArgumentException::class);
+
+        IndustryPackManifest::fromArray($manifest);
+    }
+
+    #[Test]
     public function manifest_rejects_unregistered_settings_schema_ids(): void
     {
         $manifest = app(IndustryPackRegistry::class)

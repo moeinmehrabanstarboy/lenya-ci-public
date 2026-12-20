@@ -377,3 +377,10 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - The two-receipt E2E now submits a second request for 980 against a 1,000 budget after a 23.50 payable has been reconciled; submission must be rejected and no commitment may be created.
 - The same rule is documented in the procurement domain spec, acceptance matrix and industry gap matrix.
 - This guard requires its own exact-head SQLite/MySQL/security CI run; no pass is claimed until it finishes.
+
+
+## Industry Pack dependency SemVer validator correction — 2026-12-20
+
+- Corrected the dependency-version regular expression to use the same escaping as the pack and minimum-platform version validators. Exact dependencies such as `1.5.0` and bounded ranges now pass the parser; malformed versions are rejected.
+- Added explicit unit tests for exact SemVer dependency acceptance, supported version matching, mismatch rejection and malformed-version rejection. The existing duplicate-dependency test now reaches the duplicate check instead of failing earlier on a malformed version parser.
+- This is a new exact-head code change; rerun the full SQLite/static-quality suite, MySQL 8.4 and Composer/npm audits before claiming the Industry Pack Engine validated.

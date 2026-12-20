@@ -135,7 +135,7 @@ final readonly class IndustryPackManifest implements JsonSerializable
 
             foreach ($versions as $version) {
                 if (! is_string($version)
-                    || preg_match('/^\\d+\\.\\d+\\.\\d+$/D', $version) !== 1) {
+                    || preg_match('/^\d+\.\d+\.\d+$/D', $version) !== 1) {
                     throw new InvalidArgumentException('Industry pack dependency versions must be semantic versions.');
                 }
             }
