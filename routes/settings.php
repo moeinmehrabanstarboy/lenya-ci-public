@@ -5,6 +5,7 @@ use App\Http\Controllers\Settings\ProductFeedbackController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\UpdatePalettePreferenceController;
+use App\Http\Controllers\Settings\UpdateContextualHelpPreferenceController;
 /* @chisel-password-confirmation */
 use Illuminate\Auth\Middleware\RequirePassword;
 /* @end-chisel-password-confirmation */
@@ -15,6 +16,9 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/preferences/palette', UpdatePalettePreferenceController::class)
         ->middleware('throttle:20,1')
         ->name('settings.preferences.palette.update');
+    Route::patch('settings/preferences/contextual-help', UpdateContextualHelpPreferenceController::class)
+        ->middleware('throttle:20,1')
+        ->name('settings.preferences.contextual-help.update');
     Route::get('settings/privacy', [PrivacySettingsController::class, 'edit'])->name('privacy.edit');
     Route::get('settings/feedback', [ProductFeedbackController::class, 'edit'])->name('feedback.edit');
     Route::post('settings/feedback', [ProductFeedbackController::class, 'store'])

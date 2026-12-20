@@ -18,17 +18,28 @@ final class UserPreferenceService
         'red',
     ];
 
+    public const CONTEXTUAL_HELP_GUIDES = [
+        'dashboard',
+        'appearance',
+        'assistant',
+        'finance',
+        'workspace',
+        'admin',
+        'general',
+    ];
+
     /**
-     * @var array<string, string>
+     * @var array<string, mixed>
      */
     private const DEFAULTS = [
         'palette' => 'default',
+        'contextualHelpDismissed' => [],
     ];
 
     /**
      * Return only the explicitly supported preferences for this account.
      *
-     * @return array<string, string>
+     * @return array<string, mixed>
      */
     public function forUser(User $user): array
     {
@@ -40,7 +51,6 @@ final class UserPreferenceService
 
         $stored = DB::table('user_preferences')
             ->where('user_id', $user->getKey())
-            ->whereIn('preference_key', array_keys(self::DEFAULTS))
             ->get(['preference_key', 'value']);
 
         foreach ($stored as $record) {
@@ -57,10 +67,26 @@ final class UserPreferenceService
                 continue;
             }
 
-            if ($this->isValidPreference($key, $value)) {
+            if ($key === 'palette' && $this->isValidPreference($key, $value)) {
                 $preferences[$key] = $value;
+
+                continue;
+            }
+
+            $helpPrefix = 'contextual_help_dismissed.';
+            if (
+                str_starts_with($key, $helpPrefix)
+                && $value === true
+            ) {
+                $guideId = substr($key, strlen($helpPrefix));
+
+                if (in_array($guideId, self::CONTEXTUAL_HELP_GUIDES, true)) {
+                    $preferences['contextualHelpDismissed'][] = $guideId;
+                }
             }
         }
+
+        sort($preferences['contextualHelpDismissed']);
 
         return $preferences;
     }
@@ -99,6 +125,47 @@ final class UserPreferenceService
             ['user_id', 'preference_key'],
             ['value', 'updated_at'],
         );
+
+        return $this->forUser($user);
+    }
+
+    /**
+     * Persist dismissal independently per guide to avoid overwriting another
+     * tab's progress when multiple contextual guides are updated together.
+     *
+     * @return array<string, mixed>
+     */
+    public function setContextualHelpDismissed(
+        User $user,
+        string $guideId,
+        bool $dismissed,
+    ): array {
+        if (! in_array($guideId, self::CONTEXTUAL_HELP_GUIDES, true)) {
+            throw new InvalidArgumentException('Unsupported contextual help guide.');
+        }
+
+        $preferenceKey = 'contextual_help_dismissed.'.$guideId;
+
+        if ($dismissed) {
+            $now = now();
+
+            DB::table('user_preferences')->upsert(
+                [[
+                    'user_id' => $user->getKey(),
+                    'preference_key' => $preferenceKey,
+                    'value' => json_encode(true, JSON_THROW_ON_ERROR),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]],
+                ['user_id', 'preference_key'],
+                ['value', 'updated_at'],
+            );
+        } else {
+            DB::table('user_preferences')
+                ->where('user_id', $user->getKey())
+                ->where('preference_key', $preferenceKey)
+                ->delete();
+        }
 
         return $this->forUser($user);
     }
