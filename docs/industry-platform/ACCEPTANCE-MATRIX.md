@@ -26,7 +26,9 @@
 | External integration | Real provider sandbox/live contract is verified and failures are recoverable | Provider contract and integration tests |
 ## Fixed Asset v1 acceptance
 
-Detailed entity, lifecycle and security requirements are in [FIXED-ASSET-DOMAIN-SPEC.md](FIXED-ASSET-DOMAIN-SPEC.md). Do not mark the domain passed until register creation, duplicate code rejection, branch/custodian ownership, permitted status transitions, immutable event history, cross-Tenant IDOR rejection and no automatic journal-posting behavior are all covered by tests. Depreciation is explicitly not part of v1 until an approved policy exists.
+Detailed entity, lifecycle and security requirements are in [FIXED-ASSET-DOMAIN-SPEC.md](FIXED-ASSET-DOMAIN-SPEC.md). The V1 implementation now includes register creation, optional editable source purchase reference, category/branch/status/search filters, branch-aware mutation controls, allowed lifecycle transitions, disposal, and append-only event history. The feature suite in `tests/Feature/Finance/WorkspaceFixedAssetTest.php` covers duplicate code/negative amount, invalid date/currency/non-member custodian, branch viewer write denial even with an over-granted custom permission, branch and Tenant/Workspace isolation, filtered Inertia read model, lifecycle history immutability and no automatic journal posting.
+
+Do not mark the domain passed until the exact current SQLite/MySQL 8.4 test runs finish successfully, format/static/frontend checks pass, and the owner completes real-browser RTL/responsive/keyboard acceptance in WAMP. Depreciation is explicitly not part of V1 until an approved policy exists.
 
 
 No row should be marked Passed until the exact implementation and its tests exist on the mission branch and the relevant test result has been observed.
