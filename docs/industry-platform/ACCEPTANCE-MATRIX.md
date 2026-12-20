@@ -67,7 +67,7 @@ Focused feature coverage currently includes seven tests:
 4. Handover/return, late and damage charges, deposit application, partial payment and balanced journals.
 5. Single/idempotent deposit refund with a ledger-backed journal.
 
-The handover/return/partial-receipt workflow test also replays each successful financial transition with the same idempotency key and asserts that ledger-entry and immutable-event counts do not increase.
+The handover/return/partial-receipt workflow test replays handover, return and payment with the same key (no extra journal/event), rejects mismatched payloads, and rejects overpayment before posting. The deposit-refund test also rejects over-refund and same-key/different-amount retries.
 6. Full-scope inventory summary: 201 branch assets remain summarized as 201 even though the visible asset list is intentionally capped at 200.
 7. HTTP route-level permission and tenant/workspace/record isolation: non-members are denied, ordinary members can read but cannot mutate, foreign-tenant Workspaces return not found, and foreign-tenant asset IDs cannot be updated through a valid local route.
 
