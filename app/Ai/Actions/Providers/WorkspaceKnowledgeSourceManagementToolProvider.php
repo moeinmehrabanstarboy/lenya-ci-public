@@ -228,7 +228,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                                     'source_id' => ['type' => 'integer', 'minimum' => 1],
                                     'title' => ['type' => 'string', 'maxLength' => 180],
                                     'mime_type' => ['type' => 'string', 'maxLength' => 120],
-                                    'status' => ['type' => 'string', 'enum' => ['ready', 'superseded']],
+                                    'status' => ['type' => 'string', 'maxLength' => 20],
                                     'version_number' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 999999],
                                     'is_current_version' => ['type' => 'boolean'],
                                     'created_at' => ['type' => 'string', 'maxLength' => 40],
@@ -703,7 +703,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
                 'source_id' => (int) $source->getKey(),
                 'title' => mb_substr((string) $source->title, 0, 180, 'UTF-8'),
                 'mime_type' => mb_substr((string) $source->mime_type, 0, 120, 'UTF-8'),
-                'status' => in_array($source->status, ['ready', 'superseded'], true) ? (string) $source->status : 'superseded',
+                'status' => mb_substr((string) $source->status, 0, 20, 'UTF-8'),
                 'version_number' => max(1, min(999999, (int) ($metadata['version_number'] ?? 1))),
                 'is_current_version' => $source->status === 'ready'
                     && (($metadata['is_current_version'] ?? true) === true),
