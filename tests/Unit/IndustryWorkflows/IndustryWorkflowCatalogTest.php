@@ -60,6 +60,18 @@ final class IndustryWorkflowCatalogTest extends TestCase
                     $this->assertNotSame('', $field['label'], $domainKey.'.'.$recordType.'.'.$fieldKey);
                     $this->assertIsArray($field['rules'], $domainKey.'.'.$recordType.'.'.$fieldKey);
                     $this->assertNotEmpty($field['rules'], $domainKey.'.'.$recordType.'.'.$fieldKey);
+
+                    if ($field['type'] === 'select') {
+                        $this->assertNotEmpty($field['options'] ?? [], $domainKey.'.'.$recordType.'.'.$fieldKey);
+                        $this->assertSame(
+                            $field['options'],
+                            array_keys($field['option_labels'] ?? []),
+                            $domainKey.'.'.$recordType.'.'.$fieldKey.' must label every select option.',
+                        );
+                        foreach ($field['option_labels'] as $label) {
+                            $this->assertNotSame('', $label, $domainKey.'.'.$recordType.'.'.$fieldKey);
+                        }
+                    }
                 }
             }
         }
