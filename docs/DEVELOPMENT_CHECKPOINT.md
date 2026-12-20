@@ -1868,3 +1868,21 @@
 - Repository-pinned Oxfmt validation for the responsive CSS and frontend contract passed on the feature branch. Browser/WAMP visual review on the owner's local machine remains outstanding.
 - Verification after merge: PR #172 is closed with `merged_at` set; `development` contains the merge commit and is one commit ahead of the feature branch. `main` remains at `0339f608ea3055254128e7008210a1311838a14d` and was not modified.
 - Next: poll exact merge-commit CI, record final results, and have the owner pull `development` for local visual confirmation. Do not merge any other branch or modify `main`.
+
+
+## Final responsive avatar repair and integration — 2026-12-20
+
+- User-reported issue: the selected-avatar hero card did not adapt to the constrained Settings content column. Root cause was viewport-based breakpoints applied inside a narrower `max-w-xl` settings area.
+- Fixed in PR #172 using a named inline-size container in `resources/css/settings-avatar.css`: stack the preview below 46rem actual content width, use a balanced two-column card only above that threshold, scale the Visi stage with container units, wrap text/actions and collapse the gallery at narrow widths.
+- Added real Playwright coverage in `tests/Browser/Settings/harness.tsx` and `tests/Browser/Settings/settings.browser.test.mjs`: 375px phone, 768px tablet and 1440px desktop viewports; checks live Visi stage bounds, constrained-column stacking, no horizontal overflow, live avatar selection, and serious WCAG A/AA violations. Settings browser run `50559776007` SUCCESS; screenshots were uploaded.
+- PR #172 merged into development at `a39b7a12e5844ab7e42336c0237f47f0991a5e1d` (2026-12-20T00:40:34Z). It integrated the seven Visi figures, per-user avatar preference, emotion/gesture mapping, and tinted chat surfaces along with the responsive repair.
+- A follow-up identified two formatting-sensitive assertions in the frontend contracts. They were rewritten to accept CSS whitespace and independently assert the five idle gesture names. The follow-up PR #173 changed only `tests/Frontend/AI/avatar-selection-contract.test.mjs` and `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`; no app runtime or visual CSS changed.
+- PR #173 merged into development at `4d9b9d6a7258d19939c256bbeb6afba8c8b1791f` (2026-12-20T00:48:08Z).
+- Exact follow-up validation SHA `e6e239808956d58587406322893f2bd4b36d57ea`:
+  - tests run `50560650651`: SUCCESS — full SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contract suite, Vite build, loyalty regression all passed.
+  - security audit run `50560650649`: SUCCESS.
+  - MySQL 8.4 run `50560650698`: SUCCESS — migrations, complete Laravel suite, and migration rollback/reapply passed.
+- Browser QA run `50559776007` passed on the app tree preceding the tests-only PR #173; the UI/CSS and Playwright fixture did not change in PR #173. The exact browser scenario validated the avatar hero in all three viewports, no horizontal overflow, responsive gallery behavior and accessibility checks.
+- Temporary formatter workflows were all removed; there are no `temporary-*` workflows remaining in the development or final feature tree.
+- Final protected refs at the time of checkpoint: `development=4d9b9d6a7258d19939c256bbeb6afba8c8b1791f`; `main=0339f608ea3055254128e7008210a1311838a14d`. Main was never modified.
+- Owner-side Windows/WAMP local visual smoke test remains to be done after pulling development; this CI browser test ran in isolated Chromium, not on the owner's local WAMP environment.
