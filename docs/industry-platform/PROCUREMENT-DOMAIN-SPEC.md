@@ -134,6 +134,7 @@ Pack contributions must be registered server-side for the relevant operations, i
 - A branch-scoped requester cannot submit a request for another branch or a Workspace-wide warehouse.
 - A request cannot be approved by its requester.
 - Out-of-order approval steps, stale policy revisions and unauthorized approver roles are rejected.
+- Draft edits carry the exact revision observed by the editor. The server locks the requisition and rejects a stale revision before changing the request or its items, preventing an older browser tab from overwriting a newer edit.
 - Reusing a requisition creation idempotency key is rejected before duplicate draft creation. Submission and decision retries are guarded by locked request status and cannot advance the same step twice, but do not expose a caller-supplied action idempotency key in V1. Duplicate supplier quote references are rejected by a Workspace-scoped unique constraint. Conversion uses a stable internal idempotency key and retry returns the already-linked purchase order.
 - Any invalid item, budget or selected quote rolls back the complete transaction.
 - Quotes with missing/extra products, mismatched quantities, expired validity or incompatible currencies cannot be awarded.
