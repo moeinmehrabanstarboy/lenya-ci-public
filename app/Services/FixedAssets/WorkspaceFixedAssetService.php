@@ -11,6 +11,7 @@ use App\Models\Workspace;
 use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -106,7 +107,7 @@ final class WorkspaceFixedAssetService
             $this->assertBranchAllowed($lockedWorkspace, $tenant, $actor, $this->intOrNull($lockedAsset->branch_id));
 
             $changes = [];
-            foreach (['name', 'category', 'manufacturer', 'model', 'serial_number', 'location', 'notes'] as $field) {
+            foreach (['name', 'category', 'manufacturer', 'model', 'serial_number', 'source_reference', 'location', 'notes'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $value = $this->nullableText($data[$field]);
                     if ($lockedAsset->{$field} !== $value) {
@@ -277,10 +278,26 @@ final class WorkspaceFixedAssetService
 
     private function assertBranchAllowed(Workspace $workspace, Tenant $tenant, User $actor, ?int $branchId): void
     {
+        $branchScope = $this->authorization->branchScope($workspace, $tenant, $actor);
         $this->authorization->assertCanAccessBranch($workspace, $tenant, $actor, $branchId);
 
         if ($branchId === null) {
             return;
+        }
+
+        if ($branchScope !== null) {
+            $viewerMembership = DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branchId)
+                ->where('user_id', $actor->getKey())
+                ->where('role', 'viewer')
+                ->where('status', 'active')
+                ->exists();
+
+            if ($viewerMembership) {
+                throw new AuthorizationException('نقش مشاهده‌گر شعبه فقط مجاز به خواندن اطلاعات دارایی است.');
+            }
         }
 
         $exists = Branch::query()
