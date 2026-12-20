@@ -159,10 +159,11 @@ Idempotency keys are required for booking creation, booking cancellation, asset 
 | Reserved asset cannot be retired until booking is cancelled | `test_asset_cannot_be_retired_until_its_booking_is_cancelled` |
 | Branch-scoped manager cannot cross branch read/write boundary | `test_branch_scoped_manager_cannot_read_or_manage_another_branch` |
 | HTTP route enforces Workspace membership and foreign tenant/record isolation | `test_rental_routes_enforce_workspace_and_record_tenant_scope` |
+| Subscription quota read-only mode hides both rental and finance mutation controls and does not expose financial accounts | `test_read_only_quota_hides_rental_and_finance_mutation_controls` |
 | Handover, return charges, partial receipt and balanced journal entries; replaying handover/return/payment does not duplicate journals or events | `test_handover_return_and_balance_receipt_post_balanced_ledger_entries` |
 | Deposit refund is bounded, idempotent and ledger-backed | `test_unused_deposit_is_refunded_once_and_refund_is_ledger_backed` |
 
-These seven methods are authored in `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php`. The five original lifecycle/security methods (asset/booking, retirement, branch isolation, handover/return/payment and deposit refund) were included in the full SQLite run on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`. The full-scope summary test and route-level permission/IDOR test were added after that run. Additional active-contract-overlap, finance retry, same-key payload mismatch and overpayment/over-refund assertions were also added after that run. None of these post-baseline changes has an observed exact-head CI result.
+These eight methods are authored in `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php`. The five original lifecycle/security methods (asset/booking, retirement, branch isolation, handover/return/payment and deposit refund) were included in the full SQLite run on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`. The full-scope summary test and route-level permission/IDOR test were added after that run. Additional active-contract-overlap, finance retry, same-key payload mismatch and overpayment/over-refund assertions were also added after that run. None of these post-baseline changes has an observed exact-head CI result.
 
 ## 9. Remaining V1+ work and acceptance gates
 
