@@ -75,8 +75,8 @@ export default function AvatarSettings() {
                             )?.name ?? 'شعله'}
                         </h2>
                         <p>
-                            احساسات، حرکات طبیعی و واکنش‌های متنی روی همه
-                            شخصیت‌ها فعال هستند.
+                            احساسات، حرکات طبیعی و واکنش‌های متنی روی همه شخصیت‌ها
+                            فعال هستند.
                         </p>
                     </div>
                     <div className="lenya-avatar-preview__figure">
