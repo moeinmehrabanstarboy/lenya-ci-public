@@ -1,0 +1,383 @@
+<?php
+
+namespace App\Support\IndustryWorkflows;
+
+use InvalidArgumentException;
+
+final class IndustryWorkflowCatalog
+{
+    /** @return array<string, array<string, mixed>> */
+    public static function domains(): array
+    {
+        return [
+            'auto_service' => [
+                'title' => 'مرکز خدمات خودرو',
+                'description' => 'پذیرش خودرو، برآورد خدمات، تأیید مشتری، اجرای سفارش و تحویل.',
+                'record_types' => [
+                    'service_order' => [
+                        'label' => 'سفارش سرویس خودرو',
+                        'initial_status' => 'received',
+                        'statuses' => ['received' => 'پذیرش‌شده', 'inspection' => 'در حال بررسی', 'estimate_pending' => 'در انتظار تأیید برآورد', 'approved' => 'تأیید مشتری', 'in_service' => 'در حال انجام', 'quality_check' => 'کنترل نهایی', 'ready' => 'آماده تحویل', 'delivered' => 'تحویل‌شده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['received' => ['inspection', 'cancelled'], 'inspection' => ['estimate_pending', 'cancelled'], 'estimate_pending' => ['approved', 'cancelled'], 'approved' => ['in_service', 'cancelled'], 'in_service' => ['quality_check'], 'quality_check' => ['in_service', 'ready'], 'ready' => ['delivered'], 'delivered' => [], 'cancelled' => []],
+                        'fields' => [
+                            'vehicle_plate' => ['label' => 'شماره پلاک', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:24']],
+                            'vehicle_model' => ['label' => 'مدل خودرو', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'odometer' => ['label' => 'کارکرد ثبت‌شده', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'integer', 'min:0']],
+                            'service_summary' => ['label' => 'شرح درخواست مشتری', 'type' => 'textarea', 'required' => true, 'rules' => ['required', 'string', 'max:1200']],
+                            'technician' => ['label' => 'مسئول سفارش', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'promised_date' => ['label' => 'تاریخ وعده تحویل', 'type' => 'date', 'required' => false, 'rules' => ['nullable', 'date']],
+                            'parts_summary' => ['label' => 'اقلام و قطعات موردنیاز', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1200']],
+                        ],
+                    ],
+                ],
+            ],
+            'sports_facility' => [
+                'title' => 'مجموعه ورزشی',
+                'description' => 'مدیریت عضویت، ظرفیت کلاس‌ها، رزرو امکانات و حضور اعضا؛ بدون شرط‌بندی یا پیش‌بینی نتیجه مسابقه.',
+                'record_types' => [
+                    'membership' => [
+                        'label' => 'عضویت',
+                        'initial_status' => 'pending',
+                        'statuses' => ['pending' => 'در انتظار شروع', 'active' => 'فعال', 'suspended' => 'موقتاً متوقف', 'expired' => 'منقضی', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['pending' => ['active', 'cancelled'], 'active' => ['suspended', 'expired', 'cancelled'], 'suspended' => ['active', 'expired', 'cancelled'], 'expired' => ['active'], 'cancelled' => []],
+                        'fields' => [
+                            'plan_name' => ['label' => 'عنوان طرح عضویت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'start_date' => ['label' => 'شروع عضویت', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date']],
+                            'end_date' => ['label' => 'پایان عضویت', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date', 'after_or_equal:details.start_date']],
+                            'sessions_included' => ['label' => 'تعداد جلسات', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'integer', 'min:0', 'max:10000']],
+                        ],
+                    ],
+                    'facility_booking' => [
+                        'label' => 'رزرو کلاس یا مجموعه',
+                        'initial_status' => 'booked',
+                        'statuses' => ['booked' => 'رزرو شده', 'confirmed' => 'تأیید شده', 'checked_in' => 'حضور ثبت شد', 'completed' => 'پایان یافته', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['booked' => ['confirmed', 'cancelled'], 'confirmed' => ['checked_in', 'cancelled'], 'checked_in' => ['completed'], 'completed' => [], 'cancelled' => []],
+                        'fields' => [
+                            'facility_name' => ['label' => 'امکان یا کلاس', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'instructor_name' => ['label' => 'مربی', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'scheduled_at' => ['label' => 'زمان رزرو', 'type' => 'datetime-local', 'required' => true, 'rules' => ['required', 'date']],
+                            'duration_minutes' => ['label' => 'مدت (دقیقه)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:1', 'max:1440']],
+                        ],
+                    ],
+                ],
+            ],
+            'medical_practice' => [
+                'title' => 'مدیریت اداری مطب',
+                'description' => 'نوبت‌دهی، حضور، ظرفیت و پیگیری اداری؛ پرونده بالینی، تشخیص و نسخه در این ماژول ذخیره نمی‌شود.',
+                'record_types' => [
+                    'appointment' => [
+                        'label' => 'نوبت مراجعه',
+                        'initial_status' => 'scheduled',
+                        'statuses' => ['scheduled' => 'برنامه‌ریزی‌شده', 'confirmed' => 'تأیید شده', 'checked_in' => 'مراجعه ثبت شد', 'completed' => 'انجام‌شده', 'no_show' => 'عدم حضور', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['scheduled' => ['confirmed', 'cancelled'], 'confirmed' => ['checked_in', 'no_show', 'cancelled'], 'checked_in' => ['completed'], 'completed' => [], 'no_show' => ['scheduled'], 'cancelled' => []],
+                        'fields' => [
+                            'patient_reference' => ['label' => 'شناسه داخلی مراجعه‌کننده', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:64']],
+                            'practitioner' => ['label' => 'پزشک یا ارائه‌دهنده خدمت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'appointment_type' => ['label' => 'نوع نوبت اداری', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'scheduled_at' => ['label' => 'زمان مراجعه', 'type' => 'datetime-local', 'required' => true, 'rules' => ['required', 'date']],
+                            'duration_minutes' => ['label' => 'مدت (دقیقه)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:5', 'max:480']],
+                        ],
+                    ],
+                ],
+            ],
+            'beauty_clinic' => [
+                'title' => 'کلینیک زیبایی',
+                'description' => 'رزرو خدمات، مدیریت منابع، کارکنان و وضعیت مراجعه؛ یادداشت درمانی یا داده حساس پزشکی در این گردش‌کار ثبت نمی‌شود.',
+                'record_types' => [
+                    'appointment' => [
+                        'label' => 'رزرو خدمت',
+                        'initial_status' => 'scheduled',
+                        'statuses' => ['scheduled' => 'برنامه‌ریزی‌شده', 'confirmed' => 'تأیید شده', 'checked_in' => 'مراجعه ثبت شد', 'in_service' => 'در حال ارائه خدمت', 'completed' => 'تکمیل‌شده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['scheduled' => ['confirmed', 'cancelled'], 'confirmed' => ['checked_in', 'cancelled'], 'checked_in' => ['in_service', 'cancelled'], 'in_service' => ['completed'], 'completed' => [], 'cancelled' => []],
+                        'fields' => [
+                            'service_name' => ['label' => 'نام خدمت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'specialist_name' => ['label' => 'ارائه‌دهنده خدمت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'room_name' => ['label' => 'اتاق یا فضای رزرو', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
+                            'scheduled_at' => ['label' => 'زمان رزرو', 'type' => 'datetime-local', 'required' => true, 'rules' => ['required', 'date']],
+                            'duration_minutes' => ['label' => 'مدت (دقیقه)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:5', 'max:600']],
+                        ],
+                    ],
+                    'service_package' => [
+                        'label' => 'بسته خدمات',
+                        'initial_status' => 'active',
+                        'statuses' => ['active' => 'فعال', 'paused' => 'متوقف', 'consumed' => 'استفاده‌شده', 'expired' => 'منقضی', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['active' => ['paused', 'consumed', 'expired', 'cancelled'], 'paused' => ['active', 'cancelled'], 'consumed' => [], 'expired' => [], 'cancelled' => []],
+                        'fields' => [
+                            'package_name' => ['label' => 'عنوان بسته', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'sessions_included' => ['label' => 'تعداد جلسات', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:1', 'max:1000']],
+                            'valid_until' => ['label' => 'اعتبار تا', 'type' => 'date', 'required' => false, 'rules' => ['nullable', 'date']],
+                        ],
+                    ],
+                ],
+            ],
+            'bakery_grains' => [
+                'title' => 'نان و فرآورده‌های غلات',
+                'description' => 'برنامه‌ریزی بچ تولید، مقدار برنامه و واقعی، ضایعات و تاریخ تولید/مصرف؛ موجودی و حسابداری از ماژول‌های موجود استفاده می‌کنند.',
+                'record_types' => [
+                    'production_batch' => [
+                        'label' => 'بچ تولید',
+                        'initial_status' => 'planned',
+                        'statuses' => ['planned' => 'برنامه‌ریزی‌شده', 'preparing' => 'در حال آماده‌سازی', 'produced' => 'تولید شد', 'quality_hold' => 'در انتظار کنترل کیفیت', 'released' => 'آزاد برای فروش', 'sold' => 'فروخته‌شده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['planned' => ['preparing', 'cancelled'], 'preparing' => ['produced', 'cancelled'], 'produced' => ['quality_hold', 'released'], 'quality_hold' => ['released', 'cancelled'], 'released' => ['sold'], 'sold' => [], 'cancelled' => []],
+                        'fields' => [
+                            'product_name' => ['label' => 'محصول', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:140']],
+                            'formula_reference' => ['label' => 'شناسه دستور تولید', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
+                            'planned_quantity' => ['label' => 'مقدار برنامه‌ریزی‌شده', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100000000']],
+                            'actual_quantity' => ['label' => 'مقدار تولید واقعی', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
+                            'waste_quantity' => ['label' => 'مقدار ضایعات', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
+                            'unit' => ['label' => 'واحد سنجش', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:24']],
+                            'production_date' => ['label' => 'تاریخ تولید', 'type' => 'date', 'required' => false, 'rules' => ['nullable', 'date']],
+                            'best_before' => ['label' => 'بهترین زمان مصرف', 'type' => 'date', 'required' => false, 'rules' => ['nullable', 'date', 'after_or_equal:details.production_date']],
+                        ],
+                    ],
+                ],
+            ],
+            'recycling' => [
+                'title' => 'بازیافت و خریدوفروش مواد قابل‌بازیافت',
+                'description' => 'ثبت محموله‌های مجاز، وزن، درجه‌بندی، قیمت توافقی و تسویه در چارچوب مجوزهای محلی؛ راهنمای جابه‌جایی مواد خطرناک ارائه نمی‌شود.',
+                'record_types' => [
+                    'material_lot' => [
+                        'label' => 'محموله مواد',
+                        'initial_status' => 'received',
+                        'statuses' => ['received' => 'دریافت‌شده', 'weighed' => 'وزن‌کشی ثبت شد', 'graded' => 'درجه‌بندی شد', 'priced' => 'قیمت توافق شد', 'settled' => 'تسویه‌شده', 'rejected' => 'ردشده'],
+                        'transitions' => ['received' => ['weighed', 'rejected'], 'weighed' => ['graded', 'rejected'], 'graded' => ['priced', 'rejected'], 'priced' => ['settled', 'rejected'], 'settled' => [], 'rejected' => []],
+                        'fields' => [
+                            'material_group' => ['label' => 'گروه ماده قابل‌بازیافت', 'type' => 'select', 'required' => true, 'options' => ['paper', 'cardboard', 'glass', 'plastic', 'ferrous_metal', 'non_ferrous_metal'], 'rules' => ['required', 'string', 'in:paper,cardboard,glass,plastic,ferrous_metal,non_ferrous_metal']],
+                            'source_reference' => ['label' => 'مرجع تأمین محموله', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'net_weight' => ['label' => 'وزن خالص', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100000000']],
+                            'weight_unit' => ['label' => 'واحد وزن', 'type' => 'select', 'required' => true, 'options' => ['kg', 'ton'], 'rules' => ['required', 'string', 'in:kg,ton']],
+                            'quality_grade' => ['label' => 'درجه کیفیت', 'type' => 'select', 'required' => false, 'options' => ['A', 'B', 'C'], 'rules' => ['nullable', 'string', 'in:A,B,C']],
+                            'agreed_rate' => ['label' => 'نرخ توافقی واحد', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000000']],
+                        ],
+                    ],
+                ],
+            ],
+            'insurance_agency' => [
+                'title' => 'دفتر نمایندگی بیمه',
+                'description' => 'ثبت سرنخ، پیشنهاد، صدور و تمدید بیمه‌نامه؛ محاسبه پوشش، نرخ‌گذاری و صدور قانونی تابع شرکت بیمه و مقررات مربوط است.',
+                'record_types' => [
+                    'policy_record' => [
+                        'label' => 'پرونده اداری بیمه‌نامه',
+                        'initial_status' => 'lead',
+                        'statuses' => ['lead' => 'سرنخ', 'quoted' => 'پیشنهاد ثبت شد', 'awaiting_documents' => 'در انتظار مدارک', 'issued' => 'صادرشده', 'active' => 'فعال', 'renewal_due' => 'در انتظار تمدید', 'renewed' => 'تمدیدشده', 'expired' => 'منقضی', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['lead' => ['quoted', 'cancelled'], 'quoted' => ['awaiting_documents', 'issued', 'cancelled'], 'awaiting_documents' => ['issued', 'cancelled'], 'issued' => ['active', 'cancelled'], 'active' => ['renewal_due', 'expired', 'cancelled'], 'renewal_due' => ['renewed', 'expired', 'cancelled'], 'renewed' => ['active', 'renewal_due'], 'expired' => ['renewed'], 'cancelled' => []],
+                        'fields' => [
+                            'insurer_name' => ['label' => 'شرکت بیمه', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'policy_type' => ['label' => 'نوع بیمه‌نامه', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'policy_reference' => ['label' => 'شناسه بیمه‌نامه نزد بیمه‌گر', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'effective_date' => ['label' => 'شروع اعتبار', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date']],
+                            'expires_on' => ['label' => 'پایان اعتبار', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date', 'after:details.effective_date']],
+                            'premium_amount' => ['label' => 'حق بیمه ثبت‌شده', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000000']],
+                            'commission_amount' => ['label' => 'کارمزد ثبت‌شده', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000000']],
+                        ],
+                    ],
+                ],
+            ],
+            'wood_mdf' => [
+                'title' => 'کارگاه چوب و MDF',
+                'description' => 'سفارش ساخت، ابعاد، تعداد ورق، برآورد مواد و ضایعات؛ این ماژول تنظیمات ماشین‌آلات یا دستور برش ارائه نمی‌کند.',
+                'record_types' => [
+                    'production_job' => [
+                        'label' => 'سفارش ساخت',
+                        'initial_status' => 'draft',
+                        'statuses' => ['draft' => 'پیش‌نویس', 'measured' => 'اندازه‌گیری ثبت شد', 'planned' => 'برنامه‌ریزی‌شده', 'quoted' => 'پیش‌فاکتور ثبت شد', 'approved' => 'تأیید مشتری', 'in_production' => 'در حال ساخت', 'assembled' => 'مونتاژ تکمیل شد', 'delivered' => 'تحویل‌شده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['draft' => ['measured', 'cancelled'], 'measured' => ['planned', 'cancelled'], 'planned' => ['quoted', 'cancelled'], 'quoted' => ['approved', 'cancelled'], 'approved' => ['in_production', 'cancelled'], 'in_production' => ['assembled'], 'assembled' => ['delivered'], 'delivered' => [], 'cancelled' => []],
+                        'fields' => [
+                            'board_material' => ['label' => 'نوع ورق', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'thickness_mm' => ['label' => 'ضخامت (میلی‌متر)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100']],
+                            'length_mm' => ['label' => 'طول (میلی‌متر)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:20000']],
+                            'width_mm' => ['label' => 'عرض (میلی‌متر)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:20000']],
+                            'sheet_count' => ['label' => 'تعداد ورق', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:1', 'max:10000']],
+                            'edge_finish' => ['label' => 'نوع پرداخت لبه', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'waste_percent' => ['label' => 'درصد پرت برآوردی', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100']],
+                            'delivery_date' => ['label' => 'تاریخ تحویل', 'type' => 'date', 'required' => false, 'rules' => ['nullable', 'date']],
+                        ],
+                    ],
+                ],
+            ],
+            'distribution' => [
+                'title' => 'پخش و توزیع',
+                'description' => 'برنامه‌ریزی مسیر، راننده، توقف‌ها، ارسال، تحویل جزئی و برگشت؛ موجودی و حسابداری از ماژول‌های اصلی لنیا استفاده می‌کنند.',
+                'record_types' => [
+                    'delivery_run' => [
+                        'label' => 'سری ارسال',
+                        'initial_status' => 'draft',
+                        'statuses' => ['draft' => 'پیش‌نویس', 'planned' => 'برنامه‌ریزی‌شده', 'dispatched' => 'ارسال‌شده', 'in_transit' => 'در مسیر', 'partially_delivered' => 'تحویل جزئی', 'delivered' => 'تحویل کامل', 'returned' => 'برگشت‌شده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['draft' => ['planned', 'cancelled'], 'planned' => ['dispatched', 'cancelled'], 'dispatched' => ['in_transit', 'returned'], 'in_transit' => ['partially_delivered', 'delivered', 'returned'], 'partially_delivered' => ['in_transit', 'delivered', 'returned'], 'delivered' => [], 'returned' => [], 'cancelled' => []],
+                        'fields' => [
+                            'route_name' => ['label' => 'نام مسیر', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'driver_name' => ['label' => 'راننده', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'vehicle_label' => ['label' => 'شناسه خودرو', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
+                            'dispatch_date' => ['label' => 'تاریخ ارسال', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date']],
+                            'stop_count' => ['label' => 'تعداد توقف', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:1', 'max:500']],
+                            'route_notes' => ['label' => 'توضیحات مسیر', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1500']],
+                        ],
+                    ],
+                ],
+            ],
+            'property_agency' => [
+                'title' => 'مشاور املاک',
+                'description' => 'مدیریت فایل ملک، درخواست مشتری، بازدید و وضعیت پیگیری؛ ثبت قرارداد نهایی تابع الزامات حقوقی و مجوزهای محل فعالیت است.',
+                'record_types' => [
+                    'property_listing' => [
+                        'label' => 'فایل ملک',
+                        'initial_status' => 'draft',
+                        'statuses' => ['draft' => 'پیش‌نویس', 'published' => 'فعال', 'visit_scheduled' => 'بازدید برنامه‌ریزی شد', 'negotiation' => 'در حال مذاکره', 'reserved' => 'رزروشده', 'closed' => 'بسته‌شده', 'withdrawn' => 'خارج‌شده'],
+                        'transitions' => ['draft' => ['published', 'withdrawn'], 'published' => ['visit_scheduled', 'reserved', 'withdrawn'], 'visit_scheduled' => ['negotiation', 'published', 'withdrawn'], 'negotiation' => ['reserved', 'published', 'withdrawn'], 'reserved' => ['closed', 'published', 'withdrawn'], 'closed' => [], 'withdrawn' => []],
+                        'fields' => [
+                            'property_reference' => ['label' => 'شناسه فایل', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:80']],
+                            'property_type' => ['label' => 'نوع ملک', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:80']],
+                            'city_area' => ['label' => 'شهر / محدوده', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'area_sqm' => ['label' => 'متراژ (مترمربع)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:1000000']],
+                            'bedrooms' => ['label' => 'تعداد اتاق', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'integer', 'min:0', 'max:100']],
+                            'visit_at' => ['label' => 'زمان بازدید', 'type' => 'datetime-local', 'required' => false, 'rules' => ['nullable', 'date']],
+                        ],
+                    ],
+                ],
+            ],
+            'hair_salon' => [
+                'title' => 'آرایشگاه و سالن خدمات',
+                'description' => 'مدیریت رزرو، کارکنان، فضای ارائه خدمت و وضعیت مراجعه.',
+                'record_types' => [
+                    'appointment' => [
+                        'label' => 'رزرو خدمت',
+                        'initial_status' => 'scheduled',
+                        'statuses' => ['scheduled' => 'برنامه‌ریزی‌شده', 'confirmed' => 'تأییدشده', 'checked_in' => 'مراجعه ثبت شد', 'in_service' => 'در حال ارائه خدمت', 'completed' => 'تکمیل‌شده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['scheduled' => ['confirmed', 'cancelled'], 'confirmed' => ['checked_in', 'cancelled'], 'checked_in' => ['in_service', 'cancelled'], 'in_service' => ['completed'], 'completed' => [], 'cancelled' => []],
+                        'fields' => [
+                            'service_name' => ['label' => 'نام خدمت', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'staff_name' => ['label' => 'کارمند', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'scheduled_at' => ['label' => 'زمان رزرو', 'type' => 'datetime-local', 'required' => true, 'rules' => ['required', 'date']],
+                            'duration_minutes' => ['label' => 'مدت (دقیقه)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:5', 'max:600']],
+                        ],
+                    ],
+                ],
+            ],
+            'car_wash' => [
+                'title' => 'کارواش',
+                'description' => 'صف سرویس، تخصیص جایگاه و ثبت تکمیل خدمات.',
+                'record_types' => [
+                    'service_order' => [
+                        'label' => 'سفارش شست‌وشو',
+                        'initial_status' => 'queued',
+                        'statuses' => ['queued' => 'در صف', 'assigned' => 'جایگاه تعیین شد', 'in_service' => 'در حال سرویس', 'quality_check' => 'کنترل نهایی', 'ready' => 'آماده تحویل', 'delivered' => 'تحویل‌شده', 'cancelled' => 'لغوشده'],
+                        'transitions' => ['queued' => ['assigned', 'cancelled'], 'assigned' => ['in_service', 'cancelled'], 'in_service' => ['quality_check'], 'quality_check' => ['in_service', 'ready'], 'ready' => ['delivered'], 'delivered' => [], 'cancelled' => []],
+                        'fields' => [
+                            'vehicle_plate' => ['label' => 'شماره پلاک', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:24']],
+                            'vehicle_type' => ['label' => 'نوع خودرو', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:80']],
+                            'service_name' => ['label' => 'نوع سرویس', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'bay_name' => ['label' => 'جایگاه', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:80']],
+                        ],
+                    ],
+                ],
+            ],
+            'after_sales' => [
+                'title' => 'خدمات پس از فروش',
+                'description' => 'ثبت درخواست پشتیبانی کالا، شماره سریال، بررسی، تعمیر یا تعویض و بستن درخواست.',
+                'record_types' => [
+                    'support_case' => [
+                        'label' => 'درخواست خدمات',
+                        'initial_status' => 'opened',
+                        'statuses' => ['opened' => 'ثبت‌شده', 'triaged' => 'در حال بررسی', 'awaiting_parts' => 'در انتظار قطعه', 'in_service' => 'در حال انجام', 'ready' => 'آماده تحویل', 'closed' => 'بسته‌شده', 'rejected' => 'ردشده'],
+                        'transitions' => ['opened' => ['triaged', 'rejected'], 'triaged' => ['awaiting_parts', 'in_service', 'rejected'], 'awaiting_parts' => ['in_service', 'rejected'], 'in_service' => ['ready', 'awaiting_parts'], 'ready' => ['closed'], 'closed' => [], 'rejected' => []],
+                        'fields' => [
+                            'product_name' => ['label' => 'نام کالا', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'serial_number' => ['label' => 'شماره سریال', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                            'issue_summary' => ['label' => 'شرح درخواست', 'type' => 'textarea', 'required' => true, 'rules' => ['required', 'string', 'max:1200']],
+                            'warranty_reference' => ['label' => 'مرجع ضمانت', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function forDomain(string $domain): array
+    {
+        $definition = self::domains()[$domain] ?? null;
+
+        if ($definition === null) {
+            throw new InvalidArgumentException('The selected Industry workflow domain is not registered.');
+        }
+
+        return ['key' => $domain, ...$definition];
+    }
+
+    /** @return array<string, mixed> */
+    public static function forProfile(array $profile): array
+    {
+        $domain = $profile['workflow_domain'] ?? null;
+
+        if (! is_string($domain) || $domain === '') {
+            throw new InvalidArgumentException('The Workspace profile does not declare an Industry workflow domain.');
+        }
+
+        return self::forDomain($domain);
+    }
+
+    /** @return array<string, mixed> */
+    public static function forRecordType(string $domain, string $recordType): array
+    {
+        $definition = self::forDomain($domain);
+        $record = $definition['record_types'][$recordType] ?? null;
+
+        if (! is_array($record)) {
+            throw new InvalidArgumentException('The selected record type is not supported by this Industry workflow.');
+        }
+
+        return ['key' => $recordType, ...$record];
+    }
+
+    /** @return array<string, mixed> */
+    public static function createRules(string $domain, string $recordType): array
+    {
+        $record = self::forRecordType($domain, $recordType);
+        $rules = [
+            'title' => ['required', 'string', 'max:180'],
+            'contact_name' => ['nullable', 'string', 'max:180'],
+            'contact_phone' => ['nullable', 'string', 'max:40'],
+            'scheduled_at' => ['nullable', 'date'],
+            'due_on' => ['nullable', 'date'],
+            'quantity' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'unit' => ['nullable', 'string', 'max:24'],
+            'amount' => ['nullable', 'numeric', 'min:0', 'max:100000000000'],
+            'currency' => ['nullable', 'string', 'size:3'],
+            'idempotency_key' => ['required', 'string', 'min:20', 'max:100'],
+            'details' => ['sometimes', 'array'],
+        ];
+
+        foreach ($record['fields'] as $key => $field) {
+            $rules['details.'.$key] = $field['rules'];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @param  array<string, mixed>  $details
+     * @return array<string, mixed>
+     */
+    public static function normalizeDetails(string $domain, string $recordType, array $details): array
+    {
+        $record = self::forRecordType($domain, $recordType);
+        $unknown = array_values(array_diff(array_keys($details), array_keys($record['fields'])));
+
+        if ($unknown !== []) {
+            throw new InvalidArgumentException('Unknown Industry workflow detail fields were supplied.');
+        }
+
+        return array_filter(
+            $details,
+            static fn (mixed $value): bool => $value !== null && $value !== '',
+        );
+    }
+
+    /** @return list<string> */
+    public static function allowedTransitions(string $domain, string $recordType, string $status): array
+    {
+        $record = self::forRecordType($domain, $recordType);
+
+        return $record['transitions'][$status] ?? [];
+    }
+}
