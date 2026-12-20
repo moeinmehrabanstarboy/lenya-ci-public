@@ -981,7 +981,6 @@ export function useAiChat() {
             const controller = new AbortController();
             controllerRef.current = controller;
             let assistantContent = '';
-            let requestFinalized = false;
 
             try {
                 await aiClient.streamMessage(
@@ -1030,8 +1029,6 @@ export function useAiChat() {
                             const payload = isRecord(event.data)
                                 ? event.data
                                 : {};
-                            const errorCode = asString(payload.code);
-                            requestFinalized = errorCode !== 'request_in_progress';
                             const errors = Array.isArray(payload.errors)
                                 ? payload.errors
                                 : [];
@@ -1085,12 +1082,21 @@ export function useAiChat() {
                     return null;
                 }
 
-                if (requestFinalized) {
-                    retryRef.current = {
-                        ...pending,
-                        requestId: newId(),
-                    };
-                }
+                // A stream can be cut after the server has finalized the request,
+                // without the terminal SSE event reaching this client. Reusing the
+                // idempotency key would then replay a terminal request forever.
+                // Keep the key only when the server explicitly confirms it is still
+                // processing; every other failed attempt must be retried with a new key.
+                const requestStillProcessing =
+                    reason instanceof AiApiError &&
+                    reason.code === 'request_in_progress';
+
+                retryRef.current = {
+                    ...pending,
+                    requestId: requestStillProcessing
+                        ? pending.requestId
+                        : newId(),
+                };
 
                 const message =
                     reason instanceof Error
