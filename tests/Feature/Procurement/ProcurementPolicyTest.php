@@ -152,7 +152,7 @@ class ProcurementPolicyTest extends TestCase
 
         app(CurrentTenant::class)->set($foreignTenant);
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $this->expectException(ModelNotFoundException::class);
 
         app(WorkspaceProcurementService::class)->configurePolicy($workspace, $foreignOwner, [
             'approval_steps' => [['role' => 'manager']],
@@ -394,7 +394,7 @@ class ProcurementPolicyTest extends TestCase
                 ]],
             ]);
             $this->fail('A branch-scoped manager must not create requests for another branch.');
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             $this->assertDatabaseCount('procurement_requests', 1);
         }
 
@@ -411,7 +411,7 @@ class ProcurementPolicyTest extends TestCase
                 'require_budget' => false,
             ]);
             $this->fail('A branch-scoped manager must not change workspace-wide procurement policy.');
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             $this->assertDatabaseCount('procurement_approval_policies', 0);
         }
     }
@@ -484,7 +484,7 @@ class ProcurementPolicyTest extends TestCase
         try {
             $procurement->decide($workspace, $requestId, $owner, 'approve', 'تأیید توسط درخواست‌دهنده');
             $this->fail('A requester must never approve their own procurement request.');
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             $this->assertDatabaseHas('procurement_requests', [
                 'id' => $requestId,
                 'status' => 'awaiting_approval',
@@ -577,7 +577,7 @@ class ProcurementPolicyTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace}
+     * @return array{0: User, 1: Tenant, 2: Workspace}
      */
     private function businessWorkspace(): array
     {
