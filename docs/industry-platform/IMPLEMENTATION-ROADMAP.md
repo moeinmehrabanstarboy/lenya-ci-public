@@ -78,7 +78,7 @@ Each vertical needs a written domain model, workflow state machine, roles, finan
 - [x] Implement the fixed-asset V1 code path: register, identity, acquisition facts, custody/location, branch-scoped transfer, maintenance/idle/disposal state and append-only event history; exact-head SQLite/MySQL validation remains pending.
 - [ ] Obtain and approve depreciation, capitalization, tax-book and disposal-journal policy before implementing any calculation or automatic posting.
 - [x] Define the departmental procurement domain, approval, supplier evaluation, budget commitment and purchase-order handoff in `PROCUREMENT-DOMAIN-SPEC.md`.
-- [ ] Implement the procurement V1 data model, policy-controlled approvals, supplier quotations/evaluation, budget commitments and transactional handoff to existing purchase orders.
+- [x] Implement the procurement V1 data model, versioned approval policy, role/branch-scoped decisions, supplier quotation/evaluation, budget commitments and transactional purchase-order handoff. Exact-head tests and MySQL rollback validation remain pending.
 - [ ] Expand abuse/race testing across all future vertical operations and large media uploads.
 - [ ] Confirm real-browser RTL, responsive, keyboard and accessibility checks; GitHub frontend build/contract tests do not replace visual browser acceptance.
 - [ ] Update both checkpoint files after every meaningful stage.
