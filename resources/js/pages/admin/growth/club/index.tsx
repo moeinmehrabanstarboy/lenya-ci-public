@@ -105,7 +105,10 @@ type Props = {
 const number = (value: number) => value.toLocaleString('fa-IR');
 const dateTime = (value: string | null) =>
     value
-        ? new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+        ? new Intl.DateTimeFormat('fa-IR', {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+          }).format(new Date(value))
         : '—';
 const eventLabels: Record<string, string> = {
     'club.settings.updated': 'تنظیمات باشگاه تغییر کرد',
@@ -675,12 +678,36 @@ export default function LenyaClubAdmin({
                             value: stats.completedMissions,
                             icon: <Award />,
                         },
-                        { label: 'نشان‌های دریافت‌شده', value: stats.badgesAwarded, icon: <BadgeCheck /> },
-                        { label: 'تلاش‌های بازی', value: stats.gameAttempts, icon: <Gamepad2 /> },
-                        { label: 'پاسخ‌های درست بازی', value: stats.correctGameAttempts, icon: <ShieldCheck /> },
-                        { label: 'QR ساخته‌شده', value: stats.qrCodesCreated, icon: <QrCode /> },
-                        { label: 'پوستر ساخته‌شده', value: stats.postersCreated, icon: <ImagePlus /> },
-                        { label: 'استفاده امروز از شعله', value: stats.flameUsesToday, icon: <Sparkles /> },
+                        {
+                            label: 'نشان‌های دریافت‌شده',
+                            value: stats.badgesAwarded,
+                            icon: <BadgeCheck />,
+                        },
+                        {
+                            label: 'تلاش‌های بازی',
+                            value: stats.gameAttempts,
+                            icon: <Gamepad2 />,
+                        },
+                        {
+                            label: 'پاسخ‌های درست بازی',
+                            value: stats.correctGameAttempts,
+                            icon: <ShieldCheck />,
+                        },
+                        {
+                            label: 'QR ساخته‌شده',
+                            value: stats.qrCodesCreated,
+                            icon: <QrCode />,
+                        },
+                        {
+                            label: 'پوستر ساخته‌شده',
+                            value: stats.postersCreated,
+                            icon: <ImagePlus />,
+                        },
+                        {
+                            label: 'استفاده امروز از شعله',
+                            value: stats.flameUsesToday,
+                            icon: <Sparkles />,
+                        },
                     ].map((item) => (
                         <Card key={item.label}>
                             <CardContent className="flex items-center gap-3 p-4">
@@ -700,17 +727,42 @@ export default function LenyaClubAdmin({
                     ))}
                 </section>
                 <Card>
-                    <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary" /> رویدادهای مدیریتی Lenya Club</CardTitle></CardHeader>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <ShieldCheck className="size-5 text-primary" />{' '}
+                            رویدادهای مدیریتی Lenya Club
+                        </CardTitle>
+                    </CardHeader>
                     <CardContent className="space-y-3">
-                        {recentEvents.length ? recentEvents.map((event) => (
-                            <div key={event.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 last:border-0 last:pb-0">
-                                <div className="min-w-0">
-                                    <p className="text-sm font-semibold">{eventLabels[event.eventKey] ?? event.eventKey}</p>
-                                    <p className="mt-1 text-xs text-muted-foreground">مدیر #{number(event.actorUserId)} · {event.subjectType ?? 'رویداد'}{event.subjectId ? ' #' + number(event.subjectId) : ''}</p>
+                        {recentEvents.length ? (
+                            recentEvents.map((event) => (
+                                <div
+                                    key={event.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 last:border-0 last:pb-0"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold">
+                                            {eventLabels[event.eventKey] ??
+                                                event.eventKey}
+                                        </p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            مدیر #{number(event.actorUserId)} ·{' '}
+                                            {event.subjectType ?? 'رویداد'}
+                                            {event.subjectId
+                                                ? ' #' + number(event.subjectId)
+                                                : ''}
+                                        </p>
+                                    </div>
+                                    <time className="shrink-0 text-xs text-muted-foreground">
+                                        {dateTime(event.occurredAt)}
+                                    </time>
                                 </div>
-                                <time className="shrink-0 text-xs text-muted-foreground">{dateTime(event.occurredAt)}</time>
-                            </div>
-                        )) : <p className="text-sm text-muted-foreground">هنوز رویداد مدیریتی ثبت نشده است.</p>}
+                            ))
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                هنوز رویداد مدیریتی ثبت نشده است.
+                            </p>
+                        )}
                     </CardContent>
                 </Card>
                 <section className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">

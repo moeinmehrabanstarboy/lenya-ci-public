@@ -40,7 +40,10 @@ void test('the selected figure is persisted per user and validated against the s
     assert.match(request, /Rule::in\(FlameAvatarCatalog::names\(\)\)/);
     assert.match(controller, /updateAvatar\(FlameAvatarPreferenceRequest/);
     assert.match(controller, /'flame_avatar_figure' => \$avatar/);
-    assert.match(controller, /FlameAvatarCatalog::requiredXp\(\$avatar,\s*\$profile\['levels'\]\)/);
+    assert.match(
+        controller,
+        /FlameAvatarCatalog::requiredXp\(\$avatar,\s*\$profile\['levels'\]\)/,
+    );
     assert.match(serverCatalog, /'warden' => 1400/);
 });
 

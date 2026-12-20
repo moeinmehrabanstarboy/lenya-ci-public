@@ -372,7 +372,10 @@ export default function LenyaClub({
                                             </p>
                                             <p className="mt-1 text-xs text-primary">
                                                 +{number(mission.xpReward)} XP ·{' '}
-                                                {recurrenceLabel(mission.recurrence)} ·{' '}
+                                                {recurrenceLabel(
+                                                    mission.recurrence,
+                                                )}{' '}
+                                                ·{' '}
                                                 {mission.status === 'completed'
                                                     ? 'تکمیل‌شده'
                                                     : mission.status ===
@@ -384,18 +387,33 @@ export default function LenyaClub({
                                                 <div
                                                     className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
                                                     role="progressbar"
-                                                    aria-label={'پیشرفت مأموریت ' + mission.title}
+                                                    aria-label={
+                                                        'پیشرفت مأموریت ' +
+                                                        mission.title
+                                                    }
                                                     aria-valuemin={0}
                                                     aria-valuemax={100}
-                                                    aria-valuenow={mission.progressPercent}
+                                                    aria-valuenow={
+                                                        mission.progressPercent
+                                                    }
                                                 >
                                                     <div
                                                         className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none"
-                                                        style={{ width: mission.progressPercent + '%' }}
+                                                        style={{
+                                                            width:
+                                                                mission.progressPercent +
+                                                                '%',
+                                                        }}
                                                     />
                                                 </div>
                                                 <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
-                                                    {number(mission.progressValue)} / {number(mission.targetValue)}
+                                                    {number(
+                                                        mission.progressValue,
+                                                    )}{' '}
+                                                    /{' '}
+                                                    {number(
+                                                        mission.targetValue,
+                                                    )}
                                                 </span>
                                             </div>
                                         </div>

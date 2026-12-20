@@ -26,7 +26,8 @@ type PageProps = {
 const number = (value: number) => value.toLocaleString('fa-IR');
 
 export default function AvatarSettings() {
-    const { selectedAvatar, currentXp, avatarOptions } = usePage<PageProps>().props;
+    const { selectedAvatar, currentXp, avatarOptions } =
+        usePage<PageProps>().props;
     const [draftAvatar, setDraftAvatar] = useState(selectedAvatar);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
@@ -47,7 +48,9 @@ export default function AvatarSettings() {
                 preserveScroll: true,
                 onStart: () => setSaving(true),
                 onError: (errors) => {
-                    setSaveError(errors.flame_avatar_figure ?? 'ذخیره آواتار انجام نشد.');
+                    setSaveError(
+                        errors.flame_avatar_figure ?? 'ذخیره آواتار انجام نشد.',
+                    );
                 },
                 onSuccess: () => setSaveError(null),
                 onFinish: () => setSaving(false),
@@ -86,7 +89,8 @@ export default function AvatarSettings() {
                             )?.name ?? 'شعله'}
                         </h2>
                         <p>
-                            احساسات، حرکات طبیعی و واکنش‌های متنی روی همه شخصیت‌های بازشده فعال هستند.
+                            احساسات، حرکات طبیعی و واکنش‌های متنی روی همه
+                            شخصیت‌های بازشده فعال هستند.
                         </p>
                         <p className="mt-2 text-sm font-semibold text-primary">
                             تجربه شما: {number(currentXp)} XP
@@ -114,10 +118,18 @@ export default function AvatarSettings() {
                                 شخصیت‌های Visi
                             </h2>
                             <p>
-                                با تکمیل مأموریت‌ها و فعالیت‌های آموزشی، شخصیت‌های بیشتری باز می‌شوند.
+                                با تکمیل مأموریت‌ها و فعالیت‌های آموزشی، شخصیت‌های
+                                بیشتری باز می‌شوند.
                             </p>
                         </div>
-                        <span>{avatarOptions.filter((option) => option.unlocked).length} از {avatarOptions.length} باز</span>
+                        <span>
+                            {
+                                avatarOptions.filter(
+                                    (option) => option.unlocked,
+                                ).length
+                            }{' '}
+                            از {avatarOptions.length} باز
+                        </span>
                     </div>
 
                     <div className="lenya-avatar-gallery__grid">
@@ -147,19 +159,33 @@ export default function AvatarSettings() {
                                     <span className="lenya-avatar-option__copy">
                                         <strong>{option.name}</strong>
                                         <small>{option.description}</small>
-                                        <small className={locked ? 'text-muted-foreground' : 'text-primary'}>
+                                        <small
+                                            className={
+                                                locked
+                                                    ? 'text-muted-foreground'
+                                                    : 'text-primary'
+                                            }
+                                        >
                                             {locked
-                                                ? 'نیازمند ' + number(option.requiredXp) + ' XP'
+                                                ? 'نیازمند ' +
+                                                  number(option.requiredXp) +
+                                                  ' XP'
                                                 : option.requiredXp === 0
                                                   ? 'شخصیت پایه'
-                                                  : 'بازشده با ' + number(option.requiredXp) + ' XP'}
+                                                  : 'بازشده با ' +
+                                                    number(option.requiredXp) +
+                                                    ' XP'}
                                         </small>
                                     </span>
                                     <span
                                         className="lenya-avatar-option__check"
                                         aria-hidden="true"
                                     >
-                                        {locked ? <Lock /> : selected ? <Check /> : null}
+                                        {locked ? (
+                                            <Lock />
+                                        ) : selected ? (
+                                            <Check />
+                                        ) : null}
                                     </span>
                                 </button>
                             );
@@ -173,7 +199,7 @@ export default function AvatarSettings() {
                             ? saveError
                             : hasChanges
                               ? 'انتخاب جدید هنوز ذخیره نشده است.'
-                            : 'آواتار فعلی شما ذخیره شده است.'}
+                              : 'آواتار فعلی شما ذخیره شده است.'}
                     </p>
                     <Button
                         type="button"
