@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 final class IndustryWorkflowEvent extends Model
 {
+    use HasTenantScope;
+
     public $timestamps = true;
 
     protected $fillable = [
