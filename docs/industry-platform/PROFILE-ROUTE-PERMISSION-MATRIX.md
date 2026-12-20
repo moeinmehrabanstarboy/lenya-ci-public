@@ -195,19 +195,19 @@ Counts are unique identifiers from the server-owned module contribution catalogu
 | `recycling` | `industrial.recycling` | `material_lot` |
 | `insurance_agency` | `commercial.insurance_agency` | `policy_record`, `claim_case` |
 | `wood_mdf` | `industrial.wood_mdf` | `production_job` |
-| `distribution` | `commercial.distribution` | `delivery_run` |
+| `distribution` | `commercial.distribution` | `delivery_run`, `delivery_stop` |
 | `property_agency` | `commercial.property_agency` | `property_listing` |
 | `hair_salon` | `commercial.hair_salon` | `appointment`, `service_package` |
 | `car_wash` | `commercial.car_wash` | `service_order`, `wash_membership` |
 | `after_sales` | `commercial.after_sales` | `support_case` |
 | `stone_processing` | `industrial.stone_processing` | `stone_job` |
 | `currency_exchange` | `commercial.currency_exchange` | `exchange_service_case` |
-| `retail_trade` | `commercial.iron`, `commercial.tile_ceramic`, `commercial.glass`, `commercial.paint_tools`, `commercial.building_materials`, `commercial.clothing`, `commercial.bags_shoes`, `commercial.eyewear`, `commercial.textile_trade`, `commercial.cosmetics`, `commercial.auto_parts`, `commercial.tire`, `commercial.battery`, `commercial.computer_mobile`, `commercial.home_appliances`, `commercial.electronics`, `commercial.watch`, `commercial.gold_jewelry`, `commercial.stationery`, `commercial.bedding`, `commercial.carpet`, `commercial.safety_equipment`, `commercial.haberdashery`, `commercial.medical_supplies`, `commercial.trading_company` | `item_specification`, `auto_part`, `valuable_item`, `expiry_lot`, `measured_goods`, `special_order`, `assembly_job` |
+| `retail_trade` | `commercial.iron`, `commercial.tile_ceramic`, `commercial.glass`, `commercial.paint_tools`, `commercial.building_materials`, `commercial.clothing`, `commercial.bags_shoes`, `commercial.eyewear`, `commercial.textile_trade`, `commercial.cosmetics`, `commercial.auto_parts`, `commercial.tire`, `commercial.battery`, `commercial.computer_mobile`, `commercial.home_appliances`, `commercial.electronics`, `commercial.watch`, `commercial.gold_jewelry`, `commercial.stationery`, `commercial.bedding`, `commercial.carpet`, `commercial.safety_equipment`, `commercial.haberdashery`, `commercial.medical_supplies`, `commercial.trading_company` | `item_specification`, `auto_part`, `valuable_item`, `expiry_lot`, `measured_goods`, `special_order`; `assembly_job` only for `commercial.computer_mobile` |
 | `contracting_projects` | `contracting.independent`, `contracting.company`, `contracting.project_team` | `contract_record` |
-| `food_retail` | `commercial.confectionery`, `commercial.supermarket`, `commercial.protein_foods`, `commercial.produce_market` | `food_lot`, `food_batch` |
+| `food_retail` | `commercial.confectionery`, `commercial.supermarket`, `commercial.protein_foods`, `commercial.produce_market` | `food_lot`; `food_batch` is exposed only for `commercial.confectionery` |
 | `print_service` | `commercial.print_copy_center` | `print_job` |
 | `hvac_service` | `commercial.heating_cooling` | `service_order` |
-| `catering_service` | `commercial.catering` | `catering_order`, `delivery_stop` |
+| `catering_service` | `commercial.catering` | `catering_order` |
 | `general_service` | `commercial.other_services` | `service_case` |
 | `general_manufacturing` | `industrial.other_manufacturing`, `industrial.tannery`, `industrial.factory`, `industrial.workshop`, `industrial.production_unit`, `industrial.assembly_unit` | `production_job` |
 
