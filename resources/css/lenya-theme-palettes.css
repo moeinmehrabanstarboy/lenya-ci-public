@@ -11,7 +11,11 @@
     --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--sidebar));
     --lenya-color-interactive: var(--primary);
     --lenya-color-interactive-hover: oklch(0.41 0.16 42);
-    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 10%, var(--background));
+    --lenya-color-interactive-soft: color-mix(
+        in oklch,
+        var(--primary) 10%,
+        var(--background)
+    );
 }
 
 :root[data-lenya-palette='blue'] {
@@ -24,7 +28,11 @@
     --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--sidebar));
     --lenya-color-interactive: var(--primary);
     --lenya-color-interactive-hover: oklch(0.4 0.17 255);
-    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 10%, var(--background));
+    --lenya-color-interactive-soft: color-mix(
+        in oklch,
+        var(--primary) 10%,
+        var(--background)
+    );
 }
 
 :root[data-lenya-palette='green'] {
@@ -37,7 +45,11 @@
     --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--sidebar));
     --lenya-color-interactive: var(--primary);
     --lenya-color-interactive-hover: oklch(0.37 0.14 150);
-    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 10%, var(--background));
+    --lenya-color-interactive-soft: color-mix(
+        in oklch,
+        var(--primary) 10%,
+        var(--background)
+    );
 }
 
 :root[data-lenya-palette='red'] {
@@ -50,7 +62,11 @@
     --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--sidebar));
     --lenya-color-interactive: var(--primary);
     --lenya-color-interactive-hover: oklch(0.41 0.17 25);
-    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 10%, var(--background));
+    --lenya-color-interactive-soft: color-mix(
+        in oklch,
+        var(--primary) 10%,
+        var(--background)
+    );
 }
 
 :root.dark[data-lenya-palette='orange'] {
@@ -62,8 +78,16 @@
     --sidebar-ring: var(--ring);
     --sidebar-accent: color-mix(in oklch, var(--primary) 16%, var(--sidebar));
     --lenya-color-interactive: var(--primary);
-    --lenya-color-interactive-hover: color-mix(in oklch, var(--primary) 88%, white);
-    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 16%, var(--background));
+    --lenya-color-interactive-hover: color-mix(
+        in oklch,
+        var(--primary) 88%,
+        white
+    );
+    --lenya-color-interactive-soft: color-mix(
+        in oklch,
+        var(--primary) 16%,
+        var(--background)
+    );
 }
 
 :root.dark[data-lenya-palette='blue'] {
@@ -75,8 +99,16 @@
     --sidebar-ring: var(--ring);
     --sidebar-accent: color-mix(in oklch, var(--primary) 16%, var(--sidebar));
     --lenya-color-interactive: var(--primary);
-    --lenya-color-interactive-hover: color-mix(in oklch, var(--primary) 88%, white);
-    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 16%, var(--background));
+    --lenya-color-interactive-hover: color-mix(
+        in oklch,
+        var(--primary) 88%,
+        white
+    );
+    --lenya-color-interactive-soft: color-mix(
+        in oklch,
+        var(--primary) 16%,
+        var(--background)
+    );
 }
 
 :root.dark[data-lenya-palette='green'] {
@@ -88,8 +120,16 @@
     --sidebar-ring: var(--ring);
     --sidebar-accent: color-mix(in oklch, var(--primary) 16%, var(--sidebar));
     --lenya-color-interactive: var(--primary);
-    --lenya-color-interactive-hover: color-mix(in oklch, var(--primary) 88%, white);
-    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 16%, var(--background));
+    --lenya-color-interactive-hover: color-mix(
+        in oklch,
+        var(--primary) 88%,
+        white
+    );
+    --lenya-color-interactive-soft: color-mix(
+        in oklch,
+        var(--primary) 16%,
+        var(--background)
+    );
 }
 
 :root.dark[data-lenya-palette='red'] {
@@ -101,17 +141,28 @@
     --sidebar-ring: var(--ring);
     --sidebar-accent: color-mix(in oklch, var(--primary) 16%, var(--sidebar));
     --lenya-color-interactive: var(--primary);
-    --lenya-color-interactive-hover: color-mix(in oklch, var(--primary) 88%, white);
-    --lenya-color-interactive-soft: color-mix(in oklch, var(--primary) 16%, var(--background));
+    --lenya-color-interactive-hover: color-mix(
+        in oklch,
+        var(--primary) 88%,
+        white
+    );
+    --lenya-color-interactive-soft: color-mix(
+        in oklch,
+        var(--primary) 16%,
+        var(--background)
+    );
 }
 
 /* A brief pressed response is shared by controls without forcing global motion. */
 .lenya-app-content :where(button, [role='button'], [data-slot='button']) {
-    transition: transform var(--lenya-duration-instant) var(--lenya-easing-standard);
+    transition: transform var(--lenya-duration-instant)
+        var(--lenya-easing-standard);
 }
 
 .lenya-app-content
-    :where(button, [role='button'], [data-slot='button']):active:not(:disabled):not([aria-disabled='true']) {
+    :where(button, [role='button'], [data-slot='button']):active:not(
+        :disabled
+    ):not([aria-disabled='true']) {
     transform: scale(0.985);
 }
 
@@ -121,7 +172,9 @@
     }
 
     .lenya-app-content
-        :where(button, [role='button'], [data-slot='button']):active:not(:disabled):not([aria-disabled='true']) {
+        :where(button, [role='button'], [data-slot='button']):active:not(
+        :disabled
+    ):not([aria-disabled='true']) {
         transform: none;
     }
 }
@@ -175,7 +228,11 @@
 }
 
 .lenya-palette-option:hover {
-    border-color: color-mix(in oklch, var(--lenya-color-interactive) 45%, var(--lenya-color-border));
+    border-color: color-mix(
+        in oklch,
+        var(--lenya-color-interactive) 45%,
+        var(--lenya-color-border)
+    );
 }
 
 .lenya-palette-option[aria-pressed='true'] {
@@ -239,7 +296,11 @@
     flex: 0 0 auto;
     place-items: center;
     border-radius: 999px;
-    background: color-mix(in oklch, var(--lenya-color-interactive) 12%, transparent);
+    background: color-mix(
+        in oklch,
+        var(--lenya-color-interactive) 12%,
+        transparent
+    );
     color: var(--lenya-color-interactive);
 }
 

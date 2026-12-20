@@ -37,11 +37,16 @@ export default function AppearancePalette() {
     const { palette, updatePalette } = useLenyaPalette();
 
     return (
-        <section className="lenya-palette-section" aria-labelledby="lenya-palette-title">
+        <section
+            className="lenya-palette-section"
+            aria-labelledby="lenya-palette-title"
+        >
             <header className="lenya-palette-heading">
                 <div>
                     <h2 id="lenya-palette-title">رنگ‌بندی لنیا</h2>
-                    <p>رنگ اصلی دکمه‌ها، نشانگرها و عناصر تعاملی را انتخاب کن.</p>
+                    <p>
+                        رنگ اصلی دکمه‌ها، نشانگرها و عناصر تعاملی را انتخاب کن.
+                    </p>
                 </div>
             </header>
 
@@ -72,7 +77,10 @@ export default function AppearancePalette() {
                                 <strong>{option.label}</strong>
                                 <span>{option.description}</span>
                             </span>
-                            <span className="lenya-palette-check" aria-hidden="true">
+                            <span
+                                className="lenya-palette-check"
+                                aria-hidden="true"
+                            >
                                 {selected && <Check className="size-4" />}
                             </span>
                         </button>

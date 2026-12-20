@@ -37,7 +37,10 @@ void test('palette preferences use an explicit whitelist and safe browser persis
 });
 
 void test('the palette bootstrap runs with the existing light/dark theme initialization', () => {
-    assert.match(app, /import \{ initializeLenyaPalette \} from '@\/hooks\/use-lenya-palette'/);
+    assert.match(
+        app,
+        /import \{ initializeLenyaPalette \} from '@\/hooks\/use-lenya-palette'/,
+    );
     assert.match(app, /initializeTheme\(\);\s*initializeLenyaPalette\(\);/);
     assert.match(appCss, /@import '\.\/lenya-theme-palettes\.css'/);
 });
@@ -46,11 +49,17 @@ void test('all color variants provide light and dark semantic tokens', () => {
     for (const palette of ['orange', 'blue', 'green', 'red']) {
         assert.match(
             paletteCss,
-            new RegExp(`:root\\[data-lenya-palette=['"]${palette}['"]\\]\\s*\\{[^}]*--primary:`, 's'),
+            new RegExp(
+                `:root\\[data-lenya-palette=['"]${palette}['"]\\]\\s*\\{[^}]*--primary:`,
+                's',
+            ),
         );
         assert.match(
             paletteCss,
-            new RegExp(`:root\\.dark\\[data-lenya-palette=['"]${palette}['"]\\]\\s*\\{[^}]*--primary:`, 's'),
+            new RegExp(
+                `:root\\.dark\\[data-lenya-palette=['"]${palette}['"]\\]\\s*\\{[^}]*--primary:`,
+                's',
+            ),
         );
     }
 

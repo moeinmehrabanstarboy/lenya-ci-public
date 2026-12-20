@@ -56,8 +56,7 @@ function persistPalette(palette: LenyaPalette): void {
 
     try {
         const secure = window.location.protocol === 'https:' ? ';Secure' : '';
-        document.cookie =
-            `lenya-palette=${palette};path=/;max-age=${COOKIE_MAX_AGE};SameSite=Lax${secure}`;
+        document.cookie = `lenya-palette=${palette};path=/;max-age=${COOKIE_MAX_AGE};SameSite=Lax${secure}`;
     } catch {
         // Cookie persistence is optional; the UI remains usable without it.
     }
