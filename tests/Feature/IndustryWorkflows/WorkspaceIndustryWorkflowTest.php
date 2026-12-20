@@ -345,7 +345,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $created++;
         }
 
-        $this->assertSame(57, $created, 'Every selectable workflow-bound Workspace profile must have a successful create path.');
+        $expectedWorkflowProfiles = count(array_filter($profiles, static fn (array $profile): bool => isset($profile['workflow_domain'])));
+        $this->assertSame(65, $expectedWorkflowProfiles, 'Every new specialist Workspace profile must be workflow-bound.');
+        $this->assertSame($expectedWorkflowProfiles, $created, 'Every selectable workflow-bound Workspace profile must have a successful create path.');
         $this->assertDatabaseCount('industry_workflow_items', $created);
         $this->assertDatabaseCount('industry_workflow_events', $created);
     }
