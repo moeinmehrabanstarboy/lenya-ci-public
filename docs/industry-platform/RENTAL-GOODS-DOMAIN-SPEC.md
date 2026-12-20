@@ -51,7 +51,7 @@ Date rules:
 - `start_date` cannot be earlier than the Organization-local current date.
 - `expected_return_date` must be strictly after `start_date`.
 - Booking intervals are treated as half-open: `[start_date, expected_return_date)`.
-- A confirmed booking conflicts with any other confirmed booking or active contract for the same asset when the intervals overlap.
+- A confirmed booking conflicts with any other confirmed booking or active contract for the same asset when the intervals overlap. This check is repeated against active contracts at reservation time, so an asset already handed over cannot receive an overlapping reservation.
 - The asset row is locked inside the transaction before overlap checks and booking insertion. This serializes concurrent attempts for the same asset on databases that support row locks.
 - An idempotency key is bound to the normalized payload hash. Same-key/same-payload retry returns the prior booking; same-key/different-payload is rejected.
 
@@ -154,7 +154,7 @@ Idempotency keys are required for booking creation, booking cancellation, asset 
 | Acceptance condition | Current test evidence |
 |---|---|
 | Owner opens Rental page, registers asset and safely retries booking creation | `test_owner_can_open_rental_page_register_asset_and_replay_booking_without_double_reserving` |
-| Same asset cannot be double-booked; idempotency mismatch is rejected | Included in the booking lifecycle test above |
+| Same asset cannot be double-booked against another booking or active contract; idempotency mismatch is rejected | Included in the booking lifecycle test above |
 | Summary counters are complete beyond bounded page lists | `test_rental_summary_counts_full_scope_beyond_bounded_page_lists` |
 | Reserved asset cannot be retired until booking is cancelled | `test_asset_cannot_be_retired_until_its_booking_is_cancelled` |
 | Branch-scoped manager cannot cross branch read/write boundary | `test_branch_scoped_manager_cannot_read_or_manage_another_branch` |
