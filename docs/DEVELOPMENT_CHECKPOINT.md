@@ -2127,3 +2127,19 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Latest exact-code workflow/status lookup for `bac2245685ceccfd23ce3d75a2d24e632b5b35c2` returned no Actions runs or commit statuses. Predecessor `dbfb5af4...` passed full SQLite and migration rollback/reapply; its static quality failure was only the two Plans import-order findings corrected in `9540cf6...` and `145b2bb...`; predecessor security audit passed; MySQL 8.4 was cancelled. No latest-head CI success is claimed.
 - Owner WAMP/browser RTL/responsive/keyboard/accessibility acceptance, systematic role-by-route deny tests, MySQL high-contention reservation/financial retry tests, official product kit/manual research and remaining occupational domain work are still outstanding.
 - `development` and `main` were not modified; no merge, rebase or force update has been performed.
+
+
+## Industry Pack permission projection and rental validation update — 2026-12-20
+
+- Active feature branch: `feature/lenya-industry-pack-platform`.
+- Latest application/test code head at this checkpoint: `3f671e13e3a4db6acf214f3b3e6162d2e1d7cc08`.
+- Latest mission Checkpoint append: `1ab20091ef59d8f31f00ef9e78b3521eaaaaabb9`.
+- Mission branch remains 314 commits ahead / 97 behind `development`, diverged from `5025b7206f11cd52b054680de421aea2e1bd0200` at last comparison. Current `development` is `4abfec3d804688cd7e00721346ae2904976e0114`; current `main` is `0339f608ea3055254128e7008210a1311838a14d`.
+- Added quota-aware read-only controls across Rental, Procurement, Industry Pack manager and Workspace branding. Read-only projections hide mutation controls, while server-side authorization remains authoritative.
+- Fixed procurement PO conversion projection: now requires `procurement.manage` plus the profile-specific order permission. Added a custom UUID-keyed role regression with `store.manage` but without `procurement.manage`; it must not receive `canConvert=true`.
+- Procurement Feature suite now has 17 authored methods; WorkspaceBrandTest 7; WorkspaceIndustryPackManagementTest 5; Rental workflow test 8. These newly authored quota/permission and rental tests have no confirmed exact-head CI result.
+- Traceability/Acceptance documentation now covers the cross-module quota projection, procurement conversion permission pairing, Rental domain and test evidence.
+- Exact-head workflow/status query for `3f671e13e3a4db6acf214f3b3e6162d2e1d7cc08` returned no Actions runs or commit statuses. No exact-head pass is claimed. Predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814` passed full SQLite and migration rollback/reapply; its formatting-only failures were later corrected; security audit passed; MySQL 8.4 run was cancelled. No local PHPUnit/WAMP/browser acceptance is claimed.
+- PR #174 remains open Draft against `development`; no merge has occurred.
+- Root checkpoint still preserves the exact append-only Development and feature branch tails from the common merge base; this append extends only the feature branch's copy. `development` and `main` remain unchanged.
+- Remaining before merge: obtain exact-head SQLite/static/frontend, MySQL 8.4, Composer/npm audit; owner WAMP and browser RTL/responsive/keyboard/accessibility tests; complete systematic role-by-route and high-contention MySQL testing; complete or explicitly defer remaining occupational-domain scope and vendor manuals; keep accounting-policy-dependent asset posting disabled.
