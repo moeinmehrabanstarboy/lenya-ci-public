@@ -59,7 +59,7 @@ final class LenyaClubExperienceService
             $weeklyCap = max(0, $this->settingInt('weekly_xp_cap', 2000));
             $periodNow = now(config('platform_missions.timezone', 'UTC'));
             $dailyStartUtc = $periodNow->copy()->startOfDay()->utc();
-            $weeklyStartUtc = $periodNow->copy()->startOfWeek()->utc();
+            $weeklyStartUtc = $periodNow->copy()->startOfWeek(\Carbon\Carbon::MONDAY)->utc();
             $dailyEarned = (int) LenyaClubXpLedger::query()->where('user_id', $lockedUser->getKey())
                 ->where('xp_delta', '>', 0)->where('created_at', '>=', $dailyStartUtc)->sum('xp_delta');
             $weeklyEarned = (int) LenyaClubXpLedger::query()->where('user_id', $lockedUser->getKey())
