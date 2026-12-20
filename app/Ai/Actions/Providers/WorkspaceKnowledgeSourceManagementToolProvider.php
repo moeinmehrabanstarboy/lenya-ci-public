@@ -715,7 +715,7 @@ final class WorkspaceKnowledgeSourceManagementToolProvider implements Executable
             ];
         })->values()->all();
 
-        $selected = $records->firstWhere('id', $sourceId);
+        $selected = $history['source'];
         if (! $selected instanceof AiKnowledgeSource || $versions === []) {
             throw new \Illuminate\Database\Eloquent\ModelNotFoundException;
         }
