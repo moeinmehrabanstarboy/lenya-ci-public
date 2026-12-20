@@ -307,7 +307,9 @@ final class WorkspaceIndustryWorkflowService
                 'quantity' => $normalized['quantity'],
                 'unit' => $normalized['unit'],
                 'amount' => $normalized['amount'],
-                'currency' => $normalized['currency'] ?? $organization?->currency,
+                'currency' => $definition['key'] === 'currency_exchange'
+                    ? null
+                    : ($normalized['currency'] ?? $organization?->currency),
                 'status' => $record['initial_status'],
                 'details' => $details,
                 'revision' => 1,
