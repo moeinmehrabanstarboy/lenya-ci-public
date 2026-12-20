@@ -12,7 +12,7 @@ type Props = { game: Game; activeAttempt: Attempt | null; recentAttempt: { id: n
 export default function LenyaClubGameShow({ game, activeAttempt, recentAttempt }: Props) {
     const Icon = game.key === 'inventory' ? Boxes : ChartNoAxesCombined;
     return (
-        <AppLayout breadcrumbs={[{ title: 'Lenya Club', href: '/club' }, { title: 'بازی‌ها', href: '/club/games' }, { title: game.title }]}>
+        <AppLayout breadcrumbs={[{ title: 'Lenya Club', href: '/club' }, { title: 'بازی‌ها', href: '/club/games' }, { title: game.title, href: '/club/games/' + game.key }]}>
             <Head title={game.title} />
             <main dir="rtl" className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
                 <Link href="/club/games" className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
