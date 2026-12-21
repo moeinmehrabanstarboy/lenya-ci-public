@@ -3900,3 +3900,25 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - Local Node/PHP/browser execution was not performed in this environment; a public clone attempt could not resolve github.com. No local or WAMP acceptance is claimed.
 - No migration, permission, tenant boundary, AI/Flame behavior, or main-branch change was made. No merge or PR was performed.
 - Next: inspect exact-head CI results and fix only evidence-backed failures; then continue global navigation translation beyond the admin menu and implement the next Smart Forms/client-server validation slice. Broader page-by-page localization, accessibility/responsive acceptance, undo/feedback, analytics, privacy, and remaining UX roadmap are still incomplete.
+
+
+## Comprehensive UX continuation — AI form draft validation and accessible feedback — 2026-12-20
+
+- Active branch: `development`; exact code candidate before this documentation commit: `e3f859243e8fb4aa445012fc7e2b8105eddb2e2a`.
+- Protected `main` was rechecked at `0339f608ea3055254128e7008210a1311838a14d`; unchanged. No PR, merge, rebase or cherry-pick.
+- Mission source branch `feature/lenya-comprehensive-ux-experience` was inspected read-only and remains diverged from current development; do not use it as an active integration base.
+- Completed incremental AI Form Draft UX:
+  - Browser-side required validation runs before a preview request; blank and whitespace-only required strings are detected.
+  - Preview remains clickable when fields are missing, so validation produces actionable feedback instead of a disabled dead end.
+  - Errors are attached to individual controls; controls expose `aria-invalid`, `aria-describedby` and `aria-required`; focus moves to the first invalid field.
+  - Entered values remain in component state after validation/API errors, and correcting a field clears only that field's error.
+  - Duplicate summary announcements were removed when field-level errors are present.
+  - Form direction follows the selected locale; the AI form's user-facing wrapper messages (18 keys) are present in fa/en/zh/fr/ru.
+  - Existing server-side schema validation, trusted user/tenant/workspace scoping and draft-preview/approval lifecycle were retained; this change does not bypass server validation or execute an operation on preview.
+- Changed files in this slice: `resources/js/components/ai/form-draft-card.tsx`, `resources/js/lib/locale.ts`, `package.json`, new `tests/Frontend/AI/form-draft-validation.test.mjs`.
+- Code/test commits: `2de0f7dbc1fe67d5b7c6b488ba5a862def4f9b92`, `d5eadb6ae5171d9808cd9fd365c4afc381a56533`, `5d319da0534f910722b6162e95d2b772da2095fb`, `8a65ca3bff8d60dbf3d12e0d4944eade263a789b`; formatter-generated Oxfmt-only commit: `e3f859243e8fb4aa445012fc7e2b8105eddb2e2a`.
+- The new frontend contract is registered in `test:frontend:contracts`; it checks client required validation, preview-button availability, focus and ARIA attributes, and all 18 message keys in each of the five locale dictionaries.
+- CI on exact code head `e3f8592...`: tests run `50698766236` pending; Operations MySQL run `50698768802` queued; security audit run `50698771436` in progress. Oxfmt run `50698717259` succeeded on the immediate parent `8a65ca3...` and created the formatter-only commit. AI browser and Persian voice runs `50698717286` / `50698717332` still refer to the parent SHA, so they are not current-head acceptance. No test/build/security pass is claimed for `e3f8592...`.
+- Local Node/PHP/browser execution was not performed because this environment could not resolve github.com for a public clone. No WAMP or visual acceptance is claimed.
+- Still incomplete: server-provided form title/description/field labels/options and backend validation prose are not all localized; Smart Forms are not a shared engine for the entire product; autosave/draft recovery and multi-step flows are open. Full page-by-page localization, accessibility/responsive QA, drag/drop, bulk actions, undo/redo, adaptive UX, search/feature discovery, admin adoption reporting, privacy/analytics and final E2E acceptance remain open.
+- Next: collect exact-head formatter/tests/security/AI-browser results; fix only evidence-backed failures, then continue localization of workspace navigation labels and extend Smart Forms validation parity without weakening server schema/authorization.

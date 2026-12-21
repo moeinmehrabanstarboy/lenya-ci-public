@@ -25,7 +25,7 @@
 | 8 | Smart Navigation | 🟡 ناوبری permission-aware و command center موجود است | recent/pinned/search/collapse پایدار و نقش‌محور |
 | 9 | Bulk Actions | ⬜ باز | انتخاب صفحه/فیلتر، preview، مجوز، نتیجه per-item و undo |
 | 10 | Accessibility / WCAG 2.2 AA | 🟡 focus، بعضی semanticها و reduced-motion موجودند | ممیزی صفحه‌خوان، keyboard، contrast، zoom، dialogs و touch targets |
-| 11 | Smart Forms | 🟡 فرم‌ها و Form Registry موجودند؛ موتور مرکزی سراسری باز | client/server parity، فارسی‌سازی، draft recovery و فرم چندمرحله‌ای مناسب |
+| 11 | Smart Forms | 🟡 Form Registry و AI Form Draft موجودند؛ اعتبارسنجی محلی required، focus نخستین خطا، ARIA و ۱۸ پیام رابط در پنج زبان برای AI Form اضافه شده؛ موتور مرکزی سراسری، ترجمه فراداده/خطاهای سرور، autosave/recovery و فرم چندمرحله‌ای باز | client/server parity، ترجمه همه metadata و پیام‌های Laravel، نگهداری پیش‌نویس و فرم چندمرحله‌ای مناسب |
 | 12 | Undo / Redo | ⬜ باز | history محدود و قابل اعتماد برای عملیات reversible واقعی |
 | 13 | Agentic UX / AI-native | 🟡 AI action workflow موجود است؛ UI شفاف پیشرفت و تأیید باز | plan/step/status/stop/preview/approval و fallback دستی |
 | 14 | Adaptive Experience | ⬜ باز | ترجیحات، نقش، دستگاه و workspace بدون مخفی‌کردن قابلیت‌ها |
@@ -37,7 +37,7 @@
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
 | 21 | Unified Notification Center | 🟡 inbox اعلان پلتفرم موجود است؛ انواع رویداد و ترجیحات باز | دسته‌بندی، جست‌وجو، آرشیو، retry و deduplication |
 | 22 | Collaboration | ⬜ باز | presence/ownership/assignment/review فقط در دامنه‌های دارای همکاری |
-| 23 | Full Internationalization (fa/en/zh/fr/ru) | ⬜ ممیزی و پیاده‌سازی مرکزی باز | ترجمه همه صفحات و پیام‌های سرور، RTL/LTR و عدم hard-code |
+| 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 موتور پنج‌زبانه، منوی مدیریت و پوسته AI Form ترجمه شده‌اند؛ ترجمه سراسری صفحات، عنوان/فیلدهای فرم و پیام‌های backend باز | ترجمه همه صفحات و پیام‌های سرور، RTL/LTR و عدم hard-code |
 | 24 | Date/Time & Timezone | 🟡 Persian Calendar و timezone فعالیت موجودند؛ یکپارچه‌سازی همه ورودی/خروجی باز | شمسی در فارسی، میلادی در چهار زبان، UTC backend و timezone-aware UI |
 | 25 | Mobile-first & Responsive Workspace | 🟡 navigation موبایل موجود؛ پذیرش تمام 131 صفحه باز | safe area، tables، touch و gesture alternatives |
 | 26 | Performance UX | 🟡 loading/route transition/PWA foundations موجود؛ baseline جامع باز | حفظ loading فعلی، کاهش CLS، cache freshness، image/virtualization |
@@ -47,7 +47,7 @@
 | 30 | Clipboard, Deep Links & Sharing | 🟡 Clipboard helper موجود؛ feedback، deep-link و read-only share باز | کپی با feedback، لینک امن و بازیابی حذف |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
 | 32 | Shared Architecture & Services | 🟡 UserPreferenceService اکنون palette، راهنمای dismissal و وضعیت onboarding را account-scoped ذخیره می‌کند؛ locale/layout/form/motion services باز | گسترش allow-list با schema/versioning و قرارداد یکپارچه ترجیحات |
-| 33 | Unit / Integration / E2E | 🟡 تست‌های Feature و frontend contract برای palette، guide و onboarding افزوده شد؛ اجرای exact-head هنوز pending | SQLite/MySQL/PHP/frontend/build/browser green روی SHA نهایی |
+| 33 | Unit / Integration / E2E | 🟡 تست‌های Feature و contract برای palette، guide، onboarding، ترجمه مدیریت و اعتبارسنجی AI Form افزوده شده‌اند؛ اجرای exact-head این برش هنوز pending است | SQLite/MySQL/PHP/frontend/build/browser green روی SHA نهایی |
 | 34 | Security & Tenant Isolation | 🟡 guardها و policyهای موجود؛ regression این مأموریت باز | عدم cross-user/tenant leak، whitelist و server validation |
 | 35 | Visual QA و Route Inventory | 🟡 inventory اولیه 131 صفحه و 86 component موجود | route:list runtime، ماتریس 131 صفحه و مرورگر در breakpointها |
 | 36 | Localization of backend errors/validation | ⬜ باز | ترجمه خطاهای Laravel و API با زبان فعال |
@@ -104,3 +104,14 @@ This section records work performed after the original isolated-branch implement
 - The development frontend formatter run `50698242213` succeeded and produced the Oxfmt-only follow-up commit. Tests, MySQL and security checks for the post-format candidate are still pending/queued; no success claim is made.
 - This slice does not complete global internationalization: workspace navigation group labels, product pages, server validation errors, date/time coverage across all forms, and all other page content still require audit and translation.
 - Next: collect exact-head checks, then continue with the remaining Smart Forms/client-server validation and broader locale coverage.
+
+
+## Development continuation — AI Form Draft client validation — 2026-12-20
+
+- Added required-field validation before requesting a server preview; required text fields also reject whitespace-only values.
+- Kept the preview action enabled so invalid input produces field-level feedback instead of a disabled dead end.
+- Added first-invalid-field focus, `aria-required`, inline `aria-invalid` / `aria-describedby`, and one accessible summary announcement.
+- Preserved entered values on validation/API failure and clear only the corrected field's error.
+- The AI form wrapper messages are now available in fa/en/zh/fr/ru and the form direction follows the selected locale.
+- Registered `tests/Frontend/AI/form-draft-validation.test.mjs` in the frontend contracts script. Exact-head tests/build/browser/security results are not yet confirmed green.
+- Remaining for this feature: translate server-provided form labels/titles/options and server validation responses; evaluate whether common validation primitives should be extracted for non-AI product forms; add autosave/draft recovery only with safe persistence semantics.
