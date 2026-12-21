@@ -540,7 +540,7 @@ export default function BranchMembersPage({
                                 selectableMemberIds.length.toLocaleString(
                                     'fa-IR',
                                 ) +
-                                ' عضو قابل مدیریت در این صفحه'
+                                ' عضو قابل مدیریت در این صفحه · سقف ۵۰ مورد'
                             }
                             clearLabel="پاک‌کردن انتخاب"
                         >
