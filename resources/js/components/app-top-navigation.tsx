@@ -254,66 +254,79 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'personal-finance',
                 title: translate(locale, 'workspace.group.03.title'),
-                description:
-                    normalizeLocale(locale) === 'fa'
-                        ? 'مدیریت مالی روزمره، برنامه‌ریزی و گزارش‌ها'
-                        : '',
+                description: translate(locale, 'workspace.group.03.description'),
                 items: [
                     shortcut(
                         locale,
                         'workspace.item.011.title',
                         'نمای اصلی درآمدها، هزینه‌ها و وضعیت مالی',
                         '/personal-finance',
-                        Wallet,
+                        Wallet,    '',
+    'workspace.item.011.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.012.title',
                         'حساب‌ها و محل نگهداری موجودی',
                         '/personal-finance/accounts',
-                        CreditCard,
+                        CreditCard,    '',
+    'workspace.item.012.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.013.title',
                         'ثبت و مرور درآمدها و هزینه‌ها',
                         '/personal-finance/transactions',
-                        Activity,
+                        Activity,    '',
+    'workspace.item.013.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.014.title',
                         'کنترل بودجه‌ها و سقف هزینه‌ها',
                         '/personal-finance/budgets',
-                        PieChart,
+                        PieChart,    '',
+    'workspace.item.014.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.015.title',
                         'تعریف و پیگیری هدف‌های مالی',
                         '/personal-finance/goals',
-                        Target,
+                        Target,    '',
+    'workspace.item.015.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.016.title',
                         'مدیریت پرداخت‌ها و دریافت‌های تکرارشونده',
                         '/personal-finance/recurring',
-                        Repeat,
+                        Repeat,    '',
+    'workspace.item.016.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.017.title',
                         'رویدادها و سررسیدهای مالی',
                         '/personal-finance/calendar',
-                        CalendarDays,
+                        CalendarDays,    '',
+    'workspace.item.017.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.018.title',
                         'تحلیل و خروجی گزارش‌های مالی',
                         '/personal-finance/reports',
-                        BarChart3,
+                        BarChart3,    '',
+    'workspace.item.018.description',
+
                     ),
                 ],
             });
@@ -323,66 +336,79 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'operations',
                 title: translate(locale, 'workspace.group.04.title'),
-                description:
-                    normalizeLocale(locale) === 'fa'
-                        ? 'گردش‌کارهای فروش، خرید، انبار و صندوق'
-                        : '',
+                description: translate(locale, 'workspace.group.04.description'),
                 items: [
                     shortcut(
                         locale,
                         'workspace.item.019.title',
                         'نمای زنده فعالیت‌های فضای کاری',
                         workspaceBase + '/operations',
-                        Activity,
+                        Activity,    '',
+    'workspace.item.019.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.020.title',
                         'کاتالوگ کالاها، خدمات و واحدها',
                         workspaceBase + '/operations/catalog',
-                        Package,
+                        Package,    '',
+    'workspace.item.020.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.021.title',
                         'موجودی، گردش کالا و انتقال‌ها',
                         workspaceBase + '/operations/inventory',
-                        Boxes,
+                        Boxes,    '',
+    'workspace.item.021.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.022.title',
                         'سفارش‌های فروش و برگشت از فروش',
                         workspaceBase + '/operations/sales',
-                        ShoppingBag,
+                        ShoppingBag,    '',
+    'workspace.item.022.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.023.title',
                         'سفارش‌های خرید و دریافت کالا',
                         workspaceBase + '/operations/purchasing',
-                        ShoppingCart,
+                        ShoppingCart,    '',
+    'workspace.item.023.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.024.title',
                         'صندوق فروش و ثبت سریع سفارش',
                         workspaceBase + '/operations/pos',
-                        CreditCard,
+                        CreditCard,    '',
+    'workspace.item.024.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.025.title',
                         'مشتریان و تأمین‌کنندگان',
                         workspaceBase + '/operations/parties',
-                        Users,
+                        Users,    '',
+    'workspace.item.025.description',
+
                     ),
                     shortcut(
                         locale,
                         'workspace.item.026.title',
                         'شیفت‌های صندوق و ثبت دریافت یا پرداخت',
                         workspaceBase + '/operations/cash-register',
-                        Wallet,
+                        Wallet,    '',
+    'workspace.item.026.description',
+
                     ),
                 ],
             });
