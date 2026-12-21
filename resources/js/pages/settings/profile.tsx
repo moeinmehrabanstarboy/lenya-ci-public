@@ -174,13 +174,15 @@ export default function Profile() {
                                 profileForm.clearErrors('name');
                                 profileValidation.clearFieldError('name');
                             }}
-                            onBlur={() => profileValidation.validateField('name')}
+                            onBlur={() =>
+                                profileValidation.validateField('name')
+                            }
                             name="name"
                             required
                             autoComplete="name"
                             aria-invalid={Boolean(
                                 profileForm.errors.name ??
-                                    profileValidation.errors.name,
+                                profileValidation.errors.name,
                             )}
                             aria-describedby={
                                 profileForm.errors.name ||
@@ -215,18 +217,28 @@ export default function Profile() {
                             className="mt-1 block w-full text-left"
                             value={profileForm.data.email}
                             onChange={(event) => {
-                                profileForm.setData('email', event.target.value);
-                                profileForm.clearErrors('email', 'current_password');
+                                profileForm.setData(
+                                    'email',
+                                    event.target.value,
+                                );
+                                profileForm.clearErrors(
+                                    'email',
+                                    'current_password',
+                                );
                                 profileValidation.clearFieldError('email');
-                                profileValidation.clearFieldError('current_password');
+                                profileValidation.clearFieldError(
+                                    'current_password',
+                                );
                             }}
-                            onBlur={() => profileValidation.validateField('email')}
+                            onBlur={() =>
+                                profileValidation.validateField('email')
+                            }
                             name="email"
                             required
                             autoComplete="username"
                             aria-invalid={Boolean(
                                 profileForm.errors.email ??
-                                    profileValidation.errors.email,
+                                profileValidation.errors.email,
                             )}
                             aria-describedby={
                                 profileForm.errors.email ||
@@ -249,10 +261,7 @@ export default function Profile() {
 
                     <div className="grid gap-2">
                         <Label htmlFor="current_password">
-                            {translate(
-                                locale,
-                                'profile.field.currentPassword',
-                            )}
+                            {translate(locale, 'profile.field.currentPassword')}
                         </Label>
                         <Input
                             id="current_password"
@@ -265,17 +274,23 @@ export default function Profile() {
                                     event.target.value,
                                 );
                                 profileForm.clearErrors('current_password');
-                                profileValidation.clearFieldError('current_password');
+                                profileValidation.clearFieldError(
+                                    'current_password',
+                                );
                             }}
                             onBlur={() =>
-                                profileValidation.validateField('current_password')
+                                profileValidation.validateField(
+                                    'current_password',
+                                )
                             }
                             name="current_password"
                             autoComplete="current-password"
-                            required={profileForm.data.email !== auth.user.email}
+                            required={
+                                profileForm.data.email !== auth.user.email
+                            }
                             aria-invalid={Boolean(
                                 profileForm.errors.current_password ??
-                                    profileValidation.errors.current_password,
+                                profileValidation.errors.current_password,
                             )}
                             aria-describedby={
                                 profileForm.errors.current_password ||
