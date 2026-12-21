@@ -5129,3 +5129,48 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Remaining limitation: this builder currently manages the six personal dashboard overview blocks. Extending the same workspace-layout service to additional permitted dashboard surfaces and other configurable panels remains future development work.
 - Next development action: continue the remaining mission systems, beginning with broader shared layout/drag-drop integration for permitted workspace panels and UAC/profile cards, then bulk actions, smart forms, unified search/pinning, Undo/Redo, notifications, Agentic UX, accessibility/localization completion, privacy and analytics coverage. Continue to defer tests and experiments until the final phase.
 - Preserve `main`; no branch or PR merge is authorized.
+
+
+## UX mission continuation — permission-aware pinned and recent navigation — 2026-12-20
+
+- Active branch: `development`.
+- Development code head before this checkpoint: `b4b662480dc5e2ff2f7a6c4732d6272656381ee0`.
+- Main was re-read at `0339f608ea3055254128e7008210a1311838a14d`; no operation was performed on `main`.
+- Owner instruction remains in force: complete feature development before running tests or experiments. No tests, builds, formatters, static analysis, migrations, browser checks, security audits or CI runs were executed for this work. Test coverage has been authored only.
+- Navigation preferences are stored per account through the existing `user_preferences` table and are automatically shared in `uxPreferences` by `HandleInertiaRequests`.
+- New per-account navigation preference shape:
+  - `pinned`: up to 12 internal shortcut paths.
+  - `recent`: up to 8 recently selected shortcut paths.
+  - `usage`: usage counters for up to 40 shortcut paths.
+- Server-side safety and isolation:
+  - `UserPreferenceService::isAllowedNavigationHref` accepts only bounded internal path syntax; external URLs, query strings, fragments, percent-encoded paths and path traversal are rejected.
+  - Pin and usage updates are serialized under a user-row lock so parallel tabs do not overwrite each other's changes.
+  - Per-account data remains separate; no workspace content or sensitive form data is stored.
+  - Both mutation endpoints require authentication and apply throttling.
+  - Frontend pinned/recent items are resolved against the current role- and workspace-permission-aware `buildShortcutGroups` catalogue. A stored path that is no longer available is omitted from the UI.
+- Backend files:
+  - `app/Services/UserPreferences/UserPreferenceService.php`
+  - `app/Http/Controllers/Settings/UpdateNavigationShortcutPinController.php`
+  - `app/Http/Controllers/Settings/RecordNavigationShortcutUseController.php`
+  - `routes/settings.php`
+- Frontend and visual files:
+  - `resources/js/lib/navigation-preferences.ts`
+  - `resources/js/components/app-top-navigation.tsx`
+  - `resources/js/components/app-workspace-navigation.tsx`
+  - `resources/js/lib/locale.ts`
+  - `resources/css/app-navigation.css`
+  - `resources/css/app-workspace-sidebar.css`
+- UX behavior:
+  - Command Center now shows pinned, recent and frequently used shortcuts when search is empty.
+  - Shortcut cards include accessible pin/unpin controls.
+  - Sidebar shows pinned shortcuts only when they are part of the current available navigation catalogue.
+  - Successful command-center and sidebar shortcut selections record a bounded usage event; branch-setup-required actions do not count as navigation until the user can proceed.
+  - Frequent shortcuts rank by per-account usage count; recent shortcuts preserve recency order; pinned shortcuts retain user selection but are ranked by usage.
+  - All new labels, pin feedback and section names are translated in all five locales.
+- Test code authored but not executed:
+  - `tests/Feature/Settings/NavigationPreferenceTest.php`: pin/unpin, per-account isolation, recent ordering, usage counts, path rejection, server cap and guest access.
+  - `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`: permission-aware filtering, same-origin/CSRF client requests, usage and pinned/recent/frequent UI, bounded preferences and five-locale labels.
+- Current verification status: source review only. No test or build result is claimed.
+- Remaining limitation: shortcut use tracking covers the shared command center and workspace sidebar shortcut links. Other product entry points (deep links, cards, notifications and inline actions) are not yet included in the shortcut-usage index.
+- Next development action: proceed with the next mission subsystem: shared bulk-selection/action infrastructure for tables and item lists, while retaining per-item authorization, per-item results, previews for sensitive operations and undo only for operations proven reversible. Continue to defer tests and experiments until the final phase.
+- Preserve `main`; no branch or PR merge is authorized.
