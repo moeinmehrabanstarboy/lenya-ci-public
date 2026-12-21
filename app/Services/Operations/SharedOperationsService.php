@@ -5071,12 +5071,10 @@ class SharedOperationsService
                     $maximumAppliedDiscount = $discountPercent;
                 }
 
-                $lines[] = [
+                $lineRecord = [
                     'product_id' => $product->id,
                     'quantity' => $quantity,
                     'unit_price' => $price,
-                    'discount_percent' => $discountPercent,
-                    'discount_amount' => $discountAmount,
                     'entered_quantity' => $enteredQuantity,
                     'entered_unit_id' => $enteredUnitId,
                     'unit_conversion_factor' => $conversionFactor,
@@ -5090,6 +5088,11 @@ class SharedOperationsService
                     'weight_recorded_by' => $weight['weight_recorded_by'],
                     'weight_recorded_at' => $weight['weight_recorded_at'],
                 ];
+                if ($kind === 'sale') {
+                    $lineRecord['discount_percent'] = $discountPercent;
+                    $lineRecord['discount_amount'] = $discountAmount;
+                }
+                $lines[] = $lineRecord;
             }
             if (filled($data['idempotency_key'] ?? null) && DB::table($table)->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این سفارش قبلاً ثبت شده است.']);
@@ -5632,7 +5635,7 @@ class SharedOperationsService
                     ->update($values);
             } else {
                 $values['created_at'] = now();
-                DB::table('operations_sales_discount_policies')->insert($values);
+                $policyId = (int) DB::table('operations_sales_discount_policies')->insertGetId($values);
             }
 
             $this->audit(
@@ -5641,7 +5644,7 @@ class SharedOperationsService
                 $actor->getKey(),
                 'operations.sales.discount_policy.updated',
                 'operations_sales_discount_policy',
-                (int) ($current->id ?? 0),
+                $current ? (int) $current->id : $policyId,
                 [
                     'max_discount_percent' => $maximum,
                     'approval_level_1_threshold_percent' => $levelOne,
