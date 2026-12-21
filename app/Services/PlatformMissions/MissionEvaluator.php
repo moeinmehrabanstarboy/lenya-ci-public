@@ -83,6 +83,11 @@ final class MissionEvaluator
     {
         return DB::transaction(function () use ($user, $mission, $sourceId): bool {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                return false;
+            }
+
             $lockedMission = PlatformMission::query()->whereKey($mission->getKey())->lockForUpdate()->firstOrFail();
 
             if (! $lockedMission->isAvailableAt()) {
