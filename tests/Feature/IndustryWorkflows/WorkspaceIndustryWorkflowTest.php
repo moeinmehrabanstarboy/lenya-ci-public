@@ -1102,6 +1102,119 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('claim_case', $created->record_type);
         $this->assertSame('reported', $created->status);
 
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $created,
+                $owner,
+                'submitted_to_insurer',
+                1,
+                'industry-workflow.claim-submit-without-docs.0001',
+            );
+            $this->fail('A claim cannot be submitted to the insurer without a documentation reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $documentedClaim = $service->updateDetails(
+            $workspace,
+            $branch,
+            $created,
+            $owner,
+            ['documentation_reference' => 'CLAIM-DOCUMENTS-001'],
+            1,
+            'industry-workflow.claim-documents.0001',
+        );
+        $submittedClaim = $service->transition(
+            $workspace,
+            $branch,
+            $documentedClaim,
+            $owner,
+            'submitted_to_insurer',
+            2,
+            'industry-workflow.claim-submitted.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $submittedClaim,
+                $owner,
+                'under_review',
+                3,
+                'industry-workflow.claim-review-without-reference.0001',
+            );
+            $this->fail('The insurer review stage requires the insurer case reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $referencedClaim = $service->updateDetails(
+            $workspace,
+            $branch,
+            $created,
+            $owner,
+            ['insurer_case_reference' => 'INSURER-CASE-VALID-001'],
+            3,
+            'industry-workflow.claim-insurer-reference.0001',
+        );
+        $underReviewClaim = $service->transition(
+            $workspace,
+            $branch,
+            $referencedClaim,
+            $owner,
+            'under_review',
+            4,
+            'industry-workflow.claim-under-review.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $underReviewClaim,
+                $owner,
+                'decision_recorded',
+                5,
+                'industry-workflow.claim-decision-without-reference.0001',
+            );
+            $this->fail('The insurer decision stage requires an official decision reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $decisionDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $created,
+            $owner,
+            ['insurer_decision_reference' => 'INSURER-DECISION-VALID-001'],
+            5,
+            'industry-workflow.claim-decision-reference.0001',
+        );
+        $decisionRecorded = $service->transition(
+            $workspace,
+            $branch,
+            $decisionDetails,
+            $owner,
+            'decision_recorded',
+            6,
+            'industry-workflow.claim-decision-recorded.0001',
+        );
+        $closedClaim = $service->transition(
+            $workspace,
+            $branch,
+            $decisionRecorded,
+            $owner,
+            'closed',
+            7,
+            'industry-workflow.claim-closed.0001',
+        );
+        $this->assertSame('closed', $closedClaim->status);
+        $this->assertSame(8, (int) $closedClaim->revision);
+
         $duplicateClaim = $validClaim;
         $duplicateClaim['idempotency_key'] = 'industry-workflow.claim-duplicate-reference.0001';
 
@@ -1127,7 +1240,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $this->assertDatabaseCount('industry_workflow_items', 2);
-        $this->assertDatabaseCount('industry_workflow_events', 5);
+        $this->assertDatabaseCount('industry_workflow_events', 12);
     }
 
     public function test_distribution_stops_require_an_open_run_and_unique_in_range_sequences(): void
