@@ -24,6 +24,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+import BulkActionConfirmDialog from '@/components/workspaces/core/BulkActionConfirmDialog';
 import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -140,6 +141,10 @@ export default function WorkspaceMembers({
     const [ownershipPasswordError, setOwnershipPasswordError] = useState<
         string | null
     >(null);
+    const [bulkActionPreview, setBulkActionPreview] = useState<{
+        status: 'active' | 'inactive';
+        userIds: number[];
+    } | null>(null);
     const selectableMembers = members.filter(
         (member) =>
             member.canBulkManage &&
@@ -162,16 +167,14 @@ export default function WorkspaceMembers({
 
         if (userIds.length === 0 || pendingMutation !== null) return;
 
-        const statusLabel = status === 'active' ? 'فعال' : 'غیرفعال';
-        const confirmation =
-            'وضعیت ' +
-            userIds.length.toLocaleString('fa-IR') +
-            ' عضو انتخاب‌شده به «' +
-            statusLabel +
-            '» تغییر کند؟ هر عضو جداگانه از نظر نقش، مجوز و سهمیه بررسی می‌شود.';
+        setBulkActionPreview({ status, userIds });
+    }
 
-        if (!window.confirm(confirmation)) return;
+    function confirmBulkUpdateStatus() {
+        if (!bulkActionPreview || pendingMutation !== null) return;
 
+        const { status, userIds } = bulkActionPreview;
+        setBulkActionPreview(null);
         runMutation(
             'bulk-member-status:' + status,
             'عملیات گروهی وضعیت اعضا ثبت شد. نتیجه هر عضو در گزارش زیر نمایش داده می‌شود.',
@@ -1227,6 +1230,40 @@ export default function WorkspaceMembers({
                 </section>
             </div>
 
+            <BulkActionConfirmDialog
+                open={bulkActionPreview !== null}
+                onOpenChange={(open) => {
+                    if (!open) setBulkActionPreview(null);
+                }}
+                title={
+                    bulkActionPreview?.status === 'active'
+                        ? 'تأیید فعال‌سازی گروهی اعضا'
+                        : 'تأیید غیرفعال‌سازی گروهی اعضا'
+                }
+                description="فقط اعضای انتخاب‌شده در این فضای کاری بررسی می‌شوند. هر تغییر جداگانه از مجوز مدیریت، نقش، وضعیت اشتراک و محدودیت ظرفیت عبور می‌کند."
+                confirmLabel={
+                    bulkActionPreview?.status === 'active'
+                        ? 'فعال‌سازی اعضا'
+                        : 'غیرفعال‌سازی اعضا'
+                }
+                cancelLabel="بازگشت"
+                items={
+                    bulkActionPreview
+                        ? members
+                              .filter((member) =>
+                                  bulkActionPreview.userIds.includes(member.id),
+                              )
+                              .map((member) => ({
+                                  id: member.id,
+                                  label: member.name,
+                                  description: roleLabel(member.role),
+                              }))
+                        : []
+                }
+                warning="مالک فضای کاری و حساب کاربری خودتان قابل تغییر از طریق این عملیات نیستند. نتیجه هر عضو به‌صورت مستقل گزارش می‌شود."
+                pending={pendingMutation === 'bulk-member-status:active' || pendingMutation === 'bulk-member-status:inactive'}
+                onConfirm={confirmBulkUpdateStatus}
+            />
             <Dialog
                 open={ownershipTarget !== null}
                 onOpenChange={closeOwnershipDialog}
