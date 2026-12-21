@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import { ArrowRight, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -8,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 import {
     Dialog,
     DialogContent,
@@ -34,7 +37,20 @@ export default function EditWorkspaceSettings({
 }: Props) {
     const [archiving, setArchiving] = useState(false);
     const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const form = useForm({ name: workspace.name });
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            name: {
+                label: translate(locale, 'workspace.create.field.name'),
+                required: true,
+                minLength: 1,
+                maxLength: 150,
+            },
+        },
+        locale,
+    );
 
     function archiveWorkspace() {
         if (!canArchive || archiving) return;
@@ -58,8 +74,29 @@ export default function EditWorkspaceSettings({
             return;
         }
 
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#workspace-settings-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
+            });
+            return;
+        }
+
         form.patch('/workspaces/' + workspace.id + '/settings', {
             preserveScroll: true,
+            onSuccess: () => validation.clearErrors(),
+            onError: () => {
+                window.requestAnimationFrame(() => {
+                    document
+                        .querySelector<HTMLElement>(
+                            '#workspace-settings-form [aria-invalid="true"]',
+                        )
+                        ?.focus();
+                });
+            },
         });
     }
 
@@ -93,6 +130,8 @@ export default function EditWorkspaceSettings({
                     description="نام نمایشی فضای کاری را ویرایش کنید."
                 >
                     <form
+                        id="workspace-settings-form"
+                        noValidate
                         onSubmit={submit}
                         className="workspace-settings-form space-y-5"
                     >
@@ -105,11 +144,20 @@ export default function EditWorkspaceSettings({
                                 value={form.data.name}
                                 maxLength={150}
                                 required
-                                onChange={(event) =>
-                                    form.setData('name', event.target.value)
+                                onChange={(event) => {
+                                    form.setData('name', event.target.value);
+                                    form.clearErrors('name');
+                                    validation.clearFieldError('name');
+                                }}
+                                onBlur={() => validation.validateField('name')}
+                                aria-invalid={Boolean(
+                                    form.errors.name ?? validation.errors.name,
+                                )}
+                                aria-describedby={
+                                    form.errors.name || validation.errors.name
+                                        ? 'workspace-name-error workspace-name-help'
+                                        : 'workspace-name-help'
                                 }
-                                aria-invalid={Boolean(form.errors.name)}
-                                aria-describedby="workspace-name-help"
                             />
                             <p
                                 id="workspace-name-help"
@@ -118,7 +166,13 @@ export default function EditWorkspaceSettings({
                                 آدرس داخلی فضای کاری به‌صورت خودکار و یکتا
                                 به‌روزرسانی می‌شود.
                             </p>
-                            <InputError message={form.errors.name} />
+                            <InputError
+                                id="workspace-name-error"
+                                role="alert"
+                                message={
+                                    form.errors.name ?? validation.errors.name
+                                }
+                            />
                         </div>
 
                         <div className="space-y-2">
