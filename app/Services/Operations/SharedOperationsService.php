@@ -69,7 +69,7 @@ class SharedOperationsService
         if ($shouldLock) {
             $tenantMembershipQuery->lockForUpdate();
         }
-        $tenantMembership = $accountIsEnabled && $tenantMembershipQuery->exists();
+        $tenantMembership = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
 
         if (! $tenantMembership) {
             throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant و Workspace لازم است.');
@@ -215,7 +215,7 @@ class SharedOperationsService
             if (DB::transactionLevel() > 0) {
                 $organizationManagerQuery->lockForUpdate();
             }
-            $isOrganizationManager = $organizationManagerQuery->exists();
+            $isOrganizationManager = $organizationManagerQuery->first() !== null;
 
             $branchManagerQuery = DB::table('branch_memberships')
                 ->where('tenant_id', $tenantId)
@@ -227,7 +227,7 @@ class SharedOperationsService
             if (DB::transactionLevel() > 0) {
                 $branchManagerQuery->lockForUpdate();
             }
-            $isBranchManager = $branchManagerQuery->exists();
+            $isBranchManager = $branchManagerQuery->first(['user_id']) !== null;
 
             if (! $isOrganizationManager && ! $isBranchManager) {
                 return false;
@@ -298,7 +298,7 @@ class SharedOperationsService
         if ($write && DB::transactionLevel() > 0) {
             $allowedQuery->lockForUpdate();
         }
-        $allowed = $allowedQuery->exists();
+        $allowed = $allowedQuery->first() !== null;
 
         if (! $allowed) {
             throw new AuthorizationException('به انبار یا مرکز تولید این شعبه دسترسی ندارید.');
