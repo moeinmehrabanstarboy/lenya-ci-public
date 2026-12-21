@@ -10,6 +10,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Workspaces\LeaveWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,6 +21,27 @@ use Tests\TestCase;
 class WorkspaceMembershipLifecycleTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_disabled_account_cannot_leave_workspace_through_direct_service_invocation(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+        $member->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\\Illuminate\\Auth\\Access\\AuthorizationException::class);
+        app(LeaveWorkspace::class)->execute($workspace, $tenant, $member);
+    }
+
+    public function test_suspended_tenant_member_cannot_leave_workspace_through_direct_service_invocation(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(\\Illuminate\\Auth\\Access\\AuthorizationException::class);
+        app(LeaveWorkspace::class)->execute($workspace, $tenant, $member);
+    }
 
     public function test_member_can_leave_workspace_without_losing_tenant_membership(): void
     {
