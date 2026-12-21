@@ -8,6 +8,7 @@ import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 
 import '../../../css/settings-avatar.css';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type AvatarOption = {
     key: FlameAvatarFigure;
@@ -23,15 +24,38 @@ type PageProps = {
     avatarOptions: AvatarOption[];
 };
 
-const number = (value: number) => value.toLocaleString('fa-IR');
+const avatarNameKeys: Record<FlameAvatarFigure, string> = {
+    keeper: 'avatar.figure.keeper.name',
+    visitor: 'avatar.figure.visitor.name',
+    sprout: 'avatar.figure.sprout.name',
+    sentinel: 'avatar.figure.sentinel.name',
+    lantern: 'avatar.figure.lantern.name',
+    flame: 'avatar.figure.flame.name',
+    warden: 'avatar.figure.warden.name',
+};
+
+const avatarDescriptionKeys: Record<FlameAvatarFigure, string> = {
+    keeper: 'avatar.figure.keeper.description',
+    visitor: 'avatar.figure.visitor.description',
+    sprout: 'avatar.figure.sprout.description',
+    sentinel: 'avatar.figure.sentinel.description',
+    lantern: 'avatar.figure.lantern.description',
+    flame: 'avatar.figure.flame.description',
+    warden: 'avatar.figure.warden.description',
+};
 
 export default function AvatarSettings() {
-    const { selectedAvatar, currentXp, avatarOptions } =
-        usePage<PageProps>().props;
+    const { selectedAvatar, currentXp, avatarOptions, locale: localePreference } =
+        usePage<PageProps & { locale?: string }>().props;
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
+    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
+    const number = (value: number) => numberFormatter.format(value);
     const [draftAvatar, setDraftAvatar] = useState(selectedAvatar);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
     const hasChanges = draftAvatar !== selectedAvatar;
+    const selectedOption = avatarOptions.find((option) => option.key === draftAvatar);
 
     useEffect(() => {
         setDraftAvatar(selectedAvatar);
@@ -49,7 +73,7 @@ export default function AvatarSettings() {
                 onStart: () => setSaving(true),
                 onError: (errors) => {
                     setSaveError(
-                        errors.flame_avatar_figure ?? 'ذخیره آواتار انجام نشد.',
+                        errors.flame_avatar_figure ?? translate(locale, 'avatar.save.error'),
                     );
                 },
                 onSuccess: () => setSaveError(null),
@@ -60,19 +84,19 @@ export default function AvatarSettings() {
 
     return (
         <>
-            <Head title="انتخاب آواتار" />
-            <h1 className="sr-only">انتخاب آواتار دستیار</h1>
+            <Head title={translate(locale, 'avatar.page.title')} />
+            <h1 className="sr-only">{translate(locale, 'avatar.page.title')}</h1>
 
-            <div className="lenya-avatar-settings" dir="rtl">
+            <div className="lenya-avatar-settings" dir={direction}>
                 <Heading
                     variant="small"
-                    title="انتخاب آواتار"
-                    description="شخصیت‌های Visi با پیشرفت در Lenya Club باز می‌شوند."
+                    title={translate(locale, 'avatar.page.title')}
+                    description={translate(locale, 'avatar.heading.description')}
                 />
 
                 <section
                     className="lenya-avatar-preview"
-                    aria-label="پیش‌نمایش آواتار انتخاب‌شده"
+                    aria-label={translate(locale, 'avatar.preview.aria')}
                 >
                     <div
                         className="lenya-avatar-preview__ambient"
@@ -81,19 +105,16 @@ export default function AvatarSettings() {
                     <div className="lenya-avatar-preview__copy">
                         <span className="lenya-avatar-preview__eyebrow">
                             <Sparkles aria-hidden="true" />
-                            شخصیت انتخابی شما
+{translate(locale, 'avatar.selected')}
                         </span>
                         <h2>
-                            {avatarOptions.find(
-                                (option) => option.key === draftAvatar,
-                            )?.name ?? 'شعله'}
+                            {translate(locale, selectedOption ? avatarNameKeys[selectedOption.key] : 'avatar.figure.flame.name')}
                         </h2>
                         <p>
-                            احساسات، حرکات طبیعی و واکنش‌های متنی روی همه
-                            شخصیت‌های بازشده فعال هستند.
+                            {translate(locale, 'avatar.description')}
                         </p>
                         <p className="mt-2 text-sm font-semibold text-primary">
-                            تجربه شما: {number(currentXp)} XP
+                            {translate(locale, 'avatar.xp', { xp: number(currentXp) })}
                         </p>
                     </div>
                     <div className="lenya-avatar-preview__figure">
@@ -103,7 +124,7 @@ export default function AvatarSettings() {
                             variant="hero"
                             showMicrophone={false}
                             figure={draftAvatar}
-                            label="پیش‌نمایش زنده آواتار دستیار"
+                            label={translate(locale, 'avatar.livePreview')}
                         />
                     </div>
                 </section>
@@ -115,11 +136,10 @@ export default function AvatarSettings() {
                     <div className="lenya-avatar-gallery__heading">
                         <div>
                             <h2 id="lenya-avatar-gallery-heading">
-                                شخصیت‌های Visi
+                                {translate(locale, 'avatar.gallery.title')}
                             </h2>
                             <p>
-                                با تکمیل مأموریت‌ها و فعالیت‌های آموزشی، شخصیت‌های
-                                بیشتری باز می‌شوند.
+                                {translate(locale, 'avatar.gallery.description')}
                             </p>
                         </div>
                         <span>
@@ -128,7 +148,7 @@ export default function AvatarSettings() {
                                     (option) => option.unlocked,
                                 ).length
                             }{' '}
-                            از {avatarOptions.length} باز
+                            {translate(locale, 'avatar.gallery.unlockedCount', { unlocked: number(avatarOptions.filter((option) => option.unlocked).length), total: number(avatarOptions.length) })}
                         </span>
                     </div>
 
@@ -157,8 +177,8 @@ export default function AvatarSettings() {
                                         <span className="lenya-avatar-option__body" />
                                     </span>
                                     <span className="lenya-avatar-option__copy">
-                                        <strong>{option.name}</strong>
-                                        <small>{option.description}</small>
+                                        <strong>{translate(locale, avatarNameKeys[option.key])}</strong>
+                                        <small>{translate(locale, avatarDescriptionKeys[option.key])}</small>
                                         <small
                                             className={
                                                 locked
@@ -167,14 +187,10 @@ export default function AvatarSettings() {
                                             }
                                         >
                                             {locked
-                                                ? 'نیازمند ' +
-                                                  number(option.requiredXp) +
-                                                  ' XP'
+                                                ? translate(locale, 'avatar.requirement.locked', { xp: number(option.requiredXp) })
                                                 : option.requiredXp === 0
-                                                  ? 'شخصیت پایه'
-                                                  : 'بازشده با ' +
-                                                    number(option.requiredXp) +
-                                                    ' XP'}
+                                                  ? translate(locale, 'avatar.requirement.base')
+                                                  : translate(locale, 'avatar.requirement.unlocked', { xp: number(option.requiredXp) })}
                                         </small>
                                     </span>
                                     <span
@@ -198,15 +214,15 @@ export default function AvatarSettings() {
                         {saveError
                             ? saveError
                             : hasChanges
-                              ? 'انتخاب جدید هنوز ذخیره نشده است.'
-                              : 'آواتار فعلی شما ذخیره شده است.'}
+                              ? translate(locale, 'avatar.save.unsaved')
+                              : translate(locale, 'avatar.save.saved')}
                     </p>
                     <Button
                         type="button"
                         onClick={saveAvatar}
                         disabled={!hasChanges || saving}
                     >
-                        {saving ? 'در حال ذخیره…' : 'ذخیره آواتار'}
+                        {saving ? translate(locale, 'avatar.save.pending') : translate(locale, 'avatar.save.action')}
                     </Button>
                 </div>
             </div>
@@ -217,7 +233,7 @@ export default function AvatarSettings() {
 AvatarSettings.layout = {
     breadcrumbs: [
         {
-            title: 'انتخاب آواتار',
+            title: 'avatar.page.title',
             href: '/settings/avatar',
         },
     ],
