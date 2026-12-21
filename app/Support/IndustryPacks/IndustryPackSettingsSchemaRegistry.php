@@ -630,22 +630,6 @@ final class IndustryPackSettingsSchemaRegistry
                     'label' => 'الزام ثبت مرجع تصمیم بیمه‌گر پیش از بستن پرونده',
                     'default' => false,
                 ],
-            ],
-        ],
-        'insurance_agency.policies' => [
-            'label' => 'تنظیمات اداری صدور بیمه‌نامه',
-            'fields' => [
-                'default_period' => [
-                    'type' => 'enum',
-                    'label' => 'بازه پیش‌فرض گزارش',
-                    'values' => ['week', 'month', 'quarter'],
-                    'default' => 'month',
-                ],
-                'compare_previous_period' => [
-                    'type' => 'boolean',
-                    'label' => 'مقایسه با دوره قبل',
-                    'default' => false,
-                ],
                 'require_quote_reference_before_issuance' => [
                     'type' => 'boolean',
                     'label' => 'الزام مرجع پیشنهاد بیمه‌گر پیش از صدور',

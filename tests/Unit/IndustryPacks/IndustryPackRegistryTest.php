@@ -254,8 +254,6 @@ final class IndustryPackRegistryTest extends TestCase
                 'general_manufacturing.production',
                 'contracting_projects.workflow',
                 'insurance_agency.administration',
-                'insurance_agency.policies',
-                'insurance_agency.policies',
             ],
             IndustryPackSettingsSchemaRegistry::ids(),
         );
@@ -715,24 +713,6 @@ final class IndustryPackRegistryTest extends TestCase
 
 
     #[Test]
-    public function insurance_agency_profile_resolves_to_server_owned_policy_settings(): void
-    {
-        $manifest = app(IndustryPackRegistry::class)->forProfile('commercial.insurance_agency');
-        $this->assertSame((string) config('industry-packs.pack_version'), $manifest->version());
-        $this->assertSame('insurance_agency.policies', $manifest->toArray()['settings_schema']);
-
-        $defaults = IndustryPackSettingsSchemaRegistry::defaults('insurance_agency.policies');
-        $this->assertFalse($defaults['require_quote_reference_before_issuance']);
-        $this->assertFalse($defaults['require_commission_policy_reference_before_issuance']);
-        $this->assertFalse($defaults['require_installment_plan_reference_before_activation']);
-
-        $this->expectException(InvalidArgumentException::class);
-        IndustryPackSettingsSchemaRegistry::normalize('insurance_agency.policies', [
-            'auto_issue_policies' => true,
-        ]);
-    }
-
-    #[Test]
     public function catering_profile_resolves_to_operational_settings_with_safe_defaults(): void
     {
         $manifest = app(IndustryPackRegistry::class)->forProfile('commercial.catering');
@@ -793,6 +773,9 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_policy_reference_before_activation']);
         $this->assertFalse($defaults['require_documentation_before_claim_submission']);
         $this->assertFalse($defaults['require_insurer_decision_before_claim_closure']);
+        $this->assertFalse($defaults['require_quote_reference_before_issuance']);
+        $this->assertFalse($defaults['require_commission_policy_reference_before_issuance']);
+        $this->assertFalse($defaults['require_installment_plan_reference_before_activation']);
     }
 
 }
