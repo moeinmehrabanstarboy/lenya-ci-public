@@ -753,8 +753,12 @@ export default function BranchTransfersPage({
                                             key={index}
                                             role="group"
                                             aria-label={`قلم انتقال ${index + 1}`}
-                                            tabIndex={itemServerError ? -1 : undefined}
-                                            aria-invalid={Boolean(itemServerError)}
+                                            tabIndex={
+                                                itemServerError ? -1 : undefined
+                                            }
+                                            aria-invalid={Boolean(
+                                                itemServerError,
+                                            )}
                                             aria-describedby={
                                                 itemServerError
                                                     ? `transfer-item-error-${index}`
@@ -1088,7 +1092,10 @@ export default function BranchTransfersPage({
                                     role="alert"
                                     className="text-sm text-destructive"
                                 >
-                                    {translate(locale, 'forms.validation.summary')}
+                                    {translate(
+                                        locale,
+                                        'forms.validation.summary',
+                                    )}
                                 </p>
                             )}
                             <div className="flex flex-wrap gap-2">
