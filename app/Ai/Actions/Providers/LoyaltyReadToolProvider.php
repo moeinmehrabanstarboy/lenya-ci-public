@@ -179,12 +179,18 @@ final class LoyaltyReadToolProvider implements AiToolProvider
             return null;
         }
 
+        $workspaceIsAvailable = DB::table('workspaces')
+            ->where('id', $workspace->getKey())
+            ->where('tenant_id', $tenant->getKey())
+            ->where('type', 'business')
+            ->whereNull('archived_at')
+            ->exists();
         $accountIsEnabled = DB::table('users')
             ->where('id', $actor->getKey())
             ->whereNull('disabled_at')
             ->exists();
 
-        $tenantMember = $accountIsEnabled && DB::table('tenant_user')
+        $tenantMember = $workspaceIsAvailable && $accountIsEnabled && DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
