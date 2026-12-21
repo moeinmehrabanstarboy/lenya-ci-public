@@ -5902,6 +5902,55 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $this->assertSame('POLICY-CASE-001', $firstPolicy->details['policy_reference']);
+
+        $quoted = $service->transition(
+            $workspace, $branch, $firstPolicy, $owner, 'quoted', 1,
+            'industry-workflow.insurance-case-policy-quoted.0001',
+        );
+        $awaitingDocuments = $service->transition(
+            $workspace, $branch, $quoted, $owner, 'awaiting_documents', 2,
+            'industry-workflow.insurance-case-policy-docs.0001',
+        );
+        $issued = $service->transition(
+            $workspace, $branch, $awaitingDocuments, $owner, 'issued', 3,
+            'industry-workflow.insurance-case-policy-issued.0001',
+        );
+        $activePolicy = $service->transition(
+            $workspace, $branch, $issued, $owner, 'active', 4,
+            'industry-workflow.insurance-case-policy-active.0001',
+        );
+
+        $claim = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'claim_case',
+            'title' => 'پرونده خسارت با مرجع غیرهم‌شکل',
+            'idempotency_key' => 'industry-workflow.insurance-case-claim.0001',
+            'details' => [
+                'claim_reference' => 'CLAIM-CASE-001',
+                'policy_reference' => 'policy-case-001',
+                'reported_on' => '2027-06-01',
+                'claim_category' => 'property',
+            ],
+        ]);
+        $this->assertSame('policy-case-001', $claim->details['policy_reference']);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'claim_case',
+                'title' => 'پرونده خسارت تکراری',
+                'idempotency_key' => 'industry-workflow.insurance-case-claim.0002',
+                'details' => [
+                    'claim_reference' => 'claim-case-001',
+                    'policy_reference' => 'POLICY-CASE-001',
+                    'reported_on' => '2027-06-01',
+                    'claim_category' => 'property',
+                ],
+            ]);
+            $this->fail('Claim references must be unique regardless of letter case.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.claim_reference', $exception->errors());
+        }
+
+        $this->assertSame('active', $activePolicy->status);
     }
 
     public function test_insurance_agency_policy_and_claim_lifecycle_requires_external_evidence(): void
