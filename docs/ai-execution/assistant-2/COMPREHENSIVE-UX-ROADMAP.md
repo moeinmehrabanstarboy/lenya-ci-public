@@ -35,7 +35,7 @@
 | 18 | Dashboard Layout Builder & Theme | 🟡 پنج پالت light/dark و ذخیره per-user روی backend/local افزوده شد؛ layout builder باز و CI برش جدید در صف است | widget CRUD/reorder/resize/profile، مرورگر و CI exact-head پالت |
 | 19 | Inline Editing & Quick Actions | ⬜ ممیزی و پیاده‌سازی سراسری باز | ویرایش درجا با مجوز و حفظ عملیات قابل دسترس |
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
-| 21 | Unified Notification Center | 🟡 Existing inbox supports unread count, recent announcements, mark-all-read and refresh; UI, accessible labels, dates, number display and empty states are now localized in five locales | Add categories, search, archive, retry, deduplication and user notification preferences |
+| 21 | Unified Notification Center | 🟡 Existing inbox supports unread count, recent announcements, mark-all-read and refresh; accessible labels, date/time, number display, empty states and RTL/LTR wrapper are localized in five locales | Add categories, search, archive, retry, deduplication and user notification preferences |
 | 22 | Collaboration | ⬜ باز | presence/ownership/assignment/review فقط در دامنه‌های دارای همکاری |
 | 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Five-locale engine now covers admin/workspace navigation, dashboard, workspace cards, account/branch controls, branch cards, setup stepper, onboarding, ownership transfer, activity calendar and notification center; backend validation/AI form slices also localized. Most product pages, remaining components and server metadata still need coverage | Translate every remaining page and server message; complete RTL/LTR QA and eliminate user-facing hard-coding |
 | 24 | Date/Time & Timezone | 🟡 Persian Calendar و timezone فعالیت موجودند؛ یکپارچه‌سازی همه ورودی/خروجی باز | شمسی در فارسی، میلادی در چهار زبان، UTC backend و timezone-aware UI |
@@ -47,7 +47,7 @@
 | 30 | Clipboard, Deep Links & Sharing | 🟡 Clipboard helper موجود؛ feedback، deep-link و read-only share باز | کپی با feedback، لینک امن و بازیابی حذف |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
 | 32 | Shared Architecture & Services | 🟡 UserPreferenceService اکنون palette، راهنمای dismissal و وضعیت onboarding را account-scoped ذخیره می‌کند؛ locale/layout/form/motion services باز | گسترش allow-list با schema/versioning و قرارداد یکپارچه ترجیحات |
-| 33 | Unit / Integration / E2E | 🟡 Contract tests cover navigation, AI forms, dashboard, onboarding, activity calendar, ownership requests, branch controls and notification center; exact-head Actions results must be checked before declaring acceptance | PHP/frontend/MySQL/security/browser green on final SHA |
+| 33 | Unit / Integration / E2E | 🟡 Contract tests cover navigation, AI forms, dashboard, onboarding, activity calendar, ownership requests, branch controls and notification center; exact-head Actions results must be checked before declaring acceptance. A TypeScript issue caused by an unsupported menu-content prop was corrected on the next commit; rerun is pending | PHP/frontend/MySQL/security/browser green on final SHA |
 | 34 | Security & Tenant Isolation | 🟡 guardها و policyهای موجود؛ regression این مأموریت باز | عدم cross-user/tenant leak، whitelist و server validation |
 | 35 | Visual QA و Route Inventory | 🟡 inventory اولیه 131 صفحه و 86 component موجود | route:list runtime، ماتریس 131 صفحه و مرورگر در breakpointها |
 | 36 | Localization of backend errors/validation | 🟡 Laravel validation catalog in five locales, AI schema error mapping and token-authenticated API locale middleware have been added; broader API/controller error coverage remains | Translate all backend and API errors with account/workspace locale |
@@ -124,3 +124,11 @@ This section records work performed after the original isolated-branch implement
 - Localized `NotificationCenter`: five-locale unread counter/aria label, menu title, mark-all-read, empty state, view-all, overflow count, locale-aware date/time and menu direction. Existing polling and read-all route remain intact.
 - Added/registered regression contracts: `tests/Frontend/Workspaces/branch-components-localization.test.mjs` and `tests/Frontend/Announcements/notification-center-localization.test.mjs`.
 - Activity calendar, branch-control and notification-center slices are source-reviewed; formatter/test/security/MySQL results must still be verified at the post-format exact HEAD. This log does not claim CI success.
+
+
+## Continuation log — notification dropdown direction correction — 2026-12-20
+
+- Code HEAD associated with this correction: `8ebbc7fe70cd1ad8f417b7948e4519ff2887e92e` (the latest checkpoint commit only updates documentation).
+- The notification dropdown's text direction is now applied to an inner wrapper with both `dir` and `lang`, rather than passing unsupported attributes directly to the Radix dropdown content component.
+- Contract test updated accordingly. Exact-head formatter, tests, MySQL and security are pending/in progress; no full acceptance claimed.
+- Next: verify current GitHub Actions and continue remaining page-level translations and the broader 38-point UX roadmap.
