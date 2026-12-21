@@ -1,0 +1,287 @@
+<?php
+
+namespace Tests\Feature\Financial;
+
+use App\Models\Branch;
+use App\Models\FinancialAccount;
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+final class BankReconciliationPeriodCloseTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_balanced_statement_period_closes_against_the_account_currency_ledger_balance(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+
+        $periodStart = now($timezone)->subDay()->toDateString();
+        $periodEnd = now($timezone)->toDateString();
+        $openingAt = CarbonImmutable::parse($periodStart, $timezone)->subDay()->setTime(10, 0);
+        $movementAt = CarbonImmutable::parse($periodEnd, $timezone)->setTime(10, 0);
+
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'واریز جهت تطبیق دوره بانکی',
+        );
+
+        $record = app(RecordFinancialTransaction::class);
+        $openingEntry = $record->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '100.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'مانده افتتاحیه حساب بانکی',
+            'idempotency_key' => 'bank-close-opening-ledger-0001',
+            'occurred_at' => $openingAt,
+        ]);
+        $periodEntry = $record->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '20.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'واریز دوره تطبیق',
+            'idempotency_key' => 'bank-close-period-ledger-0001',
+            'occurred_at' => $movementAt,
+        ]);
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $movementAt->toDateString().',20.0000,USD,واریز دوره تطبیق,PERIOD-20',
+        ]);
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('period-statement.csv', $csv),
+            (int) $account->getKey(),
+        );
+
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+
+        app(FinancialDocumentService::class)->matchBankTransaction(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            (int) $periodEntry->getKey(),
+            $owner,
+        );
+
+        $runId = app(FinancialDocumentService::class)->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $account->getKey(),
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'opening_statement_balance' => '100.0000',
+                'closing_statement_balance' => '120.0000',
+                'idempotency_key' => 'bank-period-close-balanced-0001',
+            ],
+        );
+
+        $this->assertGreaterThan(0, $openingEntry->getKey());
+        $this->assertDatabaseHas('financial_bank_reconciliation_runs', [
+            'id' => $runId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'financial_account_id' => $account->getKey(),
+            'branch_id' => $branch->getKey(),
+            'opening_statement_balance' => '100.0000',
+            'statement_movement' => '20.0000',
+            'calculated_statement_balance' => '120.0000',
+            'closing_statement_balance' => '120.0000',
+            'statement_difference' => '0.0000',
+            'ledger_balance' => '120.0000',
+            'ledger_difference' => '0.0000',
+            'transaction_count' => 1,
+            'matched_count' => 1,
+            'unmatched_count' => 0,
+            'ignored_count' => 0,
+            'status' => 'closed_balanced',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.bank.reconciliation_closed',
+            'subject_type' => 'financial_bank_reconciliation_run',
+            'subject_id' => $runId,
+        ]);
+    }
+
+    public function test_period_with_statement_or_ledger_difference_requires_a_reason_and_is_idempotent(): void
+    {
+        [$owner, $tenant, $workspace, , $account] = $this->createBankWorkspace();
+        $date = now((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone'))->toDateString();
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $date.',5.0000,USD,واریز بدون تطبیق,UNMATCHED-5',
+        ]);
+        app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('period-unmatched.csv', $csv),
+            (int) $account->getKey(),
+        );
+
+        $payload = [
+            'financial_account_id' => $account->getKey(),
+            'period_start' => $date,
+            'period_end' => $date,
+            'opening_statement_balance' => '10.0000',
+            'closing_statement_balance' => '14.0000',
+            'idempotency_key' => 'bank-period-close-discrepancy-0001',
+        ];
+
+        try {
+            app(FinancialDocumentService::class)->createBankReconciliationRun(
+                (int) $workspace->getKey(),
+                $owner,
+                $payload,
+            );
+            $this->fail('A period with an unmatched row and an unexplained balance difference must not close.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('discrepancy_reason', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('financial_bank_reconciliation_runs', 0);
+
+        $payload['discrepancy_reason'] = 'یک ردیف بانکی هنوز به سند دفترکل متصل نشده است.';
+        $documents = app(FinancialDocumentService::class);
+        $runId = $documents->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            $payload,
+        );
+        $replayedId = $documents->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            $payload,
+        );
+
+        $this->assertSame($runId, $replayedId);
+        $this->assertDatabaseCount('financial_bank_reconciliation_runs', 1);
+        $this->assertDatabaseHas('financial_bank_reconciliation_runs', [
+            'id' => $runId,
+            'status' => 'closed_with_discrepancy',
+            'unmatched_count' => 1,
+            'discrepancy_reason' => $payload['discrepancy_reason'],
+        ]);
+
+        $changedPayload = $payload;
+        $changedPayload['closing_statement_balance'] = '15.0000';
+        try {
+            $documents->createBankReconciliationRun(
+                (int) $workspace->getKey(),
+                $owner,
+                $changedPayload,
+            );
+            $this->fail('An idempotency key must not be reusable for another closing balance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('financial_bank_reconciliation_runs', 1);
+    }
+
+    public function test_database_rejects_mutation_of_a_closed_bank_reconciliation_snapshot(): void
+    {
+        [$owner, $tenant, $workspace, , $account] = $this->createBankWorkspace();
+        $date = now()->toDateString();
+
+        $runId = app(FinancialDocumentService::class)->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $account->getKey(),
+                'period_start' => $date,
+                'period_end' => $date,
+                'opening_statement_balance' => '0.0000',
+                'closing_statement_balance' => '0.0000',
+                'idempotency_key' => 'bank-period-close-immutable-0001',
+            ],
+        );
+
+        try {
+            DB::table('financial_bank_reconciliation_runs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $runId)
+                ->update(['closing_statement_balance' => '1.0000']);
+
+            $this->fail('A closed bank reconciliation snapshot must be immutable at the database boundary.');
+        } catch (\Illuminate\Database\QueryException) {
+            $this->assertDatabaseHas('financial_bank_reconciliation_runs', [
+                'id' => $runId,
+                'closing_statement_balance' => '0.0000',
+            ]);
+        }
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
+     */
+    private function createBankWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'دوره تطبیق بانکی'],
+            ['name' => 'سازمان دوره تطبیق بانکی', 'business_type' => 'retail'],
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه تطبیق',
+            'code' => 'BANK-CLOSE',
+            'is_main' => true,
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی دوره تطبیق',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+
+        return [$owner, $tenant, $workspace, $branch, $account];
+    }
+}
