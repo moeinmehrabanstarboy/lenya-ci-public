@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, ClipboardList, Pencil, Plus, RefreshCw, Workflow } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
 import InputError from '@/components/input-error';
@@ -409,6 +409,12 @@ export default function IndustryWorkflowsIndex({
     const [recordTypeFilter, setRecordTypeFilter] = useState(filters.record_type);
     const [statusFilter, setStatusFilter] = useState(filters.status);
     const [showForm, setShowForm] = useState(false);
+
+    useEffect(() => {
+        setSearchValue(filters.q);
+        setRecordTypeFilter(filters.record_type);
+        setStatusFilter(filters.status);
+    }, [filters.q, filters.record_type, filters.status]);
     const [recordType, setRecordType] = useState(firstRecordType?.key ?? '');
     const selectedRecordType = useMemo(
         () => definition.recordTypes.find((option) => option.key === recordType) ?? firstRecordType,
