@@ -196,3 +196,12 @@ Acceptance coverage: create/replay/mismatched-idempotency rejection, overlapping
 - Financial writes require `finance.manage` at the service boundary: priced asset creation, financial asset-term changes, booking snapshots, handover, contract return/settlement, deposit refunds and outstanding-balance receipts.
 - Operational asset-field edits without price changes, booking cancellation and maintenance/inspection remain governed by `rental.manage`.
 - UI gates mirror the server authorization, while the domain service and response serializers remain authoritative.
+
+
+## Cross-branch asset transfer
+
+- An asset may be transferred only from the branch selected in the request to another active branch within the same tenant and Workspace.
+- The actor must pass the standard `rental.manage` write gate and have non-viewer access to both source and destination branches.
+- Only assets with `status=available` and `asset_condition=good` can transfer. Any confirmed booking, active contract, or scheduled/in-progress maintenance prevents transfer.
+- The operation validates the current asset revision and uses the Rental idempotency/event system. It changes the asset's `branch_id` and revision and appends a source-branch event.
+- Transfer does not change bookings, contracts, payments, stock, purchase records or ledger balances.

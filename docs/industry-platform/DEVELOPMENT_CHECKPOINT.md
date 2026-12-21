@@ -1297,3 +1297,14 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Current code commits: `af3e2cd60d9de5eb25430be0fbfde8cb4303eeb9` (export feature) and `55ae8a9c31007daeac1df69761bb79f4c36081df` (hard cap and consistent profile labels).
 - Tests, formatting, static analysis, dependency/security audit, migration rollback and browser/WAMP acceptance remain unrun/deferred to the final validation stage.
 - Next: complete remaining non-policy-dependent vertical gaps and exact-head validation; no merge.
+
+
+## Rental asset cross-branch transfer — 2026-12-21
+
+- Added an atomic branch transfer for rental assets. The actor must manage the source branch and have active, non-viewer access to the destination branch in the same tenant and Workspace.
+- Only assets in the available and good-condition state may move. Confirmed bookings, active contracts, and scheduled/in-progress maintenance records block transfer.
+- The service uses the normal Rental write context and Workspace permission gate, checks destination access and viewer-role exclusion, validates the optimistic asset revision, and records the action with the existing idempotency/event system.
+- The transfer changes the asset's branch association and revision only. Booking, contract, stock and financial/ledger records are not rewritten.
+- Added a destination selector and reason field to the asset management card, exposed only for managers and only when a permitted destination branch exists.
+- Registered the route in the Rental contribution catalogue; trusted manifest version advanced to 1.8.0.
+- No tests, formatter, static analysis, dependency audit or browser checks were run; all validation remains deferred to final validation.

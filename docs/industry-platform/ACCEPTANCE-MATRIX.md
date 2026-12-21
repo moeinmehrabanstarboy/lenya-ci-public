@@ -141,3 +141,14 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - Contact names/phones, arbitrary details JSON, amount/currency and ledger information are omitted.
 - Spreadsheet-formula-like cells are prefixed; CSV response includes UTF-8 BOM and private/no-store headers.
 - Exact-head tests and browser acceptance remain pending the final validation stage.
+
+
+## Rental asset transfer acceptance
+
+- Actor has `rental.manage` and source-branch write access; destination is active, in the same tenant/Workspace, accessible and not viewer-only for the actor.
+- Asset must be available and in good condition.
+- Confirmed booking, active contract, or scheduled/in-progress maintenance blocks transfer.
+- Stale revisions and reused idempotency keys with different payloads are rejected; same-key identical retries do not duplicate events.
+- Successful transfer increments revision, updates the branch and creates an immutable source-branch transfer event with destination and reason.
+- Existing booking, contract, payment, stock and ledger records are unchanged.
+- Browser/WAMP and concurrency testing remain pending final validation.

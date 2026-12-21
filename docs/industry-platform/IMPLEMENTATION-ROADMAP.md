@@ -185,3 +185,13 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Advance trusted Industry Pack manifest version to 1.7.0.
 - [ ] Execute exact-head test suites, formatting/static checks, frontend contracts/build, DB rollback/reapply and security audit in final validation.
 - [ ] Complete local WAMP/browser RTL, responsive, keyboard and accessibility acceptance.
+
+
+## Rental cross-branch asset transfer — 2026-12-21
+
+- [x] Add source-branch-authorized transfer to another active branch in the same Workspace.
+- [x] Require active destination access and reject viewer-only destination memberships.
+- [x] Require available/good asset condition; block confirmed booking, active contract and scheduled/in-progress maintenance.
+- [x] Validate asset revision and request idempotency; record immutable Rental event with source/destination/reason.
+- [x] Update asset card UI and register the transfer route in the server-owned pack contribution catalogue; bump manifest to 1.8.0.
+- [ ] Verify transfer under concurrent requests and run full feature/browser acceptance at final validation.

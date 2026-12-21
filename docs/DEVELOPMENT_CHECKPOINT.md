@@ -2644,3 +2644,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Route is registered in the Industry Pack contribution catalogue; manifest version is 1.7.0.
 - Current feature branch HEAD at checkpoint update: `55ae8a9c31007daeac1df69761bb79f4c36081df`.
 - Tests and all final validation remain outstanding; no passing status is claimed. Only `feature/lenya-industry-pack-platform` is modified. No merge/rebase/cherry-pick.
+
+
+## Rental branch transfer — 2026-12-21
+
+- Added the Rental asset cross-branch transfer flow with source/destination access control, active branch checks, viewer exclusion, asset revision, and idempotent audit events.
+- Transfer is limited to assets in available/good condition and blocked by confirmed bookings, active contracts or scheduled/in-progress maintenance.
+- Added the asset-card transfer UI and server-owned contribution route. Trusted pack version is 1.8.0.
+- No local/CI test pass is claimed; tests, migration checks, static/frontend checks, security review and browser/WAMP acceptance remain pending.
+- Only `feature/lenya-industry-pack-platform` changed. No branch integration or PR merge.
