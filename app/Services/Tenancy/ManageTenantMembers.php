@@ -112,11 +112,19 @@ final class ManageTenantMembers
                     'updated_at' => now(),
                 ]);
 
-            $auditWorkspace = $tenant->personalWorkspace()->first()
-                ?? Workspace::query()
-                    ->where('tenant_id', $tenant->getKey())
-                    ->orderBy('id')
-                    ->first();
+            $auditWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereExists(function ($query) use ($tenant, $actor): void {
+                    $query->selectRaw('1')
+                        ->from('workspace_user')
+                        ->whereColumn('workspace_user.workspace_id', 'workspaces.id')
+                        ->where('workspace_user.tenant_id', $tenant->getKey())
+                        ->where('workspace_user.user_id', $actor->getKey())
+                        ->where('workspace_user.status', 'active');
+                })
+                ->orderByRaw("CASE WHEN type = 'personal' THEN 0 ELSE 1 END")
+                ->orderBy('id')
+                ->first();
 
             if (! $auditWorkspace) {
                 throw new \RuntimeException('A Workspace is required to record Tenant membership audit history.');
