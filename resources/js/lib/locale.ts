@@ -509,7 +509,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.upload.tooLarge': 'حجم فایل لوگو نباید بیش از ۵ مگابایت باشد.',
         'apiTokens.field.name': 'نام اتصال',
         'apiTokens.field.scopes': 'مجوزهای توکن',
-        'apiTokens.field.expiresAt': 'زمان انقضا'
+        'apiTokens.field.expiresAt': 'زمان انقضا',
         'dashboard.workspace.viewPlans': 'مشاهده پلن‌ها',
         'dashboard.workspace.sectionLabel': 'WORKSPACE OVERVIEW',
         'dashboard.workspace.sectionTitle': 'فضاهای کاری شما',
@@ -1055,7 +1055,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.savedEnabled': 'رضایت تحلیل استفاده فعال شد.',
         'privacy.action.savedDisabled': 'رضایت تحلیل استفاده غیرفعال و سوابق تحلیلی این حساب حذف شد.',
         'privacy.action.failed': 'ذخیره تنظیم حریم خصوصی انجام نشد؛ دوباره تلاش کنید.',
-        'privacy.export.reauth': 'برای دریافت فایل، ممکن است لازم باشد رمز عبور حساب را دوباره تأیید کنید.'
+        'privacy.export.reauth': 'برای دریافت فایل، ممکن است لازم باشد رمز عبور حساب را دوباره تأیید کنید.',
         'privacy.consentDate': 'زمان فعال‌سازی رضایت: {date}',
         'privacy.recorded.title': 'چه اطلاعاتی ثبت می‌شوند؟',
         'privacy.recorded.event':
@@ -2177,7 +2177,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.upload.tooLarge': 'The logo file must not exceed 5 MB.',
         'apiTokens.field.name': 'Connection name',
         'apiTokens.field.scopes': 'Token permissions',
-        'apiTokens.field.expiresAt': 'Expiration date'
+        'apiTokens.field.expiresAt': 'Expiration date',
         'dashboard.workspace.viewPlans': 'View plans',
         'dashboard.workspace.sectionLabel': 'WORKSPACE OVERVIEW',
         'dashboard.workspace.sectionTitle': 'Your workspaces',
@@ -2778,7 +2778,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.savedEnabled': 'Usage analytics consent has been enabled.',
         'privacy.action.savedDisabled': 'Usage analytics consent was disabled and this account’s analytics history was deleted.',
         'privacy.action.failed': 'The privacy setting could not be saved. Please try again.',
-        'privacy.export.reauth': 'You may be asked to confirm your account password again before downloading the file.'
+        'privacy.export.reauth': 'You may be asked to confirm your account password again before downloading the file.',
         'privacy.consentDate': 'Consent enabled at: {date}',
         'privacy.recorded.title': 'What information is recorded?',
         'privacy.recorded.event':
@@ -3907,7 +3907,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.upload.tooLarge': '徽标文件不得超过 5 MB。',
         'apiTokens.field.name': '连接名称',
         'apiTokens.field.scopes': '令牌权限',
-        'apiTokens.field.expiresAt': '过期时间'
+        'apiTokens.field.expiresAt': '过期时间',
         'dashboard.workspace.viewPlans': '查看套餐',
         'dashboard.workspace.sectionLabel': '工作区概览',
         'dashboard.workspace.sectionTitle': '您的工作区',
@@ -4371,7 +4371,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.savedEnabled': '已启用使用分析授权。',
         'privacy.action.savedDisabled': '已关闭使用分析授权，并删除此账户的分析记录。',
         'privacy.action.failed': '无法保存隐私设置，请重试。',
-        'privacy.export.reauth': '下载文件前，系统可能会要求再次确认账户密码。'
+        'privacy.export.reauth': '下载文件前，系统可能会要求再次确认账户密码。',
         'privacy.consentDate': '同意启用时间：{date}',
         'privacy.recorded.title': '会记录哪些信息？',
         'privacy.recorded.event': '事件名称以及使用的结构化模块或功能。',
@@ -5465,7 +5465,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.upload.tooLarge': 'Le fichier du logo ne doit pas dépasser 5 Mo.',
         'apiTokens.field.name': 'Nom de connexion',
         'apiTokens.field.scopes': 'Autorisations du jeton',
-        'apiTokens.field.expiresAt': 'Date d’expiration'
+        'apiTokens.field.expiresAt': 'Date d’expiration',
         'dashboard.workspace.viewPlans': 'Voir les offres',
         'dashboard.workspace.sectionLabel': 'VUE DES ESPACES DE TRAVAIL',
         'dashboard.workspace.sectionTitle': 'Vos espaces de travail',
@@ -6093,7 +6093,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.savedEnabled': 'Le consentement à l’analyse d’utilisation a été activé.',
         'privacy.action.savedDisabled': 'Le consentement a été retiré et l’historique analytique de ce compte a été supprimé.',
         'privacy.action.failed': 'Le paramètre de confidentialité n’a pas pu être enregistré. Réessayez.',
-        'privacy.export.reauth': 'Il peut vous être demandé de confirmer à nouveau le mot de passe du compte avant le téléchargement.'
+        'privacy.export.reauth': 'Il peut vous être demandé de confirmer à nouveau le mot de passe du compte avant le téléchargement.',
         'privacy.consentDate': 'Consentement activé le : {date}',
         'privacy.recorded.title': 'Quelles informations sont enregistrées ?',
         'privacy.recorded.event':
@@ -7264,7 +7264,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.upload.tooLarge': 'Размер файла логотипа не должен превышать 5 МБ.',
         'apiTokens.field.name': 'Название подключения',
         'apiTokens.field.scopes': 'Разрешения токена',
-        'apiTokens.field.expiresAt': 'Срок действия'
+        'apiTokens.field.expiresAt': 'Срок действия',
         'dashboard.workspace.viewPlans': 'Посмотреть планы',
         'dashboard.workspace.sectionLabel': 'ОБЗОР РАБОЧИХ ПРОСТРАНСТВ',
         'dashboard.workspace.sectionTitle': 'Ваши рабочие пространства',
@@ -7873,7 +7873,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.savedEnabled': 'Согласие на аналитику использования включено.',
         'privacy.action.savedDisabled': 'Согласие отключено, а история аналитики этого аккаунта удалена.',
         'privacy.action.failed': 'Не удалось сохранить настройку конфиденциальности. Повторите попытку.',
-        'privacy.export.reauth': 'Перед загрузкой файла может потребоваться повторно подтвердить пароль аккаунта.'
+        'privacy.export.reauth': 'Перед загрузкой файла может потребоваться повторно подтвердить пароль аккаунта.',
         'privacy.consentDate': 'Согласие включено: {date}',
         'privacy.recorded.title': 'Какая информация записывается?',
         'privacy.recorded.event':
