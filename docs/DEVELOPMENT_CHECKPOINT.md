@@ -3044,3 +3044,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No tests, formatting/static analysis, frontend build, DB migration validation, security audit or browser/WAMP acceptance were run. Those remain deferred to the consolidated final phase.
 - No changes to `development` or `main`; no merge/rebase/cherry-pick/force update or PR merge. PR #174 remains Draft/unmerged.
 - Next: specify the source-backed order-line allocation contract and idempotent delivery/return semantics before implementing it. Keep any collection/payment or stock/ledger action in the owning Store/Sales services only.
+
+
+## Industry Pack continuation — Distribution quantity and Store visibility integrity — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before these checkpoint updates: \`d6a3dde6fe732edd54d0b55ebb60b21ff0b586ec\`.
+- Protected refs observed: \`development\` = \`ebba2e586178403a533cd96456caae472c204807\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was modified. Comparison: 1,125 ahead / 2,505 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains Draft/open/unmerged.
+- Distribution aggregate delivered/returned quantities now validate to four fractional places, persist as exact decimal strings, require a delivered quantity for positive returns and reject returns exceeding delivered quantity.
+- Read-side Store visibility is enforced in addition to write-side authorization: workflow-only viewers can see normal Distribution workflow data but not Store-linked reference schema fields, detail/edit values, event field labels, linked-order counts or manifest completeness; CSV exports apply the same field redaction. Store.view remains required to link and dispatch orders.
+- Unexecuted regressions added/extended in \`WorkspaceIndustryWorkflowTest.php\` cover exact quantities, invalid return bounds and Store-read redaction. No test pass is claimed.
+- Updated Distribution domain spec, feature gap, acceptance and roadmap.
+- Tests/format/static/frontend/DB/security/WAMP validation remains deferred until development closure. No merge/rebase/cherry-pick/force update. \`development\` and \`main\` untouched.
+- Next: inspect exact Sales order-line quantity/unit and returns ownership before adding any per-line Distribution fulfilment allocation. Keep all stock/payment/ledger operations inside Store/Sales services.
