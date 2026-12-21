@@ -102,6 +102,10 @@ export function FinancialCategoryPicker({
     createUrl,
     canCreate = false,
     disabled = false,
+    id,
+    ariaLabel,
+    ariaInvalid = false,
+    ariaDescribedBy,
 }: {
     categories: FinancialCategoryOption[];
     type: 'income' | 'expense';
@@ -110,6 +114,10 @@ export function FinancialCategoryPicker({
     createUrl?: string;
     canCreate?: boolean;
     disabled?: boolean;
+    id?: string;
+    ariaLabel?: string;
+    ariaInvalid?: boolean;
+    ariaDescribedBy?: string;
 }) {
     const [search, setSearch] = useState('');
     const [showCreate, setShowCreate] = useState(false);
@@ -136,7 +144,15 @@ export function FinancialCategoryPicker({
         : Shapes;
 
     return (
-        <div className="space-y-2">
+        <div
+            id={id}
+            className="space-y-2"
+            role="group"
+            aria-label={ariaLabel}
+            aria-invalid={ariaInvalid || undefined}
+            aria-describedby={ariaDescribedBy}
+            tabIndex={ariaInvalid ? -1 : undefined}
+        >
             <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">
                     {type === 'expense' ? 'دسته هزینه' : 'دسته درآمد'}
