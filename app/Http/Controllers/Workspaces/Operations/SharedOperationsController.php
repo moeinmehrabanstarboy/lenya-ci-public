@@ -386,11 +386,13 @@ class SharedOperationsController extends Controller
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'idempotency_key' => ['required', 'string', 'max:100'],
             'source_reference' => ['nullable', 'string', 'max:100'],
+            'discount_reason' => ['nullable', 'string', 'min:5', 'max:255'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.unit_id' => ['nullable', 'integer', 'min:1'],
             'items.*.quantity' => ['required_without:items.*.weight_method', 'nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'items.*.unit_price' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            'items.*.discount_percent' => ['nullable', 'numeric', 'gte:0', 'lte:100', 'decimal:0,2'],
             ...$this->weightRules(),
         ];
     }
@@ -484,6 +486,35 @@ class SharedOperationsController extends Controller
         $this->operations->createSale($workspace, $request->user(), $data);
 
         return back()->with('success', 'پیش‌نویس فروش ایجاد شد.');
+    }
+
+    public function updateSalesDiscountPolicy(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'max_discount_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
+            'approval_level_1_threshold_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
+            'approval_level_2_threshold_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
+        ]);
+
+        $this->operations->updateSalesDiscountPolicy($workspace, $request->user(), $data);
+
+        return back()->with('success', 'سیاست سقف تخفیف و تأیید سفارش فروش به‌روزرسانی شد.');
+    }
+
+    public function approveSaleOrderDiscount(Request $request, int $workspace, int $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:255'],
+        ]);
+
+        $this->operations->approveSaleOrderDiscount(
+            $workspace,
+            $order,
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'مرحله تأیید تخفیف سفارش فروش ثبت شد.');
     }
 
     public function postSale(Request $request, int $workspace, int $order): RedirectResponse
