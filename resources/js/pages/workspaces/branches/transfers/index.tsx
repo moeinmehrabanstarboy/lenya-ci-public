@@ -140,7 +140,9 @@ export default function BranchTransfersPage({
     });
     const validationValues = useMemo(() => {
         const values: Record<string, string> = {
-            destination_branch_id: String(form.data.destination_branch_id || ''),
+            destination_branch_id: String(
+                form.data.destination_branch_id || '',
+            ),
             reason: form.data.reason,
             notes: form.data.notes,
         };
@@ -161,7 +163,10 @@ export default function BranchTransfersPage({
     const validationSchema = useMemo(() => {
         const schema: SmartFormSchema<Record<string, string>> = {
             destination_branch_id: {
-                label: translate(locale, 'branchTransfers.field.destinationBranch'),
+                label: translate(
+                    locale,
+                    'branchTransfers.field.destinationBranch',
+                ),
                 type: 'number',
                 integer: true,
                 required: true,
@@ -187,14 +192,20 @@ export default function BranchTransfersPage({
                 min: 1,
             };
             schema[`items.${index}.source_warehouse_id`] = {
-                label: translate(locale, 'branchTransfers.field.sourceWarehouse'),
+                label: translate(
+                    locale,
+                    'branchTransfers.field.sourceWarehouse',
+                ),
                 type: 'number',
                 integer: true,
                 required: true,
                 min: 1,
             };
             schema[`items.${index}.destination_warehouse_id`] = {
-                label: translate(locale, 'branchTransfers.field.destinationWarehouse'),
+                label: translate(
+                    locale,
+                    'branchTransfers.field.destinationWarehouse',
+                ),
                 type: 'number',
                 integer: true,
                 required: true,
@@ -221,7 +232,10 @@ export default function BranchTransfersPage({
         string | undefined
     >;
 
-    function itemFieldError(index: number, field: keyof DraftItem): string | undefined {
+    function itemFieldError(
+        index: number,
+        field: keyof DraftItem,
+    ): string | undefined {
         return (
             transferServerErrors[`items.${index}.${field}`] ??
             validation.errors[`items.${index}.${field}`]
@@ -519,7 +533,10 @@ export default function BranchTransfersPage({
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-2">
                                     <Label htmlFor="transfer-destination">
-                                        {translate(locale, 'branchTransfers.field.destinationBranch')}
+                                        {translate(
+                                            locale,
+                                            'branchTransfers.field.destinationBranch',
+                                        )}
                                     </Label>
                                     <select
                                         id="transfer-destination"
@@ -536,21 +553,28 @@ export default function BranchTransfersPage({
                                                 'items',
                                                 form.data.items.map((item) => ({
                                                     ...item,
-                                                    destination_warehouse_id: '',
+                                                    destination_warehouse_id:
+                                                        '',
                                                 })),
                                             );
                                             form.clearErrors();
                                             validation.clearErrors();
                                         }}
-                                        onBlur={() => validation.validateField('destination_branch_id')}
+                                        onBlur={() =>
+                                            validation.validateField(
+                                                'destination_branch_id',
+                                            )
+                                        }
                                         required
                                         aria-invalid={Boolean(
                                             form.errors.destination_branch_id ??
-                                                validation.errors.destination_branch_id,
+                                            validation.errors
+                                                .destination_branch_id,
                                         )}
                                         aria-describedby={
                                             form.errors.destination_branch_id ||
-                                            validation.errors.destination_branch_id
+                                            validation.errors
+                                                .destination_branch_id
                                                 ? 'transfer-destination-error'
                                                 : undefined
                                         }
@@ -573,30 +597,43 @@ export default function BranchTransfersPage({
                                         role="alert"
                                         message={
                                             form.errors.destination_branch_id ??
-                                            validation.errors.destination_branch_id
+                                            validation.errors
+                                                .destination_branch_id
                                         }
                                     />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="transfer-reason">
-                                        {translate(locale, 'branchTransfers.field.reason')}
+                                        {translate(
+                                            locale,
+                                            'branchTransfers.field.reason',
+                                        )}
                                     </Label>
                                     <Input
                                         id="transfer-reason"
                                         value={form.data.reason}
                                         onChange={(event) => {
-                                            form.setData('reason', event.target.value);
+                                            form.setData(
+                                                'reason',
+                                                event.target.value,
+                                            );
                                             form.clearErrors('reason');
-                                            validation.clearFieldError('reason');
+                                            validation.clearFieldError(
+                                                'reason',
+                                            );
                                         }}
-                                        onBlur={() => validation.validateField('reason')}
+                                        onBlur={() =>
+                                            validation.validateField('reason')
+                                        }
                                         required
                                         maxLength={2000}
                                         aria-invalid={Boolean(
-                                            form.errors.reason ?? validation.errors.reason,
+                                            form.errors.reason ??
+                                            validation.errors.reason,
                                         )}
                                         aria-describedby={
-                                            form.errors.reason || validation.errors.reason
+                                            form.errors.reason ||
+                                            validation.errors.reason
                                                 ? 'transfer-reason-error'
                                                 : undefined
                                         }
@@ -604,29 +641,42 @@ export default function BranchTransfersPage({
                                     <InputError
                                         id="transfer-reason-error"
                                         role="alert"
-                                        message={form.errors.reason ?? validation.errors.reason}
+                                        message={
+                                            form.errors.reason ??
+                                            validation.errors.reason
+                                        }
                                     />
                                 </div>
                                 <div className="space-y-2 sm:col-span-2">
                                     <Label htmlFor="transfer-notes">
-                                        {translate(locale, 'branchTransfers.field.notes')}
+                                        {translate(
+                                            locale,
+                                            'branchTransfers.field.notes',
+                                        )}
                                     </Label>
                                     <textarea
                                         id="transfer-notes"
                                         rows={2}
                                         value={form.data.notes}
                                         onChange={(event) => {
-                                            form.setData('notes', event.target.value);
+                                            form.setData(
+                                                'notes',
+                                                event.target.value,
+                                            );
                                             form.clearErrors('notes');
                                             validation.clearFieldError('notes');
                                         }}
-                                        onBlur={() => validation.validateField('notes')}
+                                        onBlur={() =>
+                                            validation.validateField('notes')
+                                        }
                                         maxLength={5000}
                                         aria-invalid={Boolean(
-                                            form.errors.notes ?? validation.errors.notes,
+                                            form.errors.notes ??
+                                            validation.errors.notes,
                                         )}
                                         aria-describedby={
-                                            form.errors.notes || validation.errors.notes
+                                            form.errors.notes ||
+                                            validation.errors.notes
                                                 ? 'transfer-notes-error'
                                                 : undefined
                                         }
@@ -635,7 +685,10 @@ export default function BranchTransfersPage({
                                     <InputError
                                         id="transfer-notes-error"
                                         role="alert"
-                                        message={form.errors.notes ?? validation.errors.notes}
+                                        message={
+                                            form.errors.notes ??
+                                            validation.errors.notes
+                                        }
                                     />
                                 </div>
                             </div>
@@ -643,7 +696,10 @@ export default function BranchTransfersPage({
                             <div className="space-y-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <h3 className="font-medium">
-                                        {translate(locale, 'branchTransfers.field.items')}
+                                        {translate(
+                                            locale,
+                                            'branchTransfers.field.items',
+                                        )}
                                     </h3>
                                     <Button
                                         type="button"
@@ -675,10 +731,23 @@ export default function BranchTransfersPage({
                                         );
                                     const itemServerError =
                                         transferServerErrors[`items.${index}`];
-                                    const productError = itemFieldError(index, 'product_id');
-                                    const sourceWarehouseError = itemFieldError(index, 'source_warehouse_id');
-                                    const destinationWarehouseError = itemFieldError(index, 'destination_warehouse_id');
-                                    const quantityError = itemFieldError(index, 'quantity');
+                                    const productError = itemFieldError(
+                                        index,
+                                        'product_id',
+                                    );
+                                    const sourceWarehouseError = itemFieldError(
+                                        index,
+                                        'source_warehouse_id',
+                                    );
+                                    const destinationWarehouseError =
+                                        itemFieldError(
+                                            index,
+                                            'destination_warehouse_id',
+                                        );
+                                    const quantityError = itemFieldError(
+                                        index,
+                                        'quantity',
+                                    );
                                     return (
                                         <div
                                             key={index}
@@ -721,7 +790,10 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        {translate(locale, 'branchTransfers.field.product')}
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransfers.field.product',
+                                                        )}
                                                     </Label>
                                                     <select
                                                         id={
@@ -744,7 +816,9 @@ export default function BranchTransfersPage({
                                                                 `items.${index}.product_id` as keyof typeof validationValues,
                                                             )
                                                         }
-                                                        aria-invalid={Boolean(productError)}
+                                                        aria-invalid={Boolean(
+                                                            productError,
+                                                        )}
                                                         aria-describedby={
                                                             productError
                                                                 ? `transfer-product-error-${index}`
@@ -791,7 +865,10 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        {translate(locale, 'branchTransfers.field.sourceWarehouse')}
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransfers.field.sourceWarehouse',
+                                                        )}
                                                     </Label>
                                                     <select
                                                         id={
@@ -816,7 +893,9 @@ export default function BranchTransfersPage({
                                                                 `items.${index}.source_warehouse_id` as keyof typeof validationValues,
                                                             )
                                                         }
-                                                        aria-invalid={Boolean(sourceWarehouseError)}
+                                                        aria-invalid={Boolean(
+                                                            sourceWarehouseError,
+                                                        )}
                                                         aria-describedby={
                                                             sourceWarehouseError
                                                                 ? `transfer-source-error-${index}`
@@ -853,7 +932,9 @@ export default function BranchTransfersPage({
                                                     <InputError
                                                         id={`transfer-source-error-${index}`}
                                                         role="alert"
-                                                        message={sourceWarehouseError}
+                                                        message={
+                                                            sourceWarehouseError
+                                                        }
                                                     />
                                                 </div>
                                                 <div className="space-y-1">
@@ -863,7 +944,10 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        {translate(locale, 'branchTransfers.field.destinationWarehouse')}
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransfers.field.destinationWarehouse',
+                                                        )}
                                                     </Label>
                                                     <select
                                                         id={
@@ -888,7 +972,9 @@ export default function BranchTransfersPage({
                                                                 `items.${index}.destination_warehouse_id` as keyof typeof validationValues,
                                                             )
                                                         }
-                                                        aria-invalid={Boolean(destinationWarehouseError)}
+                                                        aria-invalid={Boolean(
+                                                            destinationWarehouseError,
+                                                        )}
                                                         aria-describedby={
                                                             destinationWarehouseError
                                                                 ? `transfer-destination-warehouse-error-${index}`
@@ -924,7 +1010,9 @@ export default function BranchTransfersPage({
                                                     <InputError
                                                         id={`transfer-destination-warehouse-error-${index}`}
                                                         role="alert"
-                                                        message={destinationWarehouseError}
+                                                        message={
+                                                            destinationWarehouseError
+                                                        }
                                                     />
                                                 </div>
                                                 <div className="space-y-1">
@@ -934,7 +1022,10 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        {translate(locale, 'branchTransfers.field.quantity')}
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransfers.field.quantity',
+                                                        )}
                                                     </Label>
                                                     <Input
                                                         id={
@@ -955,7 +1046,9 @@ export default function BranchTransfersPage({
                                                                 `items.${index}.quantity` as keyof typeof validationValues,
                                                             )
                                                         }
-                                                        aria-invalid={Boolean(quantityError)}
+                                                        aria-invalid={Boolean(
+                                                            quantityError,
+                                                        )}
                                                         aria-describedby={
                                                             quantityError
                                                                 ? `transfer-quantity-error-${index}`
