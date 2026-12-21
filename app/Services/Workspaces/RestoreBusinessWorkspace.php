@@ -3,8 +3,8 @@
 namespace App\Services\Workspaces;
 
 use App\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
 use App\Models\Workspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
