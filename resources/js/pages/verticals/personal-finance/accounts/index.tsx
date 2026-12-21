@@ -42,8 +42,10 @@ export default function PersonalFinanceAccounts({
     workspace,
 }: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
-    const t = (key: string, replacements?: Readonly<Record<string, string | number>>) =>
-        translate(locale, key, replacements);
+    const t = (
+        key: string,
+        replacements?: Readonly<Record<string, string | number>>,
+    ) => translate(locale, key, replacements);
     const [query, setQuery] = useState('');
     const [kind, setKind] = useState('all');
     const [editing, setEditing] = useState<Account | null>(null);
@@ -152,8 +154,7 @@ export default function PersonalFinanceAccounts({
                 onError: () =>
                     setStatusFeedback({
                         type: 'alert',
-                        message:
-                            t('personalFinance.accounts.status.error'),
+                        message: t('personalFinance.accounts.status.error'),
                     }),
                 onFinish: () => setUpdatingAccountId(null),
             },
@@ -168,12 +169,15 @@ export default function PersonalFinanceAccounts({
     return (
         <FinanceShell
             title={t('personalFinance.accounts.title')}
-            subtitle={t('personalFinance.accounts.subtitle', { workspace: workspace.name })}
+            subtitle={t('personalFinance.accounts.subtitle', {
+                workspace: workspace.name,
+            })}
             active="/personal-finance/accounts"
             live
             actions={
                 <Button onClick={openCreate}>
-                    <Plus className="size-4" /> {t('personalFinance.accounts.action.create')}
+                    <Plus className="size-4" />{' '}
+                    {t('personalFinance.accounts.action.create')}
                 </Button>
             }
         >
@@ -213,7 +217,11 @@ export default function PersonalFinanceAccounts({
 
             {showForm && (
                 <SectionCard
-                    title={t(editing ? 'personalFinance.accounts.form.editTitle' : 'personalFinance.accounts.form.createTitle')}
+                    title={t(
+                        editing
+                            ? 'personalFinance.accounts.form.editTitle'
+                            : 'personalFinance.accounts.form.createTitle',
+                    )}
                     description={t('personalFinance.accounts.form.description')}
                 >
                     <form
@@ -241,35 +249,53 @@ export default function PersonalFinanceAccounts({
                                         value as Account['type'],
                                     )
                                 }
-                                ariaLabel={t('personalFinance.accounts.field.typeAria')}
+                                ariaLabel={t(
+                                    'personalFinance.accounts.field.typeAria',
+                                )}
                                 ariaDescribedBy={
                                     editing?.hasTransactions
                                         ? 'account-locked-fields-help'
                                         : undefined
                                 }
-                                placeholder={t('personalFinance.accounts.field.typePlaceholder')}
-                                menuLabel={t('personalFinance.accounts.field.typeMenu')}
+                                placeholder={t(
+                                    'personalFinance.accounts.field.typePlaceholder',
+                                )}
+                                menuLabel={t(
+                                    'personalFinance.accounts.field.typeMenu',
+                                )}
                                 density="compact"
                                 disabled={Boolean(editing?.hasTransactions)}
                                 options={[
                                     {
                                         value: 'bank',
-                                        label: t('personalFinance.overview.accountType.bank'),
-                                        description: t('personalFinance.accounts.option.bankDescription'),
+                                        label: t(
+                                            'personalFinance.overview.accountType.bank',
+                                        ),
+                                        description: t(
+                                            'personalFinance.accounts.option.bankDescription',
+                                        ),
                                         tone: 'sky',
                                         icon: <Landmark className="size-4" />,
                                     },
                                     {
                                         value: 'cash',
-                                        label: t('personalFinance.overview.accountType.cash'),
-                                        description: t('personalFinance.accounts.option.cashDescription'),
+                                        label: t(
+                                            'personalFinance.overview.accountType.cash',
+                                        ),
+                                        description: t(
+                                            'personalFinance.accounts.option.cashDescription',
+                                        ),
                                         tone: 'emerald',
                                         icon: <Wallet className="size-4" />,
                                     },
                                     {
                                         value: 'wallet',
-                                        label: t('personalFinance.overview.accountType.wallet'),
-                                        description: t('personalFinance.accounts.option.walletDescription'),
+                                        label: t(
+                                            'personalFinance.overview.accountType.wallet',
+                                        ),
+                                        description: t(
+                                            'personalFinance.accounts.option.walletDescription',
+                                        ),
                                         tone: 'violet',
                                         icon: (
                                             <WalletCards className="size-4" />
@@ -277,8 +303,12 @@ export default function PersonalFinanceAccounts({
                                     },
                                     {
                                         value: 'other',
-                                        label: t('personalFinance.overview.accountType.other'),
-                                        description: t('personalFinance.accounts.option.otherDescription'),
+                                        label: t(
+                                            'personalFinance.overview.accountType.other',
+                                        ),
+                                        description: t(
+                                            'personalFinance.accounts.option.otherDescription',
+                                        ),
                                         tone: 'slate',
                                     },
                                 ]}
@@ -379,32 +409,55 @@ export default function PersonalFinanceAccounts({
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
                             className="pr-9"
-                            placeholder={t('personalFinance.accounts.search.placeholder')}
-                            aria-label={t('personalFinance.accounts.search.aria')}
+                            placeholder={t(
+                                'personalFinance.accounts.search.placeholder',
+                            )}
+                            aria-label={t(
+                                'personalFinance.accounts.search.aria',
+                            )}
                         />
                     </div>
                     <div className="flex flex-wrap gap-2">
                         {[
-                            { value: 'all', label: t('personalFinance.accounts.filter.all') },
-                            { value: 'bank', label: t('personalFinance.overview.accountType.bank') },
-                            { value: 'cash', label: t('personalFinance.overview.accountType.cash') },
-                            { value: 'wallet', label: t('personalFinance.overview.accountType.wallet') },
-                            { value: 'other', label: t('personalFinance.overview.accountType.other') },
-                        ].map(
-                            ({ value, label }) => (
-                                <Button
-                                    key={value}
-                                    size="sm"
-                                    variant={
-                                        kind === value ? 'default' : 'outline'
-                                    }
-                                    aria-pressed={kind === value}
-                                    onClick={() => setKind(value)}
-                                >
-                                    {label}
-                                </Button>
-                            ),
-                        )}
+                            {
+                                value: 'all',
+                                label: t('personalFinance.accounts.filter.all'),
+                            },
+                            {
+                                value: 'bank',
+                                label: t(
+                                    'personalFinance.overview.accountType.bank',
+                                ),
+                            },
+                            {
+                                value: 'cash',
+                                label: t(
+                                    'personalFinance.overview.accountType.cash',
+                                ),
+                            },
+                            {
+                                value: 'wallet',
+                                label: t(
+                                    'personalFinance.overview.accountType.wallet',
+                                ),
+                            },
+                            {
+                                value: 'other',
+                                label: t(
+                                    'personalFinance.overview.accountType.other',
+                                ),
+                            },
+                        ].map(({ value, label }) => (
+                            <Button
+                                key={value}
+                                size="sm"
+                                variant={kind === value ? 'default' : 'outline'}
+                                aria-pressed={kind === value}
+                                onClick={() => setKind(value)}
+                            >
+                                {label}
+                            </Button>
+                        ))}
                     </div>
                 </div>
                 <div className="grid gap-3 md:grid-cols-2">
@@ -429,20 +482,30 @@ export default function PersonalFinanceAccounts({
                                     </div>
                                 </div>
                                 <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
-                                    {t(account.isActive ? 'personalFinance.accounts.status.active' : 'personalFinance.accounts.status.inactive')}
+                                    {t(
+                                        account.isActive
+                                            ? 'personalFinance.accounts.status.active'
+                                            : 'personalFinance.accounts.status.inactive',
+                                    )}
                                 </span>
                             </div>
                             <p
                                 className="mt-5 text-2xl font-bold tabular-nums"
                                 dir="ltr"
                             >
-                                {formatDecimalAmountInLocale(account.balance, locale)}{' '}
+                                {formatDecimalAmountInLocale(
+                                    account.balance,
+                                    locale,
+                                )}{' '}
                                 <span className="text-sm font-medium">
                                     {account.currency}
                                 </span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                {account.institutionName || t('personalFinance.accounts.institution.unknown')}
+                                {account.institutionName ||
+                                    t(
+                                        'personalFinance.accounts.institution.unknown',
+                                    )}
                                 {account.referenceHint
                                     ? ` · ${account.referenceHint}`
                                     : ''}
@@ -452,11 +515,20 @@ export default function PersonalFinanceAccounts({
                                     (name) => name !== workspace.name,
                                 ) && (
                                     <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                                        {t('personalFinance.accounts.sharedWorkspaces', {
-                                            workspaces: new Intl.ListFormat(locale).format(
-                                                account.sharedWorkspaces.filter((name) => name !== workspace.name),
-                                            ),
-                                        })}
+                                        {t(
+                                            'personalFinance.accounts.sharedWorkspaces',
+                                            {
+                                                workspaces: new Intl.ListFormat(
+                                                    locale,
+                                                ).format(
+                                                    account.sharedWorkspaces.filter(
+                                                        (name) =>
+                                                            name !==
+                                                            workspace.name,
+                                                    ),
+                                                ),
+                                            },
+                                        )}
                                     </p>
                                 )}
                             <div className="mt-4 flex flex-wrap justify-between gap-2 border-t pt-3">
@@ -474,10 +546,16 @@ export default function PersonalFinanceAccounts({
                                     onClick={() => toggleStatus(account)}
                                 >
                                     {updatingAccountId === account.id
-                                        ? t('personalFinance.accounts.state.saving')
+                                        ? t(
+                                              'personalFinance.accounts.state.saving',
+                                          )
                                         : account.isActive
-                                          ? t('personalFinance.accounts.action.deactivate')
-                                          : t('personalFinance.accounts.action.activate')}
+                                          ? t(
+                                                'personalFinance.accounts.action.deactivate',
+                                            )
+                                          : t(
+                                                'personalFinance.accounts.action.activate',
+                                            )}
                                 </Button>
                             </div>
                         </article>

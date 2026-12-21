@@ -3,14 +3,51 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
-const kit = read('../../../resources/js/components/verticals/personal-finance/finance-kit.tsx');
-const accountsPage = read('../../../resources/js/pages/verticals/personal-finance/accounts/index.tsx');
-const dashboard = read('../../../resources/js/pages/verticals/personal-finance/index.tsx');
+const read = (path) =>
+    readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+const kit = read(
+    '../../../resources/js/components/verticals/personal-finance/finance-kit.tsx',
+);
+const accountsPage = read(
+    '../../../resources/js/pages/verticals/personal-finance/accounts/index.tsx',
+);
+const dashboard = read(
+    '../../../resources/js/pages/verticals/personal-finance/index.tsx',
+);
 const finance = read('../../../resources/js/lib/finance.ts');
 const locale = read('../../../resources/js/lib/locale.ts');
 
-const keys = ["personalFinance.navigation.overview","personalFinance.navigation.accounts","personalFinance.navigation.transactions","personalFinance.navigation.budgets","personalFinance.navigation.goals","personalFinance.navigation.recurring","personalFinance.navigation.calendar","personalFinance.navigation.reports","personalFinance.shell.titleSuffix","personalFinance.shell.brandSubtitle","personalFinance.shell.navigationLabel","personalFinance.shell.connectedTitle","personalFinance.shell.demoTitle","personalFinance.shell.connectedDescription","personalFinance.shell.demoDescription","personalFinance.shell.statusConnected","personalFinance.shell.statusDemo","personalFinance.shell.demoNotice","personalFinance.shell.footerLive","personalFinance.shell.footerDemo","personalFinance.shell.tableEmpty","personalFinance.shell.progressDefault","personalFinance.shell.cashflowIncome","personalFinance.shell.cashflowExpense","personalFinance.shell.cashflowAria","personalFinance.shell.cashflowStart","personalFinance.shell.cashflowMiddle","personalFinance.shell.cashflowEnd","personalFinance.shell.disabledAction"];
+const keys = [
+    'personalFinance.navigation.overview',
+    'personalFinance.navigation.accounts',
+    'personalFinance.navigation.transactions',
+    'personalFinance.navigation.budgets',
+    'personalFinance.navigation.goals',
+    'personalFinance.navigation.recurring',
+    'personalFinance.navigation.calendar',
+    'personalFinance.navigation.reports',
+    'personalFinance.shell.titleSuffix',
+    'personalFinance.shell.brandSubtitle',
+    'personalFinance.shell.navigationLabel',
+    'personalFinance.shell.connectedTitle',
+    'personalFinance.shell.demoTitle',
+    'personalFinance.shell.connectedDescription',
+    'personalFinance.shell.demoDescription',
+    'personalFinance.shell.statusConnected',
+    'personalFinance.shell.statusDemo',
+    'personalFinance.shell.demoNotice',
+    'personalFinance.shell.footerLive',
+    'personalFinance.shell.footerDemo',
+    'personalFinance.shell.tableEmpty',
+    'personalFinance.shell.progressDefault',
+    'personalFinance.shell.cashflowIncome',
+    'personalFinance.shell.cashflowExpense',
+    'personalFinance.shell.cashflowAria',
+    'personalFinance.shell.cashflowStart',
+    'personalFinance.shell.cashflowMiddle',
+    'personalFinance.shell.cashflowEnd',
+    'personalFinance.shell.disabledAction',
+];
 
 void test('Personal Finance shared shell is localized and supports RTL and LTR', () => {
     assert.match(kit, /localeDirection\(locale\)/);
@@ -21,13 +58,19 @@ void test('Personal Finance shared shell is localized and supports RTL and LTR',
     assert.match(kit, /personalFinance\.shell\.cashflowAria/);
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf(`    ${language}: {`);
-        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf(`    ${candidate}: {`, start + 1))
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
         for (const key of keys) {
-            assert.ok(dictionary.includes(`'${key}':`), `${language} is missing ${key}`);
+            assert.ok(
+                dictionary.includes(`'${key}':`),
+                `${language} is missing ${key}`,
+            );
         }
     }
 });
@@ -35,7 +78,10 @@ void test('Personal Finance shared shell is localized and supports RTL and LTR',
 void test('Personal Finance overview is fully localized and keeps exact financial arithmetic', () => {
     assert.match(dashboard, /normalizeLocale\(usePage/);
     assert.match(dashboard, /formatLocaleDate\(value, locale\)/);
-    assert.match(dashboard, /formatLocaleDateTime\(transaction\.occurredAt, locale\)/);
+    assert.match(
+        dashboard,
+        /formatLocaleDateTime\(transaction\.occurredAt, locale\)/,
+    );
     assert.match(dashboard, /formatCurrencyAmountInLocale/);
     assert.doesNotMatch(dashboard, /[\u0600-\u06FF]/);
     assert.match(finance, /BigInt/);
@@ -45,7 +91,10 @@ void test('Personal Finance overview is fully localized and keeps exact financia
 
 void test('Personal Finance accounts page uses localized controls and preserves ledger locks', () => {
     assert.match(accountsPage, /normalizeLocale\(usePage/);
-    assert.match(accountsPage, /personalFinance\.accounts\.status\.confirmDeactivate/);
+    assert.match(
+        accountsPage,
+        /personalFinance\.accounts\.status\.confirmDeactivate/,
+    );
     assert.match(accountsPage, /personalFinance\.accounts\.form\.lockedHelp/);
     assert.match(accountsPage, /account\.hasTransactions/);
     assert.match(accountsPage, /formatDecimalAmountInLocale/);
@@ -53,13 +102,68 @@ void test('Personal Finance accounts page uses localized controls and preserves 
     assert.doesNotMatch(accountsPage, /[\u0600-\u06FF]/);
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf(`    ${language}: {`);
-        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf(`    ${candidate}: {`, start + 1))
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
-        for (const key of ["personalFinance.accounts.title","personalFinance.accounts.subtitle","personalFinance.accounts.action.create","personalFinance.accounts.metric.total","personalFinance.accounts.metric.totalHint","personalFinance.accounts.metric.active","personalFinance.accounts.metric.activeHint","personalFinance.accounts.metric.currencies","personalFinance.accounts.metric.currenciesHint","personalFinance.accounts.status.confirmDeactivate","personalFinance.accounts.status.confirmActivate","personalFinance.accounts.status.pending","personalFinance.accounts.status.deactivated","personalFinance.accounts.status.activated","personalFinance.accounts.status.error","personalFinance.accounts.form.editTitle","personalFinance.accounts.form.createTitle","personalFinance.accounts.form.description","personalFinance.accounts.field.name","personalFinance.accounts.field.type","personalFinance.accounts.field.currency","personalFinance.accounts.field.institution","personalFinance.accounts.field.reference","personalFinance.accounts.field.typeAria","personalFinance.accounts.field.typePlaceholder","personalFinance.accounts.field.typeMenu","personalFinance.accounts.option.bankDescription","personalFinance.accounts.option.cashDescription","personalFinance.accounts.option.walletDescription","personalFinance.accounts.option.otherDescription","personalFinance.accounts.form.saving","personalFinance.accounts.form.save","personalFinance.accounts.form.cancel","personalFinance.accounts.form.lockedHelp","personalFinance.accounts.list.title","personalFinance.accounts.list.description","personalFinance.accounts.search.placeholder","personalFinance.accounts.search.aria","personalFinance.accounts.filter.all","personalFinance.accounts.status.active","personalFinance.accounts.status.inactive","personalFinance.accounts.institution.unknown","personalFinance.accounts.sharedWorkspaces","personalFinance.accounts.action.edit","personalFinance.accounts.action.deactivate","personalFinance.accounts.action.activate","personalFinance.accounts.state.saving","personalFinance.accounts.empty"]) {
-            assert.ok(dictionary.includes(`'${key}':`), `${language} is missing ${key}`);
+        for (const key of [
+            'personalFinance.accounts.title',
+            'personalFinance.accounts.subtitle',
+            'personalFinance.accounts.action.create',
+            'personalFinance.accounts.metric.total',
+            'personalFinance.accounts.metric.totalHint',
+            'personalFinance.accounts.metric.active',
+            'personalFinance.accounts.metric.activeHint',
+            'personalFinance.accounts.metric.currencies',
+            'personalFinance.accounts.metric.currenciesHint',
+            'personalFinance.accounts.status.confirmDeactivate',
+            'personalFinance.accounts.status.confirmActivate',
+            'personalFinance.accounts.status.pending',
+            'personalFinance.accounts.status.deactivated',
+            'personalFinance.accounts.status.activated',
+            'personalFinance.accounts.status.error',
+            'personalFinance.accounts.form.editTitle',
+            'personalFinance.accounts.form.createTitle',
+            'personalFinance.accounts.form.description',
+            'personalFinance.accounts.field.name',
+            'personalFinance.accounts.field.type',
+            'personalFinance.accounts.field.currency',
+            'personalFinance.accounts.field.institution',
+            'personalFinance.accounts.field.reference',
+            'personalFinance.accounts.field.typeAria',
+            'personalFinance.accounts.field.typePlaceholder',
+            'personalFinance.accounts.field.typeMenu',
+            'personalFinance.accounts.option.bankDescription',
+            'personalFinance.accounts.option.cashDescription',
+            'personalFinance.accounts.option.walletDescription',
+            'personalFinance.accounts.option.otherDescription',
+            'personalFinance.accounts.form.saving',
+            'personalFinance.accounts.form.save',
+            'personalFinance.accounts.form.cancel',
+            'personalFinance.accounts.form.lockedHelp',
+            'personalFinance.accounts.list.title',
+            'personalFinance.accounts.list.description',
+            'personalFinance.accounts.search.placeholder',
+            'personalFinance.accounts.search.aria',
+            'personalFinance.accounts.filter.all',
+            'personalFinance.accounts.status.active',
+            'personalFinance.accounts.status.inactive',
+            'personalFinance.accounts.institution.unknown',
+            'personalFinance.accounts.sharedWorkspaces',
+            'personalFinance.accounts.action.edit',
+            'personalFinance.accounts.action.deactivate',
+            'personalFinance.accounts.action.activate',
+            'personalFinance.accounts.state.saving',
+            'personalFinance.accounts.empty',
+        ]) {
+            assert.ok(
+                dictionary.includes(`'${key}':`),
+                `${language} is missing ${key}`,
+            );
         }
     }
 });
