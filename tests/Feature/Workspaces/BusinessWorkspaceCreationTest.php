@@ -392,6 +392,19 @@ class BusinessWorkspaceCreationTest extends TestCase
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.business.create'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/create')
+                ->where('tenancy.subscription.plan.name', 'پلن بدون فضای کسب‌وکار')
+                ->where('tenancy.subscription.businessWorkspace.mode', 'limited')
+                ->where('tenancy.subscription.businessWorkspace.limit', 0)
+                ->where('tenancy.subscription.businessWorkspace.used', 0)
+                ->where('tenancy.subscription.businessWorkspace.canCreate', false)
+            );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->from(route('workspaces.business.create'))
             ->post(route('workspaces.business.store'), [
                 'name' => 'فضای خارج از سهمیه',
