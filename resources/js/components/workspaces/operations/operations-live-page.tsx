@@ -3333,6 +3333,18 @@ export default function OperationsLivePage({
                         'موجودی‌گیری',
                         'مقدار شمارش‌شده با مانده سیستمی مقایسه می‌شود؛ اختلاف‌ها به‌صورت گردش مستقل ثبت می‌شوند.',
                         <>
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
+                                <div>
+                                    <p className="font-semibold">موجودی‌برداری مرحله‌ای و کور</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">چند دور شمارش مستقل، پنهان‌بودن مانده سیستم و تأیید مدیر پیش از هر تعدیل موجودی.</p>
+                                </div>
+                                <Link
+                                    href={base + '/inventory/stocktakes/staged'}
+                                    className="inline-flex h-9 items-center rounded-md border bg-background px-3 text-sm font-medium hover:bg-muted"
+                                >
+                                    مدیریت جلسات شمارش
+                                </Link>
+                            </div>
                             <form
                                 onSubmit={(event) => {
                                     event.preventDefault();
