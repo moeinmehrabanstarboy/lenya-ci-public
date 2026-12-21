@@ -237,6 +237,9 @@ type StocktakeLine = {
     unit_id?: string;
     counted_quantity: string;
     note: string;
+    lot_number: string;
+    serial_numbers_text: string;
+    expires_on: string;
 };
 
 function Field({
@@ -1089,7 +1092,7 @@ export default function OperationsLivePage({
     const [storePriceListsLoaded, setStorePriceListsLoaded] = useState(false);
     const [selectedPosPriceList, setSelectedPosPriceList] = useState('');
     const [stocktakeLines, setStocktakeLines] = useState<StocktakeLine[]>([
-        { product_id: '', counted_quantity: '', note: '' },
+        { product_id: '', counted_quantity: '', note: '', lot_number: '', serial_numbers_text: '', expires_on: '' },
     ]);
     const [editingProductId, setEditingProductId] = useState<number | null>(
         null,
@@ -1202,7 +1205,7 @@ export default function OperationsLivePage({
                     ]);
                     setSelectedPosPriceList('');
                     setStocktakeLines([
-                        { product_id: '', counted_quantity: '', note: '' },
+                        { product_id: '', counted_quantity: '', note: '', lot_number: '', serial_numbers_text: '', expires_on: '' },
                     ]);
                     setEditingProductId(null);
                     setEditingCategoryId(null);
@@ -3463,9 +3466,13 @@ export default function OperationsLivePage({
                                             unit_id: line.unit_id
                                                 ? Number(line.unit_id)
                                                 : null,
-                                            counted_quantity:
-                                                line.counted_quantity,
+                                            counted_quantity: line.counted_quantity,
                                             note: line.note || null,
+                                            lot_number: line.lot_number.trim() || null,
+                                            serial_numbers: line.serial_numbers_text.trim()
+                                                ? line.serial_numbers_text.split(/[\\n,;]+/).map((value) => value.trim()).filter(Boolean)
+                                                : [],
+                                            expires_on: line.expires_on || null,
                                         })),
                                     }),
                                     'موجودی‌گیری ثبت شود؟ مقادیر شمارش‌شده جایگزین مانده فعلی می‌شوند و اختلاف‌ها ثبت خواهند شد.',
@@ -3511,6 +3518,11 @@ export default function OperationsLivePage({
                                                 String(product.id),
                                             ),
                                     );
+                                    const selectedProduct = products.find((product) => String(product.id) === line.product_id);
+                                    const trackingMode = selectedProduct?.tracking_mode ?? 'none';
+                                    const requiresExpiryDate = selectedProduct?.requires_expiry_date === true
+                                        || selectedProduct?.requires_expiry_date === 1
+                                        || selectedProduct?.requires_expiry_date === '1';
                                     return (
                                         <div
                                             key={index}
@@ -3631,6 +3643,37 @@ export default function OperationsLivePage({
                                                     )
                                                 }
                                             />
+                                            {(trackingMode === 'lot' || trackingMode === 'serial' || requiresExpiryDate) && (
+                                                <div className="grid gap-2 rounded-lg bg-muted/30 p-3 md:col-span-5 md:grid-cols-3">
+                                                    {trackingMode === 'lot' && (
+                                                        <Field
+                                                            label="شماره بچ (افزایش الزامی؛ کاهش برای انتخاب بچ)"
+                                                            value={line.lot_number}
+                                                            onChange={(value) => setStocktakeLines((old) => old.map((item, itemIndex) => itemIndex === index ? { ...item, lot_number: value } : item))}
+                                                            placeholder="خالی = تخصیص FEFO هنگام کاهش"
+                                                        />
+                                                    )}
+                                                    {trackingMode === 'serial' && (
+                                                        <div className="space-y-1.5 md:col-span-2">
+                                                            <Field
+                                                                label="شماره‌سریال دقیق اقلام اضافه یا کسرشده"
+                                                                value={line.serial_numbers_text}
+                                                                onChange={(value) => setStocktakeLines((old) => old.map((item, itemIndex) => itemIndex === index ? { ...item, serial_numbers_text: value } : item))}
+                                                                placeholder="هر شماره در یک خط یا با کاما جدا شود"
+                                                            />
+                                                            <p className="text-xs text-muted-foreground">تعداد شماره‌ها باید برابر قدرمطلق اختلاف شمارش باشد.</p>
+                                                        </div>
+                                                    )}
+                                                    {requiresExpiryDate && (
+                                                        <Field
+                                                            label="تاریخ انقضا (برای افزایش موجودی)"
+                                                            type="date"
+                                                            value={line.expires_on}
+                                                            onChange={(value) => setStocktakeLines((old) => old.map((item, itemIndex) => itemIndex === index ? { ...item, expires_on: value } : item))}
+                                                        />
+                                                    )}
+                                                </div>
+                                            )}
                                             <Button
                                                 type="button"
                                                 size="sm"
@@ -3665,6 +3708,9 @@ export default function OperationsLivePage({
                                                     product_id: '',
                                                     counted_quantity: '',
                                                     note: '',
+                                                    lot_number: '',
+                                                    serial_numbers_text: '',
+                                                    expires_on: '',
                                                 },
                                             ])
                                         }
