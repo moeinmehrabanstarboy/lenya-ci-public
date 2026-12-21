@@ -6031,3 +6031,40 @@ Six tests were added for:
   - Reverse-settlement form, print-layout form, working-calendar settings, cheque transitions and cheque filters still need a complete server-rule and field-feedback audit.
   - The overall comprehensive UX mission remains incomplete.
 - Next action: inspect the cheque reversal reason and print-layout/working-calendar forms, connect the shared validator and field errors to the existing endpoints, and preserve ledger reversal and audit behavior. Keep all tests for the final consolidated phase.
+
+
+---
+
+## UX continuation checkpoint — cheque reversal, print layout and working calendar forms — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Development HEAD at review: `a2daf397e6fa716b21b1ce7da60af35caa115d2b`.
+- Previous Checkpoint commit reference: `371f08ced9b39b4678c3b868974231ca7ca2da54`.
+- Previous Checkpoint blob: `16f2553cc5541769f73dbe5d29d5d3d9d81c159f`.
+- Main/development comparison:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3579 commits ahead and 0 behind at this review.
+  - The latest branch commit is a working-calendar validation-state fix; no unrelated change was attributed to this slice.
+  - No writes were directed to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed in this slice:
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `resources/js/pages/workspaces/cheques/aging.tsx`
+  - `resources/js/lib/locale.ts`
+- Delivered:
+  - Cheque print-layout settings now use the shared validator for template name (required, 1–80), paper size (required and constrained to A4/A5/LETTER), optional header (180) and footer (500). Field errors are shown and associated with their controls; invalid submission focuses the first field. The existing `/cheques/print-layout` POST endpoint and the nine existing print-option booleans remain unchanged.
+  - Reverse-settlement reason now uses shared validation (required, 5–500 characters), field-level error feedback and focus recovery. The existing `/cheques/{id}/reverse-settlement` endpoint is unchanged. Service checks for cleared status, branch/payroll access, payment/document consistency, idempotent reversal, balanced reversal journal entry, immutable history and audit logging were not changed.
+  - Working-week calendar settings now validate a selection of 1–7 distinct weekday values. The group exposes accessible error messaging and clears stale validation errors when weekday selections change. The existing `/cheques/working-calendar` endpoint and the server's workspace-wide finance-manager authorization, transaction lock, event history and audit logging remain unchanged.
+  - Calendar date overrides now validate the date, required boolean working-day status and required label (1–120). Each field has blur validation, inline errors and accessible descriptions. The existing `/cheques/working-calendar/overrides` endpoint and server's date parsing, workspace-wide access checks, replace/reactivate behavior, audit and event history remain unchanged.
+  - Added five-locale labels for reversal reason, print template fields and working-calendar fields (Persian, English, Chinese, French and Russian).
+- Source verification:
+  - Re-read the cheque page, cheque aging page, locale dictionary, shared validator, WorkspaceChequeController and ChequeManagementService from GitHub.
+  - Confirmed rule parity for print layout, reversal reason, weekday count and date-override fields; confirmed unchanged endpoints and the relevant service safeguards.
+  - Confirmed all new field labels exist in five locales, no adjacent locale dictionary entries are missing commas, and the cheque page contains no duplicate static IDs.
+  - These are source inspections only; no compile/runtime claim is made.
+- Test/build status:
+  - No automated tests, type-check, lint, formatter command, production build, migrations, browser interaction checks, accessibility scan, security audit or CI were run. The consolidated verification phase remains deferred until the final stage as requested.
+- Remaining:
+  - Cheque register filters, status transitions and the full audit of event-history interactions still need attention.
+  - The broader comprehensive UX mission remains incomplete.
+- Next action: audit cheque filters and status-transition controls against controller request rules, then continue with other remaining finance/operations forms. Keep all tests for the final consolidated phase.
