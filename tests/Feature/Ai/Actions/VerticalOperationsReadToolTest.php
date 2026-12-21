@@ -1642,6 +1642,33 @@ final class VerticalOperationsReadToolTest extends TestCase
     }
 
 
+
+    public function test_vertical_read_tool_provider_rejects_stale_disabled_user_and_inactive_workspace_membership(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+        $context['user'] = $staleOwner;
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertSame([], $provider->definitions($context));
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertSame([], $provider->definitions($context));
+    }
+
+
     private function createBusinessContext(string $businessType): array
     {
         $owner = User::factory()->create();
