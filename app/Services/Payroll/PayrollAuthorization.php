@@ -122,7 +122,7 @@ final class PayrollAuthorization
 
         abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
 
-        $tenantMembershipExists = DB::table('tenant_user')
+        $tenantMembershipExists = $actor->disabled_at === null && DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
