@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useId, useMemo, useState } from 'react';
 import {
     Award,
@@ -30,6 +30,11 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
+
+type PickerPageProps = { locale?: string };
 
 export type FinancialCategoryOption = {
     id: number;
@@ -131,6 +136,24 @@ export function FinancialCategoryPicker({
     const [createError, setCreateError] = useState('');
     const [creating, setCreating] = useState(false);
     const createFormId = useId();
+    const { props } = usePage<PickerPageProps>();
+    const locale = normalizeLocale(props.locale);
+    const validation = useSmartFormValidation(
+        { name: newCategoryName, type },
+        {
+            name: {
+                label: translate(locale, 'forms.field.categoryName'),
+                required: true,
+                maxLength: 120,
+            },
+            type: {
+                label: translate(locale, 'forms.field.categoryType'),
+                required: true,
+            },
+        },
+        locale,
+    );
+    const createNameErrorId = createFormId + '-name-error';
     const filtered = useMemo(
         () =>
             categories.filter(
@@ -181,6 +204,7 @@ export function FinancialCategoryPicker({
                         onClick={() => {
                             setShowCreate((current) => !current);
                             setCreateError('');
+                            validation.clearErrors();
                         }}
                     >
                         <Plus className="ml-1 size-4" />
@@ -191,12 +215,18 @@ export function FinancialCategoryPicker({
             {showCreate && canCreate && createUrl && (
                 <form
                     id={createFormId}
+                    noValidate
                     className="space-y-3 rounded-xl border border-dashed bg-muted/20 p-3"
                     onSubmit={(event) => {
                         event.preventDefault();
                         const name = newCategoryName.trim();
-                        if (!createUrl || !canCreate || !name || creating)
+                        if (!createUrl || !canCreate || creating) return;
+                        if (!validation.validate()) {
+                            setCreateError(
+                                translate(locale, 'forms.validation.summary'),
+                            );
                             return;
+                        }
 
                         router.post(
                             createUrl,
@@ -215,13 +245,14 @@ export function FinancialCategoryPicker({
                                     setNewCategoryIcon('shapes');
                                     setNewCategoryColor('#64748b');
                                     setCreateError('');
+                                    validation.clearErrors();
                                     setSearch('');
                                 },
                                 onError: (errors) => {
                                     setCreateError(
                                         errors.name ||
                                             errors.type ||
-                                            'ثبت دسته‌بندی انجام نشد.',
+                                            translate(locale, 'forms.validation.summary'),
                                     );
                                 },
                                 onFinish: () => setCreating(false),
@@ -233,21 +264,24 @@ export function FinancialCategoryPicker({
                         <Input
                             autoFocus
                             value={newCategoryName}
-                            onChange={(event) =>
-                                setNewCategoryName(event.target.value)
-                            }
+                            onChange={(event) => {
+                                setNewCategoryName(event.target.value);
+                                setCreateError('');
+                                validation.clearFieldError('name');
+                            }}
+                            onBlur={() => validation.validateField('name')}
                             maxLength={120}
                             required
                             disabled={disabled || creating}
-                            aria-label="نام دسته‌بندی جدید"
-                            placeholder="نام دسته‌بندی جدید"
+                            aria-label={translate(locale, 'forms.field.categoryName')}
+                            aria-invalid={Boolean(validation.errors.name || createError)}
+                            aria-describedby={createNameErrorId}
+                            placeholder={translate(locale, 'forms.field.categoryName')}
                         />
                         <Button
                             type="submit"
                             size="sm"
-                            disabled={
-                                disabled || creating || !newCategoryName.trim()
-                            }
+                            disabled={disabled || creating}
                         >
                             {creating ? 'در حال ثبت…' : 'ثبت دسته'}
                         </Button>
@@ -307,11 +341,15 @@ export function FinancialCategoryPicker({
                             ))}
                         </div>
                     </div>
-                    {createError && (
-                        <p role="alert" className="text-xs text-destructive">
-                            {createError}
-                        </p>
-                    )}
+                    <InputError
+                        id={createNameErrorId}
+                        role="alert"
+                        className="text-xs"
+                        message={
+                            validation.errors.name ??
+                            createError
+                        }
+                    />
                 </form>
             )}
             <div className="relative">
