@@ -233,16 +233,16 @@ export default function CreateBusinessWorkspace() {
             },
             'organization.business_type': {
                 label: translate(locale, 'workspace.create.field.businessType'),
-                required: selectedFamily === 'commercial',
+                required: Boolean(selectedProfile && selectedFamily === 'commercial'),
                 maxLength: 50,
             },
             'organization.industry_type': {
                 label: translate(locale, 'workspace.create.field.industryType'),
-                required: selectedFamily === 'industrial',
+                required: Boolean(selectedProfile && selectedFamily === 'industrial'),
             },
             'organization.contracting_type': {
                 label: translate(locale, 'workspace.create.field.contractingType'),
-                required: selectedFamily === 'contracting',
+                required: Boolean(selectedProfile && selectedFamily === 'contracting'),
             },
             'organization.registration_number': {
                 label: translate(locale, 'workspace.create.field.registrationNumber'),
@@ -288,7 +288,6 @@ export default function CreateBusinessWorkspace() {
             },
             'organization.timezone': {
                 label: translate(locale, 'workspace.create.field.timezone'),
-                maxLength: 64,
             },
             'organization.currency': {
                 label: translate(locale, 'workspace.create.field.currency'),
@@ -298,6 +297,15 @@ export default function CreateBusinessWorkspace() {
         },
         locale,
     );
+    const profileSelectionError =
+        errors.workspace_profile ??
+        validation.errors.workspace_profile ??
+        errors['organization.business_type'] ??
+        validation.errors['organization.business_type'] ??
+        errors['organization.industry_type'] ??
+        validation.errors['organization.industry_type'] ??
+        errors['organization.contracting_type'] ??
+        validation.errors['organization.contracting_type'];
     const selectedPack =
         industryPacks.find((pack) => pack.profile_id === selectedProfile?.id) ??
         null;
@@ -340,6 +348,12 @@ export default function CreateBusinessWorkspace() {
                     ? { 'organization.name': 'نام سازمان را وارد کنید.' }
                     : {}),
             }));
+            if (firstMissingStep === 0) {
+                if (!data.name.trim()) validation.validateField('name');
+                if (!data.workspace_profile) validation.validateField('workspace_profile');
+            } else {
+                validation.validateField('organization.name');
+            }
             setActiveStep(firstMissingStep);
             return;
         }
@@ -596,8 +610,14 @@ export default function CreateBusinessWorkspace() {
                                             ...current,
                                             name: '',
                                         }));
+                                        validation.clearFieldError('name');
                                     }}
-                                    error={errors.name ?? localErrors.name}
+                                    onBlur={() => validation.validateField('name')}
+                                    error={
+                                        errors.name ??
+                                        validation.errors.name ??
+                                        localErrors.name
+                                    }
                                     placeholder="نام قابل نمایش فضای کاری"
                                 />
                                 <div className="grid gap-4 sm:grid-cols-2">
@@ -636,10 +656,17 @@ export default function CreateBusinessWorkspace() {
                                                     event.target.value,
                                                 )
                                             }
+                                            onBlur={() => validation.validateField('workspace_profile')}
                                             aria-invalid={Boolean(
-                                                errors.workspace_profile ??
+                                                profileSelectionError ??
                                                 localErrors.workspace_profile,
                                             )}
+                                            aria-describedby={
+                                                profileSelectionError ||
+                                                localErrors.workspace_profile
+                                                    ? 'workspace-profile-error'
+                                                    : undefined
+                                            }
                                             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                                         >
                                             <option value="">
@@ -655,8 +682,10 @@ export default function CreateBusinessWorkspace() {
                                             ))}
                                         </select>
                                         <InputError
+                                            id="workspace-profile-error"
+                                            role="alert"
                                             message={
-                                                errors.workspace_profile ??
+                                                profileSelectionError ??
                                                 localErrors.workspace_profile
                                             }
                                         />
@@ -712,7 +741,12 @@ export default function CreateBusinessWorkspace() {
                                                     )}
                                                 </div>
                                             </div>
-                                            <fieldset className="rounded-lg bg-muted/40 p-3">
+                                            <fieldset
+                                                tabIndex={validation.errors.optional_modules ? -1 : undefined}
+                                                aria-invalid={Boolean(validation.errors.optional_modules)}
+                                                aria-describedby={validation.errors.optional_modules ? 'optional-modules-error' : undefined}
+                                                className="rounded-lg bg-muted/40 p-3"
+                                            >
                                                 <legend className="text-xs font-semibold">
                                                     ماژول‌های اختیاری
                                                 </legend>
@@ -730,26 +764,14 @@ export default function CreateBusinessWorkspace() {
                                                                         checked={data.optional_modules.includes(
                                                                             module,
                                                                         )}
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) => {
+                                                                        onChange={(event) => {
                                                                             setData(
                                                                                 'optional_modules',
-                                                                                event
-                                                                                    .target
-                                                                                    .checked
-                                                                                    ? [
-                                                                                          ...data.optional_modules,
-                                                                                          module,
-                                                                                      ]
-                                                                                    : data.optional_modules.filter(
-                                                                                          (
-                                                                                              item,
-                                                                                          ) =>
-                                                                                              item !==
-                                                                                              module,
-                                                                                      ),
+                                                                                event.target.checked
+                                                                                    ? [...data.optional_modules, module]
+                                                                                    : data.optional_modules.filter((item) => item !== module),
                                                                             );
+                                                                            validation.clearFieldError('optional_modules');
                                                                         }}
                                                                         className="mt-1 size-4 rounded border-input"
                                                                     />
@@ -778,6 +800,11 @@ export default function CreateBusinessWorkspace() {
                                                     </p>
                                                 )}
                                             </fieldset>
+                                            <InputError
+                                                id="optional-modules-error"
+                                                role="alert"
+                                                message={validation.errors.optional_modules}
+                                            />
                                             <div className="rounded-lg bg-muted/40 p-3 sm:col-span-2">
                                                 <p className="text-xs font-semibold">
                                                     قابلیت‌های اعلام‌شده
@@ -897,8 +924,10 @@ export default function CreateBusinessWorkspace() {
                                                 'organization.name': '',
                                             }));
                                         }}
+                                        onBlur={() => validation.validateField('organization.name')}
                                         error={
                                             errors['organization.name'] ??
+                                            validation.errors['organization.name'] ??
                                             localErrors['organization.name']
                                         }
                                     />
@@ -913,8 +942,10 @@ export default function CreateBusinessWorkspace() {
                                                 value,
                                             )
                                         }
+                                        onBlur={() => validation.validateField('organization.legal_name')}
                                         error={
-                                            errors['organization.legal_name']
+                                            errors['organization.legal_name'] ??
+                                            validation.errors['organization.legal_name']
                                         }
                                     />
                                     <div className="space-y-2">
@@ -924,16 +955,15 @@ export default function CreateBusinessWorkspace() {
                                                 'ابتدا نوع فعالیت را انتخاب کنید'}
                                         </div>
                                         <InputError
+                                            id="organization-profile-error"
+                                            role="alert"
                                             message={
-                                                errors[
-                                                    'organization.business_type'
-                                                ] ??
-                                                errors[
-                                                    'organization.industry_type'
-                                                ] ??
-                                                errors[
-                                                    'organization.contracting_type'
-                                                ]
+                                                errors['organization.business_type'] ??
+                                                validation.errors['organization.business_type'] ??
+                                                errors['organization.industry_type'] ??
+                                                validation.errors['organization.industry_type'] ??
+                                                errors['organization.contracting_type'] ??
+                                                validation.errors['organization.contracting_type']
                                             }
                                         />
                                     </div>
@@ -951,10 +981,10 @@ export default function CreateBusinessWorkspace() {
                                                 value,
                                             )
                                         }
+                                        onBlur={() => validation.validateField('organization.registration_number')}
                                         error={
-                                            errors[
-                                                'organization.registration_number'
-                                            ]
+                                            errors['organization.registration_number'] ??
+                                            validation.errors['organization.registration_number']
                                         }
                                     />
                                     <Field
@@ -965,7 +995,11 @@ export default function CreateBusinessWorkspace() {
                                         onChange={(value) =>
                                             updateOrganization('tax_id', value)
                                         }
-                                        error={errors['organization.tax_id']}
+                                        onBlur={() => validation.validateField('organization.tax_id')}
+                                        error={
+                                            errors['organization.tax_id'] ??
+                                            validation.errors['organization.tax_id']
+                                        }
                                     />
                                 </FieldRow>
                             </OrganizationSection>
@@ -985,7 +1019,11 @@ export default function CreateBusinessWorkspace() {
                                         onChange={(value) =>
                                             updateOrganization('phone', value)
                                         }
-                                        error={errors['organization.phone']}
+                                        onBlur={() => validation.validateField('organization.phone')}
+                                        error={
+                                            errors['organization.phone'] ??
+                                            validation.errors['organization.phone']
+                                        }
                                     />
                                     <Field
                                         id="organization-email"
@@ -996,7 +1034,11 @@ export default function CreateBusinessWorkspace() {
                                         onChange={(value) =>
                                             updateOrganization('email', value)
                                         }
-                                        error={errors['organization.email']}
+                                        onBlur={() => validation.validateField('organization.email')}
+                                        error={
+                                            errors['organization.email'] ??
+                                            validation.errors['organization.email']
+                                        }
                                     />
                                     <Field
                                         id="organization-website"
@@ -1031,8 +1073,10 @@ export default function CreateBusinessWorkspace() {
                                                 value.toUpperCase(),
                                             )
                                         }
+                                        onBlur={() => validation.validateField('organization.country_code')}
                                         error={
-                                            errors['organization.country_code']
+                                            errors['organization.country_code'] ??
+                                            validation.errors['organization.country_code']
                                         }
                                     />
                                     <Field
@@ -1046,7 +1090,11 @@ export default function CreateBusinessWorkspace() {
                                                 value,
                                             )
                                         }
-                                        error={errors['organization.province']}
+                                        onBlur={() => validation.validateField('organization.province')}
+                                        error={
+                                            errors['organization.province'] ??
+                                            validation.errors['organization.province']
+                                        }
                                     />
                                     <Field
                                         id="city"
@@ -1056,7 +1104,11 @@ export default function CreateBusinessWorkspace() {
                                         onChange={(value) =>
                                             updateOrganization('city', value)
                                         }
-                                        error={errors['organization.city']}
+                                        onBlur={() => validation.validateField('organization.city')}
+                                        error={
+                                            errors['organization.city'] ??
+                                            validation.errors['organization.city']
+                                        }
                                     />
                                     <Field
                                         id="postal-code"
@@ -1069,8 +1121,10 @@ export default function CreateBusinessWorkspace() {
                                                 value,
                                             )
                                         }
+                                        onBlur={() => validation.validateField('organization.postal_code')}
                                         error={
-                                            errors['organization.postal_code']
+                                            errors['organization.postal_code'] ??
+                                            validation.errors['organization.postal_code']
                                         }
                                     />
                                 </FieldRow>
@@ -1089,13 +1143,26 @@ export default function CreateBusinessWorkspace() {
                                                 event.target.value,
                                             )
                                         }
+                                        onBlur={() => validation.validateField('organization.address')}
                                         aria-invalid={Boolean(
-                                            errors['organization.address'],
+                                            errors['organization.address'] ??
+                                                validation.errors['organization.address'],
                                         )}
+                                        aria-describedby={
+                                            errors['organization.address'] ||
+                                            validation.errors['organization.address']
+                                                ? 'organization-address-error'
+                                                : undefined
+                                        }
                                         className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     />
                                     <InputError
-                                        message={errors['organization.address']}
+                                        id="organization-address-error"
+                                        role="alert"
+                                        message={
+                                            errors['organization.address'] ??
+                                            validation.errors['organization.address']
+                                        }
                                     />
                                 </div>
                             </OrganizationSection>
@@ -1118,7 +1185,11 @@ export default function CreateBusinessWorkspace() {
                                                 value,
                                             )
                                         }
-                                        error={errors['organization.timezone']}
+                                        onBlur={() => validation.validateField('organization.timezone')}
+                                        error={
+                                            errors['organization.timezone'] ??
+                                            validation.errors['organization.timezone']
+                                        }
                                         placeholder="مثلاً نام منطقه زمانی IANA"
                                     />
                                     <Field
@@ -1132,7 +1203,11 @@ export default function CreateBusinessWorkspace() {
                                                 value.toUpperCase(),
                                             )
                                         }
-                                        error={errors['organization.currency']}
+                                        onBlur={() => validation.validateField('organization.currency')}
+                                        error={
+                                            errors['organization.currency'] ??
+                                            validation.errors['organization.currency']
+                                        }
                                         placeholder="کد ارز مطابق استاندارد"
                                     />
                                 </FieldRow>
