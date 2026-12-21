@@ -1,5 +1,5 @@
-import { Form, Head, useForm, usePage } from '@inertiajs/react';
-import { useRef } from 'react';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import { useId, useRef } from 'react';
 import type { FormEvent } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/heading';
@@ -39,6 +39,117 @@ type Props = {
     activeSessions: ActiveSession[];
 } /* @chisel-passkeys */ & ManagePasskeysProps /* @end-chisel-passkeys */ /* @chisel-2fa */ &
     ManageTwoFactorProps; /* @end-chisel-2fa */
+
+type CurrentPasswordConfirmationFormProps = {
+    action: string;
+    locale: string;
+    buttonLabel: string;
+    variant: 'outline' | 'destructive';
+    className?: string;
+    disabled?: boolean;
+};
+
+function CurrentPasswordConfirmationForm({
+    action,
+    locale,
+    buttonLabel,
+    variant,
+    className = 'space-y-2',
+    disabled = false,
+}: CurrentPasswordConfirmationFormProps) {
+    const id = useId();
+    const inputRef = useRef<HTMLInputElement>(null);
+    const form = useForm({ current_password: '' });
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            current_password: {
+                label: translate(locale, 'security.sessions.currentPassword'),
+                required: true,
+            },
+        },
+        locale,
+    );
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (form.processing || disabled) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => inputRef.current?.focus());
+            return;
+        }
+
+        form.delete(action, {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
+                validation.clearErrors();
+            },
+            onError: () => {
+                form.reset();
+                validation.clearErrors();
+                window.requestAnimationFrame(() => inputRef.current?.focus());
+            },
+        });
+    }
+
+    return (
+        <form noValidate onSubmit={submit} className={className}>
+            <Label htmlFor={id}>
+                {translate(locale, 'security.sessions.currentPassword')}
+            </Label>
+            <PasswordInput
+                id={id}
+                ref={inputRef}
+                name="current_password"
+                value={form.data.current_password}
+                onChange={(event) => {
+                    form.setData('current_password', event.target.value);
+                    form.clearErrors('current_password');
+                    validation.clearFieldError('current_password');
+                }}
+                onBlur={() => validation.validateField('current_password')}
+                dir="ltr"
+                autoComplete="current-password"
+                required
+                showPasswordLabel={translate(locale, 'security.password.show')}
+                hidePasswordLabel={translate(locale, 'security.password.hide')}
+                aria-invalid={Boolean(
+                    form.errors.current_password ??
+                        validation.errors.current_password,
+                )}
+                aria-describedby={
+                    form.errors.current_password ||
+                    validation.errors.current_password
+                        ? id + '-error'
+                        : undefined
+                }
+            />
+            <InputError
+                id={id + '-error'}
+                role="alert"
+                message={
+                    form.errors.current_password ??
+                    validation.errors.current_password
+                }
+            />
+            {(form.errors.current_password ||
+                validation.errors.current_password) && (
+                <p role="alert" className="text-xs text-destructive">
+                    {translate(locale, 'forms.validation.summary')}
+                </p>
+            )}
+            <Button
+                type="submit"
+                variant={variant}
+                disabled={disabled || form.processing}
+            >
+                {buttonLabel}
+            </Button>
+        </form>
+    );
+}
 
 export default function Security(props: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
@@ -425,61 +536,16 @@ export default function Security(props: Props) {
                                                             'security.sessions.end',
                                                         )}
                                                     </summary>
-                                                    <Form
+                                                    <CurrentPasswordConfirmationForm
                                                         action={`/settings/sessions/${session.reference}`}
-                                                        method="delete"
-                                                        options={{
-                                                            preserveScroll: true,
-                                                        }}
-                                                        className="mt-3 space-y-2"
-                                                    >
-                                                        {({
-                                                            processing,
-                                                            errors,
-                                                        }) => (
-                                                            <>
-                                                                <Label
-                                                                    htmlFor={`session-password-${session.reference}`}
-                                                                >
-                                                                    {translate(
-                                                                        locale,
-                                                                        'security.sessions.currentPassword',
-                                                                    )}
-                                                                </Label>
-                                                                <PasswordInput
-                                                                    id={`session-password-${session.reference}`}
-                                                                    name="current_password"
-                                                                    dir="ltr"
-                                                                    autoComplete="current-password"
-                                                                    showPasswordLabel={translate(
-                                                                        locale,
-                                                                        'security.password.show',
-                                                                    )}
-                                                                    hidePasswordLabel={translate(
-                                                                        locale,
-                                                                        'security.password.hide',
-                                                                    )}
-                                                                />
-                                                                <InputError
-                                                                    message={
-                                                                        errors.current_password
-                                                                    }
-                                                                />
-                                                                <Button
-                                                                    type="submit"
-                                                                    variant="outline"
-                                                                    disabled={
-                                                                        processing
-                                                                    }
-                                                                >
-                                                                    {translate(
-                                                                        locale,
-                                                                        'security.sessions.confirmEnd',
-                                                                    )}
-                                                                </Button>
-                                                            </>
+                                                        locale={locale}
+                                                        buttonLabel={translate(
+                                                            locale,
+                                                            'security.sessions.confirmEnd',
                                                         )}
-                                                    </Form>
+                                                        variant="outline"
+                                                        className="mt-3 space-y-2"
+                                                    />
                                                 </details>
                                             )}
                                         </div>
@@ -501,56 +567,17 @@ export default function Security(props: Props) {
                                         'security.sessions.logoutAll',
                                     )}
                                 </summary>
-                                <Form
+                                <CurrentPasswordConfirmationForm
                                     action="/settings/sessions"
-                                    method="delete"
-                                    options={{ preserveScroll: true }}
-                                    className="space-y-2"
-                                >
-                                    {({ processing, errors }) => (
-                                        <>
-                                            <Label htmlFor="all-sessions-current-password">
-                                                {translate(
-                                                    locale,
-                                                    'security.sessions.currentPassword',
-                                                )}
-                                            </Label>
-                                            <PasswordInput
-                                                id="all-sessions-current-password"
-                                                name="current_password"
-                                                dir="ltr"
-                                                autoComplete="current-password"
-                                                showPasswordLabel={translate(
-                                                    locale,
-                                                    'security.password.show',
-                                                )}
-                                                hidePasswordLabel={translate(
-                                                    locale,
-                                                    'security.password.hide',
-                                                )}
-                                            />
-                                            <InputError
-                                                message={
-                                                    errors.current_password
-                                                }
-                                            />
-                                            <Button
-                                                type="submit"
-                                                variant="destructive"
-                                                disabled={
-                                                    processing ||
-                                                    props.activeSessions
-                                                        .length === 0
-                                                }
-                                            >
-                                                {translate(
-                                                    locale,
-                                                    'security.sessions.confirmLogoutAll',
-                                                )}
-                                            </Button>
-                                        </>
+                                    locale={locale}
+                                    buttonLabel={translate(
+                                        locale,
+                                        'security.sessions.confirmLogoutAll',
                                     )}
-                                </Form>
+                                    variant="destructive"
+                                    className="space-y-2"
+                                    disabled={props.activeSessions.length === 0}
+                                />
                                 <p className="text-xs text-muted-foreground">
                                     {translate(
                                         locale,
