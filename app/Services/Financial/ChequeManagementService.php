@@ -215,13 +215,25 @@ final class ChequeManagementService
             return null;
         }
 
-        return DB::table('branch_memberships')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->orderBy('branch_id')
-            ->pluck('branch_id')
+        $branchMemberships = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actor->getKey())
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active');
+
+        if (DB::transactionLevel() > 0) {
+            $branchMemberships->lockForUpdate();
+        }
+
+        return $branchMemberships
+            ->orderBy('memberships.branch_id')
+            ->pluck('memberships.branch_id')
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values()
