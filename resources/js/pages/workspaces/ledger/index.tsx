@@ -949,6 +949,7 @@ export default function WorkspaceLedger({
                                             }}
                                             id="ledger-category-picker"
                                             ariaLabel={translate(locale, 'ledger.field.category')}
+                                            label={translate(locale, 'ledger.field.category')}
                                             ariaInvalid={Boolean(transaction.errors.category_id ?? transactionValidation.errors.category_id)}
                                             ariaDescribedBy="ledger-category-error"
                                             onBlur={() => transactionValidation.validateField('category_id')}
