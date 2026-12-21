@@ -1116,6 +1116,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('claim_case', $created->record_type);
         $this->assertSame('reported', $created->status);
 
+        $expiredPolicy = $service->transition(
+            $workspace,
+            $branch,
+            $activePolicy,
+            $owner,
+            'expired',
+            4,
+            'industry-workflow.claim-policy-expired-after-claim.0001',
+        );
+        $this->assertSame('expired', $expiredPolicy->status);
+
         try {
             $service->transition(
                 $workspace,
@@ -1254,7 +1265,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $this->assertDatabaseCount('industry_workflow_items', 2);
-        $this->assertDatabaseCount('industry_workflow_events', 12);
+        $this->assertDatabaseCount('industry_workflow_events', 13);
     }
 
     public function test_distribution_stops_require_an_open_run_and_unique_in_range_sequences(): void
