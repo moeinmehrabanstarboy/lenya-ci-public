@@ -1167,3 +1167,46 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - The tests workflow still ended in failure only at `vp check --no-fmt`: the three finance-only AssetCard price fields were sibling JSX elements inside one conditional without a fragment. Added a JSX fragment around those fields; no authorization or business logic changed.
 - Exact new-SHA static, TypeScript/frontend, SQLite, MySQL and dependency-audit reruns are pending.
 - `development` and `main` remain untouched; PR #174 remains Draft and unmerged.
+
+
+
+## Resume checkpoint — feature-branch-only continuation and exact-head CI diagnosis — 2026-12-21
+
+### Git state
+- Working branch: `feature/lenya-industry-pack-platform` only.
+- Feature HEAD at start of this continuation: `d5bfa84ccf817399cb584828fb2f01e2467db3d2` (`fix(rental): wrap finance-only asset fields in JSX fragment`).
+- The branch was re-fetched immediately before this checkpoint update. No application files or refs on `development` or `main` were changed by this continuation.
+- Current comparison snapshot against `development` at `b73a9220b923d0dee353f0b6e1103bf18a43b16a`: 815 commits ahead / 2,116 behind; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. The branch is heavily diverged; do not merge, rebase, cherry-pick or copy broad trees as a shortcut.
+- PR #174 remains open, Draft, unmerged and reported not mergeable; its base SHA is stale. No merge is authorized or performed.
+- Git clone from this execution environment failed because `github.com` DNS/network resolution is unavailable. No local repository checkout or local WAMP/browser test is claimed.
+
+### Exact-head CI evidence
+- Tests run `50722886505`, exact HEAD `d5bfa84ccf817399cb584828fb2f01e2467db3d2`: full SQLite PHPUnit passed **1,574 tests / 18,574 assertions / 13 skipped**.
+- The same run passed the dedicated SQLite purchase-receipt integrity tests (4 tests / 27 assertions), workflow regressions (the log confirms the step succeeded), and SQLite migration rollback/reapply.
+- The quality job then failed at `npm run format:check:changed`: Oxfmt flagged only `resources/js/pages/workspaces/rental/index.tsx`. VP lint had passed 334 files and npm install/audit in the quality job found zero vulnerabilities. The failure is formatting-only according to the log; it is not evidence that the file passed TypeScript.
+- Because static quality stopped at the formatting step, OpenAPI lint, frontend contract tests and the Vite production build were skipped on this exact SHA.
+- Dependency/security audit run `50722886623` on exact HEAD: success.
+- MySQL 8.4 full suite passed on predecessor `4c46c03d0a2949be06c506684807f87aa36df027`; it is not exact-head evidence for `d5bfa84...`. New exact-head MySQL validation remains required.
+- The last code commit `d5bfa84...` adds the JSX fragment needed to keep finance-only asset fields valid; however the latest exact-head Oxfmt check still flags the Rental page. Do not mark the branch fully green.
+
+### Confirmed platform scope and remaining gaps
+- Registry contains 73 Workspace profile definitions (72 selectable + one compatibility-only profile); 65 selectable profiles bind to 23 server-owned workflow domains.
+- Profile/type allowlists, tenant/Workspace/branch scoping, revision/idempotency controls, role/entitlement gates and append-only workflow events are implemented in the source branch.
+- The pack registry currently maps every profile to the same `workspace.reporting_preferences` schema. The schema registry currently exposes only that one bounded schema; profile/domain-specific settings contributions are not yet implemented.
+- Optional-module infrastructure is present, but the only populated optional selection is `branches`. Add further optional choices only after validating their profile support and source/product requirements.
+- Documented product gaps remain: policy-approved Fixed Asset depreciation/tax/disposal accounting; procurement consolidation, acceptance/discrepancy and approval-policy extensions; authorized inventory/ledger handoffs; domain-specific reporting; rental customer booking/contract export-signature/reporting/cross-branch work; official Holoo/Spad manuals and edition/kit eligibility; and approved real external integrations.
+- Medical remains appointment-administration-only; insurance decisions/issuance/settlement remain with licensed insurer processes; no automatic financial posting or unverified provider connection is permitted.
+
+### Files changed in this continuation
+- `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- No application code was changed in this continuation.
+
+### Next actions — only on this feature branch
+1. Apply the repository-pinned Oxfmt formatter to `resources/js/pages/workspaces/rental/index.tsx`; do not weaken or bypass the formatter check.
+2. Re-run the exact-head tests workflow so TypeScript, frontend contracts, OpenAPI lint and Vite build execute after static quality passes.
+3. Run MySQL 8.4 full suite, migration rollback/reapply and exact-head dependency/security audit.
+4. Continue implementing profile-specific settings-schema contributions and verified vertical optional-module choices, with registry/feature tests and Workspace management UI coverage.
+5. Continue rental customer booking, contract export/print/signature, reporting and branch-safe transfer only with role/tenant/branch authorization and tests.
+6. Refresh the official-source and requirements-to-route/role/report/ledger traceability matrices; keep vendor parity claims limited to documented evidence.
+7. Keep PR #174 Draft. No merge, rebase, cherry-pick or force-push without explicit owner approval.

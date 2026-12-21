@@ -2573,3 +2573,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - The tests workflow still ended in failure only at `vp check --no-fmt`: the three finance-only AssetCard price fields were sibling JSX elements inside one conditional without a fragment. Added a JSX fragment around those fields; no authorization or business logic changed.
 - Exact new-SHA static, TypeScript/frontend, SQLite, MySQL and dependency-audit reruns are pending.
 - `development` and `main` remain untouched; PR #174 remains Draft and unmerged.
+
+
+
+## Industry Pack feature-branch continuation — 2026-12-21
+
+- Active work is restricted to `feature/lenya-industry-pack-platform`; feature HEAD before this checkpoint update: `d5bfa84ccf817399cb584828fb2f01e2467db3d2`.
+- Exact-head SQLite suite passed 1,574 tests / 18,574 assertions / 13 skipped; SQLite receipt integrity and migration rollback/reapply passed. Exact-head security audit passed.
+- Exact-head quality stopped only at Oxfmt changed-file formatting for `resources/js/pages/workspaces/rental/index.tsx`. OpenAPI lint, frontend contracts and Vite build were skipped. Exact-head MySQL validation remains pending; the prior MySQL success is on predecessor `4c46c03d0a2949be06c506684807f87aa36df027`.
+- Industry Pack scope: 73 profile definitions (72 selectable), 65 workflow-bound profiles across 23 domains. Remaining documented gaps include profile-specific settings schemas, verified optional-module choices beyond `branches`, policy-backed financial capabilities, specialist inventory/ledger/reporting handoffs, rental customer-facing extensions, official product/kit verification and approved external integrations.
+- Branch is 815 commits ahead / 2,116 behind the observed `development` snapshot, so no broad merge/rebase/cherry-pick is safe. PR #174 remains Draft, open and unmerged.
+- No local checkout, WAMP, real-browser, RTL or accessibility acceptance is claimed; GitHub DNS was unavailable to the local clone attempt.
+- Next: format the Rental page with the pinned formatter, rerun exact-head SQLite/frontend/MySQL/security CI, then continue profile settings and other domain gaps. Only this feature branch is in scope. `development` and `main` are not to be edited by this task.
