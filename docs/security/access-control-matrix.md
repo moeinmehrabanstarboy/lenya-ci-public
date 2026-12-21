@@ -109,7 +109,7 @@ MySQL 8.4 concurrency coverage starts independent Laravel worker processes and r
 - Analytics export is bounded to 10,000 rows and includes total/exported counts plus a truncation flag. Session fingerprints and arbitrary event properties are never included.
 - The response uses a streamed download with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`.
 - Passwords, reset/API tokens, session identifiers, 2FA secrets/recovery codes, private/shared AI conversation content, shared operational/financial records and audit metadata are excluded to avoid disclosing other people’s data.
-- This feature is a scoped identity-data export, not full data portability or an erasure/anonymization workflow. Physical account deletion remains blocked when Tenant/Branch membership history or Tenant ownership references remain; no legal retention period is assumed.
+- This feature is a scoped identity-data export, not full data portability or an erasure/anonymization workflow. Physical account deletion remains blocked while any Tenant, Workspace or Branch membership history exists, or while the user created or is recorded as the personal owner of a Tenant. The guard reads retained rows regardless of active/inactive status and serializes deletion against new foreign-key-backed membership records; no legal retention period is assumed.
 
 ### AI conversation, memory and request access boundaries
 
