@@ -264,11 +264,14 @@ final class InventoryTraceabilityService
             ->where('product_id', $productId)
             ->where('warehouse_id', $warehouseId)
             ->where('tracking_mode', $mode)
-            ->where('remaining_quantity', '>', 0)
-            ->where(function ($query): void {
+            ->where('remaining_quantity', '>', 0);
+
+        if (($filters['allow_expired'] ?? false) !== true) {
+            $query->where(function ($query): void {
                 $query->whereNull('expires_on')
                     ->orWhereDate('expires_on', '>=', CarbonImmutable::today()->toDateString());
             });
+        }
 
         if (isset($filters['purchase_order_item_id'])) {
             $receiptItemIds = DB::table('operations_purchase_receipt_items')
