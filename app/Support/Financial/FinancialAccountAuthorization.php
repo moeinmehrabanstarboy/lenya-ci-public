@@ -209,7 +209,9 @@ class FinancialAccountAuthorization
         $accountQuery = DB::table('users')
             ->where('id', $user->getKey());
 
-        if ($forWrite && DB::transactionLevel() > 0) {
+        // Financial mutations and any permission check inside their
+        // transaction must observe a stable account state until commit.
+        if (DB::transactionLevel() > 0) {
             $accountQuery->lockForUpdate();
         }
 
