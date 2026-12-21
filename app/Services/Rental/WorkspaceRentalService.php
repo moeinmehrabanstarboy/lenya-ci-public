@@ -234,6 +234,14 @@ final class WorkspaceRentalService
             ->where('status', 'active')
             ->whereDate('expected_return_date', '<', $today)
             ->count();
+        $upcomingReturnWindowEnd = CarbonImmutable::now((string) $organization->timezone)
+            ->addDays(7)
+            ->toDateString();
+        $upcomingReturnCount = $contractScope()
+            ->where('status', 'active')
+            ->whereDate('expected_return_date', '>=', $today)
+            ->whereDate('expected_return_date', '<=', $upcomingReturnWindowEnd)
+            ->count();
 
         $scheduledMaintenanceCount = $maintenanceScope()->where('status', 'scheduled')->count();
         $inProgressMaintenanceCount = $maintenanceScope()->where('status', 'in_progress')->count();
@@ -286,6 +294,7 @@ final class WorkspaceRentalService
                 'confirmedBookings' => $confirmedBookingCount,
                 'activeContracts' => $activeContractCount,
                 'overdueContracts' => $overdueContractCount,
+                'upcomingReturns' => $upcomingReturnCount,
                 'scheduledMaintenance' => $scheduledMaintenanceCount,
                 'inProgressMaintenance' => $inProgressMaintenanceCount,
                 'dueMaintenance' => $dueMaintenanceCount,
@@ -693,6 +702,86 @@ final class WorkspaceRentalService
                 ['key' => 'start_date', 'label' => 'تاریخ شروع'],
                 ['key' => 'expected_return_date', 'label' => 'تاریخ بازگشت برنامه‌ریزی‌شده'],
                 ['key' => 'days_overdue', 'label' => 'روزهای تأخیر تا تاریخ گزارش'],
+                ['key' => 'status', 'label' => 'وضعیت'],
+                ['key' => 'revision', 'label' => 'نسخه'],
+            ],
+            'query' => $query,
+        ];
+    }
+
+    /**
+     * Branch-scoped list of active contracts whose expected return falls
+     * between the organization-local report date and the next seven days.
+     *
+     * Customer identity, private notes and financial values are intentionally
+     * excluded from this operational reminder/export.
+     *
+     * @return array{
+     *     asOf:string,
+     *     windowEnd:string,
+     *     columns:list<array{key:string,label:string}>,
+     *     query:\Illuminate\Database\Query\Builder
+     * }
+     */
+    public function upcomingContractsReportDefinition(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context(
+            $workspace,
+            $branch,
+            $actor,
+            false,
+        );
+
+        $asOf = CarbonImmutable::now((string) $organization->timezone)->toDateString();
+        $windowEnd = CarbonImmutable::parse($asOf, (string) $organization->timezone)
+            ->addDays(7)
+            ->toDateString();
+
+        $query = DB::table('rental_contracts as contracts')
+            ->join('rental_assets as assets', function ($join): void {
+                $join->on('assets.id', '=', 'contracts.rental_asset_id')
+                    ->on('assets.tenant_id', '=', 'contracts.tenant_id')
+                    ->on('assets.workspace_id', '=', 'contracts.workspace_id')
+                    ->on('assets.branch_id', '=', 'contracts.branch_id');
+            })
+            ->where('contracts.tenant_id', $tenant->getKey())
+            ->where('contracts.workspace_id', $lockedWorkspace->getKey())
+            ->where('contracts.branch_id', $lockedBranch->getKey())
+            ->where('contracts.status', 'active')
+            ->whereDate('contracts.expected_return_date', '>=', $asOf)
+            ->whereDate('contracts.expected_return_date', '<=', $windowEnd)
+            ->orderBy('contracts.expected_return_date')
+            ->orderBy('contracts.contract_number')
+            ->orderBy('contracts.id')
+            ->select([
+                'contracts.contract_number',
+                'assets.asset_code',
+                'assets.name as asset_name',
+                'contracts.start_date',
+                'contracts.expected_return_date',
+                'contracts.status',
+                'contracts.revision',
+            ]);
+
+        if ((clone $query)->count() > 25000) {
+            throw ValidationException::withMessages([
+                'report' => 'تعداد قراردادهای نزدیک به سررسید برای یک خروجی بیش از حد مجاز است.',
+            ]);
+        }
+
+        return [
+            'asOf' => $asOf,
+            'windowEnd' => $windowEnd,
+            'columns' => [
+                ['key' => 'contract_number', 'label' => 'شماره قرارداد'],
+                ['key' => 'asset_code', 'label' => 'کد دارایی'],
+                ['key' => 'asset_name', 'label' => 'نام دارایی'],
+                ['key' => 'start_date', 'label' => 'تاریخ شروع'],
+                ['key' => 'expected_return_date', 'label' => 'موعد بازگشت'],
+                ['key' => 'days_until_return', 'label' => 'روز تا موعد بازگشت'],
                 ['key' => 'status', 'label' => 'وضعیت'],
                 ['key' => 'revision', 'label' => 'نسخه'],
             ],
