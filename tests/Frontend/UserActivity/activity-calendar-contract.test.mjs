@@ -19,7 +19,7 @@ void test('dashboard mounts a private activity calendar near its account overvie
     );
     assert.match(component, /fetch\('\/dashboard\/activity\?/);
     assert.match(component, /fetch\(\s*'\/dashboard\/activity\/day\?/);
-    assert.match(component, /router\.patch\('\/dashboard\/activity\/timezone'/);
+    assert.match(component, /router\.patch\(\s*'\/dashboard\/activity\/timezone'/);
 });
 
 void test('activity graph renders accessible locale-aware five-level calendar controls', () => {
@@ -59,7 +59,7 @@ void test('activity graph renders accessible locale-aware five-level calendar co
     assert.match(controller, /private, no-store/);
     assert.match(component, /weekdayLabels\(locale\)/);
     assert.match(component, /localeDirection\(locale\)/);
-    assert.match(component, /title=\{day\.inRange/);
+    assert.match(component, /title=\{\s*day\.inRange/);
     assert.match(component, /dir="ltr"/);
     assert.match(component, /dir=\{direction\}/);
     assert.match(component, /aria-pressed=\{selectedDate === day\.date\}/);

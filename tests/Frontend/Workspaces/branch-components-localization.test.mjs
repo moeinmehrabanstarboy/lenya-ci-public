@@ -51,7 +51,7 @@ void test('branch controls and branch cards use all supported locale dictionarie
     );
     assert.match(
         branchCard,
-        /translate\(locale, 'branch\.card\.deleteMainTitle'\)/,
+        /translate\(\s*locale,\s*'branch\.card\.deleteMainTitle',?\s*\)/,
     );
     assert.match(branchCard, /dir=\{direction\}/);
     assert.match(branchCard, /businessType/);

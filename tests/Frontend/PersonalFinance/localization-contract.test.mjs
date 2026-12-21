@@ -98,7 +98,7 @@ void test('Personal Finance accounts page uses localized controls and preserves 
     assert.match(accountsPage, /personalFinance\.accounts\.form\.lockedHelp/);
     assert.match(accountsPage, /editing\?\.hasTransactions/);
     assert.match(accountsPage, /formatDecimalAmountInLocale/);
-    assert.match(accountsPage, /new Intl\.ListFormat\(locale\)/);
+    assert.match(accountsPage, /new Intl\.ListFormat\(\s*locale,?\s*\)/);
     assert.doesNotMatch(accountsPage, /[\u0600-\u06FF]/);
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf(`    ${language}: {`);

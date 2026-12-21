@@ -369,7 +369,7 @@ void test('global AI and workspace-wide integration pages are correctly grouped 
         );
     }
     assert.ok(appTopNavigation.includes("id: 'integrations'"));
-    assert.match(appTopNavigation, /title: 'یکپارچه‌سازی‌ها'/);
+    assert.ok(appTopNavigation.includes("'workspace.group.05.title'"));
 });
 
 void test('workspace sidebar lists only membership-approved workspaces and switches them through the guarded route', () => {

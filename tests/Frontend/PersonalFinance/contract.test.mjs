@@ -194,7 +194,7 @@ void test('Personal Finance calendar is marked live and opens on its first event
 void test('Personal Finance progress indicators have context-specific accessible names', () => {
     assert.match(
         read('resources/js/pages/verticals/personal-finance/budgets/index.tsx'),
-        /label=\{t\(\s*'personalFinance\.budgets\.usage\.progress',\s*\{\s*name:\s*budget\.name\s*\}\s*\)\}/,
+        /label=\{\s*t\(\s*'personalFinance\.budgets\.usage\.progress',\s*\{\s*name:\s*budget\.name,?\s*\},?\s*\)\s*\}/,
     );
     assert.match(
         read('resources/js/pages/verticals/personal-finance/goals/index.tsx'),
@@ -221,7 +221,7 @@ void test('Personal Finance empty-state cross-links use Inertia navigation', () 
     );
     assert.match(
         goals,
-        /import \{ Link, router, useForm \} from '@inertiajs\/react'/,
+        /import\s*\{\s*Link,\s*router,\s*useForm,\s*usePage,\s*\}\s*from '@inertiajs\/react'/,
     );
     assert.match(goals, /<Link[^>]*href="\/personal-finance\/accounts"/);
     assert.doesNotMatch(goals, /<a[^>]*href="\/personal-finance\/accounts"/);
@@ -406,11 +406,11 @@ void test('Personal Finance dashboard uses exact locale-aware currency formattin
     assert.match(finance, /function formatCurrencyAmountInLocale\(/);
     assert.match(
         dashboard,
-        /formatCurrencyAmountInLocale\(\s*row\.incomeTotal,\s*row\.currency,\s*locale\s*\)/,
+        /formatCurrencyAmountInLocale\(\s*row\.incomeTotal,\s*row\.currency,\s*locale,?\s*\)/,
     );
     assert.match(
         dashboard,
-        /formatCurrencyAmountInLocale\(\s*row\.expenseTotal,\s*row\.currency,\s*locale\s*\)/,
+        /formatCurrencyAmountInLocale\(\s*row\.expenseTotal,\s*row\.currency,\s*locale,?\s*\)/,
     );
     assert.match(
         dashboard,

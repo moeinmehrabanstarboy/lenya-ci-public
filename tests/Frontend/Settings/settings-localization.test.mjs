@@ -178,7 +178,7 @@ void test('avatar gallery uses localized figure names, XP requirements, and save
         avatar,
         /new Intl\.NumberFormat\(\s*locale === 'fa' \? 'fa-IR' : locale,?\s*\)/,
     );
-    assert.match(avatar, /router\.patch\('\/settings\/avatar'/);
+    assert.match(avatar, /router\.patch\(\s*'\/settings\/avatar'/);
     assert.match(avatar, /flame_avatar_figure: draftAvatar/);
     assert.match(avatar, /disabled=\{locked\}/);
     assert.match(avatar, /aria-pressed=\{selected\}/);
