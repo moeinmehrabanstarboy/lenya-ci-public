@@ -382,6 +382,14 @@ final class WorkspaceIndustryWorkflowService
         int $expectedRevision,
         string $idempotencyKey,
     ): IndustryWorkflowItem {
+        Validator::make(
+            ['revision' => $expectedRevision, 'idempotency_key' => $idempotencyKey],
+            [
+                'revision' => ['required', 'integer', 'min:1'],
+                'idempotency_key' => ['required', 'string', 'min:20', 'max:100'],
+            ],
+        )->validate();
+
         return DB::transaction(function () use (
             $workspace,
             $branch,
@@ -409,14 +417,6 @@ final class WorkspaceIndustryWorkflowService
                     'details' => 'فیلدهای خارج از تعریف گردش‌کار ارسال شده‌اند.',
                 ]);
             }
-
-            $this->assertDetailsUpdateWindow(
-                $tenant,
-                $lockedWorkspace,
-                $lockedBranch,
-                $lockedItem,
-                $details,
-            );
 
             $mergedDetails = array_replace($lockedItem->details ?? [], $details);
             $allRules = IndustryWorkflowCatalog::createRules($definition['key'], $lockedItem->record_type);
@@ -467,6 +467,14 @@ final class WorkspaceIndustryWorkflowService
                     'revision' => 'این پرونده توسط کاربر دیگری تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
                 ]);
             }
+
+            $this->assertDetailsUpdateWindow(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $lockedItem,
+                $details,
+            );
 
             $currentDetails = $lockedItem->details ?? [];
 
