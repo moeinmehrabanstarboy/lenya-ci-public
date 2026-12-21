@@ -5808,3 +5808,16 @@ Continue a focused authorization review of the remaining Workspace data, financi
 - Commits in this slice: `373385661fefab5e6cf60bacb315b07d3270d0a5`, `20bda29239b5acb5de75a4deae62e7c921d9d74d`, `5e63515b681ae7ad99dec1e64fcfa337ca4d0ba1`, `460650de79b746e35a784290e95f913010641295`, `1d713a745e98253f89f34bab8eb56e15b0c0c34a`, `965f4dc7e4f3aab7af62047b784f1e48f06862fb`, `d81ee63c7ae437b491c5259b07b4ab52e17eab6f`, `481207ca39b045e3dbf1c7b978e907a2498b370f`, `6bf68b01336bbd06b39ddc0ab1b4c8f820d36559`, `5b20e811bc82d48ca9a6b6321b2ed318116fa0de`, `f357896eefb7923d2d72486620e3473af260087c`, and dedicated checkpoint `a0477fdf1a1310983a9c2229e2c8c8c2a9b7bb7c`.
 - **No tests or validation commands were executed.** All provider tests, payment lifecycle checks, full backend/frontend suites, database concurrency, static analysis, browser/security and production build remain deferred to the final stage.
 - Next: continue direct-service actor/scope authorization review; keep both checkpoints current. Leave `development` and `main` untouched; do not rebase, merge, cherry-pick or open/merge a PR without separate approval.
+
+
+## Identity/access governance — cheque mutation transaction authorization (2026-12-21)
+
+- Active branch: `feature/lenya-identity-access-governance`; dedicated checkpoint update is `ff8080661138ea1859a02cc8f72a335a75d3f8af`; current branch head before this root checkpoint update: `ff8080661138ea1859a02cc8f72a335a75d3f8af`.
+- Latest observed protected refs: `development=b63c3aa335bb92b78093b00fc47ab9ac8bfea607`; `main=0339f608ea3055254128e7008210a1311838a14d` (unchanged). Compare: `diverged`, 425 ahead / 232 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected-branch writes, rebase, merge, cherry-pick or PR operations occurred.
+- Added a shared in-transaction cheque actor/scope guard. It reloads/locks enabled account state, active Tenant and Workspace membership, Workspace state, finance/cheque permissions and current Branch/payroll-compensation scopes before mutation.
+- Applied final transaction-time authorization to shared cheque print/calendar settings, cheque-book creation, cheque registration, status transitions, holder transfers, single/multi-document settlement, settlement reversal, reminders and inbox read-state.
+- Added a race regression test that suspends the Tenant membership immediately after the preflight Workspace-membership query and verifies the transactional cheque-book creation is stopped. This test has not been run.
+- Route matrix documents the two-stage cheque authorization boundary. Runtime `route:list` reconciliation remains outstanding; no claim of full route verification is made.
+- Commits: `f2f4f89b2e292216614d44831b008416e092e1d1`, `823058c8351494289f9771a49aa46134cc5e5129`, `b3c5547d9f0674b1f08ec24e1855ea8bba4d0994`, `1d7a2981458beaf718df1b022f6d191859b72a5b`, `e10c1e18d44d3c30e146544d973e0cea83f2aebc`, and dedicated checkpoint `ff8080661138ea1859a02cc8f72a335a75d3f8af`.
+- **No tests, migrations, formatting, static analysis, browser checks or CI were run.** All verification remains deferred until implementation is complete.
+- Next: continue direct-service financial/platform authorization review and scheduled/queued actor lifecycle classification. Keep both protected branches untouched and do not integrate without separate explicit approval.
