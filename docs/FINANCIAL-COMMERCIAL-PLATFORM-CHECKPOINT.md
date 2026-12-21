@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Last implementation/test commit before this checkpoint update: `f9af69394587a1b409758a301367c16259eeff48`
-- Current observed `development` HEAD: `f7970193375a4309a707ed258de8392f9e247805`
+- Last implementation/test commit before this checkpoint update: `4f2a15df41752209361fa4f7faedb1d4cf8b77d6`
+- Current observed `development` HEAD: `04a83d78c4ebfdc5565c5422987aab166c6bd98c`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 28 / behind 5.
+- Git comparison against current `development`: ahead 37 / behind 148; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,7 +18,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 18% | Existing bank reconciliation/report/ledger and cheque workflows inventoried; effective-dated workspace FX policy and financial document rate resolver added; further reconciliation, reporting and reversal review remains |
+| Financial platform | 22% | Effective-dated Workspace FX policy, AP/AR export adapters, immutable bank period-close snapshots and statement-vs-ledger discrepancy summaries implemented; cheque reversals, AP/AR ageing depth, report completeness and additional reconciliation workflows remain |
 | Commercial operations | 5% | Existing SharedOperationsService, cash-shift and inventory workflows inspected; discount approvals, pricing policy and complete commercial coverage still need implementation review |
 | External integrations | 12% | Existing webhook/SMS, data exchange and delivery recovery foundations inspected; payables/receivables export adapters added; financial imports, email readiness and integration-health reporting remain |
 | Platform management | 15% | Existing subscription/entitlement/storage systems inspected; platform-admin capacity metrics for subscriptions, workspace memberships and tenant storage added; lifecycle and broader reporting remain |
@@ -101,7 +101,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 ## Remaining implementation — next actions
 
-1. Financial: inspect and complete bank reconciliation discrepancy explanations/history and statement totals, cheque clearing/return/partial settlement, AP/AR ageing/settlement, cross-currency reports and reversal audit flows.
+1. Financial: immutable statement/ledger period-close snapshots are now implemented. Continue with cheque clearing/return/partial settlement edge handling, AP/AR ageing/settlement reporting, cross-currency translated views and reversal audit flows.
 2. Commercial: finish source-level audit of order creation, pricing/discount limits, approval policy, inventory reservation/consumption and cash shift close/reconciliation; implement only gaps not already covered by SharedOperationsService and FinancialDocumentService.
 3. Integrations: complete missing data import adapters and mapping contracts, verify webhook retry/recovery scheduling and health reporting, and document email/SMS operational readiness without claiming provider connectivity absent real credentials.
 4. Platform: expand plan/subscription lifecycle and organization-account summaries; review tenant/workspace storage quota reporting and retention/archival policies.
@@ -111,8 +111,23 @@ Progress percentages are conservative implementation estimates, not test coverag
 ## Known constraints and coordination
 
 - This runtime has GitHub repository file/commit operations but no checked-out project, local PHP/MySQL/Node toolchain or browser; application tests cannot be run here.
-- The feature branch is currently 5 commits behind the latest `development` and 28 commits ahead. Parallel work has advanced `development` since the branch was created. The branch has deliberately **not** been rebased or merged; do not pull those changes into this branch without explicit owner instruction.
+- The latest observed feature HEAD is `4f2a15df41752209361fa4f7faedb1d4cf8b77d6`; comparison with the latest observed `development` (`04a83d78c4ebfdc5565c5422987aab166c6bd98c`) is 37 commits ahead / 148 behind. The branch has deliberately **not** been rebased or merged; do not pull those changes into this branch without explicit owner instruction.
 - `main` remains untouched.
 - No PR exists and no merge has been performed.
 - FX source labels are operator-declared metadata only. No live rate provider is connected.
 - Email/SMS/webhook providers are not reported as live-connected unless configuration, credentials and a provider test establish that fact.
+
+
+## Bank statement and ledger period close — 2026-12-21
+
+- Implementation commits: migration `d146d184e3fdac514a6b94392e2eec4d5f9668e0`; service calculation and immutable snapshot `cdb0c24821ab747fbae24406106277bbf26ca2a0`; controller `cbced80c0c92fc03bbb1fff2eb253847217eb782`; route `34c7399a48431cf7b985f8cd6fdc56785f33ac82`; RTL UI and period history `bbc7103781a904e95e9007a83d2c2ac66d29551e`; feature tests `31c3555a7779726061241b07196735e3da4f37dd); overlapping period guard `07e5b3c0019792495405c8e0242bdfe4530ad8b8`; overlapping-period regression `4f2a15df41752209361fa4f7faedb1d4cf8b77d6`.
+- Added migration: `database/migrations/2026_12_21_134000_create_financial_bank_reconciliation_runs.php`.
+- Added test file: `tests/Feature/Financial/BankReconciliationPeriodCloseTest.php`.
+- Each closed run snapshots the account, branch, currency, period, opening statement balance, imported statement movement, calculated statement close, supplied close, statement difference, ledger close, ledger difference, total/matched/unmatched/ignored counts, actor, explanation, idempotency hash and close timestamp.
+- A discrepancy reason is mandatory when the statement close differs from opening plus imported movement, when statement close differs from the ledger close, or when any unmatched/ignored row exists. A run is labelled `closed_balanced` only when all these checks pass.
+- The ledger closing calculation is scoped to the account and permitted branch and uses the organization's timezone. AP/AR payment and reversal entries use actual bank-account-currency amounts when they differ from the document currency.
+- Closed snapshots are immutable in SQLite/MySQL. Overlapping account periods are rejected; same-key/same-payload requests replay the existing run; same-key/different-payload requests fail.
+- Tests are authored but not executed, by the requested end-of-mission test sequence. No passing result is claimed.
+- Latest feature HEAD at this checkpoint update: `4f2a15df41752209361fa4f7faedb1d4cf8b77d6`. Latest observed `development`: `04a83d78c4ebfdc5565c5422987aab166c6bd98c`. Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison against development: 37 ahead / 148 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase, merge, cherry-pick or PR creation was performed. `main` and `development` were not modified by this work.
+
