@@ -2168,8 +2168,8 @@ void test('Action preview needs explicit confirmation and form draft stays separ
     assert.ok(action.includes('requiresStrongerApproval'));
     assert.ok(form.includes('aiClient.updateFormDraft'));
     assert.ok(form.includes('aiClient.previewFormDraft'));
-    assert.ok(form.includes('ذخیره پیش‌نویس'));
-    assert.ok(form.includes('تکمیل و پیش‌نمایش فرم، ثبت نهایی'));
+    assert.ok(form.includes("translate(locale, 'ai.saveDraft')"));
+    assert.ok(form.includes("translate(locale, 'ai.previewNotExecution')"));
     assert.ok(!form.includes('aiClient.executeAction'));
 });
 
@@ -2215,9 +2215,9 @@ void test('Form catalog, server drafts and preview result are exposed without cl
     assert.ok(client.includes('body: JSON.stringify({ fields })'));
     assert.ok(hook.includes('Object.entries(definition.fields)'));
     assert.ok(hook.includes('draftValues[key] ?? rawField.default'));
-    assert.ok(form.includes('normalizePreview(result)'));
+    assert.ok(form.includes('normalizePreview(result, locale)'));
     assert.ok(form.includes('<ActionPreviewCard'));
-    assert.ok(form.includes('نتیجه پیش‌نمایش سرور'));
+    assert.ok(form.includes("translate(locale, 'ai.previewResult')"));
     assert.ok(!form.includes('aiClient.executeAction'));
 });
 
