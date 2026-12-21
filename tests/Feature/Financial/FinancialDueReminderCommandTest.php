@@ -136,8 +136,32 @@ final class FinancialDueReminderCommandTest extends TestCase
                 'updated_at' => now(),
             ]);
 
+            $activeAdmin = User::factory()->create();
+            DB::table('tenant_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $activeAdmin->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('workspace_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $activeAdmin->getKey(),
+                'role' => 'admin',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             app(CurrentTenant::class)->set($tenant);
             Bus::fake();
+
+            // The previous workspace owner is no longer an eligible event actor.
+            DB::table('users')
+                ->where('id', $owner->getKey())
+                ->update(['disabled_at' => now()]);
 
             $this->assertSame(0, Artisan::call('financial:send-due-reminders'));
             $this->assertSame(0, Artisan::call('financial:send-due-reminders'));
