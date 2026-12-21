@@ -55,7 +55,11 @@ class SendGrowthLeadFollowUpReminders extends Command
                     return false;
                 }
 
-                $recipient = User::query()->find($lead->assigned_to);
+                $recipient = User::query()
+                    ->whereKey($lead->assigned_to)
+                    ->whereNull('disabled_at')
+                    ->lockForUpdate()
+                    ->first();
 
                 if (! $recipient) {
                     return false;
