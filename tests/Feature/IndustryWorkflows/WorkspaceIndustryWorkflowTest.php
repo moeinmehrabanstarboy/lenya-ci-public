@@ -1947,6 +1947,289 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 18);
     }
 
+    public function test_wood_mdf_job_requires_order_approval_material_and_quality_evidence_through_delivery(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.wood_mdf');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $job = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'production_job',
+            'title' => 'سفارش ساخت کابینت',
+            'idempotency_key' => 'industry-workflow.wood-mdf.lifecycle.create.0001',
+            'details' => [
+                'board_material' => 'MDF',
+                'thickness_mm' => 18,
+                'length_mm' => 2440,
+                'width_mm' => 1220,
+                'sheet_count' => 12,
+                'material_grade' => 'MR',
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $job,
+                $owner,
+                'measured',
+                1,
+                'industry-workflow.wood-mdf.measured-missing.0001',
+            );
+            $this->fail('A measured MDF job requires an external work-order reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $workOrder = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            ['work_order_reference' => 'WOOD-WORK-ORDER-001'],
+            1,
+            'industry-workflow.wood-mdf.work-order.0001',
+        );
+        $measured = $service->transition(
+            $workspace,
+            $branch,
+            $workOrder,
+            $owner,
+            'measured',
+            2,
+            'industry-workflow.wood-mdf.measured.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $measured,
+                $owner,
+                'planned',
+                3,
+                'industry-workflow.wood-mdf.planned-missing.0001',
+            );
+            $this->fail('Production planning requires a formula reference and estimated waste percentage.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $plannedDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            ['formula_reference' => 'WOOD-FORMULA-001', 'waste_percent' => 8],
+            3,
+            'industry-workflow.wood-mdf.planning-evidence.0001',
+        );
+        $planned = $service->transition(
+            $workspace,
+            $branch,
+            $plannedDetails,
+            $owner,
+            'planned',
+            4,
+            'industry-workflow.wood-mdf.planned.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $planned,
+                $owner,
+                'quoted',
+                5,
+                'industry-workflow.wood-mdf.quoted-missing.0001',
+            );
+            $this->fail('A customer quotation must have a traceable reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $quotation = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            ['quotation_reference' => 'WOOD-QUOTE-001'],
+            5,
+            'industry-workflow.wood-mdf.quotation.0001',
+        );
+        $quoted = $service->transition(
+            $workspace,
+            $branch,
+            $quotation,
+            $owner,
+            'quoted',
+            6,
+            'industry-workflow.wood-mdf.quoted.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $quoted,
+                $owner,
+                'approved',
+                7,
+                'industry-workflow.wood-mdf.approved-missing.0001',
+            );
+            $this->fail('Production cannot be approved without customer approval evidence.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $approval = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            ['customer_approval_reference' => 'WOOD-APPROVAL-001'],
+            7,
+            'industry-workflow.wood-mdf.customer-approval.0001',
+        );
+        $approved = $service->transition(
+            $workspace,
+            $branch,
+            $approval,
+            $owner,
+            'approved',
+            8,
+            'industry-workflow.wood-mdf.approved.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $approved,
+                $owner,
+                'in_production',
+                9,
+                'industry-workflow.wood-mdf.production-missing.0001',
+            );
+            $this->fail('Starting production requires a material issue reference from the inventory process.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $materialIssue = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            ['material_issue_reference' => 'INVENTORY-ISSUE-001'],
+            9,
+            'industry-workflow.wood-mdf.material-issue.0001',
+        );
+        $inProduction = $service->transition(
+            $workspace,
+            $branch,
+            $materialIssue,
+            $owner,
+            'in_production',
+            10,
+            'industry-workflow.wood-mdf.in-production.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $inProduction,
+                $owner,
+                'assembled',
+                11,
+                'industry-workflow.wood-mdf.assembled-missing.0001',
+            );
+            $this->fail('Assembly completion requires assembly notes and quality-check evidence.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $assembly = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            [
+                'assembly_notes' => 'مونتاژ مطابق سفارش انجام شد',
+                'quality_check_reference' => 'WOOD-QC-001',
+            ],
+            11,
+            'industry-workflow.wood-mdf.assembly-evidence.0001',
+        );
+        $assembled = $service->transition(
+            $workspace,
+            $branch,
+            $assembly,
+            $owner,
+            'assembled',
+            12,
+            'industry-workflow.wood-mdf.assembled.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $assembled,
+                $owner,
+                'delivered',
+                13,
+                'industry-workflow.wood-mdf.delivered-missing.0001',
+            );
+            $this->fail('Delivery requires a customer handover reference and date.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $handover = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            [
+                'delivery_reference' => 'WOOD-HANDOVER-001',
+                'delivery_date' => '2027-01-22',
+            ],
+            13,
+            'industry-workflow.wood-mdf.delivery-evidence.0001',
+        );
+        $delivered = $service->transition(
+            $workspace,
+            $branch,
+            $handover,
+            $owner,
+            'delivered',
+            14,
+            'industry-workflow.wood-mdf.delivered.0001',
+        );
+
+        $this->assertSame('delivered', $delivered->status);
+        $this->assertSame(15, (int) $delivered->revision);
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 15);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $job,
+                $owner,
+                ['assembly_notes' => 'تغییر پس از تحویل'],
+                15,
+                'industry-workflow.wood-mdf.after-delivery.0001',
+            );
+            $this->fail('A delivered MDF job is terminal and must not accept detail changes.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+    }
+
     public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
