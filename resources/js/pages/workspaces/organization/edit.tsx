@@ -318,7 +318,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                             aria-describedby={
                                 form.errors.business_type ||
                                 validation.errors.business_type
-                                    ? 'organization-business-type-error'
+                                    ? 'business_type-error'
                                     : undefined
                             }
                             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
