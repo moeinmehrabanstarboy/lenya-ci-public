@@ -215,6 +215,27 @@ class TenantSwitchTest extends TestCase
         $this->assertNull(app(CurrentTenant::class)->id());
     }
 
+
+    public function test_disabled_account_cannot_switch_tenant_through_the_service_with_a_stale_user_model(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $staleUser = User::query()->findOrFail($user->getKey());
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(\App\Services\Tenancy\SwitchCurrentTenant::class)->execute(
+            $staleUser,
+            (int) $tenant->getKey(),
+            \Illuminate\Http\Request::create('/'),
+        );
+    }
+
+
     public function test_user_cannot_switch_to_a_tenant_they_do_not_belong_to(): void
     {
         $user = User::factory()->create();
