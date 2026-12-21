@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -73,17 +75,30 @@ class SecurityController extends Controller
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
-        $user = $request->user();
+        $userId = (int) $request->user()->getAuthIdentifier();
         $currentSessionId = $request->session()->getId();
+        $currentPassword = $request->validated('current_password');
+        $newPassword = $request->validated('password');
 
-        Auth::logoutOtherDevices($request->validated('current_password'));
+        DB::transaction(function () use ($userId, $currentPassword, $newPassword): void {
+            $user = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $user->update([
-            'password' => $request->password,
-        ]);
+            if ($user->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot change security credentials.');
+            }
+
+            Auth::logoutOtherDevices($currentPassword);
+
+            $user->forceFill([
+                'password' => $newPassword,
+            ])->save();
+        }, 3);
 
         // Keep this session authenticated after the password hash changes.
-        $request->session()->put('password_hash_web', $user->getAuthPassword());
+        $request->session()->put('password_hash_web', $request->user()->fresh()->getAuthPassword());
 
         $revokedSessions = 0;
 
