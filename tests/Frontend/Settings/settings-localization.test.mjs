@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
 const read = (path) => readFileSync(fromRoot(path), 'utf8');
 const profile = read('../../../resources/js/pages/settings/profile.tsx');
+const settingsLayout = read('../../../resources/js/layouts/settings/layout.tsx');
+const breadcrumbs = read('../../../resources/js/components/breadcrumbs.tsx');
 const privacy = read('../../../resources/js/pages/settings/privacy.tsx');
 const feedback = read('../../../resources/js/pages/settings/feedback.tsx');
 const appearance = read('../../../resources/js/pages/settings/appearance.tsx');
@@ -13,6 +15,8 @@ const appearanceTabs = read(
     '../../../resources/js/components/appearance-tabs.tsx',
 );
 const locale = read('../../../resources/js/lib/locale.ts');
+
+const settingsShellKeys = ['settings.layout.title', 'settings.layout.description', 'settings.layout.navAria', 'settings.nav.profile', 'settings.nav.avatar', 'settings.nav.security', 'settings.nav.privacy', 'settings.nav.feedback', 'settings.nav.appearance'];
 
 const settingsKeys = [
     'profile.page.title',
@@ -110,6 +114,7 @@ void test('profile settings use locale-aware copy and preserve email verificatio
     assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
     assert.match(profile, /id="current_password"[\s\S]{0,100}dir="ltr"/);
     assert.match(profile, /role="status"/);
+    assert.match(profile, /title: 'profile\\.page\\.title'/);
     assert.doesNotMatch(profile, /[\u0600-\u06FF]/);
 });
 
@@ -152,6 +157,16 @@ void test('appearance controls retain accessible selection and locale wiring', (
     );
 });
 
+
+void test('shared settings navigation and breadcrumbs follow the selected locale', () => {
+    assert.match(settingsLayout, /normalizeLocale\(localePreference\)/);
+    assert.match(settingsLayout, /localeDirection\(locale\)/);
+    assert.match(settingsLayout, /lang=\{locale\} dir=\{direction\}/);
+    assert.match(settingsLayout, /translate\(locale, 'settings\.layout\.title'\)/);
+    assert.match(settingsLayout, /translate\(locale, item\.title\)/);
+    assert.match(breadcrumbs, /translate\(locale, item\.title\)/);
+});
+
 void test('settings localization keys are present in every supported locale', () => {
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf(`    ${language}: {`);
@@ -163,7 +178,7 @@ void test('settings localization keys are present in every supported locale', ()
                 .filter((index) => index > start)
                 .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
-        for (const key of settingsKeys) {
+        for (const key of [...settingsKeys, ...settingsShellKeys]) {
             assert.ok(
                 dictionary.includes(`'${key}':`),
                 `${language} is missing ${key}`,
