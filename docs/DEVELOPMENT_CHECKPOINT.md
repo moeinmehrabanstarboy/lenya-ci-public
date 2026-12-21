@@ -5046,3 +5046,41 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Date-audit coverage is materially improved, but do not claim a complete scan of every application page. The pages/reports above and high-risk date-related surfaces were checked; the public mission page and several older admin screens still have incomplete broader five-language copy, even though their date display now follows the active locale. Persian number formatting and ISO business-date input generation were intentionally left unchanged.
 - Mission progress remains approximately 15–20% by implementation breadth (as previously assessed), not test completion. Major unfinished systems remain: complete product-wide Smart Forms, drag/drop and Dashboard Layout Builder, bulk actions, product-wide Undo/Redo, per-account feature adoption/usage completeness, unified app search/pinning/discovery, Agentic UX, notification preferences/retry/archive/live activity, collaboration, Privacy Dashboard completeness, full five-language copy coverage, mobile/offline/performance acceptance, Learning Center completeness and WCAG 2.2 AA verification.
 - Next action: collect terminal results for runs `50727296261` and `50727293454` on `3278514e3ce0f9c08dcee7d450c7604d639a6b6c`; fix only evidence-backed failures. Then continue the per-account feature adoption report in the existing consent-gated Platform Intelligence / Customer 360 infrastructure. Preserve `main`; no PR or merge is authorized by this continuation.
+
+
+## UX mission continuation — per-account feature adoption — 2026-12-20
+
+- Active branch: `development`.
+- Development code head before this checkpoint: `5a83f9002c0a2ac75d2b7c3f41eeb41162b1a6e3`.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- Owner instruction for this continuation: defer all test and experiment execution until the complete feature-development phase is finished. No local or CI tests were deliberately executed for this work. Test code was added, but not run.
+- Future code commits in this continuation used `[skip ci]` to avoid starting additional automatic validation workflows before the final test stage.
+- Two Actions runs (`50727296261` MySQL and `50727293454` SQLite/quality) had already been started against the older commit `3278514e3ce0f9c08dcee7d450c7604d639a6b6c` before the owner's instruction. They are not validation of the feature-adoption commits. The available GitHub connection did not expose a workflow-cancel action; no new validation run was requested or counted.
+- Implemented per-account feature adoption in Customer 360:
+  - New shared registry: `app/Support/PlatformIntelligence/PlatformFeatureCatalog.php`.
+  - `PlatformIntelligenceMetrics::customerProfile` now aggregates each account's structured `feature.used` events by feature key, with count, first use and last use, and returns catalog rows, unregistered keys and account-specific summary totals.
+  - The aggregation uses the existing consent-filtered telemetry query and exposes only a consent boolean. Accounts without analytics consent receive no per-feature or unknown-key details.
+  - Customer 360 now shows usage counts, last-use timestamps, observed feature count, tracked catalog size and unregistered feature keys.
+  - Missing events are labelled `not_observed`, not `unused`; the UI explains that unobserved data is not proof that a feature was never used because tracking coverage remains partial.
+- The initial registry contains 12 server-instrumented actions:
+  - `workspace.personal.provision`, `workspace.business.create`, `workspace.branch.create`.
+  - `workspace.member.add`, `workspace.member.update`, `workspace.member.remove`.
+  - `financial.account.create`, `financial.category.create`, `financial.budget.create`, `financial.transaction.record`.
+  - `personal-finance.saving-goal.create`, `gaming.payment.receive`.
+- Added new consent-gated events to successful domain actions in:
+  - `app/Services/Workspaces/ManageWorkspaceMembers.php`.
+  - `app/Services/Financial/CreateFinancialAccount.php`.
+  - `app/Services/Financial/CreateFinancialCategory.php`.
+  - `app/Services/Financial/CreateFinancialBudget.php`.
+  - `app/Services/Financial/RecordFinancialTransaction.php`.
+  - `app/Services/Financial/CreatePersonalSavingGoal.php`.
+  - Business workspace, personal workspace provisioning and branch creation already had structured events and are now included in the catalog.
+- UI files updated:
+  - `resources/js/pages/admin/intelligence/customer.tsx`.
+  - `resources/css/lenya-intelligence.css`.
+- Tests authored but deliberately not executed:
+  - `tests/Feature/PlatformAdmin/PlatformIntelligenceAccessTest.php`: per-account counts, account isolation, consent gating and unknown feature keys.
+  - `tests/Frontend/PlatformIntelligence/telemetry-contract.test.mjs`: Customer 360 consent/usage wiring and registry contract.
+- Current verification status: code was reviewed through source reads only. No PHP, frontend, browser, database, security, migration, formatting or build test was executed for these changes. Treat the feature as implemented but unvalidated until the final test phase.
+- Remaining coverage limitation: the feature registry is intentionally partial and includes only actions with structured instrumentation. It does not yet represent every product feature, and it must not be used to claim that all unobserved catalog entries were never used.
+- Next development action: continue implementing the next uncompleted UX subsystem from the mission (prioritize shared workspace layout persistence and keyboard-accessible dashboard layout building, then continue remaining systems). Do not execute tests or experiments until all development tasks are complete. Preserve `main`; no PR or merge is authorized.
