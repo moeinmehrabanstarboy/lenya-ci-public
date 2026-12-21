@@ -2582,6 +2582,70 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 22);
     }
 
+    public function test_specialist_workflow_read_model_filters_and_paginates_without_searching_private_details(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        for ($index = 1; $index <= 26; $index++) {
+            $data = $this->autoServiceCaseData(
+                'industry-workflow.read-model-pagination.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+            );
+            $data['title'] = 'Searchable service order '.str_pad((string) $index, 4, '0', STR_PAD_LEFT);
+            $data['details']['service_summary'] = 'Private detail token '.str_pad((string) $index, 4, '0', STR_PAD_LEFT);
+            $service->create($workspace, $branch, $owner, $data);
+        }
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'q' => 'Searchable service order',
+                'record_type' => 'service_order',
+                'status' => 'received',
+                'page' => 2,
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-workflows/index')
+                ->where('filters.q', 'Searchable service order')
+                ->where('filters.record_type', 'service_order')
+                ->where('filters.status', 'received')
+                ->where('pagination.currentPage', 2)
+                ->where('pagination.lastPage', 2)
+                ->where('pagination.perPage', 25)
+                ->where('pagination.total', 26)
+                ->where('pagination.from', 26)
+                ->where('pagination.to', 26)
+                ->has('items', 1)
+                ->where('items.0.title', 'Searchable service order 0001')
+            );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'q' => 'Private detail token 0001',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pagination.total', 0)
+                ->has('items', 0)
+            );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'record_type' => 'policy_record',
+            ]))
+            ->assertRedirect()
+            ->assertSessionHasErrors('record_type');
+    }
+
     public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
