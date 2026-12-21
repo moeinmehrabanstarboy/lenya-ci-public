@@ -27,6 +27,7 @@ final class AnnouncementInboxController extends Controller
                 ],
                 'unreadCount' => 0,
                 'setupRequired' => true,
+                'bulkResult' => $request->session()->get('announcements_bulk_result'),
             ]);
         }
 
@@ -40,6 +41,7 @@ final class AnnouncementInboxController extends Controller
                 ->orderByDesc('announcement.created_at')->paginate(20)->withQueryString(),
             'unreadCount' => DB::table('platform_announcement_user')->where('user_id', $userId)->whereNull('read_at')->count(),
             'setupRequired' => false,
+            'bulkResult' => $request->session()->get('announcements_bulk_result'),
         ]);
     }
 
