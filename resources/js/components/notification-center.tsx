@@ -71,11 +71,11 @@ export function NotificationCenter() {
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
-                dir={direction}
                 align="end"
                 sideOffset={10}
                 className="lenya-notification-menu w-[min(92vw,390px)] p-0"
             >
+                <div dir={direction} lang={locale} className="flex w-full flex-col">
                 <div className="flex items-center justify-between gap-3 px-4 py-3">
                     <div>
                         <DropdownMenuLabel className="p-0 text-sm font-extrabold">
@@ -149,6 +149,7 @@ export function NotificationCenter() {
                             {translate(locale, 'notifications.action.viewAll')}
                         </Link>
                     </DropdownMenuItem>
+                </div>
                 </div>
             </DropdownMenuContent>
         </DropdownMenu>
