@@ -694,22 +694,32 @@ class ManageBranchMembers
         $account = $accountQuery->first(['disabled_at']);
         $accountIsEnabled = $account !== null && $account->disabled_at === null;
 
-        $hasTenantMembership = DB::table('tenant_user')
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+
+        if (DB::transactionLevel() > 0) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+
+        $hasTenantMembership = $tenantMembershipQuery->exists();
 
         if (! $accountIsEnabled || ! $hasTenantMembership) {
             return null;
         }
 
-        return DB::table('workspace_user')
+        $workspaceMembershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+            ->where('status', 'active');
+
+        if (DB::transactionLevel() > 0) {
+            $workspaceMembershipQuery->lockForUpdate();
+        }
+
+        return $workspaceMembershipQuery->first();
     }
 
     private function assertCanView(
