@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Payments\VandarRefundService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -15,6 +16,43 @@ use Tests\TestCase;
 class VandarRefundTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_suspended_tenant_owner_cannot_request_a_subscription_refund(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $tenant->subscription()->firstOrFail()->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_payment_id' => 'vandar-suspended-owner-refund',
+            'status' => 'paid',
+            'amount' => 300000000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
+        ]);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->update(['status' => 'suspended']);
+
+        Http::fake();
+
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('payments.refund', $payment))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $payment->getKey(),
+            'status' => 'paid',
+        ]);
+        Http::assertNothingSent();
+    }
 
     public function test_vandar_full_refund_sums_all_provider_refund_entries_and_waits_for_reconciliation(): void
     {
