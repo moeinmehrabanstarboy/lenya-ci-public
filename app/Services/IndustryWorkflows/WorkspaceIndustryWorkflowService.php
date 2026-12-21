@@ -612,6 +612,7 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
+            $this->assertOccupationalTransition($lockedItem, $toStatus);
             $this->assertDeliveryTransition(
                 $tenant,
                 $lockedWorkspace,
@@ -871,6 +872,12 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
+            if (! in_array($policy->status, ['active', 'renewed'], true)) {
+                throw ValidationException::withMessages([
+                    'details.policy_reference' => 'پرونده خسارت فقط به بیمه‌نامه صادرشده و فعال متصل می‌شود.',
+                ]);
+            }
+
             $policyDetails = $policy->details ?? [];
             $reportedOn = CarbonImmutable::parse((string) ($details['reported_on'] ?? ''))->startOfDay();
             $effectiveDate = isset($policyDetails['effective_date'])
@@ -945,6 +952,38 @@ final class WorkspaceIndustryWorkflowService
      *
      * @param  array<string, mixed>  $details
      */
+    /**
+     * Enforces occupational prerequisites before a service order advances.
+     */
+    private function assertOccupationalTransition(
+        IndustryWorkflowItem $item,
+        string $toStatus,
+    ): void {
+        if ($item->domain_key !== 'auto_service' || $item->record_type !== 'service_order') {
+            return;
+        }
+
+        $details = $item->details ?? [];
+        $requiredByStatus = match ($toStatus) {
+            'estimate_pending' => ['inspection_summary', 'estimate_reference'],
+            'approved' => ['estimate_reference', 'customer_approval_reference'],
+            'in_service' => ['technician', 'customer_approval_reference'],
+            'quality_check' => ['labor_summary', 'technician'],
+            default => [],
+        };
+
+        $missing = array_values(array_filter(
+            $requiredByStatus,
+            static fn (string $field): bool => trim((string) ($details[$field] ?? '')) === '',
+        ));
+
+        if ($missing !== []) {
+            throw ValidationException::withMessages([
+                'details' => 'برای تغییر وضعیت سفارش سرویس خودرو، ابتدا اطلاعات الزامی این مرحله را ویرایش و ثبت کنید.',
+            ]);
+        }
+    }
+
     private function assertDetailsUpdateWindow(
         Tenant $tenant,
         Workspace $workspace,
@@ -1059,6 +1098,12 @@ final class WorkspaceIndustryWorkflowService
             if (! $policy) {
                 throw ValidationException::withMessages([
                     'details.policy_reference' => 'پرونده خسارت باید به بیمه‌نامه ثبت‌شده در همین شعبه متصل باشد.',
+                ]);
+            }
+
+            if (! in_array($policy->status, ['active', 'renewed'], true)) {
+                throw ValidationException::withMessages([
+                    'details.policy_reference' => 'پرونده خسارت فقط به بیمه‌نامه صادرشده و فعال متصل می‌شود.',
                 ]);
             }
 
