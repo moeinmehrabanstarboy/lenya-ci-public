@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import { Download, ExternalLink, QrCode, Trash2 } from 'lucide-react';
 
 import AppLayout from '@/layouts/app-layout';
@@ -16,12 +17,7 @@ type QrCodeItem = {
 };
 type SelectedQr = QrCodeItem & { previewDataUri: string };
 type Props = { codes: QrCodeItem[]; selected: SelectedQr | null };
-const date = (value: string | null) =>
-    value
-        ? new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(
-              new Date(value),
-          )
-        : '—';
+const date = (value: string | null) => formatPersianDate(value);
 
 export default function LenyaClubQr({ codes, selected }: Props) {
     const form = useForm({

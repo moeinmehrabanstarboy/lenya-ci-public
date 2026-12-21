@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import { ArrowRight, BookOpen, Clock3 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -126,9 +127,7 @@ export default function ArticleShow({
                                 {article.author?.name ?? 'تیم لنیا'}
                             </span>
                             <time dateTime={article.published_at}>
-                                {new Date(
-                                    article.published_at,
-                                ).toLocaleDateString('fa-IR')}
+                                {formatPersianDate(article.published_at)}
                             </time>
                             <span className="inline-flex items-center gap-1">
                                 <Clock3 className="size-4" />

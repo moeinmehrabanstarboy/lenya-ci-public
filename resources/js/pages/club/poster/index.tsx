@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Download, ImageDown, Plus, Trash2 } from 'lucide-react';
 
@@ -43,12 +44,7 @@ type Props = {
     selected: Selected | null;
 };
 
-const date = (value: string | null) =>
-    value
-        ? new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(
-              new Date(value),
-          )
-        : '—';
+const date = (value: string | null) => formatPersianDate(value);
 
 function wrap(value: string, limit: number, maxLines: number): string[] {
     const words = value.trim().split(/\s+/u).filter(Boolean);

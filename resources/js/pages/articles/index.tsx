@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import { ArrowLeft, BookOpen, Clock3, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
@@ -66,9 +67,7 @@ function ArticleCardView({ article }: { article: ArticleCard }) {
                             {article.reading_minutes} دقیقه مطالعه
                         </span>
                         <time dateTime={article.published_at}>
-                            {new Date(article.published_at).toLocaleDateString(
-                                'fa-IR',
-                            )}
+                            {formatPersianDate(article.published_at)}
                         </time>
                     </div>
                 </div>

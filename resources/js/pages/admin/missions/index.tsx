@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { useEffect, useState } from 'react';
 import {
     BadgeCheck,
@@ -145,10 +146,7 @@ function EvidenceTypePicker({
 function ReviewCard({ item }: { item: Submission }) {
     const form = useForm({ decision: 'approve', reason: '' });
     const submittedAt = item.submitted_at
-        ? new Intl.DateTimeFormat('fa-IR', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-          }).format(new Date(item.submitted_at))
+        ? formatPersianDateTime(item.submitted_at)
         : null;
 
     return (

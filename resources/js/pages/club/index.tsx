@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     ArrowLeft,
     Award,
@@ -85,13 +86,7 @@ const recurrenceLabel = (value: string) =>
     ({ daily: 'روزانه', weekly: 'هفتگی', monthly: 'ماهانه', once: 'یک‌بار' })[
         value
     ] ?? 'ویژه';
-const date = (value: string | null) =>
-    value
-        ? new Intl.DateTimeFormat('fa-IR', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-          }).format(new Date(value))
-        : '—';
+const date = (value: string | null) => formatPersianDateTime(value);
 
 export default function LenyaClub({
     enabled,
