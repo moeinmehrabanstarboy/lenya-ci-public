@@ -11,7 +11,13 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 
 import '../../css/user-activity-calendar.css';
-import { formatLocaleDate, localeDirection, normalizeLocale, translate, type LenyaLocale } from '@/lib/locale';
+import {
+    formatLocaleDate,
+    localeDirection,
+    normalizeLocale,
+    translate,
+    type LenyaLocale,
+} from '@/lib/locale';
 
 type ActivityTypeCount = {
     key: string;
@@ -52,32 +58,116 @@ type DayDetails = {
 type CalendarRange = 30 | 90 | 365;
 
 function localeTag(locale: LenyaLocale): string {
- switch(locale){case 'fa':return 'fa-IR';case 'zh':return 'zh-CN';case 'fr':return 'fr-FR';case 'ru':return 'ru-RU';default:return 'en-GB';}
+    switch (locale) {
+        case 'fa':
+            return 'fa-IR';
+        case 'zh':
+            return 'zh-CN';
+        case 'fr':
+            return 'fr-FR';
+        case 'ru':
+            return 'ru-RU';
+        default:
+            return 'en-GB';
+    }
 }
-const activityEventTypes: readonly string[]=["workspace.updated","workspace.archived","workspace.restored","workspace.organization.updated","workspace.role.created","workspace.role.deleted","workspace.member.added","workspace.member.updated","workspace.member.reactivated","workspace.member.removed","workspace.invitation.created","workspace.invitation.accepted","workspace.invitation.revoked","workspace.branch.created","workspace.branch.updated","workspace.branch.deleted","financial.transaction.recorded","financial.transaction.reversed","financial.account.created","financial.account.updated","financial.budget.created","financial.saving_goal.created","payroll.employee.created","payroll.contract.created","payroll.run.approved","tax_invoice.profile.saved","restaurant.order.created","restaurant.order.status_changed","restaurant.reservation.created","gaming.session.started","gaming.session.ended","manufacturing.production_order.created","manufacturing.production_order.status_changed","projects.project.created","projects.progress.submitted","projects.valuation.created"];
-function eventLabel(key:string,locale:LenyaLocale):string{
- if(activityEventTypes.includes(key))return translate(locale,'activity.event.'+key);
- if(key.startsWith('financial.')||key.startsWith('payroll.')||key.startsWith('tax_invoice.'))return translate(locale,'activity.category.finance');
- if(key.startsWith('workspace.')||key.startsWith('branch.'))return translate(locale,'activity.category.workspace');
- if(key.startsWith('restaurant.'))return translate(locale,'activity.category.restaurant');
- if(key.startsWith('gaming.'))return translate(locale,'activity.category.gaming');
- if(key.startsWith('manufacturing.'))return translate(locale,'activity.category.manufacturing');
- if(key.startsWith('projects.'))return translate(locale,'activity.category.projects');
- return translate(locale,'activity.category.general');
+const activityEventTypes: readonly string[] = [
+    'workspace.updated',
+    'workspace.archived',
+    'workspace.restored',
+    'workspace.organization.updated',
+    'workspace.role.created',
+    'workspace.role.deleted',
+    'workspace.member.added',
+    'workspace.member.updated',
+    'workspace.member.reactivated',
+    'workspace.member.removed',
+    'workspace.invitation.created',
+    'workspace.invitation.accepted',
+    'workspace.invitation.revoked',
+    'workspace.branch.created',
+    'workspace.branch.updated',
+    'workspace.branch.deleted',
+    'financial.transaction.recorded',
+    'financial.transaction.reversed',
+    'financial.account.created',
+    'financial.account.updated',
+    'financial.budget.created',
+    'financial.saving_goal.created',
+    'payroll.employee.created',
+    'payroll.contract.created',
+    'payroll.run.approved',
+    'tax_invoice.profile.saved',
+    'restaurant.order.created',
+    'restaurant.order.status_changed',
+    'restaurant.reservation.created',
+    'gaming.session.started',
+    'gaming.session.ended',
+    'manufacturing.production_order.created',
+    'manufacturing.production_order.status_changed',
+    'projects.project.created',
+    'projects.progress.submitted',
+    'projects.valuation.created',
+];
+function eventLabel(key: string, locale: LenyaLocale): string {
+    if (activityEventTypes.includes(key))
+        return translate(locale, 'activity.event.' + key);
+    if (
+        key.startsWith('financial.') ||
+        key.startsWith('payroll.') ||
+        key.startsWith('tax_invoice.')
+    )
+        return translate(locale, 'activity.category.finance');
+    if (key.startsWith('workspace.') || key.startsWith('branch.'))
+        return translate(locale, 'activity.category.workspace');
+    if (key.startsWith('restaurant.'))
+        return translate(locale, 'activity.category.restaurant');
+    if (key.startsWith('gaming.'))
+        return translate(locale, 'activity.category.gaming');
+    if (key.startsWith('manufacturing.'))
+        return translate(locale, 'activity.category.manufacturing');
+    if (key.startsWith('projects.'))
+        return translate(locale, 'activity.category.projects');
+    return translate(locale, 'activity.category.general');
 }
-function weekdayLabels(locale:LenyaLocale):string[]{
- const order=locale==='fa'?[6,0,1,2,3,4,5]:[1,2,3,4,5,6,0];
- const fmt=new Intl.DateTimeFormat(localeTag(locale),{weekday:'narrow',timeZone:'UTC'});
- return order.map(d=>fmt.format(new Date(Date.UTC(2024,0,7+d,12,0,0))));
+function weekdayLabels(locale: LenyaLocale): string[] {
+    const order =
+        locale === 'fa' ? [6, 0, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6, 0];
+    const fmt = new Intl.DateTimeFormat(localeTag(locale), {
+        weekday: 'narrow',
+        timeZone: 'UTC',
+    });
+    return order.map((d) =>
+        fmt.format(new Date(Date.UTC(2024, 0, 7 + d, 12, 0, 0))),
+    );
 }
-function calendarDateLabel(date:string,locale:LenyaLocale,timezone:string):string{return formatLocaleDate(date,locale,timezone);}
-function calendarMonthKey(date:string,locale:LenyaLocale):string{
- const [y,m,d]=date.split('-').map(Number),tag=localeTag(locale)+(locale==='fa'?'-u-ca-persian':'-u-ca-gregory');
- return new Intl.DateTimeFormat(tag,{year:'numeric',month:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,d,12,0,0)));
+function calendarDateLabel(
+    date: string,
+    locale: LenyaLocale,
+    timezone: string,
+): string {
+    return formatLocaleDate(date, locale, timezone);
 }
-function calendarMonthLabel(date:string,locale:LenyaLocale):string{
- const [y,m,d]=date.split('-').map(Number),tag=localeTag(locale)+(locale==='fa'?'-u-ca-persian':'-u-ca-gregory');
- return new Intl.DateTimeFormat(tag,{month:'short',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,d,12,0,0)));
+function calendarMonthKey(date: string, locale: LenyaLocale): string {
+    const [y, m, d] = date.split('-').map(Number),
+        tag =
+            localeTag(locale) +
+            (locale === 'fa' ? '-u-ca-persian' : '-u-ca-gregory');
+    return new Intl.DateTimeFormat(tag, {
+        year: 'numeric',
+        month: 'numeric',
+        timeZone: 'UTC',
+    }).format(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)));
+}
+function calendarMonthLabel(date: string, locale: LenyaLocale): string {
+    const [y, m, d] = date.split('-').map(Number),
+        tag =
+            localeTag(locale) +
+            (locale === 'fa' ? '-u-ca-persian' : '-u-ca-gregory');
+    return new Intl.DateTimeFormat(tag, {
+        month: 'short',
+        timeZone: 'UTC',
+    }).format(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)));
 }
 function isoDateInTimezone(timezone: string): string {
     const parts = new Intl.DateTimeFormat('en', {
@@ -86,7 +176,8 @@ function isoDateInTimezone(timezone: string): string {
         month: '2-digit',
         day: '2-digit',
     }).formatToParts(new Date());
-    const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
+    const part = (type: string) =>
+        parts.find((item) => item.type === type)?.value ?? '';
     return part('year') + '-' + part('month') + '-' + part('day');
 }
 
@@ -100,12 +191,15 @@ function shiftIsoDate(date: string, days: number): string {
     ].join('-');
 }
 
-function weekdayRow(date:string,locale:LenyaLocale):number{
- const [y,m,d]=date.split('-').map(Number),w=new Date(Date.UTC(y,m-1,d,12,0,0)).getUTCDay();
- return locale==='fa'?(w+1)%7:(w+6)%7;
+function weekdayRow(date: string, locale: LenyaLocale): number {
+    const [y, m, d] = date.split('-').map(Number),
+        w = new Date(Date.UTC(y, m - 1, d, 12, 0, 0)).getUTCDay();
+    return locale === 'fa' ? (w + 1) % 7 : (w + 6) % 7;
 }
 
-function calendarThresholds(byDate: Map<string, ActivityDay>): [number, number, number] {
+function calendarThresholds(
+    byDate: Map<string, ActivityDay>,
+): [number, number, number] {
     const activeCounts = Array.from(byDate.values())
         .map((day) => day.count)
         .filter((count) => count > 0)
@@ -116,7 +210,10 @@ function calendarThresholds(byDate: Map<string, ActivityDay>): [number, number, 
     return [quartile(0.25), quartile(0.5), quartile(0.75)];
 }
 
-function calendarLevel(count: number, thresholds: [number, number, number]): number {
+function calendarLevel(
+    count: number,
+    thresholds: [number, number, number],
+): number {
     if (count < 1) return 0;
     if (count <= thresholds[0]) return 1;
     if (count <= thresholds[1]) return 2;
@@ -125,17 +222,40 @@ function calendarLevel(count: number, thresholds: [number, number, number]): num
 }
 
 function activityIntensityLabel(level: number, locale: LenyaLocale): string {
-    const keys = ['activity.intensity.none','activity.intensity.low','activity.intensity.medium','activity.intensity.high','activity.intensity.veryHigh'];
+    const keys = [
+        'activity.intensity.none',
+        'activity.intensity.low',
+        'activity.intensity.medium',
+        'activity.intensity.high',
+        'activity.intensity.veryHigh',
+    ];
     return translate(locale, keys[level] ?? keys[0]);
 }
 
-function buildWeeks(from: string, to: string, byDate: Map<string, ActivityDay>, locale: LenyaLocale) {
+function buildWeeks(
+    from: string,
+    to: string,
+    byDate: Map<string, ActivityDay>,
+    locale: LenyaLocale,
+) {
     const start = shiftIsoDate(from, -weekdayRow(from, locale));
     const end = shiftIsoDate(to, 6 - weekdayRow(to, locale));
     const thresholds = calendarThresholds(byDate);
-    const weeks: Array<Array<{ date: string; inRange: boolean; count: number; level: number; types: ActivityTypeCount[] }>> = [];
+    const weeks: Array<
+        Array<{
+            date: string;
+            inRange: boolean;
+            count: number;
+            level: number;
+            types: ActivityTypeCount[];
+        }>
+    > = [];
 
-    for (let weekStart = start; weekStart <= end; weekStart = shiftIsoDate(weekStart, 7)) {
+    for (
+        let weekStart = start;
+        weekStart <= end;
+        weekStart = shiftIsoDate(weekStart, 7)
+    ) {
         const week = Array.from({ length: 7 }, (_, row) => {
             const date = shiftIsoDate(weekStart, row);
             const day = byDate.get(date);
@@ -155,20 +275,33 @@ function buildWeeks(from: string, to: string, byDate: Map<string, ActivityDay>, 
     return weeks;
 }
 
-function monthLabel(week:Array<{date:string}>,index:number,locale:LenyaLocale):string{
- const first=week.find(d=>calendarMonthKey(d.date,locale)!==calendarMonthKey(shiftIsoDate(d.date,-1),locale));
- if(first)return calendarMonthLabel(first.date,locale);
- return index===0?calendarMonthLabel(week[0].date,locale):'';
+function monthLabel(
+    week: Array<{ date: string }>,
+    index: number,
+    locale: LenyaLocale,
+): string {
+    const first = week.find(
+        (d) =>
+            calendarMonthKey(d.date, locale) !==
+            calendarMonthKey(shiftIsoDate(d.date, -1), locale),
+    );
+    if (first) return calendarMonthLabel(first.date, locale);
+    return index === 0 ? calendarMonthLabel(week[0].date, locale) : '';
 }
 
-function useActivityTimezone(initialTimezone: string): { timezone: string; ready: boolean } {
+function useActivityTimezone(initialTimezone: string): {
+    timezone: string;
+    ready: boolean;
+} {
     const [timezone, setTimezone] = useState(initialTimezone || 'UTC');
     const [ready, setReady] = useState(false);
 
     useEffect(() => {
         let browserTimezone = initialTimezone || 'UTC';
         try {
-            browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || browserTimezone;
+            browserTimezone =
+                Intl.DateTimeFormat().resolvedOptions().timeZone ||
+                browserTimezone;
         } catch {
             // Keep the server-provided IANA timezone when Intl is unavailable.
         }
@@ -179,31 +312,42 @@ function useActivityTimezone(initialTimezone: string): { timezone: string; ready
         }
 
         setTimezone(browserTimezone);
-        router.patch('/dashboard/activity/timezone', { timezone: browserTimezone }, {
-            preserveScroll: true,
-            preserveState: true,
-            onSuccess: () => setReady(true),
-            onError: () => {
-                setTimezone(initialTimezone || 'UTC');
-                setReady(true);
+        router.patch(
+            '/dashboard/activity/timezone',
+            { timezone: browserTimezone },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => setReady(true),
+                onError: () => {
+                    setTimezone(initialTimezone || 'UTC');
+                    setReady(true);
+                },
+                onCancel: () => {
+                    setTimezone(initialTimezone || 'UTC');
+                    setReady(true);
+                },
             },
-            onCancel: () => {
-                setTimezone(initialTimezone || 'UTC');
-                setReady(true);
-            },
-        });
-    // The preference is synchronized once per server-provided timezone value.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        );
+        // The preference is synchronized once per server-provided timezone value.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [initialTimezone]);
 
     return { timezone, ready };
 }
 
-export default function UserActivityCalendar({ initialTimezone }: { initialTimezone: string }) {
+export default function UserActivityCalendar({
+    initialTimezone,
+}: {
+    initialTimezone: string;
+}) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
     const numberFormatter = new Intl.NumberFormat(localeTag(locale));
-    const percentFormatter = new Intl.NumberFormat(localeTag(locale), { style:'percent', maximumFractionDigits:0 });
+    const percentFormatter = new Intl.NumberFormat(localeTag(locale), {
+        style: 'percent',
+        maximumFractionDigits: 0,
+    });
     const weekdays = weekdayLabels(locale);
     const { timezone, ready } = useActivityTimezone(initialTimezone);
     const [range, setRange] = useState<CalendarRange>(365);
@@ -231,7 +375,10 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
 
         fetch('/dashboard/activity?' + query.toString(), {
             credentials: 'same-origin',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
             signal: controller.signal,
         })
             .then(async (response) => {
@@ -243,7 +390,11 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                 setError(false);
             })
             .catch((cause: unknown) => {
-                if (cause instanceof DOMException && cause.name === 'AbortError') return;
+                if (
+                    cause instanceof DOMException &&
+                    cause.name === 'AbortError'
+                )
+                    return;
                 setError(true);
             })
             .finally(() => {
@@ -261,18 +412,29 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
         setDetailsError(false);
         setDetails(null);
 
-        fetch('/dashboard/activity/day?date=' + encodeURIComponent(selectedDate), {
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            signal: controller.signal,
-        })
+        fetch(
+            '/dashboard/activity/day?date=' + encodeURIComponent(selectedDate),
+            {
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                signal: controller.signal,
+            },
+        )
             .then(async (response) => {
-                if (!response.ok) throw new Error('activity_day_request_failed');
+                if (!response.ok)
+                    throw new Error('activity_day_request_failed');
                 return (await response.json()) as DayDetails;
             })
             .then(setDetails)
             .catch((cause: unknown) => {
-                if (cause instanceof DOMException && cause.name === 'AbortError') return;
+                if (
+                    cause instanceof DOMException &&
+                    cause.name === 'AbortError'
+                )
+                    return;
                 setDetailsError(true);
             })
             .finally(() => {
@@ -283,7 +445,10 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
     }, [ready, selectedDate]);
 
     const byDate = useMemo(
-        () => new Map((calendar?.days ?? []).map((day) => [day.date, day] as const)),
+        () =>
+            new Map(
+                (calendar?.days ?? []).map((day) => [day.date, day] as const),
+            ),
         [calendar?.days],
     );
     const weeks = useMemo(
@@ -291,17 +456,29 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
         [dates.from, dates.to, byDate, locale],
     );
     const summary = calendar?.summary;
-    const empty = !loading && !error && !calendar?.setupRequired && (summary?.totalActivities ?? 0) === 0;
+    const empty =
+        !loading &&
+        !error &&
+        !calendar?.setupRequired &&
+        (summary?.totalActivities ?? 0) === 0;
 
     return (
-        <section dir={direction} className="uac-card" aria-labelledby="uac-title" aria-busy={loading || !ready} data-dashboard-reveal>
+        <section
+            dir={direction}
+            className="uac-card"
+            aria-labelledby="uac-title"
+            aria-busy={loading || !ready}
+            data-dashboard-reveal
+        >
             <div className="uac-heading">
                 <div className="min-w-0">
                     <div className="uac-kicker">
                         <Activity aria-hidden="true" className="size-4" />
                         {translate(locale, 'activity.title')}
                     </div>
-                    <h2 id="uac-title">{translate(locale, 'activity.heading')}</h2>
+                    <h2 id="uac-title">
+                        {translate(locale, 'activity.heading')}
+                    </h2>
                     <p>{translate(locale, 'activity.description')}</p>
                 </div>
                 <div className="uac-heading-mark" aria-hidden="true">
@@ -309,30 +486,63 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                 </div>
             </div>
 
-            <div className="uac-stats" aria-label="{translate(locale, 'activity.stats.aria')}">
+            <div
+                className="uac-stats"
+                aria-label="{translate(locale, 'activity.stats.aria')}"
+            >
                 <div className="uac-stat">
-                    <span>{translate(locale, 'activity.stats.activeDays')}</span>
-                    <strong>{numberFormatter.format(summary?.activeDays ?? 0)}</strong>
+                    <span>
+                        {translate(locale, 'activity.stats.activeDays')}
+                    </span>
+                    <strong>
+                        {numberFormatter.format(summary?.activeDays ?? 0)}
+                    </strong>
                 </div>
                 <div className="uac-stat">
-                    <span>{translate(locale, 'activity.stats.totalActivities')}</span>
-                    <strong>{numberFormatter.format(summary?.totalActivities ?? 0)}</strong>
+                    <span>
+                        {translate(locale, 'activity.stats.totalActivities')}
+                    </span>
+                    <strong>
+                        {numberFormatter.format(summary?.totalActivities ?? 0)}
+                    </strong>
                 </div>
                 <div className="uac-stat">
-                    <span>{translate(locale, 'activity.stats.currentStreak')}</span>
-                    <strong>{numberFormatter.format(summary?.currentStreak ?? 0)} <small>{translate(locale, 'activity.unit.days')}</small></strong>
+                    <span>
+                        {translate(locale, 'activity.stats.currentStreak')}
+                    </span>
+                    <strong>
+                        {numberFormatter.format(summary?.currentStreak ?? 0)}{' '}
+                        <small>{translate(locale, 'activity.unit.days')}</small>
+                    </strong>
                 </div>
                 <div className="uac-stat">
-                    <span>{translate(locale, 'activity.stats.longestStreak')}</span>
-                    <strong>{numberFormatter.format(summary?.longestStreak ?? 0)} <small>{translate(locale, 'activity.unit.days')}</small></strong>
+                    <span>
+                        {translate(locale, 'activity.stats.longestStreak')}
+                    </span>
+                    <strong>
+                        {numberFormatter.format(summary?.longestStreak ?? 0)}{' '}
+                        <small>{translate(locale, 'activity.unit.days')}</small>
+                    </strong>
                 </div>
                 <div className="uac-stat">
-                    <span>{translate(locale, 'activity.stats.currentMonth')}</span>
-                    <strong>{numberFormatter.format(summary?.currentMonthActivities ?? 0)}</strong>
+                    <span>
+                        {translate(locale, 'activity.stats.currentMonth')}
+                    </span>
+                    <strong>
+                        {numberFormatter.format(
+                            summary?.currentMonthActivities ?? 0,
+                        )}
+                    </strong>
                 </div>
                 <div className="uac-stat">
-                    <span>{translate(locale, 'activity.stats.activePercentage')}</span>
-                    <strong>{percentFormatter.format((summary?.activeDayPercentage ?? 0) / 100)}</strong>
+                    <span>
+                        {translate(locale, 'activity.stats.activePercentage')}
+                    </span>
+                    <strong>
+                        {percentFormatter.format(
+                            (summary?.activeDayPercentage ?? 0) / 100,
+                        )}
+                    </strong>
                 </div>
             </div>
 
@@ -340,10 +550,22 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                 <div>
                     <h3>{translate(locale, 'activity.calendar.title')}</h3>
                     <p>
-                        {translate(locale, 'activity.calendar.totalCount', { count:numberFormatter.format(summary?.totalActivities ?? 0), range:numberFormatter.format(range) })}
+                        {translate(locale, 'activity.calendar.totalCount', {
+                            count: numberFormatter.format(
+                                summary?.totalActivities ?? 0,
+                            ),
+                            range: numberFormatter.format(range),
+                        })}
                     </p>
                 </div>
-                <div className="uac-range-picker" role="group" aria-label={translate(locale, 'activity.calendar.range.aria')}>
+                <div
+                    className="uac-range-picker"
+                    role="group"
+                    aria-label={translate(
+                        locale,
+                        'activity.calendar.range.aria',
+                    )}
+                >
                     {([30, 90, 365] as const).map((value) => (
                         <button
                             key={value}
@@ -354,14 +576,24 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                                 setSelectedDate(null);
                             }}
                         >
-                            {translate(locale, value === 30 ? 'activity.calendar.range.30' : value === 90 ? 'activity.calendar.range.90' : 'activity.calendar.range.365')}
+                            {translate(
+                                locale,
+                                value === 30
+                                    ? 'activity.calendar.range.30'
+                                    : value === 90
+                                      ? 'activity.calendar.range.90'
+                                      : 'activity.calendar.range.365',
+                            )}
                         </button>
                     ))}
                 </div>
             </div>
 
             {loading && !calendar ? (
-                <div className="uac-skeleton" aria-label={translate(locale, 'activity.calendar.loading')}>
+                <div
+                    className="uac-skeleton"
+                    aria-label={translate(locale, 'activity.calendar.loading')}
+                >
                     <span />
                     <span />
                     <span />
@@ -371,7 +603,10 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
             ) : error ? (
                 <div className="uac-state uac-state--error" role="alert">
                     <p>{translate(locale, 'activity.calendar.error')}</p>
-                    <button type="button" onClick={() => setRetry((value) => value + 1)}>
+                    <button
+                        type="button"
+                        onClick={() => setRetry((value) => value + 1)}
+                    >
                         <RefreshCw aria-hidden="true" className="size-4" />
                         {translate(locale, 'activity.calendar.retry')}
                     </button>
@@ -379,20 +614,35 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
             ) : calendar?.setupRequired ? (
                 <div className="uac-state" role="status">
                     <CalendarRange aria-hidden="true" className="size-6" />
-                    <p>{translate(locale, 'activity.calendar.setupRequired')}</p>
+                    <p>
+                        {translate(locale, 'activity.calendar.setupRequired')}
+                    </p>
                 </div>
             ) : (
                 <>
-                    <div className="uac-calendar-scroll" aria-label={translate(locale, 'activity.calendar.aria')}>
+                    <div
+                        className="uac-calendar-scroll"
+                        aria-label={translate(locale, 'activity.calendar.aria')}
+                    >
                         <div className="uac-calendar-grid" dir="ltr">
-                            <div className="uac-weekday-labels" aria-hidden="true">
+                            <div
+                                className="uac-weekday-labels"
+                                aria-hidden="true"
+                            >
                                 <span />
-                                {weekdays.map((label, index) => <span key={index}>{label}</span>)}
+                                {weekdays.map((label, index) => (
+                                    <span key={index}>{label}</span>
+                                ))}
                             </div>
                             <div className="uac-weeks">
                                 {weeks.map((week, index) => (
-                                    <div className="uac-week" key={week[0].date}>
-                                        <span className="uac-month-label">{monthLabel(week, index, locale)}</span>
+                                    <div
+                                        className="uac-week"
+                                        key={week[0].date}
+                                    >
+                                        <span className="uac-month-label">
+                                            {monthLabel(week, index, locale)}
+                                        </span>
                                         <div className="uac-week-days">
                                             {week.map((day) => (
                                                 <button
@@ -400,23 +650,114 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                                                     type="button"
                                                     className="uac-day"
                                                     data-level={day.level}
-                                                    data-outside={!day.inRange ? 'true' : undefined}
-                                                    data-selected={selectedDate === day.date ? 'true' : undefined}
-                                                    disabled={!day.inRange || calendar?.setupRequired === true}
-                                                    aria-pressed={selectedDate === day.date}
-                                                    aria-label={day.inRange ? translate(locale, 'activity.calendar.dayDescription', {
-                                                        date: calendarDateLabel(day.date, locale, timezone),
-                                                        count: numberFormatter.format(day.count),
-                                                        level: activityIntensityLabel(day.level, locale),
-                                                        types: day.types.map((item) => eventLabel(item.key, locale)).join(', ') || translate(locale, 'activity.calendar.noActivity'),
-                                                    }) : translate(locale, 'activity.calendar.outsideRange')}
-                                                    title={day.inRange ? translate(locale, 'activity.calendar.dayDescription', {
-                                                        date: calendarDateLabel(day.date, locale, timezone),
-                                                        count: numberFormatter.format(day.count),
-                                                        level: activityIntensityLabel(day.level, locale),
-                                                        types: day.types.map((item) => eventLabel(item.key, locale)).join(', ') || translate(locale, 'activity.calendar.noActivity'),
-                                                    }) : undefined}
-                                                    onClick={() => setSelectedDate(day.date)}
+                                                    data-outside={
+                                                        !day.inRange
+                                                            ? 'true'
+                                                            : undefined
+                                                    }
+                                                    data-selected={
+                                                        selectedDate ===
+                                                        day.date
+                                                            ? 'true'
+                                                            : undefined
+                                                    }
+                                                    disabled={
+                                                        !day.inRange ||
+                                                        calendar?.setupRequired ===
+                                                            true
+                                                    }
+                                                    aria-pressed={
+                                                        selectedDate ===
+                                                        day.date
+                                                    }
+                                                    aria-label={
+                                                        day.inRange
+                                                            ? translate(
+                                                                  locale,
+                                                                  'activity.calendar.dayDescription',
+                                                                  {
+                                                                      date: calendarDateLabel(
+                                                                          day.date,
+                                                                          locale,
+                                                                          timezone,
+                                                                      ),
+                                                                      count: numberFormatter.format(
+                                                                          day.count,
+                                                                      ),
+                                                                      level: activityIntensityLabel(
+                                                                          day.level,
+                                                                          locale,
+                                                                      ),
+                                                                      types:
+                                                                          day.types
+                                                                              .map(
+                                                                                  (
+                                                                                      item,
+                                                                                  ) =>
+                                                                                      eventLabel(
+                                                                                          item.key,
+                                                                                          locale,
+                                                                                      ),
+                                                                              )
+                                                                              .join(
+                                                                                  ', ',
+                                                                              ) ||
+                                                                          translate(
+                                                                              locale,
+                                                                              'activity.calendar.noActivity',
+                                                                          ),
+                                                                  },
+                                                              )
+                                                            : translate(
+                                                                  locale,
+                                                                  'activity.calendar.outsideRange',
+                                                              )
+                                                    }
+                                                    title={
+                                                        day.inRange
+                                                            ? translate(
+                                                                  locale,
+                                                                  'activity.calendar.dayDescription',
+                                                                  {
+                                                                      date: calendarDateLabel(
+                                                                          day.date,
+                                                                          locale,
+                                                                          timezone,
+                                                                      ),
+                                                                      count: numberFormatter.format(
+                                                                          day.count,
+                                                                      ),
+                                                                      level: activityIntensityLabel(
+                                                                          day.level,
+                                                                          locale,
+                                                                      ),
+                                                                      types:
+                                                                          day.types
+                                                                              .map(
+                                                                                  (
+                                                                                      item,
+                                                                                  ) =>
+                                                                                      eventLabel(
+                                                                                          item.key,
+                                                                                          locale,
+                                                                                      ),
+                                                                              )
+                                                                              .join(
+                                                                                  ', ',
+                                                                              ) ||
+                                                                          translate(
+                                                                              locale,
+                                                                              'activity.calendar.noActivity',
+                                                                          ),
+                                                                  },
+                                                              )
+                                                            : undefined
+                                                    }
+                                                    onClick={() =>
+                                                        setSelectedDate(
+                                                            day.date,
+                                                        )
+                                                    }
                                                 />
                                             ))}
                                         </div>
@@ -428,7 +769,13 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
 
                     <div className="uac-legend">
                         <span>{translate(locale, 'activity.legend.less')}</span>
-                        {[0, 1, 2, 3, 4].map((level) => <span key={level} className="uac-legend-cell" data-level={level} />)}
+                        {[0, 1, 2, 3, 4].map((level) => (
+                            <span
+                                key={level}
+                                className="uac-legend-cell"
+                                data-level={level}
+                            />
+                        ))}
                         <span>{translate(locale, 'activity.legend.more')}</span>
                     </div>
 
@@ -445,38 +792,85 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                 <div className="uac-detail" aria-live="polite">
                     <div className="uac-detail-heading">
                         <div>
-                            <span>{translate(locale, 'activity.details.title')}</span>
-                            <strong>{calendarDateLabel(selectedDate, locale, timezone)}</strong>
+                            <span>
+                                {translate(locale, 'activity.details.title')}
+                            </span>
+                            <strong>
+                                {calendarDateLabel(
+                                    selectedDate,
+                                    locale,
+                                    timezone,
+                                )}
+                            </strong>
                         </div>
-                        <button type="button" aria-label={translate(locale, 'activity.details.close')} onClick={() => setSelectedDate(null)}>
+                        <button
+                            type="button"
+                            aria-label={translate(
+                                locale,
+                                'activity.details.close',
+                            )}
+                            onClick={() => setSelectedDate(null)}
+                        >
                             <X aria-hidden="true" className="size-4" />
                         </button>
                     </div>
                     {detailsLoading ? (
-                        <p className="uac-muted">{translate(locale, 'activity.details.loading')}</p>
+                        <p className="uac-muted">
+                            {translate(locale, 'activity.details.loading')}
+                        </p>
                     ) : detailsError ? (
-                        <p className="uac-muted" role="alert">{translate(locale, 'activity.details.error')}</p>
+                        <p className="uac-muted" role="alert">
+                            {translate(locale, 'activity.details.error')}
+                        </p>
                     ) : details && details.events.length > 0 ? (
                         <ul className="uac-event-list">
                             {details.events.map((event, index) => (
-                                <li key={event.type + '-' + event.occurredAt + '-' + index}>
-                                    <span className="uac-event-dot" aria-hidden="true" />
-                                    <span>{eventLabel(event.type, locale)}</span>
+                                <li
+                                    key={
+                                        event.type +
+                                        '-' +
+                                        event.occurredAt +
+                                        '-' +
+                                        index
+                                    }
+                                >
+                                    <span
+                                        className="uac-event-dot"
+                                        aria-hidden="true"
+                                    />
+                                    <span>
+                                        {eventLabel(event.type, locale)}
+                                    </span>
                                     <time dateTime={event.occurredAt}>
-                                        {new Intl.DateTimeFormat(localeTag(locale), { hour:'2-digit', minute:'2-digit', timeZone:event.timezone }).format(new Date(event.occurredAt))}
+                                        {new Intl.DateTimeFormat(
+                                            localeTag(locale),
+                                            {
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                                timeZone: event.timezone,
+                                            },
+                                        ).format(new Date(event.occurredAt))}
                                     </time>
                                 </li>
                             ))}
                         </ul>
                     ) : (
-                        <p className="uac-muted">{translate(locale, 'activity.details.none')}</p>
+                        <p className="uac-muted">
+                            {translate(locale, 'activity.details.none')}
+                        </p>
                     )}
                 </div>
             )}
 
             <div className="uac-footnote">
-                <span><Check aria-hidden="true" className="size-3.5" /> {translate(locale, 'activity.footnote.validActions')}</span>
-                <span><Activity aria-hidden="true" className="size-3.5" /> {translate(locale, 'activity.footnote.excludesViews')}</span>
+                <span>
+                    <Check aria-hidden="true" className="size-3.5" />{' '}
+                    {translate(locale, 'activity.footnote.validActions')}
+                </span>
+                <span>
+                    <Activity aria-hidden="true" className="size-3.5" />{' '}
+                    {translate(locale, 'activity.footnote.excludesViews')}
+                </span>
             </div>
         </section>
     );
