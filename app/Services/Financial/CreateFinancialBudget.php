@@ -157,6 +157,15 @@ class CreateFinancialBudget
                 ],
             );
 
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: $lockedWorkspace->isPersonal() ? 'personal-finance' : 'workspace',
+                properties: ['feature_key' => 'financial.budget.create'],
+            );
+
             return $budget;
         });
     }
