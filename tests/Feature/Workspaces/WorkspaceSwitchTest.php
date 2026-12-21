@@ -248,6 +248,28 @@ class WorkspaceSwitchTest extends TestCase
             );
     }
 
+
+    public function test_disabled_account_cannot_switch_workspace_through_the_service_with_a_stale_user_model(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+        $workspace = $tenant->personalWorkspace()->firstOrFail();
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+
+        app(\App\Services\Workspaces\SwitchCurrentWorkspace::class)->execute(
+            $staleOwner,
+            (int) $workspace->getKey(),
+            \Illuminate\Http\Request::create('/'),
+        );
+    }
+
+
     public function test_switching_tenant_clears_the_previous_active_workspace_selection(): void
     {
         $user = User::factory()->create();
