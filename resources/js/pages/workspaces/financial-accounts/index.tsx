@@ -7,6 +7,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
 
@@ -203,14 +204,16 @@ export default function WorkspaceFinancialAccounts({
             '/workspaces/' + workspace.id + '/financial-accounts' + returnQuery,
             {
                 preserveScroll: true,
-                onSuccess: () =>
+                onSuccess: () => {
+                    recordPlatformFeatureUse('workspace', 'financial.account.create');
                     form.reset(
                         'name',
                         'institution_name',
                         'reference_hint',
                         'branch_id',
                         'shared_account_id',
-                    ),
+                    );
+                },
             },
         );
     }
