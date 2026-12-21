@@ -363,7 +363,7 @@ export default function DataImportReview({
                                                         [field]:
                                                             event.target.value,
                                                     });
-                                                    form.clearErrors('mapping');
+                                                    form.clearErrors();
                                                     mappingValidation.clearFieldError(
                                                         field,
                                                     );
