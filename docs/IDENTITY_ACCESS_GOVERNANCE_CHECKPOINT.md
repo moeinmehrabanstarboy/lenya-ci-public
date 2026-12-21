@@ -1,118 +1,180 @@
 # Identity, Access and Workspace Governance — Development Checkpoint
 
+**Status: IN PROGRESS — not ready for local handoff.**
+
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Mission branch: `feature/lenya-identity-access-governance`
-- Base branch: `development`
-- Base commit: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Implementation HEAD before this checkpoint documentation commit: `9b9b1d0267b8db308e5c6cfa84d6e8907693ee70`
-- `main` observed at mission start and before this checkpoint: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
-- Branch comparison before this checkpoint: 20 commits ahead of `development`, 0 behind.
-- Branch scope: this checkpoint belongs only to `feature/lenya-identity-access-governance`. No changes have been made to `main` or `development`.
-- Merge/rebase/cherry-pick/PR/release: none.
+- Original base ref: `development`
+- Original base commit: `abdd55484c8502d63508554e6a93f324cce50d04`
+- Implementation HEAD before this checkpoint documentation commit: `4e7b232dd365471b1af325335f6c59c526b102fd`
+- Latest observed `origin/development`: `af5ec36b8e35fe335ab7801833c5f256bc5f5c4e`
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Comparison at this snapshot: branch is 68 commits ahead and 15 behind current development; merge base remains `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No rebase, merge, cherry-pick, PR creation, release, or update to `development`/`main` has occurred.
+- Because `development` advanced independently, keep this mission branch isolated. Do not reconcile the histories without explicit owner approval.
 
 ## Architecture found at mission start
 
-The base branch already had substantial identity and access infrastructure. The following was reused instead of rebuilt:
+Existing capabilities were reused rather than rebuilt:
 
-- `User`, `Tenant`, `Workspace`, `WorkspaceRole`, `WorkspaceInvitation`, `WorkspaceOwnershipTransfer`, and `BranchMembership` models.
-- Separate Tenant, Workspace and Branch membership status; `tenant_user.status` and `users.disabled_at` already existed in migrations.
-- `WorkspacePermission`, `WorkspacePermissionCatalog`, `WorkspaceAuthorization`, and exact Tenant/Workspace-scoped custom role resolution.
-- `EntitlementService` for workspace/member/branch quota and read-only behavior.
-- Custom role DB triggers protecting assigned role definitions and preventing cross-workspace role-key assignment.
-- Invitation create/accept/decline/revoke/resend lifecycle; hashed invitation tokens.
-- Ownership transfer request/accept/decline/cancel/expiry with transactional locks.
+- Identity records and relations: `User`, `Tenant`, `Workspace`, `WorkspaceRole`, `WorkspaceInvitation`, `WorkspaceOwnershipTransfer`, `BranchMembership`.
+- Independent membership status in `tenant_user`, `workspace_user`, and `branch_memberships`; main-account `users.disabled_at`.
+- Central `WorkspacePermission`, `WorkspacePermissionCatalog`, and `WorkspaceAuthorization`.
+- Built-in roles `owner`, `admin`, `manager`, `member`; custom role permissions stored per exact Tenant/Workspace scope.
+- Custom-role database triggers protect assigned role definitions and prevent role-key use outside the exact Workspace/Tenant.
+- `EntitlementService` enforces Workspace, member, and Branch plan limits.
+- Invitation creation/acceptance/decline/revoke/resend with hashed invitation tokens.
+- Ownership-transfer request/accept/decline/cancel/expiry with transactions and row locks.
 - Workspace archive/restore preserving data.
-- Append-only audit events and existing account-disable middleware.
+- Append-only audit-event infrastructure.
+- No resolver permission cache was found; permissions are loaded in the active Tenant/Workspace scope. Cache invalidation was not added because there is no resolver cache to invalidate.
 
-No general permission cache was found in the resolver path; custom role permissions are read in the exact active Tenant/Workspace scope. No cache invalidation layer was added.
+## Delivered
 
-## Delivered in this continuation
+### 1. Custom Workspace roles
 
-### Custom roles
+- Added authorized editing for an unused custom role.
+- An assigned role remains immutable while any membership or invitation references it, preventing silent privilege changes. The UI offers a copy workflow for creating a replacement role.
+- Added PATCH route `workspaces.roles.update`.
+- Added member/invitation assignment counts and safe edit/delete affordances.
+- Permission names are normalized against the central catalog; reserved platform/Workspace administration permissions cannot be assigned to custom roles.
+- Custom-role creation/editing checks that the acting manager's effective role grants the requested permissions.
+- Audit records capture before/after role name and permission-key snapshots.
 
-- Added `ManageWorkspaceRoles::update()` and the PATCH controller/route.
-- Role update checks active Workspace authorization, owner/Admin authority, exact role scope and current actor delegation ceiling.
-- Edit is rejected while any membership or invitation references the role. Existing assigned-role definitions stay immutable to avoid silently changing access for current users/invitees.
-- UI supports editing an unused role and copying an existing role to a new role; it displays usage counts and blocks unsafe operations.
-- Audit event `workspace.role.updated` records validated before/after names and permission-key arrays.
-- The custom role catalog remains centrally defined. Arbitrary permission strings are not exposed because they would not be executable/authorized by current backend action guards.
+### 2. Tenant member lifecycle
 
-### Account and API identity safeguards
+- Added owner-only Tenant member screen at `GET /tenant/members`.
+- Added `PATCH /tenant/members/{user}/status` for suspending/restoring ordinary Tenant members.
+- Only an active Tenant owner can change a member; self-management and owner memberships are protected.
+- A disabled main account cannot be reactivated through Tenant membership restoration.
+- Tenant suspension/restoration changes only `tenant_user.status`; Workspace and Branch membership rows and their history remain independent.
+- Access to the Tenant and its workspaces is blocked while Tenant membership is inactive; a restoration can make the still-active Workspace membership effective again.
+- Before/after status changes are recorded in the append-only audit log. Audit workspace selection supports Tenants with no personal Workspace by falling back to a Workspace in the same Tenant.
+- UI includes account state, Workspace counts, and suspend/restore actions; strings were added in all five current locales.
 
-- `AuthenticateApiToken` rejects disabled accounts and inactive Tenant membership rows.
-- `ProfileController::canDeleteAccount()` checks every Tenant pivot row, including inactive history, and Branch membership history before allowing physical deletion.
-- Public API token checks remain layered: token validity and Workspace binding, enabled account, active Tenant membership, active Workspace membership, unarchived Workspace and token scope.
+### 3. Disabled-account, Tenant membership and API safeguards
 
-### Tenant lifecycle consistency
+- Public API token authentication rejects disabled users and requires active Tenant and Workspace membership, an unarchived token Workspace, matching route Workspace and the required token scope.
+- API token administration requires an active Tenant membership.
+- Web middleware continues to reject disabled accounts and resolves only active Tenant membership.
+- Central Workspace authorization now independently rejects disabled accounts, requires active Tenant context, active Tenant/Workspace membership, effective permission and write entitlement.
+- Invitation acceptance cannot silently reactivate an inactive Tenant membership. A new Tenant membership is created only when no prior Tenant membership row exists.
+- Ownership-transfer request and acceptance require an enabled target account and active Tenant/Workspace membership.
+- Subscription plan change/cancellation requires an active Tenant owner membership.
+- Personal-finance entitlement and workspace aggregation require active Tenant owner/member identity.
+- Financial-account authorization now rechecks active Tenant membership explicitly.
 
-- Workspace invitations can create a new Tenant membership only when no Tenant membership row exists.
-- An existing inactive Tenant membership is not silently reactivated by accepting a Workspace invitation; the invitation remains pending with a validation error.
-- Ownership transfer request and acceptance now require active Tenant membership for the recipient; disabled recipients are denied.
-- Personal Workspace finance entitlement now checks active Tenant-owner status, not merely the presence of an owner pivot row.
+### 4. Cross-module active Tenant enforcement
 
-### Documentation
+Active Tenant membership checks were added to the relevant access paths of:
+
+- Shared operations.
+- Gaming, hospitality, restaurant and manufacturing.
+- Webhook and SMS administration.
+- Data import/export, including background job owner revalidation.
+- Personal finance aggregation and financial-account access.
+- Subscription plan changes and cancellation.
+- Tax invoice fiscal-memory, credential and submission write services; lifecycle-revision service calls the central Workspace authorization guard.
+
+The branch/Workspace-specific permission and scope checks remain in place; Tenant status is an additional boundary rather than a replacement for them.
+
+### 5. Account data safety
+
+- Physical account deletion eligibility considers inactive and active Tenant membership rows, Branch membership history and Tenants created by the user.
+- No shared Workspace, financial, audit or Branch data is deleted as part of the new guard.
+- This is a conservative deletion guard, not a complete account export/anonymization/retention workflow.
+
+### 6. Documentation
 
 - Updated `docs/security/access-control-matrix.md`.
-- Added `docs/security/identity-route-permission-matrix.md` with current web route names, request-wide gates, role/membership invariants, lifecycle actions and public API scope-to-permission mapping.
-- Added a mission-scoped entry to `docs/DEVELOPMENT_CHECKPOINT.md`.
+- Added `docs/security/identity-route-permission-matrix.md`.
+- Added this mission checkpoint and an append-only continuation entry to `docs/DEVELOPMENT_CHECKPOINT.md`.
 
-## Files changed
+## Files changed relative to the original branch base
 
 - `app/Http/Controllers/Settings/ProfileController.php`
+- `app/Http/Controllers/Tenancy/TenantMembersController.php`
 - `app/Http/Controllers/Workspaces/WorkspaceMembersController.php`
 - `app/Http/Middleware/AuthenticateApiToken.php`
+- `app/Http/Middleware/HandleInertiaRequests.php`
 - `app/Services/Audit/RecordAuditEvent.php`
+- `app/Services/DataExchange/DataExportService.php`
+- `app/Services/DataExchange/DataImportService.php`
+- `app/Services/Financial/PersonalFinanceWorkspaceScope.php`
+- `app/Services/Gaming/GamingCenterService.php`
+- `app/Services/Hospitality/HospitalityService.php`
+- `app/Services/Integrations/ApiTokenService.php`
+- `app/Services/Integrations/SmsService.php`
+- `app/Services/Integrations/WebhookService.php`
 - `app/Services/Invitations/AcceptWorkspaceInvitation.php`
+- `app/Services/Manufacturing/ManufacturingService.php`
+- `app/Services/Operations/SharedOperationsService.php`
+- `app/Services/Restaurant/RestaurantService.php`
+- `app/Services/Subscriptions/ChangeSubscriptionPlan.php`
 - `app/Services/Subscriptions/EntitlementService.php`
+- `app/Services/Subscriptions/ManageSubscriptionCancellation.php`
+- `app/Services/Tax/ApproveTaxCredential.php`
+- `app/Services/Tax/ApproveTaxFiscalMemory.php`
+- `app/Services/Tax/ApproveTaxInvoiceProviderSchema.php`
+- `app/Services/Tax/AssignTaxInvoiceSubmissionFiscalMemory.php`
+- `app/Services/Tax/CreateSalesTaxInvoiceSnapshot.php`
+- `app/Services/Tax/CreateTaxFiscalMemory.php`
+- `app/Services/Tax/CreateTaxInvoiceLifecycleRevision.php`
+- `app/Services/Tax/DisableTaxCredential.php`
+- `app/Services/Tax/RegisterTaxCredential.php`
+- `app/Services/Tax/SubmitTaxFiscalMemoryForReview.php`
+- `app/Services/Tenancy/ManageTenantMembers.php`
 - `app/Services/Workspaces/ManageWorkspaceRoles.php`
 - `app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php`
 - `app/Services/Workspaces/TransferWorkspaceOwnership.php`
+- `app/Support/Financial/FinancialAccountAuthorization.php`
+- `app/Support/Workspaces/WorkspaceAuthorization.php`
 - `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`
 - `docs/security/access-control-matrix.md`
 - `docs/security/identity-route-permission-matrix.md`
+- `resources/js/lib/locale.ts`
+- `resources/js/pages/tenancy/members/index.tsx`
+- `resources/js/pages/workspaces/index.tsx`
 - `resources/js/pages/workspaces/members/index.tsx`
 - `routes/web.php`
 - `tests/Feature/Integrations/PublicApiTokenAccessTest.php`
 - `tests/Feature/Invitations/WorkspaceInvitationTest.php`
 - `tests/Feature/Settings/ProfileUpdateTest.php`
+- `tests/Feature/Tenancy/TenantMembershipLifecycleTest.php`
 - `tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php`
 - `tests/Feature/Workspaces/WorkspaceRolesTest.php`
 
-## Migrations / data
+## Migrations, routes and data effects
 
-- No new migration was required or created.
-- No database migration was executed.
-- No data was deleted, anonymized, rewritten, or backfilled.
-- Existing `tenant_user.status`, `users.disabled_at`, Workspace membership status and role table constraints were reused.
+- New migrations: none.
+- Migrations executed: none.
+- Destructive data operations: none.
+- Added routes:
+  - `GET /tenant/members` — `tenant.members.index`
+  - `PATCH /tenant/members/{user}/status` — `tenant.members.status`
+  - `PATCH /workspaces/{workspace}/roles/{roleKey}` — `workspaces.roles.update`
+- No existing public API endpoint was removed or changed by this continuation.
 
-## Tests — authored, not run
+## Tests authored — not executed
 
-The following regression tests were added or extended:
+- Workspace custom-role edit, immutability, reserved-permission rejection, audit snapshot and authorized PATCH route.
+- Public API token rejection for disabled account and inactive Tenant membership.
+- Account deletion guard for inactive Tenant membership history.
+- Workspace invitation cannot implicitly reactivate suspended Tenant membership.
+- Ownership-transfer target checks and cancellation after Tenant access revocation.
+- Tenant member suspend/restore, retained Workspace membership history, audit, owner protection, disabled-account guard, blocked Workspace operations and suspended-owner billing restrictions.
 
-- `tests/Feature/Workspaces/WorkspaceRolesTest.php`
-  - `test_unassigned_custom_role_can_be_edited_and_permission_changes_are_audited`
-  - `test_assigned_custom_roles_cannot_be_edited_and_admin_grants_are_bounded_by_the_catalog`
-  - `test_workspace_owner_can_update_an_unused_custom_role_through_the_authorized_route`
-- `tests/Feature/Integrations/PublicApiTokenAccessTest.php`
-  - `test_api_tokens_reject_disabled_accounts_and_inactive_tenant_memberships`
-- `tests/Feature/Settings/ProfileUpdateTest.php`
-  - `test_inactive_tenant_membership_still_blocks_physical_account_deletion`
-- `tests/Feature/Invitations/WorkspaceInvitationTest.php`
-  - `test_workspace_invitation_does_not_implicitly_reactivate_a_suspended_tenant_membership`
-- `tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php`
-  - `test_owner_cannot_transfer_to_a_workspace_member_with_inactive_tenant_membership`
-  - `test_pending_ownership_transfer_is_cancelled_when_recipient_loses_tenant_membership`
+**Truthful verification status:** none of the above tests has been run. PHPUnit, TypeScript, frontend suite, Pint, PHPStan, route:list audit, MySQL/SQLite migration/concurrency checks, security scan, CI and production build remain pending. No success claim is made.
 
-**Verification truth:** No tests, static analysis, formatters, migrations, builds, CI workflows or browser checks have been executed in this mission yet. All the tests above are source additions only; no successful result is claimed.
+## Remaining work / risks
 
-## Open work and known limitations
+1. Route inventory is not yet exhaustive. The route matrix records reviewed route groups and critical routes, but is not a complete registered-route-to-middleware/controller/service reconciliation.
+2. Remaining service/controller paths outside the audited high-risk modules still need review for active Tenant/Workspace/Branch membership and privilege escalation.
+3. Account export/anonymization/retention workflow is not implemented. No legal retention period has been assumed. Existing physical deletion is blocked when historical Tenant/Branch/created-Tenant references remain.
+4. Review branch access and role behavior across all operational modules after Tenant suspension/restoration, including restored access, stale tokens and existing sessions.
+5. Final test phase must execute the actual SQLite/MySQL suite and concurrency tests, route permission coverage, API scope and Tenant isolation checks, frontend tests/typecheck, PHP formatting/static analysis and production build. Fix only evidenced failures; never weaken assertions.
 
-1. Complete the repository-wide Route-to-authorization audit, including all API v1 and feature-specific routes. The route matrix is not yet a full route:list coverage proof.
-2. Build an explicit Tenant-level membership management/restoration workflow. Invitation acceptance now fails closed for a suspended Tenant pivot, but this mission has not yet added the authorized restoration UI/API.
-3. Design account data export/anonymization and retention workflow. Current physical deletion checks are conservative but are not a full anonymization or erasure system. No legal retention policy is assumed.
-4. Finish integration review of UI and backend behavior for roles, invitation state, member status, ownership and archived Workspaces.
-5. Final test phase still required: PHPUnit feature/unit suites; SQLite/MySQL migration and concurrency checks; route permission coverage; public API scope and tenant-isolation tests; PHP formatting/static analysis; frontend tests/type-check; production build; security review. Record all failures honestly and do not weaken assertions.
+## Next precise action
 
-## Exact next action
-
-Continue with Tenant-level membership administration/restoration and the comprehensive route authorization inventory. Preserve account and Workspace history. Keep all commits on `feature/lenya-identity-access-governance`; leave `development` and `main` untouched. Do not merge, rebase, cherry-pick, open or merge a PR without explicit separate permission from Moein.
+Continue the route-to-authorization inventory and the account data lifecycle review on `feature/lenya-identity-access-governance`. Then complete remaining defensive service gaps. Run tests only after the development scope is complete, and record exact results. Preserve `main` and `development`; never merge without explicit separate authorization.
