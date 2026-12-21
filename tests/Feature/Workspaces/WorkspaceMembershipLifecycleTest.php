@@ -14,6 +14,7 @@ use App\Services\Workspaces\LeaveWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -27,7 +28,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
         $member->forceFill(['disabled_at' => now()])->save();
 
-        $this->expectException(\\Illuminate\\Auth\\Access\\AuthorizationException::class);
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
         app(LeaveWorkspace::class)->execute($workspace, $tenant, $member);
     }
 
@@ -39,7 +40,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->where('user_id', $member->getKey())
             ->update(['status' => 'inactive']);
 
-        $this->expectException(\\Illuminate\\Auth\\Access\\AuthorizationException::class);
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
         app(LeaveWorkspace::class)->execute($workspace, $tenant, $member);
     }
 
