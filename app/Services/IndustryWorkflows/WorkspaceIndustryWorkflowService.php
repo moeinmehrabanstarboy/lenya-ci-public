@@ -993,11 +993,6 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /**
-     * Prevents edits to identities and operational details once a related process has started.
-     *
-     * @param  array<string, mixed>  $details
-     */
-    /**
      * Enforces occupational prerequisites before a service order advances.
      */
     private function assertOccupationalTransition(
@@ -1057,6 +1052,11 @@ final class WorkspaceIndustryWorkflowService
         }
     }
 
+    /**
+     * Prevents edits to identities and operational details once a related process has started.
+     *
+     * @param  array<string, mixed>  $details
+     */
     private function assertDetailsUpdateWindow(
         Tenant $tenant,
         Workspace $workspace,
