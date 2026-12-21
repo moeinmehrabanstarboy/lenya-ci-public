@@ -33,7 +33,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { formatPersianDate } from '@/lib/persian-calendar';
-import { normalizeLocale } from '@/lib/locale';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
@@ -242,50 +242,50 @@ export default function ProjectsIndex() {
         form.data,
         {
             title: {
-                label: 'عنوان پروژه',
+                label: translate(locale, 'forms.field.projectTitle'),
                 required: true,
                 maxLength: 180,
             },
             branch_id: {
-                label: 'شعبه',
+                label: translate(locale, 'forms.field.branch'),
                 type: 'number',
                 integer: true,
                 min: 1,
                 required: !props.canViewPartnerDirectory,
             },
             client_party_id: {
-                label: 'کارفرما',
+                label: translate(locale, 'forms.field.client'),
                 type: 'number',
                 integer: true,
                 min: 1,
             },
             contractor_party_id: {
-                label: 'پیمانکار اصلی',
+                label: translate(locale, 'forms.field.contractor'),
                 type: 'number',
                 integer: true,
                 min: 1,
             },
             cost_center_id: {
-                label: 'مرکز هزینه',
+                label: translate(locale, 'forms.field.costCenter'),
                 type: 'number',
                 integer: true,
                 min: 1,
             },
             location: {
-                label: 'محل پروژه',
+                label: translate(locale, 'forms.field.location'),
                 maxLength: 255,
             },
             starts_on: {
-                label: 'تاریخ شروع',
+                label: translate(locale, 'forms.field.startsOn'),
                 type: 'date',
             },
             ends_on: {
-                label: 'تاریخ پایان',
+                label: translate(locale, 'forms.field.endsOn'),
                 type: 'date',
                 afterOrEqual: 'starts_on',
             },
             budget_amount: {
-                label: 'بودجه',
+                label: translate(locale, 'forms.field.budget'),
                 type: 'number',
                 required: true,
                 min: 0,
