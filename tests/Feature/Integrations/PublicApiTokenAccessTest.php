@@ -11,6 +11,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\UserPreferences\UserPreferenceService;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -519,6 +520,40 @@ final class PublicApiTokenAccessTest extends TestCase
             'idempotency_key' => 'party-create-api-idempotency-0001',
             'status' => 'completed',
         ]);
+    }
+
+    public function test_direct_api_token_creation_rejects_a_suspended_tenant_owner(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Suspended API token owner'],
+            ['name' => 'Suspended API token organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        try {
+            app(ApiTokenService::class)->create(
+                (int) $workspace->getKey(),
+                $owner,
+                'Must not be created',
+                ['parties:read'],
+                null,
+            );
+            $this->fail('A suspended Tenant owner must not mint API tokens through the service.');
+        } catch (AuthorizationException) {
+            // Service-level authorization must use the current persisted Tenant state.
+        }
+
+        $this->assertDatabaseCount('api_tokens', 0);
     }
 
     public function test_api_tokens_reject_disabled_accounts_and_inactive_tenant_memberships(): void
