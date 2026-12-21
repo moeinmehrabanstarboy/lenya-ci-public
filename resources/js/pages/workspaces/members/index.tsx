@@ -861,7 +861,7 @@ export default function WorkspaceMembers({
                                 selectableInvitationIds.length.toLocaleString(
                                     'fa-IR',
                                 ) +
-                                ' دعوت قابل لغو'
+                                ' دعوت قابل لغو · سقف ۵۰ مورد در هر عملیات'
                             }
                             clearLabel="پاک‌کردن انتخاب"
                         >
@@ -1061,7 +1061,7 @@ export default function WorkspaceMembers({
                                 selectableMemberIds.length.toLocaleString(
                                     'fa-IR',
                                 ) +
-                                ' عضو قابل مدیریت'
+                                ' عضو قابل مدیریت · سقف ۵۰ مورد در هر عملیات'
                             }
                             clearLabel="پاک‌کردن انتخاب"
                         >
