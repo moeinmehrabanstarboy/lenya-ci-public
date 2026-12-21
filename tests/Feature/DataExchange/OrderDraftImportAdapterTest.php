@@ -47,14 +47,18 @@ final class OrderDraftImportAdapterTest extends TestCase
         $warehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
             'name' => 'انبار سفارش‌های واردشده',
         ]);
+        $customerCode = (string) DB::table('operations_parties')->where('id', $customer)->value('code');
+        $supplierCode = (string) DB::table('operations_parties')->where('id', $supplier)->value('code');
+        $productSku = (string) DB::table('operations_products')->where('id', $product)->value('sku');
+        $warehouseCode = (string) DB::table('operations_warehouses')->where('id', $warehouse)->value('code');
 
         $sales = new SalesOrderDraftImportAdapter();
         $salesRow = [
             'source_reference' => 'ERP-SALE-2026-001',
-            'party_id' => (string) $customer,
-            'warehouse_id' => (string) $warehouse,
+            'party_code' => $customerCode,
+            'warehouse_code' => $warehouseCode,
             'currency' => 'USD',
-            'product_id' => (string) $product,
+            'product_sku' => $productSku,
             'quantity' => '2.0000',
             'unit_price' => '12.5000',
         ];
@@ -113,10 +117,10 @@ final class OrderDraftImportAdapterTest extends TestCase
         $purchase = new PurchaseOrderDraftImportAdapter();
         $purchaseRow = [
             'source_reference' => 'ERP-PURCHASE-2026-001',
-            'party_id' => (string) $supplier,
-            'warehouse_id' => (string) $warehouse,
+            'party_code' => $supplierCode,
+            'warehouse_code' => $warehouseCode,
             'currency' => 'EUR',
-            'product_id' => (string) $product,
+            'product_sku' => $productSku,
             'quantity' => '4.0000',
             'unit_price' => '8.2500',
         ];
@@ -180,15 +184,17 @@ final class OrderDraftImportAdapterTest extends TestCase
         $otherWarehouse = $operations->storeWarehouse($otherWorkspace->getKey(), $otherOwner, [
             'name' => 'انبار فضای دیگر',
         ]);
+        $otherProductSku = (string) DB::table('operations_products')->where('id', $otherProduct)->value('sku');
+        $otherWarehouseCode = (string) DB::table('operations_warehouses')->where('id', $otherWarehouse)->value('code');
 
         app(CurrentTenant::class)->set($tenant);
         $adapter = new SalesOrderDraftImportAdapter();
         $foreignRow = [
             'source_reference' => 'FOREIGN-ERP-SALE-001',
-            'party_id' => '',
-            'warehouse_id' => (string) $otherWarehouse,
+            'party_code' => '',
+            'warehouse_code' => $otherWarehouseCode,
             'currency' => 'USD',
-            'product_id' => (string) $otherProduct,
+            'product_sku' => $otherProductSku,
             'quantity' => '1.0000',
             'unit_price' => '2.0000',
         ];
@@ -216,13 +222,16 @@ final class OrderDraftImportAdapterTest extends TestCase
         $warehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
             'name' => 'انبار فضای اول',
         ]);
+        $customerCode = (string) DB::table('operations_parties')->where('id', $customer)->value('code');
+        $productSku = (string) DB::table('operations_products')->where('id', $product)->value('sku');
+        $warehouseCode = (string) DB::table('operations_warehouses')->where('id', $warehouse)->value('code');
 
         $row = [
             'source_reference' => 'ERP-SALE-REPEAT-001',
-            'party_id' => (string) $customer,
-            'warehouse_id' => (string) $warehouse,
+            'party_code' => $customerCode,
+            'warehouse_code' => $warehouseCode,
             'currency' => 'USD',
-            'product_id' => (string) $product,
+            'product_sku' => $productSku,
             'quantity' => '1.0000',
             'unit_price' => '5.0000',
         ];
