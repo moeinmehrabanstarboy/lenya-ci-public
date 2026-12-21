@@ -156,7 +156,7 @@ final class PayrollAuthorization
             $tenantMembershipQuery->lockForUpdate();
         }
 
-        $tenantMembershipExists = $accountIsEnabled && $tenantMembershipQuery->exists();
+        $tenantMembershipExists = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
 
         if (! $tenantMembershipExists) {
             throw new AuthorizationException('عضویت فعال در مستأجر برای این عملیات لازم است.');
