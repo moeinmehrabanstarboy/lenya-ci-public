@@ -5232,6 +5232,13 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['weight' => 'برای اصلاح وزن ابتدا رزرو موجودی سفارش را آزاد کنید.']);
             }
 
+            if ($kind === 'sale'
+                && (int) ($order->discount_approval_completed_level ?? 0) > 0) {
+                throw ValidationException::withMessages([
+                    'weight' => 'پس از ثبت هر مرحله تأیید تخفیف، اصلاح وزن سفارش نیازمند ثبت پیش‌نویس جدید است.',
+                ]);
+            }
+
             $product = DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -5265,21 +5272,44 @@ class SharedOperationsService
                 ]);
 
             $newTotal = '0.0000';
+            $newGrossTotal = '0.0000';
+            $newDiscountTotal = '0.0000';
             $items = DB::table($itemsTable)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where($foreignKey, $orderId)
-                ->get(['quantity', 'unit_price']);
+                ->get(['id', 'quantity', 'unit_price', ...($kind === 'sale' ? ['discount_percent'] : [])]);
 
             foreach ($items as $orderItem) {
-                $newTotal = Decimal::add($newTotal, Decimal::multiply((string) $orderItem->quantity, (string) $orderItem->unit_price));
+                $grossLine = Decimal::multiply((string) $orderItem->quantity, (string) $orderItem->unit_price);
+                $discountLine = $kind === 'sale'
+                    ? Decimal::multiplyDivide($grossLine, (string) ($orderItem->discount_percent ?? '0'), '100.00')
+                    : '0.0000';
+                $netLine = Decimal::subtract($grossLine, $discountLine);
+                $newGrossTotal = Decimal::add($newGrossTotal, $grossLine);
+                $newDiscountTotal = Decimal::add($newDiscountTotal, $discountLine);
+                $newTotal = Decimal::add($newTotal, $netLine);
+
+                if ($kind === 'sale') {
+                    DB::table($itemsTable)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $orderItem->id)
+                        ->update(['discount_amount' => $discountLine, 'updated_at' => now()]);
+                }
+            }
+
+            $headerUpdates = ['total_amount' => $newTotal, 'updated_at' => now()];
+            if ($kind === 'sale') {
+                $headerUpdates['gross_total_amount'] = $newGrossTotal;
+                $headerUpdates['discount_total_amount'] = $newDiscountTotal;
             }
 
             DB::table($orderTable)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $orderId)
-                ->update(['total_amount' => $newTotal, 'updated_at' => now()]);
+                ->update($headerUpdates);
 
             $this->audit(
                 $tenant->getKey(),
