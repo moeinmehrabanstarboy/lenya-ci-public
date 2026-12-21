@@ -1120,48 +1120,88 @@ export default function WorkspaceChequesPage() {
                             <label className="space-y-1 text-sm">
                                 نوع چک
                                 <select
+                                    id="cheque-direction"
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.direction}
-                                    onChange={(e) => {
-                                        const direction = e.target.value as
+                                    onChange={(event) => {
+                                        const direction = event.target.value as
                                             | 'incoming'
                                             | 'outgoing';
                                         cheque.setData('direction', direction);
+                                        if (direction === 'incoming') {
+                                            cheque.setData('cheque_book_id', '');
+                                            cheque.clearErrors('cheque_book_id');
+                                            chequeValidation.clearFieldError('cheque_book_id');
+                                        }
+                                        cheque.clearErrors('direction');
+                                        chequeValidation.clearFieldError('direction');
                                     }}
+                                    onBlur={() => chequeValidation.validateField('direction')}
+                                    aria-invalid={Boolean(
+                                        cheque.errors.direction ??
+                                            chequeValidation.errors.direction,
+                                    )}
+                                    aria-describedby={
+                                        cheque.errors.direction ||
+                                        chequeValidation.errors.direction
+                                            ? 'cheque-direction-error'
+                                            : undefined
+                                    }
                                 >
                                     <option value="incoming">دریافتی</option>
                                     <option value="outgoing">صادره</option>
                                 </select>
+                                <InputError
+                                    id="cheque-direction-error"
+                                    role="alert"
+                                    message={cheque.errors.direction ?? chequeValidation.errors.direction}
+                                />
                             </label>
                             {cheque.data.direction === 'outgoing' && (
                                 <label className="space-y-1 text-sm">
                                     دسته‌چک
                                     <select
+                                        id="cheque-book-select"
                                         required
                                         className="h-10 w-full rounded-md border bg-background px-3"
                                         value={cheque.data.cheque_book_id}
-                                        onChange={(e) => {
+                                        onChange={(event) => {
                                             const selected = props.books.find(
-                                                (b) =>
-                                                    String(b.id) ===
-                                                    e.target.value,
+                                                (bookItem) =>
+                                                    String(bookItem.id) ===
+                                                    event.target.value,
                                             );
-                                            cheque.setData((v) => ({
-                                                ...v,
-                                                cheque_book_id: e.target.value,
+                                            cheque.setData((values) => ({
+                                                ...values,
+                                                cheque_book_id: event.target.value,
                                                 financial_account_id: selected
-                                                    ? String(
-                                                          selected.financial_account_id,
-                                                      )
-                                                    : v.financial_account_id,
+                                                    ? String(selected.financial_account_id)
+                                                    : values.financial_account_id,
                                                 branch_id: selected?.branch_id
                                                     ? String(selected.branch_id)
                                                     : '',
-                                                bank_name:
-                                                    selected?.bank_name ??
-                                                    v.bank_name,
+                                                bank_name: selected?.bank_name ?? values.bank_name,
                                             }));
+                                            cheque.clearErrors(
+                                                'cheque_book_id',
+                                                'financial_account_id',
+                                                'bank_name',
+                                            );
+                                            chequeValidation.clearFieldError('cheque_book_id');
+                                            chequeValidation.clearFieldError('financial_account_id');
+                                            chequeValidation.clearFieldError('bank_name');
                                         }}
+                                        onBlur={() => chequeValidation.validateField('cheque_book_id')}
+                                        aria-invalid={Boolean(
+                                            cheque.errors.cheque_book_id ??
+                                                chequeValidation.errors.cheque_book_id,
+                                        )}
+                                        aria-describedby={
+                                            cheque.errors.cheque_book_id ||
+                                            chequeValidation.errors.cheque_book_id
+                                                ? 'cheque-book-select-error'
+                                                : undefined
+                                        }
                                     >
                                         <option value="">انتخاب دسته‌چک</option>
                                         {props.books.map((b) => (
@@ -1172,29 +1212,51 @@ export default function WorkspaceChequesPage() {
                                             </option>
                                         ))}
                                     </select>
+                                    <InputError
+                                        id="cheque-book-select-error"
+                                        role="alert"
+                                        message={cheque.errors.cheque_book_id ?? chequeValidation.errors.cheque_book_id}
+                                    />
                                 </label>
                             )}
                             <label className="space-y-1 text-sm">
                                 حساب بانکی
                                 <select
+                                    id="cheque-financial-account"
                                     required
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.financial_account_id}
-                                    onChange={(e) => {
-                                        const a = props.accounts.find(
-                                            (x) =>
-                                                String(x.id) === e.target.value,
+                                    onChange={(event) => {
+                                        const account = props.accounts.find(
+                                            (item) => String(item.id) === event.target.value,
                                         );
-                                        cheque.setData((v) => ({
-                                            ...v,
-                                            financial_account_id:
-                                                e.target.value,
-                                            currency: a?.currency ?? v.currency,
-                                            branch_id: a?.branch_id
-                                                ? String(a.branch_id)
+                                        cheque.setData((values) => ({
+                                            ...values,
+                                            financial_account_id: event.target.value,
+                                            currency: account?.currency ?? values.currency,
+                                            branch_id: account?.branch_id
+                                                ? String(account.branch_id)
                                                 : '',
+                                            cheque_book_id:
+                                                values.direction === 'outgoing'
+                                                    ? ''
+                                                    : values.cheque_book_id,
                                         }));
+                                        cheque.clearErrors('financial_account_id', 'cheque_book_id');
+                                        chequeValidation.clearFieldError('financial_account_id');
+                                        chequeValidation.clearFieldError('cheque_book_id');
                                     }}
+                                    onBlur={() => chequeValidation.validateField('financial_account_id')}
+                                    aria-invalid={Boolean(
+                                        cheque.errors.financial_account_id ??
+                                            chequeValidation.errors.financial_account_id,
+                                    )}
+                                    aria-describedby={
+                                        cheque.errors.financial_account_id ||
+                                        chequeValidation.errors.financial_account_id
+                                            ? 'cheque-financial-account-error'
+                                            : undefined
+                                    }
                                 >
                                     {/* incoming and outgoing accounts */}
                                     <option value="">انتخاب حساب</option>
@@ -1206,91 +1268,181 @@ export default function WorkspaceChequesPage() {
                                             </option>
                                         ))}
                                 </select>
+                                <InputError
+                                    id="cheque-financial-account-error"
+                                    role="alert"
+                                    message={cheque.errors.financial_account_id ?? chequeValidation.errors.financial_account_id}
+                                />
                             </label>
                             <label className="space-y-1 text-sm">
                                 شماره چک
                                 <input
+                                    id="cheque-number"
                                     required
                                     maxLength={80}
+                                    pattern="[0-9A-Za-z-]+"
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.cheque_number}
-                                    onChange={(e) =>
-                                        cheque.setData(
-                                            'cheque_number',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        cheque.setData('cheque_number', event.target.value);
+                                        cheque.clearErrors('cheque_number');
+                                        chequeValidation.clearFieldError('cheque_number');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('cheque_number')}
+                                    aria-invalid={Boolean(
+                                        cheque.errors.cheque_number ??
+                                            chequeValidation.errors.cheque_number,
+                                    )}
+                                    aria-describedby={
+                                        cheque.errors.cheque_number ||
+                                        chequeValidation.errors.cheque_number
+                                            ? 'cheque-number-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="cheque-number-error"
+                                    role="alert"
+                                    message={cheque.errors.cheque_number ?? chequeValidation.errors.cheque_number}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
                                 بانک
                                 <input
+                                    id="cheque-bank-name"
                                     required
                                     maxLength={120}
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.bank_name}
-                                    onChange={(e) =>
-                                        cheque.setData(
-                                            'bank_name',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        cheque.setData('bank_name', event.target.value);
+                                        cheque.clearErrors('bank_name');
+                                        chequeValidation.clearFieldError('bank_name');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('bank_name')}
+                                    aria-invalid={Boolean(cheque.errors.bank_name ?? chequeValidation.errors.bank_name)}
+                                    aria-describedby={
+                                        cheque.errors.bank_name || chequeValidation.errors.bank_name
+                                            ? 'cheque-bank-name-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="cheque-bank-name-error"
+                                    role="alert"
+                                    message={cheque.errors.bank_name ?? chequeValidation.errors.bank_name}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
                                 ذی‌نفع / صادرکننده
                                 <input
+                                    id="cheque-party-name"
                                     required
                                     maxLength={180}
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.party_name}
-                                    onChange={(e) =>
-                                        cheque.setData(
-                                            'party_name',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        cheque.setData('party_name', event.target.value);
+                                        cheque.clearErrors('party_name');
+                                        chequeValidation.clearFieldError('party_name');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('party_name')}
+                                    aria-invalid={Boolean(cheque.errors.party_name ?? chequeValidation.errors.party_name)}
+                                    aria-describedby={
+                                        cheque.errors.party_name || chequeValidation.errors.party_name
+                                            ? 'cheque-party-name-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="cheque-party-name-error"
+                                    role="alert"
+                                    message={cheque.errors.party_name ?? chequeValidation.errors.party_name}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
                                 مبلغ
                                 <input
+                                    id="cheque-amount"
                                     required
                                     inputMode="decimal"
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.amount}
-                                    onChange={(e) =>
-                                        cheque.setData('amount', e.target.value)
+                                    onChange={(event) => {
+                                        cheque.setData('amount', event.target.value);
+                                        cheque.clearErrors('amount');
+                                        chequeValidation.clearFieldError('amount');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('amount')}
+                                    aria-invalid={Boolean(cheque.errors.amount ?? chequeValidation.errors.amount)}
+                                    aria-describedby={
+                                        cheque.errors.amount || chequeValidation.errors.amount
+                                            ? 'cheque-amount-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="cheque-amount-error"
+                                    role="alert"
+                                    message={cheque.errors.amount ?? chequeValidation.errors.amount}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
                                 ارز
                                 <input
+                                    id="cheque-currency"
                                     required
                                     maxLength={3}
+                                    pattern="[A-Z]{3}"
                                     className="h-10 w-full rounded-md border bg-background px-3 uppercase"
                                     value={cheque.data.currency}
-                                    onChange={(e) =>
-                                        cheque.setData(
-                                            'currency',
-                                            e.target.value.toUpperCase(),
-                                        )
+                                    onChange={(event) => {
+                                        cheque.setData('currency', event.target.value.toUpperCase());
+                                        cheque.clearErrors('currency');
+                                        chequeValidation.clearFieldError('currency');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('currency')}
+                                    aria-invalid={Boolean(cheque.errors.currency ?? chequeValidation.errors.currency)}
+                                    aria-describedby={
+                                        cheque.errors.currency || chequeValidation.errors.currency
+                                            ? 'cheque-currency-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="cheque-currency-error"
+                                    role="alert"
+                                    message={cheque.errors.currency ?? chequeValidation.errors.currency}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
                                 نرخ تبدیل (در صورت تفاوت ارز)
                                 <input
+                                    id="cheque-exchange-rate"
                                     inputMode="decimal"
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.exchange_rate}
-                                    onChange={(e) =>
-                                        cheque.setData(
-                                            'exchange_rate',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        cheque.setData('exchange_rate', event.target.value);
+                                        cheque.clearErrors('exchange_rate');
+                                        chequeValidation.clearFieldError('exchange_rate');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('exchange_rate')}
+                                    aria-invalid={Boolean(
+                                        cheque.errors.exchange_rate ??
+                                            chequeValidation.errors.exchange_rate,
+                                    )}
+                                    aria-describedby={
+                                        cheque.errors.exchange_rate ||
+                                        chequeValidation.errors.exchange_rate
+                                            ? 'cheque-exchange-rate-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="cheque-exchange-rate-error"
+                                    role="alert"
+                                    message={cheque.errors.exchange_rate ?? chequeValidation.errors.exchange_rate}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1300,13 +1452,29 @@ export default function WorkspaceChequesPage() {
                                     type="date"
                                     calendarPresentation="modal"
                                     className="h-10 w-full rounded-md border bg-background px-3"
+                                    id="cheque-due-date"
                                     value={cheque.data.due_date}
-                                    onChange={(e) =>
-                                        cheque.setData(
-                                            'due_date',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        cheque.setData('due_date', event.target.value);
+                                        cheque.clearErrors('due_date');
+                                        chequeValidation.clearFieldError('due_date');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('due_date')}
+                                    aria-invalid={Boolean(
+                                        cheque.errors.due_date ??
+                                            chequeValidation.errors.due_date,
+                                    )}
+                                    aria-describedby={
+                                        cheque.errors.due_date ||
+                                        chequeValidation.errors.due_date
+                                            ? 'cheque-due-date-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="cheque-due-date-error"
+                                    role="alert"
+                                    message={cheque.errors.due_date ?? chequeValidation.errors.due_date}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1315,69 +1483,152 @@ export default function WorkspaceChequesPage() {
                                     type="date"
                                     calendarPresentation="modal"
                                     className="h-10 w-full rounded-md border bg-background px-3"
+                                    id="cheque-issue-date"
                                     value={cheque.data.issue_date}
-                                    onChange={(e) =>
-                                        cheque.setData(
-                                            'issue_date',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        cheque.setData('issue_date', event.target.value);
+                                        cheque.clearErrors('issue_date', 'due_date');
+                                        chequeValidation.clearFieldError('issue_date');
+                                        chequeValidation.clearFieldError('due_date');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('issue_date')}
+                                    aria-invalid={Boolean(
+                                        cheque.errors.issue_date ??
+                                            chequeValidation.errors.issue_date,
+                                    )}
+                                    aria-describedby={
+                                        cheque.errors.issue_date ||
+                                        chequeValidation.errors.issue_date
+                                            ? 'cheque-issue-date-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="cheque-issue-date-error"
+                                    role="alert"
+                                    message={cheque.errors.issue_date ?? chequeValidation.errors.issue_date}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
                                 شناسه سند پرداختنی
                                 <input
+                                    id="cheque-payable-id"
                                     inputMode="numeric"
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.payable_id}
-                                    onChange={(e) =>
-                                        cheque.setData(
-                                            'payable_id',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        cheque.setData('payable_id', event.target.value);
+                                        cheque.clearErrors('payable_id');
+                                        chequeValidation.clearFieldError('payable_id');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('payable_id')}
+                                    aria-invalid={Boolean(
+                                        cheque.errors.payable_id ?? chequeValidation.errors.payable_id,
+                                    )}
+                                    aria-describedby={
+                                        cheque.errors.payable_id || chequeValidation.errors.payable_id
+                                            ? 'cheque-payable-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="cheque-payable-error"
+                                    role="alert"
+                                    message={cheque.errors.payable_id ?? chequeValidation.errors.payable_id}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
                                 شناسه سند دریافتنی
                                 <input
+                                    id="cheque-receivable-id"
                                     inputMode="numeric"
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.receivable_id}
-                                    onChange={(e) =>
-                                        cheque.setData(
-                                            'receivable_id',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        cheque.setData('receivable_id', event.target.value);
+                                        cheque.clearErrors('receivable_id');
+                                        chequeValidation.clearFieldError('receivable_id');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('receivable_id')}
+                                    aria-invalid={Boolean(
+                                        cheque.errors.receivable_id ?? chequeValidation.errors.receivable_id,
+                                    )}
+                                    aria-describedby={
+                                        cheque.errors.receivable_id || chequeValidation.errors.receivable_id
+                                            ? 'cheque-receivable-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="cheque-receivable-error"
+                                    role="alert"
+                                    message={cheque.errors.receivable_id ?? chequeValidation.errors.receivable_id}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
                                 مرجع
                                 <input
+                                    id="cheque-reference"
                                     maxLength={120}
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.reference}
-                                    onChange={(e) =>
-                                        cheque.setData(
-                                            'reference',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        cheque.setData('reference', event.target.value);
+                                        cheque.clearErrors('reference');
+                                        chequeValidation.clearFieldError('reference');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('reference')}
+                                    aria-invalid={Boolean(
+                                        cheque.errors.reference ?? chequeValidation.errors.reference,
+                                    )}
+                                    aria-describedby={
+                                        cheque.errors.reference || chequeValidation.errors.reference
+                                            ? 'cheque-reference-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="cheque-reference-error"
+                                    role="alert"
+                                    message={cheque.errors.reference ?? chequeValidation.errors.reference}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
                                 توضیحات
                                 <input
+                                    id="cheque-note"
                                     maxLength={255}
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.note}
-                                    onChange={(e) =>
-                                        cheque.setData('note', e.target.value)
+                                    onChange={(event) => {
+                                        cheque.setData('note', event.target.value);
+                                        cheque.clearErrors('note');
+                                        chequeValidation.clearFieldError('note');
+                                    }}
+                                    onBlur={() => chequeValidation.validateField('note')}
+                                    aria-invalid={Boolean(
+                                        cheque.errors.note ?? chequeValidation.errors.note,
+                                    )}
+                                    aria-describedby={
+                                        cheque.errors.note || chequeValidation.errors.note
+                                            ? 'cheque-note-error'
+                                            : undefined
                                     }
                                 />
+                                <InputError
+                                    id="cheque-note-error"
+                                    role="alert"
+                                    message={cheque.errors.note ?? chequeValidation.errors.note}
+                                />
                             </label>
+                            {(Object.keys(cheque.errors).length > 0 ||
+                                Object.keys(chequeValidation.errors).length > 0) && (
+                                <p role="alert" className="text-sm text-destructive md:col-span-3">
+                                    {translate(locale, 'forms.validation.summary')}
+                                </p>
+                            )}
                             <button
+                                type="submit"
                                 disabled={cheque.processing}
                                 className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
                             >
