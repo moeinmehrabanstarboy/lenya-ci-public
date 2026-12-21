@@ -572,6 +572,29 @@ class ActionLifecycleTest extends TestCase
         );
     }
 
+
+    public function test_disabling_an_account_revokes_access_to_existing_ai_action_runs(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+        $actions = app(ActionLifecycleService::class);
+
+        $preview = $actions->createPreview(
+            'workspace.branch.create',
+            ['name' => 'شعبه پیش‌نمایش'],
+            'ai-action-revoke-disabled-0001',
+            $context,
+        );
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        $actions->find($preview->public_id, $context);
+    }
+
     private function createBusinessContext(): array
     {
         $owner = User::factory()->create();
