@@ -1595,6 +1595,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
         $this->assertSame('sold', $sold->status);
 
+        try {
+            $service->updateDetails(
+                $bakeryWorkspace,
+                $bakeryBranch,
+                $batch,
+                $bakeryOwner,
+                ['quality_check_reference' => 'POST-SALE-MUTATION'],
+                9,
+                'industry-workflow.bakery-evidence.after-sale.0001',
+            );
+            $this->fail('A sold production batch is terminal and must not accept detail changes.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
         [$recyclingOwner, $recyclingTenant, $recyclingWorkspace, $recyclingBranch] = $this->industryWorkspace('industrial.recycling');
         $lot = $service->create($recyclingWorkspace, $recyclingBranch, $recyclingOwner, [
             'record_type' => 'material_lot',
@@ -1746,6 +1761,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.recycling-evidence.settled.0001',
         );
         $this->assertSame('settled', $settled->status);
+
+        try {
+            $service->updateDetails(
+                $recyclingWorkspace,
+                $recyclingBranch,
+                $lot,
+                $recyclingOwner,
+                ['agreed_rate' => 4.5],
+                9,
+                'industry-workflow.recycling-evidence.after-settlement.0001',
+            );
+            $this->fail('A settled recycling lot is terminal and must not accept detail changes.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
 
         $this->assertDatabaseCount('industry_workflow_items', 2);
         $this->assertDatabaseCount('industry_workflow_events', 18);
