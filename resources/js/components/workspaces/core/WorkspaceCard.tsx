@@ -731,8 +731,8 @@ export default function WorkspaceCard({ workspace }: Props) {
                             onClick={restoreWorkspace}
                         >
                             {restoring
-                                ? 'در حال بازیابی...'
-                                : 'بازیابی فضای کاری'}
+                                ? translate(locale, 'workspace.card.restoring')
+                                : translate(locale, 'workspace.card.restore')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
