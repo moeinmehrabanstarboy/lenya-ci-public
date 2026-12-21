@@ -59,7 +59,6 @@
 - [x] Reconcile an optional Delivery Run order manifest with the exact registered stop set before dispatch; reject duplicate order references, enforce Store-view permission on link/dispatch paths and avoid exposing other-branch order existence.
 - [x] Validate Distribution aggregate delivered/returned quantities to four decimal places, preserve them as exact decimal strings, and reject positive returns without a delivery amount or returns greater than the delivered amount.
 - [ ] Add order-line-level fulfilment allocation and settlement/collection reconciliation only after supported quantity/unit/payment contracts are specified; do not create a second stock or ledger posting path.
-- [ ] Add order-line-level fulfilment allocation and settlement/collection reconciliation only after supported quantity/unit/payment contracts are specified; do not create a second stock or ledger posting path.
 - [x] Add reviewed structured-detail columns to Industry workflow CSV reports for auto service, sports facility, administrative medical appointments, bakery/grains, distribution, non-hazardous recycling, insurance administration, property agency, wood/MDF, stone processing and currency-service administration; exclude free-text, personal identifiers and financial amounts, and keep medical reporting administrative-only.
 - [ ] Complete the remaining specialist inventory consumption/accounting handoffs, broader domain-specific analytics, attendance/resource-conflict tests, mobile distribution and hardware/API integrations where requirements and contracts are verified.
 - [ ] Complete legal/privacy review before any sensitive medical/treatment records, premium rating, policy issuance or financial service execution is added.
@@ -162,6 +161,7 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Keep the inspection register separate from posted receipt stock and supplier payable; require official purchase-return/credit-document flows for actual financial/inventory reversals.
 - [x] Add branch-scoped, bounded inspection read model and review/update UI with event history.
 - [x] Add branch-scoped operational report for each profile-bound Industry Workflow domain, with record/status distributions, overdue active cases, upcoming scheduled records and 30-day creation trend.
+- [x] Add a Distribution-specific, branch-scoped fulfilment summary for the 20 most recent runs: manifest validity/completeness, registered stop coverage, validated same-branch posted-order links and delivery/return status counts. Enforce Store-view permission and exclude customer/driver identities, order numbers and financial values.
 - [x] Exclude contact data, arbitrary detail payloads and financial amounts from the specialist operational report.
 - [x] Register specialist report and fixed-asset verification/stocktake routes in server-owned Industry Pack contributions; bump pack version to 1.4.0.
 - [ ] Complete official product/edition/kit research and evidence-backed specialist gaps.
