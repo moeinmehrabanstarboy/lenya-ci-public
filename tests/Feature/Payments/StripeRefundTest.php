@@ -4,9 +4,9 @@ namespace Tests\Feature\Payments;
 
 use App\Models\Payment;
 use App\Models\Plan;
-use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Payments\StripeRefundService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -21,10 +21,7 @@ class StripeRefundTest extends TestCase
         config(['services.stripe.secret' => 'sk_test_fake']);
 
         $user = User::factory()->create();
-        $tenant = Tenant::query()->create([
-            'name' => 'Refund tenant',
-            'created_by' => $user->getKey(),
-        ]);
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
         $payment = Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
             'plan_id' => Plan::query()->where('code', 'business')->value('id'),
@@ -47,7 +44,7 @@ class StripeRefundTest extends TestCase
             ], 200),
         ]);
 
-        $refunded = app(StripeRefundService::class)->requestFullRefund($payment);
+        $refunded = app(StripeRefundService::class)->requestFullRefund($payment, (int) $user->getKey());
 
         $this->assertSame('refunded', $refunded->status);
         $this->assertSame('re_test_success', $refunded->tax_snapshot['stripe_refund_id']);
@@ -59,7 +56,7 @@ class StripeRefundTest extends TestCase
         Http::assertSentCount(1);
 
         try {
-            app(StripeRefundService::class)->requestFullRefund($refunded);
+            app(StripeRefundService::class)->requestFullRefund($refunded, (int) $user->getKey());
             $this->fail('A finalized refund must not be submitted a second time.');
         } catch (ValidationException) {
             Http::assertSentCount(1);
@@ -71,10 +68,7 @@ class StripeRefundTest extends TestCase
         config(['services.stripe.secret' => 'sk_test_fake']);
 
         $user = User::factory()->create();
-        $tenant = Tenant::query()->create([
-            'name' => 'Retry refund tenant',
-            'created_by' => $user->getKey(),
-        ]);
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
         $payment = Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
             'plan_id' => Plan::query()->where('code', 'business')->value('id'),
@@ -112,7 +106,7 @@ class StripeRefundTest extends TestCase
             $this->assertSame('refund_pending', $payment->fresh()->status);
         }
 
-        $refunded = app(StripeRefundService::class)->requestFullRefund($payment->fresh());
+        $refunded = app(StripeRefundService::class)->requestFullRefund($payment->fresh(), (int) $user->getKey());
 
         $this->assertSame('refunded', $refunded->status);
         $this->assertSame('lenya-refund-'.$payment->getKey(), $refunded->tax_snapshot['stripe_refund_idempotency_key']);
