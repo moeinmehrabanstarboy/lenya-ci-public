@@ -567,11 +567,6 @@ export default function WorkspaceLedger({
         });
     }
 
-    const categoryLabels: Record<'income' | 'expense', string> = {
-        income: 'دسته درآمد',
-        expense: 'دسته هزینه',
-    };
-
     return (
         <>
             <Head title={'دفترکل ـ ' + workspace.name} />
@@ -1307,6 +1302,8 @@ export default function WorkspaceLedger({
                                 description="مرکز هزینه جدید ایجاد کنید؛ شناسه به‌صورت خودکار تولید می‌شود."
                             >
                                 <form
+                                    id="ledger-cost-center-form"
+                                    noValidate
                                     onSubmit={submitCostCenter}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
@@ -1316,38 +1313,41 @@ export default function WorkspaceLedger({
                                     </p>
                                     <div className="space-y-2">
                                         <Label htmlFor="cost_name">
-                                            نام مرکز هزینه
+                                            {translate(locale, 'ledger.field.costCenterName')}
                                         </Label>
                                         <Input
                                             id="cost_name"
                                             value={costCenter.data.name}
-                                            onChange={(event) =>
-                                                costCenter.setData(
-                                                    'name',
-                                                    event.target.value,
-                                                )
-                                            }
+                                            onChange={(event) => {
+                                                costCenter.setData('name', event.target.value);
+                                                costCenter.clearErrors('name');
+                                                costCenterValidation.clearFieldError('name');
+                                            }}
+                                            onBlur={() => costCenterValidation.validateField('name')}
                                             maxLength={120}
                                             required
+                                            aria-invalid={Boolean(costCenter.errors.name ?? costCenterValidation.errors.name)}
                                         />
                                         <InputError
-                                            message={costCenter.errors.name}
+                                            role="alert"
+                                            message={costCenter.errors.name ?? costCenterValidation.errors.name}
                                         />
                                     </div>
                                     <div className="space-y-2 sm:col-span-2">
                                         <Label htmlFor="cost_branch">
-                                            شعبه (اختیاری)
+                                            {translate(locale, 'ledger.field.branch')}
                                         </Label>
                                         <select
                                             id="cost_branch"
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                             value={costCenter.data.branch_id}
-                                            onChange={(event) =>
-                                                costCenter.setData(
-                                                    'branch_id',
-                                                    event.target.value,
-                                                )
-                                            }
+                                            aria-invalid={Boolean(costCenter.errors.branch_id ?? costCenterValidation.errors.branch_id)}
+                                            onBlur={() => costCenterValidation.validateField('branch_id')}
+                                            onChange={(event) => {
+                                                costCenter.setData('branch_id', event.target.value);
+                                                costCenter.clearErrors('branch_id');
+                                                costCenterValidation.clearFieldError('branch_id');
+                                            }}
                                         >
                                             {canManageWorkspaceWide && (
                                                 <option value="">
@@ -1363,7 +1363,20 @@ export default function WorkspaceLedger({
                                                 </option>
                                             ))}
                                         </select>
+                                        <InputError
+                                            role="alert"
+                                            message={costCenter.errors.branch_id ?? costCenterValidation.errors.branch_id}
+                                        />
                                     </div>
+                                    {(Object.keys(costCenter.errors).length > 0 ||
+                                        Object.keys(costCenterValidation.errors).length > 0) && (
+                                        <p
+                                            role="alert"
+                                            className="text-sm text-destructive sm:col-span-2"
+                                        >
+                                            {translate(locale, 'ledger.validation.fixErrors')}
+                                        </p>
+                                    )}
                                     <div className="sm:col-span-2">
                                         <Button
                                             type="submit"
