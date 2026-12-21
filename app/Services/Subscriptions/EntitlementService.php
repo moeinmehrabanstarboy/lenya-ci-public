@@ -634,7 +634,8 @@ class EntitlementService
         $tenantOwner = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('role', 'owner');
+            ->where('role', 'owner')
+            ->where('status', 'active');
 
         $workspaceOwner = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
