@@ -1666,6 +1666,18 @@ final class VerticalOperationsReadToolTest extends TestCase
             ->update(['status' => 'inactive']);
 
         $this->assertSame([], $provider->definitions($context));
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'active']);
+        DB::table('workspaces')
+            ->where('id', $workspace->getKey())
+            ->where('tenant_id', $tenant->getKey())
+            ->update(['archived_at' => now()]);
+
+        $this->assertSame([], $provider->definitions($context));
     }
 
 
