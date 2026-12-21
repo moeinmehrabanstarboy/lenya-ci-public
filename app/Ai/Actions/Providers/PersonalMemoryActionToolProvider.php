@@ -12,6 +12,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class PersonalMemoryActionToolProvider implements ExecutableAiToolProvider
@@ -521,6 +522,15 @@ final class PersonalMemoryActionToolProvider implements ExecutableAiToolProvider
     /** @return array{0: Tenant, 1: Workspace} */
     private function personalOwnerWorkspace(User $actor): array
     {
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $accountIsEnabled) {
+            throw new AuthorizationException('Disabled accounts cannot access private AI memory.');
+        }
+
         $tenant = $actor->personalTenant()->first();
         if (! $tenant instanceof Tenant || (int) $tenant->personal_owner_id !== (int) $actor->getKey()) {
             throw new AuthorizationException('The authenticated user does not own the Personal Finance scope required for private memory actions.');
