@@ -171,10 +171,10 @@ export function FinancialCategoryPicker({
                 (item) =>
                     item.type === type &&
                     item.name
-                        .toLocaleLowerCase('fa')
-                        .includes(search.trim().toLocaleLowerCase('fa')),
+                        .toLocaleLowerCase(locale)
+                        .includes(search.trim().toLocaleLowerCase(locale)),
             ),
-        [categories, type, search],
+        [categories, type, search, locale],
     );
     const selected = categories.find((item) => String(item.id) === value);
     const SelectedIcon = selected
