@@ -506,7 +506,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.field.description': 'معرفی کسب‌وکار',
         'brand.upload.required': 'یک فایل تصویر لوگو انتخاب کنید.',
         'brand.upload.invalidType': 'فقط فایل JPEG، PNG یا WebP قابل بارگذاری است.',
-        'brand.upload.tooLarge': 'حجم فایل لوگو نباید بیش از ۵ مگابایت باشد.'
+        'brand.upload.tooLarge': 'حجم فایل لوگو نباید بیش از ۵ مگابایت باشد.',
+        'apiTokens.field.name': 'نام اتصال',
+        'apiTokens.field.scopes': 'مجوزهای توکن',
+        'apiTokens.field.expiresAt': 'زمان انقضا'
         'dashboard.workspace.viewPlans': 'مشاهده پلن‌ها',
         'dashboard.workspace.sectionLabel': 'WORKSPACE OVERVIEW',
         'dashboard.workspace.sectionTitle': 'فضاهای کاری شما',
@@ -2171,7 +2174,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.field.description': 'Business description',
         'brand.upload.required': 'Choose a logo image file.',
         'brand.upload.invalidType': 'Only JPEG, PNG or WebP image files are accepted.',
-        'brand.upload.tooLarge': 'The logo file must not exceed 5 MB.'
+        'brand.upload.tooLarge': 'The logo file must not exceed 5 MB.',
+        'apiTokens.field.name': 'Connection name',
+        'apiTokens.field.scopes': 'Token permissions',
+        'apiTokens.field.expiresAt': 'Expiration date'
         'dashboard.workspace.viewPlans': 'View plans',
         'dashboard.workspace.sectionLabel': 'WORKSPACE OVERVIEW',
         'dashboard.workspace.sectionTitle': 'Your workspaces',
@@ -3898,7 +3904,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.field.description': '业务介绍',
         'brand.upload.required': '请选择一个徽标图片文件。',
         'brand.upload.invalidType': '仅支持 JPEG、PNG 或 WebP 图片。',
-        'brand.upload.tooLarge': '徽标文件不得超过 5 MB。'
+        'brand.upload.tooLarge': '徽标文件不得超过 5 MB。',
+        'apiTokens.field.name': '连接名称',
+        'apiTokens.field.scopes': '令牌权限',
+        'apiTokens.field.expiresAt': '过期时间'
         'dashboard.workspace.viewPlans': '查看套餐',
         'dashboard.workspace.sectionLabel': '工作区概览',
         'dashboard.workspace.sectionTitle': '您的工作区',
@@ -5453,7 +5462,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.field.description': 'Présentation de l’activité',
         'brand.upload.required': 'Choisissez un fichier image pour le logo.',
         'brand.upload.invalidType': 'Seules les images JPEG, PNG ou WebP sont acceptées.',
-        'brand.upload.tooLarge': 'Le fichier du logo ne doit pas dépasser 5 Mo.'
+        'brand.upload.tooLarge': 'Le fichier du logo ne doit pas dépasser 5 Mo.',
+        'apiTokens.field.name': 'Nom de connexion',
+        'apiTokens.field.scopes': 'Autorisations du jeton',
+        'apiTokens.field.expiresAt': 'Date d’expiration'
         'dashboard.workspace.viewPlans': 'Voir les offres',
         'dashboard.workspace.sectionLabel': 'VUE DES ESPACES DE TRAVAIL',
         'dashboard.workspace.sectionTitle': 'Vos espaces de travail',
@@ -7249,7 +7261,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'brand.field.description': 'Описание бизнеса',
         'brand.upload.required': 'Выберите файл изображения логотипа.',
         'brand.upload.invalidType': 'Допускаются только изображения JPEG, PNG или WebP.',
-        'brand.upload.tooLarge': 'Размер файла логотипа не должен превышать 5 МБ.'
+        'brand.upload.tooLarge': 'Размер файла логотипа не должен превышать 5 МБ.',
+        'apiTokens.field.name': 'Название подключения',
+        'apiTokens.field.scopes': 'Разрешения токена',
+        'apiTokens.field.expiresAt': 'Срок действия'
         'dashboard.workspace.viewPlans': 'Посмотреть планы',
         'dashboard.workspace.sectionLabel': 'ОБЗОР РАБОЧИХ ПРОСТРАНСТВ',
         'dashboard.workspace.sectionTitle': 'Ваши рабочие пространства',
