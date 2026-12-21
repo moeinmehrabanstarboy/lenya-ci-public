@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 
 import AppLayout from '@/layouts/app-layout';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -89,12 +90,7 @@ type Props = {
 
 const number = (value: number) => value.toLocaleString('fa-IR');
 const date = (value: string | null) =>
-    value
-        ? new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-              dateStyle: 'medium',
-              timeZone: 'Asia/Tehran',
-          }).format(new Date(value))
-        : '—';
+    formatPersianDate(value, 'Asia/Tehran');
 
 function MissionCard({ mission }: { mission: Mission }) {
     const [expanded, setExpanded] = useState(false);
