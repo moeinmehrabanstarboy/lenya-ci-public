@@ -1525,7 +1525,7 @@ final class DataImportService
             $this->audit(
                 (int) $import->tenant_id,
                 (int) $import->workspace_id,
-                (int) $import->created_by,
+                null,
                 'data.import.failed',
                 $importId,
             );
