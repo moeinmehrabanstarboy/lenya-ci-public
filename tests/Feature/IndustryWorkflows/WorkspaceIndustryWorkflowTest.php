@@ -1329,6 +1329,13 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]);
 
         try {
+            $service->reportData($workspace, $branch, $owner);
+            $this->fail('Distribution fulfilment reports must not disclose Store-order linkage to users without Store view.');
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
+
+        try {
             $service->create($workspace, $branch, $owner, [
                 'record_type' => 'delivery_stop',
                 'title' => 'توقف بدون مجوز مشاهده فروش',
