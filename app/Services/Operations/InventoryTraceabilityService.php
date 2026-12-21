@@ -227,6 +227,228 @@ final class InventoryTraceabilityService
      * @param array<string, mixed> $filters
      * @return array<int, array{unit_id:int, quantity:string, lot_number:?string, serial_number:?string, expires_on:?string}>
      */
+    /**
+     * Resolve immutable lot/serial identities that a standalone reservation will hold.
+     * Active reservations are subtracted from each trace unit before it can be allocated.
+     *
+     * @param array{lot_number?:string|null,serial_numbers?:array<int,string>} $selection
+     * @return array<int, array{unit_id:int,quantity:string}>
+     */
+    public function resolveReservationAllocations(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $warehouseId,
+        string $quantity,
+        array $selection = [],
+    ): array {
+        $product = $this->product($tenantId, $workspaceId, $productId);
+        $mode = (string) ($product->tracking_mode ?? 'none');
+        $lotNumber = trim((string) ($selection['lot_number'] ?? ''));
+        $serialNumbers = $selection['serial_numbers'] ?? [];
+
+        if (! is_array($serialNumbers)) {
+            throw ValidationException::withMessages([
+                'serial_numbers' => 'فهرست شماره‌سریال‌ها معتبر نیست.',
+            ]);
+        }
+
+        $serialNumbers = array_map(
+            static fn (mixed $value): string => is_string($value) ? trim($value) : '',
+            $serialNumbers,
+        );
+        $serialNumbers = array_values(array_filter($serialNumbers, static fn (string $value): bool => $value !== ''));
+
+        if ($mode === 'none') {
+            if ($lotNumber !== '' || $serialNumbers !== []) {
+                throw ValidationException::withMessages([
+                    'items' => 'برای کالای بدون رهگیری نباید بچ یا شماره‌سریال انتخاب شود.',
+                ]);
+            }
+
+            return [];
+        }
+
+        $this->assertPositiveQuantity($quantity);
+        $query = DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('tracking_mode', $mode)
+            ->where('remaining_quantity', '>', 0)
+            ->where(function ($query): void {
+                $query->whereNull('expires_on')
+                    ->orWhereDate('expires_on', '>=', CarbonImmutable::today()->toDateString());
+            });
+
+        if ($mode === 'lot') {
+            if ($serialNumbers !== []) {
+                throw ValidationException::withMessages([
+                    'serial_numbers' => 'برای کالای بچ‌محور شماره‌سریال ثبت نمی‌شود.',
+                ]);
+            }
+
+            if ($lotNumber !== '') {
+                if (mb_strlen($lotNumber) > 100) {
+                    throw ValidationException::withMessages([
+                        'lot_number' => 'شماره بچ/لات حداکثر می‌تواند ۱۰۰ نویسه باشد.',
+                    ]);
+                }
+
+                $query->where('lot_number', $lotNumber);
+            }
+        } elseif ($mode === 'serial') {
+            if ($lotNumber !== '') {
+                throw ValidationException::withMessages([
+                    'lot_number' => 'برای کالای سریالی شماره بچ انتخاب نمی‌شود.',
+                ]);
+            }
+
+            if (Decimal::compare($quantity, (string) ((int) $quantity)) !== 0
+                || Decimal::compare($quantity, '500.0000') > 0
+                || count($serialNumbers) !== (int) $quantity
+                || count(array_unique($serialNumbers)) !== count($serialNumbers)
+                || $serialNumbers === []
+                || collect($serialNumbers)->contains(static fn (string $serial): bool => mb_strlen($serial) > 100)) {
+                throw ValidationException::withMessages([
+                    'serial_numbers' => 'برای هر واحد سریالی دقیقاً یک شماره‌سریال یکتا و معتبر وارد کنید.',
+                ]);
+            }
+
+            $query->whereIn('serial_number', $serialNumbers);
+        } else {
+            throw ValidationException::withMessages([
+                'items' => 'نوع رهگیری محصول برای رزرو مستقل معتبر نیست.',
+            ]);
+        }
+
+        $units = $query
+            ->orderByRaw('CASE WHEN expires_on IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('expires_on')
+            ->orderBy('received_at')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        if ($mode === 'serial') {
+            if ($units->count() !== count($serialNumbers)) {
+                throw ValidationException::withMessages([
+                    'serial_numbers' => 'یکی از شماره‌سریال‌ها در این انبار موجود یا قابل تخصیص نیست.',
+                ]);
+            }
+
+            $reserved = $this->reservedQuantitiesForUnits(
+                $tenantId,
+                $workspaceId,
+                $units->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+            );
+            $allocations = [];
+
+            foreach ($units as $unit) {
+                $available = Decimal::subtract(
+                    (string) $unit->remaining_quantity,
+                    (string) ($reserved[(int) $unit->id] ?? '0.0000'),
+                );
+
+                if (Decimal::compare($available, '1.0000') < 0
+                    || Decimal::compare((string) $unit->remaining_quantity, '1.0000') !== 0) {
+                    throw ValidationException::withMessages([
+                        'serial_numbers' => 'یکی از شماره‌سریال‌ها قبلاً رزرو شده یا موجودی قابل تخصیص ندارد.',
+                    ]);
+                }
+
+                $allocations[] = [
+                    'unit_id' => (int) $unit->id,
+                    'quantity' => '1.0000',
+                ];
+            }
+
+            return $allocations;
+        }
+
+        $reserved = $this->reservedQuantitiesForUnits(
+            $tenantId,
+            $workspaceId,
+            $units->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+        );
+        $remaining = $quantity;
+        $allocations = [];
+
+        foreach ($units as $unit) {
+            if (Decimal::compare($remaining, '0') <= 0) {
+                break;
+            }
+
+            $available = Decimal::subtract(
+                (string) $unit->remaining_quantity,
+                (string) ($reserved[(int) $unit->id] ?? '0.0000'),
+            );
+            if (Decimal::compare($available, '0') <= 0) {
+                continue;
+            }
+
+            $take = Decimal::compare($available, $remaining) <= 0
+                ? $available
+                : $remaining;
+            $allocations[] = [
+                'unit_id' => (int) $unit->id,
+                'quantity' => $take,
+            ];
+            $remaining = Decimal::subtract($remaining, $take);
+        }
+
+        if (Decimal::compare($remaining, '0') > 0) {
+            throw ValidationException::withMessages([
+                'stock' => $lotNumber !== ''
+                    ? 'موجودی آزاد کافی در بچ انتخاب‌شده وجود ندارد.'
+                    : 'موجودی آزاد بچ‌های معتبر و منقضی‌نشده برای رزرو کافی نیست.',
+            ]);
+        }
+
+        return $allocations;
+    }
+
+    /**
+     * Aggregate quantities held by active standalone reservations for the supplied trace units.
+     *
+     * @param array<int, int> $traceabilityUnitIds
+     * @return array<int, string>
+     */
+    private function reservedQuantitiesForUnits(
+        int $tenantId,
+        int $workspaceId,
+        array $traceabilityUnitIds,
+        ?int $exceptReservationId = null,
+    ): array {
+        if ($traceabilityUnitIds === []) {
+            return [];
+        }
+
+        return DB::table('operations_stock_reservation_traceability_allocations as allocations')
+            ->join('operations_stock_reservations as reservations', function ($join): void {
+                $join->on('reservations.id', '=', 'allocations.reservation_id')
+                    ->on('reservations.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('reservations.workspace_id', '=', 'allocations.workspace_id');
+            })
+            ->where('allocations.tenant_id', $tenantId)
+            ->where('allocations.workspace_id', $workspaceId)
+            ->whereIn('allocations.traceability_unit_id', $traceabilityUnitIds)
+            ->where('reservations.status', 'reserved')
+            ->when(
+                $exceptReservationId !== null,
+                fn ($query) => $query->where('reservations.id', '<>', $exceptReservationId),
+            )
+            ->select('allocations.traceability_unit_id')
+            ->selectRaw('SUM(allocations.quantity) AS reserved_quantity')
+            ->groupBy('allocations.traceability_unit_id')
+            ->get()
+            ->mapWithKeys(static fn (object $row): array => [
+                (int) $row->traceability_unit_id => (string) $row->reserved_quantity,
+            ])
+            ->all();
+    }
+
     public function consume(
         int $tenantId,
         int $workspaceId,
