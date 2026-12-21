@@ -198,6 +198,7 @@ class RecordAuditEvent
 
     private const METADATA_KEYS = [
         'tenant.switched' => [],
+        'tenant.member.status_changed' => ['status_before', 'status_after'],
         'workspace.updated' => ['changed_fields'],
         'workspace.archived' => [],
         'workspace.restored' => [],
