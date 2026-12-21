@@ -3084,3 +3084,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Updated industry inventory spec, feature-gap matrix, roadmap and acceptance matrix; detailed source/files are in \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
 - Next: continue policy-independent inventory/import-export and reporting gaps; verify sales-order line/unit/return contracts before any Distribution per-line fulfilment work.
 - \`development\` and \`main\` remain untouched; no merge/rebase/cherry-pick/force update or PR merge.
+
+
+## Industry Pack continuation — immutable inventory trace exports — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`; source HEAD before checkpoint append: \`33f4ba4ff4bc501f25c61f5b135c7b8485c7425f\`.
+- Protected refs observed: \`development\` = \`56a8b5cc2bb7e4a0dcb7b626e7636e13016e955f\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was modified.
+- Branch comparison: 1,193 ahead / 2,526 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains open Draft/unmerged.
+- Data Exchange now includes branch-scoped lot/serial current balances with exact active reserved/free quantity; inventory movement history without cost, currency, free-text reason, source IDs or actor identity; and immutable trace event history with endpoint-aware branch filtering. Cross-branch transfer events are hidden from branch-limited users.
+- Combined regression \`test_branch_scoped_inventory_balance_movement_and_event_exports_preserve_privacy\` is authored but unexecuted. No test, format/static, frontend, database parity, security audit or browser/WAMP checks have been run; final validation remains deferred.
+- Procurement request register and receipt-inspection CSV reports are also present at this branch head. Detailed implementation/file history is recorded in \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
+- Next: continue safe inventory/reporting work; verify sales-order line/unit/return contracts before designing Distribution per-line fulfilment. Store/Sales remains sole stock and ledger owner.
+- \`development\` and \`main\` remain untouched; no merge/rebase/cherry-pick/force update or PR merge.
