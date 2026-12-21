@@ -5021,7 +5021,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
 
     public function test_general_manufacturing_can_require_a_completed_same_branch_manufacturing_order_before_release(): void
-
+    {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.workshop');
         app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
             'default_period' => 'month',
@@ -5209,7 +5209,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertSame('released', $released->status);
         $this->assertSame($revision + 1, (int) $released->revision);
-    
+    }
 
     public function test_contracting_settings_gate_due_date_valuation_and_completion_references(): void
     {
