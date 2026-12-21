@@ -241,6 +241,11 @@ type StocktakeLine = {
     serial_numbers_text: string;
     expires_on: string;
 };
+type ManualReservationLine = {
+    key: number;
+    product_id: string;
+    quantity: string;
+};
 
 function Field({
     label,
@@ -1094,6 +1099,10 @@ export default function OperationsLivePage({
     const [stocktakeLines, setStocktakeLines] = useState<StocktakeLine[]>([
         { product_id: '', counted_quantity: '', note: '', lot_number: '', serial_numbers_text: '', expires_on: '' },
     ]);
+    const [manualReservationLines, setManualReservationLines] = useState<ManualReservationLine[]>([
+        { key: 0, product_id: '', quantity: '1' },
+    ]);
+    const manualReservationLineKey = useRef(1);
     const [editingProductId, setEditingProductId] = useState<number | null>(
         null,
     );
@@ -1294,11 +1303,16 @@ export default function OperationsLivePage({
             send(path, build(), 'post', true);
         };
     const submitConfirmed =
-        (path: string, build: () => OperationPayload, message: string) =>
+        (
+            path: string,
+            build: () => OperationPayload,
+            message: string,
+            afterSuccess?: () => void,
+        ) =>
         (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
             if (!window.confirm(message)) return;
-            send(path, build(), 'post');
+            send(path, build(), 'post', afterSuccess === undefined, afterSuccess);
         };
     const confirmAndSend = (
         message: string,
@@ -3913,49 +3927,36 @@ export default function OperationsLivePage({
                                         warehouse_id: Number(val('manual_reservation_warehouse_id')),
                                         reference: val('manual_reservation_reference') || null,
                                         reason: val('manual_reservation_reason'),
-                                        items: [{
-                                            product_id: Number(val('manual_reservation_product_id')),
-                                            quantity: val('manual_reservation_quantity'),
-                                        }],
+                                        items: manualReservationLines.map((line) => ({
+                                            product_id: Number(line.product_id),
+                                            quantity: line.quantity,
+                                        })),
                                         idempotency_key: key(),
                                     }),
-                                    'این مقدار از موجودی آزاد انبار رزرو شود؟',
+                                    'اقلام انتخاب‌شده از موجودی آزاد انبار رزرو شوند؟',
+                                    () => {
+                                        setManualReservationLines([{ key: 0, product_id: '', quantity: '1' }]);
+                                        manualReservationLineKey.current = 1;
+                                        set('manual_reservation_reference', '');
+                                        set('manual_reservation_reason', '');
+                                        set('manual_reservation_warehouse_id', '');
+                                    },
                                 )}
-                                className="grid gap-3 md:grid-cols-4"
+                                className="space-y-3"
                             >
-                                <SelectField
-                                    label="انبار"
-                                    value={val('manual_reservation_warehouse_id')}
-                                    onChange={(value) => set('manual_reservation_warehouse_id', value)}
-                                    options={optionRows(inventoryWriteWarehouses)}
-                                    required
-                                />
-                                <SelectField
-                                    label="کالا"
-                                    value={val('manual_reservation_product_id')}
-                                    onChange={(value) => set('manual_reservation_product_id', value)}
-                                    options={optionRows(products.filter((product) =>
-                                        product.status === 'active'
-                                        && product.track_inventory
-                                        && (product.tracking_mode ?? 'none') === 'none'
-                                    ))}
-                                    required
-                                />
-                                <Field
-                                    label="مقدار رزرو"
-                                    type="number"
-                                    min={0.0001}
-                                    step="0.0001"
-                                    value={val('manual_reservation_quantity')}
-                                    onChange={(value) => set('manual_reservation_quantity', value)}
-                                    required
-                                />
-                                <Field
-                                    label="مرجع (اختیاری)"
-                                    value={val('manual_reservation_reference')}
-                                    onChange={(value) => set('manual_reservation_reference', value)}
-                                />
-                                <div className="md:col-span-3">
+                                <div className="grid gap-3 md:grid-cols-3">
+                                    <SelectField
+                                        label="انبار"
+                                        value={val('manual_reservation_warehouse_id')}
+                                        onChange={(value) => set('manual_reservation_warehouse_id', value)}
+                                        options={optionRows(inventoryWriteWarehouses)}
+                                        required
+                                    />
+                                    <Field
+                                        label="مرجع (اختیاری)"
+                                        value={val('manual_reservation_reference')}
+                                        onChange={(value) => set('manual_reservation_reference', value)}
+                                    />
                                     <Field
                                         label="علت رزرو"
                                         value={val('manual_reservation_reason')}
@@ -3963,11 +3964,76 @@ export default function OperationsLivePage({
                                         required
                                     />
                                 </div>
-                                <div className="flex items-end">
+                                {manualReservationLines.map((line, index) => {
+                                    const selectedProductIds = manualReservationLines
+                                        .filter((other) => other.key !== line.key)
+                                        .map((other) => other.product_id);
+                                    const eligibleProducts = products.filter((product) =>
+                                        product.status === 'active'
+                                        && product.track_inventory
+                                        && (product.tracking_mode ?? 'none') === 'none'
+                                        && !selectedProductIds.includes(String(product.id))
+                                    );
+
+                                    return (
+                                        <div
+                                            key={line.key}
+                                            className="grid gap-3 rounded-xl border p-3 md:grid-cols-[2fr_1fr_auto]"
+                                        >
+                                            <SelectField
+                                                label={`کالا ${index + 1}`}
+                                                value={line.product_id}
+                                                onChange={(value) => setManualReservationLines((old) =>
+                                                    old.map((item) => item.key === line.key ? { ...item, product_id: value } : item)
+                                                )}
+                                                options={optionRows(eligibleProducts)}
+                                                required
+                                            />
+                                            <Field
+                                                label="مقدار رزرو"
+                                                type="number"
+                                                min={0.0001}
+                                                step="0.0001"
+                                                value={line.quantity}
+                                                onChange={(value) => setManualReservationLines((old) =>
+                                                    old.map((item) => item.key === line.key ? { ...item, quantity: value } : item)
+                                                )}
+                                                required
+                                            />
+                                            <div className="flex items-end">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    disabled={manualReservationLines.length === 1 || processing}
+                                                    onClick={() => setManualReservationLines((old) =>
+                                                        old.filter((item) => item.key !== line.key)
+                                                    )}
+                                                >
+                                                    حذف قلم
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={manualReservationLines.length >= 100 || processing}
+                                        onClick={() => setManualReservationLines((old) => [
+                                            ...old,
+                                            { key: manualReservationLineKey.current++, product_id: '', quantity: '1' },
+                                        ])}
+                                    >
+                                        افزودن قلم
+                                    </Button>
                                     <Button disabled={!canManageInventory || processing}>
                                         ثبت رزرو
                                     </Button>
                                 </div>
+                                <p className="text-xs text-muted-foreground">
+                                    حداکثر ۱۰۰ قلم در هر درخواست. کالاهای بچ‌محور و سریالی تا زمان پشتیبانی تخصیص شناسه در رزرو، قابل انتخاب نیستند.
+                                </p>
                             </form>
                             <DataTable
                                 data={manualReservations}
