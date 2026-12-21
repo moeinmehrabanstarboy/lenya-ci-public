@@ -17,6 +17,7 @@ type Item = {
     observedCondition: string | null;
     observedLocation: string | null;
     observedCustodianName: string | null;
+    observedCustodianUserId: number | null;
     notes: string | null;
     revision: number;
     countedAt: string | null;
@@ -56,6 +57,7 @@ type Props = {
         total: number;
     };
     events: Event[];
+    custodians: { id: number; name: string }[];
     canManage: boolean;
 };
 
@@ -71,18 +73,19 @@ function resultLabel(result: Item['result']): string {
     return result === 'found' ? 'پیدا شد' : result === 'missing' ? 'پیدا نشد' : 'در انتظار شمارش';
 }
 
-function StocktakeItemCard({ item, workspaceId, stocktakeId, canManage }: {
+function StocktakeItemCard({ item, workspaceId, stocktakeId, canManage, custodians }: {
     item: Item;
     workspaceId: number;
     stocktakeId: number;
     canManage: boolean;
+    custodians: { id: number; name: string }[];
 }) {
     const form = useForm({
         revision: item.revision,
         result: (item.result === 'pending' ? 'found' : item.result) as 'found' | 'missing',
         observed_condition: (item.observedCondition ?? 'good') as 'good' | 'fair' | 'damaged' | 'maintenance',
         observed_location: item.observedLocation ?? '',
-        observed_custodian_user_id: '',
+        observed_custodian_user_id: item.observedCustodianUserId ? String(item.observedCustodianUserId) : '',
         notes: item.notes ?? '',
         idempotency_key: keyForItem(item.id),
     });
@@ -163,6 +166,21 @@ function StocktakeItemCard({ item, workspaceId, stocktakeId, canManage }: {
                                 <InputError message={form.errors.observed_location} />
                             </div>
                         )}
+                        {form.data.result === 'found' && (
+                            <div className="space-y-1.5">
+                                <Label htmlFor={'stocktake-custodian-' + item.id}>مسئول حاضر</Label>
+                                <select
+                                    id={'stocktake-custodian-' + item.id}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={form.data.observed_custodian_user_id}
+                                    onChange={(event) => form.setData('observed_custodian_user_id', event.target.value)}
+                                >
+                                    <option value="">ثبت نشده</option>
+                                    {custodians.map((custodian) => <option key={custodian.id} value={custodian.id}>{custodian.name}</option>)}
+                                </select>
+                                <InputError message={form.errors.observed_custodian_user_id} />
+                            </div>
+                        )}
                         <div className="space-y-1.5 sm:col-span-2">
                             <Label htmlFor={'stocktake-notes-' + item.id}>یادداشت</Label>
                             <Input id={'stocktake-notes-' + item.id} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} maxLength={500} />
@@ -181,7 +199,7 @@ function StocktakeItemCard({ item, workspaceId, stocktakeId, canManage }: {
     );
 }
 
-export default function FixedAssetStocktakeShow({ workspace, stocktake, items, events, canManage }: Props) {
+export default function FixedAssetStocktakeShow({ workspace, stocktake, items, events, custodians, canManage }: Props) {
     const cancelForm = useForm({ reason: '' });
     const pending = Math.max(0, stocktake.assetCount - stocktake.countedCount);
 
@@ -251,7 +269,7 @@ export default function FixedAssetStocktakeShow({ workspace, stocktake, items, e
                     ) : (
                         <div className="grid gap-3 lg:grid-cols-2">
                             {items.data.map((item) => (
-                                <StocktakeItemCard key={item.id} item={item} workspaceId={workspace.id} stocktakeId={stocktake.id} canManage={canManage && stocktake.status === 'in_progress'} />
+                                <StocktakeItemCard key={item.id} item={item} workspaceId={workspace.id} stocktakeId={stocktake.id} canManage={canManage && stocktake.status === 'in_progress'} custodians={custodians} />
                             ))}
                         </div>
                     )}

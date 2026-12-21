@@ -367,6 +367,32 @@ final class WorkspaceFixedAssetController extends Controller
             ->where('status', 'active')
             ->exists();
         $canManage = $authorization->canManage($workspace, $tenant, $request->user()) && ! $viewer;
+        $custodiansQuery = DB::table('tenant_user as tenant_members')
+            ->join('workspace_user as workspace_members', function ($join): void {
+                $join->on('workspace_members.tenant_id', '=', 'tenant_members.tenant_id')
+                    ->on('workspace_members.user_id', '=', 'tenant_members.user_id');
+            })
+            ->join('users', 'users.id', '=', 'tenant_members.user_id')
+            ->where('tenant_members.tenant_id', $tenant->getKey())
+            ->where('tenant_members.status', 'active')
+            ->where('workspace_members.workspace_id', $workspace->getKey())
+            ->where('workspace_members.status', 'active')
+            ->whereNull('users.disabled_at')
+            ->when($branchScope !== null, function ($query) use ($tenant, $workspace, $session): void {
+                $query->whereExists(function ($memberships) use ($tenant, $workspace, $session): void {
+                    $memberships->selectRaw('1')
+                        ->from('branch_memberships')
+                        ->whereColumn('branch_memberships.tenant_id', 'tenant_members.tenant_id')
+                        ->whereColumn('branch_memberships.user_id', 'tenant_members.user_id')
+                        ->where('branch_memberships.tenant_id', $tenant->getKey())
+                        ->where('branch_memberships.workspace_id', $workspace->getKey())
+                        ->where('branch_memberships.branch_id', $session->branch_id)
+                        ->where('branch_memberships.status', 'active');
+                });
+            });
+        $custodians = $custodiansQuery->orderBy('users.name')->get(['users.id', 'users.name'])
+            ->map(static fn (object $user): array => ['id' => (int) $user->id, 'name' => (string) $user->name])
+            ->all();
 
         $items = FixedAssetStocktakeItem::query()
             ->with(['counter:id,name', 'observedCustodian:id,name'])
@@ -386,6 +412,7 @@ final class WorkspaceFixedAssetController extends Controller
                 'observedCondition' => $item->observed_condition,
                 'observedLocation' => $item->observed_location,
                 'observedCustodianName' => $item->observedCustodian?->name,
+                'observedCustodianUserId' => $item->observed_custodian_user_id === null ? null : (int) $item->observed_custodian_user_id,
                 'notes' => $item->notes,
                 'revision' => (int) $item->revision,
                 'countedAt' => $item->counted_at?->toIso8601String(),
@@ -428,6 +455,7 @@ final class WorkspaceFixedAssetController extends Controller
                 'notes' => $session->notes,
             ],
             'items' => $items,
+            'custodians' => $custodians,
             'events' => $events->all(),
             'canManage' => $canManage,
         ]);
