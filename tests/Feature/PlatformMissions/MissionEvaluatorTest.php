@@ -149,4 +149,32 @@ class MissionEvaluatorTest extends TestCase
         $this->assertSame(0, app(MissionEvaluator::class)->evaluate($user, 'auth.user_registered'));
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
     }
+
+    public function test_disabled_account_does_not_receive_automatic_event_mission_rewards(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        PlatformMission::query()->create([
+            'code' => 'disabled-account-event',
+            'title' => 'مأموریت حساب غیرفعال',
+            'mission_type' => 'event',
+            'verification_method' => 'automatic',
+            'event_key' => 'auth.user_registered',
+            'points_reward' => 125,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $this->assertSame(
+            0,
+            app(MissionEvaluator::class)->evaluate($user, 'auth.user_registered'),
+        );
+        $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
+        $this->assertDatabaseCount('user_mission_progress', 0);
+        $this->assertDatabaseCount('user_points_ledger', 0);
+    }
+
+
 }
