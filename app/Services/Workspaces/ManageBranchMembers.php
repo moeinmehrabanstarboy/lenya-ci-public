@@ -703,7 +703,7 @@ class ManageBranchMembers
             $tenantMembershipQuery->lockForUpdate();
         }
 
-        $hasTenantMembership = $tenantMembershipQuery->exists();
+        $hasTenantMembership = $tenantMembershipQuery->first(['user_id']) !== null;
 
         if (! $accountIsEnabled || ! $hasTenantMembership) {
             return null;
