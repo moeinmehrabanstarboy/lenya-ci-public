@@ -64,8 +64,13 @@ export default function ProgressiveOnboardingChecklist() {
     const { props } = usePage<PreferencePageProps>();
     const locale = normalizeLocale(props.locale);
     const direction = localeDirection(locale);
-    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
-    const percentFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale, { style: 'percent', maximumFractionDigits: 0 });
+    const numberFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
+    const percentFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+        { style: 'percent', maximumFractionDigits: 0 },
+    );
     const serverStatuses = props.uxPreferences?.onboardingChecklist ?? {};
     const [statuses, setStatuses] = useState<StepStatus>(serverStatuses);
     const [pendingStep, setPendingStep] = useState<StepId | null>(null);
@@ -175,7 +180,10 @@ export default function ProgressiveOnboardingChecklist() {
                     </div>
                 </div>
                 <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-                    {translate(locale, 'onboarding.summary', { completed: numberFormatter.format(completedCount), total: numberFormatter.format(STEPS.length) })}
+                    {translate(locale, 'onboarding.summary', {
+                        completed: numberFormatter.format(completedCount),
+                        total: numberFormatter.format(STEPS.length),
+                    })}
                 </span>
             </div>
 
@@ -238,10 +246,17 @@ export default function ProgressiveOnboardingChecklist() {
                                         className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
                                     >
                                         {translate(locale, step.actionKey)}
-                                        {direction === 'rtl' ? <ArrowUpLeft
-                                            className="size-3.5"
-                                            aria-hidden="true"
-                                        /> : <ArrowUpRight className="size-3.5" aria-hidden="true" />}
+                                        {direction === 'rtl' ? (
+                                            <ArrowUpLeft
+                                                className="size-3.5"
+                                                aria-hidden="true"
+                                            />
+                                        ) : (
+                                            <ArrowUpRight
+                                                className="size-3.5"
+                                                aria-hidden="true"
+                                            />
+                                        )}
                                     </Link>
                                 </div>
                             </div>
@@ -262,7 +277,10 @@ export default function ProgressiveOnboardingChecklist() {
                                             className="size-3.5"
                                             aria-hidden="true"
                                         />
-                                        {translate(locale, 'onboarding.state.completed')}
+                                        {translate(
+                                            locale,
+                                            'onboarding.state.completed',
+                                        )}
                                     </Button>
                                 )}
                                 {state === undefined && (
@@ -275,7 +293,10 @@ export default function ProgressiveOnboardingChecklist() {
                                             void updateStep(step.id, 'skipped')
                                         }
                                     >
-                                        {translate(locale, 'onboarding.state.later')}
+                                        {translate(
+                                            locale,
+                                            'onboarding.state.later',
+                                        )}
                                     </Button>
                                 )}
                                 {state !== undefined && (
@@ -288,17 +309,26 @@ export default function ProgressiveOnboardingChecklist() {
                                             void updateStep(step.id, 'pending')
                                         }
                                     >
-                                        {translate(locale, 'onboarding.state.restore')}
+                                        {translate(
+                                            locale,
+                                            'onboarding.state.restore',
+                                        )}
                                     </Button>
                                 )}
                                 {isPending && (
                                     <span className="text-xs text-muted-foreground">
-                                        {translate(locale, 'onboarding.state.saving')}
+                                        {translate(
+                                            locale,
+                                            'onboarding.state.saving',
+                                        )}
                                     </span>
                                 )}
                                 {state === 'skipped' && (
                                     <span className="text-xs text-muted-foreground">
-                                        {translate(locale, 'onboarding.state.skipped')}
+                                        {translate(
+                                            locale,
+                                            'onboarding.state.skipped',
+                                        )}
                                     </span>
                                 )}
                             </div>
