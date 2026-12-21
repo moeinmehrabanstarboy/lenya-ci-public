@@ -48,7 +48,9 @@ function ArticleCardView({ article }: { article: ArticleCard }) {
                     </div>
                 )}
                 {article.cover_image_url && article.cover_caption && (
-                    <p className="px-5 pt-3 text-center text-xs text-muted-foreground">{article.cover_caption}</p>
+                    <p className="px-5 pt-3 text-center text-xs text-muted-foreground">
+                        {article.cover_caption}
+                    </p>
                 )}
                 <div className="space-y-3 p-5">
                     <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
@@ -139,7 +141,9 @@ export default function ArticlesIndex({ featuredArticle, articles }: Props) {
                             </div>
                         </Link>
                         {featuredArticle.cover_caption && (
-                            <p className="mt-2 text-center text-xs text-muted-foreground">{featuredArticle.cover_caption}</p>
+                            <p className="mt-2 text-center text-xs text-muted-foreground">
+                                {featuredArticle.cover_caption}
+                            </p>
                         )}
                     </section>
                 )}
