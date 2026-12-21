@@ -81,6 +81,17 @@ export default function Profile() {
                 profileForm.setData('current_password', '');
                 profileValidation.clearErrors();
             },
+            onError: (errors) => {
+                if (errors.current_password) {
+                    profileForm.setData('current_password', '');
+                    profileValidation.clearFieldError('current_password');
+                    window.requestAnimationFrame(() => {
+                        document
+                            .getElementById('current_password')
+                            ?.focus();
+                    });
+                }
+            },
         });
     }
 
