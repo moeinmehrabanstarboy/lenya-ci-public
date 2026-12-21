@@ -691,6 +691,95 @@ final class WorkspaceProcurementService
         ];
     }
 
+    /**
+     * Export only classified receipt-inspection facts, never free-text reasons,
+     * resolution notes, identities or commercial amounts.
+     *
+     * @return array{count:int,query:\Illuminate\Database\Query\Builder}
+     */
+    public function receiptInspectionExportData(Workspace $workspace, User $actor): array
+    {
+        [$tenant, $lockedWorkspace, $role] = $this->context(
+            $workspace,
+            $actor,
+            'procurement.view',
+            false,
+        );
+        $branchScope = $this->branchScope($tenant, $lockedWorkspace, $actor, $role, false);
+
+        $query = DB::table('procurement_receipt_inspections as inspections')
+            ->join('operations_purchase_receipts as receipts', function ($join): void {
+                $join->on('receipts.tenant_id', '=', 'inspections.tenant_id')
+                    ->on('receipts.workspace_id', '=', 'inspections.workspace_id')
+                    ->on('receipts.id', '=', 'inspections.receipt_id');
+            })
+            ->join('operations_purchase_orders as orders', function ($join): void {
+                $join->on('orders.tenant_id', '=', 'receipts.tenant_id')
+                    ->on('orders.workspace_id', '=', 'receipts.workspace_id')
+                    ->on('orders.id', '=', 'receipts.purchase_order_id');
+            })
+            ->join('procurement_requests as requests', function ($join): void {
+                $join->on('requests.tenant_id', '=', 'orders.tenant_id')
+                    ->on('requests.workspace_id', '=', 'orders.workspace_id')
+                    ->on('requests.purchase_order_id', '=', 'orders.id');
+            })
+            ->join('operations_purchase_receipt_items as receipt_items', function ($join): void {
+                $join->on('receipt_items.tenant_id', '=', 'inspections.tenant_id')
+                    ->on('receipt_items.workspace_id', '=', 'inspections.workspace_id')
+                    ->on('receipt_items.id', '=', 'inspections.receipt_item_id')
+                    ->on('receipt_items.receipt_id', '=', 'inspections.receipt_id');
+            })
+            ->join('operations_purchase_order_items as order_items', function ($join): void {
+                $join->on('order_items.tenant_id', '=', 'receipt_items.tenant_id')
+                    ->on('order_items.workspace_id', '=', 'receipt_items.workspace_id')
+                    ->on('order_items.id', '=', 'receipt_items.purchase_order_item_id')
+                    ->on('order_items.purchase_order_id', '=', 'orders.id');
+            })
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.tenant_id', '=', 'order_items.tenant_id')
+                    ->on('products.workspace_id', '=', 'order_items.workspace_id')
+                    ->on('products.id', '=', 'order_items.product_id');
+            })
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.tenant_id', '=', 'receipts.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'receipts.workspace_id')
+                    ->on('warehouses.id', '=', 'receipts.warehouse_id');
+            })
+            ->leftJoin('branches', function ($join): void {
+                $join->on('branches.tenant_id', '=', 'warehouses.tenant_id')
+                    ->on('branches.workspace_id', '=', 'warehouses.workspace_id')
+                    ->on('branches.id', '=', 'warehouses.branch_id');
+            })
+            ->where('inspections.tenant_id', $tenant->getKey())
+            ->where('inspections.workspace_id', $lockedWorkspace->getKey())
+            ->when($branchScope !== null, fn ($builder) => $builder->whereIn('warehouses.branch_id', $branchScope))
+            ->select([
+                'requests.request_number',
+                'orders.number as purchase_order_number',
+                'receipts.id as receipt_id',
+                'receipts.received_at',
+                'branches.name as branch_name',
+                'warehouses.name as warehouse_name',
+                'products.name as product_name',
+                'products.sku',
+                'receipt_items.quantity as received_quantity',
+                'inspections.inspection_status',
+                'inspections.discrepancy_type',
+                'inspections.discrepancy_quantity',
+                'inspections.resolution_status',
+                'inspections.revision',
+                'inspections.inspected_at',
+                'inspections.updated_at',
+            ])
+            ->orderByDesc('receipts.received_at')
+            ->orderByDesc('inspections.id');
+
+        return [
+            'count' => (clone $query)->count('inspections.id'),
+            'query' => $query,
+        ];
+    }
+
     /** @param array<string, mixed> $data */
     public function configurePolicy(Workspace $workspace, User $actor, array $data): int
     {
