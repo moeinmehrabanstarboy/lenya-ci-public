@@ -152,3 +152,14 @@ The Industry Workflow reads the Manufacturing order only. Manufacturing retains 
 | Manual lot outbound | Optional exact lot filter; otherwise trace service applies FEFO ordering | Canonical inventory movement remains the quantity/valuation authority |
 | Manual serial outbound | Exact number of unique serials equal to the normalized base quantity | Rejects ambiguous quantity-only serial output |
 | Stocktake variance | Existing quick/staged stocktake refuses a non-zero delta for traceable products | Prevents WAC balance diverging from trace units until identity-aware count allocation exists |
+
+
+## Standalone inventory reservations
+
+| Lifecycle | Service / persistence | Guard and effect |
+|---|---|---|
+| Create hold | `SharedOperationsService::reserveManualInventory`; `operations_stock_reservations`; immutable `operations_stock_reservation_events` | Active warehouse, branch permission, unique active untracked stock products, sufficient free stock, payload-bound idempotency; increases reserved quantity only |
+| Release hold | `releaseManualInventoryReservation` | Only active standalone holds; decrements reserved quantity without changing on-hand |
+| Consume hold | `consumeManualInventoryReservation` and canonical `applyStock` | Atomically decrements reserved and on-hand quantities and records an immutable movement with reservation reference |
+| Read model | `records.manualReservations` | Tenant/Workspace and permitted warehouse scope; reservation history is read-only in the list |
+| Tracked stock | — | Lot/serial products are rejected until exact identity allocations are implemented |
