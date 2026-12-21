@@ -140,3 +140,7 @@ Insurance controls cover policy issuance evidence (insurer quote and commission-
 - The server resolves by order number within the exact tenant, Workspace and branch; checks completion timestamp/state, product name, SKU and exact produced quantity.
 - This connects the workflow lifecycle without duplicating Manufacturing's reservations, material consumption, finished-goods receipt, WIP or ledger postings.
 - The control is off by default. No migration or new inventory/accounting side effect is introduced.
+
+## Insurance lifecycle settings correction — 1.26.1
+
+The insurance profile no longer exposes redundant switches for policy reference, claim documentation or insurer decision evidence because those requirements were already unconditionally enforced by the shared server-side lifecycle validator. The remaining optional settings cover insurer quote/commission-policy references before issuance and installment-plan reference before activation. The Manufacturing bridge added in 1.26.0 is independently documented and remains read-only.

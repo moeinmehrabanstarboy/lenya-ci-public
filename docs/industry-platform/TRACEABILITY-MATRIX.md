@@ -105,7 +105,7 @@ The medical-practice feature remains administrative-only; this schema does not a
 | `commercial.catering` | `catering_service.operations` | menu before confirmation; prep reference before preparation; food-safety check before ready |
 | `industrial.workshop`, `industrial.production_unit` | `general_manufacturing.production` | actual output and quality reference before release |
 | `contracting.independent`, `contracting.company` | `contracting_projects.workflow` | due date before approval; valuation before certification; approval evidence before completion |
-| `commercial.insurance_agency` | `insurance_agency.administration` | quote/commission references before issuance; policy/installment references before activation; documentation before claim submission; insurer decision before closure |
+| `commercial.insurance_agency` | `insurance_agency.administration` | **Always-on lifecycle evidence:** policy reference and validity dates before activation; claim documentation before insurer submission; insurer case reference before review; insurer decision reference before decision-recorded/closure. **Optional Workspace settings:** insurer quote and commission-policy references before issuance; installment-plan reference before activation |
 
 All settings are data-only, bounded and optional by default. Insurance records are administrative evidence only and do not implement underwriting or payout calculations.
 

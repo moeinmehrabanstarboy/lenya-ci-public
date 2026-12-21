@@ -165,3 +165,7 @@ Insurance settings remain administrative: they can require references to insurer
 ### Manufacturing module handoff in 1.26.0
 
 General manufacturing workspaces can optionally require a completed order from Lenya's Manufacturing module before releasing a generic production job. The reference must match the same branch, product name, SKU and exact produced quantity. This is a read-only handoff; all stock and accounting effects remain in Manufacturing.
+
+### Insurance workflow invariant correction — 1.26.1
+
+The insurance workflow now exposes only genuinely optional Workspace policy settings for insurer quote, commission-policy and installment-plan references. Policy identity/validity, claim documentation, insurer case reference and insurer decision evidence are mandatory server-side lifecycle requirements and cannot be disabled by Workspace configuration. No underwriting, coverage, premium, claim-adjudication or payout calculation is performed.

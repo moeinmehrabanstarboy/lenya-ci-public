@@ -252,3 +252,12 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - Missing, cross-branch, incomplete, wrong-product/SKU and different-quantity references are rejected. A valid completed same-branch reference permits release.
 - The handoff is read-only: no second stock receipt, material issue, WIP entry or ledger posting is emitted by Industry Workflow.
 - Regression tests are authored but not executed pending the final validation phase.
+
+## Insurance lifecycle acceptance — 1.26.1
+
+- Policy identity and validity dates are mandatory before activation.
+- Claim documentation is mandatory before insurer submission.
+- Insurer case reference is mandatory before review; insurer decision reference is mandatory before decision-recorded and closure.
+- These are always-on workflow invariants, not Workspace switches.
+- Optional settings are limited to insurer quote and commission-policy references before issuance, and installment-plan reference before activation.
+- Unit/Feature regression code is authored but not executed; exact-head acceptance remains pending.

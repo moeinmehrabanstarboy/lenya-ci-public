@@ -2829,3 +2829,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Observed protected refs: `development=abdd55484c8502d63508554e6a93f324cce50d04`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. PR #174 remains open/Draft/unmerged. No merge, rebase, cherry-pick, force-push or PR state change.
 - Consolidated SQLite/PHPUnit, formatter/static, frontend, MySQL 8.4 migration/rollback-reapply, dependency/security and WAMP/browser validation remain deferred to the final stage.
 - Next: continue checking safe serial/lot/product traceability and any industry-specific stock handoffs while preserving the single-owner Operations/Manufacturing posting boundaries.
+
+## Insurance lifecycle invariants and Manufacturing test revision — Industry Pack 1.26.1
+
+- Active branch: `feature/lenya-industry-pack-platform`; source HEAD before this checkpoint update: `0aa411801ff80ca4ed9691fb59f24ab2c4a52f36`.
+- Pack version: `1.26.1`.
+- Insurance settings schema cleanup: removed redundant switches for policy reference before activation, claim documentation before insurer submission, and insurer decision before closure. These are mandatory in the shared server-owned stage-evidence map. Optional settings remain for quote/commission references before issuance and installment-plan reference before activation.
+- The Manufacturing handoff regression now advances the actual returned workflow record and its revision after each invalid reference; the final positive case uses the latest revision. The backend handoff continues to verify same tenant/Workspace/branch, completed timestamp/state, product name/SKU and exact produced quantity before release.
+- Code commit: `0aa411801ff80ca4ed9691fb59f24ab2c4a52f36`. Documentation now reconciles insurance invariants and optional settings.
+- Tests remain unexecuted by request; formatter, static analysis, frontend build, SQLite/PHPUnit, MySQL 8.4, migration rollback/reapply, dependency/security audits and browser/WAMP acceptance remain for the final phase.
+- No changes to `development` or `main`; no merge, rebase, cherry-pick, force update or PR merge.
+- Next: continue safe, evidence-backed industry handoffs without activating unapproved legal, tax, accounting or vendor-specific policy.

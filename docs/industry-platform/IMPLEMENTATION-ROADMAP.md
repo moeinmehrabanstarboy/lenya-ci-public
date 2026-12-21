@@ -266,8 +266,8 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - **1.20.0 — Catering:** menu reference before confirmation, preparation reference before preparation and food-safety check reference before `ready`.
 - **1.21.0 — General manufacturing:** optionally require actual output (including an explicit zero) and a quality-check reference before release.
 - **1.22.0 — Contracting:** optionally require due date before approval, valuation reference before certification and approval reference before completion.
-- **1.23.0 — Insurance administration:** a single `insurance_agency.administration` schema can require policy reference before activation, claim documentation before submission and insurer decision before claim closure.
-- **1.24.0–1.25.0 — Insurance issuance:** add insurer quote reference and commission-policy reference gates before issuance, plus an installment-plan reference gate before activation. Consolidate these into the existing insurance administration schema (no duplicate profile mapping/schema).
+- **1.23.0 — Insurance administration:** server-owned lifecycle invariants always require policy reference/validity dates, claim documentation, insurer case reference and insurer decision reference at their respective stages. These are not user-toggleable settings.
+- **1.24.0–1.25.0 — Insurance issuance:** add optional Workspace settings for insurer quote and commission-policy references before issuance, plus an installment-plan reference before activation. These remain in the single insurance administration schema.
 - All controls are data-only, server-owned and optional by default. No automated underwriting, coverage calculation, accounting settlement, machine control or hazardous-material handling is introduced.
 - Registry schema-ID expectations now enumerate every registered schema. Manifest version assertions compare with the trusted configured version instead of pinning old release literals.
 - New Unit/Feature regressions are authored but not executed. The consolidated final validation matrix remains open.
@@ -297,3 +297,10 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 4. Keep the handoff read-only. Inventory receipts, material consumption, WIP and accounting continue to be performed only by the Manufacturing module.
 5. Add Unit/Feature regression coverage for defaults and rejected/accepted reference cases. Tests remain written but unexecuted.
 6. No database migration is required. Final exact-HEAD SQLite/MySQL/PHPUnit, static, frontend, security and browser validation remains open.
+
+## Delivered increment — Industry Pack 1.26.1: insurance lifecycle invariants
+
+- Removed three redundant toggles for policy reference, claim documentation and insurer decision because the shared server-owned stage-evidence map already requires them regardless of Workspace settings.
+- Kept optional insurer quote, commission-policy and installment-plan references in the single insurance-administration schema.
+- Generic manufacturing handoff coverage from 1.26.0 now advances the returned item revision across each invalid-reference attempt, preventing stale-revision test requests.
+- Regression code remains authored but unexecuted. All final exact-HEAD validations remain deferred.
