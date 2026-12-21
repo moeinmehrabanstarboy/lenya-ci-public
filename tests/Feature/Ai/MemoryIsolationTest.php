@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Memory\MemoryContextProvider;
 use App\Ai\Memory\MemoryService;
+use App\Models\AiConversation;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -355,6 +357,62 @@ class MemoryIsolationTest extends TestCase
         ]);
 
         $this->assertCount(0, app(MemoryService::class)->list($owner, 'private')['items']);
+    }
+
+
+    public function test_disabled_account_cannot_read_or_write_private_ai_memory_or_conversations(): void
+    {
+        $owner = User::factory()->create();
+        $memories = app(MemoryService::class);
+        $memories->create($owner, 'private', $this->memoryInput('private memory before disable'));
+
+        AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'scope' => 'private',
+            'title' => 'Private AI conversation',
+        ]);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            $memories->list($owner, 'private');
+            $this->fail('Disabled account must not read private AI memory through a direct service call.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('ai_private_memories', 1);
+        }
+
+        try {
+            $memories->create($owner, 'private', $this->memoryInput('must not be written'));
+            $this->fail('Disabled account must not create private AI memory.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('ai_private_memories', 1);
+        }
+
+        $this->assertFalse(app(ConversationAccess::class)->queryFor($owner)->exists());
+    }
+
+    public function test_suspended_tenant_member_cannot_read_workspace_ai_memory_with_an_active_workspace_pivot(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        $memories = app(MemoryService::class);
+        $memories->create($owner, 'workspace', $this->memoryInput('workspace memory'));
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'status' => 'active',
+        ]);
+
+        $this->expectException(AuthorizationException::class);
+        $memories->list($owner, 'workspace');
     }
 
     private function registerKnowledgeApiRoutes(): void
