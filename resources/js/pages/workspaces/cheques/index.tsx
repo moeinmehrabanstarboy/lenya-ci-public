@@ -683,7 +683,10 @@ export default function WorkspaceChequesPage() {
                                 <div className="grid gap-3 md:grid-cols-3">
                                     <label className="space-y-1">
                                         <span className="text-xs text-muted-foreground">
-                                            {translate(locale, 'cheques.field.printTemplate')}
+                                            {translate(
+                                                locale,
+                                                'cheques.field.printTemplate',
+                                            )}
                                         </span>
                                         <input
                                             id="cheque-print-template-name"
@@ -739,7 +742,10 @@ export default function WorkspaceChequesPage() {
                                     </label>
                                     <label className="space-y-1">
                                         <span className="text-xs text-muted-foreground">
-                                            {translate(locale, 'cheques.field.paperSize')}
+                                            {translate(
+                                                locale,
+                                                'cheques.field.paperSize',
+                                            )}
                                         </span>
                                         <select
                                             id="cheque-print-paper-size"
@@ -800,7 +806,10 @@ export default function WorkspaceChequesPage() {
                                     </label>
                                     <label className="space-y-1">
                                         <span className="text-xs text-muted-foreground">
-                                            {translate(locale, 'cheques.field.headerText')}
+                                            {translate(
+                                                locale,
+                                                'cheques.field.headerText',
+                                            )}
                                         </span>
                                         <input
                                             id="cheque-print-header-text"
@@ -856,7 +865,10 @@ export default function WorkspaceChequesPage() {
                                 </div>
                                 <label className="block space-y-1">
                                     <span className="text-xs text-muted-foreground">
-                                        {translate(locale, 'cheques.field.footerText')}
+                                        {translate(
+                                            locale,
+                                            'cheques.field.footerText',
+                                        )}
                                     </span>
                                     <textarea
                                         id="cheque-print-footer-text"
@@ -1017,8 +1029,10 @@ export default function WorkspaceChequesPage() {
                                 preserveState: true,
                                 preserveScroll: true,
                                 replace: true,
-                                onSuccess: () => chequeFilterValidation.clearErrors(),
-                                onError: () => focusInvalid('cheque-filter-form'),
+                                onSuccess: () =>
+                                    chequeFilterValidation.clearErrors(),
+                                onError: () =>
+                                    focusInvalid('cheque-filter-form'),
                             },
                         );
                     }}
@@ -1026,21 +1040,29 @@ export default function WorkspaceChequesPage() {
                 >
                     <label className="space-y-1">
                         <span className="text-xs text-muted-foreground">
-                            {translate(locale, 'cheques.field.search')} · شماره، طرف حساب، بانک یا مرجع
+                            {translate(locale, 'cheques.field.search')} · شماره،
+                            طرف حساب، بانک یا مرجع
                         </span>
                         <input
                             id="cheque-filter-search"
                             value={filterForm.data.search}
                             onChange={(event) => {
-                                filterForm.setData('search', event.target.value);
+                                filterForm.setData(
+                                    'search',
+                                    event.target.value,
+                                );
                                 filterForm.clearErrors('search');
-                                chequeFilterValidation.clearFieldError('search');
+                                chequeFilterValidation.clearFieldError(
+                                    'search',
+                                );
                             }}
-                            onBlur={() => chequeFilterValidation.validateField('search')}
+                            onBlur={() =>
+                                chequeFilterValidation.validateField('search')
+                            }
                             maxLength={100}
                             aria-invalid={Boolean(
                                 filterForm.errors.search ??
-                                    chequeFilterValidation.errors.search,
+                                chequeFilterValidation.errors.search,
                             )}
                             aria-describedby={
                                 filterForm.errors.search ||
@@ -1068,14 +1090,23 @@ export default function WorkspaceChequesPage() {
                             id="cheque-filter-direction"
                             value={filterForm.data.direction}
                             onChange={(event) => {
-                                filterForm.setData('direction', event.target.value);
+                                filterForm.setData(
+                                    'direction',
+                                    event.target.value,
+                                );
                                 filterForm.clearErrors('direction');
-                                chequeFilterValidation.clearFieldError('direction');
+                                chequeFilterValidation.clearFieldError(
+                                    'direction',
+                                );
                             }}
-                            onBlur={() => chequeFilterValidation.validateField('direction')}
+                            onBlur={() =>
+                                chequeFilterValidation.validateField(
+                                    'direction',
+                                )
+                            }
                             aria-invalid={Boolean(
                                 filterForm.errors.direction ??
-                                    chequeFilterValidation.errors.direction,
+                                chequeFilterValidation.errors.direction,
                             )}
                             aria-describedby={
                                 filterForm.errors.direction ||
@@ -1106,14 +1137,21 @@ export default function WorkspaceChequesPage() {
                             id="cheque-filter-status"
                             value={filterForm.data.status}
                             onChange={(event) => {
-                                filterForm.setData('status', event.target.value);
+                                filterForm.setData(
+                                    'status',
+                                    event.target.value,
+                                );
                                 filterForm.clearErrors('status');
-                                chequeFilterValidation.clearFieldError('status');
+                                chequeFilterValidation.clearFieldError(
+                                    'status',
+                                );
                             }}
-                            onBlur={() => chequeFilterValidation.validateField('status')}
+                            onBlur={() =>
+                                chequeFilterValidation.validateField('status')
+                            }
                             aria-invalid={Boolean(
                                 filterForm.errors.status ??
-                                    chequeFilterValidation.errors.status,
+                                chequeFilterValidation.errors.status,
                             )}
                             aria-describedby={
                                 filterForm.errors.status ||
@@ -1148,14 +1186,23 @@ export default function WorkspaceChequesPage() {
                             id="cheque-filter-branch"
                             value={filterForm.data.branch_id}
                             onChange={(event) => {
-                                filterForm.setData('branch_id', event.target.value);
+                                filterForm.setData(
+                                    'branch_id',
+                                    event.target.value,
+                                );
                                 filterForm.clearErrors('branch_id');
-                                chequeFilterValidation.clearFieldError('branch_id');
+                                chequeFilterValidation.clearFieldError(
+                                    'branch_id',
+                                );
                             }}
-                            onBlur={() => chequeFilterValidation.validateField('branch_id')}
+                            onBlur={() =>
+                                chequeFilterValidation.validateField(
+                                    'branch_id',
+                                )
+                            }
                             aria-invalid={Boolean(
                                 filterForm.errors.branch_id ??
-                                    chequeFilterValidation.errors.branch_id,
+                                chequeFilterValidation.errors.branch_id,
                             )}
                             aria-describedby={
                                 filterForm.errors.branch_id ||
@@ -1189,14 +1236,21 @@ export default function WorkspaceChequesPage() {
                             id="cheque-filter-per-page"
                             value={filterForm.data.per_page}
                             onChange={(event) => {
-                                filterForm.setData('per_page', event.target.value);
+                                filterForm.setData(
+                                    'per_page',
+                                    event.target.value,
+                                );
                                 filterForm.clearErrors('per_page');
-                                chequeFilterValidation.clearFieldError('per_page');
+                                chequeFilterValidation.clearFieldError(
+                                    'per_page',
+                                );
                             }}
-                            onBlur={() => chequeFilterValidation.validateField('per_page')}
+                            onBlur={() =>
+                                chequeFilterValidation.validateField('per_page')
+                            }
                             aria-invalid={Boolean(
                                 filterForm.errors.per_page ??
-                                    chequeFilterValidation.errors.per_page,
+                                chequeFilterValidation.errors.per_page,
                             )}
                             aria-describedby={
                                 filterForm.errors.per_page ||
@@ -2706,8 +2760,13 @@ export default function WorkspaceChequesPage() {
                                         <button
                                             key={status}
                                             type="button"
-                                            disabled={transitioningChequeId !== null}
-                                            aria-busy={transitioningChequeId === item.id}
+                                            disabled={
+                                                transitioningChequeId !== null
+                                            }
+                                            aria-busy={
+                                                transitioningChequeId ===
+                                                item.id
+                                            }
                                             onClick={() =>
                                                 transition(item, status)
                                             }
