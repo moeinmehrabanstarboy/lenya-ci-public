@@ -62,7 +62,8 @@ export function validateSmartForm<T extends Record<string, unknown>>(
     onlyField?: keyof T,
 ): SmartFormErrors<T> {
     const errors: SmartFormErrors<T> = {};
-    const fields = onlyField === undefined ? Object.keys(schema) : [String(onlyField)];
+    const fields =
+        onlyField === undefined ? Object.keys(schema) : [String(onlyField)];
 
     for (const rawField of fields) {
         const field = rawField as keyof T;
@@ -106,25 +107,38 @@ export function validateSmartForm<T extends Record<string, unknown>>(
         const text = String(value).trim();
         const normalizedText = normalizeDigits(text);
 
-        if (rule.type === 'email' &&
-            !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text)) {
-            errors[field] = formatRuleMessage(locale, 'email', { field: label });
+        if (
+            rule.type === 'email' &&
+            !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text)
+        ) {
+            errors[field] = formatRuleMessage(locale, 'email', {
+                field: label,
+            });
             continue;
         }
 
-        if (rule.type === 'phone' &&
+        if (
+            rule.type === 'phone' &&
             (!/^[+\d][\d\s().-]*$/.test(normalizedText) ||
                 normalizedText.replace(/\D/g, '').length < 7 ||
-                normalizedText.replace(/\D/g, '').length > 15)) {
-            errors[field] = formatRuleMessage(locale, 'phone', { field: label });
+                normalizedText.replace(/\D/g, '').length > 15)
+        ) {
+            errors[field] = formatRuleMessage(locale, 'phone', {
+                field: label,
+            });
             continue;
         }
 
         if (rule.type === 'number') {
             const numeric = Number(normalizedText);
 
-            if (!Number.isFinite(numeric) || (rule.integer && !Number.isInteger(numeric))) {
-                errors[field] = formatRuleMessage(locale, 'number', { field: label });
+            if (
+                !Number.isFinite(numeric) ||
+                (rule.integer && !Number.isInteger(numeric))
+            ) {
+                errors[field] = formatRuleMessage(locale, 'number', {
+                    field: label,
+                });
                 continue;
             }
 
@@ -173,7 +187,9 @@ export function validateSmartForm<T extends Record<string, unknown>>(
         if (rule.type === 'date') {
             const parsedDate = Date.parse(normalizedText);
             if (!Number.isFinite(parsedDate)) {
-                errors[field] = formatRuleMessage(locale, 'date', { field: label });
+                errors[field] = formatRuleMessage(locale, 'date', {
+                    field: label,
+                });
                 continue;
             }
         }

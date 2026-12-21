@@ -79,9 +79,7 @@ export default function ProgressiveOnboardingChecklist() {
 
     useEffect(() => {
         const handleCompleted = (event: Event) => {
-            const step = (
-                event as CustomEvent<{ step?: StepId }>
-            ).detail?.step;
+            const step = (event as CustomEvent<{ step?: StepId }>).detail?.step;
 
             if (!step || !STEPS.some((item) => item.id === step)) return;
 
