@@ -34,10 +34,6 @@ final class ManageTenantMembers
             throw new AuthorizationException('A Tenant owner cannot change their own Tenant membership here.');
         }
 
-        if ($actor->disabled_at !== null) {
-            throw new AuthorizationException('A disabled account cannot manage Tenant memberships.');
-        }
-
         $tenantId = $this->currentTenant->id();
 
         if (! $tenantId) {
