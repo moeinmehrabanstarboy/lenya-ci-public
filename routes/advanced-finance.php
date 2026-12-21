@@ -49,6 +49,10 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('stocktake')->whereNumber('item')
             ->middleware(['workspace.module:finance', 'throttle:10,1'])
             ->name('workspaces.fixed-assets.stocktakes.items.update');
+        Route::patch('/fixed-assets/stocktakes/{stocktake}/items/{item}/resolution', [WorkspaceFixedAssetController::class, 'resolveStocktakeItem'])
+            ->whereNumber('stocktake')->whereNumber('item')
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.fixed-assets.stocktakes.items.resolution');
         Route::post('/fixed-assets/stocktakes/{stocktake}/complete', [WorkspaceFixedAssetController::class, 'completeStocktake'])
             ->whereNumber('stocktake')
             ->middleware(['workspace.module:finance', 'throttle:5,1'])

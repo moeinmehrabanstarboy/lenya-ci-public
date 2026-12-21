@@ -394,8 +394,15 @@ final class WorkspaceFixedAssetController extends Controller
             ->map(static fn (object $user): array => ['id' => (int) $user->id, 'name' => (string) $user->name])
             ->all();
 
+        $openDiscrepancyCount = FixedAssetStocktakeItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('stocktake_id', $session->getKey())
+            ->where('resolution_status', 'open')
+            ->count();
+
         $items = FixedAssetStocktakeItem::query()
-            ->with(['counter:id,name', 'observedCustodian:id,name'])
+            ->with(['counter:id,name', 'observedCustodian:id,name', 'resolver:id,name'])
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('stocktake_id', $session->getKey())
@@ -417,6 +424,13 @@ final class WorkspaceFixedAssetController extends Controller
                 'revision' => (int) $item->revision,
                 'countedAt' => $item->counted_at?->toIso8601String(),
                 'counter' => $item->counter?->name,
+                'resolutionStatus' => $item->resolution_status,
+                'resolutionAction' => $item->resolution_action,
+                'resolutionReference' => $item->resolution_reference,
+                'resolutionNote' => $item->resolution_note,
+                'resolutionRevision' => (int) $item->resolution_revision,
+                'resolvedAt' => $item->resolved_at?->toIso8601String(),
+                'resolver' => $item->resolver?->name,
             ]);
 
         $events = FixedAssetStocktakeEvent::query()
@@ -448,6 +462,7 @@ final class WorkspaceFixedAssetController extends Controller
                 'countedCount' => (int) $session->counted_count,
                 'foundCount' => (int) $session->found_count,
                 'missingCount' => (int) $session->missing_count,
+                'openDiscrepancyCount' => (int) $openDiscrepancyCount,
                 'revision' => (int) $session->revision,
                 'startedAt' => $session->started_at?->toIso8601String(),
                 'completedAt' => $session->completed_at?->toIso8601String(),
@@ -500,6 +515,26 @@ final class WorkspaceFixedAssetController extends Controller
         $assets->recordStocktakeItem($workspace, $stocktake, $item, $request->user(), $validated);
 
         return back()->with('status', 'fixed-asset-stocktake-item-counted');
+    }
+
+    public function resolveStocktakeItem(
+        Request $request,
+        Workspace $workspace,
+        FixedAssetStocktake $stocktake,
+        FixedAssetStocktakeItem $item,
+        WorkspaceFixedAssetService $assets,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'revision' => ['required', 'integer', 'min:0'],
+            'resolution_action' => ['required', 'in:asset_located,transfer_reference_recorded,maintenance_reference_recorded,disposal_documentation_recorded,no_change_required'],
+            'resolution_reference' => ['required_if:resolution_action,transfer_reference_recorded,maintenance_reference_recorded,disposal_documentation_recorded', 'nullable', 'string', 'max:150'],
+            'resolution_note' => ['required', 'string', 'min:2', 'max:1000'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $assets->resolveStocktakeItem($workspace, $stocktake, $item, $request->user(), $validated);
+
+        return back()->with('status', 'fixed-asset-stocktake-discrepancy-resolved');
     }
 
     public function completeStocktake(

@@ -60,6 +60,11 @@ class FixedAssetStocktakeItem extends Model
         return $this->belongsTo(User::class, 'counted_by');
     }
 
+    public function resolver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'resolved_by');
+    }
+
     public function observedCustodian(): BelongsTo
     {
         return $this->belongsTo(User::class, 'observed_custodian_user_id');
