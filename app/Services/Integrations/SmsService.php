@@ -575,7 +575,16 @@ final class SmsService
         array $variables = [],
         bool $trustedOperation = false,
     ): ?int {
-        [$tenant, $workspace] = $this->context($workspaceId, $actor, ! $trustedOperation, $trustedOperation);
+        return DB::transaction(function () use (
+            $workspaceId,
+            $partyId,
+            $actor,
+            $eventKey,
+            $sourceId,
+            $variables,
+            $trustedOperation,
+        ): ?int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, ! $trustedOperation, $trustedOperation);
         $settings = DB::table('sms_workspace_settings')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -635,6 +644,7 @@ final class SmsService
 
             return null;
         }
+        });
     }
 
     public function sendBulk(int $workspaceId, User $actor, array $partyIds, string $body, string $category, string $batchKey): array
