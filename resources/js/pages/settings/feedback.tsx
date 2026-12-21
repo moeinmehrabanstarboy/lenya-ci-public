@@ -218,7 +218,7 @@ export default function ProductFeedback({
                                 form.setData('feature_key', event.target.value)
                             }
                         >
-                            <option value="">بدون انتخاب</option>
+                            <option value="">{translate(locale, 'feedback.none')}</option>
                             {featureKeys.map((feature) => (
                                 <option key={feature} value={feature}>
                                     {featureLabelKeys[feature]
