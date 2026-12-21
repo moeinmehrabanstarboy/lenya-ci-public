@@ -378,10 +378,7 @@ export default function WorkspaceChequesPage() {
 
     function submitPrintLayout(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (
-            !props.canManagePrintLayout ||
-            printLayoutForm.processing
-        ) return;
+        if (!props.canManagePrintLayout || printLayoutForm.processing) return;
 
         if (!printLayoutValidation.validate()) {
             focusInvalid('cheque-print-layout-form');
@@ -652,20 +649,38 @@ export default function WorkspaceChequesPage() {
                                             id="cheque-print-template-name"
                                             required
                                             maxLength={80}
-                                            value={printLayoutForm.data.template_name}
+                                            value={
+                                                printLayoutForm.data
+                                                    .template_name
+                                            }
                                             onChange={(event) => {
-                                                printLayoutForm.setData('template_name', event.target.value);
-                                                printLayoutForm.clearErrors('template_name');
-                                                printLayoutValidation.clearFieldError('template_name');
+                                                printLayoutForm.setData(
+                                                    'template_name',
+                                                    event.target.value,
+                                                );
+                                                printLayoutForm.clearErrors(
+                                                    'template_name',
+                                                );
+                                                printLayoutValidation.clearFieldError(
+                                                    'template_name',
+                                                );
                                             }}
-                                            onBlur={() => printLayoutValidation.validateField('template_name')}
+                                            onBlur={() =>
+                                                printLayoutValidation.validateField(
+                                                    'template_name',
+                                                )
+                                            }
                                             aria-invalid={Boolean(
-                                                printLayoutForm.errors.template_name ??
-                                                    printLayoutValidation.errors.template_name,
+                                                printLayoutForm.errors
+                                                    .template_name ??
+                                                printLayoutValidation.errors
+                                                    .template_name,
                                             )}
                                             aria-describedby={
-                                                printLayoutForm.errors.template_name ||
-                                                printLayoutValidation.errors.template_name
+                                                printLayoutForm.errors
+                                                    .template_name ||
+                                                printLayoutValidation.errors
+                                                    .template_name
                                                     ? 'cheque-print-template-name-error'
                                                     : undefined
                                             }
@@ -675,8 +690,10 @@ export default function WorkspaceChequesPage() {
                                             id="cheque-print-template-name-error"
                                             role="alert"
                                             message={
-                                                printLayoutForm.errors.template_name ??
-                                                printLayoutValidation.errors.template_name
+                                                printLayoutForm.errors
+                                                    .template_name ??
+                                                printLayoutValidation.errors
+                                                    .template_name
                                             }
                                         />
                                     </label>
@@ -687,23 +704,38 @@ export default function WorkspaceChequesPage() {
                                         <select
                                             id="cheque-print-paper-size"
                                             required
-                                            value={printLayoutForm.data.paper_size}
+                                            value={
+                                                printLayoutForm.data.paper_size
+                                            }
                                             onChange={(event) => {
                                                 printLayoutForm.setData(
                                                     'paper_size',
-                                                    event.target.value as PrintLayout['paperSize'],
+                                                    event.target
+                                                        .value as PrintLayout['paperSize'],
                                                 );
-                                                printLayoutForm.clearErrors('paper_size');
-                                                printLayoutValidation.clearFieldError('paper_size');
+                                                printLayoutForm.clearErrors(
+                                                    'paper_size',
+                                                );
+                                                printLayoutValidation.clearFieldError(
+                                                    'paper_size',
+                                                );
                                             }}
-                                            onBlur={() => printLayoutValidation.validateField('paper_size')}
+                                            onBlur={() =>
+                                                printLayoutValidation.validateField(
+                                                    'paper_size',
+                                                )
+                                            }
                                             aria-invalid={Boolean(
-                                                printLayoutForm.errors.paper_size ??
-                                                    printLayoutValidation.errors.paper_size,
+                                                printLayoutForm.errors
+                                                    .paper_size ??
+                                                printLayoutValidation.errors
+                                                    .paper_size,
                                             )}
                                             aria-describedby={
-                                                printLayoutForm.errors.paper_size ||
-                                                printLayoutValidation.errors.paper_size
+                                                printLayoutForm.errors
+                                                    .paper_size ||
+                                                printLayoutValidation.errors
+                                                    .paper_size
                                                     ? 'cheque-print-paper-size-error'
                                                     : undefined
                                             }
@@ -719,8 +751,10 @@ export default function WorkspaceChequesPage() {
                                             id="cheque-print-paper-size-error"
                                             role="alert"
                                             message={
-                                                printLayoutForm.errors.paper_size ??
-                                                printLayoutValidation.errors.paper_size
+                                                printLayoutForm.errors
+                                                    .paper_size ??
+                                                printLayoutValidation.errors
+                                                    .paper_size
                                             }
                                         />
                                     </label>
@@ -731,20 +765,37 @@ export default function WorkspaceChequesPage() {
                                         <input
                                             id="cheque-print-header-text"
                                             maxLength={180}
-                                            value={printLayoutForm.data.header_text}
+                                            value={
+                                                printLayoutForm.data.header_text
+                                            }
                                             onChange={(event) => {
-                                                printLayoutForm.setData('header_text', event.target.value);
-                                                printLayoutForm.clearErrors('header_text');
-                                                printLayoutValidation.clearFieldError('header_text');
+                                                printLayoutForm.setData(
+                                                    'header_text',
+                                                    event.target.value,
+                                                );
+                                                printLayoutForm.clearErrors(
+                                                    'header_text',
+                                                );
+                                                printLayoutValidation.clearFieldError(
+                                                    'header_text',
+                                                );
                                             }}
-                                            onBlur={() => printLayoutValidation.validateField('header_text')}
+                                            onBlur={() =>
+                                                printLayoutValidation.validateField(
+                                                    'header_text',
+                                                )
+                                            }
                                             aria-invalid={Boolean(
-                                                printLayoutForm.errors.header_text ??
-                                                    printLayoutValidation.errors.header_text,
+                                                printLayoutForm.errors
+                                                    .header_text ??
+                                                printLayoutValidation.errors
+                                                    .header_text,
                                             )}
                                             aria-describedby={
-                                                printLayoutForm.errors.header_text ||
-                                                printLayoutValidation.errors.header_text
+                                                printLayoutForm.errors
+                                                    .header_text ||
+                                                printLayoutValidation.errors
+                                                    .header_text
                                                     ? 'cheque-print-header-error'
                                                     : undefined
                                             }
@@ -755,8 +806,10 @@ export default function WorkspaceChequesPage() {
                                             id="cheque-print-header-error"
                                             role="alert"
                                             message={
-                                                printLayoutForm.errors.header_text ??
-                                                printLayoutValidation.errors.header_text
+                                                printLayoutForm.errors
+                                                    .header_text ??
+                                                printLayoutValidation.errors
+                                                    .header_text
                                             }
                                         />
                                     </label>
@@ -771,18 +824,33 @@ export default function WorkspaceChequesPage() {
                                         rows={2}
                                         value={printLayoutForm.data.footer_text}
                                         onChange={(event) => {
-                                            printLayoutForm.setData('footer_text', event.target.value);
-                                            printLayoutForm.clearErrors('footer_text');
-                                            printLayoutValidation.clearFieldError('footer_text');
+                                            printLayoutForm.setData(
+                                                'footer_text',
+                                                event.target.value,
+                                            );
+                                            printLayoutForm.clearErrors(
+                                                'footer_text',
+                                            );
+                                            printLayoutValidation.clearFieldError(
+                                                'footer_text',
+                                            );
                                         }}
-                                        onBlur={() => printLayoutValidation.validateField('footer_text')}
+                                        onBlur={() =>
+                                            printLayoutValidation.validateField(
+                                                'footer_text',
+                                            )
+                                        }
                                         aria-invalid={Boolean(
-                                            printLayoutForm.errors.footer_text ??
-                                                printLayoutValidation.errors.footer_text,
+                                            printLayoutForm.errors
+                                                .footer_text ??
+                                            printLayoutValidation.errors
+                                                .footer_text,
                                         )}
                                         aria-describedby={
-                                            printLayoutForm.errors.footer_text ||
-                                            printLayoutValidation.errors.footer_text
+                                            printLayoutForm.errors
+                                                .footer_text ||
+                                            printLayoutValidation.errors
+                                                .footer_text
                                                 ? 'cheque-print-footer-error'
                                                 : undefined
                                         }
@@ -793,8 +861,10 @@ export default function WorkspaceChequesPage() {
                                         id="cheque-print-footer-error"
                                         role="alert"
                                         message={
-                                            printLayoutForm.errors.footer_text ??
-                                            printLayoutValidation.errors.footer_text
+                                            printLayoutForm.errors
+                                                .footer_text ??
+                                            printLayoutValidation.errors
+                                                .footer_text
                                         }
                                     />
                                 </label>
@@ -853,10 +923,18 @@ export default function WorkspaceChequesPage() {
                                         </label>
                                     ))}
                                 </div>
-                                {(Object.keys(printLayoutForm.errors).length > 0 ||
-                                    Object.keys(printLayoutValidation.errors).length > 0) && (
-                                    <p role="alert" className="text-sm text-destructive">
-                                        {translate(locale, 'forms.validation.summary')}
+                                {(Object.keys(printLayoutForm.errors).length >
+                                    0 ||
+                                    Object.keys(printLayoutValidation.errors)
+                                        .length > 0) && (
+                                    <p
+                                        role="alert"
+                                        className="text-sm text-destructive"
+                                    >
+                                        {translate(
+                                            locale,
+                                            'forms.validation.summary',
+                                        )}
                                     </p>
                                 )}
                                 <Button
@@ -2652,7 +2730,9 @@ function ReverseChequeSettlementForm({
         if (!validation.validate()) {
             window.requestAnimationFrame(() => {
                 document
-                    .getElementById(`cheque-settlement-reversal-reason-${chequeId}`)
+                    .getElementById(
+                        `cheque-settlement-reversal-reason-${chequeId}`,
+                    )
                     ?.focus();
             });
             return;
@@ -2673,7 +2753,9 @@ function ReverseChequeSettlementForm({
                 onError: () => {
                     window.requestAnimationFrame(() => {
                         document
-                            .getElementById(`cheque-settlement-reversal-reason-${chequeId}`)
+                            .getElementById(
+                                `cheque-settlement-reversal-reason-${chequeId}`,
+                            )
                             ?.focus();
                     });
                 },
