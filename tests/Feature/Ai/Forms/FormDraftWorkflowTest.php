@@ -611,6 +611,148 @@ class FormDraftWorkflowTest extends TestCase
         }
     }
 
+    public function test_form_registry_localizes_display_metadata_without_changing_form_contracts(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $context['conversation_scope'] = 'workspace';
+
+        $originalLocale = app()->getLocale();
+        $schemas = [];
+        $fieldContracts = [];
+        $expected = [
+            'fa' => [
+                'projectTitle' => 'ثبت پروژه',
+                'projectField' => 'عنوان پروژه',
+                'branchCreateTitle' => 'ایجاد شعبه',
+                'branchName' => 'نام شعبه',
+                'branchNamePlaceholder' => 'مثلاً شعبه مرکزی',
+                'status' => 'وضعیت',
+                'active' => 'فعال',
+                'inactive' => 'غیرفعال',
+                'branchUpdateTitle' => 'ویرایش مشخصات شعبه',
+                'branchUpdateName' => 'نام شعبه از فهرست مجاز',
+            ],
+            'en' => [
+                'projectTitle' => 'Create project',
+                'projectField' => 'Project title',
+                'branchCreateTitle' => 'Create branch',
+                'branchName' => 'Branch name',
+                'branchNamePlaceholder' => 'For example: Central branch',
+                'status' => 'Status',
+                'active' => 'Active',
+                'inactive' => 'Inactive',
+                'branchUpdateTitle' => 'Update branch details',
+                'branchUpdateName' => 'Branch name from the authorized list',
+            ],
+            'zh' => [
+                'projectTitle' => '创建项目',
+                'projectField' => '项目名称',
+                'branchCreateTitle' => '创建分支',
+                'branchName' => '分支名称',
+                'branchNamePlaceholder' => '例如：中央分支',
+                'status' => '状态',
+                'active' => '启用',
+                'inactive' => '停用',
+                'branchUpdateTitle' => '更新分支信息',
+                'branchUpdateName' => '从授权列表中选择的分支名称',
+            ],
+            'fr' => [
+                'projectTitle' => 'Créer un projet',
+                'projectField' => 'Titre du projet',
+                'branchCreateTitle' => 'Créer une succursale',
+                'branchName' => 'Nom de la succursale',
+                'branchNamePlaceholder' => 'Par exemple : succursale centrale',
+                'status' => 'Statut',
+                'active' => 'Active',
+                'inactive' => 'Inactive',
+                'branchUpdateTitle' => 'Modifier les informations de la succursale',
+                'branchUpdateName' => 'Nom de la succursale dans la liste autorisée',
+            ],
+            'ru' => [
+                'projectTitle' => 'Создать проект',
+                'projectField' => 'Название проекта',
+                'branchCreateTitle' => 'Создать филиал',
+                'branchName' => 'Название филиала',
+                'branchNamePlaceholder' => 'Например: центральный филиал',
+                'status' => 'Статус',
+                'active' => 'Активен',
+                'inactive' => 'Неактивен',
+                'branchUpdateTitle' => 'Изменить сведения о филиале',
+                'branchUpdateName' => 'Название филиала из разрешённого списка',
+            ],
+        ];
+
+        try {
+            foreach ($expected as $locale => $labels) {
+                app()->setLocale($locale);
+
+                $project = app(FormRegistry::class)->definition('projects.project.create');
+                $branchCreate = app(FormRegistry::class)->definition('workspace.branch.create');
+                $branchUpdate = app(FormRegistry::class)->definition('workspace.branch.update');
+
+                $this->assertSame($labels['projectTitle'], $project['title']);
+                $this->assertSame($labels['projectField'], $project['fields']['title']['label']);
+                $this->assertSame($labels['branchCreateTitle'], $branchCreate['title']);
+                $this->assertSame($labels['branchName'], $branchCreate['fields']['name']['label']);
+                $this->assertSame($labels['branchNamePlaceholder'], $branchCreate['fields']['name']['placeholder']);
+                $this->assertSame($labels['status'], $branchCreate['fields']['status']['label']);
+                $this->assertSame($labels['active'], $branchCreate['fields']['status']['options'][0]['label']);
+                $this->assertSame($labels['inactive'], $branchCreate['fields']['status']['options'][1]['label']);
+                $this->assertSame($labels['branchUpdateTitle'], $branchUpdate['title']);
+                $this->assertSame($labels['branchUpdateName'], $branchUpdate['fields']['branch_name']['label']);
+
+                $this->assertSame('IR', $branchCreate['fields']['country_code']['default']);
+                $this->assertArrayNotHasKey('label_key', $branchCreate['fields']['name']);
+                $this->assertArrayNotHasKey('placeholder_key', $branchCreate['fields']['name']);
+                $this->assertArrayNotHasKey('label_key', $branchCreate['fields']['status']['options'][0]);
+
+                $currentSchemas = [
+                    'projects.project.create' => $project['input_schema'],
+                    'workspace.branch.create' => $branchCreate['input_schema'],
+                    'workspace.branch.update' => $branchUpdate['input_schema'],
+                ];
+                $currentFieldContracts = [];
+                foreach ([
+                    'projects.project.create' => $project,
+                    'workspace.branch.create' => $branchCreate,
+                    'workspace.branch.update' => $branchUpdate,
+                ] as $formKey => $form) {
+                    $currentFieldContracts[$formKey] = [
+                        'keys' => array_keys($form['fields']),
+                        'metadata' => array_map(
+                            static fn (array $field): array => [
+                                'type' => $field['type'],
+                                'required' => $field['required'],
+                                'default' => $field['default'] ?? null,
+                                'option_values' => array_column($field['options'] ?? [], 'value'),
+                            ],
+                            $form['fields'],
+                        ),
+                    ];
+                }
+
+                if ($schemas === []) {
+                    $schemas = $currentSchemas;
+                    $fieldContracts = $currentFieldContracts;
+                } else {
+                    $this->assertSame($schemas, $currentSchemas, "Input schemas changed for locale [{$locale}].");
+                    $this->assertSame($fieldContracts, $currentFieldContracts, "Field contracts changed for locale [{$locale}].");
+                }
+
+                $catalog = app(FormCatalogContextProvider::class)->buildContext($context);
+                $availableForms = $catalog['form_catalog']['available_forms'] ?? [];
+                $catalogBranch = collect($availableForms)->firstWhere('key', 'workspace.branch.create');
+
+                $this->assertIsArray($catalogBranch);
+                $this->assertSame($labels['branchCreateTitle'], $catalogBranch['title']);
+                $catalogName = collect($catalogBranch['fields'])->firstWhere('key', 'name');
+                $this->assertSame($labels['branchName'], $catalogName['label']);
+            }
+        } finally {
+            app()->setLocale($originalLocale);
+        }
+    }
+
     private function createBusinessContext(): array
     {
         $owner = User::factory()->create();
