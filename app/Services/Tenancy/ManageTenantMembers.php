@@ -50,6 +50,20 @@ final class ManageTenantMembers
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $accountStates = DB::table('users')
+                ->whereIn('id', [$actor->getKey(), $member->getKey()])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id', 'disabled_at'])
+                ->keyBy('id');
+
+            $actorAccount = $accountStates->get($actor->getKey());
+            $memberAccount = $accountStates->get($member->getKey());
+
+            if (! $actorAccount || ! $memberAccount || $actorAccount->disabled_at !== null) {
+                throw new AuthorizationException('An enabled account and active Tenant owner are required.');
+            }
+
             $memberships = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->whereIn('user_id', [$actor->getKey(), $member->getKey()])
@@ -79,7 +93,7 @@ final class ManageTenantMembers
                 ]);
             }
 
-            if ($status === 'active' && $member->disabled_at !== null) {
+            if ($status === 'active' && $memberAccount->disabled_at !== null) {
                 throw ValidationException::withMessages([
                     'status' => 'ابتدا وضعیت اصلی حساب کاربر باید توسط مسیر امنیت حساب بررسی و فعال شود.',
                 ]);
