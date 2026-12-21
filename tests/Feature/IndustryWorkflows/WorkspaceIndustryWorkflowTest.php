@@ -5165,6 +5165,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-INCOMPLETE', 'in_progress', '96.0000');
         $insertOrder((int) $branch->getKey(), $warehouse, $otherProductId, $otherBomId, 'MFG-BRIDGE-WRONG-PRODUCT', 'completed', '96.0000');
         $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-WRONG-QUANTITY', 'completed', '95.0000', '90.0000');
+        $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-UNDER-PLAN', 'completed', '95.0000', '96.0000');
         $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-NO-OUTPUT', 'completed', '96.0000', '96.0000', false);
         $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-COMPLETE', 'completed', '96.0000');
 
@@ -5212,6 +5213,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ['MFG-BRIDGE-NO-OUTPUT', 'completed-without-receipt', 'manufacturing_order_reference'],
             ['MFG-BRIDGE-WRONG-PRODUCT', 'wrong-product', 'manufacturing_product_sku'],
             ['MFG-BRIDGE-WRONG-QUANTITY', 'wrong-quantity', 'actual_quantity'],
+            ['MFG-BRIDGE-UNDER-PLAN', 'under-plan-after-reversal', 'manufacturing_order_reference'],
         ];
         $currentDetails = $withQuality;
         $revision = (int) $currentDetails->revision;
@@ -5252,6 +5254,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertSame('released', $released->status);
         $this->assertSame($revision + 1, (int) $released->revision);
+        // The under-plan fixture represents a completed order whose net output fell below plan after a reversal.
     }
 
     public function test_contracting_settings_gate_due_date_valuation_and_completion_references(): void

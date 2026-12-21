@@ -1516,3 +1516,11 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Remaining general inventory gaps are serial/lot/expiry tracking across ordinary stock movements, standalone manual reservations outside existing order/recipe workflows, multi-stage inter-branch transfer and selected warehouse-specific assignment/report controls. WAC remains unchanged.
 - No application code or migration changed. No tests or validation commands were executed; all remain reserved for the final phase.
 - No changes to `development` or `main`; no merge, rebase, cherry-pick, force update or PR merge.
+
+## Manufacturing under-plan reversal regression case — 2026-12-21
+
+- Source HEAD before this test/documentation increment: `2b266f370cd53a59793e27ecde782381140e5260`; pack version remains `1.26.2`.
+- Added a completed same-branch Manufacturing fixture with a real output movement and output row, but `produced_quantity < planned_quantity`, representing the net result after a partial output reversal.
+- Added this order to the invalid handoff-reference matrix. Release must reject it at the reference boundary despite the completed state and the existence of an earlier output receipt.
+- Only the feature regression and acceptance/checkpoint documentation are changed. No tests were executed; all final validation remains deferred.
+- No changes to `development` or `main`; no merge/rebase/cherry-pick/force update/PR merge.

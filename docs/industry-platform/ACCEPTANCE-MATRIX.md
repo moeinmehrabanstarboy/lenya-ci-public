@@ -269,3 +269,7 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - The existing same-tenant/Workspace/branch, product name/SKU and exact produced-quantity checks remain in force.
 - The new Feature fixture includes a completed order with no posted output receipt and confirms it is rejected. The positive case includes both the output row and canonical inventory movement. No additional stock movement or ledger post is created by the Industry Workflow.
 - No migration was added; inventory and WIP ownership remain inside Manufacturing. Regression tests are authored but not executed pending final validation.
+
+### Manufacturing net-output handoff regression
+
+The 1.26.2 handoff regression now includes a completed order with a real inventory output receipt but net produced quantity below its planned quantity. This represents an order after a partial output reversal. The reference must be rejected even though the status and original receipt row still exist. This is an authored regression; execution remains deferred.
