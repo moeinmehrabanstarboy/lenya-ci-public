@@ -387,7 +387,7 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                         <div className="uac-calendar-grid" dir="ltr">
                             <div className="uac-weekday-labels" aria-hidden="true">
                                 <span />
-                                {weekdays.map((label, index) => <span key={index}>{label}</span>}
+                                {weekdays.map((label, index) => <span key={index}>{label}</span>)}
                             </div>
                             <div className="uac-weeks">
                                 {weeks.map((week, index) => (
