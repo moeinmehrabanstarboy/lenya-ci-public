@@ -910,6 +910,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ];
 
         $expectedTotal = 0;
+        $expectedEvents = 0;
 
         foreach ($cases as $index => [$profileId, $recordType, $firstDetails, $overlappingDetails, $backToBackStart]) {
             [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
@@ -943,9 +944,47 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]);
 
             $this->assertNotSame((int) $first->getKey(), (int) $backToBack->getKey());
-            $expectedTotal += 2;
+
+            try {
+                $service->updateDetails(
+                    $workspace,
+                    $branch,
+                    $first,
+                    $owner,
+                    ['scheduled_at' => $overlappingDetails['scheduled_at']],
+                    1,
+                    'industry-workflow.schedule-reschedule-overlap.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                );
+                $this->fail('Editing an appointment must not create a resource collision.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('details.scheduled_at', $exception->errors());
+            }
+
+            $cleared = $service->updateDetails(
+                $workspace,
+                $branch,
+                $first,
+                $owner,
+                ['scheduled_at' => ''],
+                1,
+                'industry-workflow.schedule-clear.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+            );
+            $this->assertNull($cleared->scheduled_at);
+            $this->assertArrayNotHasKey('scheduled_at', $cleared->details);
+
+            $reusedSlotDetails = $firstDetails;
+            $reusedSlot = $service->create($workspace, $branch, $owner, [
+                'record_type' => $recordType,
+                ...($profileId === 'commercial.medical_practice' ? [] : ['title' => 'رزرو جایگزین']),
+                'idempotency_key' => 'industry-workflow.schedule-reused-slot.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'details' => $reusedSlotDetails,
+            ]);
+            $this->assertSame($firstDetails['scheduled_at'], $reusedSlot->details['scheduled_at']);
+
+            $expectedTotal += 3;
+            $expectedEvents += 4;
             $this->assertDatabaseCount('industry_workflow_items', $expectedTotal);
-            $this->assertDatabaseCount('industry_workflow_events', $expectedTotal);
+            $this->assertDatabaseCount('industry_workflow_events', $expectedEvents);
         }
     }
 
