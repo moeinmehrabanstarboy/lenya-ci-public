@@ -220,6 +220,84 @@ class TenantMembershipLifecycleTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: User}
      */
+
+    public function test_stale_disabled_tenant_owner_cannot_change_subscription_plan_or_cancellation(): void
+    {
+        [$owner, $tenant] = $this->createTenantWithWorkspaceMember();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $targetPlan = Plan::query()->where('code', 'business')->firstOrFail();
+
+        try {
+            app(ChangeSubscriptionPlan::class)->execute(
+                $tenant,
+                (int) $targetPlan->getKey(),
+                $staleOwner,
+            );
+            $this->fail('A stale disabled Tenant owner must not change the subscription plan.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+        }
+
+        try {
+            app(ManageSubscriptionCancellation::class)->schedule($tenant, $staleOwner);
+            $this->fail('A stale disabled Tenant owner must not change subscription cancellation.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('subscriptions', [
+                'tenant_id' => $tenant->getKey(),
+                'cancel_at_period_end' => false,
+            ]);
+        }
+    }
+
+    public function test_stale_disabled_tenant_owner_cannot_suspend_members(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createTenantWithWorkspaceMember();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+        app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus(
+            $staleOwner,
+            $member,
+            'inactive',
+        );
+    }
+
+    public function test_stale_disabled_tenant_owner_cannot_use_personal_finance_entitlements(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $workspace = $tenant->personalWorkspace()->firstOrFail();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(\App\Services\Subscriptions\EntitlementService::class)->assertCanUsePersonalFinance(
+            $tenant,
+            $workspace,
+            $staleOwner,
+        );
+    }
+
     private function createTenantWithWorkspaceMember(): array
     {
         $owner = User::factory()->create();
