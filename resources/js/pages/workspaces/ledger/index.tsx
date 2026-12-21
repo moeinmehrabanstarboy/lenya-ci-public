@@ -1096,45 +1096,58 @@ export default function WorkspaceLedger({
 
                                 <div className="space-y-2">
                                     <Label htmlFor="occurred_at">
-                                        تاریخ و ساعت تراکنش
+                                        {translate(locale, 'ledger.field.occurredAt')}
                                     </Label>
                                     <PersianDateInput
                                         id="occurred_at"
                                         type="datetime-local"
                                         value={transaction.data.occurred_at}
-                                        onChange={(event) =>
-                                            transaction.setData(
-                                                'occurred_at',
-                                                event.target.value,
-                                            )
-                                        }
+                                        onChange={(event) => {
+                                            transaction.setData('occurred_at', event.target.value);
+                                            transaction.clearErrors('occurred_at');
+                                            transactionValidation.clearFieldError('occurred_at');
+                                        }}
+                                        onBlur={() => transactionValidation.validateField('occurred_at')}
                                         required
+                                        aria-invalid={Boolean(transaction.errors.occurred_at ?? transactionValidation.errors.occurred_at)}
                                     />
                                     <InputError
-                                        message={transaction.errors.occurred_at}
+                                        role="alert"
+                                        message={transaction.errors.occurred_at ?? transactionValidation.errors.occurred_at}
                                     />
                                 </div>
 
                                 <div className="space-y-2">
                                     <Label htmlFor="description">
-                                        شرح (اختیاری)
+                                        {translate(locale, 'ledger.field.description')}
                                     </Label>
                                     <Input
                                         id="description"
                                         value={transaction.data.description}
-                                        onChange={(event) =>
-                                            transaction.setData(
-                                                'description',
-                                                event.target.value,
-                                            )
-                                        }
+                                        onChange={(event) => {
+                                            transaction.setData('description', event.target.value);
+                                            transaction.clearErrors('description');
+                                            transactionValidation.clearFieldError('description');
+                                        }}
+                                        onBlur={() => transactionValidation.validateField('description')}
                                         maxLength={255}
+                                        aria-invalid={Boolean(transaction.errors.description ?? transactionValidation.errors.description)}
                                     />
                                     <InputError
-                                        message={transaction.errors.description}
+                                        role="alert"
+                                        message={transaction.errors.description ?? transactionValidation.errors.description}
                                     />
                                 </div>
 
+                                {(Object.keys(transaction.errors).length > 0 ||
+                                    Object.keys(transactionValidation.errors).length > 0) && (
+                                    <p
+                                        role="alert"
+                                        className="md:col-span-2 text-sm text-destructive"
+                                    >
+                                        {translate(locale, 'ledger.validation.fixErrors')}
+                                    </p>
+                                )}
                                 <div className="md:col-span-2">
                                     <Button
                                         type="submit"
@@ -1158,57 +1171,72 @@ export default function WorkspaceLedger({
                             >
                                 {canManageWorkspaceWide && (
                                     <form
+                                        id="ledger-category-form"
+                                        noValidate
                                         onSubmit={submitCategory}
                                         className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                     >
                                         <div className="space-y-2">
                                             <Label htmlFor="category_type">
-                                                نوع
+                                                {translate(locale, 'ledger.field.type')}
                                             </Label>
                                             <select
                                                 id="category_type"
                                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={categoryType}
+                                                aria-invalid={Boolean(category.errors.type ?? categoryValidation.errors.type)}
+                                                onBlur={() => categoryValidation.validateField('type')}
                                                 onChange={(event) => {
-                                                    const value = event.target
-                                                        .value as
-                                                        | 'income'
-                                                        | 'expense';
+                                                    const value = event.target.value as 'income' | 'expense';
                                                     setCategoryType(value);
-                                                    category.setData(
-                                                        'type',
-                                                        value,
-                                                    );
+                                                    category.setData('type', value);
+                                                    category.clearErrors('type');
+                                                    categoryValidation.clearFieldError('type');
                                                 }}
                                             >
                                                 <option value="income">
-                                                    درآمد
+                                                    {translate(locale, 'ledger.type.income')}
                                                 </option>
                                                 <option value="expense">
-                                                    هزینه
+                                                    {translate(locale, 'ledger.type.expense')}
                                                 </option>
                                             </select>
+                                            <InputError
+                                                role="alert"
+                                                message={category.errors.type ?? categoryValidation.errors.type}
+                                            />
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="category_name">
-                                                {categoryLabels[categoryType]}
+                                                {translate(locale, 'ledger.field.categoryName')}
                                             </Label>
                                             <Input
                                                 id="category_name"
                                                 value={category.data.name}
-                                                onChange={(event) =>
-                                                    category.setData(
-                                                        'name',
-                                                        event.target.value,
-                                                    )
-                                                }
+                                                onChange={(event) => {
+                                                    category.setData('name', event.target.value);
+                                                    category.clearErrors('name');
+                                                    categoryValidation.clearFieldError('name');
+                                                }}
+                                                onBlur={() => categoryValidation.validateField('name')}
                                                 maxLength={120}
                                                 required
+                                                aria-invalid={Boolean(category.errors.name ?? categoryValidation.errors.name)}
                                             />
                                             <InputError
-                                                message={category.errors.name}
+                                                role="alert"
+                                                message={category.errors.name ?? categoryValidation.errors.name}
                                             />
                                         </div>
+                                        {(Object.keys(category.errors).length > 0 ||
+                                            Object.keys(categoryValidation.errors).length > 0) && (
+                                            <p
+                                                role="alert"
+                                                className="text-sm text-destructive sm:col-span-3"
+                                            >
+                                                {translate(locale, 'ledger.validation.fixErrors')}
+                                            </p>
+                                        )}
                                         <div className="flex items-end">
                                             <Button
                                                 type="submit"
