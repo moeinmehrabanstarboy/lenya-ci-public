@@ -1,10 +1,14 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
+import { usePage } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type Token = {
     id: number;
@@ -49,17 +53,64 @@ export default function ApiTokensIndex({
     flash,
 }: Props) {
     const [revealedToken] = useState(createdToken);
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const form = useForm({
         name: '',
         scopes: ['parties:read'],
         expires_at: '',
     });
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            name: {
+                label: translate(locale, 'apiTokens.field.name'),
+                required: true,
+                maxLength: 100,
+            },
+            scopes: {
+                label: translate(locale, 'apiTokens.field.scopes'),
+                required: true,
+                minItems: 1,
+                maxItems: 20,
+            },
+            expires_at: {
+                label: translate(locale, 'apiTokens.field.expiresAt'),
+                type: 'date',
+            },
+        },
+        locale,
+    );
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!canManage || form.processing) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#workspace-api-token-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
+            });
+            return;
+        }
+
         form.post('/workspaces/' + workspace.id + '/api-tokens', {
             preserveScroll: true,
-            onSuccess: () => form.reset('name', 'scopes', 'expires_at'),
+            onSuccess: () => {
+                form.reset('name', 'scopes', 'expires_at');
+                validation.clearErrors();
+            },
+            onError: () => {
+                window.requestAnimationFrame(() => {
+                    document
+                        .querySelector<HTMLElement>(
+                            '#workspace-api-token-form [aria-invalid="true"]',
+                        )
+                        ?.focus();
+                });
+            },
         });
     }
 
@@ -117,48 +168,86 @@ export default function ApiTokensIndex({
                         title="ایجاد توکن"
                         description="توکن دسترسی محدود برای اتصال نرم‌افزار بیرونی ایجاد کنید."
                     >
-                        <form onSubmit={submit} className="mt-4 space-y-4">
+                        <form
+                            id="workspace-api-token-form"
+                            noValidate
+                            onSubmit={submit}
+                            className="mt-4 space-y-4"
+                        >
                             <div>
-                                <Label htmlFor="token-name">نام اتصال</Label>
+                                <Label htmlFor="token-name">
+                                    {translate(locale, 'apiTokens.field.name')}
+                                </Label>
                                 <Input
                                     id="token-name"
                                     value={form.data.name}
-                                    onChange={(e) =>
-                                        form.setData('name', e.target.value)
-                                    }
+                                    onChange={(event) => {
+                                        form.setData('name', event.target.value);
+                                        form.clearErrors('name');
+                                        validation.clearFieldError('name');
+                                    }}
+                                    onBlur={() => validation.validateField('name')}
                                     required
                                     maxLength={100}
+                                    aria-invalid={Boolean(
+                                        form.errors.name ?? validation.errors.name,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.name || validation.errors.name
+                                            ? 'token-name-error'
+                                            : undefined
+                                    }
                                 />
-                                {form.errors.name ? (
-                                    <p className="mt-1 text-sm text-destructive">
-                                        {form.errors.name}
-                                    </p>
-                                ) : null}
+                                <InputError
+                                    id="token-name-error"
+                                    role="alert"
+                                    message={form.errors.name ?? validation.errors.name}
+                                />
                             </div>
                             <div>
                                 <Label htmlFor="token-expiry">
-                                    انقضا (اختیاری)
+                                    {translate(locale, 'apiTokens.field.expiresAt')} (اختیاری)
                                 </Label>
                                 <Input
                                     id="token-expiry"
                                     type="datetime-local"
                                     value={form.data.expires_at}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'expires_at',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        form.setData('expires_at', event.target.value);
+                                        form.clearErrors('expires_at');
+                                        validation.clearFieldError('expires_at');
+                                    }}
+                                    onBlur={() => validation.validateField('expires_at')}
+                                    aria-invalid={Boolean(
+                                        form.errors.expires_at ??
+                                            validation.errors.expires_at,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.expires_at ||
+                                        validation.errors.expires_at
+                                            ? 'token-expiry-error'
+                                            : undefined
                                     }
                                 />
-                                {form.errors.expires_at ? (
-                                    <p className="mt-1 text-sm text-destructive">
-                                        {form.errors.expires_at}
-                                    </p>
-                                ) : null}
+                                <InputError
+                                    id="token-expiry-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.expires_at ??
+                                        validation.errors.expires_at
+                                    }
+                                />
                             </div>
-                            <fieldset className="grid gap-3 sm:grid-cols-2">
+                            <fieldset
+                                tabIndex={validation.errors.scopes ? -1 : undefined}
+                                aria-invalid={Boolean(
+                                    form.errors.scopes ?? validation.errors.scopes,
+                                )}
+                                aria-describedby="token-scopes-error"
+                                className="grid gap-3 sm:grid-cols-2"
+                            >
                                 <legend className="mb-2 text-sm font-medium">
-                                    مجوزهای توکن
+                                    {translate(locale, 'apiTokens.field.scopes')}
                                 </legend>
                                 {availableScopes.map((scope) => (
                                     <label
@@ -170,21 +259,16 @@ export default function ApiTokensIndex({
                                             checked={form.data.scopes.includes(
                                                 scope,
                                             )}
-                                            onChange={(e) =>
+                                            onChange={(event) => {
                                                 form.setData(
                                                     'scopes',
-                                                    e.target.checked
-                                                        ? [
-                                                              ...form.data
-                                                                  .scopes,
-                                                              scope,
-                                                          ]
-                                                        : form.data.scopes.filter(
-                                                              (v) =>
-                                                                  v !== scope,
-                                                          ),
-                                                )
-                                            }
+                                                    event.target.checked
+                                                        ? [...form.data.scopes, scope]
+                                                        : form.data.scopes.filter((value) => value !== scope),
+                                                );
+                                                form.clearErrors('scopes');
+                                                validation.clearFieldError('scopes');
+                                            }}
                                         />
                                         <span>
                                             {scopeLabels[scope] ?? scope}
@@ -192,11 +276,13 @@ export default function ApiTokensIndex({
                                     </label>
                                 ))}
                             </fieldset>
-                            {form.errors.scopes ? (
-                                <p className="text-sm text-destructive">
-                                    {form.errors.scopes}
-                                </p>
-                            ) : null}
+                            <InputError
+                                id="token-scopes-error"
+                                role="alert"
+                                message={
+                                    form.errors.scopes ?? validation.errors.scopes
+                                }
+                            />
                             <Button
                                 type="submit"
                                 disabled={
