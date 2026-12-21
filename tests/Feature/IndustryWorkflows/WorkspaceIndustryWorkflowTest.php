@@ -1410,7 +1410,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $this->assertDatabaseCount('industry_workflow_items', 2);
-        $this->assertDatabaseCount('industry_workflow_events', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 3);
     }
 
     public function test_distribution_run_requires_complete_stop_set_before_dispatch_and_resolution_before_close(): void
