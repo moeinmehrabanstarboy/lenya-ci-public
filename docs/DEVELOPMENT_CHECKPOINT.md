@@ -5550,3 +5550,65 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No migration was added or executed; no user, Tenant, Workspace, Branch, AI conversation, memory or request data was modified.
 - No PR, merge, rebase, cherry-pick, release or branch deletion occurred.
 - Continue the route-to-service authorization audit and review remaining account-data lifecycle boundaries on `development`. Run tests and full checks together at the final stage, record exact outcomes, and preserve `main`.
+
+
+---
+
+## Privacy identity export — implementation checkpoint — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Active implementation branch: `development`
+- Development HEAD before this slice: `2fe07cc9e85680e6af7b97aaeac78990e4e98ec0`
+- Latest implementation HEAD before this checkpoint append: `6aaec4f1f63443e45d2bf6e0f3160c07a8f3fee9`
+- Main observed: `0339f608ea3055254128e7008210a1311838a14d` (unchanged; no write was made to main).
+- The separate `feature/lenya-identity-access-governance` branch remains separate and unmerged. At this checkpoint it is 176 commits ahead and 60 behind `development`, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase, cherry-pick, merge, PR integration or force update was attempted.
+
+### Delivered
+
+- Added `GET /settings/privacy/export` (`privacy.export`) under authenticated settings routes, requiring recent password confirmation via `RequirePassword` and limited to two requests per minute.
+- Added a streamed JSON export scoped to the authenticated, enabled account. It includes:
+  - Account profile metadata and 2FA-enabled state (not secrets).
+  - Tenant membership history, tenants created by the account, and personal-Tenant ownership references.
+  - Workspace and Branch membership history, including inactive status.
+  - Allowlisted structured usage events only when the account has active analytics consent.
+- Analytics export is limited to 10,000 events and reports total/exported counts and whether the result is truncated. It excludes session fingerprints and arbitrary event properties.
+- The export explicitly excludes shared Workspace operational/financial records, audit details that may contain other people's data, AI conversation content, passwords, reset/API tokens, session identifiers, and 2FA secrets/recovery codes.
+- The export response uses `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`.
+- The user row is locked in a transaction while membership and consented analytics data are assembled, serializing the export snapshot with the analytics-consent withdrawal transaction.
+- Added the export section and download action to the Privacy settings page.
+- Added the four `privacy.export.*` strings in all five supported locales (fa, en, zh, fr, ru).
+- Updated `docs/security/access-control-matrix.md` with the route protection, export scope, exclusions, and explicit limitation that this is not a full erasure/anonymization workflow.
+
+### Files changed in this slice
+
+- `app/Http/Controllers/Settings/PrivacySettingsController.php`
+- `routes/settings.php`
+- `resources/js/pages/settings/privacy.tsx`
+- `resources/js/lib/locale.ts`
+- `tests/Feature/Settings/IntelligenceAnalyticsConsentTest.php`
+- `docs/security/access-control-matrix.md`
+- This checkpoint file.
+
+### Regression tests authored — not executed
+
+- Password-confirmed export includes only the subject account's profile, Tenant/Workspace/Branch memberships and consented allowlisted analytics.
+- Other users' analytics, event properties and session fingerprints are not exposed.
+- Personal-Tenant owner references are included even when another account originally created the Tenant.
+- Analytics events are omitted when consent is disabled.
+- Export requires recent password confirmation.
+- Disabled accounts cannot export account data.
+
+**Verification status:** PHPUnit, route middleware execution, PHP formatting/static analysis, frontend type-check, frontend contracts, production build, browser review, migration checks, security scan and CI have not been run for this slice. The tests are authored but not executed; no passing result is claimed. Full testing remains deferred to the final consolidated phase as requested.
+
+### Remaining work / limitations
+
+1. This export is a bounded identity and membership export, not a full copy of shared Workspace data or private AI content. Those are deliberately excluded to avoid disclosing other members' records.
+2. Account anonymization and a complete erasure/retention workflow are not implemented. Physical deletion remains conservatively blocked while Tenant/Branch history or Tenant ownership references remain.
+3. Continue the route-to-service authorization audit and review other account-data lifecycle boundaries; then perform the final MySQL/SQLite, PHPUnit, frontend, type-check, format, build, browser and security verification together and record exact outcomes.
+
+### Safety
+
+- No migration was added or executed.
+- No user, Tenant, Workspace, Branch, analytics event or AI data was modified.
+- No PR, merge, rebase, cherry-pick, release or branch deletion occurred.
+- `main` remains unchanged. Continue development on `development`; do not integrate the divergent feature branch without explicit authorization.
