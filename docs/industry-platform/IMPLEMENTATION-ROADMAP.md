@@ -130,7 +130,8 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Apply operational/contact and finance column-level access rules to the printable contract and CSV export.
 - [x] Add streamed, branch-scoped, bounded (maximum 366 days) contract CSV export with spreadsheet-formula text hardening.
 - [ ] Add customer-facing booking calendar and full-range date navigation.
-- [x] Provide branch-scoped bounded Rental CSV exports for contract snapshots, utilization/asset availability, maintenance windows and overdue active contracts; the overdue export excludes customer identifiers, notes and financial amounts, uses the organization-local report date, formula-safe CSV cells and private/no-store headers.
+- [x] Provide branch-scoped bounded Rental CSV exports for contract snapshots, utilization/asset availability, maintenance windows, overdue active contracts and active returns due in the next seven local calendar days; operational exports exclude customer identifiers, notes and financial amounts, use organization-local dates, formula-safe CSV cells and private/no-store headers.
+- [x] Expose a seven-day upcoming-return count in the Rental dashboard using the same branch and timezone scope as its dedicated report.
 - [ ] Add contract signature workflow only after an approved electronic-signature provider and legal requirements are documented; the current print form has blank manual signature lines only.
 - [ ] Complete branch-safe cross-branch asset transfer using the existing approved branch-transfer workflow, without bypassing stock/financial authorization.
 
