@@ -5084,3 +5084,48 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Current verification status: code was reviewed through source reads only. No PHP, frontend, browser, database, security, migration, formatting or build test was executed for these changes. Treat the feature as implemented but unvalidated until the final test phase.
 - Remaining coverage limitation: the feature registry is intentionally partial and includes only actions with structured instrumentation. It does not yet represent every product feature, and it must not be used to claim that all unobserved catalog entries were never used.
 - Next development action: continue implementing the next uncompleted UX subsystem from the mission (prioritize shared workspace layout persistence and keyboard-accessible dashboard layout building, then continue remaining systems). Do not execute tests or experiments until all development tasks are complete. Preserve `main`; no PR or merge is authorized.
+
+
+## UX mission continuation — personal dashboard layout builder and profiles — 2026-12-20
+
+- Active branch: `development`.
+- Development code head before this checkpoint: `f89acf1c5e07d42b95d57e4f69b26119f527799f`.
+- Main was re-read at `0339f608ea3055254128e7008210a1311838a14d`; no operation was performed on `main`.
+- Owner instruction remains in force: defer every test and experiment until all development work is complete. No tests, builds, formatters, static analysis, migrations, browser checks, security audits or CI runs were deliberately executed for this feature slice.
+- The Personal Dashboard now uses a shared `DashboardLayoutBuilder` for six real content blocks:
+  - Personal profile card (mandatory).
+  - Activity calendar.
+  - Progressive onboarding checklist.
+  - Most active workspaces.
+  - Dashboard insights.
+  - Quick access.
+- Layout behavior implemented:
+  - Native drag-and-drop reordering with visual drag/drop feedback.
+  - Keyboard and touch alternatives using move-up and move-down buttons.
+  - Hide/show for permitted widgets; the profile identity card cannot be hidden.
+  - Responsive 12-column desktop layout and stacked mobile layout.
+  - Reduced-motion styling.
+  - Reset active profile, revert unsaved changes, save, and save-state feedback.
+- Multi-profile layout preferences:
+  - Each account can store up to five named layout profiles.
+  - Users can switch active profile, create a profile by copying the active layout, rename custom profiles, and delete custom profiles.
+  - The default profile must always remain available and cannot be renamed or deleted.
+  - Profile IDs, widget IDs, profile count, widget ordering and hidden-widget subsets are validated on the server against allow-lists.
+  - Layout data is persisted under the existing per-user `user_preferences.dashboard_layout` key; no new migration was necessary.
+- Backend files:
+  - `app/Services/UserPreferences/UserPreferenceService.php`
+  - `app/Http/Controllers/Settings/UpdateDashboardLayoutPreferenceController.php`
+  - `routes/settings.php`
+- Frontend and design files:
+  - `resources/js/components/dashboard/dashboard-layout-builder.tsx`
+  - `resources/js/pages/dashboard.tsx`
+  - `resources/css/dashboard-experience.css`
+  - `resources/js/lib/locale.ts`
+- The dashboard layout controls and profile management labels are defined for all five supported locales: Persian, English, Chinese, French and Russian.
+- Tests authored but deliberately not executed:
+  - `tests/Feature/Settings/UserPreferenceTest.php`: multi-profile persistence, per-account isolation, default profile protection, duplicate widgets, forbidden hidden widgets and guest rejection.
+  - `tests/Frontend/Dashboard/personal-profile-contract.test.mjs`: dashboard builder wiring, keyboard alternatives, per-account persistence contract, profile controls, reduced motion and five-locale labels.
+- Current verification status: reviewed source and branch contents only. This feature is implemented but unvalidated until the final testing phase. No test or build result is claimed.
+- Remaining limitation: this builder currently manages the six personal dashboard overview blocks. Extending the same workspace-layout service to additional permitted dashboard surfaces and other configurable panels remains future development work.
+- Next development action: continue the remaining mission systems, beginning with broader shared layout/drag-drop integration for permitted workspace panels and UAC/profile cards, then bulk actions, smart forms, unified search/pinning, Undo/Redo, notifications, Agentic UX, accessibility/localization completion, privacy and analytics coverage. Continue to defer tests and experiments until the final phase.
+- Preserve `main`; no branch or PR merge is authorized.
