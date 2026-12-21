@@ -51,6 +51,12 @@ class ChangeSubscriptionPlan
             $actor,
             $retainedWorkspaceIds,
         ): Subscription {
+            $account = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->lockForUpdate()
+                ->first(['id', 'disabled_at']);
+            $accountIsEnabled = $account !== null && $account->disabled_at === null;
+
             $membership = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $actor->getKey())
@@ -58,7 +64,7 @@ class ChangeSubscriptionPlan
                 ->lockForUpdate()
                 ->first();
 
-            if ($actor->disabled_at !== null || ! $membership || $membership->role !== 'owner') {
+            if (! $accountIsEnabled || ! $membership || $membership->role !== 'owner') {
                 throw new AuthorizationException(
                     'Only a tenant owner can change the subscription plan.'
                 );
