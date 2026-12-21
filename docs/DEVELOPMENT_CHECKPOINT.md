@@ -5877,3 +5877,44 @@ Six tests were added for:
   - Import file security (actual content MIME, spreadsheet dimensions, macro/formula/external-link handling) remains enforced by existing server-side inspection; no client claim replaces it.
   - The comprehensive UX mission remains incomplete; other product forms, navigation/search, collaboration, accessibility, analytics, adaptive behavior and performance tasks remain open.
 - Next action: continue reviewing remaining workspace forms and operational workflows against their server-side requests, preserving tenant/branch permissions and keeping tests for the final consolidated phase.
+
+
+---
+
+## UX continuation checkpoint — cheque reminders and branch inventory transfers — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active development branch: `development`.
+- Latest development HEAD observed before this documentation commit: `d706a2e990eebbba933afa2fc55575067820d7c7`.
+- Previous detailed checkpoint blob: `ccb52949254dc7c1f6e4e6042b415ae0804ad732`.
+- Main/development comparison at review:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3544 commits ahead and 0 behind at the review point.
+  - No changes were sent to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed in this slice:
+  - `resources/js/pages/workspaces/cheques/reminders.tsx`
+  - `resources/js/pages/workspaces/branches/transfers/index.tsx`
+  - `resources/js/lib/locale.ts`
+  - `resources/js/lib/smart-form-validation.ts`
+- Delivered:
+  - Cheque reminder creation now uses the shared validator for required integer cheque ID, required date and optional note up to 255 characters. The existing `POST /workspaces/{workspace}/cheque-reminders`, permission gating, and server-side cheque status/branch checks are unchanged.
+  - Added cheque reminder labels for cheque/date/note to all five supported locales.
+  - Branch inventory transfer draft now uses a dynamic shared validation schema for destination branch, reason, optional notes and every item row. Product/source warehouse/destination warehouse are required positive integer IDs; quantity must be positive and limited to four decimal places.
+  - Each transfer item has field-level accessible validation and server-error display. Cross-field service errors for the entire item row are announced once at the row group, made focusable, and not duplicated into all four controls.
+  - The transfer draft form preserves `POST /branches/{branch}/transfers`, the `canCreate` guard and regenerated idempotency key.
+  - The item add control is capped at the server-supported 100 rows; the UI always retains at least one row.
+  - The server continues to enforce same-tenant/workspace/organization destination branch, actor authorization on both branches, active inventory-tracked products, active source/destination warehouses assigned to the respective branches, duplicate item tuples, positive decimal quantities and the 100-row ceiling. No authorization, inventory or financial server behavior was changed.
+  - Shared decimal validation now accepts leading-zero quantities while still enforcing decimal places; this keeps values such as `0004.2500` compatible with the server's digit-based quantity rule.
+  - Added branch transfer form field labels for all five locales.
+- Source verification:
+  - Re-read the transfer page, cheque reminder page, transfer controller, transfer service, shared validator and locale dictionary from GitHub.
+  - Confirmed dynamic per-item field validation and ARIA error links, one row-level generic service error, valid remove-item handler syntax, unchanged POST/idempotency flow, controller 100-row and quantity rules, service branch-scoped warehouse checks and active-product checks, five-locale new labels, and no adjacent locale entries missing commas.
+  - The branch-transfer page also received the repository Oxfmt formatting commit `d706a2e990eebbba933afa2fc55575067820d7c7`; this was formatting only.
+  - All verification above is source inspection. No compilation or runtime behavior is claimed.
+- Test/build status:
+  - No tests, type-check, lint, formatter command, production build, migrations, browser interaction checks, accessibility scan, security audit or CI were run during this slice.
+  - The requested consolidated test/build phase remains deferred to the end.
+- Remaining:
+  - Full five-locale translation of all transfer/cheque screen static content remains open; the new field labels and validation messages are localized.
+  - The wider UX mission remains incomplete, including remaining unconverted forms, collaboration, unified search/navigation, adaptive experience, accessibility audit, product-wide localization and performance UX.
+- Next action: continue auditing remaining small and high-impact workspace workflows, especially cheque entry and bank reconciliation, and migrate forms only where client rules can safely mirror server constraints. Keep tests for the final consolidated phase.
