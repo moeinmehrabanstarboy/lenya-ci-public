@@ -344,7 +344,10 @@ export default function BankReconciliationPage() {
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <label className="space-y-1 text-sm">
-                                {translate(locale, 'bankReconciliation.field.account')}
+                                {translate(
+                                    locale,
+                                    'bankReconciliation.field.account',
+                                )}
                                 <select
                                     id="bank-reconciliation-account"
                                     required
@@ -355,19 +358,27 @@ export default function BankReconciliationPage() {
                                             'financial_account_id',
                                             event.target.value,
                                         );
-                                        upload.clearErrors('financial_account_id');
-                                        uploadValidation.clearFieldError('financial_account_id');
+                                        upload.clearErrors(
+                                            'financial_account_id',
+                                        );
+                                        uploadValidation.clearFieldError(
+                                            'financial_account_id',
+                                        );
                                     }}
                                     onBlur={() =>
-                                        uploadValidation.validateField('financial_account_id')
+                                        uploadValidation.validateField(
+                                            'financial_account_id',
+                                        )
                                     }
                                     aria-invalid={Boolean(
                                         upload.errors.financial_account_id ??
-                                            uploadValidation.errors.financial_account_id,
+                                        uploadValidation.errors
+                                            .financial_account_id,
                                     )}
                                     aria-describedby={
                                         upload.errors.financial_account_id ||
-                                        uploadValidation.errors.financial_account_id
+                                        uploadValidation.errors
+                                            .financial_account_id
                                             ? 'bank-reconciliation-account-error'
                                             : undefined
                                     }
@@ -386,12 +397,16 @@ export default function BankReconciliationPage() {
                                     role="alert"
                                     message={
                                         upload.errors.financial_account_id ??
-                                        uploadValidation.errors.financial_account_id
+                                        uploadValidation.errors
+                                            .financial_account_id
                                     }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
-                                {translate(locale, 'bankReconciliation.field.file')}
+                                {translate(
+                                    locale,
+                                    'bankReconciliation.field.file',
+                                )}
                                 <input
                                     key={uploadInputKey}
                                     id="bank-reconciliation-file"
@@ -413,13 +428,16 @@ export default function BankReconciliationPage() {
                                         const error = selectedFile
                                             ? getUploadFileError(selectedFile)
                                             : null;
-                                        if (error) upload.setError('file', error);
+                                        if (error)
+                                            upload.setError('file', error);
                                     }}
                                 />
                                 <InputError
                                     id="bank-reconciliation-file-error"
                                     role="alert"
-                                    message={upload.errors.file ?? props.errors?.file}
+                                    message={
+                                        upload.errors.file ?? props.errors?.file
+                                    }
                                 />
                             </label>
                             <button
@@ -627,28 +645,51 @@ export default function BankReconciliationPage() {
                                                     ignoreReasons[item.id] ?? ''
                                                 }
                                                 onChange={(event) => {
-                                                    setIgnoreReasons((values) => ({
-                                                        ...values,
-                                                        [item.id]: event.target.value,
-                                                    }));
-                                                    setIgnoreReasonErrors((values) => {
-                                                        const next = { ...values };
-                                                        delete next[item.id];
-                                                        return next;
-                                                    });
+                                                    setIgnoreReasons(
+                                                        (values) => ({
+                                                            ...values,
+                                                            [item.id]:
+                                                                event.target
+                                                                    .value,
+                                                        }),
+                                                    );
+                                                    setIgnoreReasonErrors(
+                                                        (values) => {
+                                                            const next = {
+                                                                ...values,
+                                                            };
+                                                            delete next[
+                                                                item.id
+                                                            ];
+                                                            return next;
+                                                        },
+                                                    );
                                                 }}
                                                 onBlur={() => {
-                                                    const value = (ignoreReasons[item.id] ?? '').trim();
-                                                    if (value.length > 0 && (value.length < 5 || value.length > 500)) {
-                                                        setIgnoreReasonErrors((values) => ({
-                                                            ...values,
-                                                            [item.id]: 'دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
-                                                        }));
+                                                    const value = (
+                                                        ignoreReasons[
+                                                            item.id
+                                                        ] ?? ''
+                                                    ).trim();
+                                                    if (
+                                                        value.length > 0 &&
+                                                        (value.length < 5 ||
+                                                            value.length > 500)
+                                                    ) {
+                                                        setIgnoreReasonErrors(
+                                                            (values) => ({
+                                                                ...values,
+                                                                [item.id]:
+                                                                    'دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
+                                                            }),
+                                                        );
                                                     }
                                                 }}
                                                 minLength={5}
                                                 maxLength={500}
-                                                aria-invalid={Boolean(ignoreReasonErrors[item.id])}
+                                                aria-invalid={Boolean(
+                                                    ignoreReasonErrors[item.id],
+                                                )}
                                                 aria-describedby={
                                                     ignoreReasonErrors[item.id]
                                                         ? `bank-ignore-reason-error-${item.id}`
@@ -665,7 +706,11 @@ export default function BankReconciliationPage() {
                                                 <InputError
                                                     id={`bank-ignore-reason-error-${item.id}`}
                                                     role="alert"
-                                                    message={ignoreReasonErrors[item.id]}
+                                                    message={
+                                                        ignoreReasonErrors[
+                                                            item.id
+                                                        ]
+                                                    }
                                                 />
                                             ) : null}
                                         </label>
@@ -774,14 +819,20 @@ function BankMultiAllocationForm({
         const schema: SmartFormSchema<Record<string, string>> = {};
         form.data.allocations.forEach((_, index) => {
             schema[`allocations.${index}.ledger_entry_id`] = {
-                label: translate(locale, 'bankReconciliation.field.ledgerEntry'),
+                label: translate(
+                    locale,
+                    'bankReconciliation.field.ledgerEntry',
+                ),
                 type: 'number',
                 integer: true,
                 required: true,
                 min: 1,
             };
             schema[`allocations.${index}.amount`] = {
-                label: translate(locale, 'bankReconciliation.field.allocationAmount'),
+                label: translate(
+                    locale,
+                    'bankReconciliation.field.allocationAmount',
+                ),
                 type: 'number',
                 required: true,
                 min: 0.0001,
@@ -961,7 +1012,10 @@ function BankMultiAllocationForm({
                     >
                         <label className="space-y-1">
                             <span className="block text-xs text-muted-foreground">
-                                {translate(locale, 'bankReconciliation.field.ledgerEntry')}
+                                {translate(
+                                    locale,
+                                    'bankReconciliation.field.ledgerEntry',
+                                )}
                             </span>
                             <input
                                 required
@@ -983,17 +1037,17 @@ function BankMultiAllocationForm({
                                     allocationServerErrors[
                                         `allocations.${index}.ledger_entry_id`
                                     ] ??
-                                        validation.errors[
-                                            `allocations.${index}.ledger_entry_id`
-                                        ],
+                                    validation.errors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ],
                                 )}
                                 aria-describedby={
-                                    allocationServerErrors[
+                                    (allocationServerErrors[
                                         `allocations.${index}.ledger_entry_id`
                                     ] ??
                                     validation.errors[
                                         `allocations.${index}.ledger_entry_id`
-                                    ]
+                                    ])
                                         ? `allocation-entry-error-${index}`
                                         : undefined
                                 }
@@ -1015,7 +1069,11 @@ function BankMultiAllocationForm({
                         </label>
                         <label className="space-y-1">
                             <span className="block text-xs text-muted-foreground">
-                                {translate(locale, 'bankReconciliation.field.allocationAmount')} ({currency})
+                                {translate(
+                                    locale,
+                                    'bankReconciliation.field.allocationAmount',
+                                )}{' '}
+                                ({currency})
                             </span>
                             <input
                                 required
@@ -1039,17 +1097,17 @@ function BankMultiAllocationForm({
                                     allocationServerErrors[
                                         `allocations.${index}.amount`
                                     ] ??
-                                        validation.errors[
-                                            `allocations.${index}.amount`
-                                        ],
+                                    validation.errors[
+                                        `allocations.${index}.amount`
+                                    ],
                                 )}
                                 aria-describedby={
-                                    allocationServerErrors[
+                                    (allocationServerErrors[
                                         `allocations.${index}.amount`
                                     ] ??
                                     validation.errors[
                                         `allocations.${index}.amount`
-                                    ]
+                                    ])
                                         ? `allocation-amount-error-${index}`
                                         : undefined
                                 }
