@@ -1075,3 +1075,17 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 4. Review every write route for deny-by-default role/branch enforcement and carry out WAMP/browser RTL, responsive, keyboard and accessibility acceptance.
 5. Continue source/kit research and specify inventory/ledger/provider handoffs; do not claim integrations until implemented and tested.
 6. Keep PR #174 Draft. No rebase or merge until an explicit, reviewed integration decision is authorized by the owner.
+
+
+## Resume checkpoint — cross-database CI reliability fixes (2026-12-20)
+
+- Working branch: `feature/lenya-industry-pack-platform`.
+- Starting branch HEAD: `68b5966d392f3fa2d884e38c26e197e67bfe078a`.
+- `development` and `main` were not changed; PR #174 remains open Draft and unmerged.
+- Reviewed failed CI runs on predecessor source SHA `430c15cf1e03e22f004840b5e2d920e4fd9f78f0`: SQLite reported 5 errors, and MySQL 8.4 reported 6 failing tests (1,562 passed, 6 failed, 2 skipped on the latter run). The root causes were cross-request tenant context being cleared before direct service/model assertions in tests, an incomplete delivery-run state path in the test (it attempted delivered directly from dispatched), and JSON object-key ordering affecting idempotent replay under MySQL.
+- Changed `WorkspaceIndustryWorkflowService` to canonicalize nested object keys for detail-update replay hashes and use a versioned `update-v2-` event namespace so existing historical event hashes are not reinterpreted.
+- Changed `WorkspaceRentalService` event replay comparison to compare canonicalized JSON objects while preserving list order; stored payloads and event history remain immutable.
+- Updated `WorkspaceIndustryWorkflowTest`: restore test tenant context after HTTP middleware teardown before tenant-scoped direct service/model reads; test reversed details-key order for retry; exercise delivery run `dispatched → in_transit → delivered` and its actual child-resolution gate.
+- No local checkout is available in this runtime (GitHub DNS resolution failed), so no local PHPUnit/formatter/build run is claimed.
+- CI on the newly created commit is required to validate these changes; no result is claimed until the exact SHA runs complete.
+- Next: inspect exact-SHA SQLite, MySQL 8.4, static quality, frontend and security runs; then continue remaining product gaps with policy-sensitive or external integrations fail-closed.

@@ -247,16 +247,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('ESTIMATE-AUTO-001', $updated->details['estimate_reference']);
         $this->assertDatabaseCount('industry_workflow_events', 3);
 
+        $replayedUpdatePayload = $updatePayload;
+        $replayedUpdatePayload['details'] = array_reverse($updatePayload['details'], true);
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->patch(route('workspaces.industry-workflows.items.update-details', [
                 'workspace' => $workspace->getKey(),
                 'branch' => $branch->getKey(),
                 'item' => $item->getKey(),
-            ]), $updatePayload)
+            ]), $replayedUpdatePayload)
             ->assertRedirect()
             ->assertSessionHas('status', 'industry-workflow-updated')
             ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
 
         $this->assertSame(3, (int) $item->fresh()->revision);
         $this->assertDatabaseCount('industry_workflow_events', 3);
@@ -1456,6 +1461,16 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.delivery-lifecycle.run-dispatched.0001',
         );
 
+        $inTransitRun = $service->transition(
+            $workspace,
+            $branch,
+            $dispatchedRun,
+            $owner,
+            'in_transit',
+            3,
+            'industry-workflow.delivery-lifecycle.run-in-transit.0001',
+        );
+
         $arrivedStop = $service->transition(
             $workspace,
             $branch,
@@ -1488,10 +1503,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $service->transition(
                 $workspace,
                 $branch,
-                $dispatchedRun,
+                $inTransitRun,
                 $owner,
                 'delivered',
-                3,
+                4,
                 'industry-workflow.delivery-lifecycle.run-premature-close.0001',
             );
             $this->fail('A delivery run cannot be closed while any stop remains unresolved.');
@@ -1511,10 +1526,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $closedRun = $service->transition(
             $workspace,
             $branch,
-            $dispatchedRun,
+            $inTransitRun,
             $owner,
             'delivered',
-            3,
+            4,
             'industry-workflow.delivery-lifecycle.run-delivered.0001',
         );
 
@@ -1522,7 +1537,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('returned', $returnedStop->status);
         $this->assertSame('cancelled', $cancelledStop->status);
         $this->assertSame('delivered', $closedRun->status);
-        $this->assertSame(4, (int) $closedRun->revision);
+        $this->assertSame(5, (int) $closedRun->revision);
 
         $lateStop = $makeStop(1, 'industry-workflow.delivery-lifecycle.stop-after-close.0001');
 
@@ -1534,7 +1549,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $this->assertDatabaseCount('industry_workflow_items', 4);
-        $this->assertDatabaseCount('industry_workflow_events', 12);
+        $this->assertDatabaseCount('industry_workflow_events', 13);
     }
 
     public function test_delivery_run_cancellation_requires_each_registered_stop_to_be_cancelled_first(): void
@@ -2622,6 +2637,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->where('items.0.title', 'Searchable service order 0001')
             );
 
+        app(CurrentTenant::class)->set($tenant);
+
         $firstRecord = IndustryWorkflowItem::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -3193,6 +3210,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->assertSessionHas('status', 'industry-workflow-created')
             ->assertSessionHasNoErrors();
 
+        app(CurrentTenant::class)->set($tenant);
+
         $item = IndustryWorkflowItem::query()->firstOrFail();
         $this->assertSame('نوبت اداری', $item->title);
         $this->assertNull($item->contact_name);
@@ -3260,6 +3279,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ])
             ->assertRedirect()
             ->assertSessionHasErrors('reason');
+
+        app(CurrentTenant::class)->set($tenant);
 
         try {
             $service->transition(

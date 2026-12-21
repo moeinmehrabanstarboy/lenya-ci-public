@@ -1307,6 +1307,28 @@ final class WorkspaceRentalService
         return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
+    /**
+     * JSON columns may return object keys in database-specific order.
+     * Preserve list order while sorting object keys recursively for replay checks.
+     *
+     * @param array<string|int, mixed> $payload
+     * @return array<string|int, mixed>
+     */
+    private function canonicalizePayload(array $payload): array
+    {
+        foreach ($payload as $key => $value) {
+            if (is_array($value)) {
+                $payload[$key] = $this->canonicalizePayload($value);
+            }
+        }
+
+        if (! array_is_list($payload)) {
+            ksort($payload, SORT_STRING);
+        }
+
+        return $payload;
+    }
+
     private function eventReplay(
         Tenant $tenant,
         Workspace $workspace,
@@ -1331,8 +1353,8 @@ final class WorkspaceRentalService
         if ($existing->aggregate_type !== $aggregateType
             || (int) $existing->aggregate_id !== $aggregateId
             || $existing->event_type !== $eventType
-            || array_keys($expectedPayload) !== array_keys($payload)
-            || $this->payloadHash($expectedPayload) !== $this->payloadHash($payload)) {
+            || count($expectedPayload) !== count($payload)
+            || $this->canonicalizePayload($expectedPayload) !== $this->canonicalizePayload($payload)) {
             throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای عملیات دیگری استفاده شده است.']);
         }
 

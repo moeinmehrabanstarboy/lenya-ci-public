@@ -2488,3 +2488,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 4. Review every write route for deny-by-default role/branch enforcement and carry out WAMP/browser RTL, responsive, keyboard and accessibility acceptance.
 5. Continue source/kit research and specify inventory/ledger/provider handoffs; do not claim integrations until implemented and tested.
 6. Keep PR #174 Draft. No rebase or merge until an explicit, reviewed integration decision is authorized by the owner.
+
+
+## Industry Pack continuation — CI reliability fixes (2026-12-20)
+
+- Work continued only on `feature/lenya-industry-pack-platform`; current base for the patch: `68b5966d392f3fa2d884e38c26e197e67bfe078a`.
+- Fixed MySQL JSON key-order dependence in specialist detail-update idempotency and rental event replay. Workflow detail edits use a namespaced canonical hash for new replays; rental comparisons canonicalize object keys without changing array/list order or mutating stored events.
+- Corrected workflow feature-test tenant context restoration after HTTP requests (middleware intentionally clears request-scoped CurrentTenant state), and made distribution lifecycle test follow `dispatched → in_transit → delivered`.
+- CI predecessor failures analyzed: SQLite 5 errors; MySQL 8.4 had 6 failing tests with 1,562 passing and 2 skipped. The new exact-HEAD CI must confirm these fixes.
+- No local test run is claimed because repository checkout failed due unavailable GitHub DNS. `development` and `main` remain untouched; PR #174 is not merged.
+- Next action: inspect all exact-SHA CI jobs, fix evidence-backed failures, then resume safe product backlog.

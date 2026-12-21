@@ -496,8 +496,8 @@ final class WorkspaceIndustryWorkflowService
                 'details' => $normalizedDetails,
                 'scheduled_at' => $updatedScheduledAt,
             ];
-            $payloadHash = $this->payloadHash($normalizedPayload);
-            $eventKey = 'update-'.hash('sha256', $idempotencyKey);
+            $payloadHash = $this->canonicalPayloadHash($normalizedPayload);
+            $eventKey = 'update-v2-'.hash('sha256', $idempotencyKey);
             $existing = IndustryWorkflowEvent::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -1414,6 +1414,31 @@ final class WorkspaceIndustryWorkflowService
     private function payloadHash(array $payload): string
     {
         return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * Canonicalizes object keys before hashing so JSON database engines that
+     * reorder object properties still produce the same idempotency digest.
+     *
+     * @param array<string|int, mixed> $payload
+     */
+    private function canonicalPayloadHash(array $payload): string
+    {
+        $canonicalize = function (array $value) use (&$canonicalize): array {
+            foreach ($value as $key => $nested) {
+                if (is_array($nested)) {
+                    $value[$key] = $canonicalize($nested);
+                }
+            }
+
+            if (! array_is_list($value)) {
+                ksort($value, SORT_STRING);
+            }
+
+            return $value;
+        };
+
+        return $this->payloadHash($canonicalize($payload));
     }
 
     /**
