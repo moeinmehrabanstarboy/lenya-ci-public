@@ -28,6 +28,8 @@ type BulkActionConfirmDialogProps = {
     confirmLabel: string;
     cancelLabel: string;
     items: BulkActionPreviewItem[];
+    direction?: 'rtl' | 'ltr';
+    numberLocale?: string;
     pending?: boolean;
     warning?: string;
     onConfirm: () => void;
@@ -41,6 +43,8 @@ export default function BulkActionConfirmDialog({
     confirmLabel,
     cancelLabel,
     items,
+    direction = 'rtl',
+    numberLocale = 'fa-IR',
     pending = false,
     warning,
     onConfirm,
@@ -56,7 +60,7 @@ export default function BulkActionConfirmDialog({
             }}
         >
             <DialogContent
-                dir="rtl"
+                dir={direction}
                 className="bulk-action-confirm-dialog"
             >
                 <DialogHeader>
@@ -76,7 +80,7 @@ export default function BulkActionConfirmDialog({
                             موارد انتخاب‌شده
                         </span>
                         <strong className="tabular-nums">
-                            {items.length.toLocaleString()}
+                            {items.length.toLocaleString(numberLocale)}
                         </strong>
                     </div>
 
@@ -101,7 +105,7 @@ export default function BulkActionConfirmDialog({
 
                     {remaining > 0 ? (
                         <p className="text-xs text-muted-foreground">
-                            و {remaining.toLocaleString()} مورد دیگر
+                            و {remaining.toLocaleString(numberLocale)} مورد دیگر
                         </p>
                     ) : null}
                 </div>
