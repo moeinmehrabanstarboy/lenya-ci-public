@@ -452,6 +452,189 @@ final class WorkspaceIndustryWorkflowService
                 'scheduledAt' => $item->scheduled_at?->toIso8601String(),
             ])->values()->all();
 
+        $distributionFulfilment = null;
+        if ($definition['key'] === 'distribution') {
+            $runStatusCounts = $statusCounts['delivery_run'] ?? [];
+            $stopStatusCounts = $statusCounts['delivery_stop'] ?? [];
+            $totalStops = (int) ($typeCounts['delivery_stop'] ?? 0);
+            $linkedStopCount = (clone $baseQuery)
+                ->where('record_type', 'delivery_stop')
+                ->whereNotNull('linked_sales_order_id')
+                ->count();
+
+            $recentRunItems = (clone $baseQuery)
+                ->where('record_type', 'delivery_run')
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id')
+                ->limit(20)
+                ->get(['id', 'reference', 'status', 'details', 'updated_at']);
+            $runReferences = $recentRunItems->pluck('reference')->map(
+                static fn ($reference): string => (string) $reference,
+            )->all();
+
+            $recentStopItems = collect();
+            if ($runReferences !== []) {
+                // At most 20 runs × 500 stops per run are valid under the
+                // Distribution manifest contract. Read one extra row to detect
+                // historical data that violates that bound.
+                $recentStopItems = (clone $baseQuery)
+                    ->where('record_type', 'delivery_stop')
+                    ->whereIn('details->run_reference', $runReferences)
+                    ->orderBy('id')
+                    ->limit(10001)
+                    ->get(['status', 'details', 'linked_sales_order_id']);
+            }
+
+            $recentStopSnapshotTruncated = $recentStopItems->count() > 10000;
+            if ($recentStopSnapshotTruncated) {
+                $recentStopItems = $recentStopItems->take(10000)->values();
+            }
+
+            $stopsByRun = [];
+            foreach ($recentStopItems as $stopItem) {
+                $runReference = trim((string) ($stopItem->details['run_reference'] ?? ''));
+                if ($runReference !== '') {
+                    $stopsByRun[$runReference][] = $stopItem;
+                }
+            }
+
+            $linkedOrderIds = $recentStopItems
+                ->pluck('linked_sales_order_id')
+                ->filter(static fn ($id): bool => $id !== null)
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+            $linkedOrderNumbers = [];
+            if ($linkedOrderIds !== []) {
+                $linkedOrderNumbers = DB::table('operations_sales_orders as sales_orders')
+                    ->join('operations_warehouses as sales_warehouses', function ($join): void {
+                        $join->on('sales_warehouses.id', '=', 'sales_orders.warehouse_id')
+                            ->on('sales_warehouses.tenant_id', '=', 'sales_orders.tenant_id')
+                            ->on('sales_warehouses.workspace_id', '=', 'sales_orders.workspace_id');
+                    })
+                    ->where('sales_orders.tenant_id', $tenant->getKey())
+                    ->where('sales_orders.workspace_id', $lockedWorkspace->getKey())
+                    ->where('sales_warehouses.branch_id', $lockedBranch->getKey())
+                    ->where('sales_orders.status', 'posted')
+                    ->whereNotNull('sales_orders.posted_at')
+                    ->whereIn('sales_orders.id', $linkedOrderIds)
+                    ->get(['sales_orders.id', 'sales_orders.number'])
+                    ->mapWithKeys(static fn (object $order): array => [
+                        (int) $order->id => Str::upper(trim((string) $order->number)),
+                    ])
+                    ->all();
+            }
+
+            $recentRuns = [];
+            foreach ($recentRunItems as $runItem) {
+                $runDetails = is_array($runItem->details) ? $runItem->details : [];
+                $runStops = $stopsByRun[(string) $runItem->reference] ?? [];
+                $expectedStopCount = max(0, (int) ($runDetails['stop_count'] ?? 0));
+                $stopSequences = [];
+                $linkedOrderReferences = [];
+                $unlinkedStops = 0;
+                $stopStatusSummary = [];
+
+                foreach ($runStops as $runStop) {
+                    $stopStatus = (string) $runStop->status;
+                    $stopStatusSummary[$stopStatus] = ($stopStatusSummary[$stopStatus] ?? 0) + 1;
+                    $stopDetails = is_array($runStop->details) ? $runStop->details : [];
+                    $stopSequences[] = (int) ($stopDetails['stop_sequence'] ?? 0);
+
+                    $linkedOrderId = $runStop->linked_sales_order_id === null
+                        ? null
+                        : (int) $runStop->linked_sales_order_id;
+                    $orderNumber = $linkedOrderId === null
+                        ? null
+                        : ($linkedOrderNumbers[$linkedOrderId] ?? null);
+
+                    if ($orderNumber === null) {
+                        $unlinkedStops++;
+                    } else {
+                        $linkedOrderReferences[] = $orderNumber;
+                    }
+                }
+
+                $rawManifest = $runDetails['order_references'] ?? null;
+                $manifestConfigured = is_string($rawManifest) && trim($rawManifest) !== '';
+                $manifestReferences = [];
+                if ($manifestConfigured) {
+                    $parts = preg_split('/[\r\n,;]+/u', $rawManifest) ?: [];
+                    foreach ($parts as $part) {
+                        $normalizedReference = Str::upper(trim($part));
+                        if ($normalizedReference !== '') {
+                            $manifestReferences[] = $normalizedReference;
+                        }
+                    }
+                }
+
+                $manifestValid = $manifestConfigured
+                    ? $manifestReferences !== []
+                        && count($manifestReferences) <= 500
+                        && count(array_unique($manifestReferences)) === count($manifestReferences)
+                    : null;
+                $manifestComplete = null;
+                $missingManifestOrders = null;
+                if ($manifestConfigured && $manifestValid && ! $recentStopSnapshotTruncated) {
+                    $expectedReferences = $manifestReferences;
+                    $actualReferences = array_values(array_unique($linkedOrderReferences));
+                    sort($expectedReferences, SORT_STRING);
+                    sort($actualReferences, SORT_STRING);
+                    $manifestComplete = $expectedReferences === $actualReferences
+                        && count($runStops) === count($manifestReferences);
+                    $missingManifestOrders = count(array_diff($expectedReferences, $actualReferences));
+                }
+
+                $sortedSequences = $stopSequences;
+                sort($sortedSequences, SORT_NUMERIC);
+                $stopSetComplete = ! $recentStopSnapshotTruncated
+                    && count($sortedSequences) === $expectedStopCount
+                    && ($expectedStopCount === 0 || $sortedSequences === range(1, $expectedStopCount));
+                $openStopCount = count(array_filter(
+                    $runStops,
+                    static fn ($runStop): bool => ! in_array(
+                        (string) $runStop->status,
+                        ['delivered', 'returned', 'cancelled'],
+                        true,
+                    ),
+                ));
+
+                $recentRuns[] = [
+                    'reference' => (string) $runItem->reference,
+                    'status' => (string) $runItem->status,
+                    'statusLabel' => $statusLabels[$runItem->status] ?? (string) $runItem->status,
+                    'routeName' => trim((string) ($runDetails['route_name'] ?? '')) ?: 'مسیر بدون عنوان',
+                    'expectedStopCount' => $expectedStopCount,
+                    'registeredStopCount' => count($runStops),
+                    'linkedOrderCount' => count(array_unique($linkedOrderReferences)),
+                    'unlinkedStopCount' => $recentStopSnapshotTruncated ? null : $unlinkedStops,
+                    'openStopCount' => $openStopCount,
+                    'deliveredStopCount' => (int) ($stopStatusSummary['delivered'] ?? 0),
+                    'partiallyDeliveredStopCount' => (int) ($stopStatusSummary['partially_delivered'] ?? 0),
+                    'returnedStopCount' => (int) ($stopStatusSummary['returned'] ?? 0),
+                    'stopSetComplete' => $stopSetComplete,
+                    'manifestConfigured' => $manifestConfigured,
+                    'manifestValid' => $manifestValid,
+                    'manifestOrderCount' => $manifestConfigured ? count($manifestReferences) : null,
+                    'manifestComplete' => $manifestComplete,
+                    'missingManifestOrders' => $missingManifestOrders,
+                    'snapshotTruncated' => $recentStopSnapshotTruncated,
+                    'updatedAt' => $runItem->updated_at?->toIso8601String(),
+                ];
+            }
+
+            $distributionFulfilment = [
+                'runCounts' => $runStatusCounts,
+                'stopCounts' => $stopStatusCounts,
+                'totalRuns' => (int) ($typeCounts['delivery_run'] ?? 0),
+                'totalStops' => $totalStops,
+                'linkedStopCount' => $linkedStopCount,
+                'unlinkedStopCount' => max(0, $totalStops - $linkedStopCount),
+                'recentRuns' => $recentRuns,
+            ];
+        }
+
         return [
             'workspace' => [
                 'id' => (int) $lockedWorkspace->getKey(),
@@ -467,6 +650,7 @@ final class WorkspaceIndustryWorkflowService
                 'title' => $definition['title'],
                 'workflowTitle' => $definition['workflow_title'] ?? $definition['title'],
             ],
+            'distributionFulfilment' => $distributionFulfilment,
             'summary' => [
                 'total' => $total,
                 'overdue' => $overdueCount,
