@@ -6260,6 +6260,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ['car_wash', 'wash_membership'],
             ['after_sales', 'support_case'],
             ['contracting_projects', 'contract_record'],
+            ['food_retail', 'food_lot'],
+            ['food_retail', 'food_batch'],
+            ['general_service', 'service_case'],
         ] as [$domain, $recordType]) {
             $this->assertNotEmpty(
                 IndustryWorkflowCatalog::reportExportFields($domain, $recordType),
