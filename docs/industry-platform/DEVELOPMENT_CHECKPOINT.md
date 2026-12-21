@@ -1430,3 +1430,12 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Unit/Feature regression coverage has been authored for the new controls but remains unexecuted. Format/static/frontend/SQLite/MySQL/security/browser acceptance all remain deferred.
 - Observed protected refs: `development=abdd55484c8502d63508554e6a93f324cce50d04`; `main=0339f608ea3055254128e7008210a1311838a14d`. No modification or integration was attempted. PR #174 remains Draft/open/unmerged.
 - Next: continue rental, fixed-asset, procurement and inventory/ledger handoff work; final validation remains a single later phase.
+## Profile mapping and inventory specification reconciliation — 2026-12-21
+
+- Starting HEAD for this checkpoint: 6b178b8205bfb149a1653f2328c3bef348c22c1a.
+- The Industry Pack registry unit mapping test now explicitly covers the newer specialized schemas for auto service, sports facility, beauty clinic, hair salon, property agency, car wash, after-sales, stone processing, print/copy, HVAC, catering, general manufacturing, contracting and insurance.
+- Updated the inventory domain specification to reflect existing CSV/XLSX preview/confirm, count-basis choices, optional variance threshold and exact barcode/SKU lookup against barcode snapshots. Remaining documented inventory gaps: serial/lot/expiry and alternate costing valuations; the current moving weighted-average policy is unchanged.
+- Updated the Industry Pack row in FEATURE-GAP-MATRIX.md to pack 1.25.0, 22 registered settings schemas and 65 workflow-bound profiles across 23 shared domain definitions.
+- No test command was intentionally run here. Automatic tests and MySQL Actions on 88e4133a694cf1682953259f7cb732f74412d213 failed in the shared AI extension registry test because the PHP process terminated prematurely. security-audit passed. Failure output does not show a confirmed root cause; final validation must diagnose it.
+- Branch comparison at this snapshot: 916 ahead / 2,311 behind development (merge base 5025b7206f11cd52b054680de421aea2e1bd0200). Protected branches remain unchanged; no integration/merge actions were taken.
+- Continue with safe procurement/inventory reconciliation and Rental/fixed-asset implementation boundaries. Leave final integrated test, migration, static, frontend, security and browser checks for the final stage.
