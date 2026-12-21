@@ -84,13 +84,13 @@ abstract class OrderDraftImportAdapter implements ImportAdapter
         }
 
         $quantity = trim((string) ($mapped['quantity'] ?? ''));
-        if (preg_match('/^\d+(?:\.\d{1,4})?$/D', $quantity) !== 1
+        if (preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.\d{1,4})?$/D', $quantity) !== 1
             || $this->isZero($quantity)) {
             $errors['quantity'][] = 'مقدار باید مثبت و حداکثر با چهار رقم اعشار باشد.';
         }
 
         $unitPrice = trim((string) ($mapped['unit_price'] ?? ''));
-        if (preg_match('/^\d+(?:\.\d{1,4})?$/D', $unitPrice) !== 1) {
+        if (preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.\d{1,4})?$/D', $unitPrice) !== 1) {
             $errors['unit_price'][] = 'قیمت واحد باید صفر یا مثبت و حداکثر با چهار رقم اعشار باشد.';
         }
 
