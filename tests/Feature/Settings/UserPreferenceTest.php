@@ -94,20 +94,42 @@ class UserPreferenceTest extends TestCase
     }
 
 
-    public function test_dashboard_layout_is_saved_and_shared_only_with_its_own_account(): void
+    public function test_dashboard_layout_profiles_are_saved_and_scoped_to_their_account(): void
     {
         $firstUser = User::factory()->create();
         $secondUser = User::factory()->create();
+        $defaultOrder = [
+            'profile-card',
+            'activity-calendar',
+            'onboarding-checklist',
+            'most-active-workspaces',
+            'dashboard-insights',
+            'quick-access',
+        ];
+        $compactOrder = [
+            'activity-calendar',
+            'profile-card',
+            'quick-access',
+            'onboarding-checklist',
+            'dashboard-insights',
+            'most-active-workspaces',
+        ];
         $layout = [
-            'order' => [
-                'activity-calendar',
-                'profile-card',
-                'quick-access',
-                'onboarding-checklist',
-                'dashboard-insights',
-                'most-active-workspaces',
+            'activeProfileId' => 'profile-compact',
+            'profiles' => [
+                [
+                    'id' => 'default',
+                    'name' => 'Default',
+                    'order' => $defaultOrder,
+                    'hidden' => [],
+                ],
+                [
+                    'id' => 'profile-compact',
+                    'name' => 'Compact',
+                    'order' => $compactOrder,
+                    'hidden' => ['onboarding-checklist'],
+                ],
             ],
-            'hidden' => ['onboarding-checklist'],
         ];
 
         $this->actingAs($firstUser)
@@ -130,14 +152,17 @@ class UserPreferenceTest extends TestCase
         $this->actingAs($firstUser)
             ->get(route('profile.edit'))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('uxPreferences.dashboardLayout.order.0', 'activity-calendar')
-                ->where('uxPreferences.dashboardLayout.hidden.0', 'onboarding-checklist'));
+                ->where('uxPreferences.dashboardLayout.activeProfileId', 'profile-compact')
+                ->has('uxPreferences.dashboardLayout.profiles', 2)
+                ->where('uxPreferences.dashboardLayout.profiles.1.order.0', 'activity-calendar')
+                ->where('uxPreferences.dashboardLayout.profiles.1.hidden.0', 'onboarding-checklist'));
 
         $this->actingAs($secondUser)
             ->get(route('profile.edit'))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('uxPreferences.dashboardLayout.order.0', 'profile-card')
-                ->has('uxPreferences.dashboardLayout.hidden', 0));
+                ->where('uxPreferences.dashboardLayout.activeProfileId', 'default')
+                ->has('uxPreferences.dashboardLayout.profiles', 1)
+                ->where('uxPreferences.dashboardLayout.profiles.0.id', 'default'));
 
         $this->assertDatabaseMissing('user_preferences', [
             'user_id' => $secondUser->getKey(),
@@ -145,7 +170,7 @@ class UserPreferenceTest extends TestCase
         ]);
     }
 
-    public function test_dashboard_layout_rejects_duplicate_unknown_and_non_hideable_widgets(): void
+    public function test_dashboard_layout_rejects_duplicate_widgets_and_hiding_the_required_profile_card(): void
     {
         $user = User::factory()->create();
         $defaultOrder = [
@@ -156,29 +181,50 @@ class UserPreferenceTest extends TestCase
             'dashboard-insights',
             'quick-access',
         ];
-
         $duplicateOrder = $defaultOrder;
         $duplicateOrder[1] = 'profile-card';
+        $defaultProfile = [
+            'id' => 'default',
+            'name' => 'Default',
+            'order' => $defaultOrder,
+            'hidden' => [],
+        ];
+
+        $duplicateProfile = $defaultProfile;
+        $duplicateProfile['order'] = $duplicateOrder;
 
         $this->actingAs($user)
             ->patchJson(route('settings.preferences.dashboard-layout.update'), [
                 'layout' => [
-                    'order' => $duplicateOrder,
-                    'hidden' => [],
+                    'activeProfileId' => 'default',
+                    'profiles' => [$duplicateProfile],
                 ],
             ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('layout.order.1');
+            ->assertJsonValidationErrors('layout.profiles.0.order.1');
+
+        $hiddenProfile = $defaultProfile;
+        $hiddenProfile['hidden'] = ['profile-card'];
 
         $this->actingAs($user)
             ->patchJson(route('settings.preferences.dashboard-layout.update'), [
                 'layout' => [
-                    'order' => $defaultOrder,
-                    'hidden' => ['profile-card'],
+                    'activeProfileId' => 'default',
+                    'profiles' => [$hiddenProfile],
                 ],
             ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('layout.hidden.0');
+            ->assertJsonValidationErrors('layout.profiles.0.hidden.0');
+
+        $this->actingAs($user)
+            ->patchJson(route('settings.preferences.dashboard-layout.update'), [
+                'layout' => [
+                    'activeProfileId' => 'profile-missing',
+                    'profiles' => [$defaultProfile],
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('layout');
 
         $this->assertDatabaseMissing('user_preferences', [
             'user_id' => $user->getKey(),
@@ -190,15 +236,22 @@ class UserPreferenceTest extends TestCase
     {
         $this->patchJson(route('settings.preferences.dashboard-layout.update'), [
             'layout' => [
-                'order' => [
-                    'profile-card',
-                    'activity-calendar',
-                    'onboarding-checklist',
-                    'most-active-workspaces',
-                    'dashboard-insights',
-                    'quick-access',
+                'activeProfileId' => 'default',
+                'profiles' => [
+                    [
+                        'id' => 'default',
+                        'name' => 'Default',
+                        'order' => [
+                            'profile-card',
+                            'activity-calendar',
+                            'onboarding-checklist',
+                            'most-active-workspaces',
+                            'dashboard-insights',
+                            'quick-access',
+                        ],
+                        'hidden' => [],
+                    ],
                 ],
-                'hidden' => [],
             ],
         ])->assertUnauthorized();
 
