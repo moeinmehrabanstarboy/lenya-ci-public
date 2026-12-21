@@ -1,7 +1,12 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Bell, CheckCheck, Inbox } from 'lucide-react';
 import { useEffect } from 'react';
-import { formatLocaleDateTime, localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import {
+    formatLocaleDateTime,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -26,18 +31,30 @@ type Props = {
 };
 
 export function NotificationCenter() {
-    const { announcements, locale: localePreference } = usePage<Props & { locale?: string }>().props;
+    const { announcements, locale: localePreference } = usePage<
+        Props & { locale?: string }
+    >().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
-    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
+    const numberFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
     const unreadCount = announcements.unreadCount;
     const unreadCountLabel = numberFormatter.format(unreadCount);
-    const unreadAriaLabel = translate(locale, unreadCount > 0
-        ? 'notifications.aria.unread'
-        : 'notifications.aria.default', { count: unreadCountLabel });
-    const unreadSummary = translate(locale, unreadCount > 0
-        ? 'notifications.summary.unread'
-        : 'notifications.summary.allRead', { count: unreadCountLabel });
+    const unreadAriaLabel = translate(
+        locale,
+        unreadCount > 0
+            ? 'notifications.aria.unread'
+            : 'notifications.aria.default',
+        { count: unreadCountLabel },
+    );
+    const unreadSummary = translate(
+        locale,
+        unreadCount > 0
+            ? 'notifications.summary.unread'
+            : 'notifications.summary.allRead',
+        { count: unreadCountLabel },
+    );
 
     useEffect(() => {
         const interval = window.setInterval(() => {
@@ -64,7 +81,10 @@ export function NotificationCenter() {
                             aria-hidden="true"
                         >
                             {unreadCount > 99
-                                ? translate(locale, 'notifications.counter.overflow')
+                                ? translate(
+                                      locale,
+                                      'notifications.counter.overflow',
+                                  )
                                 : unreadCountLabel}
                         </span>
                     )}
@@ -75,7 +95,11 @@ export function NotificationCenter() {
                 sideOffset={10}
                 className="lenya-notification-menu w-[min(92vw,390px)] p-0"
             >
-                <div dir={direction} lang={locale} className="flex w-full flex-col">
+                <div
+                    dir={direction}
+                    lang={locale}
+                    className="flex w-full flex-col"
+                >
                     <div className="flex items-center justify-between gap-3 px-4 py-3">
                         <div>
                             <DropdownMenuLabel className="p-0 text-sm font-extrabold">
@@ -92,12 +116,20 @@ export function NotificationCenter() {
                                 size="sm"
                                 className="h-8 gap-1.5 px-2 text-xs"
                                 onClick={() =>
-                                    router.patch('/announcements/read-all', {}, {
-                                        preserveScroll: true,
-                                    })
+                                    router.patch(
+                                        '/announcements/read-all',
+                                        {},
+                                        {
+                                            preserveScroll: true,
+                                        },
+                                    )
                                 }
                             >
-                                <CheckCheck className="size-3.5" /> {translate(locale, 'notifications.action.markAllRead')}
+                                <CheckCheck className="size-3.5" />{' '}
+                                {translate(
+                                    locale,
+                                    'notifications.action.markAllRead',
+                                )}
                             </Button>
                         )}
                     </div>
@@ -121,7 +153,10 @@ export function NotificationCenter() {
                                             <strong>{item.title}</strong>
                                             <span>{item.body}</span>
                                             <time dateTime={item.created_at}>
-                                                {formatLocaleDateTime(item.created_at, locale)}
+                                                {formatLocaleDateTime(
+                                                    item.created_at,
+                                                    locale,
+                                                )}
                                             </time>
                                         </span>
                                     </Link>
@@ -135,7 +170,10 @@ export function NotificationCenter() {
                                 {translate(locale, 'notifications.empty.title')}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                {translate(locale, 'notifications.empty.description')}
+                                {translate(
+                                    locale,
+                                    'notifications.empty.description',
+                                )}
                             </p>
                         </div>
                     )}
@@ -146,7 +184,10 @@ export function NotificationCenter() {
                                 href="/announcements"
                                 className="justify-center font-bold text-primary"
                             >
-                                {translate(locale, 'notifications.action.viewAll')}
+                                {translate(
+                                    locale,
+                                    'notifications.action.viewAll',
+                                )}
                             </Link>
                         </DropdownMenuItem>
                     </div>
