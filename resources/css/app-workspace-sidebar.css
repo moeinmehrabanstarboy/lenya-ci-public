@@ -1127,3 +1127,55 @@
         animation-duration: 0.01ms;
     }
 }
+
+
+/* Per-account pinned shortcuts. These links are filtered against the
+   active workspace's permission-aware shortcut catalogue before rendering. */
+.lenya-workspace-pinned-section {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.25rem 0 0.65rem;
+}
+
+.lenya-workspace-pinned-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0 0.55rem 0.2rem;
+}
+
+.lenya-workspace-pinned-heading strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.63rem;
+    font-weight: 800;
+}
+
+.lenya-workspace-pinned-heading strong svg {
+    width: 0.8rem;
+    height: 0.8rem;
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-workspace-pinned-heading > span {
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.6rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.lenya-workspace-pinned-items {
+    display: grid;
+    gap: 0.18rem;
+}
+
+.lenya-workspace-pinned-item {
+    min-width: 0;
+}
+
+.lenya-workspace-sidebar[data-collapsed='true']
+    .lenya-workspace-pinned-section {
+    align-items: center;
+}
