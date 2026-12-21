@@ -578,4 +578,106 @@ class WorkspaceOwnershipTransferTest extends TestCase
 
         return [$owner, $tenant, $workspace];
     }
+
+    public function test_owner_cannot_transfer_to_a_workspace_member_with_inactive_tenant_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), [
+            'role' => 'member',
+            'status' => 'inactive',
+        ]);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'auth.password_confirmed_at' => time(),
+            ])
+            ->from(route('workspaces.members.index', $workspace))
+            ->post(route('workspaces.members.transfer-ownership', [$workspace, $recipient]), [
+                'current_password' => 'password',
+            ])
+            ->assertRedirect(route('workspaces.members.index', $workspace))
+            ->assertSessionHasErrors('owner');
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseMissing('workspace_ownership_transfers', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'to_user_id' => $recipient->getKey(),
+        ]);
+    }
+
+    public function test_pending_ownership_transfer_is_cancelled_when_recipient_loses_tenant_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $recipient->getKey())
+            ->update(['status' => 'inactive']);
+
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+
+        try {
+            app(\App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer::class)->execute(
+                $transfer,
+                $tenant,
+                $recipient,
+                true,
+            );
+            $this->fail('A recipient without an active Tenant membership must not accept ownership.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertDatabaseHas('workspace_ownership_transfers', [
+                'id' => $transfer->getKey(),
+                'status' => 'cancelled',
+            ]);
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $recipient->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        app(\App\Support\Tenancy\CurrentTenant::class)->set(null);
+    }
+
+
 }
