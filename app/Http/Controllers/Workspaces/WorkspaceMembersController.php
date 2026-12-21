@@ -57,8 +57,24 @@ class WorkspaceMembersController extends Controller
         $customRoles = DB::table('workspace_roles')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
+            ->selectSub(
+                DB::table('workspace_user')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('workspace_user.tenant_id', 'workspace_roles.tenant_id')
+                    ->whereColumn('workspace_user.workspace_id', 'workspace_roles.workspace_id')
+                    ->whereColumn('workspace_user.role', 'workspace_roles.role_key'),
+                'member_assignments',
+            )
+            ->selectSub(
+                DB::table('workspace_invitations')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('workspace_invitations.tenant_id', 'workspace_roles.tenant_id')
+                    ->whereColumn('workspace_invitations.workspace_id', 'workspace_roles.workspace_id')
+                    ->whereColumn('workspace_invitations.role', 'workspace_roles.role_key'),
+                'invitation_assignments',
+            )
             ->orderBy('name')
-            ->get(['role_key', 'name', 'permissions'])
+            ->get(['role_key', 'name', 'permissions', 'member_assignments', 'invitation_assignments'])
             ->map(function (object $role) use ($permissionCatalog): array {
                 $decodedPermissions = is_string($role->permissions)
                     ? json_decode($role->permissions, true)
@@ -68,6 +84,10 @@ class WorkspaceMembersController extends Controller
                 return [
                     'key' => $role->role_key,
                     'name' => $role->name,
+                    'memberAssignments' => (int) $role->member_assignments,
+                    'invitationAssignments' => (int) $role->invitation_assignments,
+                    'canEdit' => (int) $role->member_assignments === 0
+                        && (int) $role->invitation_assignments === 0,
                     'permissions' => is_array($decodedPermissions)
                         ? array_values(array_filter(
                             $decodedPermissions,
@@ -250,6 +270,32 @@ class WorkspaceMembersController extends Controller
         );
 
         return back()->with('status', 'workspace-role-created');
+    }
+
+
+    public function updateRole(
+        Request $request,
+        Workspace $workspace,
+        string $roleKey,
+        CurrentTenant $currentTenant,
+        ManageWorkspaceRoles $roles,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:1', 'max:100'],
+            'permissions' => ['required', 'array', 'min:1', 'max:40'],
+            'permissions.*' => ['required', 'string', 'distinct'],
+        ]);
+
+        $roles->update(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $roleKey,
+            $validated['name'],
+            $validated['permissions'],
+        );
+
+        return back()->with('status', 'workspace-role-updated');
     }
 
     public function destroyRole(
@@ -673,6 +719,7 @@ class WorkspaceMembersController extends Controller
             'workspace.archived' => 'فضای کاری بایگانی شد',
             'workspace.restored' => 'فضای کاری بازیابی شد',
             'workspace.member.added' => 'عضو جدید اضافه شد',
+            'workspace.role.updated' => 'نقش سفارشی ویرایش شد',
             'workspace.member.updated' => 'دسترسی یک عضو تغییر کرد',
             'workspace.member.removed' => 'عضویت یک عضو حذف شد',
             'workspace.ownership_transfer.requested' => 'درخواست انتقال مالکیت ارسال شد',
@@ -705,6 +752,16 @@ class WorkspaceMembersController extends Controller
     private function auditDetails(AuditEvent $event): ?string
     {
         $metadata = $event->metadata ?? [];
+
+        if ($event->event_key === 'workspace.role.updated') {
+            $before = $metadata['permissions_before'] ?? [];
+            $after = $metadata['permissions_after'] ?? [];
+
+            return 'نام: '.($metadata['name_before'] ?? 'نامشخص')
+                .' ← '.($metadata['name_after'] ?? 'نامشخص')
+                .' · تعداد مجوزها: '.count(is_array($before) ? $before : [])
+                .' ← '.count(is_array($after) ? $after : []);
+        }
 
         if ($event->event_key === 'workspace.member.updated') {
             $before = $metadata['before'] ?? [];
