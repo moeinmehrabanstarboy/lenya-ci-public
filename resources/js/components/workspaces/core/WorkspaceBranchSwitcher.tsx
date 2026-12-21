@@ -28,7 +28,10 @@ export default function WorkspaceBranchSwitcher({
     if (!Array.isArray(branches) || branches.length <= 1) return null;
 
     return (
-        <label dir={direction} className="inline-flex min-w-0 items-center gap-2 rounded-xl border bg-background/80 px-3 py-2 text-sm">
+        <label
+            dir={direction}
+            className="inline-flex min-w-0 items-center gap-2 rounded-xl border bg-background/80 px-3 py-2 text-sm"
+        >
             <span className="shrink-0 text-xs text-muted-foreground">
                 {translate(locale, 'branch.switcher.label')}
             </span>
@@ -64,7 +67,9 @@ export default function WorkspaceBranchSwitcher({
                 {branches.map((branch) => (
                     <option key={branch.id} value={branch.id}>
                         {branch.name}
-                        {branch.isMain ? ' · ' + translate(locale, 'branch.switcher.main') : ''}
+                        {branch.isMain
+                            ? ' · ' + translate(locale, 'branch.switcher.main')
+                            : ''}
                     </option>
                 ))}
             </select>
