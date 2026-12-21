@@ -15,6 +15,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -99,6 +100,46 @@ class ChequeManagementTest extends TestCase
             // The financial service checks the persisted Tenant membership in its write transaction.
         }
 
+        $this->assertDatabaseCount('financial_cheque_books', 0);
+    }
+
+    public function test_tenant_suspension_between_preflight_and_transaction_blocks_cheque_book_creation(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace();
+        $membershipSuspended = false;
+
+        DB::listen(function (QueryExecuted $query) use (&$membershipSuspended, $tenant, $owner): void {
+            if ($membershipSuspended || ! str_contains(strtolower($query->sql), 'workspace_user')) {
+                return;
+            }
+
+            $membershipSuspended = true;
+            DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $owner->getKey())
+                ->update(['status' => 'suspended']);
+        });
+
+        try {
+            app(ChequeManagementService::class)->createBook(
+                (int) $workspace->getKey(),
+                $owner,
+                [
+                    'financial_account_id' => $account->id,
+                    'branch_id' => $branch->id,
+                    'bank_name' => 'بانک تعلیق عضویت',
+                    'account_reference' => 'RACE-SUSPENDED',
+                    'series' => 'ر',
+                    'first_number' => 10,
+                    'last_number' => 15,
+                ],
+            );
+            $this->fail('A Tenant suspension after preflight must stop the transactional cheque write.');
+        } catch (AuthorizationException) {
+            // The in-transaction authorization check observes the suspended Tenant row.
+        }
+
+        $this->assertTrue($membershipSuspended);
         $this->assertDatabaseCount('financial_cheque_books', 0);
     }
 
