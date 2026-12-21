@@ -2989,3 +2989,20 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Latest documentation reconciliation: \`docs/industry-platform/INVENTORY-DOMAIN-SPEC.md\`, \`FEATURE-GAP-MATRIX.md\`, \`IMPLEMENTATION-ROADMAP.md\` and \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
 - Next implementation focus: safe distribution order/stop reconciliation and existing sales-order linkage without duplicating stock/ledger ownership; continue bounded, privacy-safe specialist reporting. Keep policy-dependent depreciation/tax, insurance settlement, customer-facing Rental/legal signature, alternate valuation and external vendor integration gated by approved policy or verified contracts.
 - All work remains on \`feature/lenya-industry-pack-platform\`; \`development\` and \`main\` are untouched.
+
+
+## Industry Pack continuation — Distribution order linkage and authorization — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before this checkpoint append: \`1b8bbe2229dc84b9c16083c0f3191362793ea48f\`.
+- Protected refs observed: \`development\` = \`040d3cb802198a0cc92bb41ce121f6fc30133b1a\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither has been modified.
+- Branch comparison: 1,079 ahead / 2,490 behind development; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains Draft/open/unmerged. No merge/rebase/cherry-pick/force update.
+- Distribution delivery stops now require a real finalized Store/Sales order in the same tenant, Workspace and branch. An indexed composite foreign key stores the relationship on the workflow item; update and transition paths revalidate it, and legacy rows can be linked on first valid transition.
+- Optional delivery-run order manifest supports comma/semicolon/newline separated references, capped at 500. Stops must be inside the manifest and the manifest must exactly match the registered stop set before dispatch. Duplicate manifest entries and repeated order use within a run are rejected.
+- Order link and dispatch paths additionally require Store view permission, not only Industry Workflow manage permission. Generic errors avoid disclosing the existence of other-branch or otherwise inaccessible orders.
+- No duplicate stock movement, payment, receivable or ledger posting was added. Store/Sales remains the single owner. Product/line-level fulfilment allocation and collection reconciliation remain open until the order-line quantity/unit and payment contracts are implemented.
+- Added/extended unexecuted regressions in \`WorkspaceIndustryWorkflowTest.php\`: posted/missing/draft/other-branch order links, link updates, legacy link backfill, manifest/order reconciliation, duplicate order stop prevention, custom-role Store view denial on create and dispatch. No test execution is claimed.
+- Related docs updated: \`docs/industry-platform/INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md\`, \`ACCEPTANCE-MATRIX.md\`, \`FEATURE-GAP-MATRIX.md\`, \`IMPLEMENTATION-ROADMAP.md\`, and the Industry Pack checkpoint.
+- Full tests, formatting/static analysis, frontend build, DB migration validation, dependency/security audit and WAMP/browser acceptance remain deliberately deferred until implementation closure.
+- Next: continue policy-independent Fixed Asset lifecycle/report gaps, Rental operational reporting and specialist import/export/analytics contracts. Do not invent depreciation/tax, insurance settlement, customer-facing Rental legal flows, alternate inventory costing or unavailable external integrations.
+- \`development\` and \`main\` remain untouched; no merge was performed.
