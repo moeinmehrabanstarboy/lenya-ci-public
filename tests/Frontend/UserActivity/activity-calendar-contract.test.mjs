@@ -65,7 +65,10 @@ void test('activity graph renders accessible locale-aware five-level calendar co
     assert.match(component, /title=\{\s*day\.inRange/);
     assert.match(component, /dir="ltr"/);
     assert.match(component, /dir=\{direction\}/);
-    assert.match(component, /aria-pressed=\{\s*selectedDate\s*===\s*day\.date\s*\}/);
+    assert.match(
+        component,
+        /aria-pressed=\{\s*selectedDate\s*===\s*day\.date\s*\}/,
+    );
     assert.match(component, /onClick=\{\(\) => setSelectedDate\(day\.date\)\}/);
     assert.match(css, /overflow-x: auto/);
     assert.match(css, /prefers-reduced-motion: reduce/);
