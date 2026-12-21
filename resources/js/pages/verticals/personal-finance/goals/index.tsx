@@ -21,6 +21,7 @@ import {
     SectionCard,
 } from '@/components/verticals/personal-finance/finance-kit';
 import { formatCurrencyAmountInLocale } from '@/lib/finance';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { formatLocaleDate, normalizeLocale, translate } from '@/lib/locale';
 
 type Account = { id: number; name: string; currency: string };
@@ -127,6 +128,10 @@ export default function PersonalFinanceGoals({
         }));
         form.post('/personal-finance/goals', {
             onSuccess: () => {
+                recordPlatformFeatureUse(
+                    'personal-finance',
+                    'personal-finance.saving-goal.create',
+                );
                 form.reset();
                 setFormOpen(false);
             },
