@@ -38,7 +38,10 @@ final class PrivacySettingsController extends Controller
 
         $privateAiMemories = AiPrivateMemory::query()
             ->where('user_id', $userId)
-            ->where('expires_at', '>', now())
+            ->where(function ($query): void {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
             ->orderBy('id')
             ->get([
                 'title',
