@@ -3,6 +3,7 @@
 namespace Tests\Unit\IndustryPacks;
 
 use App\Support\IndustryPacks\IndustryPackManifest;
+use App\Support\IndustryPacks\IndustryPackContributionCatalog;
 use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\Workspaces\OrganizationBusinessType;
@@ -39,6 +40,15 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
 
+
+    #[Test]
+    public function finance_contribution_exposes_fixed_asset_register_export_as_a_report_route(): void
+    {
+        $contribution = IndustryPackContributionCatalog::forModules(['finance']);
+
+        $this->assertContains('workspaces.fixed-assets.export', $contribution['routes']);
+        $this->assertContains('workspaces.fixed-assets.export', $contribution['reports']);
+    }
 
     #[Test]
     public function registry_distinguishes_active_packs_from_legacy_compatibility_profile(): void
