@@ -1279,6 +1279,77 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 13);
     }
 
+    public function test_distribution_order_link_requires_store_view_permission_in_addition_to_workflow_management(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $this->createDistributionSalesOrder(
+            $tenant,
+            $workspace,
+            $branch,
+            $owner,
+            'ORDER-STORE-PERMISSION-001',
+        );
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال محدود دسترسی',
+            'idempotency_key' => 'industry-workflow.distribution-store-permission.run.0001',
+            'details' => [
+                'route_name' => 'مسیر دسترسی',
+                'driver_name' => 'راننده نمونه',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 1,
+            ],
+        ]);
+
+        $roleKey = 'distribution.workflow.only';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مدیر گردش‌کار بدون دسترسی فروش',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'industry_workflows.view',
+                'industry_workflows.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update([
+                'role' => $roleKey,
+                'updated_at' => now(),
+            ]);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'delivery_stop',
+                'title' => 'توقف بدون مجوز مشاهده فروش',
+                'idempotency_key' => 'industry-workflow.distribution-store-permission.stop.0001',
+                'details' => [
+                    'run_reference' => $run->reference,
+                    'stop_sequence' => 1,
+                    'customer_reference' => 'CUSTOMER-STORE-PERMISSION',
+                    'order_reference' => 'ORDER-STORE-PERMISSION-001',
+                ],
+            ]);
+            $this->fail('Workflow management alone must not grant access to Store sales order records.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('industry_workflow_items', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'record_type' => 'delivery_stop',
+            ]);
+        }
+    }
+
     public function test_distribution_run_manifest_accepts_only_its_posted_branch_orders_before_dispatch(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
