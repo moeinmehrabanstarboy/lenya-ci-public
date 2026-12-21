@@ -7380,7 +7380,7 @@ class SharedOperationsService
                     if ($organizationCurrency === '' || $receiptCurrency !== $organizationCurrency) {
                         throw ValidationException::withMessages(['currency' => 'دریافت خرید با ارز عملیاتی Workspace یکسان نیست؛ ثبت نرخ تبدیل تأییدشده هنوز در دسترس نیست.']);
                     }
-                    $this->applyStock(
+                    $movementId = $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
                         $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id),
                         $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id, null,
@@ -7388,7 +7388,7 @@ class SharedOperationsService
                         $quantity, (int) $stockUnit->id, '1.0000',
                     );
                 }
-                DB::table('operations_purchase_receipt_items')->insert([
+                $receiptItemId = (int) DB::table('operations_purchase_receipt_items')->insertGetId([
                     'tenant_id' => $tenant->id,
                     'workspace_id' => $workspace->id,
                     'receipt_id' => $receiptId,
@@ -7411,6 +7411,21 @@ class SharedOperationsService
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+                if ($product->track_inventory) {
+                    $this->inventoryTraceability->registerInbound(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $item->product_id,
+                        (int) $order->warehouse_id,
+                        $movementId,
+                        $quantity,
+                        $actor,
+                        'purchase_receipt_item',
+                        (int) $receiptId,
+                        $receiptItemId,
+                        $line,
+                    );
+                }
                 $received = true;
             }
             if (! $received) {
@@ -7603,7 +7618,7 @@ class SharedOperationsService
                 }
 
                 if ($product->track_inventory) {
-                    $this->applyStock(
+                    $movementId = $this->applyStock(
                         $tenant->id,
                         $workspace->id,
                         (int) $line->product_id,
@@ -7620,6 +7635,19 @@ class SharedOperationsService
                         $line->entered_quantity !== null ? (string) $line->entered_quantity : (string) $line->quantity,
                         $line->entered_unit_id !== null ? (int) $line->entered_unit_id : (int) $product->unit_id,
                         $line->unit_conversion_factor !== null ? (string) $line->unit_conversion_factor : '1.0000',
+                    );
+                    $this->inventoryTraceability->consume(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $line->product_id,
+                        (int) $order->warehouse_id,
+                        $movementId,
+                        (string) $line->quantity,
+                        $actor,
+                        'sale_out',
+                        'sale_order_item',
+                        $orderId,
+                        (int) $line->id,
                     );
                 }
             }
@@ -7780,7 +7808,7 @@ class SharedOperationsService
                 $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) {
-                    $this->applyStock(
+                    $movementId = $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
                         '-'.$line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id), $actor->id,
                         'purchase_return', 'purchase_return', $returnId, $reason, null, null,
@@ -7793,10 +7821,26 @@ class SharedOperationsService
                     ->where('purchase_order_id', $orderId)
                     ->where('id', $item->id)
                     ->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
-                DB::table('operations_purchase_return_items')->insert([
+                $returnItemId = (int) DB::table('operations_purchase_return_items')->insertGetId([
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_return_id' => $returnId,
                     'purchase_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
                 ]);
+                if ($product->track_inventory) {
+                    $this->inventoryTraceability->consume(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $item->product_id,
+                        (int) $order->warehouse_id,
+                        $movementId,
+                        (string) $line['quantity'],
+                        $actor,
+                        'purchase_return_out',
+                        'purchase_return_item',
+                        (int) $returnId,
+                        $returnItemId,
+                        ['purchase_order_item_id' => (int) $item->id],
+                    );
+                }
             }
             if (isset($data['refund_amount'])) {
                 $this->assertFinanceWritePermission($workspace->getKey(), $actor);
@@ -7889,7 +7933,7 @@ class SharedOperationsService
                         ]);
                     }
 
-                    $this->applyStock(
+                    $movementId = $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
                         (string) $line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id),
                         $actor->id, 'sale_return', 'sale_return', $returnId, null,
@@ -7906,10 +7950,24 @@ class SharedOperationsService
                     ->where('sale_order_id', $orderId)
                     ->where('id', $item->id)
                     ->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
-                DB::table('operations_sales_return_items')->insert([
+                $saleReturnItemId = (int) DB::table('operations_sales_return_items')->insertGetId([
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_return_id' => $returnId,
                     'sale_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
                 ]);
+                if ($product->track_inventory) {
+                    $this->inventoryTraceability->restoreSaleReturn(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $item->product_id,
+                        (int) $order->warehouse_id,
+                        $movementId,
+                        (int) $orderId,
+                        (int) $item->id,
+                        (string) $line['quantity'],
+                        $actor,
+                        (int) $returnId,
+                    );
+                }
             }
 
             $hasOriginalCostJournal = DB::table('operations_inventory_cost_journal_links')
