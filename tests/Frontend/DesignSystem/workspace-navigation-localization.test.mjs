@@ -239,3 +239,75 @@ void test('command center controls inherit locale, direction and keyboard-safe l
     assert.match(topNav, /group\.description \? \(/);
     assert.match(topNav, /item\.description \? \(/);
 });
+
+
+void test('pinned, recent and frequently used shortcuts stay permission-aware and account-scoped', () => {
+    const preferences = read(
+        'resources/js/lib/navigation-preferences.ts',
+    );
+    const service = read(
+        'app/Services/UserPreferences/UserPreferenceService.php',
+    );
+    const pinController = read(
+        'app/Http/Controllers/Settings/UpdateNavigationShortcutPinController.php',
+    );
+    const usageController = read(
+        'app/Http/Controllers/Settings/RecordNavigationShortcutUseController.php',
+    );
+    const routes = read('routes/settings.php');
+
+    assert.match(topNav, /navigationPreferences\.pinned/);
+    assert.match(topNav, /navigationPreferences\.recent/);
+    assert.match(topNav, /navigationPreferences\.usage/);
+    assert.match(topNav, /shortcutItemsByHref\.get\(href\)/);
+    assert.match(topNav, /recordNavigationShortcutUse\(item\.href\)/);
+    assert.match(topNav, /setNavigationShortcutPinned\(item\.href/);
+    assert.match(topNav, /navigation\.frequentShortcuts/);
+
+    assert.match(workspaceNav, /availableShortcutsByHref\.get\(href\)/);
+    assert.match(workspaceNav, /pinnedShortcuts\.map/);
+    assert.match(workspaceNav, /recordNavigationShortcutUse\(item\.href\)/);
+
+    assert.match(service, /NAVIGATION_MAX_PINNED = 12/);
+    assert.match(service, /NAVIGATION_MAX_RECENT = 8/);
+    assert.match(service, /NAVIGATION_MAX_USAGE_KEYS = 40/);
+    assert.match(service, /isAllowedNavigationHref/);
+    assert.match(service, /DB::transaction/);
+    assert.match(service, /lockForUpdate\(\)/);
+    assert.match(service, /isValidNavigationPreference/);
+    assert.match(pinController, /setNavigationShortcutPinned/);
+    assert.match(usageController, /recordNavigationShortcutUse/);
+    assert.match(routes, /settings\/preferences\/navigation-pin/);
+    assert.match(routes, /settings\/preferences\/navigation-use/);
+    assert.match(preferences, /credentials: 'same-origin'/);
+    assert.match(preferences, /meta\[name="csrf-token"\]/);
+    assert.match(preferences, /keepalive: true/);
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`    ${language}: {`);
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        for (const key of [
+            'navigation.pinnedShortcuts',
+            'navigation.recentShortcuts',
+            'navigation.frequentShortcuts',
+            'navigation.pinShortcut',
+            'navigation.unpinShortcut',
+            'navigation.shortcutPinned',
+            'navigation.shortcutUnpinned',
+            'navigation.pinError',
+        ]) {
+            assert.ok(
+                dictionary.includes(`'${key}':`),
+                `${language} is missing ${key}`,
+            );
+        }
+    }
+});
