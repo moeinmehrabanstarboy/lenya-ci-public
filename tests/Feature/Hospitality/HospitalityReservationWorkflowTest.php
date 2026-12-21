@@ -1063,6 +1063,39 @@ class HospitalityReservationWorkflowTest extends TestCase
             'employee',
         );
 
+        $disabledReceptionist = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $disabledReceptionist->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $disabledReceptionist->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $disabledReceptionist->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('users')
+            ->where('id', $disabledReceptionist->getKey())
+            ->update(['disabled_at' => now()]);
+
         $this->actingAs($owner)->withSession($session)
             ->post(route('workspaces.hospitality.reservations.store', $base), [
                 'arrival_date' => '2026-12-03',
@@ -1141,6 +1174,11 @@ class HospitalityReservationWorkflowTest extends TestCase
             ->first();
 
         $this->assertNotNull($notification);
+        $this->assertDatabaseMissing('notifications', [
+            'type' => HospitalityCheckoutDueNotification::class,
+            'notifiable_type' => User::class,
+            'notifiable_id' => $disabledReceptionist->getKey(),
+        ]);
         $notificationData = json_decode((string) $notification->data, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('hospitality_checkout_due', $notificationData['kind']);
         $this->assertSame((int) $stay->id, (int) $notificationData['stay_id']);
@@ -1170,6 +1208,14 @@ class HospitalityReservationWorkflowTest extends TestCase
                 ->where('type', HospitalityCheckoutDueNotification::class)
                 ->where('notifiable_type', User::class)
                 ->where('notifiable_id', $receptionist->getKey())
+                ->count(),
+        );
+        $this->assertSame(
+            0,
+            DB::table('notifications')
+                ->where('type', HospitalityCheckoutDueNotification::class)
+                ->where('notifiable_type', User::class)
+                ->where('notifiable_id', $disabledReceptionist->getKey())
                 ->count(),
         );
     }
