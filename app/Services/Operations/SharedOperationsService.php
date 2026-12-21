@@ -4290,6 +4290,462 @@ class SharedOperationsService
         return $movementId;
     }
 
+
+    public function reserveManualInventory(int $workspaceId, User $actor, array $data): array
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): array {
+            $requestKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $requestKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'کلید ثبت رزرو معتبر نیست.',
+                ]);
+            }
+
+            $warehouseId = (int) ($data['warehouse_id'] ?? 0);
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId]);
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds ?? []);
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $warehouseId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'انبار فعال و مجاز برای رزرو پیدا نشد.',
+                ]);
+            }
+
+            $reference = trim((string) ($data['reference'] ?? ''));
+            $reason = trim((string) ($data['reason'] ?? ''));
+            if (mb_strlen($reference) > 100 || mb_strlen($reason) < 3 || mb_strlen($reason) > 255) {
+                throw ValidationException::withMessages([
+                    'reason' => 'علت رزرو باید بین ۳ تا ۲۵۵ نویسه باشد و مرجع حداکثر ۱۰۰ نویسه است.',
+                ]);
+            }
+
+            $items = $data['items'] ?? null;
+            if (! is_array($items) || $items === [] || count($items) > 100) {
+                throw ValidationException::withMessages([
+                    'items' => 'برای رزرو مستقل، بین ۱ تا ۱۰۰ قلم معتبر لازم است.',
+                ]);
+            }
+
+            $quantities = [];
+            foreach ($items as $item) {
+                $productId = (int) ($item['product_id'] ?? 0);
+                $rawQuantity = trim((string) ($item['quantity'] ?? ''));
+                if ($productId < 1 || $rawQuantity === '' || isset($quantities[$productId])) {
+                    throw ValidationException::withMessages([
+                        'items' => 'کالاهای رزرو باید معتبر و بدون تکرار باشند.',
+                    ]);
+                }
+
+                try {
+                    $quantity = Decimal::add($rawQuantity, '0');
+                } catch (\InvalidArgumentException) {
+                    throw ValidationException::withMessages([
+                        'items' => 'مقدار رزرو باید عددی مثبت با حداکثر چهار رقم اعشار باشد.',
+                    ]);
+                }
+
+                if (Decimal::compare($quantity, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'مقدار هر رزرو باید بیشتر از صفر باشد.',
+                    ]);
+                }
+
+                $quantities[$productId] = $quantity;
+            }
+            ksort($quantities);
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'warehouse_id' => $warehouseId,
+                'reference' => $reference !== '' ? $reference : null,
+                'reason' => $reason,
+                'quantities' => $quantities,
+            ], JSON_THROW_ON_ERROR));
+
+            $existing = DB::table('operations_stock_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('request_key', $requestKey)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($existing->isNotEmpty()) {
+                if (
+                    $existing->contains(static fn (object $reservation): bool => $reservation->sale_order_id !== null)
+                    || ! hash_equals((string) $existing->first()->request_payload_hash, $payloadHash)
+                    || $existing->count() !== count($quantities)
+                ) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای رزرو دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return $existing->map(static fn (object $reservation): array => [
+                    'id' => (int) $reservation->id,
+                    'productId' => (int) $reservation->product_id,
+                    'quantity' => (string) $reservation->quantity,
+                    'status' => (string) $reservation->status,
+                ])->values()->all();
+            }
+
+            $products = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', array_keys($quantities))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($products->count() !== count($quantities)) {
+                throw ValidationException::withMessages([
+                    'items' => 'یکی از کالاهای انتخاب‌شده متعلق به این Workspace نیست.',
+                ]);
+            }
+
+            $records = [];
+            foreach ($quantities as $productId => $quantity) {
+                $product = $products->get($productId);
+                if (! $product->track_inventory || $product->status !== 'active') {
+                    throw ValidationException::withMessages([
+                        'items' => 'فقط کالای فعال و قابل‌کنترل از نظر موجودی قابل رزرو است.',
+                    ]);
+                }
+
+                if (($product->tracking_mode ?? 'none') !== 'none') {
+                    throw ValidationException::withMessages([
+                        'items' => 'رزرو مستقل برای کالای بچ/سریالی تا زمان تخصیص هویت رهگیری به رزرو پشتیبانی نمی‌شود.',
+                    ]);
+                }
+
+                $balance = DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('warehouse_id', $warehouseId)
+                    ->where('product_id', $productId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $balance) {
+                    throw ValidationException::withMessages([
+                        'stock' => 'برای یکی از کالاها در این انبار موجودی ثبت نشده است.',
+                    ]);
+                }
+
+                $available = Decimal::subtract(
+                    (string) $balance->quantity,
+                    (string) ($balance->reserved_quantity ?? '0.0000'),
+                );
+                if (Decimal::compare($available, $quantity) < 0) {
+                    throw ValidationException::withMessages([
+                        'stock' => 'موجودی آزاد برای رزرو کامل اقلام کافی نیست.',
+                    ]);
+                }
+
+                DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $balance->id)
+                    ->update([
+                        'reserved_quantity' => Decimal::add((string) $balance->reserved_quantity, $quantity),
+                        'updated_at' => now(),
+                    ]);
+
+                $lineKey = hash('sha256', 'manual-stock-reservation:'.$requestKey.':'.$productId);
+                $lineHash = hash('sha256', $payloadHash.'|'.$productId.'|'.$quantity);
+                $reservationId = (int) DB::table('operations_stock_reservations')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'warehouse_id' => $warehouseId,
+                    'product_id' => $productId,
+                    'sale_order_id' => null,
+                    'reference' => $reference !== '' ? $reference : null,
+                    'reason' => $reason,
+                    'quantity' => $quantity,
+                    'status' => 'reserved',
+                    'request_key' => $requestKey,
+                    'request_payload_hash' => $payloadHash,
+                    'idempotency_key' => $lineKey,
+                    'payload_hash' => $lineHash,
+                    'created_by' => $actor->getKey(),
+                    'released_at' => null,
+                    'consumed_at' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $eventIdempotencyKey = hash('sha256', 'manual-stock-reservation-created:'.$reservationId);
+                $eventPayloadHash = hash('sha256', json_encode([
+                    'actor_id' => $actor->getKey(),
+                    'reservation_id' => $reservationId,
+                    'warehouse_id' => $warehouseId,
+                    'product_id' => $productId,
+                    'quantity' => $quantity,
+                    'request_key' => $requestKey,
+                ], JSON_THROW_ON_ERROR));
+
+                DB::table('operations_stock_reservation_events')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'reservation_id' => $reservationId,
+                    'actor_user_id' => $actor->getKey(),
+                    'from_status' => null,
+                    'to_status' => 'reserved',
+                    'event_key' => 'reserved',
+                    'request_key' => $requestKey,
+                    'request_payload_hash' => $payloadHash,
+                    'idempotency_key' => $eventIdempotencyKey,
+                    'payload_hash' => $eventPayloadHash,
+                    'occurred_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $records[] = [
+                    'id' => $reservationId,
+                    'productId' => (int) $productId,
+                    'quantity' => $quantity,
+                    'status' => 'reserved',
+                ];
+            }
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'operations.stock.manual_reserved',
+                'operations_warehouse',
+                $warehouseId,
+                [
+                    'branch_id' => $warehouse->branch_id === null ? null : (int) $warehouse->branch_id,
+                    'reservation_count' => count($records),
+                    'product_ids' => array_map('intval', array_keys($quantities)),
+                ],
+            );
+
+            return $records;
+        });
+    }
+
+    public function releaseManualInventoryReservation(
+        int $workspaceId,
+        int $reservationId,
+        User $actor,
+        string $requestKey,
+    ): void {
+        $this->transitionManualInventoryReservation($workspaceId, $reservationId, $actor, $requestKey, 'released');
+    }
+
+    public function consumeManualInventoryReservation(
+        int $workspaceId,
+        int $reservationId,
+        User $actor,
+        string $requestKey,
+    ): void {
+        $this->transitionManualInventoryReservation($workspaceId, $reservationId, $actor, $requestKey, 'consumed');
+    }
+
+    private function transitionManualInventoryReservation(
+        int $workspaceId,
+        int $reservationId,
+        User $actor,
+        string $requestKey,
+        string $nextStatus,
+    ): void {
+        if (! in_array($nextStatus, ['released', 'consumed'], true)
+            || preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $requestKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'کلید عملیات رزرو معتبر نیست.',
+            ]);
+        }
+
+        DB::transaction(function () use ($workspaceId, $reservationId, $actor, $requestKey, $nextStatus): void {
+            $tenant = $this->currentTenant->require();
+            $reservation = DB::table('operations_stock_reservations as reservations')
+                ->join('operations_warehouses as warehouses', function ($join): void {
+                    $join->on('warehouses.id', '=', 'reservations.warehouse_id')
+                        ->on('warehouses.tenant_id', '=', 'reservations.tenant_id')
+                        ->on('warehouses.workspace_id', '=', 'reservations.workspace_id');
+                })
+                ->where('reservations.tenant_id', $tenant->getKey())
+                ->where('reservations.workspace_id', $workspaceId)
+                ->where('reservations.id', $reservationId)
+                ->whereNull('reservations.sale_order_id')
+                ->lockForUpdate()
+                ->first([
+                    'reservations.id',
+                    'reservations.tenant_id',
+                    'reservations.workspace_id',
+                    'reservations.warehouse_id',
+                    'reservations.product_id',
+                    'reservations.quantity',
+                    'reservations.status',
+                    'reservations.reason',
+                    'warehouses.branch_id',
+                ]);
+            abort_unless($reservation, 404);
+
+            $branchIds = $reservation->branch_id === null ? [] : [(int) $reservation->branch_id];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'reservation_id' => $reservationId,
+                'action' => $nextStatus,
+            ], JSON_THROW_ON_ERROR));
+            $eventIdempotencyKey = hash('sha256', 'manual-stock-reservation:'.$nextStatus.':'.$requestKey.':'.$reservationId);
+            $priorEvent = DB::table('operations_stock_reservation_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $eventIdempotencyKey)
+                ->first();
+
+            if ($priorEvent) {
+                if (! hash_equals((string) $priorEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای تغییر وضعیت رزرو دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            if ($reservation->status !== 'reserved') {
+                throw ValidationException::withMessages([
+                    'reservation' => 'فقط رزرو فعال قابل آزادسازی یا مصرف است.',
+                ]);
+            }
+
+            $balance = DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $reservation->warehouse_id)
+                ->where('product_id', $reservation->product_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                ! $balance
+                || Decimal::compare((string) ($balance->reserved_quantity ?? '0.0000'), (string) $reservation->quantity) < 0
+            ) {
+                throw ValidationException::withMessages([
+                    'reservations' => 'مانده رزروشده انبار با سند رزرو سازگار نیست.',
+                ]);
+            }
+
+            $nextReserved = Decimal::subtract((string) $balance->reserved_quantity, (string) $reservation->quantity);
+            DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $balance->id)
+                ->update([
+                    'reserved_quantity' => $nextReserved,
+                    'updated_at' => now(),
+                ]);
+
+            if ($nextStatus === 'consumed') {
+                $product = DB::table('operations_products')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $reservation->product_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $product || ! $product->track_inventory || ($product->tracking_mode ?? 'none') !== 'none') {
+                    throw ValidationException::withMessages([
+                        'product' => 'مصرف رزرو مستقل فقط برای کالای موجودی‌دار بدون رهگیری بچ/سریال مجاز است.',
+                    ]);
+                }
+
+                $movementIdempotencyKey = hash('sha256', 'manual-stock-reservation-movement:'.$requestKey.':'.$reservationId);
+                $movementId = $this->applyStock(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    (int) $reservation->product_id,
+                    (int) $reservation->warehouse_id,
+                    '-'.(string) $reservation->quantity,
+                    $movementIdempotencyKey,
+                    $actor->getKey(),
+                    'adjustment',
+                    'manual_stock_reservation',
+                    $reservationId,
+                    $reservation->reason,
+                    null,
+                    null,
+                    (string) $reservation->quantity,
+                    $product->unit_id === null ? null : (int) $product->unit_id,
+                    '1',
+                );
+
+                $this->audit(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    $actor->getKey(),
+                    'operations.stock.manual_reservation_consumed',
+                    'operations_stock_reservation',
+                    $reservationId,
+                    [
+                        'branch_id' => $reservation->branch_id === null ? null : (int) $reservation->branch_id,
+                        'movement_id' => $movementId,
+                        'product_id' => (int) $reservation->product_id,
+                        'quantity' => (string) $reservation->quantity,
+                    ],
+                );
+            }
+
+            DB::table('operations_stock_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reservationId)
+                ->update([
+                    'status' => $nextStatus,
+                    $nextStatus === 'released' ? 'released_at' : 'consumed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('operations_stock_reservation_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'reservation_id' => $reservationId,
+                'actor_user_id' => $actor->getKey(),
+                'from_status' => 'reserved',
+                'to_status' => $nextStatus,
+                'event_key' => $nextStatus,
+                'request_key' => $requestKey,
+                'request_payload_hash' => $payloadHash,
+                'idempotency_key' => $eventIdempotencyKey,
+                'payload_hash' => $payloadHash,
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if ($nextStatus === 'released') {
+                $this->audit(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    $actor->getKey(),
+                    'operations.stock.manual_reservation_released',
+                    'operations_stock_reservation',
+                    $reservationId,
+                    [
+                        'branch_id' => $reservation->branch_id === null ? null : (int) $reservation->branch_id,
+                        'product_id' => (int) $reservation->product_id,
+                        'quantity' => (string) $reservation->quantity,
+                    ],
+                );
+            }
+        });
+    }
+
     public function adjustInventory(int $workspaceId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $actor, $data) {
