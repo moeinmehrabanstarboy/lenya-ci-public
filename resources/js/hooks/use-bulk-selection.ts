@@ -4,6 +4,7 @@ export type BulkSelection<T extends string | number> = {
     selectedIds: T[];
     validSelectedIds: T[];
     selectedCount: number;
+    selectionLimitReached: boolean;
     allSelected: boolean;
     toggle: (id: T, selected: boolean) => void;
     toggleAll: (selected: boolean) => void;
@@ -20,6 +21,7 @@ export type BulkSelection<T extends string | number> = {
 export function useBulkSelection<T extends string | number>(
     eligibleIds: readonly T[],
     scopeKey?: string | number,
+    maxSelection = 50,
 ): BulkSelection<T> {
     const [selectedIds, setSelectedIds] = useState<T[]>([]);
     const eligibleSet = useMemo(() => new Set(eligibleIds), [eligibleIds]);
@@ -47,13 +49,16 @@ export function useBulkSelection<T extends string | number>(
 
             setSelectedIds((current) => {
                 if (selected) {
-                    return current.includes(id) ? current : [...current, id];
+                    if (current.includes(id)) return current;
+                    if (current.length >= maxSelection) return current;
+
+                    return [...current, id];
                 }
 
                 return current.filter((item) => item !== id);
             });
         },
-        [eligibleSet],
+        [eligibleSet, maxSelection],
     );
 
     const toggleAll = useCallback(
@@ -64,12 +69,15 @@ export function useBulkSelection<T extends string | number>(
                 }
 
                 const next = new Set(current);
-                for (const id of eligibleIds) next.add(id);
+                for (const id of eligibleIds) {
+                    if (next.size >= maxSelection) break;
+                    next.add(id);
+                }
 
                 return [...next];
             });
         },
-        [eligibleIds, eligibleSet],
+        [eligibleIds, eligibleSet, maxSelection],
     );
 
     const clear = useCallback(() => setSelectedIds([]), []);
@@ -78,8 +86,10 @@ export function useBulkSelection<T extends string | number>(
         selectedIds,
         validSelectedIds,
         selectedCount: validSelectedIds.length,
+        selectionLimitReached: validSelectedIds.length >= maxSelection,
         allSelected:
             eligibleIds.length > 0 &&
+            eligibleIds.length <= maxSelection &&
             eligibleIds.every((id) => validSelectedIds.includes(id)),
         toggle,
         toggleAll,
