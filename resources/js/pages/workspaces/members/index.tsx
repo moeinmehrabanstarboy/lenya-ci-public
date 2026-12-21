@@ -1,6 +1,13 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Crown, UserPlus, Trash2 } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import {
+    ArrowRight,
+    Crown,
+    UserCheck,
+    UserPlus,
+    UserX,
+    Trash2,
+} from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -17,7 +24,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type Member = {
     id: number;
@@ -77,6 +86,19 @@ type Props = {
     canGrantAdmin: boolean;
     canTransferOwnership: boolean;
     canCancelOwnershipTransfers: boolean;
+    bulkResult?: {
+        requested: number;
+        updated: number;
+        unchanged: number;
+        failed: number;
+        status: 'active' | 'inactive';
+        items: {
+            userId: number;
+            name: string;
+            outcome: 'updated' | 'unchanged' | 'failed';
+            message: string;
+        }[];
+    } | null;
 };
 
 type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
@@ -91,6 +113,7 @@ export default function WorkspaceMembers({
     canGrantAdmin,
     canTransferOwnership,
     canCancelOwnershipTransfers,
+    bulkResult,
     customRoles,
     permissionGroups,
     canManageRoles,
@@ -115,12 +138,75 @@ export default function WorkspaceMembers({
     const [ownershipPasswordError, setOwnershipPasswordError] = useState<
         string | null
     >(null);
+    const [selectedMemberIds, setSelectedMemberIds] = useState<number[]>([]);
+    const selectableMembers = members.filter(
+        (member) =>
+            member.canManage &&
+            member.role !== 'owner' &&
+            !member.isCurrentUser,
+    );
+    const selectableMemberIds = selectableMembers.map((member) => member.id);
+    const allSelectableSelected =
+        selectableMemberIds.length > 0 &&
+        selectableMemberIds.every((id) => selectedMemberIds.includes(id));
+
+    useEffect(() => {
+        setSelectedMemberIds([]);
+    }, [workspace.id]);
+
+    function toggleMemberSelection(id: number, selected: boolean) {
+        setSelectedMemberIds((current) =>
+            selected
+                ? [...new Set([...current, id])]
+                : current.filter((item) => item !== id),
+        );
+    }
+
+    function toggleAllSelectableMembers(selected: boolean) {
+        setSelectedMemberIds((current) =>
+            selected
+                ? [...new Set([...current, ...selectableMemberIds])]
+                : current.filter((id) => !selectableMemberIds.includes(id)),
+        );
+    }
+
+    function bulkUpdateStatus(status: 'active' | 'inactive') {
+        const userIds = selectableMemberIds.filter((id) =>
+            selectedMemberIds.includes(id),
+        );
+
+        if (userIds.length === 0 || pendingMutation !== null) return;
+
+        const statusLabel = status === 'active' ? 'فعال' : 'غیرفعال';
+        const confirmation =
+            'وضعیت ' +
+            userIds.length.toLocaleString('fa-IR') +
+            ' عضو انتخاب‌شده به «' +
+            statusLabel +
+            '» تغییر کند؟ هر عضو جداگانه از نظر نقش، مجوز و سهمیه بررسی می‌شود.';
+
+        if (!window.confirm(confirmation)) return;
+
+        runMutation(
+            'bulk-member-status:' + status,
+            'عملیات گروهی وضعیت اعضا ثبت شد. نتیجه هر عضو در گزارش زیر نمایش داده می‌شود.',
+            'ثبت عملیات گروهی کامل نشد. وضعیت هر عضو را در گزارش بررسی کنید.',
+            (options) =>
+                router.post(
+                    '/workspaces/' + workspace.id + '/members/bulk-status',
+                    { user_ids: userIds, status },
+                    options,
+                ),
+            () => setSelectedMemberIds([]),
+        );
+    }
 
     function runMutation(
         key: string,
         successMessage: string,
         errorMessage: string,
         action: (options: MutationOptions) => void,
+        afterSuccess?: () => void,
     ) {
         if (mutationRef.current) return;
 
@@ -130,8 +216,10 @@ export default function WorkspaceMembers({
 
         action({
             preserveScroll: true,
-            onSuccess: () =>
-                setFeedback({ type: 'status', message: successMessage }),
+            onSuccess: () => {
+                setFeedback({ type: 'status', message: successMessage });
+                afterSuccess?.();
+            },
             onError: () =>
                 setFeedback({ type: 'alert', message: errorMessage }),
             onFinish: () => {
@@ -817,6 +905,107 @@ export default function WorkspaceMembers({
                     <h2 className="font-semibold">
                         اعضای فضای کاری ({members.length})
                     </h2>
+
+                    {canManageMembers ? (
+                        <BulkActionToolbar
+                            selectedCount={selectedMemberIds.filter((id) =>
+                                selectableMemberIds.includes(id),
+                            ).length}
+                            totalCount={selectableMemberIds.length}
+                            allSelected={allSelectableSelected}
+                            onToggleAll={toggleAllSelectableMembers}
+                            onClear={() => setSelectedMemberIds([])}
+                            selectionLabel={
+                                selectedMemberIds.filter((id) =>
+                                    selectableMemberIds.includes(id),
+                                ).length.toLocaleString('fa-IR') +
+                                ' عضو انتخاب شده'
+                            }
+                            totalLabel={
+                                selectableMemberIds.length.toLocaleString(
+                                    'fa-IR',
+                                ) +
+                                ' عضو قابل مدیریت'
+                            }
+                            clearLabel="پاک‌کردن انتخاب"
+                        >
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    selectedMemberIds.length === 0 ||
+                                    pendingMutation !== null ||
+                                    isReadOnly
+                                }
+                                onClick={() => bulkUpdateStatus('active')}
+                            >
+                                <UserCheck
+                                    aria-hidden="true"
+                                    className="ml-1 size-4"
+                                />
+                                فعال‌سازی
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    selectedMemberIds.length === 0 ||
+                                    pendingMutation !== null
+                                }
+                                onClick={() => bulkUpdateStatus('inactive')}
+                            >
+                                <UserX
+                                    aria-hidden="true"
+                                    className="ml-1 size-4"
+                                />
+                                غیرفعال‌سازی
+                            </Button>
+                        </BulkActionToolbar>
+                    ) : null}
+
+                    {bulkResult ? (
+                        <div
+                            role={bulkResult.failed > 0 ? 'alert' : 'status'}
+                            className={
+                                'workspace-members-bulk-result rounded-xl border p-4 ' +
+                                (bulkResult.failed > 0
+                                    ? 'border-amber-500/40 bg-amber-500/5'
+                                    : 'border-emerald-500/30 bg-emerald-500/5')
+                            }
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-semibold">
+                                    نتیجه عملیات گروهی
+                                </p>
+                                <span className="text-xs text-muted-foreground">
+                                    {bulkResult.requested.toLocaleString('fa-IR')} مورد بررسی شد
+                                </span>
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-3 text-sm">
+                                <span>موفق: {bulkResult.updated.toLocaleString('fa-IR')}</span>
+                                <span>بدون تغییر: {bulkResult.unchanged.toLocaleString('fa-IR')}</span>
+                                <span>ناموفق: {bulkResult.failed.toLocaleString('fa-IR')}</span>
+                            </div>
+                            <ul className="mt-3 grid gap-2 text-sm">
+                                {bulkResult.items.map((item) => (
+                                    <li
+                                        key={item.userId}
+                                        className="flex flex-wrap justify-between gap-2 border-t border-border/70 pt-2"
+                                    >
+                                        <span className="font-medium">
+                                            {item.name}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            {item.message}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ) : null}
+
                     {members.length === 0 && (
                         <p className="workspace-members-empty rounded-xl border p-6 text-center text-sm text-muted-foreground">
                             هنوز عضوی ثبت نشده است.
@@ -827,7 +1016,25 @@ export default function WorkspaceMembers({
                             key={member.id}
                             className="workspace-members-row flex flex-col gap-4 rounded-xl border p-4 md:flex-row md:items-center md:justify-between"
                         >
-                            <div>
+                            <div className="flex min-w-0 items-start gap-3">
+                                <Checkbox
+                                    checked={selectedMemberIds.includes(member.id)}
+                                    disabled={
+                                        !member.canManage ||
+                                        member.role === 'owner' ||
+                                        member.isCurrentUser ||
+                                        pendingMutation !== null
+                                    }
+                                    onCheckedChange={(checked) =>
+                                        toggleMemberSelection(
+                                            member.id,
+                                            checked === true,
+                                        )
+                                    }
+                                    aria-label={'انتخاب ' + member.name}
+                                    className="mt-1"
+                                />
+                                <div className="min-w-0">
                                 <p className="font-medium">{member.name}</p>
                                 <p className="text-sm text-muted-foreground">
                                     {member.email}
@@ -844,6 +1051,7 @@ export default function WorkspaceMembers({
                                         </p>
                                     </>
                                 )}
+                                </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <select
