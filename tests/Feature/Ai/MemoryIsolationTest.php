@@ -399,6 +399,19 @@ class MemoryIsolationTest extends TestCase
         $memories = app(MemoryService::class);
         $memories->create($owner, 'workspace', $this->memoryInput('workspace memory'));
 
+        AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Workspace conversation',
+        ]);
+        AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'scope' => 'private',
+            'title' => 'Personal conversation',
+        ]);
+
         DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $owner->getKey())
@@ -411,8 +424,16 @@ class MemoryIsolationTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->expectException(AuthorizationException::class);
-        $memories->list($owner, 'workspace');
+        try {
+            $memories->list($owner, 'workspace');
+            $this->fail('A suspended Tenant membership must not access Workspace AI memory.');
+        } catch (AuthorizationException) {
+            $this->assertSame(['private'], app(ConversationAccess::class)
+                ->queryFor($owner)
+                ->orderBy('id')
+                ->pluck('scope')
+                ->all());
+        }
     }
 
     private function registerKnowledgeApiRoutes(): void
