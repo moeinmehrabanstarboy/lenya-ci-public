@@ -1072,8 +1072,8 @@ export default function CreateBusinessWorkspace() {
                                                                 <span className="text-muted-foreground">
                                                                     {' '}· {constraint}
                                                                     {dependencyPack
-                                                                        ? ` · نسخه ثبت‌شده ${dependencyPack.version}`
-                                                                        : ' · وابستگی خارج از فهرست قابل انتخاب'}
+                                                                        ? ` · نسخه موجود ${dependencyPack.version}`
+                                                                        : ' · اعتبارسنجی وابستگی در رجیستری سمت سرور انجام می‌شود'}
                                                                 </span>
                                                             </li>
                                                         );
