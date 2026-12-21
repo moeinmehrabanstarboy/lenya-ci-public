@@ -645,6 +645,7 @@ class ProcurementPolicyTest extends TestCase
             'required_by' => now()->addWeek()->toDateString(),
             'purpose' => 'درخواست شعبه مجاز',
             'justification' => 'این درخواست فقط به محدوده شعبه مجاز تعلق دارد.',
+            'department' => 'PRIVATE-DEPARTMENT-FREE-TEXT',
             'items' => [[
                 'product_id' => $productId,
                 'unit_id' => $unitId,
@@ -681,7 +682,7 @@ class ProcurementPolicyTest extends TestCase
             ]);
             $this->fail('A branch-scoped manager must not create requests for another branch.');
         } catch (AuthorizationException) {
-            $this->assertDatabaseCount('procurement_requests', 1);
+            $this->assertDatabaseCount('procurement_requests', 2);
         }
 
         $payload = $procurement->pageData($workspace, $manager);
@@ -715,6 +716,7 @@ class ProcurementPolicyTest extends TestCase
         $this->assertStringNotContainsString($otherRequestNumber, $csv);
         $this->assertStringNotContainsString('PRIVATE-OTHER-BRANCH-PURPOSE', $csv);
         $this->assertStringNotContainsString('PRIVATE-OTHER-BRANCH-JUSTIFICATION', $csv);
+        $this->assertStringNotContainsString('PRIVATE-DEPARTMENT-FREE-TEXT', $csv);
         $this->assertStringNotContainsString('اطلاعات آزاد این قلم', $csv);
         $this->assertStringNotContainsString('25.0000', $csv);
         $this->assertStringContainsString('انبار شعبه مجاز', $csv);
