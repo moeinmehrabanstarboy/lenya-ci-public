@@ -81,7 +81,7 @@ void test('avatar settings is reachable from account navigation and protected pr
         userModel,
         /Fillable\(\['name', 'email', 'password', 'flame_avatar_figure'\]\)/,
     );
-    assert.match(settingsLayout, /title: 'انتخاب آواتار'/);
+    assert.match(settingsLayout, /title: 'settings\.nav\.avatar'/);
     assert.match(routes, /Route::get\('settings\/avatar'/);
     assert.match(routes, /Route::patch\('settings\/avatar'/);
 });

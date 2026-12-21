@@ -26,7 +26,7 @@ void test('dashboard uses the selected locale for labels, direction, numbers, se
     assert.match(dashboard, /locale: localePreference/);
     assert.match(dashboard, /const locale = normalizeLocale\(localePreference\)/);
     assert.match(dashboard, /const direction = localeDirection\(locale\)/);
-    assert.match(dashboard, /<div dir=\{direction\} className="dashboard-experience/);
+    assert.match(dashboard, /<div\s+dir=\{direction\}\s+className="dashboard-experience/);
     assert.match(dashboard, /formatLocaleDate\(date, locale, timezone\)/);
     assert.match(dashboard, /new Intl\.NumberFormat\(locale === 'fa' \? 'fa-IR' : locale\)/);
     assert.match(dashboard, /buildShortcutGroups\(workspace, canCreateWorkspace, locale\)/);

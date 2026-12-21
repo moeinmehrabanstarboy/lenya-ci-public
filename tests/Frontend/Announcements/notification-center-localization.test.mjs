@@ -10,7 +10,7 @@ const locale = readFileSync(fromRoot('../../../resources/js/lib/locale.ts'), 'ut
 void test('notification center uses locale-aware numbers, dates, labels and direction', () => {
     assert.match(component, /normalizeLocale\(localePreference\)/);
     assert.match(component, /localeDirection\(locale\)/);
-    assert.match(component, /new Intl\.NumberFormat\(locale === 'fa' \? 'fa-IR' : locale\)/);
+    assert.match(component, /new Intl\.NumberFormat\(\s*locale === 'fa' \? 'fa-IR' : locale,?\s*\)/);
     assert.match(component, /formatLocaleDateTime\(item\.created_at, locale\)/);
     assert.match(component, /<div dir=\{direction\} lang=\{locale\} className="flex w-full flex-col">/);
     assert.doesNotMatch(component, /[\u0600-\u06FF]/);
@@ -20,7 +20,7 @@ void test('notification center uses locale-aware numbers, dates, labels and dire
 void test('notification polling and read-all action remain connected', () => {
     assert.match(component, /router\.reload\(\{ only: \['announcements'\] \}\)/);
     assert.match(component, /}, 30000\)/);
-    assert.match(component, /router\.patch\('\/announcements\/read-all'/);
+    assert.match(component, /router\.patch\(\s*'\/announcements\/read-all'/);
     assert.match(component, /href="\/announcements"/);
 });
 

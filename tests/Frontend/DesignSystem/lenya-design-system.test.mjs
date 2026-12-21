@@ -219,7 +219,7 @@ void test('the application navigation uses restrained semantic surfaces and moti
 void test('navigation retains permission-aware shortcuts and branch setup', () => {
     assert.match(
         navigationComponent,
-        /buildShortcutGroups\(activeWorkspace, canCreateWorkspace\)/,
+        /buildShortcutGroups\(activeWorkspace,\s*canCreateWorkspace,\s*locale\)/,
     );
     assert.match(navigationComponent, /workspace\.canViewFinancialAccounts/);
     assert.match(navigationComponent, /workspace\.canViewReports/);
@@ -244,10 +244,11 @@ void test('the central dashboard uses semantic surfaces and restrained reveal mo
     assert.match(dashboardPage, /IntersectionObserver/);
     assert.match(dashboardPage, /data-dashboard-reveal/);
     assert.match(dashboardPage, /is-dashboard-visible/);
-    const accountBar =
-        dashboardPage
-            .split('className="dashboard-account-bar"')[1]
-            ?.slice(0, 180) ?? '';
+    const accountBarStart = dashboardPage.indexOf(
+        'className="dashboard-account-bar"',
+    );
+    const accountBarEnd = dashboardPage.indexOf('>', accountBarStart);
+    const accountBar = dashboardPage.slice(accountBarStart, accountBarEnd);
     assert.ok(accountBar.includes('data-dashboard-reveal'));
     assert.match(dashboardCss, /transition: transform 760ms/);
     assert.match(dashboardCss, /opacity: 1/);

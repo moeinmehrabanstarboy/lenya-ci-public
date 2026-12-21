@@ -798,12 +798,21 @@ void test('private project document uploads expose progress and downloads verify
 
 void test('AI form field errors are accessible and translated', () => {
     const formService = compact('app/Ai/Forms/FormDraftService.php');
+    const validationFa = compact('lang/fa/validation.php');
     const aiClient = compact('resources/js/lib/ai/client.ts');
     const aiTypes = compact('resources/js/lib/ai/types.ts');
     const formCard = compact('resources/js/components/ai/form-draft-card.tsx');
 
     assert.match(formService, /localizedValidationMessage/);
-    assert.match(formService, /باید با قالب مجاز وارد شود/);
+    assert.match(formService, /__\('validation\.ai\.'\s*\.\s*\$key/);
+    assert.match(validationFa, /فیلد «:attribute» باید با قالب مجاز وارد شود/);
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        assert.match(
+            compact('lang/' + language + '/validation.php'),
+            /['"]format['"]\s*=>/,
+            language + ' must provide the AI format validation message.',
+        );
+    }
     assert.match(aiClient, /readonly fieldErrors: Record<string, string>/);
     assert.match(aiClient, /item\.field/);
     assert.match(aiTypes, /field\?: string/);

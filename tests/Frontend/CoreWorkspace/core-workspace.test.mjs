@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 const root = process.cwd();
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const compact = (path) => read(path).replace(/\s+/g, ' ').trim();
+const localeCatalog = read('resources/js/lib/locale.ts');
 const pages = {
     dashboard: 'resources/js/pages/dashboard.tsx',
     onboarding: 'resources/js/pages/workspaces/create.tsx',
@@ -258,8 +259,8 @@ await test('business workspace cards expose the dedicated dashboard for every su
         "profileFamily === 'contracting'",
         'workspace.canReadProjects',
         "'/projects'",
-        'ورود به پنل مدیریت تولید',
-        'ورود به مدیریت پروژه‌ها',
+        'workspace.card.open.manufacturing',
+        'workspace.card.open.projects',
         'workspace.active_branches_count === 0',
         'ایجاد شعبه اول',
         'فعال‌سازی شعب',
@@ -324,8 +325,15 @@ await test('business workspace cards expose the dedicated dashboard for every su
 
 await test('Lenya Home is named consistently and all specialized dashboards can return to it', () => {
     const dashboard = read(pages.dashboard);
-    assert.ok(dashboard.includes('<Head title="خانه Lenya" />'));
-    assert.ok(dashboard.includes("breadcrumbs: [{ title: 'خانه Lenya' }]"));
+    assert.match(dashboard, /translate\(locale,\s*'dashboard\.title'\)/);
+    assert.match(dashboard, /translate\(locale,\s*'dashboard\.breadcrumb'\)/);
+    for (const key of ['dashboard.title', 'dashboard.breadcrumb']) {
+        assert.equal(
+            (localeCatalog.match(new RegExp("'" + key + "':", 'g')) ?? []).length,
+            5,
+            key + ' must be translated in all supported locales.',
+        );
+    }
 
     for (const path of [
         'resources/js/pages/verticals/gaming/live/index.tsx',
@@ -482,7 +490,7 @@ await test('personal workspace cards enter the dedicated Personal Finance experi
     );
     assert.ok(source.includes('isPersonal ? ('));
     assert.ok(source.includes('personal-finance'));
-    assert.ok(source.includes('ورود به امور مالی شخصی'));
+    assert.ok(source.includes("'workspace.card.open.personalFinance'"));
     assert.ok(source.includes('financial-accounts'));
 });
 
@@ -687,9 +695,9 @@ await test('read-only workspaces explain preserved data and disabled writes', ()
         'resources/js/components/workspaces/core/WorkspaceCard.tsx',
     );
     assert.match(source, /isViewOnly &&/);
-    assert.match(source, /فقط مشاهده/);
-    assert.match(source, /اطلاعات قبلی حفظ شده‌اند/);
-    assert.match(source, /دسترسی شما به این فضا فقط برای مشاهده است/);
+    assert.match(source, /workspace\.card\.badge\.readOnly/);
+    assert.match(source, /workspace\.card\.readOnly\.subscription/);
+    assert.match(source, /workspace\.card\.readOnly\.access/);
     assert.match(source, /role="note"/);
 });
 
@@ -829,7 +837,7 @@ await test('top navigation is a searchable Lenya command center with capability-
         'event.ctrlKey',
         'event.metaKey',
         'SheetContent',
-        'جست‌وجوی قابلیت',
+        'navigation.searchPlaceholder',
     ]) {
         assert.ok(
             navigation.includes(token),
@@ -1103,9 +1111,9 @@ await test('branchless business dashboard shortcuts open a shared setup guide wi
     assert.match(card, /<WorkspaceBranchSetupDialog/);
     assert.match(guide, /workspace\.canViewBranches/);
     assert.match(guide, /workspace\.canManageBranches/);
-    assert.match(guide, /از مالک یا مدیر فضای کاری بخواهید/);
-    assert.match(guide, /ایجاد اولین شعبه/);
-    assert.match(guide, /فعال‌سازی یا مدیریت شعب/);
+    assert.match(guide, /translate\(locale,\s*'workspace\.branchDialog\.noPermission'/);
+    assert.match(guide, /workspace\.branchDialog\.actionCreate/);
+    assert.match(guide, /workspace\.branchDialog\.actionManage/);
 });
 
 await test('branch management panel, live capacity and success toast keep their accessibility contract', () => {
