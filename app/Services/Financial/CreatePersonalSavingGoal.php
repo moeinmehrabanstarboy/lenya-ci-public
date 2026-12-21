@@ -7,6 +7,7 @@ use App\Models\PersonalSavingGoal;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
@@ -96,6 +97,15 @@ class CreatePersonalSavingGoal
                 'financial.saving_goal.created',
                 (int) $goal->getKey(),
                 ['currency' => $account->currency, 'has_target_date' => $goal->target_date !== null],
+            );
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: 'personal-finance',
+                properties: ['feature_key' => 'personal-finance.saving-goal.create'],
             );
 
             return $goal;
