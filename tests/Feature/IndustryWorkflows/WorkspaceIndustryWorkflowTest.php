@@ -5238,6 +5238,95 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('active', $activePolicy->status);
     }
 
+    public function test_insurance_policy_settings_require_quote_commission_and_optional_installment_references(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.insurance_agency');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_quote_reference_before_issuance' => true,
+            'require_commission_policy_reference_before_issuance' => true,
+            'require_installment_plan_reference_before_activation' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $policy = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'policy_record',
+            'title' => 'پرونده اداری بیمه‌نامه',
+            'idempotency_key' => 'industry-workflow.insurance-settings.policy.0001',
+            'details' => [
+                'insurer_name' => 'بیمه‌گر نمونه',
+                'policy_type' => 'مسئولیت',
+                'policy_reference' => 'POLICY-SETTINGS-001',
+                'effective_date' => '2027-02-01',
+                'expires_on' => '2028-01-31',
+            ],
+        ]);
+        $quoted = $service->transition(
+            $workspace, $branch, $policy, $owner, 'quoted', 1,
+            'industry-workflow.insurance-settings.quoted.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $quoted, $owner, 'issued', 2,
+                'industry-workflow.insurance-settings.missing-quote.0001',
+            );
+            $this->fail('The configured insurer quote reference must block issuance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.insurer_quote_reference', $exception->errors());
+        }
+
+        $withQuote = $service->updateDetails(
+            $workspace, $branch, $quoted, $owner,
+            ['insurer_quote_reference' => 'INSURER-QUOTE-001'],
+            2, 'industry-workflow.insurance-settings.quote.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $withQuote, $owner, 'issued', 3,
+                'industry-workflow.insurance-settings.missing-commission.0001',
+            );
+            $this->fail('The configured commission-policy reference must block issuance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.commission_policy_reference', $exception->errors());
+        }
+
+        $withCommissionPolicy = $service->updateDetails(
+            $workspace, $branch, $withQuote, $owner,
+            ['commission_policy_reference' => 'COMMISSION-POLICY-001'],
+            3, 'industry-workflow.insurance-settings.commission.0001',
+        );
+        $issued = $service->transition(
+            $workspace, $branch, $withCommissionPolicy, $owner, 'issued', 4,
+            'industry-workflow.insurance-settings.issued.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $issued, $owner, 'active', 5,
+                'industry-workflow.insurance-settings.missing-installment.0001',
+            );
+            $this->fail('The configured installment-plan reference must block activation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.installment_plan_reference', $exception->errors());
+        }
+
+        $withInstallmentPlan = $service->updateDetails(
+            $workspace, $branch, $issued, $owner,
+            ['installment_plan_reference' => 'INSTALLMENT-PLAN-001'],
+            5, 'industry-workflow.insurance-settings.installment.0001',
+        );
+        $active = $service->transition(
+            $workspace, $branch, $withInstallmentPlan, $owner, 'active', 6,
+            'industry-workflow.insurance-settings.active.0001',
+        );
+
+        $this->assertSame('active', $active->status);
+        $this->assertSame(7, (int) $active->revision);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();

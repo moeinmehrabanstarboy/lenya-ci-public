@@ -244,6 +244,7 @@ final class IndustryWorkflowCatalog
                             'insurer_name' => ['label' => 'شرکت بیمه', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
                             'policy_type' => ['label' => 'نوع بیمه‌نامه', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
                             'policy_reference' => ['label' => 'شناسه بیمه‌نامه نزد بیمه‌گر', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'insurer_quote_reference' => ['label' => 'مرجع پیشنهاد یا استعلام بیمه‌گر', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'effective_date' => ['label' => 'شروع اعتبار', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date']],
                             'expires_on' => ['label' => 'پایان اعتبار', 'type' => 'date', 'required' => true, 'rules' => ['required', 'date', 'after:details.effective_date']],
                             'premium_amount' => ['label' => 'حق بیمه ثبت‌شده', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000000']],

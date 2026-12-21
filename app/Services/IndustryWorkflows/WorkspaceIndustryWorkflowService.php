@@ -1677,6 +1677,36 @@ final class WorkspaceIndustryWorkflowService
     ): void {
         $details = is_array($item->details) ? $item->details : [];
 
+        if ($item->domain_key === 'insurance_agency' && $item->record_type === 'policy_record') {
+            $requiredFields = match ($toStatus) {
+                'issued' => [
+                    'require_quote_reference_before_issuance' => 'insurer_quote_reference',
+                    'require_commission_policy_reference_before_issuance' => 'commission_policy_reference',
+                ],
+                'active' => [
+                    'require_installment_plan_reference_before_activation' => 'installment_plan_reference',
+                ],
+                default => [],
+            ];
+
+            $labels = [
+                'insurer_quote_reference' => 'مرجع پیشنهاد بیمه‌گر',
+                'commission_policy_reference' => 'مرجع قرارداد کارمزد',
+                'installment_plan_reference' => 'مرجع برنامه اقساط',
+            ];
+
+            foreach ($requiredFields as $setting => $field) {
+                if (
+                    ($settings[$setting] ?? false) === true
+                    && trim((string) ($details[$field] ?? '')) === ''
+                ) {
+                    throw ValidationException::withMessages([
+                        'details.'.$field => 'طبق تنظیمات نمایندگی، ثبت '.$labels[$field].' برای عبور از این مرحله الزامی است.',
+                    ]);
+                }
+            }
+        }
+
         if ($item->domain_key === 'distribution') {
             $allowPartial = ($settings['allow_partial_delivery'] ?? true) === true;
             $requiresProof = ($settings['require_proof_of_delivery'] ?? false) === true;

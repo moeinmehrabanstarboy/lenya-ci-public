@@ -245,6 +245,17 @@ final class IndustryPackRegistryTest extends TestCase
                 'hair_salon.appointments',
                 'property_agency.pipeline',
                 'medical_practice.administrative_appointments',
+                'car_wash.operations',
+                'after_sales.operations',
+                'stone_processing.operations',
+                'print_service.operations',
+                'hvac_service.operations',
+                'catering_service.operations',
+                'general_manufacturing.production',
+                'contracting_projects.workflow',
+                'insurance_agency.administration',
+                'insurance_agency.policies',
+                'insurance_agency.policies',
             ],
             IndustryPackSettingsSchemaRegistry::ids(),
         );
@@ -582,7 +593,7 @@ final class IndustryPackRegistryTest extends TestCase
 
         foreach ($expected as $profileId => $schemaId) {
             $manifest = $registry->forProfile($profileId);
-            $this->assertSame('1.15.0', $manifest->version());
+            $this->assertSame((string) config('industry-packs.pack_version'), $manifest->version());
             $this->assertSame($schemaId, $manifest->toArray()['settings_schema']);
             $this->assertTrue(IndustryPackSettingsSchemaRegistry::has($schemaId));
 
@@ -618,7 +629,7 @@ final class IndustryPackRegistryTest extends TestCase
         $salon = $registry->forProfile('commercial.hair_salon');
         $property = $registry->forProfile('commercial.property_agency');
 
-        $this->assertSame('1.15.0', $salon->version());
+        $this->assertSame((string) config('industry-packs.pack_version'), $salon->version());
         $this->assertSame('hair_salon.appointments', $salon->toArray()['settings_schema']);
         $this->assertSame('property_agency.pipeline', $property->toArray()['settings_schema']);
 
@@ -642,7 +653,7 @@ final class IndustryPackRegistryTest extends TestCase
     public function car_wash_profile_resolves_to_bounded_operational_settings(): void
     {
         $manifest = app(IndustryPackRegistry::class)->forProfile('commercial.car_wash');
-        $this->assertSame('1.16.0', $manifest->version());
+        $this->assertSame((string) config('industry-packs.pack_version'), $manifest->version());
         $this->assertSame('car_wash.operations', $manifest->toArray()['settings_schema']);
 
         $defaults = IndustryPackSettingsSchemaRegistry::defaults('car_wash.operations');
@@ -657,7 +668,7 @@ final class IndustryPackRegistryTest extends TestCase
     public function after_sales_profile_resolves_to_operational_settings_with_safe_defaults(): void
     {
         $manifest = app(IndustryPackRegistry::class)->forProfile('commercial.after_sales');
-        $this->assertSame('1.17.0', $manifest->version());
+        $this->assertSame((string) config('industry-packs.pack_version'), $manifest->version());
         $this->assertSame('after_sales.operations', $manifest->toArray()['settings_schema']);
 
         $defaults = IndustryPackSettingsSchemaRegistry::defaults('after_sales.operations');
@@ -672,7 +683,7 @@ final class IndustryPackRegistryTest extends TestCase
     public function stone_processing_profile_resolves_to_operational_settings(): void
     {
         $manifest = app(IndustryPackRegistry::class)->forProfile('industrial.stone_processing');
-        $this->assertSame('1.18.0', $manifest->version());
+        $this->assertSame((string) config('industry-packs.pack_version'), $manifest->version());
         $this->assertSame('stone_processing.operations', $manifest->toArray()['settings_schema']);
 
         $defaults = IndustryPackSettingsSchemaRegistry::defaults('stone_processing.operations');
@@ -688,7 +699,7 @@ final class IndustryPackRegistryTest extends TestCase
         $print = $registry->forProfile('commercial.print_copy_center');
         $hvac = $registry->forProfile('commercial.heating_cooling');
 
-        $this->assertSame('1.19.0', $print->version());
+        $this->assertSame((string) config('industry-packs.pack_version'), $print->version());
         $this->assertSame('print_service.operations', $print->toArray()['settings_schema']);
         $this->assertSame('hvac_service.operations', $hvac->toArray()['settings_schema']);
 
@@ -704,10 +715,28 @@ final class IndustryPackRegistryTest extends TestCase
 
 
     #[Test]
+    public function insurance_agency_profile_resolves_to_server_owned_policy_settings(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)->forProfile('commercial.insurance_agency');
+        $this->assertSame((string) config('industry-packs.pack_version'), $manifest->version());
+        $this->assertSame('insurance_agency.policies', $manifest->toArray()['settings_schema']);
+
+        $defaults = IndustryPackSettingsSchemaRegistry::defaults('insurance_agency.policies');
+        $this->assertFalse($defaults['require_quote_reference_before_issuance']);
+        $this->assertFalse($defaults['require_commission_policy_reference_before_issuance']);
+        $this->assertFalse($defaults['require_installment_plan_reference_before_activation']);
+
+        $this->expectException(InvalidArgumentException::class);
+        IndustryPackSettingsSchemaRegistry::normalize('insurance_agency.policies', [
+            'auto_issue_policies' => true,
+        ]);
+    }
+
+    #[Test]
     public function catering_profile_resolves_to_operational_settings_with_safe_defaults(): void
     {
         $manifest = app(IndustryPackRegistry::class)->forProfile('commercial.catering');
-        $this->assertSame('1.20.0', $manifest->version());
+        $this->assertSame((string) config('industry-packs.pack_version'), $manifest->version());
         $this->assertSame('catering_service.operations', $manifest->toArray()['settings_schema']);
 
         $defaults = IndustryPackSettingsSchemaRegistry::defaults('catering_service.operations');
@@ -725,7 +754,7 @@ final class IndustryPackRegistryTest extends TestCase
         $workshop = $registry->forProfile('industrial.workshop');
         $productionUnit = $registry->forProfile('industrial.production_unit');
 
-        $this->assertSame('1.21.0', $workshop->version());
+        $this->assertSame((string) config('industry-packs.pack_version'), $workshop->version());
         $this->assertSame('general_manufacturing.production', $workshop->toArray()['settings_schema']);
         $this->assertSame('general_manufacturing.production', $productionUnit->toArray()['settings_schema']);
 
@@ -742,7 +771,7 @@ final class IndustryPackRegistryTest extends TestCase
         $independent = $registry->forProfile('contracting.independent');
         $company = $registry->forProfile('contracting.company');
 
-        $this->assertSame('1.22.0', $independent->version());
+        $this->assertSame((string) config('industry-packs.pack_version'), $independent->version());
         $this->assertSame('contracting_projects.workflow', $independent->toArray()['settings_schema']);
         $this->assertSame('contracting_projects.workflow', $company->toArray()['settings_schema']);
 
@@ -757,7 +786,7 @@ final class IndustryPackRegistryTest extends TestCase
     public function insurance_agency_profile_resolves_to_administrative_workflow_settings(): void
     {
         $manifest = app(IndustryPackRegistry::class)->forProfile('commercial.insurance_agency');
-        $this->assertSame('1.23.0', $manifest->version());
+        $this->assertSame((string) config('industry-packs.pack_version'), $manifest->version());
         $this->assertSame('insurance_agency.administration', $manifest->toArray()['settings_schema']);
 
         $defaults = IndustryPackSettingsSchemaRegistry::defaults('insurance_agency.administration');

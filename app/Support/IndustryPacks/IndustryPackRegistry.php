@@ -54,6 +54,7 @@ final class IndustryPackRegistry
                 'general_manufacturing' => 'general_manufacturing.production',
                 'contracting_projects' => 'contracting_projects.workflow',
                 'insurance_agency' => 'insurance_agency.administration',
+                'insurance_agency' => 'insurance_agency.policies',
                 default => in_array('rental', $modules, true)
                     ? 'rental.operations'
                     : 'workspace.reporting_preferences',

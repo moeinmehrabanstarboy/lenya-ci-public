@@ -632,6 +632,37 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'insurance_agency.policies' => [
+            'label' => 'تنظیمات اداری صدور بیمه‌نامه',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_quote_reference_before_issuance' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام مرجع پیشنهاد بیمه‌گر پیش از صدور',
+                    'default' => false,
+                ],
+                'require_commission_policy_reference_before_issuance' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام مرجع قرارداد کارمزد پیش از صدور',
+                    'default' => false,
+                ],
+                'require_installment_plan_reference_before_activation' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام مرجع برنامه اقساط پیش از فعال‌سازی',
+                    'default' => false,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool
