@@ -10,6 +10,7 @@ use App\Services\Loyalty\LoyaltyService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class LoyaltyActionToolProvider implements ExecutableAiToolProvider
@@ -207,11 +208,27 @@ final class LoyaltyActionToolProvider implements ExecutableAiToolProvider
             || ! $tenant instanceof Tenant
             || ! $workspace instanceof Workspace
             || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || (int) ($trustedContext['tenant_id'] ?? 0) !== (int) $tenant->getKey()
+            || (int) ($trustedContext['workspace_id'] ?? 0) !== (int) $workspace->getKey()
             || $this->tenantContext->id() !== (int) $tenant->getKey()
             || $this->workspaceContext->id() !== (int) $workspace->getKey()
             || ! $workspace->isBusiness()
             || $workspace->isArchived()
         ) {
+            return null;
+        }
+
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+        $tenantMembershipIsActive = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $accountIsEnabled || ! $tenantMembershipIsActive) {
             return null;
         }
 
