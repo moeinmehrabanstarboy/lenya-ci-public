@@ -39,11 +39,11 @@ function formatExactQuantity(value: string): string {
     const [rawInteger = '0', rawFraction = ''] = String(value).split('.');
     const negative = rawInteger.startsWith('-');
     const digits = negative ? rawInteger.slice(1) : rawInteger;
-    const grouped = digits.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '٬');
+    const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
     const fraction = rawFraction.replace(/0+$/, '');
     const formatted = (negative ? '−' : '') + grouped + (fraction ? '٫' + fraction : '');
 
-    return formatted.replace(/\\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
+    return formatted.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
 }
 
 function Metric({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
