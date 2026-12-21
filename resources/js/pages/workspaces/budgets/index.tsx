@@ -14,7 +14,7 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
 import { formatPersianDate } from '@/lib/persian-calendar';
-import { normalizeLocale } from '@/lib/locale';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type Option = { id: number; name: string };
@@ -85,42 +85,42 @@ export default function WorkspaceBudgets({
         form.data,
         {
             name: {
-                label: 'عنوان بودجه',
+                label: translate(locale, 'forms.field.budgetName'),
                 required: true,
                 maxLength: 120,
             },
             category_id: {
-                label: 'دسته‌بندی',
+                label: translate(locale, 'forms.field.category'),
                 type: 'number',
                 integer: true,
                 required: true,
                 min: 1,
             },
             target_amount: {
-                label: 'سقف بودجه',
+                label: translate(locale, 'forms.field.budgetCeiling'),
                 type: 'number',
                 required: true,
                 min: 0.0001,
             },
             currency: {
-                label: 'واحد پول',
+                label: translate(locale, 'forms.field.currency'),
                 required: true,
                 minLength: 3,
                 maxLength: 3,
             },
             starts_on: {
-                label: 'شروع دوره',
+                label: translate(locale, 'forms.field.periodStart'),
                 type: 'date',
                 required: true,
             },
             ends_on: {
-                label: 'پایان دوره',
+                label: translate(locale, 'forms.field.periodEnd'),
                 type: 'date',
                 required: true,
                 afterOrEqual: 'starts_on',
             },
             branch_id: {
-                label: 'شعبه',
+                label: translate(locale, 'forms.field.branch'),
                 type: 'number',
                 integer: true,
                 min: 1,
