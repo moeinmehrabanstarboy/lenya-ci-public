@@ -4,7 +4,7 @@ namespace App\Services\Financial;
 
 use App\Models\User;
 use App\Models\Workspace;
-use App\Support\Calendar\PersianCalendar;
+use App\Support\Calendar\LocaleCalendar;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
@@ -16,7 +16,7 @@ class BuildPersonalFinanceReport
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly PersonalFinanceWorkspaceScope $workspaceScope,
-        private readonly PersianCalendar $persianCalendar,
+        private readonly LocaleCalendar $localeCalendar,
     ) {
     }
 
@@ -34,9 +34,10 @@ class BuildPersonalFinanceReport
             ->first(['timezone']);
         $timezone = $organization?->timezone ?: (string) config('app.timezone', 'UTC');
 
-        $currentMonth = $this->persianCalendar->monthBounds(
+        $currentMonth = $this->localeCalendar->monthBounds(
             CarbonImmutable::now($timezone),
             $timezone,
+            app()->getLocale(),
         );
         $fromLocal = CarbonImmutable::parse(
             $filters['from'] ?? $currentMonth['start']->toDateString(),
@@ -79,7 +80,7 @@ class BuildPersonalFinanceReport
         };
 
         for ($cursor = $fromLocal; $cursor->lessThan($toExclusiveLocal);) {
-            $monthBounds = $this->persianCalendar->monthBounds($cursor, $timezone);
+            $monthBounds = $this->localeCalendar->monthBounds($cursor, $timezone, app()->getLocale());
             $monthStart = $monthBounds['start'];
             $monthEnd = $monthBounds['end'];
             $periodStart = $monthStart->greaterThan($fromLocal)

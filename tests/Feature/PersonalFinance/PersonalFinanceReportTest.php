@@ -7,6 +7,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\UserPreferences\UserPreferenceService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Calendar\PersianCalendar;
 use Carbon\CarbonImmutable;
@@ -77,6 +78,53 @@ class PersonalFinanceReportTest extends TestCase
                 ->where('monthly.0.expenseTotal', fn ($value): bool => (float) $value === 0.0)
                 ->where('monthly.1.currency', 'USD')
                 ->where('monthly.1.expenseTotal', fn ($value): bool => (float) $value === 12.5));
+    }
+
+    public function test_personal_report_uses_gregorian_month_boundaries_for_english_locale(): void
+    {
+        $timezone = (string) config('app.timezone', 'UTC');
+        $this->travelTo(CarbonImmutable::parse('2026-04-15 12:00:00', $timezone));
+
+        [$owner, $tenant, $workspace, $account, , $income, $expense] = $this->fixture();
+        app(UserPreferenceService::class)->update($owner, ['locale' => 'en']);
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '25.0000',
+            'currency' => 'EUR',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $income->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
+            'occurred_at' => CarbonImmutable::parse('2026-03-31 12:00:00', $timezone)->toDateTimeString(),
+        ]);
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'expense',
+            'amount' => '10.0000',
+            'currency' => 'EUR',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $expense->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
+            'occurred_at' => CarbonImmutable::parse('2026-04-01 12:00:00', $timezone)->toDateTimeString(),
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('personal-finance.reports.index', [
+                'from' => '2026-03-01',
+                'to' => '2026-04-15',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/personal-finance/reports/index')
+                ->has('monthly', 2)
+                ->where('monthly.0.period', '2026-03')
+                ->where('monthly.0.currency', 'EUR')
+                ->where('monthly.0.incomeTotal', fn ($value): bool => (float) $value === 25.0)
+                ->where('monthly.1.period', '2026-04')
+                ->where('monthly.1.currency', 'EUR')
+                ->where('monthly.1.expenseTotal', fn ($value): bool => (float) $value === 10.0)
+                ->where('locale', 'en'));
     }
 
     public function test_personal_report_validates_date_order_and_rejects_non_managers(): void

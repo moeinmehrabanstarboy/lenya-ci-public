@@ -5,7 +5,7 @@ namespace App\Http\Controllers\PersonalFinance;
 use App\Http\Controllers\Controller;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\BuildPersonalFinanceReport;
-use App\Support\Calendar\PersianCalendar;
+use App\Support\Calendar\LocaleCalendar;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
@@ -23,9 +23,9 @@ class PersonalFinanceReportController extends Controller
         FinancialAccountAuthorization $authorization,
         BuildFinancialReport $buildReport,
         BuildPersonalFinanceReport $personalReport,
-        PersianCalendar $persianCalendar,
+        LocaleCalendar $localeCalendar,
     ): Response {
-        [, $workspace, $filters] = $this->context($request, $currentTenant, $authorization, $persianCalendar);
+        [, $workspace, $filters] = $this->context($request, $currentTenant, $authorization, $localeCalendar);
         $report = $buildReport->execute($workspace, $request->user(), $filters);
         $trends = $personalReport->execute($workspace, $request->user(), $filters);
 
@@ -86,7 +86,7 @@ class PersonalFinanceReportController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
-        PersianCalendar $persianCalendar,
+        LocaleCalendar $localeCalendar,
     ): array {
         $tenant = $currentTenant->require();
         $workspace = $tenant->personalWorkspace()->firstOrFail();
@@ -98,9 +98,10 @@ class PersonalFinanceReportController extends Controller
         ]);
         $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
         $today = now($timezone);
-        $currentMonth = $persianCalendar->monthBounds(
+        $currentMonth = $localeCalendar->monthBounds(
             CarbonImmutable::instance($today),
             $timezone,
+            app()->getLocale(),
         );
         $filters = [
             'from' => $validated['from'] ?? $currentMonth['start']->toDateString(),
