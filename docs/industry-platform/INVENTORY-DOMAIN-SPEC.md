@@ -39,7 +39,7 @@ Lenya retains two separate stocktaking workflows. The original immediate stockta
 
 ## Implemented import/scan extensions and remaining inventory scope
 
-CSV/XLSX count import with read-only preview and explicit confirmation, configurable count basis (all_tracked / non_zero_stock), optional variance thresholds, and exact barcode/SKU-led staged scanning using session-time barcode snapshots are implemented. Remaining inventory gaps are standalone manual reservations outside existing order/recipe workflows, identity-aware lot/serial stocktake adjustments, multi-stage inter-branch transfer and selected warehouse controls, plus alternative FIFO/LIFO/specific-identification valuations. Lenya's chosen moving weighted-average costing policy is unchanged.
+CSV/XLSX count import with read-only preview and explicit confirmation, configurable count basis (all_tracked / non_zero_stock), optional variance thresholds, and exact barcode/SKU-led staged scanning using session-time barcode snapshots are implemented. Standalone manual reservations are now supported for active inventory products without lot/serial tracking, with branch-scoped visibility, idempotent reserve/release/consume actions and immutable reservation events. Lot/serial reservations remain blocked until identity allocation is supported. Remaining inventory gaps are identity-aware lot/serial stocktake adjustments, multi-stage inter-branch transfer and selected warehouse controls, plus alternative FIFO/LIFO/specific-identification valuations. Lenya's chosen moving weighted-average costing policy is unchanged.
 
 ## Operations inventory specification refresh — 2026-12-21
 
@@ -48,3 +48,8 @@ The product-facing inventory contract now accurately reflects the implemented st
 ## Generic lot/serial/expiry traceability continuation
 
 Generic lot/serial/expiry traceability is connected to purchase receipts, manual inbound adjustments, sales and returns, manufacturing and restaurant consumption, and warehouse/branch transfers. The inventory page exposes current positive trace balances and immutable event history with branch-scoped reads. Manual serial outbound adjustments require exact serial identity; lot outbound adjustments can select a specific lot or use FEFO ordering. Quick and staged stocktakes currently reject count deltas for traceable products because identity-aware count allocation is not yet implemented. Lenya's moving weighted-average costing policy remains unchanged.
+
+
+## Standalone inventory reservation lifecycle
+
+Independent holds can now be recorded against a single active warehouse and one or more active stock-controlled products that do not use lot/serial tracking. The operation atomically increases each balance's reserved quantity after checking free stock, stores a standalone reservation (without a sales-order foreign reference), and writes an immutable reservation event. Authorized users can release a hold back to free stock or consume it through the canonical stock-movement ledger; consumption reduces on-hand and reserved balances in one transaction. Requests are payload-bound and idempotent. Listing, create, release and consume are limited by the same Tenant/Workspace and branch permissions as inventory operations. Lot/serial products remain excluded until reservations can bind exact trace identities. Reservation itself does not post to the financial ledger.
