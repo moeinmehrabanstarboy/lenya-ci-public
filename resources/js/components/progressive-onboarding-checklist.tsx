@@ -11,6 +11,7 @@ import {
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import { forgetOnboardingStepCompletion } from '@/lib/onboarding-progress';
 
 type StepId = 'profile' | 'appearance' | 'workspace' | 'learning';
 type StepState = 'completed' | 'skipped';
@@ -121,6 +122,9 @@ export default function ProgressiveOnboardingChecklist() {
         }
 
         const previous = statuses[step];
+        if (state !== 'completed') {
+            forgetOnboardingStepCompletion(step);
+        }
         const next = { ...statuses };
 
         if (state === 'pending') {
