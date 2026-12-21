@@ -142,3 +142,79 @@ export function percentOfMaximum(value: string, maximum: string): number {
 
     return Number((valueUnits * 10000n) / maximumUnits) / 100;
 }
+
+
+type FinanceLocale = 'fa' | 'en' | 'zh' | 'fr' | 'ru';
+
+function financeLocaleTag(locale: FinanceLocale): string {
+    switch (locale) {
+        case 'fa':
+            return 'fa-IR';
+        case 'zh':
+            return 'zh-CN';
+        case 'fr':
+            return 'fr-FR';
+        case 'ru':
+            return 'ru-RU';
+        default:
+            return 'en-GB';
+    }
+}
+
+/**
+ * Formats a decimal string without converting the amount to a JavaScript
+ * floating-point number. This preserves exact cents/fractions for large
+ * ledger values while following the selected locale's grouping and digits.
+ */
+export function formatDecimalAmountInLocale(
+    value: string,
+    locale: FinanceLocale,
+): string {
+    const normalized = value.trim();
+
+    if (!/^-?\d+(?:\.\d{1,4})?$/.test(normalized)) {
+        return value;
+    }
+
+    const units = decimalUnits(normalized);
+    const negative = units < 0n;
+    const absolute = negative ? -units : units;
+    const whole = absolute / DECIMAL_SCALE;
+    const fraction = (absolute % DECIMAL_SCALE)
+        .toString()
+        .padStart(4, '0')
+        .replace(/0+$/, '');
+    const tag = financeLocaleTag(locale);
+    const wholeText = new Intl.NumberFormat(tag, {
+        maximumFractionDigits: 0,
+    }).format(whole);
+    const digitFormatter = new Intl.NumberFormat(tag, {
+        useGrouping: false,
+        maximumFractionDigits: 0,
+    });
+    const localizedFraction = fraction.replace(
+        /\d/g,
+        (digit) => digitFormatter.format(Number(digit)),
+    );
+    const decimalSeparator =
+        new Intl.NumberFormat(tag, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+        })
+            .formatToParts(1.1)
+            .find((part) => part.type === 'decimal')?.value ?? '.';
+
+    return (
+        (negative ? '−' : '') +
+        wholeText +
+        (localizedFraction ? decimalSeparator + localizedFraction : '')
+    );
+}
+
+export function formatCurrencyAmountInLocale(
+    value: string,
+    currency: string,
+    locale: FinanceLocale,
+): string {
+    return formatDecimalAmountInLocale(value, locale) + ' ' + currency;
+}
