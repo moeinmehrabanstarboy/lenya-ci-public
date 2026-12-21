@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import BulkActionConfirmDialog from '@/components/workspaces/core/BulkActionConfirmDialog';
 import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -97,6 +98,10 @@ export default function BranchMembersPage({
     const [notice, setNotice] = useState('');
     const [destinationBranchId, setDestinationBranchId] = useState('');
     const [bulkProcessing, setBulkProcessing] = useState(false);
+    const [bulkActionPreview, setBulkActionPreview] = useState<{
+        status: 'active' | 'inactive';
+        userIds: number[];
+    } | null>(null);
     const addForm = useForm({ user_id: 0, role: 'employee' as Role });
     const assignableRoles = canAssignElevatedRoles
         ? roles
@@ -133,30 +138,20 @@ export default function BranchMembersPage({
 
         if (userIds.length === 0 || bulkProcessing) return;
 
-        const statusLabel =
-            nextStatus === 'active' ? 'فعال' : 'غیرفعال';
-        const extraWarning =
-            nextStatus === 'inactive'
-                ? ' اگر عضویت شعبه پیش‌فرض باشد، در صورت وجود عضویت فعال دیگر، پیش‌فرض به آن منتقل می‌شود.'
-                : ' فعال‌سازی به فعال بودن عضویت Workspace، سازمان و شعبه وابسته است.';
-        if (
-            !window.confirm(
-                'وضعیت ' +
-                    userIds.length.toLocaleString('fa-IR') +
-                    ' عضو انتخاب‌شده به «' +
-                    statusLabel +
-                    '» تغییر کند؟' +
-                    extraWarning,
-            )
-        ) {
-            return;
-        }
+        setBulkActionPreview({ status: nextStatus, userIds });
+    }
 
+    function confirmBulkUpdateStatus() {
+        if (!bulkActionPreview || bulkProcessing) return;
+
+        const { status, userIds } = bulkActionPreview;
+        setBulkActionPreview(null);
         setBulkProcessing(true);
         setNotice('');
+
         router.post(
             '/branches/' + branch.id + '/members/bulk-status',
-            { user_ids: userIds, status: nextStatus },
+            { user_ids: userIds, status },
             {
                 preserveScroll: true,
                 onSuccess: () => {
@@ -848,6 +843,49 @@ export default function BranchMembersPage({
                     )}
                 </section>
             </div>
+            <BulkActionConfirmDialog
+                open={bulkActionPreview !== null}
+                onOpenChange={(open) => {
+                    if (!open) setBulkActionPreview(null);
+                }}
+                title={
+                    bulkActionPreview?.status === 'active'
+                        ? 'تأیید فعال‌سازی گروهی کارکنان'
+                        : 'تأیید غیرفعال‌سازی گروهی کارکنان'
+                }
+                description="وضعیت هر عضو به‌صورت جداگانه در شعبه انتخاب‌شده بررسی می‌شود؛ فقط مجوزهای معتبر و عضویت فعال Workspace پذیرفته خواهد شد."
+                confirmLabel={
+                    bulkActionPreview?.status === 'active'
+                        ? 'فعال‌سازی کارکنان'
+                        : 'غیرفعال‌سازی کارکنان'
+                }
+                cancelLabel="بازگشت"
+                items={
+                    bulkActionPreview
+                        ? members.data
+                              .filter((member) =>
+                                  bulkActionPreview.userIds.includes(member.user_id),
+                              )
+                              .map((member) => ({
+                                  id: member.user_id,
+                                  label: member.name,
+                                  description:
+                                      member.role +
+                                      ' · ' +
+                                      (member.is_default
+                                          ? 'شعبه پیش‌فرض'
+                                          : 'عضویت عادی'),
+                              }))
+                        : []
+                }
+                warning={
+                    bulkActionPreview?.status === 'inactive'
+                        ? 'اگر عضویت پیش‌فرض کارمند غیرفعال شود، سامانه در صورت وجود عضویت فعال دیگر، شعبه پیش‌فرض را منتقل می‌کند.'
+                        : 'فعال‌سازی به فعال بودن عضویت Workspace، سازمان و شعبه وابسته است.'
+                }
+                pending={bulkProcessing}
+                onConfirm={confirmBulkUpdateStatus}
+            />
         </>
     );
 }
