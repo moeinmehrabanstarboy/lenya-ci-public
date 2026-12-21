@@ -16,6 +16,7 @@ class RecordAuditEvent
 {
     private const SUBJECT_TYPES = [
         'tenant.switched' => 'tenant',
+        'tenant.member.status_changed' => 'user',
         'workspace.updated' => 'workspace',
         'workspace.archived' => 'workspace',
         'workspace.restored' => 'workspace',
@@ -966,6 +967,21 @@ class RecordAuditEvent
     ): array {
         if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
+        }
+
+        if ($eventKey === 'tenant.member.status_changed') {
+            $before = $metadata['status_before'] ?? null;
+            $after = $metadata['status_after'] ?? null;
+
+            if (! in_array($before, ['active', 'inactive'], true)
+                || ! in_array($after, ['active', 'inactive'], true)) {
+                throw new InvalidArgumentException('Invalid Tenant membership status audit metadata.');
+            }
+
+            return [
+                'status_before' => $before,
+                'status_after' => $after,
+            ];
         }
 
         if (in_array($eventKey, ['workspace.role.created', 'workspace.role.deleted'], true)) {
