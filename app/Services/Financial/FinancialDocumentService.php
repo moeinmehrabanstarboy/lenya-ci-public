@@ -77,9 +77,10 @@ class FinancialDocumentService
         int $workspaceId,
         User $actor,
     ): ?array {
-        $tenantMembershipExists = DB::table('tenant_user')
+        $tenantMembershipExists = $actor->disabled_at === null && DB::table('tenant_user')
             ->where('tenant_id', $tenantId)
             ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
             ->exists();
 
         $membership = DB::table('workspace_user')
