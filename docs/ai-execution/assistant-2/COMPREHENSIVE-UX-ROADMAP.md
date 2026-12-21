@@ -18,14 +18,14 @@
 | 1 | Git isolation، branch و checkpoint | ✅ شاخه مستقل ساخته شده؛ checkpoint ثبت شده | Branch اختصاصی، history قابل بازیابی، عدم تغییر main/development |
 | 2 | هویت بصری و Design System | 🟡 توکن‌ها و CSS پایه از قبل وجود دارد؛ مهاجرت/پذیرش سراسری باز | توکن‌ها و اجزای مشترک با نمونه‌های واقعی و Light/Dark پذیرفته شوند |
 | 3 | Contextual Assistance | 🟡 راهنمای route-aware با Sheet دسترس‌پذیر، نکات/مراحل کوتاه، auto-open محدود و dismissal per-account افزوده شد؛ تشخیص operation/tool و Spotlight عمیق باز | guide content پوشش همه صفحات/عملیات، دکمه توضیح بیشتر و Learning Center یکپارچه |
-| 4 | Progressive Onboarding | 🟡 چک‌لیست چهارمرحله‌ای dashboard با تکمیل/رد/بازگردانی و progress per-account افزوده شد؛ plan-aware و event-driven پیشنهادها باز | پیشرفت واقعی مراحل، تطبیق پلن/نقش و ادامه در revisits با شواهد مرورگر |
+| 4 | Progressive onboarding | 🟡 Per-user persisted four-step checklist, dismissible contextual help, and five-locale checklist copy/RTL-LTR behavior are implemented; end-to-end funnel/event-driven acceptance is still open | Complete event-based progress, plan-aware steps and browser acceptance |
 | 5 | Motion & Micro-interactions | 🟡 Reduced-motion و motion token موجود؛ pressed feedback افزوده شد | stateهای کامل کنترل‌ها، تست reduced-motion و performance |
 | 6 | Instant Feedback | 🟡 Sonner/اعلان‌ها موجودند؛ یکپارچه‌سازی عملیات سراسری باز | success/error/loading/retry و حفظ داده در خطا |
 | 7 | Unified Drag & Drop | ⬜ باز | reorder/resize، ذخیره مستقل کاربر، undo و جایگزین صفحه‌کلید |
 | 8 | Smart Navigation | 🟡 ناوبری permission-aware و command center موجود است | recent/pinned/search/collapse پایدار و نقش‌محور |
 | 9 | Bulk Actions | ⬜ باز | انتخاب صفحه/فیلتر، preview، مجوز، نتیجه per-item و undo |
 | 10 | Accessibility / WCAG 2.2 AA | 🟡 focus، بعضی semanticها و reduced-motion موجودند | ممیزی صفحه‌خوان، keyboard، contrast، zoom، dialogs و touch targets |
-| 11 | Smart Forms | 🟡 Form Registry و AI Form Draft موجودند؛ اعتبارسنجی محلی required، focus نخستین خطا، ARIA و ۱۸ پیام رابط در پنج زبان برای AI Form اضافه شده؛ موتور مرکزی سراسری، ترجمه فراداده/خطاهای سرور، autosave/recovery و فرم چندمرحله‌ای باز | client/server parity، ترجمه همه metadata و پیام‌های Laravel، نگهداری پیش‌نویس و فرم چندمرحله‌ای مناسب |
+| 11 | Smart Forms | 🟡 AI Form Draft has client required validation, field focus/ARIA states, five-locale wrapper messages, Laravel schema-validation catalogs and server-side localized error mapping; a shared product-wide engine, localized form metadata, autosave/recovery and multi-step flows remain | Client/server parity, metadata localization, autosave/recovery, multi-step forms |
 | 12 | Undo / Redo | ⬜ باز | history محدود و قابل اعتماد برای عملیات reversible واقعی |
 | 13 | Agentic UX / AI-native | 🟡 AI action workflow موجود است؛ UI شفاف پیشرفت و تأیید باز | plan/step/status/stop/preview/approval و fallback دستی |
 | 14 | Adaptive Experience | ⬜ باز | ترجیحات، نقش، دستگاه و workspace بدون مخفی‌کردن قابلیت‌ها |
@@ -37,7 +37,7 @@
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
 | 21 | Unified Notification Center | 🟡 inbox اعلان پلتفرم موجود است؛ انواع رویداد و ترجیحات باز | دسته‌بندی، جست‌وجو، آرشیو، retry و deduplication |
 | 22 | Collaboration | ⬜ باز | presence/ownership/assignment/review فقط در دامنه‌های دارای همکاری |
-| 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 موتور پنج‌زبانه، منوی مدیریت و پوسته AI Form ترجمه شده‌اند؛ ترجمه سراسری صفحات، عنوان/فیلدهای فرم و پیام‌های backend باز | ترجمه همه صفحات و پیام‌های سرور، RTL/LTR و عدم hard-code |
+| 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Five-locale engine, admin and workspace navigation, dashboard, workspace cards, branch setup, onboarding and backend validation have been localized in slices; most remaining pages/components and server metadata need coverage; verify activity calendar code on current head | Translate every page and server message; complete RTL/LTR and eliminate user-facing hard-coding |
 | 24 | Date/Time & Timezone | 🟡 Persian Calendar و timezone فعالیت موجودند؛ یکپارچه‌سازی همه ورودی/خروجی باز | شمسی در فارسی، میلادی در چهار زبان، UTC backend و timezone-aware UI |
 | 25 | Mobile-first & Responsive Workspace | 🟡 navigation موبایل موجود؛ پذیرش تمام 131 صفحه باز | safe area، tables، touch و gesture alternatives |
 | 26 | Performance UX | 🟡 loading/route transition/PWA foundations موجود؛ baseline جامع باز | حفظ loading فعلی، کاهش CLS، cache freshness، image/virtualization |
@@ -47,10 +47,10 @@
 | 30 | Clipboard, Deep Links & Sharing | 🟡 Clipboard helper موجود؛ feedback، deep-link و read-only share باز | کپی با feedback، لینک امن و بازیابی حذف |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
 | 32 | Shared Architecture & Services | 🟡 UserPreferenceService اکنون palette، راهنمای dismissal و وضعیت onboarding را account-scoped ذخیره می‌کند؛ locale/layout/form/motion services باز | گسترش allow-list با schema/versioning و قرارداد یکپارچه ترجیحات |
-| 33 | Unit / Integration / E2E | 🟡 تست‌های Feature و contract برای palette، guide، onboarding، ترجمه مدیریت و اعتبارسنجی AI Form افزوده شده‌اند؛ اجرای exact-head این برش هنوز pending است | SQLite/MySQL/PHP/frontend/build/browser green روی SHA نهایی |
+| 33 | Unit / Integration / E2E | 🟡 Contract/feature tests have been added for navigation, AI forms, dashboard, onboarding and locale behavior; exact-head Actions results must be checked before declaring acceptance | PHP/frontend/MySQL/security/browser green on final SHA |
 | 34 | Security & Tenant Isolation | 🟡 guardها و policyهای موجود؛ regression این مأموریت باز | عدم cross-user/tenant leak، whitelist و server validation |
 | 35 | Visual QA و Route Inventory | 🟡 inventory اولیه 131 صفحه و 86 component موجود | route:list runtime، ماتریس 131 صفحه و مرورگر در breakpointها |
-| 36 | Localization of backend errors/validation | ⬜ باز | ترجمه خطاهای Laravel و API با زبان فعال |
+| 36 | Localization of backend errors/validation | 🟡 Laravel validation catalog in five locales, AI schema error mapping and token-authenticated API locale middleware have been added; broader API/controller error coverage remains | Translate all backend and API errors with account/workspace locale |
 | 37 | Offline / Recovery / Network | 🟡 PWA foundations موجود؛ queue/retry/recovery عمومی باز | وضعیت اتصال، retry idempotent و عدم نمایش cache به‌عنوان داده تازه |
 | 38 | Final acceptance & handoff | ⬜ باز | تمام دامنه‌ها evidence-backed، CI exact-head، checkpoint و آماده بررسی مالک |
 
