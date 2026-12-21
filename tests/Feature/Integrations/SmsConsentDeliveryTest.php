@@ -4,6 +4,7 @@ namespace Tests\Feature\Integrations;
 
 use App\Models\Plan;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Integrations\SmsProvider;
 use App\Services\Integrations\SmsService;
 use App\Services\Operations\SharedOperationsService;
@@ -127,6 +128,33 @@ final class SmsConsentDeliveryTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+    }
+
+    public function test_sms_queue_rejects_suspended_tenant_members_even_with_active_workspace_membership(): void
+    {
+        [$owner, $tenant, $workspace, $partyId, $messageId] = $this->queuedMessage();
+
+        DB::table('sms_messages')->where('id', $messageId)->delete();
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        try {
+            app(SmsService::class)->queueMessage(
+                (int) $workspace->getKey(),
+                (int) $partyId,
+                $owner,
+                'transactional',
+                'پیام نیازمند عضویت فعال',
+                'suspended-tenant-sms-queue-01',
+            );
+            $this->fail('A suspended Tenant member must not queue SMS directly through the service.');
+        } catch (AuthorizationException) {
+            // The service boundary must enforce persisted Tenant membership.
+        }
+
+        $this->assertDatabaseCount('sms_messages', 0);
     }
 
     public function test_revoked_consent_after_queueing_suppresses_delivery(): void
