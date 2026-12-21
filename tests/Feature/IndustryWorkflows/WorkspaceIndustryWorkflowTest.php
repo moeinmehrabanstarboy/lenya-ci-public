@@ -304,7 +304,87 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
         $this->assertSame('estimate_pending', $estimatePending->status);
         $this->assertSame(4, (int) $estimatePending->revision);
-        $this->assertDatabaseCount('industry_workflow_events', 4);
+
+        $approvedDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            ['customer_approval_reference' => 'CUSTOMER-APPROVAL-001'],
+            4,
+            'industry-workflow.update.auto-service.approval.0001',
+        );
+        $approved = $service->transition(
+            $workspace,
+            $branch,
+            $approvedDetails,
+            $owner,
+            'approved',
+            5,
+            'industry-workflow.update.auto-service.approved.0001',
+        );
+        $this->assertSame('approved', $approved->status);
+
+        $technicianDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            ['technician' => 'تکنسین مسئول'],
+            6,
+            'industry-workflow.update.auto-service.technician.0001',
+        );
+        $inService = $service->transition(
+            $workspace,
+            $branch,
+            $technicianDetails,
+            $owner,
+            'in_service',
+            7,
+            'industry-workflow.update.auto-service.in-service.0001',
+        );
+        $this->assertSame('in_service', $inService->status);
+
+        $laborDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            ['labor_summary' => 'خدمات تأییدشده اجرا شد'],
+            8,
+            'industry-workflow.update.auto-service.labor.0001',
+        );
+        $qualityCheck = $service->transition(
+            $workspace,
+            $branch,
+            $laborDetails,
+            $owner,
+            'quality_check',
+            9,
+            'industry-workflow.update.auto-service.quality-check.0001',
+        );
+        $ready = $service->transition(
+            $workspace,
+            $branch,
+            $qualityCheck,
+            $owner,
+            'ready',
+            10,
+            'industry-workflow.update.auto-service.ready.0001',
+        );
+        $delivered = $service->transition(
+            $workspace,
+            $branch,
+            $ready,
+            $owner,
+            'delivered',
+            11,
+            'industry-workflow.update.auto-service.delivered.0001',
+        );
+
+        $this->assertSame('delivered', $delivered->status);
+        $this->assertSame(12, (int) $delivered->revision);
+        $this->assertDatabaseCount('industry_workflow_events', 12);
     }
 
     public function test_workflow_events_are_immutable_and_append_only(): void
