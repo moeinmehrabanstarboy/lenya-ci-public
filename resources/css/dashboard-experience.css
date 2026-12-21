@@ -1604,3 +1604,106 @@
         transition: none;
     }
 }
+
+
+.dashboard-layout-profile-controls {
+    display: flex;
+    min-width: 0;
+    align-items: end;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.6rem;
+}
+
+.dashboard-layout-profile-select,
+.dashboard-layout-profile-name-field {
+    display: grid;
+    min-width: 11rem;
+    gap: 0.3rem;
+}
+
+.dashboard-layout-profile-select > span,
+.dashboard-layout-profile-name-field > label {
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.68rem;
+    font-weight: 650;
+}
+
+.dashboard-layout-profile-select select,
+.dashboard-layout-profile-name-field input {
+    min-height: 2.25rem;
+    max-width: 100%;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    padding-inline: 0.7rem;
+    font: inherit;
+    font-size: 0.78rem;
+}
+
+.dashboard-layout-profile-select select:focus-visible,
+.dashboard-layout-profile-name-field input:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 2px;
+}
+
+.dashboard-layout-profile-editor {
+    display: flex;
+    min-width: 0;
+    align-items: end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-block-end: 0.85rem;
+    border-block-end: 1px solid var(--lenya-color-border);
+}
+
+.dashboard-layout-profile-name-field {
+    flex: 1 1 12rem;
+}
+
+.dashboard-layout-profile-name-field input:disabled {
+    opacity: 0.72;
+    cursor: not-allowed;
+}
+
+.dashboard-layout-profile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.dashboard-layout-profile-limit {
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.7rem;
+}
+
+@media (max-width: 760px) {
+    .dashboard-layout-profile-controls {
+        width: 100%;
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .dashboard-layout-profile-select {
+        width: 100%;
+    }
+
+    .dashboard-layout-profile-controls > button {
+        width: 100%;
+    }
+
+    .dashboard-layout-profile-editor {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .dashboard-layout-profile-actions {
+        width: 100%;
+    }
+
+    .dashboard-layout-profile-actions > button {
+        flex: 1 1 auto;
+    }
+}
