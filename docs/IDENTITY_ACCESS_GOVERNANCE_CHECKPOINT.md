@@ -169,3 +169,45 @@ Regression tests were added/extended for:
 ## Next exact action
 
 Continue the focused authorization review of remaining Workspace data, financial, integration, AI and platform administration paths, then finish the account data lifecycle design. Keep all changes on `feature/lenya-identity-access-governance`. Do not rebase, merge, or touch `development`/`main` without explicit owner authorization.
+
+## Continuation — account-state enforcement and AI route review (2026-12-21)
+
+- Verified active branch HEAD before continuing: `70e2c9cd90e01c211ca4d1ea3de3f1099daf7e2e`.
+- `development` observed at `069ef1e066fe9455707be7e5d00fd19d68c14ccd`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was modified or merged.
+- Strengthened account-state enforcement:
+  - Account physical deletion now locks and rechecks the user row and dependent Tenant references inside one transaction.
+  - Data import/export requests and background owner revalidation reject disabled accounts.
+  - Shared operations, gaming, hospitality, restaurant, manufacturing, API token, webhook, SMS, subscription change/cancellation and personal-finance entitlement paths reject disabled actors.
+  - Workspace membership add/update now locks and validates the target account and Tenant membership before reactivation or permission elevation.
+  - Branch member add/reactivation/transfer rejects disabled accounts; disabled users are excluded from branch member selection.
+  - Workspace invitations reject disabled users and suspended Tenant members rather than implicitly restoring Tenant access.
+- Added regression coverage:
+  - 3 Branch membership disabled-account tests.
+  - 2 Workspace membership disabled/suspended account tests.
+  - Invitation regression tests for disabled accounts and suspended Tenant membership were already present in the branch.
+- Route review continued for AI v1. All AI API fragments are mounted under authenticated session middleware; `AiApiSessionAuth` checks current enabled-account state. Conversation access checks private ownership or active Tenant/Workspace membership and permission. AI write actions revalidate enabled account and scope; workflow services also recheck enabled account and active memberships. Live voice tickets are short-lived, origin-bound and restricted to configured private WebSocket hosts. No additional route-level bypass was established in this pass.
+- Account identity export is implemented in `PrivacySettingsController`: it excludes shared operational/financial data and secrets, includes only allowlisted consented analytics inside the configured retention window, caps events at 10,000 and reports truncation. Consent withdrawal deletes only that user's product-telemetry rows. This corrects the older “not implemented” note above; no anonymization or destructive account-erasure workflow has been added.
+- Tests remain deliberately unexecuted until the final validation stage, per mission order. No PHPUnit, migration, concurrency, static-analysis, TypeScript, frontend, browser or CI pass is claimed.
+- Files changed in this continuation include:
+  - `app/Http/Controllers/Settings/ProfileController.php`
+  - `app/Services/DataExchange/DataImportService.php`
+  - `app/Services/DataExchange/DataExportService.php`
+  - `app/Services/Operations/SharedOperationsService.php`
+  - `app/Services/Gaming/GamingCenterService.php`
+  - `app/Services/Hospitality/HospitalityService.php`
+  - `app/Services/Restaurant/RestaurantService.php`
+  - `app/Services/Manufacturing/ManufacturingService.php`
+  - `app/Services/Integrations/ApiTokenService.php`
+  - `app/Services/Integrations/WebhookService.php`
+  - `app/Services/Integrations/SmsService.php`
+  - `app/Services/Subscriptions/ChangeSubscriptionPlan.php`
+  - `app/Services/Subscriptions/ManageSubscriptionCancellation.php`
+  - `app/Services/Subscriptions/EntitlementService.php`
+  - `app/Services/Workspaces/ManageWorkspaceMembers.php`
+  - `app/Services/Workspaces/ManageBranchMembers.php`
+  - `app/Services/Invitations/CreateWorkspaceInvitation.php`
+  - `tests/Feature/Workspaces/BranchMembershipTest.php`
+  - `tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php`
+  - `docs/security/identity-route-permission-matrix.md`
+  - This checkpoint.
+- Next: finish reviewing remaining financial, integration, AI and platform-admin entry points and reconcile route/controller/service checks. Then do one consolidated final validation pass and record exact results. No branch merge or PR merge without explicit authorization.
