@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Sparkles } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
@@ -10,35 +10,36 @@ import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 const sidebarNavItems: NavItem[] = [
     {
-        title: 'پروفایل',
+        title: 'settings.nav.profile',
         href: edit(),
         icon: null,
     },
     {
-        title: 'انتخاب آواتار',
+        title: 'settings.nav.avatar',
         href: '/settings/avatar',
         icon: Sparkles,
     },
     {
-        title: 'امنیت',
+        title: 'settings.nav.security',
         href: editSecurity(),
         icon: null,
     },
     {
-        title: 'حریم خصوصی و داده‌ها',
+        title: 'settings.nav.privacy',
         href: '/settings/privacy',
         icon: null,
     },
     {
-        title: 'بازخورد محصول',
+        title: 'settings.nav.feedback',
         href: '/settings/feedback',
         icon: null,
     },
     {
-        title: 'ظاهر',
+        title: 'settings.nav.appearance',
         href: editAppearance(),
         icon: null,
     },
@@ -46,13 +47,16 @@ const sidebarNavItems: NavItem[] = [
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { locale: localePreference } = usePage<{ locale?: string }>().props;
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
 
     return (
-        <div lang="fa" dir="rtl" className="lenya-settings-shell px-4 py-6">
+        <div lang={locale} dir={direction} className="lenya-settings-shell px-4 py-6">
             <div className="lenya-settings-heading">
                 <Heading
-                    title="تنظیمات حساب"
-                    description="مدیریت اطلاعات شخصی، امنیت و ظاهر حساب"
+                    title={translate(locale, 'settings.layout.title')}
+                    description={translate(locale, 'settings.layout.description')}
                 />
             </div>
 
@@ -60,7 +64,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 <aside className="lenya-settings-sidebar w-full max-w-xl lg:w-48">
                     <nav
                         className="lenya-settings-nav flex flex-col space-y-1 space-x-0"
-                        aria-label="بخش‌های تنظیمات حساب"
+                        aria-label={translate(locale, 'settings.layout.navAria')}
                     >
                         {sidebarNavItems.map((item, index) => {
                             const active = isCurrentOrParentUrl(item.href);
@@ -85,7 +89,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                         {item.icon && (
                                             <item.icon className="h-4 w-4" />
                                         )}
-                                        {item.title}
+                                        {translate(locale, item.title)}
                                     </Link>
                                 </Button>
                             );
