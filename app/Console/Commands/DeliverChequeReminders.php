@@ -98,6 +98,17 @@ final class DeliverChequeReminders extends Command
                         return;
                     }
 
+                    $workspace = DB::table('workspaces')
+                        ->where('tenant_id', $reminder->tenant_id)
+                        ->where('id', $reminder->workspace_id)
+                        ->whereNull('archived_at')
+                        ->lockForUpdate()
+                        ->first(['id', 'type']);
+
+                    if (! $workspace || $workspace->type !== 'business') {
+                        return;
+                    }
+
                     $cheque = DB::table('financial_cheques')
                         ->where('tenant_id', $reminder->tenant_id)
                         ->where('workspace_id', $reminder->workspace_id)
@@ -201,7 +212,42 @@ final class DeliverChequeReminders extends Command
                     $recipientCount = 0;
 
                     foreach ($members as $member) {
-                        $role = (string) $member->role;
+                        // Candidate selection is only a snapshot. Re-read and lock
+                        // every identity/membership row before creating an inbox item
+                        // so suspension or account disablement cannot race delivery.
+                        $account = DB::table('users')
+                            ->where('id', $member->user_id)
+                            ->lockForUpdate()
+                            ->first(['id', 'disabled_at']);
+
+                        if (! $account || $account->disabled_at !== null) {
+                            continue;
+                        }
+
+                        $tenantMembership = DB::table('tenant_user')
+                            ->where('tenant_id', $reminder->tenant_id)
+                            ->where('user_id', $member->user_id)
+                            ->where('status', 'active')
+                            ->lockForUpdate()
+                            ->first(['user_id']);
+
+                        if (! $tenantMembership) {
+                            continue;
+                        }
+
+                        $workspaceMembership = DB::table('workspace_user')
+                            ->where('tenant_id', $reminder->tenant_id)
+                            ->where('workspace_id', $reminder->workspace_id)
+                            ->where('user_id', $member->user_id)
+                            ->where('status', 'active')
+                            ->lockForUpdate()
+                            ->first(['role']);
+
+                        if (! $workspaceMembership) {
+                            continue;
+                        }
+
+                        $role = (string) $workspaceMembership->role;
                         if (! $permissions->allows($role, 'cheques.view', (int) $reminder->workspace_id)) {
                             continue;
                         }
@@ -214,6 +260,7 @@ final class DeliverChequeReminders extends Command
                                 ->where('workspace_id', $reminder->workspace_id)
                                 ->where('user_id', $member->user_id)
                                 ->where('status', 'active')
+                                ->lockForUpdate()
                                 ->pluck('branch_id')
                                 ->map(static fn ($id): int => (int) $id)
                                 ->all();
