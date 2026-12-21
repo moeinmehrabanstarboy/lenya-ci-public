@@ -26,12 +26,14 @@ final class PrivacySettingsController extends Controller
     public function export(Request $request)
     {
         $userId = (int) $request->user()->getAuthIdentifier();
-        $user = User::query()
-            ->whereKey($userId)
-            ->whereNull('disabled_at')
-            ->firstOrFail();
+        $payload = DB::transaction(function () use ($userId): array {
+            $user = User::query()
+                ->whereKey($userId)
+                ->whereNull('disabled_at')
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $tenantMemberships = DB::table('tenant_user as memberships')
+            $tenantMemberships = DB::table('tenant_user as memberships')
             ->join('tenants', 'tenants.id', '=', 'memberships.tenant_id')
             ->where('memberships.user_id', $userId)
             ->orderBy('tenants.id')
@@ -186,6 +188,9 @@ final class PrivacySettingsController extends Controller
                     : 'Analytics consent is off; no analytics event rows are included.',
             ],
         ];
+
+            return $payload;
+        }, 3);
 
         return response()->streamDownload(
             static function () use ($payload): void {
