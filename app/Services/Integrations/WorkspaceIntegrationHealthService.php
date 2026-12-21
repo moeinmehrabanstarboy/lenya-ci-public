@@ -40,7 +40,7 @@ final class WorkspaceIntegrationHealthService
             ->selectRaw('COUNT(*) AS total')
             ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active')
             ->selectRaw('SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) AS inactive')
-            ->selectRaw('MAX(last_success_at) AS last_success_at')
+            ->selectRaw('MAX(CASE WHEN is_active = 1 THEN last_success_at ELSE NULL END) AS last_success_at')
             ->first();
 
         $webhookQueue = [
@@ -232,7 +232,9 @@ final class WorkspaceIntegrationHealthService
      */
     private function smtpMailerConfigured(array $mailer): bool
     {
-        $host = strtolower(trim((string) ($mailer['host'] ?? '')));
+        $url = trim((string) ($mailer['url'] ?? ''));
+        $urlHost = $url !== '' ? parse_url($url, PHP_URL_HOST) : null;
+        $host = strtolower(trim((string) ($urlHost ?: ($mailer['host'] ?? ''))));
         $port = filter_var($mailer['port'] ?? null, FILTER_VALIDATE_INT);
 
         return $host !== ''
