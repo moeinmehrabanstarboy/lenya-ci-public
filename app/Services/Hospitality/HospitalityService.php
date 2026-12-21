@@ -60,7 +60,8 @@ class HospitalityService
     ): array {
         $tenant = $this->currentTenant->require();
 
-        $tenantMembershipIsActive = $actor->disabled_at === null && DB::table('tenant_user')
+        $accountIsEnabled = DB::table('users')->where('id', $actor->getKey())->whereNull('disabled_at')->exists();
+        $tenantMembershipIsActive = $accountIsEnabled && DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
@@ -177,7 +178,8 @@ class HospitalityService
     {
         $tenant = $this->currentTenant->require();
 
-        $tenantMembershipIsActive = $actor->disabled_at === null && DB::table('tenant_user')
+        $accountIsEnabled = DB::table('users')->where('id', $actor->getKey())->whereNull('disabled_at')->exists();
+        $tenantMembershipIsActive = $accountIsEnabled && DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
