@@ -106,4 +106,32 @@ class GrowthLeadReminderCommandTest extends TestCase
         $this->assertDatabaseCount('notifications', 2);
         $this->assertDatabaseCount('growth_lead_reminder_deliveries', 2);
     }
+
+    public function test_due_follow_up_reminder_is_not_sent_to_a_disabled_platform_admin(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        GrowthLead::query()->create([
+            'name' => 'Disabled platform admin follow-up',
+            'source' => 'landing_page',
+            'stage' => 'qualified',
+            'status' => 'open',
+            'assigned_to' => $admin->getKey(),
+            'next_follow_up_at' => now()->subHour(),
+        ]);
+
+        DB::table('users')
+            ->where('id', $admin->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->artisan('growth:send-follow-up-reminders')
+            ->expectsOutput('Created 0 Growth CRM reminder(s).')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseCount('growth_lead_reminder_deliveries', 0);
+    }
+
+
 }
