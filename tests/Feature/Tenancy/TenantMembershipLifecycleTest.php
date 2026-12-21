@@ -5,7 +5,12 @@ namespace Tests\Feature\Tenancy;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Subscriptions\ChangeSubscriptionPlan;
+use App\Services\Subscriptions\ManageSubscriptionCancellation;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -203,4 +208,66 @@ class TenantMembershipLifecycleTest extends TestCase
 
         return [$owner, $tenant, $workspace, $member];
     }
+
+    public function test_suspended_tenant_membership_blocks_workspace_operations_even_when_workspace_membership_remains_active(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createTenantWithWorkspaceMember();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(SharedOperationsService::class)->storeParty(
+                (int) $workspace->getKey(),
+                $member,
+                ['name' => 'Blocked after tenant suspension', 'type' => 'customer'],
+            );
+            $this->fail('A suspended Tenant member must not use Workspace operations even while the Workspace pivot remains active.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('operations_parties', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => 'Blocked after tenant suspension',
+            ]);
+        }
+    }
+
+    public function test_suspended_tenant_owner_cannot_change_the_subscription_plan(): void
+    {
+        [$owner, $tenant] = $this->createTenantWithWorkspaceMember();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $targetPlan = Plan::query()->where('code', 'business')->firstOrFail();
+
+        $this->expectException(AuthorizationException::class);
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            (int) $targetPlan->getKey(),
+            $owner,
+        );
+    }
+
+    public function test_suspended_tenant_owner_cannot_manage_subscription_cancellation(): void
+    {
+        [$owner, $tenant] = $this->createTenantWithWorkspaceMember();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+        app(ManageSubscriptionCancellation::class)->schedule($tenant, $owner);
+    }
+
+
 }
