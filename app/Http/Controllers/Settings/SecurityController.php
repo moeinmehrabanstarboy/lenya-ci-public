@@ -104,13 +104,13 @@ class SecurityController extends Controller
 
         if (config('session.driver') === 'database') {
             $revokedSessions = $this->sessionQuery()
-                ->where('user_id', $user->getKey())
+                ->where('user_id', $userId)
                 ->where('id', '!=', $currentSessionId)
                 ->delete();
         }
 
         Log::notice('security.identity.password_changed', [
-            'user_id' => (string) $user->getKey(),
+            'user_id' => (string) $userId,
             'ip_address' => $request->ip(),
             'revoked_sessions' => $revokedSessions,
         ]);
