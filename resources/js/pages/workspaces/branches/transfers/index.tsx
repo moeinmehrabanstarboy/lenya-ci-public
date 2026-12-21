@@ -1,5 +1,5 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
@@ -15,6 +15,10 @@ import {
 
 import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import type { SmartFormSchema } from '@/lib/smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -126,6 +130,7 @@ export default function BranchTransfersPage({
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState<Status | 'all'>(filters.status);
     const [notice, setNotice] = useState('');
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const form = useForm({
         destination_branch_id: 0,
         idempotency_key: '',
@@ -133,6 +138,105 @@ export default function BranchTransfersPage({
         notes: '',
         items: [emptyItem()],
     });
+    const validationValues = useMemo(() => {
+        const values: Record<string, string> = {
+            destination_branch_id: String(form.data.destination_branch_id || ''),
+            reason: form.data.reason,
+            notes: form.data.notes,
+        };
+
+        form.data.items.forEach((item, index) => {
+            values[`items.${index}.product_id`] = String(item.product_id || '');
+            values[`items.${index}.source_warehouse_id`] = String(
+                item.source_warehouse_id || '',
+            );
+            values[`items.${index}.destination_warehouse_id`] = String(
+                item.destination_warehouse_id || '',
+            );
+            values[`items.${index}.quantity`] = item.quantity;
+        });
+
+        return values;
+    }, [form.data]);
+    const validationSchema = useMemo(() => {
+        const schema: SmartFormSchema<Record<string, string>> = {
+            destination_branch_id: {
+                label: translate(locale, 'branchTransfers.field.destinationBranch'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            reason: {
+                label: translate(locale, 'branchTransfers.field.reason'),
+                required: true,
+                maxLength: 2000,
+            },
+            notes: {
+                label: translate(locale, 'branchTransfers.field.notes'),
+                maxLength: 5000,
+            },
+        };
+
+        form.data.items.forEach((_, index) => {
+            schema[`items.${index}.product_id`] = {
+                label: translate(locale, 'branchTransfers.field.product'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`items.${index}.source_warehouse_id`] = {
+                label: translate(locale, 'branchTransfers.field.sourceWarehouse'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`items.${index}.destination_warehouse_id`] = {
+                label: translate(locale, 'branchTransfers.field.destinationWarehouse'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`items.${index}.quantity`] = {
+                label: translate(locale, 'branchTransfers.field.quantity'),
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+        });
+
+        return schema;
+    }, [form.data.items.length, locale]);
+    const validation = useSmartFormValidation(
+        validationValues,
+        validationSchema,
+        locale,
+    );
+    const transferServerErrors = form.errors as Record<
+        string,
+        string | undefined
+    >;
+
+    function itemFieldError(index: number, field: keyof DraftItem): string | undefined {
+        return (
+            transferServerErrors[`items.${index}.${field}`] ??
+            validation.errors[`items.${index}.${field}`]
+        );
+    }
+
+    function focusFirstInvalid(): void {
+        window.requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(
+                    '#branch-transfer-create-form [aria-invalid="true"]',
+                )
+                ?.focus();
+        });
+    }
 
     function applyFilters() {
         router.get(
@@ -156,11 +260,22 @@ export default function BranchTransfersPage({
                 current === index ? { ...item, ...patch } : item,
             ),
         );
+        form.clearErrors();
+        Object.keys(patch).forEach((field) => {
+            validation.clearFieldError(
+                `items.${index}.${field}` as keyof typeof validationValues,
+            );
+        });
     }
 
     function submitDraft(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (form.processing) return;
+        if (!canCreate || form.processing) return;
+
+        if (!validation.validate()) {
+            focusFirstInvalid();
+            return;
+        }
 
         form.transform((data) => ({
             ...data,
@@ -171,12 +286,15 @@ export default function BranchTransfersPage({
             onSuccess: () => {
                 form.reset();
                 form.setData('items', [emptyItem()]);
+                validation.clearErrors();
                 setNotice('پیش‌نویس انتقال ثبت شد.');
             },
-            onError: () =>
+            onError: () => {
                 setNotice(
                     'ثبت انتقال انجام نشد؛ اطلاعات کالا، انبار و مقدار را بررسی کنید.',
-                ),
+                );
+                focusFirstInvalid();
+            },
         });
     }
 
@@ -392,11 +510,16 @@ export default function BranchTransfersPage({
                         title="ایجاد پیش‌نویس انتقال موجودی"
                         description="انبار مبدأ باید متعلق به این شعبه و انبار مقصد متعلق به شعبه انتخاب‌شده باشد."
                     >
-                        <form onSubmit={submitDraft} className="space-y-5">
+                        <form
+                            id="branch-transfer-create-form"
+                            noValidate
+                            onSubmit={submitDraft}
+                            className="space-y-5"
+                        >
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-2">
                                     <Label htmlFor="transfer-destination">
-                                        شعبه مقصد
+                                        {translate(locale, 'branchTransfers.field.destinationBranch')}
                                     </Label>
                                     <select
                                         id="transfer-destination"
@@ -413,12 +536,24 @@ export default function BranchTransfersPage({
                                                 'items',
                                                 form.data.items.map((item) => ({
                                                     ...item,
-                                                    destination_warehouse_id:
-                                                        '',
+                                                    destination_warehouse_id: '',
                                                 })),
                                             );
+                                            form.clearErrors();
+                                            validation.clearErrors();
                                         }}
+                                        onBlur={() => validation.validateField('destination_branch_id')}
                                         required
+                                        aria-invalid={Boolean(
+                                            form.errors.destination_branch_id ??
+                                                validation.errors.destination_branch_id,
+                                        )}
+                                        aria-describedby={
+                                            form.errors.destination_branch_id ||
+                                            validation.errors.destination_branch_id
+                                                ? 'transfer-destination-error'
+                                                : undefined
+                                        }
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">
@@ -433,57 +568,96 @@ export default function BranchTransfersPage({
                                             </option>
                                         ))}
                                     </select>
+                                    <InputError
+                                        id="transfer-destination-error"
+                                        role="alert"
+                                        message={
+                                            form.errors.destination_branch_id ??
+                                            validation.errors.destination_branch_id
+                                        }
+                                    />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="transfer-reason">
-                                        علت انتقال
+                                        {translate(locale, 'branchTransfers.field.reason')}
                                     </Label>
                                     <Input
                                         id="transfer-reason"
                                         value={form.data.reason}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'reason',
-                                                event.target.value,
-                                            )
-                                        }
+                                        onChange={(event) => {
+                                            form.setData('reason', event.target.value);
+                                            form.clearErrors('reason');
+                                            validation.clearFieldError('reason');
+                                        }}
+                                        onBlur={() => validation.validateField('reason')}
                                         required
                                         maxLength={2000}
+                                        aria-invalid={Boolean(
+                                            form.errors.reason ?? validation.errors.reason,
+                                        )}
+                                        aria-describedby={
+                                            form.errors.reason || validation.errors.reason
+                                                ? 'transfer-reason-error'
+                                                : undefined
+                                        }
+                                    />
+                                    <InputError
+                                        id="transfer-reason-error"
+                                        role="alert"
+                                        message={form.errors.reason ?? validation.errors.reason}
                                     />
                                 </div>
                                 <div className="space-y-2 sm:col-span-2">
                                     <Label htmlFor="transfer-notes">
-                                        توضیحات تکمیلی
+                                        {translate(locale, 'branchTransfers.field.notes')}
                                     </Label>
                                     <textarea
                                         id="transfer-notes"
                                         rows={2}
                                         value={form.data.notes}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'notes',
-                                                event.target.value,
-                                            )
+                                        onChange={(event) => {
+                                            form.setData('notes', event.target.value);
+                                            form.clearErrors('notes');
+                                            validation.clearFieldError('notes');
+                                        }}
+                                        onBlur={() => validation.validateField('notes')}
+                                        maxLength={5000}
+                                        aria-invalid={Boolean(
+                                            form.errors.notes ?? validation.errors.notes,
+                                        )}
+                                        aria-describedby={
+                                            form.errors.notes || validation.errors.notes
+                                                ? 'transfer-notes-error'
+                                                : undefined
                                         }
                                         className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                    />
+                                    <InputError
+                                        id="transfer-notes-error"
+                                        role="alert"
+                                        message={form.errors.notes ?? validation.errors.notes}
                                     />
                                 </div>
                             </div>
 
                             <div className="space-y-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <h3 className="font-medium">اقلام انتقال</h3>
+                                    <h3 className="font-medium">
+                                        {translate(locale, 'branchTransfers.field.items')}
+                                    </h3>
                                     <Button
                                         type="button"
                                         size="sm"
                                         variant="outline"
                                         disabled={form.data.items.length >= 100}
-                                        onClick={() =>
+                                        onClick={() => {
                                             form.setData('items', [
                                                 ...form.data.items,
                                                 emptyItem(),
-                                            ])
-                                        }
+                                            ]);
+                                            form.clearErrors();
+                                            validation.clearErrors();
+                                        }}
                                     >
                                         <Plus
                                             aria-hidden="true"
@@ -524,7 +698,9 @@ export default function BranchTransfersPage({
                                                                         current !==
                                                                         index,
                                                                 ),
-                                                            )
+                                                            );
+                                                            form.clearErrors();
+                                                            validation.clearErrors();
                                                         }
                                                     >
                                                         حذف قلم
@@ -539,7 +715,7 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        کالا
+                                                        {translate(locale, 'branchTransfers.field.product')}
                                                     </Label>
                                                     <select
                                                         id={
@@ -593,7 +769,7 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        انبار مبدأ
+                                                        {translate(locale, 'branchTransfers.field.sourceWarehouse')}
                                                     </Label>
                                                     <select
                                                         id={
@@ -649,7 +825,7 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        انبار مقصد
+                                                        {translate(locale, 'branchTransfers.field.destinationWarehouse')}
                                                     </Label>
                                                     <select
                                                         id={
@@ -704,7 +880,7 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        مقدار
+                                                        {translate(locale, 'branchTransfers.field.quantity')}
                                                     </Label>
                                                     <Input
                                                         id={
