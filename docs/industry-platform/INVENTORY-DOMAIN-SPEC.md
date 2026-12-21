@@ -37,6 +37,6 @@ Lenya retains two separate stocktaking workflows. The original immediate stockta
 - During counting, neither system balance nor prior count values appear in props or event payloads. In review, non-managers receive no values or approval payloads. Completed results are visible according to normal warehouse read scope.
 - Cancellation requires a reason, preserves the count snapshot/events and does not change stock.
 
-## Explicitly out of scope for this increment
+## Implemented import/scan extensions and remaining inventory scope
 
 CSV/XLSX count import with read-only preview and explicit confirmation, configurable count basis (all_tracked / non_zero_stock), optional variance thresholds, and exact barcode/SKU-led staged scanning using session-time barcode snapshots are implemented. Remaining inventory gaps are serial/lot/expiry traceability and alternative FIFO/LIFO/specific-identification valuation. Lenya's chosen moving weighted-average costing policy is unchanged.

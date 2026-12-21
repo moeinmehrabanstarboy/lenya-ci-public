@@ -1439,3 +1439,13 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No test command was intentionally run here. Automatic tests and MySQL Actions on 88e4133a694cf1682953259f7cb732f74412d213 failed in the shared AI extension registry test because the PHP process terminated prematurely. security-audit passed. Failure output does not show a confirmed root cause; final validation must diagnose it.
 - Branch comparison at this snapshot: 916 ahead / 2,311 behind development (merge base 5025b7206f11cd52b054680de421aea2e1bd0200). Protected branches remain unchanged; no integration/merge actions were taken.
 - Continue with safe procurement/inventory reconciliation and Rental/fixed-asset implementation boundaries. Leave final integrated test, migration, static, frontend, security and browser checks for the final stage.
+
+## Inventory / fixed-asset / procurement documentation reconciliation — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`; source HEAD before this documentation commit: `81b42f8e222bd99491ca7066de02ca3930edc0ae`.
+- Observed protected refs: `development=abdd55484c8502d63508554e6a93f324cce50d04`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. No merge, rebase, cherry-pick, force update or PR merge.
+- Updated SPAD comparison and feature-gap documentation to reflect the implemented staged stocktake extensions: CSV/XLSX preview-confirm, count-basis selection, optional variance threshold with manager reason, and exact barcode/SKU scan against session-open barcode snapshots. Camera scanning is not claimed.
+- Updated fixed-asset documentation to distinguish the implemented physical stocktake, private CSV export and evidence-only discrepancy closeout from policy-gated depreciation, insurance, impairment/revaluation and journal posting.
+- Updated procurement documentation to distinguish the implemented post-receipt inspection and supplier follow-up from remaining pre-receipt acceptance, multi-request consolidation, category/cost-centre crosswalk and threshold/quorum policy.
+- No application code was changed in this documentation pass. No tests or checks were executed.
+- Next: continue only with safe non-policy-dependent improvements; keep accounting, tax, legal, payment and approval-policy behavior gated until authoritative rules are available. Final exact-head validation remains deferred until implementation closure.
