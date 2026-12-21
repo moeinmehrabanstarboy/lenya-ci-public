@@ -179,6 +179,20 @@ final class IndustryWorkflowCatalog
                 'due_date', 'progress_percent', 'milestone_reference', 'approval_reference',
             ],
         ],
+        'food_retail' => [
+            'food_lot' => [
+                'product_reference', 'lot_reference', 'supplier_reference', 'received_on',
+                'expires_on', 'quantity_received', 'unit', 'quality_reference',
+            ],
+            'food_batch' => [
+                'product_reference', 'recipe_reference', 'batch_reference', 'planned_quantity',
+                'actual_quantity', 'waste_quantity', 'unit', 'production_date',
+                'best_before', 'quality_check_reference',
+            ],
+        ],
+        'general_service' => [
+            'service_case' => ['service_category', 'requested_for'],
+        ],
     ];
 
     /** @return array<string, array<string, mixed>> */
