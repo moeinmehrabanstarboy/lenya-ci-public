@@ -1030,6 +1030,12 @@ export default function RentalWorkspacePage(props: Props) {
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <a
+                        href={`${branchBase}/reports/overdue-contracts.csv`}
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                    >
+                        گزارش قراردادهای معوق
+                    </a>
+                    <a
                         href={`${branchBase}/reports/contracts.csv?from=${localDate(-365)}&to=${localDate()}`}
                         className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
                     >
