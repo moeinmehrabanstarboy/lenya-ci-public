@@ -262,3 +262,13 @@ Continue the service-level authorization audit for remaining Workspace, financia
 - Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
 - Current mission branch before this checkpoint refresh: `ce79093bc02bca4c59efabc583e254dfd7335b46`.
 - GitHub compare reports this branch is diverged: 300 commits ahead and 168 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`. Per owner rules, no rebase/merge/cherry-pick or development update was performed. Continue only on the dedicated branch; integration requires separate explicit authorization.
+
+
+### Workspace leave service hardening — 2026-12-21
+
+- Continued the service-boundary review and found `LeaveWorkspace` relied on the web request middleware for account and Tenant state.
+- Added a persisted user-row lock and disabled-account rejection, plus a locked active Tenant membership requirement before a member can leave. Workspace and Branch membership history remains retained; the operation still only deactivates membership and does not delete records.
+- Added two regression tests for direct service invocation by disabled accounts and suspended Tenant members in `tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php`.
+- Changed files in this continuation: `app/Services/Workspaces/LeaveWorkspace.php`, `tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php`, and this checkpoint.
+- Commits: service `87359fd6596c2cea72d9c05ee1f683e8d0a4daa8`; tests `1ae4d410044a13f77ccebeb7c0ea480afc552d04`, corrected test imports `52785e14743393d31da1f6a3062ccc41e14d104e`; service consistency cleanup `e1f6f810f767c8f23632c951597c06f8343fadaf`.
+- Automated tests and formatting remain unexecuted and are deferred to final validation.
