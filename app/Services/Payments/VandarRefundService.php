@@ -24,7 +24,7 @@ class VandarRefundService
 
         // Lock and transition before making the external request. Parallel requests
         // cannot submit the same refund twice.
-        $lockedPayment = DB::transaction(function () use ($payment): Payment {
+        $lockedPayment = DB::transaction(function () use ($payment, $actorId): Payment {
             $tenantId = (int) DB::table('payments')
                 ->where('id', $payment->getKey())
                 ->value('tenant_id');
