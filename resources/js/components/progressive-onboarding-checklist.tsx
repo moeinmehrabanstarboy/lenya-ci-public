@@ -8,7 +8,7 @@ import {
     Clock3,
     Sparkles,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
@@ -75,6 +75,34 @@ export default function ProgressiveOnboardingChecklist() {
     const [statuses, setStatuses] = useState<StepStatus>(serverStatuses);
     const [pendingStep, setPendingStep] = useState<StepId | null>(null);
     const [message, setMessage] = useState('');
+
+    useEffect(() => {
+        const handleCompleted = (event: Event) => {
+            const step = (
+                event as CustomEvent<{ step?: StepId }>
+            ).detail?.step;
+
+            if (!step || !STEPS.some((item) => item.id === step)) return;
+
+            setStatuses((current) =>
+                current[step] === 'completed'
+                    ? current
+                    : { ...current, [step]: 'completed' },
+            );
+            setMessage(translate(locale, 'onboarding.message.saved'));
+        };
+
+        window.addEventListener(
+            'lenya:onboarding-step-completed',
+            handleCompleted,
+        );
+
+        return () =>
+            window.removeEventListener(
+                'lenya:onboarding-step-completed',
+                handleCompleted,
+            );
+    }, [locale]);
 
     const completedCount = STEPS.filter(
         (step) => statuses[step.id] === 'completed',
