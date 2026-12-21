@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Services\Tenancy;
+
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Audit\RecordAuditEvent;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class ManageTenantMembers
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly RecordAuditEvent $auditEvents,
+    ) {}
+
+    /**
+     * Change the Tenant-level membership state without rewriting the member's
+     * independent Workspace or Branch membership history.
+     */
+    public function updateStatus(User $actor, User $member, string $status): bool
+    {
+        if (! in_array($status, ['active', 'inactive'], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'وضعیت عضویت حساب معتبر نیست.',
+            ]);
+        }
+
+        if ((int) $actor->getKey() === (int) $member->getKey()) {
+            throw new AuthorizationException('A Tenant owner cannot change their own Tenant membership here.');
+        }
+
+        if ($actor->disabled_at !== null) {
+            throw new AuthorizationException('A disabled account cannot manage Tenant memberships.');
+        }
+
+        $tenantId = $this->currentTenant->id();
+
+        if (! $tenantId) {
+            throw new AuthorizationException('An active Tenant context is required.');
+        }
+
+        return DB::transaction(function () use ($actor, $member, $status, $tenantId): bool {
+            $tenant = Tenant::query()
+                ->whereKey($tenantId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $memberships = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->whereIn('user_id', [$actor->getKey(), $member->getKey()])
+                ->orderBy('user_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('user_id');
+
+            $actorMembership = $memberships->get($actor->getKey());
+            $targetMembership = $memberships->get($member->getKey());
+
+            if (
+                ! $actorMembership
+                || $actorMembership->status !== 'active'
+                || $actorMembership->role !== 'owner'
+            ) {
+                throw new AuthorizationException('Only an active Tenant owner can manage Tenant memberships.');
+            }
+
+            if (! $targetMembership) {
+                abort(404);
+            }
+
+            if ($targetMembership->role === 'owner') {
+                throw ValidationException::withMessages([
+                    'member' => 'عضویت مالک حساب از این بخش قابل تعلیق یا تغییر نیست.',
+                ]);
+            }
+
+            if ($status === 'active' && $member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'status' => 'ابتدا وضعیت اصلی حساب کاربر باید توسط مسیر امنیت حساب بررسی و فعال شود.',
+                ]);
+            }
+
+            if ($targetMembership->status === $status) {
+                return false;
+            }
+
+            DB::table('tenant_user')
+                ->where('id', $targetMembership->id)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $member->getKey())
+                ->update([
+                    'status' => $status,
+                    'updated_at' => now(),
+                ]);
+
+            $auditWorkspace = $tenant->personalWorkspace()->first();
+
+            if (! $auditWorkspace) {
+                throw new \RuntimeException('The Tenant personal Workspace is required to audit membership changes.');
+            }
+
+            $this->auditEvents->execute(
+                $tenant,
+                $auditWorkspace,
+                $actor,
+                'tenant.member.status_changed',
+                (int) $member->getKey(),
+                [
+                    'status_before' => (string) $targetMembership->status,
+                    'status_after' => $status,
+                ],
+            );
+
+            return true;
+        });
+    }
+}
