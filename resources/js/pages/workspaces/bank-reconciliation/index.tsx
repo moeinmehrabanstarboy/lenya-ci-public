@@ -1,9 +1,13 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import type { SmartFormSchema } from '@/lib/smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type Account = {
     id: number;
@@ -49,19 +53,76 @@ type Props = {
 };
 
 export default function BankReconciliationPage() {
-    const props = usePage().props as unknown as Props;
+    const page = usePage<{ locale?: string }>();
+    const props = page.props as unknown as Props;
+    const locale = normalizeLocale(page.props.locale);
     const upload = useForm<{ financial_account_id: string; file: File | null }>(
         { financial_account_id: '', file: null },
     );
+    const uploadValidation = useSmartFormValidation(
+        { financial_account_id: upload.data.financial_account_id },
+        {
+            financial_account_id: {
+                label: translate(locale, 'bankReconciliation.field.account'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+        },
+        locale,
+    );
+    const [uploadInputKey, setUploadInputKey] = useState(0);
     const [entryIds, setEntryIds] = useState<Record<number, string>>({});
     const [ignoreReasons, setIgnoreReasons] = useState<Record<number, string>>(
         {},
     );
+    const [ignoreReasonErrors, setIgnoreReasonErrors] = useState<
+        Record<number, string>
+    >({});
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const [busy, setBusy] = useState<number | null>(null);
 
+    function getUploadFileError(file: File | null): string | null {
+        if (!file || file.size < 1) {
+            return translate(locale, 'bankReconciliation.upload.required');
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            return translate(locale, 'bankReconciliation.upload.size');
+        }
+
+        const extension = file.name.split('.').pop()?.toLowerCase();
+        if (!extension || !['csv', 'txt'].includes(extension)) {
+            return translate(locale, 'bankReconciliation.upload.format');
+        }
+
+        return null;
+    }
+
+    function focusUploadError(): void {
+        window.requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(
+                    '#bank-reconciliation-upload-form [aria-invalid="true"]',
+                )
+                ?.focus();
+        });
+    }
+
     function importFile(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (upload.processing) return;
+
+        const accountValid = uploadValidation.validate();
+        const fileError = getUploadFileError(upload.data.file);
+        if (!accountValid || fileError) {
+            if (fileError) upload.setError('file', fileError);
+            focusUploadError();
+            return;
+        }
+
+        upload.clearErrors('file');
         upload.post(
             '/workspaces/' + props.workspace.id + '/bank-reconciliation/import',
             {
@@ -70,18 +131,23 @@ export default function BankReconciliationPage() {
                 onSuccess: () => {
                     setNotice('فایل بانکی وارد شد.');
                     upload.reset('file');
+                    upload.clearErrors();
+                    uploadValidation.clearErrors();
+                    setUploadInputKey((current) => current + 1);
                 },
-                onError: () =>
+                onError: () => {
                     setNotice(
                         'ورود فایل انجام نشد؛ قالب CSV و حساب بانکی را بررسی کنید.',
-                    ),
+                    );
+                    focusUploadError();
+                },
             },
         );
     }
     function match(item: Transaction) {
         const entryId = entryIds[item.id];
-        if (!entryId || busy !== null) {
-            setNotice('شناسه ثبت دفترکل را وارد کنید.');
+        if (!/^[1-9][0-9]*$/.test((entryId ?? '').trim()) || busy !== null) {
+            setNotice('شناسه ثبت دفترکل باید یک عدد صحیح مثبت باشد.');
             return;
         }
         setBusy(item.id);
@@ -132,11 +198,20 @@ export default function BankReconciliationPage() {
     function ignore(item: Transaction) {
         const reason = (ignoreReasons[item.id] ?? '').trim();
         if (reason.length < 5 || reason.length > 500 || busy !== null) {
+            setIgnoreReasonErrors((values) => ({
+                ...values,
+                [item.id]: 'دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            }));
             setNotice(
                 'برای نادیده‌گرفتن تراکنش، دلیل ۵ تا ۵۰۰ نویسه‌ای وارد کنید.',
             );
             return;
         }
+        setIgnoreReasonErrors((values) => {
+            const next = { ...values };
+            delete next[item.id];
+            return next;
+        });
 
         setBusy(item.id);
         router.post(
@@ -263,20 +338,38 @@ export default function BankReconciliationPage() {
                         description="فایل صورت‌حساب را بارگذاری کنید تا تراکنش‌ها برای تطبیق آماده شوند."
                     >
                         <form
+                            id="bank-reconciliation-upload-form"
+                            noValidate
                             onSubmit={importFile}
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <label className="space-y-1 text-sm">
-                                حساب بانکی
+                                {translate(locale, 'bankReconciliation.field.account')}
                                 <select
+                                    id="bank-reconciliation-account"
                                     required
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={upload.data.financial_account_id}
-                                    onChange={(e) =>
+                                    onChange={(event) => {
                                         upload.setData(
                                             'financial_account_id',
-                                            e.target.value,
-                                        )
+                                            event.target.value,
+                                        );
+                                        upload.clearErrors('financial_account_id');
+                                        uploadValidation.clearFieldError('financial_account_id');
+                                    }}
+                                    onBlur={() =>
+                                        uploadValidation.validateField('financial_account_id')
+                                    }
+                                    aria-invalid={Boolean(
+                                        upload.errors.financial_account_id ??
+                                            uploadValidation.errors.financial_account_id,
+                                    )}
+                                    aria-describedby={
+                                        upload.errors.financial_account_id ||
+                                        uploadValidation.errors.financial_account_id
+                                            ? 'bank-reconciliation-account-error'
+                                            : undefined
                                     }
                                 >
                                     <option value="">انتخاب حساب</option>
@@ -288,28 +381,50 @@ export default function BankReconciliationPage() {
                                             </option>
                                         ))}
                                 </select>
-                            </label>
-                            <label className="space-y-1 text-sm">
-                                فایل CSV
-                                <input
-                                    required
-                                    type="file"
-                                    accept=".csv,.txt,text/csv,text/plain"
-                                    className="block h-10 w-full rounded-md border bg-background p-2 text-sm"
-                                    onChange={(e) =>
-                                        upload.setData(
-                                            'file',
-                                            e.target.files?.[0] ?? null,
-                                        )
+                                <InputError
+                                    id="bank-reconciliation-account-error"
+                                    role="alert"
+                                    message={
+                                        upload.errors.financial_account_id ??
+                                        uploadValidation.errors.financial_account_id
                                     }
                                 />
                             </label>
+                            <label className="space-y-1 text-sm">
+                                {translate(locale, 'bankReconciliation.field.file')}
+                                <input
+                                    key={uploadInputKey}
+                                    id="bank-reconciliation-file"
+                                    required
+                                    type="file"
+                                    accept=".csv,.txt,text/csv,text/plain"
+                                    aria-invalid={Boolean(upload.errors.file)}
+                                    aria-describedby={
+                                        upload.errors.file
+                                            ? 'bank-reconciliation-file-error'
+                                            : undefined
+                                    }
+                                    className="block h-10 w-full rounded-md border bg-background p-2 text-sm"
+                                    onChange={(event) => {
+                                        const selectedFile =
+                                            event.target.files?.[0] ?? null;
+                                        upload.setData('file', selectedFile);
+                                        upload.clearErrors('file');
+                                        const error = selectedFile
+                                            ? getUploadFileError(selectedFile)
+                                            : null;
+                                        if (error) upload.setError('file', error);
+                                    }}
+                                />
+                                <InputError
+                                    id="bank-reconciliation-file-error"
+                                    role="alert"
+                                    message={upload.errors.file ?? props.errors?.file}
+                                />
+                            </label>
                             <button
-                                disabled={
-                                    upload.processing ||
-                                    !upload.data.file ||
-                                    !upload.data.financial_account_id
-                                }
+                                type="submit"
+                                disabled={upload.processing}
                                 className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
                             >
                                 {upload.processing
@@ -464,6 +579,8 @@ export default function BankReconciliationPage() {
                                     <input
                                         aria-label="شناسه ثبت دفترکل"
                                         inputMode="numeric"
+                                        inputMode="numeric"
+                                        pattern="[1-9][0-9]*"
                                         placeholder="شناسه سند دفترکل"
                                         className="h-10 w-40 rounded-md border bg-background px-3 text-sm"
                                         value={entryIds[item.id] ?? ''}
@@ -509,18 +626,34 @@ export default function BankReconciliationPage() {
                                                 value={
                                                     ignoreReasons[item.id] ?? ''
                                                 }
-                                                onChange={(event) =>
-                                                    setIgnoreReasons(
-                                                        (values) => ({
+                                                onChange={(event) => {
+                                                    setIgnoreReasons((values) => ({
+                                                        ...values,
+                                                        [item.id]: event.target.value,
+                                                    }));
+                                                    setIgnoreReasonErrors((values) => {
+                                                        const next = { ...values };
+                                                        delete next[item.id];
+                                                        return next;
+                                                    });
+                                                }}
+                                                onBlur={() => {
+                                                    const value = (ignoreReasons[item.id] ?? '').trim();
+                                                    if (value.length > 0 && (value.length < 5 || value.length > 500)) {
+                                                        setIgnoreReasonErrors((values) => ({
                                                             ...values,
-                                                            [item.id]:
-                                                                event.target
-                                                                    .value,
-                                                        }),
-                                                    )
-                                                }
+                                                            [item.id]: 'دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
+                                                        }));
+                                                    }
+                                                }}
                                                 minLength={5}
                                                 maxLength={500}
+                                                aria-invalid={Boolean(ignoreReasonErrors[item.id])}
+                                                aria-describedby={
+                                                    ignoreReasonErrors[item.id]
+                                                        ? `bank-ignore-reason-error-${item.id}`
+                                                        : undefined
+                                                }
                                                 rows={2}
                                                 aria-label={
                                                     'دلیل نادیده‌گرفتن تراکنش ' +
@@ -528,6 +661,13 @@ export default function BankReconciliationPage() {
                                                 }
                                                 className="w-full rounded-md border bg-background p-2 text-sm"
                                             />
+                                            {ignoreReasonErrors[item.id] ? (
+                                                <InputError
+                                                    id={`bank-ignore-reason-error-${item.id}`}
+                                                    role="alert"
+                                                    message={ignoreReasonErrors[item.id]}
+                                                />
+                                            ) : null}
                                         </label>
                                         <button
                                             type="button"
