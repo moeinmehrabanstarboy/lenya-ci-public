@@ -133,7 +133,7 @@ void test('admin mission management remains behind the platform admin middleware
     assert.ok(controller.includes('mission.evidence_downloaded'));
 });
 
-void test('user portal exposes wallet, mission history, rewards and Jalali date formatting', () => {
+void test('user portal exposes wallet, mission history, rewards and locale-aware dates', () => {
     const page = read('resources/js/pages/missions/index.tsx');
     const controller = read(
         'app/Http/Controllers/PlatformMissionsController.php',
@@ -143,7 +143,13 @@ void test('user portal exposes wallet, mission history, rewards and Jalali date 
     assert.ok(page.includes('تاریخچه مأموریت‌های من'));
     assert.ok(page.includes('فروشگاه پاداش‌ها'));
     assert.ok(page.includes('تاریخچه امتیازها'));
-    assert.ok(page.includes("new Intl.DateTimeFormat('fa-IR-u-ca-persian'"));
+    assert.ok(
+        page.includes(
+            "import { formatPersianDate } from '@/lib/persian-calendar';",
+        ),
+    );
+    assert.match(page, /formatPersianDate\(value, 'Asia\/Tehran'\)/);
+    assert.doesNotMatch(page, /new Intl\.DateTimeFormat\('fa-IR/);
     assert.ok(controller.includes("'missionHistory'"));
     assert.ok(controller.includes("'expired'"));
 });
