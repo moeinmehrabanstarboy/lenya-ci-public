@@ -3682,16 +3682,16 @@ class SharedOperationsServiceTest extends TestCase
             $service->reserveManualInventory($workspace->getKey(), $owner, [
                 'warehouse_id' => $warehouse,
                 'reference' => 'REQ-LOT-001',
-                'reason' => 'رزرو کالای رهگیری‌شده بدون تخصیص بچ',
+                'reason' => 'رزرو کالای رهگیری‌شده بدون موجودی بچ',
                 'items' => [[
                     'product_id' => $lotProduct,
                     'quantity' => '1.0000',
                 ]],
                 'idempotency_key' => 'manual-reserve-lot-reject-0001',
             ]);
-            $this->fail('Standalone reservation must reject tracked lots until identity allocation is implemented.');
+            $this->fail('A tracked reservation without a traceability stock unit must be rejected.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('items', $exception->errors());
+            $this->assertArrayHasKey('stock', $exception->errors());
         }
 
         $this->assertDatabaseMissing('operations_stock_reservations', [
@@ -3702,6 +3702,170 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_manual_inventory_reservations_hold_and_consume_exact_lot_and_serial_units(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('رزرو مستقل با هویت رهگیری');
+        $service = app(SharedOperationsService::class);
+        $lotProduct = $this->product($owner, $workspace, 'MANUAL-RESERVE-TRACE-LOT', 'lot', true);
+        $serialProduct = $this->product($owner, $workspace, 'MANUAL-RESERVE-TRACE-SERIAL', 'serial');
+        $warehouse = $this->warehouse($owner, $workspace, 'MANUAL-RESERVE-TRACE-WH');
+
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $lotProduct,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'lot_number' => 'MANUAL-TRACE-LOT-001',
+            'expires_on' => '2028-12-31',
+            'idempotency_key' => 'manual-trace-lot-opening-0001',
+        ]);
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $serialProduct,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'serial_numbers' => ['MANUAL-TRACE-SERIAL-001', 'MANUAL-TRACE-SERIAL-002'],
+            'idempotency_key' => 'manual-trace-serial-opening-001',
+        ]);
+
+        $created = $service->reserveManualInventory($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouse,
+            'reference' => 'REQ-TRACE-001',
+            'reason' => 'رزرو با تخصیص دقیق بچ و سریال',
+            'items' => [
+                [
+                    'product_id' => $lotProduct,
+                    'quantity' => '3.0000',
+                    'lot_number' => 'MANUAL-TRACE-LOT-001',
+                ],
+                [
+                    'product_id' => $serialProduct,
+                    'quantity' => '2.0000',
+                    'serial_numbers' => ['MANUAL-TRACE-SERIAL-001', 'MANUAL-TRACE-SERIAL-002'],
+                ],
+            ],
+            'idempotency_key' => 'manual-trace-reserve-create-0001',
+        ]);
+
+        $this->assertCount(2, $created);
+        $lotReservation = collect($created)->firstWhere('productId', $lotProduct);
+        $serialReservation = collect($created)->firstWhere('productId', $serialProduct);
+        $this->assertNotNull($lotReservation);
+        $this->assertNotNull($serialReservation);
+
+        $lotUnitId = (int) DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $lotProduct)
+            ->where('warehouse_id', $warehouse)
+            ->where('lot_number', 'MANUAL-TRACE-LOT-001')
+            ->value('id');
+        $this->assertDatabaseHas('operations_stock_reservation_traceability_allocations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reservation_id' => $lotReservation['id'],
+            'traceability_unit_id' => $lotUnitId,
+            'quantity' => '3.0000',
+        ]);
+
+        $serialUnitIds = DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $serialProduct)
+            ->where('warehouse_id', $warehouse)
+            ->whereIn('serial_number', ['MANUAL-TRACE-SERIAL-001', 'MANUAL-TRACE-SERIAL-002'])
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $this->assertCount(2, $serialUnitIds);
+        $this->assertSame(2, DB::table('operations_stock_reservation_traceability_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reservation_id', $serialReservation['id'])
+            ->whereIn('traceability_unit_id', $serialUnitIds)
+            ->count());
+
+        $page = $service->pageData($workspace->getKey(), $owner, 'inventory');
+        $reservationRows = $page['records']['manualReservations']->items();
+        $lotRow = collect($reservationRows)->firstWhere('id', $lotReservation['id']);
+        $this->assertNotNull($lotRow);
+        $this->assertStringContainsString('MANUAL-TRACE-LOT-001', (string) $lotRow->traceability_summary);
+
+        try {
+            $service->reserveManualInventory($workspace->getKey(), $owner, [
+                'warehouse_id' => $warehouse,
+                'reference' => 'REQ-TRACE-002',
+                'reason' => 'تخصیص مجدد بچ رزروشده',
+                'items' => [[
+                    'product_id' => $lotProduct,
+                    'quantity' => '3.0000',
+                    'lot_number' => 'MANUAL-TRACE-LOT-001',
+                ]],
+                'idempotency_key' => 'manual-trace-lot-double-hold-0001',
+            ]);
+            $this->fail('A lot unit already held by an active reservation must not be allocated twice.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('stock', $exception->errors());
+        }
+
+        try {
+            $service->reserveManualInventory($workspace->getKey(), $owner, [
+                'warehouse_id' => $warehouse,
+                'reference' => 'REQ-TRACE-003',
+                'reason' => 'تخصیص مجدد سریال رزروشده',
+                'items' => [[
+                    'product_id' => $serialProduct,
+                    'quantity' => '2.0000',
+                    'serial_numbers' => ['MANUAL-TRACE-SERIAL-001', 'MANUAL-TRACE-SERIAL-002'],
+                ]],
+                'idempotency_key' => 'manual-trace-serial-double-hold-001',
+            ]);
+            $this->fail('Serial units already held by an active reservation must not be allocated twice.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('serial_numbers', $exception->errors());
+        }
+
+        $service->releaseManualInventoryReservation(
+            $workspace->getKey(),
+            (int) $lotReservation['id'],
+            $owner,
+            'manual-trace-lot-release-0001',
+        );
+        $reallocated = $service->reserveManualInventory($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouse,
+            'reference' => 'REQ-TRACE-004',
+            'reason' => 'رزرو مجدد پس از آزادسازی بچ',
+            'items' => [[
+                'product_id' => $lotProduct,
+                'quantity' => '3.0000',
+                'lot_number' => 'MANUAL-TRACE-LOT-001',
+            ]],
+            'idempotency_key' => 'manual-trace-lot-reallocate-001',
+        ]);
+        $this->assertCount(1, $reallocated);
+
+        $service->consumeManualInventoryReservation(
+            $workspace->getKey(),
+            (int) $serialReservation['id'],
+            $owner,
+            'manual-trace-serial-consume-0001',
+        );
+        $this->assertDatabaseHas('operations_stock_reservations', [
+            'id' => $serialReservation['id'],
+            'status' => 'consumed',
+        ]);
+        foreach (['MANUAL-TRACE-SERIAL-001', 'MANUAL-TRACE-SERIAL-002'] as $serialNumber) {
+            $this->assertDatabaseHas('operations_inventory_traceability_units', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $serialProduct,
+                'warehouse_id' => $warehouse,
+                'serial_number' => $serialNumber,
+                'remaining_quantity' => '0.0000',
+            ]);
+        }
+    }
 
     public function test_quick_stocktake_applies_exact_lot_and_serial_identity_allocations(): void
     {
