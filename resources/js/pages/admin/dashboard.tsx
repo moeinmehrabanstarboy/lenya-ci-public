@@ -8,12 +8,15 @@ import {
     Building2,
     BrainCircuit,
     ChartPie,
+    CreditCard,
     Gift,
+    HardDrive,
     GitBranch,
     Layers3,
     Megaphone,
     ShieldCheck,
     Users,
+    UsersRound,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -30,6 +33,24 @@ type Overview = {
     };
     branches: { total: number; active: number };
     platform_admins: number;
+    subscriptions: {
+        active: number;
+        cancel_at_period_end: number;
+        past_due: number;
+        suspended: number;
+        canceled: number;
+        expired: number;
+    };
+    storage: {
+        total_used_bytes: number;
+        metered_used_bytes: number;
+        configured_quota_bytes: number;
+        configured_tenants: number;
+        unconfigured_tenants: number;
+        over_quota_tenants: number;
+        percent_used: number | null;
+    };
+    workspace_memberships: number;
 };
 
 type RecentUser = {
@@ -64,6 +85,7 @@ type MetricCardProps = {
 };
 
 const number = (value: number) => value.toLocaleString('fa-IR');
+const gib = (bytes: number) => Math.round((bytes / (1024 ** 3)) * 10) / 10;
 const dateLabel = (value: string | null) => formatPersianDate(value);
 
 function MetricCard({ label, value, detail, icon, tone }: MetricCardProps) {
@@ -240,6 +262,37 @@ export default function PlatformAdminDashboard({
                             }
                             icon={<ShieldCheck aria-hidden="true" />}
                             tone="slate"
+                        />
+                        <MetricCard
+                            label="اشتراک‌های فعال"
+                            value={overview.subscriptions.active}
+                            detail={
+                                number(overview.subscriptions.past_due) +
+                                ' در انتظار پرداخت · ' +
+                                number(overview.subscriptions.suspended) +
+                                ' معلق'
+                            }
+                            icon={<CreditCard aria-hidden="true" />}
+                            tone="blue"
+                        />
+                        <MetricCard
+                            label="مصرف ذخیره‌سازی سهمیه‌دار"
+                            value={gib(overview.storage.metered_used_bytes)}
+                            detail={
+                                number(gib(overview.storage.configured_quota_bytes)) +
+                                ' گیگابایت ظرفیت · ' +
+                                number(overview.storage.over_quota_tenants) +
+                                ' حساب بالاتر از سهمیه'
+                            }
+                            icon={<HardDrive aria-hidden="true" />}
+                            tone="violet"
+                        />
+                        <MetricCard
+                            label="عضویت فعال در فضاها"
+                            value={overview.workspace_memberships}
+                            detail="مجموع عضویت‌های فعال در Workspaceها"
+                            icon={<UsersRound aria-hidden="true" />}
+                            tone="mint"
                         />
                     </div>
                 </section>
