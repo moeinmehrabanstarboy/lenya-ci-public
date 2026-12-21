@@ -5173,11 +5173,12 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ['MFG-BRIDGE-WRONG-PRODUCT', 'wrong-product', 'manufacturing_product_sku'],
             ['MFG-BRIDGE-WRONG-QUANTITY', 'wrong-quantity', 'actual_quantity'],
         ];
-        $revision = 5;
+        $currentDetails = $withQuality;
+        $revision = (int) $currentDetails->revision;
 
         foreach ($invalidReferences as [$reference, $suffix, $errorKey]) {
             $withReference = $service->updateDetails(
-                $workspace, $branch, $withQuality, $owner,
+                $workspace, $branch, $currentDetails, $owner,
                 ['manufacturing_order_reference' => $reference, 'manufacturing_product_sku' => 'INDUSTRY-MFG-BRIDGE-001'],
                 $revision,
                 'industry-workflow.mfg-bridge.'.$suffix.'.0001',
@@ -5193,10 +5194,12 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             } catch (ValidationException $exception) {
                 $this->assertArrayHasKey('details.'.$errorKey, $exception->errors());
             }
+
+            $currentDetails = $withReference;
         }
 
         $validReference = $service->updateDetails(
-            $workspace, $branch, $withQuality, $owner,
+            $workspace, $branch, $currentDetails, $owner,
             ['manufacturing_order_reference' => 'MFG-BRIDGE-COMPLETE', 'manufacturing_product_sku' => 'INDUSTRY-MFG-BRIDGE-001'],
             $revision,
             'industry-workflow.mfg-bridge.valid-reference.0001',
@@ -5309,17 +5312,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
 
-    public function test_insurance_agency_settings_require_external_policy_and_claim_evidence(): void
+    public function test_insurance_agency_policy_and_claim_lifecycle_requires_external_evidence(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.insurance_agency');
-        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
-            'default_period' => 'month',
-            'compare_previous_period' => false,
-            'require_policy_reference_before_activation' => true,
-            'require_documentation_before_claim_submission' => true,
-            'require_insurer_decision_before_claim_closure' => true,
-        ]);
-
         $service = app(WorkspaceIndustryWorkflowService::class);
         $policy = $service->create($workspace, $branch, $owner, [
             'record_type' => 'policy_record',
@@ -5410,7 +5405,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 $workspace, $branch, $underReview, $owner, 'decision_recorded', 5,
                 'industry-workflow.insurance-settings.missing-insurer-decision.0001',
             );
-            $this->fail('The external insurer decision reference must block decision recording.');
+            $this->fail('A claim decision cannot be recorded without the insurer decision reference.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('details.insurer_decision_reference', $exception->errors());
         }

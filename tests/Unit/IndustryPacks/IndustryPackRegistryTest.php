@@ -796,9 +796,9 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertSame('insurance_agency.administration', $manifest->toArray()['settings_schema']);
 
         $defaults = IndustryPackSettingsSchemaRegistry::defaults('insurance_agency.administration');
-        $this->assertFalse($defaults['require_policy_reference_before_activation']);
-        $this->assertFalse($defaults['require_documentation_before_claim_submission']);
-        $this->assertFalse($defaults['require_insurer_decision_before_claim_closure']);
+        $this->assertArrayNotHasKey('require_policy_reference_before_activation', $defaults);
+        $this->assertArrayNotHasKey('require_documentation_before_claim_submission', $defaults);
+        $this->assertArrayNotHasKey('require_insurer_decision_before_claim_closure', $defaults);
         $this->assertFalse($defaults['require_quote_reference_before_issuance']);
         $this->assertFalse($defaults['require_commission_policy_reference_before_issuance']);
         $this->assertFalse($defaults['require_installment_plan_reference_before_activation']);

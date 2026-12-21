@@ -620,21 +620,6 @@ final class IndustryPackSettingsSchemaRegistry
                     'label' => 'مقایسه با دوره قبل',
                     'default' => false,
                 ],
-                'require_policy_reference_before_activation' => [
-                    'type' => 'boolean',
-                    'label' => 'الزام ثبت شناسه بیمه‌نامه پیش از فعال‌سازی',
-                    'default' => false,
-                ],
-                'require_documentation_before_claim_submission' => [
-                    'type' => 'boolean',
-                    'label' => 'الزام ثبت مرجع مستندات پیش از ارسال پرونده خسارت',
-                    'default' => false,
-                ],
-                'require_insurer_decision_before_claim_closure' => [
-                    'type' => 'boolean',
-                    'label' => 'الزام ثبت مرجع تصمیم بیمه‌گر پیش از بستن پرونده',
-                    'default' => false,
-                ],
                 'require_quote_reference_before_issuance' => [
                     'type' => 'boolean',
                     'label' => 'الزام مرجع پیشنهاد بیمه‌گر پیش از صدور',
