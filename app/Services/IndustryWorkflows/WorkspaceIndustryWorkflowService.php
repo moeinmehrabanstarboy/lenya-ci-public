@@ -1465,19 +1465,27 @@ final class WorkspaceIndustryWorkflowService
         if ($domain === 'insurance_agency' && $recordType === 'policy_record') {
             $policyReference = trim((string) ($details['policy_reference'] ?? ''));
 
-            if ($policyReference !== '' && IndustryWorkflowItem::query()
+            // References are identifiers, not display text: compare them
+            // case-insensitively so legacy mixed-case records cannot bypass
+            // the branch-level uniqueness rule.
+            $duplicatePolicy = $policyReference !== '' && IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->getKey())
                 ->where('domain_key', 'insurance_agency')
                 ->where('record_type', 'policy_record')
-                ->where('details->policy_reference', $policyReference)
                 ->when(
                     $excludeItemId !== null,
                     static fn ($query) => $query->where('id', '<>', $excludeItemId),
                 )
                 ->lockForUpdate()
-                ->exists()) {
+                ->get(['id', 'details'])
+                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
+                    Str::lower(trim((string) ($existing->details['policy_reference'] ?? '')))
+                    === Str::lower($policyReference)
+                );
+
+            if ($duplicatePolicy) {
                 throw ValidationException::withMessages([
                     'details.policy_reference' => 'شناسه بیمه‌نامه در این شعبه قبلاً ثبت شده است.',
                 ]);
@@ -1486,21 +1494,24 @@ final class WorkspaceIndustryWorkflowService
 
         if ($domain === 'insurance_agency' && $recordType === 'claim_case') {
             $claimReference = trim((string) ($details['claim_reference'] ?? ''));
-            $duplicateClaim = IndustryWorkflowItem::query()
+            $duplicateClaim = $claimReference !== '' && IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->getKey())
                 ->where('domain_key', 'insurance_agency')
                 ->where('record_type', 'claim_case')
-                ->where('details->claim_reference', $claimReference)
                 ->when(
                     $excludeItemId !== null,
                     static fn ($query) => $query->where('id', '<>', $excludeItemId),
                 )
                 ->lockForUpdate()
-                ->exists();
+                ->get(['id', 'details'])
+                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
+                    Str::lower(trim((string) ($existing->details['claim_reference'] ?? '')))
+                    === Str::lower($claimReference)
+                );
 
-            if ($claimReference !== '' && $duplicateClaim) {
+            if ($duplicateClaim) {
                 throw ValidationException::withMessages([
                     'details.claim_reference' => 'شناسه پرونده خسارت در این شعبه قبلاً ثبت شده است.',
                 ]);
