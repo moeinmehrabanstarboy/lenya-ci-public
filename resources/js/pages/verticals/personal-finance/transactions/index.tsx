@@ -176,6 +176,18 @@ export default function PersonalFinanceTransactions({
         },
         locale,
     );
+    const transactionErrorMessages = [
+        ...Object.values(transactionValidation.errors).filter(
+            (message): message is string => typeof message === 'string',
+        ),
+        ...Object.values(form.errors).filter(
+            (message): message is string => typeof message === 'string',
+        ),
+    ];
+    const transactionErrorSummaryId =
+        transactionErrorMessages.length > 0
+            ? 'transaction-validation-errors'
+            : undefined;
 
     const selectedSource = useMemo(
         () =>
@@ -540,13 +552,13 @@ export default function PersonalFinanceTransactions({
                         onSubmit={submitTransaction}
                         className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3"
                     >
-                        {Object.keys(transactionValidation.errors).length > 0 ? (
+                        {transactionErrorMessages.length > 0 ? (
                             <ul
                                 id="transaction-validation-errors"
                                 role="alert"
                                 className="grid gap-1 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive sm:col-span-2 lg:col-span-3"
                             >
-                                {Object.values(transactionValidation.errors).map(
+                                {transactionErrorMessages.map(
                                     (message, index) => (
                                         <li key={index}>{message}</li>
                                     ),
@@ -609,7 +621,7 @@ export default function PersonalFinanceTransactions({
                                     transactionValidation.errors.amount ||
                                     form.errors.amount,
                                 )}
-                                aria-describedby="transaction-validation-errors"
+                                aria-describedby={transactionErrorSummaryId}
                                 onBlur={() => transactionValidation.validateField('amount')}
                                 onValueChange={(value) => {
                                     form.setData('amount', value);
@@ -647,7 +659,7 @@ export default function PersonalFinanceTransactions({
                                     transactionValidation.errors.financial_account_id ||
                                     form.errors.financial_account_id,
                                 )}
-                                ariaDescribedBy="transaction-validation-errors"
+                                ariaDescribedBy={transactionErrorSummaryId}
                                 placeholder="انتخاب حساب مبدا"
                                 menuLabel="حساب‌های شما"
                                 emptyLabel="ابتدا یک حساب فعال ایجاد کنید."
@@ -683,7 +695,7 @@ export default function PersonalFinanceTransactions({
                                         transactionValidation.errors.destination_account_id ||
                                         form.errors.destination_account_id,
                                     )}
-                                    ariaDescribedBy="transaction-validation-errors"
+                                    ariaDescribedBy={transactionErrorSummaryId}
                                     placeholder="انتخاب حساب مقصد"
                                     menuLabel="حساب‌های هم‌واحد"
                                     emptyLabel="حسابی با واحد پول مشابه موجود نیست."
@@ -712,7 +724,7 @@ export default function PersonalFinanceTransactions({
                                     transactionValidation.errors.category_id ||
                                     form.errors.category_id,
                                 )}
-                                aria-describedby="transaction-validation-errors"
+                                aria-describedby={transactionErrorSummaryId}
                             >
                                 <FinancialCategoryPicker
                                     categories={categoriesForType}
@@ -743,7 +755,7 @@ export default function PersonalFinanceTransactions({
                                     transactionValidation.errors.currency ||
                                     form.errors.currency,
                                 )}
-                                aria-describedby="transaction-validation-errors"
+                                aria-describedby={transactionErrorSummaryId}
                                 placeholder="با انتخاب حساب تعیین می‌شود"
                                 required
                             />
@@ -758,7 +770,7 @@ export default function PersonalFinanceTransactions({
                                     transactionValidation.errors.occurred_at ||
                                     form.errors.occurred_at,
                                 )}
-                                aria-describedby="transaction-validation-errors"
+                                aria-describedby={transactionErrorSummaryId}
                                 onBlur={() => transactionValidation.validateField('occurred_at')}
                                 onChange={(event) => {
                                     form.setData('occurred_at', event.target.value);
@@ -777,7 +789,7 @@ export default function PersonalFinanceTransactions({
                                     transactionValidation.errors.description ||
                                     form.errors.description,
                                 )}
-                                aria-describedby="transaction-validation-errors"
+                                aria-describedby={transactionErrorSummaryId}
                                 onBlur={() => transactionValidation.validateField('description')}
                                 onChange={(event) => {
                                     form.setData('description', event.target.value);
@@ -788,14 +800,6 @@ export default function PersonalFinanceTransactions({
                                 placeholder="شرح کوتاه تراکنش"
                             />
                         </label>
-                        {Object.values(form.errors).length > 0 && (
-                            <p
-                                role="alert"
-                                className="text-sm text-destructive sm:col-span-2 lg:col-span-3"
-                            >
-                                {Object.values(form.errors).join(' · ')}
-                            </p>
-                        )}
                         <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-3">
                             <Button
                                 type="submit"
