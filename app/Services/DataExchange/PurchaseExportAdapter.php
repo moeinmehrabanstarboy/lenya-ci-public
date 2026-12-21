@@ -25,6 +25,7 @@ final class PurchaseExportAdapter implements ExportAdapter
     {
         return [
             'number' => 'شماره سفارش خرید',
+            'source_reference' => 'شناسه سفارش در سامانه مبدأ',
             'supplier_name' => 'تأمین‌کننده',
             'status' => 'وضعیت',
             'total_amount' => 'مبلغ کل',
@@ -56,6 +57,7 @@ final class PurchaseExportAdapter implements ExportAdapter
             ->orderBy('orders.id')
             ->select([
                 'orders.number',
+                'orders.source_reference',
                 'parties.name as supplier_name',
                 'orders.status',
                 'orders.total_amount',
@@ -66,6 +68,7 @@ final class PurchaseExportAdapter implements ExportAdapter
         foreach ($query->cursor() as $row) {
             yield [
                 'number' => $row->number,
+                'source_reference' => $row->source_reference,
                 'supplier_name' => $row->supplier_name,
                 'status' => $row->status,
                 'total_amount' => (string) $row->total_amount,
