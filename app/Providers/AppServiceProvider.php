@@ -7,6 +7,7 @@ use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\DataExchange\InventoryExportAdapter;
 use App\Services\DataExchange\InventoryTraceabilityExportAdapter;
 use App\Services\DataExchange\InventoryMovementExportAdapter;
+use App\Services\DataExchange\InventoryTraceabilityEventExportAdapter;
 use App\Services\DataExchange\LedgerExportAdapter;
 use App\Services\DataExchange\LoyaltyMemberExportAdapter;
 use App\Services\DataExchange\LoyaltyMemberImportAdapter;
@@ -101,6 +102,7 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(InventoryExportAdapter::class),
                 $app->make(InventoryTraceabilityExportAdapter::class),
                 $app->make(InventoryMovementExportAdapter::class),
+                $app->make(InventoryTraceabilityEventExportAdapter::class),
                 $app->make(SalesExportAdapter::class),
                 $app->make(PurchaseExportAdapter::class),
                 $app->make(LedgerExportAdapter::class),
