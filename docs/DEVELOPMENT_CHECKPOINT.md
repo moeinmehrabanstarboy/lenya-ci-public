@@ -2804,3 +2804,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Protected refs observed after this commit: `development=abdd55484c8502d63508554e6a93f324cce50d04`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. Branch comparison at this checkpoint: 919 ahead / 2311 behind `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. No merge/rebase/cherry-pick/force-push/PR merge.
 - Remaining implementation gates are policy-dependent procurement crosswalk/consolidation/thresholds, rental customer-facing booking and legal/document/payment contract, fixed-asset accounting policy, general serial/lot/expiry traceability, official vendor edition/manual evidence and owner browser/WAMP acceptance.
 - Next: continue only with safe, evidence-backed workflow and integration work. Keep the full SQLite/PHPUnit, formatter/static, frontend build, MySQL 8.4, migration rollback/reapply, security/dependency and browser/device matrix for the final phase.
+
+## Exact decimal validation alignment — Industry Pack 1.25.2
+
+- Source HEAD before this checkpoint commit: `011207b6d36472d99d01c3850a2673fcfdf411f3`; trusted pack version before this increment: `1.25.1`.
+- Additional numeric workflow inputs now align with the shared exact-decimal helper's four-place range: bakery/grains plan/output/waste, MDF waste percentage and stone measurement area/dimensions. The generic manufacturing actual-output gate was changed to exact decimal comparison in 1.25.1.
+- Application/config changes: `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`, `config/industry-packs.php`. No migration or accounting behavior changed. Version is `1.25.2`.
+- Documentation updated in roadmap, acceptance, traceability and README.
+- No tests or validation commands were executed. The relevant Unit/Feature suites remain scheduled for the single final validation phase.
+- No change to `development` or `main`; no integration actions.
+- Next: inspect remaining exact-decimal inputs and their validation contracts, then continue safe operational integration work. Leave all consolidated tests until development is complete.

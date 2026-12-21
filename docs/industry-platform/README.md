@@ -153,3 +153,10 @@ Insurance settings remain administrative: they can require references to insurer
 - Zero remains a valid recorded actual output; missing, non-numeric or negative values remain blocked when the Workspace enables the requirement.
 - Pack patch version updated to `1.25.1`. No schema migration or accounting posting behavior was added.
 - Regression suite remains deferred to the final validation phase.
+
+## Exact decimal inputs for Industry Pack calculations — 1.25.2
+
+- Bakery/grains planned quantity, actual quantity and waste quantity, MDF estimated waste percentage, and stone length/width/area now explicitly validate to a maximum of four decimal places.
+- These are the exact numeric inputs consumed by the shared `Decimal` calculations in bakery waste limits, MDF waste ceilings and stone measurement checks. This prevents exponent notation and excess fractional precision from reaching the decimal parser as apparently valid generic numeric input.
+- The generic manufacturing actual-output gate was separately converted from floating-point comparison to exact `Decimal::compare` in 1.25.1.
+- No valuation policy, stock movement, ledger posting or migration was changed. Regression tests remain deferred to final validation.
