@@ -1788,28 +1788,6 @@ final class WorkspaceRentalService
         ]);
     }
 
-    private function maintenanceResource(RentalMaintenanceRecord $record): array
-    {
-        return [
-            'id' => (int) $record->getKey(),
-            'assetId' => (int) $record->rental_asset_id,
-            'assetCode' => $record->asset?->asset_code,
-            'assetName' => $record->asset?->name,
-            'maintenanceType' => $record->maintenance_type,
-            'title' => $record->title,
-            'status' => $record->status,
-            'priority' => $record->priority,
-            'startsOn' => $record->starts_on->toDateString(),
-            'endsOn' => $record->ends_on->toDateString(),
-            'conditionBefore' => $record->condition_before,
-            'conditionAfter' => $record->condition_after,
-            'externalReference' => $record->external_reference,
-            'notes' => $record->notes,
-            'completedOn' => $record->completed_on?->toDateString(),
-            'revision' => (int) $record->revision,
-        ];
-    }
-
     private function assetResource(RentalAsset $asset, bool $canViewFinance, bool $canManage): array
     {
         return [

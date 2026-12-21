@@ -1144,3 +1144,9 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Removed the invalid generic error-property reads, now rely on the field-specific validation errors, render late fee and damage amounts as separately formatted decimal strings, and null-coalesce refundable balance presentation.
 - Contract actions now require both operational rental permission and financial write permission at the UI boundary; backend service assertions remain authoritative.
 - Re-run the exact-head frontend check after this follow-up commit.
+
+
+## Duplicate serializer cleanup — 2026-12-21
+
+- Removed the obsolete unguarded `maintenanceResource` implementation from the service. The single remaining serializer requires the `canManage` flag and nulls private notes/external references for roles without `rental.manage`.
+- This cleanup was identified by a final duplicate-method scan before accepting the security increment. Exact-SHA CI is pending; no passing result is claimed for the new head.
