@@ -329,7 +329,8 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - The movement-history export is limited to the caller's active tenant, Workspace and allowed branch IDs; date and search filters apply to the movement source query.
 - Movement-history CSV/XLSX excludes unit/total cost, valuation currency, free-form movement reason, actor identity and source document IDs.
 - Both resources require `operations.view`, recheck permission/branch scope in the worker and use the existing formula-safe private export pipeline.
-- Regression coverage is authored in `test_branch_scoped_inventory_traceability_and_movement_exports_preserve_privacy`; it remains unexecuted until final validation.
+- Traceability-event export includes source type and endpoint names only; source IDs and actor identifiers are omitted. A branch-scoped user must not see cross-branch transfer events even when one endpoint belongs to their allowed branch.
+- Regression coverage is authored in `test_branch_scoped_inventory_balance_movement_and_event_exports_preserve_privacy`; it remains unexecuted until final validation.
 ## Rental maintenance export acceptance
 
 - The maintenance CSV includes asset code/name, maintenance type/title, priority/status, planned interval, completion date, before/after condition and revision.
