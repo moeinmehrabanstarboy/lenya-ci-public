@@ -789,12 +789,18 @@ export function buildShortcutGroups(
                     businessType === 'cafe'
                         ? translate(locale, 'workspace.group.cafe.title')
                         : translate(locale, 'workspace.group.restaurant.title'),
-                description: translate(locale, 'workspace.group.restaurant.description'),
+                description: translate(
+                    locale,
+                    'workspace.group.restaurant.description',
+                ),
                 items: [
                     shortcut(
                         businessType === 'cafe'
                             ? translate(locale, 'workspace.group.cafe.title')
-                            : translate(locale, 'workspace.group.restaurant.title'),
+                            : translate(
+                                  locale,
+                                  'workspace.group.restaurant.title',
+                              ),
                         'ورود به محیط تخصصی این کسب‌وکار',
                         workspaceBase + '/restaurant',
                         Utensils,
@@ -862,7 +868,10 @@ export function buildShortcutGroups(
                 title: translate(locale, 'workspace.group.12.title'),
                 description:
                     normalizeLocale(locale) === 'fa'
-                        ? translate(locale, 'workspace.group.gaming.description')
+                        ? translate(
+                              locale,
+                              'workspace.group.gaming.description',
+                          )
                         : '',
                 items: [
                     shortcut(
@@ -931,7 +940,10 @@ export function buildShortcutGroups(
                 title: translate(locale, 'workspace.group.13.title'),
                 description:
                     normalizeLocale(locale) === 'fa'
-                        ? translate(locale, 'workspace.group.hospitality.description')
+                        ? translate(
+                              locale,
+                              'workspace.group.hospitality.description',
+                          )
                         : '',
                 items: [
                     shortcut(
@@ -1286,9 +1298,11 @@ export function AppTopNavigation({
                             <DropdownMenuTrigger asChild>
                                 <Button
                                     variant="outline"
-                                    aria-label={
-                                        translate(locale, 'navigation.switchTenant', { tenant: currentTenant.name })
-                                    }
+                                    aria-label={translate(
+                                        locale,
+                                        'navigation.switchTenant',
+                                        { tenant: currentTenant.name },
+                                    )}
                                     className="lenya-nav-tenant h-11 max-w-12 gap-2 rounded-xl px-2 sm:max-w-56 sm:px-3"
                                 >
                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -1302,7 +1316,10 @@ export function AppTopNavigation({
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64">
                                 <DropdownMenuLabel>
-                                    {translate(locale, 'navigation.selectTenant')}
+                                    {translate(
+                                        locale,
+                                        'navigation.selectTenant',
+                                    )}
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 {tenancy.tenants.map((tenant) => (
@@ -1382,17 +1399,31 @@ export function AppTopNavigation({
                     <SheetHeader className="lenya-command-hero border-b border-white/10 px-6 pt-10 pb-6 text-start sm:px-8">
                         <span className="lenya-command-eyebrow">
                             <Command className="size-3.5" />
-                            {translate(locale, 'navigation.commandCenterEyebrow')}
+                            {translate(
+                                locale,
+                                'navigation.commandCenterEyebrow',
+                            )}
                         </span>
                         <SheetTitle className="mt-3 text-start text-2xl font-black tracking-tight text-white sm:text-3xl">
                             {translate(locale, 'navigation.commandCenterTitle')}
                         </SheetTitle>
                         <SheetDescription className="max-w-xl text-start text-sm leading-7 text-white/70">
-                            {translate(locale, 'navigation.commandCenterDescription')}
+                            {translate(
+                                locale,
+                                'navigation.commandCenterDescription',
+                            )}
                         </SheetDescription>
                         <div className="mt-4 flex flex-wrap items-center gap-2">
                             <Badge className="border-white/15 bg-white/10 text-white hover:bg-white/10">
-                                {translate(locale, 'navigation.shortcutsActive', { count: new Intl.NumberFormat(locale).format(shortcutCount) })}
+                                {translate(
+                                    locale,
+                                    'navigation.shortcutsActive',
+                                    {
+                                        count: new Intl.NumberFormat(
+                                            locale,
+                                        ).format(shortcutCount),
+                                    },
+                                )}
                             </Badge>
                             {activeWorkspace && (
                                 <Badge className="border-white/15 bg-white/10 text-white hover:bg-white/10">
@@ -1411,8 +1442,14 @@ export function AppTopNavigation({
                                 onChange={(event) =>
                                     setSearch(event.target.value)
                                 }
-                                placeholder={translate(locale, 'navigation.searchPlaceholder')}
-                                aria-label={translate(locale, 'navigation.searchShortcuts')}
+                                placeholder={translate(
+                                    locale,
+                                    'navigation.searchPlaceholder',
+                                )}
+                                aria-label={translate(
+                                    locale,
+                                    'navigation.searchShortcuts',
+                                )}
                                 className="h-12 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
                             />
                             <kbd className="lenya-command-kbd">ESC</kbd>
@@ -1446,7 +1483,9 @@ export function AppTopNavigation({
                                                 ) : null}
                                             </div>
                                             <span className="text-xs text-muted-foreground tabular-nums">
-                                                {new Intl.NumberFormat(locale).format(group.items.length)}
+                                                {new Intl.NumberFormat(
+                                                    locale,
+                                                ).format(group.items.length)}
                                             </span>
                                         </div>
 
@@ -1496,11 +1535,14 @@ export function AppTopNavigation({
                                                                 </span>
                                                                 {item.description ? (
                                                                     <span className="mt-1 line-clamp-2 block text-xs leading-5 text-muted-foreground">
-                                                                        {item.description}
+                                                                        {
+                                                                            item.description
+                                                                        }
                                                                     </span>
                                                                 ) : null}
                                                             </span>
-                                                            {direction === 'rtl' ? (
+                                                            {direction ===
+                                                            'rtl' ? (
                                                                 <ArrowUpLeft className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
                                                             ) : (
                                                                 <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -1517,28 +1559,43 @@ export function AppTopNavigation({
                             <div className="lenya-command-empty rounded-2xl border border-dashed px-5 py-12 text-center">
                                 <Search className="mx-auto size-8 text-muted-foreground/60" />
                                 <p className="mt-3 font-bold">
-                                    {translate(locale, 'navigation.emptySearchTitle')}
+                                    {translate(
+                                        locale,
+                                        'navigation.emptySearchTitle',
+                                    )}
                                 </p>
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    {translate(locale, 'navigation.emptySearchDescription')}
+                                    {translate(
+                                        locale,
+                                        'navigation.emptySearchDescription',
+                                    )}
                                 </p>
                                 <Button
                                     variant="outline"
                                     className="mt-4"
                                     onClick={() => setSearch('')}
                                 >
-                                    {translate(locale, 'navigation.clearSearch')}
+                                    {translate(
+                                        locale,
+                                        'navigation.clearSearch',
+                                    )}
                                 </Button>
                             </div>
                         )}
 
                         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-muted-foreground">
                             <span>
-                                {translate(locale, 'navigation.permissionScope')}
+                                {translate(
+                                    locale,
+                                    'navigation.permissionScope',
+                                )}
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                                 <Zap className="size-3.5 text-primary" />
-                                {translate(locale, 'navigation.keyboardShortcut')}
+                                {translate(
+                                    locale,
+                                    'navigation.keyboardShortcut',
+                                )}
                             </span>
                         </div>
                     </div>

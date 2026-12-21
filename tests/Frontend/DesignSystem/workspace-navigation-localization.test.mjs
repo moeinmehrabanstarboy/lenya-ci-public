@@ -18,12 +18,15 @@ const locale = readFileSync(
 );
 
 void test('all workspace shortcut and group titles exist in all supported locales', () => {
-    assert.match(topNav, /function shortcut\([\s\S]*?locale: unknown,[\s\S]*?titleKey: string/);
-    assert.equal(
-        (topNav.match(/shortcut\(\s*locale,/g) ?? []).length,
-        99,
+    assert.match(
+        topNav,
+        /function shortcut\([\s\S]*?locale: unknown,[\s\S]*?titleKey: string/,
     );
-    assert.match(topNav, /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/);
+    assert.equal((topNav.match(/shortcut\(\s*locale,/g) ?? []).length, 99);
+    assert.match(
+        topNav,
+        /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/,
+    );
     assert.match(
         workspaceNav,
         /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/,
@@ -41,12 +44,13 @@ void test('all workspace shortcut and group titles exist in all supported locale
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf(`    ${language}: {`);
-        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) =>
-                locale.indexOf(`    ${candidate}: {`, start + 1),
-            )
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
 
         for (let index = 1; index <= 99; index += 1) {
@@ -103,9 +107,15 @@ void test('command center controls inherit locale, direction and keyboard-safe l
     assert.match(topNav, /side=\{direction === 'rtl' \? 'right' : 'left'\}/);
     assert.match(topNav, /toLocaleLowerCase\(locale\)/);
     assert.doesNotMatch(topNav, /toLocaleLowerCase\('fa-IR'\)/);
-    assert.match(topNav, /translate\(locale, 'navigation\.searchPlaceholder'\)/);
+    assert.match(
+        topNav,
+        /translate\(locale, 'navigation\.searchPlaceholder'\)/,
+    );
     assert.match(topNav, /translate\(locale, 'navigation\.keyboardShortcut'\)/);
-    assert.match(topNav, /direction === 'rtl' \? \([\s\S]*?ArrowUpLeft[\s\S]*?: \([\s\S]*?ArrowUpRight/);
+    assert.match(
+        topNav,
+        /direction === 'rtl' \? \([\s\S]*?ArrowUpLeft[\s\S]*?: \([\s\S]*?ArrowUpRight/,
+    );
     assert.match(topNav, /group\.description \? \(/);
     assert.match(topNav, /item\.description \? \(/);
 });
