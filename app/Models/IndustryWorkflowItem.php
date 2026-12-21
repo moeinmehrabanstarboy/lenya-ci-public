@@ -46,6 +46,7 @@ final class IndustryWorkflowItem extends Model
             'amount' => 'decimal:4',
             'details' => 'array',
             'revision' => 'integer',
+            'linked_sales_order_id' => 'integer',
         ];
     }
 
