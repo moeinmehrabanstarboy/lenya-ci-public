@@ -25,6 +25,7 @@ import {
     type DocsArticleSummary,
     type DocsCategory,
 } from '@/components/docs-sidebar';
+import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
 
 type Article = DocsArticleSummary & {
     categorySlug: string;
@@ -86,6 +87,10 @@ export default function DocsIndex({
     const searchRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => setSearch(query), [query]);
+
+    useEffect(() => {
+        void markOnboardingStepCompleted('learning');
+    }, []);
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
