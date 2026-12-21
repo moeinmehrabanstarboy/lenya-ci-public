@@ -177,3 +177,8 @@ The insurance workflow now exposes only genuinely optional Workspace policy sett
 - The existing same-tenant/Workspace/branch, product name/SKU and exact produced-quantity checks remain in force.
 - The new Feature fixture includes a completed order with no posted output receipt and confirms it is rejected. The positive case includes both the output row and canonical inventory movement. No additional stock movement or ledger post is created by the Industry Workflow.
 - No migration was added; inventory and WIP ownership remain inside Manufacturing. Regression tests are authored but not executed pending final validation.
+
+
+### Standalone inventory reservations
+
+The inventory workspace now supports independent stock holds for active products without lot/serial tracking. Holds are branch-scoped, idempotent and event-audited; users can release them or consume them through the existing inventory movement ledger. This is operational stock allocation only and does not post accounting entries. Lot/serial reservations and identity-aware stocktake remain gated until exact trace-unit allocation is supported.
