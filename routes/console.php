@@ -638,7 +638,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                     ->where('status', 'active')
                     ->whereIn('role', ['organization_manager', 'branch_manager', 'supervisor', 'employee'])
                     ->lockForUpdate()
-                    ->exists();
+                    ->first(['id']) !== null;
 
                 if (! $isWorkspaceManager && ! $hasActiveBranchRole) {
                     continue;
