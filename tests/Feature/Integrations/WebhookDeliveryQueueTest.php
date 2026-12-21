@@ -90,6 +90,35 @@ final class WebhookDeliveryQueueTest extends TestCase
         );
     }
 
+    public function test_suspended_tenant_owner_cannot_manage_webhook_endpoint_directly(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook suspended Tenant owner');
+        $endpointId = $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.posted']);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        try {
+            app(WebhookService::class)->disableEndpoint(
+                (int) $workspace->getKey(),
+                $endpointId,
+                $owner,
+            );
+            $this->fail('A suspended Tenant owner must not manage Webhook endpoints directly.');
+        } catch (AuthorizationException) {
+            // Direct service invocation must revalidate persisted membership.
+        }
+
+        $this->assertDatabaseHas('api_webhook_endpoints', [
+            'id' => $endpointId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'is_active' => true,
+        ]);
+    }
+
     public function test_duplicate_webhook_delivery_key_is_persisted_only_once(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Webhook deduplication');
