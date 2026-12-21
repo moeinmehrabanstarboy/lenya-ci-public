@@ -3006,3 +3006,17 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Full tests, formatting/static analysis, frontend build, DB migration validation, dependency/security audit and WAMP/browser acceptance remain deliberately deferred until implementation closure.
 - Next: continue policy-independent Fixed Asset lifecycle/report gaps, Rental operational reporting and specialist import/export/analytics contracts. Do not invent depreciation/tax, insurance settlement, customer-facing Rental legal flows, alternate inventory costing or unavailable external integrations.
 - \`development\` and \`main\` remain untouched; no merge was performed.
+
+
+## Fixed Asset register export and operational reporting — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before this root-checkpoint append: \`268276bd476e0ff2dd5bdbcdc899bfdb63ec87e5\`.
+- Observed \`development\` = \`135136507de435b6f05b7deadbf2af6cdb2eaa2f\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was changed. Comparison is 1,089 ahead / 2,496 behind development; PR #174 remains Draft/open/unmerged. No merge/rebase/cherry-pick/force update.
+- Added a private, streamed Fixed Asset register CSV at \`workspaces.fixed-assets.export\`. It honors branch/category/status/search/unassigned filters, validates branch scope, caps the export at 25,000 rows, neutralizes formula-leading text and excludes acquisition cost, currency, purchase-source references and free-form notes. The fixed-assets page preserves active filters in the download link.
+- Regression \`test_fixed_asset_register_export_is_branch_filtered_formula_safe_and_excludes_financial_notes\` is authored but not executed.
+- Fixed Asset domain remains an operational register and physical-verification system. No depreciation, tax, impairment, revaluation, disposal gain/loss or journal posting was introduced.
+- Updated Fixed Asset domain specification, acceptance matrix, feature-gap matrix, roadmap and \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
+- Changed: \`app/Http/Controllers/Workspaces/WorkspaceFixedAssetController.php\`, \`routes/advanced-finance.php\`, \`resources/js/pages/workspaces/fixed-assets/index.tsx\`, \`tests/Feature/Finance/WorkspaceFixedAssetTest.php\`, and Fixed Asset docs.
+- No tests/formatter/static analysis/frontend build/database validation/security audit/browser/WAMP acceptance was executed. Consolidated validation remains deferred until development closure.
+- Next: continue specialist reporting/import/export and policy-independent inventory/business handoffs; preserve Store/Sales and financial posting ownership. Continue to keep the PR unmerged and protected refs untouched.
