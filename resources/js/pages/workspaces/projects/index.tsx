@@ -33,6 +33,8 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { formatPersianDate } from '@/lib/persian-calendar';
+import { normalizeLocale } from '@/lib/locale';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type Party = { id: number; name: string; type: string };
 type Branch = { id: number; name: string; code: string };
@@ -71,6 +73,7 @@ type PageProps = {
     branches: Branch[];
     costCenters: CostCenter[];
     flash?: { success?: string };
+    locale?: string;
 };
 type SetupGuideKind = 'client' | 'contractor' | 'cost_center';
 type ProjectForm = {
@@ -97,64 +100,92 @@ const statusLabels: Record<string, string> = {
 };
 
 function Field({
+    id,
     label,
     value,
     onChange,
+    onBlur,
+    error,
     type = 'text',
     required = false,
     min,
     step,
     readOnly = false,
 }: {
+    id: string;
     label: string;
     value: string;
     onChange: (value: string) => void;
+    onBlur?: () => void;
+    error?: string;
     type?: string;
     required?: boolean;
     min?: string;
     step?: string;
     readOnly?: boolean;
 }) {
+    const errorId = id + '-error';
+
     return (
-        <label className="grid min-w-0 gap-1.5 text-sm">
-            <span className="font-medium">{label}</span>
+        <div className="grid min-w-0 gap-1.5 text-sm">
+            <label htmlFor={id} className="font-medium">
+                {label}
+            </label>
             <Input
+                id={id}
                 type={type as 'date' | 'datetime-local' | 'time'}
                 required={required}
                 min={min}
                 step={step}
                 readOnly={readOnly}
                 value={value}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? errorId : undefined}
+                onBlur={onBlur}
                 onChange={(event) => onChange(event.target.value)}
             />
-        </label>
+            <InputError id={errorId} message={error} />
+        </div>
     );
 }
 function SelectField({
+    id,
     label,
     value,
     onChange,
+    onBlur,
+    error,
     options,
     required = false,
     onEmptyClick,
     emptyLabel = 'هنوز موردی ثبت نشده است؛ برای راهنما کلیک کنید',
 }: {
+    id: string;
     label: string;
     value: string;
     onChange: (value: string) => void;
+    onBlur?: () => void;
+    error?: string;
     options: { value: string; label: string }[];
     required?: boolean;
     onEmptyClick?: () => void;
     emptyLabel?: string;
 }) {
+    const errorId = id + '-error';
+
     return (
         <div className="grid min-w-0 gap-1.5 text-sm">
-            <span className="font-medium">{label}</span>
+            <label htmlFor={id} className="font-medium">
+                {label}
+            </label>
             {options.length === 0 && onEmptyClick ? (
                 <button
+                    id={id}
                     type="button"
                     aria-label={label + '؛ مشاهده راهنمای ثبت'}
                     aria-haspopup="dialog"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? errorId : undefined}
                     onClick={onEmptyClick}
                     className="flex h-10 w-full items-center justify-between gap-3 rounded-md border border-dashed border-primary/40 bg-primary/[0.035] px-3 text-right text-sm transition hover:border-primary hover:bg-primary/[0.07] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
@@ -167,9 +198,13 @@ function SelectField({
                 </button>
             ) : (
                 <select
+                    id={id}
                     aria-label={label}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? errorId : undefined}
                     required={required}
                     value={value}
+                    onBlur={onBlur}
                     onChange={(event) => onChange(event.target.value)}
                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
@@ -181,6 +216,7 @@ function SelectField({
                     ))}
                 </select>
             )}
+            <InputError id={errorId} message={error} />
         </div>
     );
 }
@@ -188,6 +224,7 @@ function SelectField({
 export default function ProjectsIndex() {
     const props = usePage().props as unknown as PageProps;
     const { workspace } = props;
+    const locale = normalizeLocale(props.locale);
     const base = '/workspaces/' + workspace.id + '/projects';
     const form = useForm<ProjectForm>({
         title: '',
@@ -202,6 +239,61 @@ export default function ProjectsIndex() {
         currency: workspace.currency,
         idempotency_key: key(),
     });
+    const smartValidation = useSmartFormValidation(
+        form.data,
+        {
+            title: {
+                label: 'عنوان پروژه',
+                required: true,
+                maxLength: 180,
+            },
+            branch_id: {
+                label: 'شعبه',
+                type: 'number',
+                integer: true,
+                min: 1,
+                required: !props.canViewPartnerDirectory,
+            },
+            client_party_id: {
+                label: 'کارفرما',
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            contractor_party_id: {
+                label: 'پیمانکار اصلی',
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            cost_center_id: {
+                label: 'مرکز هزینه',
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            location: {
+                label: 'محل پروژه',
+                maxLength: 255,
+            },
+            starts_on: {
+                label: 'تاریخ شروع',
+                type: 'date',
+            },
+            ends_on: {
+                label: 'تاریخ پایان',
+                type: 'date',
+                afterOrEqual: 'starts_on',
+            },
+            budget_amount: {
+                label: 'بودجه',
+                type: 'number',
+                required: true,
+                min: 0,
+            },
+        },
+        locale,
+    );
     const [setupDialog, setSetupDialog] = useState<SetupGuideKind | null>(null);
     const [refreshingReferences, setRefreshingReferences] = useState(false);
     const [refreshFeedback, setRefreshFeedback] = useState('');
@@ -300,8 +392,25 @@ export default function ProjectsIndex() {
           }[setupDialog]
         : null;
 
+    function setProjectField<K extends keyof ProjectForm>(
+        field: K,
+        value: ProjectForm[K],
+    ) {
+        form.setData(field, value);
+        form.clearErrors(field);
+        smartValidation.clearFieldError(field);
+    }
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+
+        if (!smartValidation.validate()) {
+            document
+                .querySelector<HTMLElement>('[aria-invalid="true"]')
+                ?.focus();
+            return;
+        }
+
         form.post(base, {
             preserveScroll: true,
             onSuccess: () => {
@@ -316,6 +425,7 @@ export default function ProjectsIndex() {
                     'ends_on',
                 );
                 form.setData('idempotency_key', key());
+                smartValidation.clearErrors();
             },
         });
     }
@@ -401,18 +511,22 @@ export default function ProjectsIndex() {
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
                                 <Field
+                                    id="project-title"
                                     label="عنوان پروژه"
                                     value={form.data.title}
-                                    onChange={(v) => form.setData('title', v)}
+                                    onChange={(v) => setProjectField('title', v)}
+                                    onBlur={() => smartValidation.validateField('title')}
+                                    error={smartValidation.errors.title ?? form.errors.title}
                                     required
                                 />
                                 <SelectField
+                                    id="project-branch"
                                     label="شعبه"
                                     required={!props.canViewPartnerDirectory}
                                     value={form.data.branch_id}
-                                    onChange={(v) =>
-                                        form.setData('branch_id', v)
-                                    }
+                                    onChange={(v) => setProjectField('branch_id', v)}
+                                    onBlur={() => smartValidation.validateField('branch_id')}
+                                    error={smartValidation.errors.branch_id ?? form.errors.branch_id}
                                     options={props.branches.map((branch) => ({
                                         value: String(branch.id),
                                         label:
@@ -420,11 +534,12 @@ export default function ProjectsIndex() {
                                     }))}
                                 />
                                 <SelectField
+                                    id="project-client"
                                     label="کارفرما"
                                     value={form.data.client_party_id}
-                                    onChange={(v) =>
-                                        form.setData('client_party_id', v)
-                                    }
+                                    onChange={(v) => setProjectField('client_party_id', v)}
+                                    onBlur={() => smartValidation.validateField('client_party_id')}
+                                    error={smartValidation.errors.client_party_id ?? form.errors.client_party_id}
                                     options={clientOptions}
                                     emptyLabel="کارفرمایی ثبت نشده · مشاهده راهنمای ایجاد"
                                     onEmptyClick={() =>
@@ -432,11 +547,12 @@ export default function ProjectsIndex() {
                                     }
                                 />
                                 <SelectField
+                                    id="project-contractor"
                                     label="پیمانکار اصلی"
                                     value={form.data.contractor_party_id}
-                                    onChange={(v) =>
-                                        form.setData('contractor_party_id', v)
-                                    }
+                                    onChange={(v) => setProjectField('contractor_party_id', v)}
+                                    onBlur={() => smartValidation.validateField('contractor_party_id')}
+                                    error={smartValidation.errors.contractor_party_id ?? form.errors.contractor_party_id}
                                     options={contractorOptions}
                                     emptyLabel="پیمانکار اصلی ثبت نشده · مشاهده راهنمای ایجاد"
                                     onEmptyClick={() =>
@@ -444,11 +560,12 @@ export default function ProjectsIndex() {
                                     }
                                 />
                                 <SelectField
+                                    id="project-cost-center"
                                     label="مرکز هزینه"
                                     value={form.data.cost_center_id}
-                                    onChange={(v) =>
-                                        form.setData('cost_center_id', v)
-                                    }
+                                    onChange={(v) => setProjectField('cost_center_id', v)}
+                                    onBlur={() => smartValidation.validateField('cost_center_id')}
+                                    error={smartValidation.errors.cost_center_id ?? form.errors.cost_center_id}
                                     options={visibleCostCenters.map(
                                         (center) => ({
                                             value: String(center.id),
@@ -464,28 +581,37 @@ export default function ProjectsIndex() {
                                     }
                                 />
                                 <Field
+                                    id="project-location"
                                     label="محل پروژه"
                                     value={form.data.location}
-                                    onChange={(v) =>
-                                        form.setData('location', v)
-                                    }
+                                    onChange={(v) => setProjectField('location', v)}
+                                    onBlur={() => smartValidation.validateField('location')}
+                                    error={smartValidation.errors.location ?? form.errors.location}
                                 />
                                 <Field
+                                    id="project-starts-on"
                                     label="تاریخ شروع"
                                     type="date"
                                     value={form.data.starts_on}
-                                    onChange={(v) =>
-                                        form.setData('starts_on', v)
-                                    }
+                                    onChange={(v) => {
+                                        setProjectField('starts_on', v);
+                                        smartValidation.clearFieldError('ends_on');
+                                    }}
+                                    onBlur={() => smartValidation.validateField('starts_on')}
+                                    error={smartValidation.errors.starts_on ?? form.errors.starts_on}
                                 />
                                 <Field
+                                    id="project-ends-on"
                                     label="تاریخ پایان"
                                     type="date"
                                     value={form.data.ends_on}
-                                    onChange={(v) => form.setData('ends_on', v)}
+                                    onChange={(v) => setProjectField('ends_on', v)}
+                                    onBlur={() => smartValidation.validateField('ends_on')}
+                                    error={smartValidation.errors.ends_on ?? form.errors.ends_on}
                                 />
                                 {props.canManageFinance && (
                                     <Field
+                                        id="project-budget"
                                         label={
                                             'بودجه (' + workspace.currency + ')'
                                         }
@@ -493,9 +619,9 @@ export default function ProjectsIndex() {
                                         min="0"
                                         step="0.0001"
                                         value={form.data.budget_amount}
-                                        onChange={(v) =>
-                                            form.setData('budget_amount', v)
-                                        }
+                                        onChange={(v) => setProjectField('budget_amount', v)}
+                                        onBlur={() => smartValidation.validateField('budget_amount')}
+                                        error={smartValidation.errors.budget_amount ?? form.errors.budget_amount}
                                         required
                                     />
                                 )}
