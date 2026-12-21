@@ -72,6 +72,103 @@ final class WorkspaceIndustryWorkflowController extends Controller
         );
     }
 
+    public function exportDistributionFulfilment(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $report = $service->reportData($workspace, $branch, $request->user());
+
+        if (($report['definition']['key'] ?? null) !== 'distribution'
+            || ! is_array($report['distributionFulfilment'] ?? null)) {
+            abort(404);
+        }
+
+        $rows = $report['distributionFulfilment']['recentRuns'] ?? [];
+
+        return response()->streamDownload(function () use ($rows): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string {
+                $text = (string) ($value ?? '');
+
+                return preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1
+                    ? "'".$text
+                    : $text;
+            };
+            $flag = static fn (?bool $value): string => match ($value) {
+                true => 'بله',
+                false => 'خیر',
+                null => 'نامشخص',
+            };
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, [
+                'مرجع سری ارسال',
+                'مسیر',
+                'وضعیت سری ارسال',
+                'توقف مورد انتظار',
+                'توقف ثبت‌شده',
+                'سفارش‌های متصل',
+                'توقف بدون پیوند معتبر',
+                'توقف باز',
+                'تحویل کامل',
+                'تحویل جزئی',
+                'برگشت به مبدأ',
+                'مانیفست تعریف شده',
+                'مانیفست معتبر',
+                'مانیفست کامل',
+                'سفارش مفقود در توقف‌ها',
+                'توالی توقف کامل',
+                'محدودیت snapshot',
+                'آخرین تغییر',
+            ]);
+
+            foreach ($rows as $row) {
+                $manifestStatus = ! ($row['manifestConfigured'] ?? false)
+                    ? 'ثبت نشده'
+                    : (($row['manifestValid'] ?? false) !== true
+                        ? 'نامعتبر'
+                        : match ($row['manifestComplete'] ?? null) {
+                            true => 'کامل',
+                            false => 'ناقص',
+                            null => 'نامشخص',
+                        });
+
+                fputcsv($stream, [
+                    $safe($row['reference'] ?? ''),
+                    $safe($row['routeName'] ?? ''),
+                    $safe($row['statusLabel'] ?? ''),
+                    (int) ($row['expectedStopCount'] ?? 0),
+                    (int) ($row['registeredStopCount'] ?? 0),
+                    (int) ($row['linkedOrderCount'] ?? 0),
+                    $row['unlinkedStopCount'] === null ? '' : (int) $row['unlinkedStopCount'],
+                    (int) ($row['openStopCount'] ?? 0),
+                    (int) ($row['deliveredStopCount'] ?? 0),
+                    (int) ($row['partiallyDeliveredStopCount'] ?? 0),
+                    (int) ($row['returnedStopCount'] ?? 0),
+                    $flag((bool) ($row['manifestConfigured'] ?? false)),
+                    $flag($row['manifestValid'] ?? null),
+                    $safe($manifestStatus),
+                    $row['missingManifestOrders'] === null ? '' : (int) $row['missingManifestOrders'],
+                    $flag((bool) ($row['stopSetComplete'] ?? false)),
+                    $flag((bool) ($row['snapshotTruncated'] ?? false)),
+                    $safe($row['updatedAt'] ?? ''),
+                ]);
+            }
+
+            fclose($stream);
+        }, 'distribution-fulfilment-report.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function exportReport(
         Request $request,
         Workspace $workspace,
