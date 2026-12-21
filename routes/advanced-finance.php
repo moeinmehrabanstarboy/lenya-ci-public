@@ -15,6 +15,9 @@ Route::middleware($dashboardMiddleware)
         Route::get('/fixed-assets', [WorkspaceFixedAssetController::class, 'index'])
             ->middleware('workspace.module:finance')
             ->name('workspaces.fixed-assets.index');
+        Route::get('/fixed-assets/export.csv', [WorkspaceFixedAssetController::class, 'exportRegister'])
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.fixed-assets.export');
         Route::post('/fixed-assets', [WorkspaceFixedAssetController::class, 'store'])
             ->middleware(['workspace.module:finance', 'throttle:20,1'])
             ->name('workspaces.fixed-assets.store');
