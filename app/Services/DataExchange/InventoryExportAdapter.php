@@ -26,6 +26,7 @@ final class InventoryExportAdapter implements ExportAdapter
         return [
             'product_sku' => 'SKU',
             'product_name' => 'کالا',
+            'warehouse_code' => 'کد انبار',
             'warehouse_name' => 'انبار',
             'branch_name' => 'شعبه',
             'quantity' => 'موجودی',
@@ -65,6 +66,7 @@ final class InventoryExportAdapter implements ExportAdapter
             ->select([
                 'products.sku as product_sku',
                 'products.name as product_name',
+                'warehouses.code as warehouse_code',
                 'warehouses.name as warehouse_name',
                 'branches.name as branch_name',
                 'balances.quantity',
@@ -76,6 +78,7 @@ final class InventoryExportAdapter implements ExportAdapter
             yield [
                 'product_sku' => $row->product_sku,
                 'product_name' => $row->product_name,
+                'warehouse_code' => $row->warehouse_code,
                 'warehouse_name' => $row->warehouse_name,
                 'branch_name' => $row->branch_name,
                 'quantity' => (string) $row->quantity,
