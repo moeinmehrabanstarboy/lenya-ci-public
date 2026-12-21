@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Heading from '@/components/heading';
@@ -7,6 +7,7 @@ import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
 import { Button } from '@/components/ui/button';
 import { useTwoFactorAuth } from '@/hooks/use-two-factor-auth';
 import { disable, enable } from '@/routes/two-factor';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 export type Props = {
     canManageTwoFactor?: boolean;
@@ -15,6 +16,8 @@ export type Props = {
 };
 
 export default function ManageTwoFactor(props: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const requiresConfirmation = props.requiresConfirmation ?? false;
     const twoFactorEnabled = props.twoFactorEnabled ?? false;
 
@@ -45,18 +48,16 @@ export default function ManageTwoFactor(props: Props) {
     }
 
     return (
-        <div dir="rtl" className="space-y-6">
+        <div dir={direction} className="space-y-6">
             <Heading
                 variant="small"
-                title="تأیید دومرحله‌ای"
-                description="تنظیمات ورود دومرحله‌ای حساب خود را مدیریت کنید."
+                title={translate(locale, 'security.twoFactor.title')}
+                description={translate(locale, 'security.twoFactor.description')}
             />
             {twoFactorEnabled ? (
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        هنگام ورود، یک کد یک‌بارمصرف امن از شما خواسته می‌شود. این
-                        کد را از برنامه احراز هویت سازگار با TOTP روی تلفن خود
-                        دریافت کنید.
+{translate(locale, 'security.twoFactor.enabledDescription')}
                     </p>
 
                     <div className="relative inline">
@@ -67,7 +68,7 @@ export default function ManageTwoFactor(props: Props) {
                                     type="submit"
                                     disabled={processing}
                                 >
-                                    غیرفعال‌کردن تأیید دومرحله‌ای
+{translate(locale, 'security.twoFactor.disable')}
                                 </Button>
                             )}
                         </Form>
@@ -82,16 +83,14 @@ export default function ManageTwoFactor(props: Props) {
             ) : (
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        با فعال‌کردن تأیید دومرحله‌ای، هنگام ورود یک کد امن از شما
-                        خواسته می‌شود. این کد را از برنامه احراز هویت سازگار با
-                        TOTP روی تلفن خود دریافت می‌کنید.
+{translate(locale, 'security.twoFactor.enableDescription')}
                     </p>
 
                     <div>
                         {hasSetupData ? (
                             <Button onClick={() => setShowSetupModal(true)}>
                                 <ShieldCheck />
-                                ادامه راه‌اندازی
+{translate(locale, 'security.twoFactor.continueSetup')}
                             </Button>
                         ) : (
                             <Form
@@ -100,7 +99,7 @@ export default function ManageTwoFactor(props: Props) {
                             >
                                 {({ processing }) => (
                                     <Button type="submit" disabled={processing}>
-                                        فعال‌کردن تأیید دومرحله‌ای
+{translate(locale, 'security.twoFactor.enable')}
                                     </Button>
                                 )}
                             </Form>
