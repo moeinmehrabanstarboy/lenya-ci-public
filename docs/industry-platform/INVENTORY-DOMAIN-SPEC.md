@@ -40,3 +40,7 @@ Lenya retains two separate stocktaking workflows. The original immediate stockta
 ## Implemented import/scan extensions and remaining inventory scope
 
 CSV/XLSX count import with read-only preview and explicit confirmation, configurable count basis (all_tracked / non_zero_stock), optional variance thresholds, and exact barcode/SKU-led staged scanning using session-time barcode snapshots are implemented. Remaining inventory gaps are serial/lot/expiry traceability and alternative FIFO/LIFO/specific-identification valuation. Lenya's chosen moving weighted-average costing policy is unchanged.
+
+## Operations inventory specification refresh — 2026-12-21
+
+The product-facing inventory contract now accurately reflects the implemented staged count tools (CSV/XLSX preview-confirm, selectable count scope, variance review, barcode/SKU snapshot scanning) and the existing measurement-unit conversion service. General serial/lot/expiry traceability remains open and is not implied by food-lot/industry workflow metadata. Moving weighted-average valuation remains the only active costing policy.

@@ -1506,3 +1506,13 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Regression tests remain authored but unexecuted. Full SQLite/PHPUnit, format/static, frontend, MySQL 8.4, migration rollback/reapply, dependency/security and browser/WAMP acceptance remain deferred to the final phase.
 - No changes to `development` or `main`; no merge, rebase, cherry-pick, force update or PR merge.
 - Next: continue remaining safe industry handoffs, including traceability boundaries that can be implemented without changing valuation or posting policy.
+
+## Inventory specification reconciled with staged stocktake implementation — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`; source HEAD before this documentation commit: `9c8613a36259d35a4762fdad36c341ae53965f78`.
+- Corrected `docs/product/operations/inventory-purchasing.md` to distinguish the preserved 1–100-line quick stocktake from the separate 1–3-round blind stocktake (up to 5,000 items).
+- Documented implemented CSV/XLSX preview-confirm import, count basis (`all_tracked` / `non_zero_stock`), optional variance threshold with manager reason, and exact barcode/SKU lookup against barcode snapshots captured when the session opens.
+- Removed standard/custom unit conversion from the remaining-gap list: the existing `MeasurementUnitConversionService` supports workspace unit dimensions and product-specific conversion factors in supported inventory flows. This does not imply lot/serial-level inventory tracking.
+- Remaining general inventory gaps are serial/lot/expiry tracking across ordinary stock movements, standalone manual reservations outside existing order/recipe workflows, multi-stage inter-branch transfer and selected warehouse-specific assignment/report controls. WAC remains unchanged.
+- No application code or migration changed. No tests or validation commands were executed; all remain reserved for the final phase.
+- No changes to `development` or `main`; no merge, rebase, cherry-pick, force update or PR merge.
