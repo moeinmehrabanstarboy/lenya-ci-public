@@ -5837,6 +5837,73 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
 
+    public function test_insurance_policy_references_are_case_insensitively_unique_on_create_and_edit(): void
+    {
+        [$owner, , $workspace, $branch] = $this->industryWorkspace('commercial.insurance_agency');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        $firstPolicy = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'policy_record',
+            'title' => 'بیمه‌نامه اول',
+            'idempotency_key' => 'industry-workflow.insurance-case-policy.0001',
+            'details' => [
+                'insurer_name' => 'بیمه‌گر نمونه',
+                'policy_type' => 'مسئولیت',
+                'policy_reference' => 'POLICY-CASE-001',
+                'effective_date' => '2027-01-01',
+                'expires_on' => '2027-12-31',
+            ],
+        ]);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'policy_record',
+                'title' => 'بیمه‌نامه تکراری',
+                'idempotency_key' => 'industry-workflow.insurance-case-policy.0002',
+                'details' => [
+                    'insurer_name' => 'بیمه‌گر نمونه',
+                    'policy_type' => 'مسئولیت',
+                    'policy_reference' => 'policy-case-001',
+                    'effective_date' => '2027-01-01',
+                    'expires_on' => '2027-12-31',
+                ],
+            ]);
+            $this->fail('Policy references must be unique regardless of letter case.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.policy_reference', $exception->errors());
+        }
+
+        $secondPolicy = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'policy_record',
+            'title' => 'بیمه‌نامه دوم',
+            'idempotency_key' => 'industry-workflow.insurance-case-policy.0003',
+            'details' => [
+                'insurer_name' => 'بیمه‌گر نمونه',
+                'policy_type' => 'مسئولیت',
+                'policy_reference' => 'POLICY-CASE-002',
+                'effective_date' => '2027-01-01',
+                'expires_on' => '2027-12-31',
+            ],
+        ]);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $secondPolicy,
+                $owner,
+                ['policy_reference' => 'policy-case-001'],
+                1,
+                'industry-workflow.insurance-case-policy-edit.0001',
+            );
+            $this->fail('Policy edits must not introduce a case-insensitive duplicate.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.policy_reference', $exception->errors());
+        }
+
+        $this->assertSame('POLICY-CASE-001', $firstPolicy->details['policy_reference']);
+    }
+
     public function test_insurance_agency_policy_and_claim_lifecycle_requires_external_evidence(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.insurance_agency');
