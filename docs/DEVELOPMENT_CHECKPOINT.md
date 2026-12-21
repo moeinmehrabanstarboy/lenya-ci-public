@@ -3096,3 +3096,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Procurement request register and receipt-inspection CSV reports are also present at this branch head. Detailed implementation/file history is recorded in \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
 - Next: continue safe inventory/reporting work; verify sales-order line/unit/return contracts before designing Distribution per-line fulfilment. Store/Sales remains sole stock and ledger owner.
 - \`development\` and \`main\` remain untouched; no merge/rebase/cherry-pick/force update or PR merge.
+
+
+## Industry Pack — procurement reports, Rental calendar acceptance and Spad evidence refresh — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`; source feature HEAD before this root-checkpoint append: `da5c1f7c18b77e2929c9263f6f94595f866241c0`.
+- PR #174 remains Draft/open/unmerged. Branch comparison snapshot: 1,201 ahead / 2,534 behind `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Observed refs: `development = 10bc5634f441da21016e4056271f54413fc69359`; `main = 0339f608ea3055254128e7008210a1311838a14d`. This work changed neither protected ref.
+- Procurement: added private 5,000-row, branch-scoped CSV for requisitions and a separate receipt-inspection register; both require `procurement.view`, stream formula-safe cells, return private/no-store/nosniff, and omit free text, identities and commercial amounts. Regression assertions added in the existing Procurement Feature suite (17 methods in the file; not run).
+- Rental: added calendar-month overlap/privacy regression in the existing view-only test (17 methods in the file; not run). Confirmed internal calendar previous/next month navigation, 500-item bounds and read-only customer redaction. Confirmed branch transfer idempotency and blockers for booked, contracted or maintained assets; roadmap/acceptance now distinguish implemented internal features from public booking/signature gates.
+- Official source research: corrected Spad catalogue to 12 named systems, refreshed product-page evidence for inventory, trade, assets, procurement and production, and documented quantity inventory as a prerequisite for both Spad procurement products. Full manuals, level-specific kits and API schemas remain unverified; WAC and fixed-asset accounting gates unchanged.
+- Updated files: Procurement service/controller/routes/page/tests; Rental test; `HOLoo-SOURCE-CATALOG.md`, `SPAD-CAPABILITY-MAP.md`, `FEATURE-GAP-MATRIX.md`, `IMPLEMENTATION-ROADMAP.md`, `ACCEPTANCE-MATRIX.md`; full detail is in `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`.
+- No tests, formatter/static analysis, frontend build/contracts, DB migration validation, MySQL, dependency/security audit, browser/RTL/accessibility or WAMP acceptance was run. Consolidated exact-head validation remains deferred until implementation closure.
+- Outstanding gates remain: per-line Distribution allocation and return/settlement semantics; specialist inventory/accounting handoffs and analytics; official manuals and software-level kits; real vendor API contracts; approved depreciation/tax/legal rental policy; public booking/signature; exact-head CI and owner WAMP/browser acceptance.
+- No merge/rebase/cherry-pick/force update or PR merge. `development` and `main` remain untouched by this work.
