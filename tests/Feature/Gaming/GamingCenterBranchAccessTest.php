@@ -15,6 +15,7 @@ use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class GamingCenterBranchAccessTest extends TestCase
@@ -281,6 +282,24 @@ class GamingCenterBranchAccessTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'status' => 'active',
         ]);
+    }
+
+
+    public function test_gaming_branch_discovery_rejects_stale_disabled_account_models(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->scenario();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(GamingCenterService::class)->pageData(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $staleOwner,
+        );
     }
 
     /**
