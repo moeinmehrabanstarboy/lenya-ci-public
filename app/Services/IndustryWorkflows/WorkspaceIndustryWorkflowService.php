@@ -1778,6 +1778,60 @@ final class WorkspaceIndustryWorkflowService
             ]);
         }
 
+        if ($item->domain_key === 'hair_salon' && $item->record_type === 'appointment') {
+            if ($toStatus === 'confirmed') {
+                $maximumDuration = (int) ($settings['maximum_appointment_duration_minutes'] ?? 600);
+                $duration = (int) ($details['duration_minutes'] ?? 0);
+
+                if ($duration > $maximumDuration) {
+                    throw ValidationException::withMessages([
+                        'details.duration_minutes' => 'مدت رزرو از سقف تعیین‌شده در تنظیمات سالن بیشتر است.',
+                    ]);
+                }
+
+                if (
+                    ($settings['require_staff_schedule_reference_before_confirmation'] ?? false) === true
+                    && trim((string) ($details['staff_schedule_reference'] ?? '')) === ''
+                ) {
+                    throw ValidationException::withMessages([
+                        'details.staff_schedule_reference' => 'طبق تنظیمات سالن، مرجع برنامه کاری کارکنان باید پیش از تأیید رزرو ثبت شود.',
+                    ]);
+                }
+            }
+
+            if (
+                $toStatus === 'in_service'
+                && ($settings['require_service_price_reference_before_service'] ?? false) === true
+                && trim((string) ($details['service_price_reference'] ?? '')) === ''
+            ) {
+                throw ValidationException::withMessages([
+                    'details.service_price_reference' => 'طبق تنظیمات سالن، مرجع قیمت خدمت باید پیش از شروع ثبت شود.',
+                ]);
+            }
+        }
+
+        if ($item->domain_key === 'property_agency' && $item->record_type === 'property_listing') {
+            if (
+                $toStatus === 'negotiation'
+                && ($settings['require_visit_schedule_before_negotiation'] ?? false) === true
+                && trim((string) ($details['visit_at'] ?? '')) === ''
+            ) {
+                throw ValidationException::withMessages([
+                    'details.visit_at' => 'طبق تنظیمات دفتر، زمان بازدید باید پیش از شروع مذاکره ثبت شود.',
+                ]);
+            }
+
+            if (
+                $toStatus === 'reserved'
+                && ($settings['require_listing_reference_before_reservation'] ?? false) === true
+                && trim((string) ($details['listing_reference'] ?? '')) === ''
+            ) {
+                throw ValidationException::withMessages([
+                    'details.listing_reference' => 'طبق تنظیمات دفتر، مرجع فایل یا سند رزرو باید پیش از ثبت رزرو درج شود.',
+                ]);
+            }
+        }
+
         if ($item->domain_key === 'auto_service' && $item->record_type === 'service_order') {
             $requiredFields = match ($toStatus) {
                 'approved' => [

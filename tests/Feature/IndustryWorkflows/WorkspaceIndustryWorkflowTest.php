@@ -4192,6 +4192,174 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('received', $lot->fresh()->status);
     }
 
+
+    public function test_hair_salon_settings_require_schedule_and_price_references_and_limit_duration(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.hair_salon');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'maximum_appointment_duration_minutes' => 45,
+            'require_staff_schedule_reference_before_confirmation' => true,
+            'require_service_price_reference_before_service' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $appointment = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'appointment',
+            'title' => 'رزرو خدمت سالن',
+            'idempotency_key' => 'industry-workflow.salon-settings.appointment.0001',
+            'details' => [
+                'service_name' => 'خدمت نمونه',
+                'staff_name' => 'کارمند نمونه',
+                'scheduled_at' => '2027-01-20 10:00:00',
+                'duration_minutes' => 30,
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $workspace, $branch, $appointment, $owner, 'confirmed', 1,
+                'industry-workflow.salon-settings.missing-schedule.0001',
+            );
+            $this->fail('The configured staff schedule reference must block confirmation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.staff_schedule_reference', $exception->errors());
+        }
+
+        $withSchedule = $service->updateDetails(
+            $workspace, $branch, $appointment, $owner,
+            ['staff_schedule_reference' => 'SALON-SCHEDULE-001'],
+            1, 'industry-workflow.salon-settings.schedule.0001',
+        );
+        $longAppointment = $service->updateDetails(
+            $workspace, $branch, $withSchedule, $owner,
+            ['duration_minutes' => 60],
+            2, 'industry-workflow.salon-settings.duration-long.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $longAppointment, $owner, 'confirmed', 3,
+                'industry-workflow.salon-settings.duration-too-long.0001',
+            );
+            $this->fail('An appointment beyond the configured maximum duration must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.duration_minutes', $exception->errors());
+        }
+
+        $shortAppointment = $service->updateDetails(
+            $workspace, $branch, $longAppointment, $owner,
+            ['duration_minutes' => 45],
+            3, 'industry-workflow.salon-settings.duration.0001',
+        );
+        $confirmed = $service->transition(
+            $workspace, $branch, $shortAppointment, $owner, 'confirmed', 4,
+            'industry-workflow.salon-settings.confirmed.0001',
+        );
+        $checkedIn = $service->transition(
+            $workspace, $branch, $confirmed, $owner, 'checked_in', 5,
+            'industry-workflow.salon-settings.checked-in.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $checkedIn, $owner, 'in_service', 6,
+                'industry-workflow.salon-settings.missing-price.0001',
+            );
+            $this->fail('The configured service price reference must block service start.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.service_price_reference', $exception->errors());
+        }
+
+        $withPriceReference = $service->updateDetails(
+            $workspace, $branch, $checkedIn, $owner,
+            ['service_price_reference' => 'SALON-PRICE-001'],
+            6, 'industry-workflow.salon-settings.price.0001',
+        );
+        $inService = $service->transition(
+            $workspace, $branch, $withPriceReference, $owner, 'in_service', 7,
+            'industry-workflow.salon-settings.in-service.0001',
+        );
+
+        $this->assertSame('in_service', $inService->status);
+    }
+
+    public function test_property_agency_settings_require_visit_schedule_and_listing_reference(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.property_agency');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_visit_schedule_before_negotiation' => true,
+            'require_listing_reference_before_reservation' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $listing = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'property_listing',
+            'title' => 'فایل ملک نمونه',
+            'idempotency_key' => 'industry-workflow.property-settings.listing.0001',
+            'details' => [
+                'property_reference' => 'PROPERTY-001',
+                'property_type' => 'مسکونی',
+                'city_area' => 'محدوده نمونه',
+                'area_sqm' => 120,
+                'listing_purpose' => 'sale',
+            ],
+        ]);
+        $published = $service->transition(
+            $workspace, $branch, $listing, $owner, 'published', 1,
+            'industry-workflow.property-settings.published.0001',
+        );
+        $visitScheduled = $service->transition(
+            $workspace, $branch, $published, $owner, 'visit_scheduled', 2,
+            'industry-workflow.property-settings.visit-scheduled.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $visitScheduled, $owner, 'negotiation', 3,
+                'industry-workflow.property-settings.missing-visit.0001',
+            );
+            $this->fail('The configured visit schedule must block negotiation until a time is recorded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.visit_at', $exception->errors());
+        }
+
+        $withVisit = $service->updateDetails(
+            $workspace, $branch, $visitScheduled, $owner,
+            ['visit_at' => '2027-01-20 15:00:00'],
+            3, 'industry-workflow.property-settings.visit.0001',
+        );
+        $negotiation = $service->transition(
+            $workspace, $branch, $withVisit, $owner, 'negotiation', 4,
+            'industry-workflow.property-settings.negotiation.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $negotiation, $owner, 'reserved', 5,
+                'industry-workflow.property-settings.missing-listing-reference.0001',
+            );
+            $this->fail('The configured listing reference must block reservation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.listing_reference', $exception->errors());
+        }
+
+        $withListingReference = $service->updateDetails(
+            $workspace, $branch, $negotiation, $owner,
+            ['listing_reference' => 'LISTING-CONTRACT-001'],
+            5, 'industry-workflow.property-settings.listing-reference.0001',
+        );
+        $reserved = $service->transition(
+            $workspace, $branch, $withListingReference, $owner, 'reserved', 6,
+            'industry-workflow.property-settings.reserved.0001',
+        );
+
+        $this->assertSame('reserved', $reserved->status);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();

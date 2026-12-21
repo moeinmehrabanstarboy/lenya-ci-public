@@ -590,4 +590,32 @@ final class IndustryPackRegistryTest extends TestCase
         ]);
     }
 
+
+    #[Test]
+    public function salon_and_property_profiles_resolve_to_bounded_operational_settings(): void
+    {
+        $registry = app(IndustryPackRegistry::class);
+
+        $salon = $registry->forProfile('commercial.hair_salon');
+        $property = $registry->forProfile('commercial.property_agency');
+
+        $this->assertSame('1.14.0', $salon->version());
+        $this->assertSame('hair_salon.appointments', $salon->toArray()['settings_schema']);
+        $this->assertSame('property_agency.pipeline', $property->toArray()['settings_schema']);
+
+        $salonDefaults = IndustryPackSettingsSchemaRegistry::defaults('hair_salon.appointments');
+        $propertyDefaults = IndustryPackSettingsSchemaRegistry::defaults('property_agency.pipeline');
+
+        $this->assertSame(600, $salonDefaults['maximum_appointment_duration_minutes']);
+        $this->assertFalse($salonDefaults['require_staff_schedule_reference_before_confirmation']);
+        $this->assertFalse($salonDefaults['require_service_price_reference_before_service']);
+        $this->assertFalse($propertyDefaults['require_visit_schedule_before_negotiation']);
+        $this->assertFalse($propertyDefaults['require_listing_reference_before_reservation']);
+
+        $this->expectException(InvalidArgumentException::class);
+        IndustryPackSettingsSchemaRegistry::normalize('hair_salon.appointments', [
+            'maximum_appointment_duration_minutes' => 601,
+        ]);
+    }
+
 }

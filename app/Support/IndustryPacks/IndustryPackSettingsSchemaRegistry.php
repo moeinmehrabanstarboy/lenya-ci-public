@@ -281,6 +281,65 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'hair_salon.appointments' => [
+            'label' => 'تنظیمات رزرو سالن خدمات',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'maximum_appointment_duration_minutes' => [
+                    'type' => 'integer',
+                    'label' => 'حداکثر مدت هر نوبت (دقیقه)',
+                    'min' => 5,
+                    'max' => 600,
+                    'default' => 600,
+                ],
+                'require_staff_schedule_reference_before_confirmation' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع برنامه کاری پیش از تأیید رزرو',
+                    'default' => false,
+                ],
+                'require_service_price_reference_before_service' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع قیمت خدمت پیش از شروع',
+                    'default' => false,
+                ],
+            ],
+        ],
+        'property_agency.pipeline' => [
+            'label' => 'تنظیمات گردش فایل املاک',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_visit_schedule_before_negotiation' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت زمان بازدید پیش از مذاکره',
+                    'default' => false,
+                ],
+                'require_listing_reference_before_reservation' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع فایل پیش از رزرو',
+                    'default' => false,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool
