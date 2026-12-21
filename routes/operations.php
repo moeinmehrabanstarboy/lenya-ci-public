@@ -51,6 +51,8 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
         Route::patch('/purchasing/{order}/items/{item}/weight', [SharedOperationsController::class, 'updatePurchaseItemWeight'])->middleware('throttle:20,1')->name('workspaces.operations.purchases.items.weight');
         Route::post('/purchasing/{order}/returns', [SharedOperationsController::class, 'returnPurchase'])->middleware('throttle:20,1')->name('workspaces.operations.purchases.return');
         Route::post('/sales', [SharedOperationsController::class, 'createSale'])->middleware('throttle:30,1')->name('workspaces.operations.sales.store');
+        Route::patch('/sales/discount-policy', [SharedOperationsController::class, 'updateSalesDiscountPolicy'])->middleware('throttle:20,1')->name('workspaces.operations.sales.discount-policy.update');
+        Route::post('/sales/{order}/discount-approvals', [SharedOperationsController::class, 'approveSaleOrderDiscount'])->middleware('throttle:30,1')->whereNumber('order')->name('workspaces.operations.sales.discount-approvals.store');
         Route::patch('/sales/{order}/items/{item}/weight', [SharedOperationsController::class, 'updateSaleItemWeight'])->middleware('throttle:20,1')->name('workspaces.operations.sales.items.weight');
         Route::post('/sales/{order}/post', [SharedOperationsController::class, 'postSale'])->middleware('throttle:30,1')->name('workspaces.operations.sales.post');
         Route::post('/pos/sales/{order}/post', [SharedOperationsController::class, 'postPosSale'])->middleware('throttle:30,1')->name('workspaces.operations.pos.post');
