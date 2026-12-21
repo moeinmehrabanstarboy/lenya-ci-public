@@ -3,6 +3,7 @@
 namespace Tests\Feature\Payments;
 
 use App\Models\Payment;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Payments\VandarRefundService;
@@ -51,6 +52,14 @@ class VandarRefundTest extends TestCase
             'id' => $payment->getKey(),
             'status' => 'paid',
         ]);
+
+        try {
+            app(VandarRefundService::class)->requestFullRefund($payment->fresh(), (int) $user->getKey());
+            $this->fail('A suspended Tenant owner must not invoke the refund service directly.');
+        } catch (AuthorizationException) {
+            // Direct service invocation must enforce the persisted actor boundary too.
+        }
+
         Http::assertNothingSent();
     }
 
@@ -98,7 +107,7 @@ class VandarRefundTest extends TestCase
         ]);
 
         $service = app(VandarRefundService::class);
-        $refunds = $service->requestFullRefund($payment);
+        $refunds = $service->requestFullRefund($payment, (int) $user->getKey());
 
         $this->assertCount(2, $refunds);
         $this->assertSame('refund-123', $refunds[0]['id']);
@@ -116,7 +125,7 @@ class VandarRefundTest extends TestCase
             && ! isset($request['amount']));
 
         try {
-            $service->requestFullRefund($payment->fresh());
+            $service->requestFullRefund($payment->fresh(), (int) $user->getKey());
             $this->fail('A pending refund must not be submitted a second time.');
         } catch (ValidationException) {
             Http::assertSentCount(1);
