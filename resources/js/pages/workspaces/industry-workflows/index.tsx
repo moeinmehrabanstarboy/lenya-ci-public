@@ -70,6 +70,21 @@ type WorkflowEvent = {
     createdAt: string | null;
 };
 
+type WorkflowFilters = {
+    q: string;
+    record_type: string;
+    status: string;
+};
+
+type WorkflowPagination = {
+    currentPage: number;
+    lastPage: number;
+    perPage: number;
+    total: number;
+    from: number;
+    to: number;
+};
+
 type Props = {
     workspace: { id: number; name: string; profileId: string };
     branch: { id: number; name: string };
@@ -86,6 +101,8 @@ type Props = {
     };
     items: WorkflowItem[];
     events: WorkflowEvent[];
+    filters: WorkflowFilters;
+    pagination: WorkflowPagination;
     canManage: boolean;
 };
 
@@ -383,9 +400,14 @@ export default function IndustryWorkflowsIndex({
     definition,
     items,
     events,
+    filters,
+    pagination,
     canManage,
 }: Props) {
     const firstRecordType = definition.recordTypes[0];
+    const [searchValue, setSearchValue] = useState(filters.q);
+    const [recordTypeFilter, setRecordTypeFilter] = useState(filters.record_type);
+    const [statusFilter, setStatusFilter] = useState(filters.status);
     const [showForm, setShowForm] = useState(false);
     const [recordType, setRecordType] = useState(firstRecordType?.key ?? '');
     const selectedRecordType = useMemo(
@@ -413,6 +435,56 @@ export default function IndustryWorkflowsIndex({
         form.setData('record_type', value);
         form.setData('details', {});
         form.clearErrors();
+    }
+
+    function applyFilters(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        router.get(
+            branchBase,
+            {
+                q: searchValue || undefined,
+                record_type: recordTypeFilter || undefined,
+                status: statusFilter || undefined,
+                page: 1,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    }
+
+    function visitPage(page: number) {
+        router.get(
+            branchBase,
+            {
+                q: filters.q || undefined,
+                record_type: filters.record_type || undefined,
+                status: filters.status || undefined,
+                page,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    }
+
+    function clearFilters() {
+        setSearchValue('');
+        setRecordTypeFilter('');
+        setStatusFilter('');
+        router.get(
+            branchBase,
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     }
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -499,7 +571,9 @@ export default function IndustryWorkflowsIndex({
                             </span>
                             <div>
                                 <h2 className="font-semibold">پرونده‌های {definition.title}</h2>
-                                <p className="text-xs text-muted-foreground">فهرست آخرین ۱۰۰ پرونده؛ شاخص‌ها بر اساس کل شعبه محاسبه می‌شوند.</p>
+                                <p className="text-xs text-muted-foreground">
+                                    {pagination.total} پرونده در نتیجه فیلترها؛ شاخص‌ها بر اساس کل شعبه محاسبه می‌شوند.
+                                </p>
                             </div>
                         </div>
                         {canManage && (
@@ -509,6 +583,48 @@ export default function IndustryWorkflowsIndex({
                             </Button>
                         )}
                     </div>
+
+                    <form onSubmit={applyFilters} className="mt-5 grid gap-3 rounded-xl border bg-muted/20 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,2fr)_minmax(10rem,1fr)_minmax(10rem,1fr)_auto]">
+                        <Field id="workflow-search" label="جست‌وجو در عنوان یا شناسه پرونده">
+                            <Input
+                                id="workflow-search"
+                                value={searchValue}
+                                onChange={(event) => setSearchValue(event.target.value)}
+                                maxLength={100}
+                                placeholder="عنوان یا شناسه پرونده"
+                            />
+                        </Field>
+                        <Field id="workflow-filter-record-type" label="نوع پرونده">
+                            <select
+                                id="workflow-filter-record-type"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={recordTypeFilter}
+                                onChange={(event) => setRecordTypeFilter(event.target.value)}
+                            >
+                                <option value="">همه انواع</option>
+                                {definition.recordTypes.map((option) => (
+                                    <option key={option.key} value={option.key}>{option.label}</option>
+                                ))}
+                            </select>
+                        </Field>
+                        <Field id="workflow-filter-status" label="وضعیت">
+                            <select
+                                id="workflow-filter-status"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={statusFilter}
+                                onChange={(event) => setStatusFilter(event.target.value)}
+                            >
+                                <option value="">همه وضعیت‌ها</option>
+                                {Object.entries(definition.statusLabels).map(([key, label]) => (
+                                    <option key={key} value={key}>{label}</option>
+                                ))}
+                            </select>
+                        </Field>
+                        <div className="flex items-end gap-2">
+                            <Button type="submit" className="flex-1">اعمال فیلتر</Button>
+                            <Button type="button" variant="outline" onClick={clearFilters}>پاک‌کردن</Button>
+                        </div>
+                    </form>
 
                     {showForm && canManage && selectedRecordType && (
                         <form onSubmit={submit} className="mt-5 space-y-4 rounded-xl border bg-muted/20 p-4">
@@ -631,6 +747,35 @@ export default function IndustryWorkflowsIndex({
                                 <p className="mt-1 text-sm text-muted-foreground">با ثبت اولین پرونده، گردش‌کار این شغل در همین صفحه قابل پیگیری می‌شود.</p>
                             </div>
                         )}
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                        <p className="text-xs text-muted-foreground">
+                            نمایش {pagination.from} تا {pagination.to} از {pagination.total}
+                        </p>
+                        <div className="flex items-center gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={pagination.currentPage <= 1}
+                                onClick={() => visitPage(pagination.currentPage - 1)}
+                            >
+                                قبلی
+                            </Button>
+                            <span className="text-xs tabular-nums text-muted-foreground">
+                                صفحه {pagination.currentPage} از {pagination.lastPage}
+                            </span>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={pagination.currentPage >= pagination.lastPage}
+                                onClick={() => visitPage(pagination.currentPage + 1)}
+                            >
+                                بعدی
+                            </Button>
+                        </div>
                     </div>
                 </section>
 
