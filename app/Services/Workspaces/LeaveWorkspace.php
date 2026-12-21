@@ -6,8 +6,8 @@ use App\Models\BranchMembership;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
-use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Audit\RecordAuditEvent;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -71,7 +71,7 @@ class LeaveWorkspace
             $branchMemberships = BranchMembership::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('user_id', $user->getKey())
+                ->where('user_id', $lockedUser->getKey())
                 ->where('status', 'active')
                 ->lockForUpdate()
                 ->get();
@@ -88,7 +88,7 @@ class LeaveWorkspace
                     $lockedWorkspace,
                     $lockedUser,
                     'workspace.branch.member.workspace_access_revoked',
-                    (int) $user->getKey(),
+                    (int) $lockedUser->getKey(),
                     [
                         'branch_id' => (int) $branchMembership->branch_id,
                         'role' => $branchMembership->role,
