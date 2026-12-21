@@ -367,6 +367,42 @@ class SharedOperationsServiceTest extends TestCase
             'idempotency_key' => 'branch-scope-trace-c',
         ]);
 
+        $manualReservation = app(SharedOperationsService::class)->reserveManualInventory(
+            $workspace->getKey(),
+            $manager,
+            [
+                'warehouse_id' => $warehouseA,
+                'reference' => 'REQ-BRANCH-A-001',
+                'reason' => 'رزرو برای سفارش داخلی شعبه مجاز',
+                'items' => [[
+                    'product_id' => $product,
+                    'quantity' => '2.0000',
+                ]],
+                'idempotency_key' => 'branch-manual-reserve-a-0001',
+            ],
+        );
+        $this->assertCount(1, $manualReservation);
+
+        try {
+            app(SharedOperationsService::class)->reserveManualInventory(
+                $workspace->getKey(),
+                $manager,
+                [
+                    'warehouse_id' => $warehouseB,
+                    'reference' => 'REQ-BRANCH-B-001',
+                    'reason' => 'رزرو خارج از محدوده مدیریت',
+                    'items' => [[
+                        'product_id' => $product,
+                        'quantity' => '1.0000',
+                    ]],
+                    'idempotency_key' => 'branch-manual-reserve-b-0001',
+                ],
+            );
+            $this->fail('A branch manager cannot reserve stock in a branch where they only have viewer access.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('operations_stock_reservations', 1);
+        }
+
         $page = app(SharedOperationsService::class)->pageData(
             $workspace->getKey(),
             $manager,
@@ -390,6 +426,8 @@ class SharedOperationsServiceTest extends TestCase
         );
         $this->assertSame(3, $page['records']['balances']->total());
         $this->assertSame(3, $page['records']['movements']->total());
+        $this->assertSame(1, $page['records']['manualReservations']->total());
+        $this->assertSame($warehouseA, (int) $page['records']['manualReservations']->items()[0]->warehouse_id);
         $this->assertSame(1, $page['records']['traceabilityUnits']->total());
         $this->assertSame(1, $page['records']['traceabilityEvents']->total());
         $visibleTrace = $page['records']['traceabilityUnits']->items()[0];
@@ -3484,6 +3522,178 @@ class SharedOperationsServiceTest extends TestCase
             fn (object $event): bool => $event->event_type === 'adjustment_out'
                 && $event->serial_number === 'SERIAL-READ-002',
         ));
+    }
+
+
+    public function test_manual_inventory_reservations_are_idempotent_branch_scoped_and_consumed_through_stock_ledger(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('رزرو مستقل موجودی');
+        $service = app(SharedOperationsService::class);
+        $product = $this->product($owner, $workspace, 'MANUAL-RESERVE-SKU');
+        $lotProduct = $this->product($owner, $workspace, 'MANUAL-RESERVE-LOT', 'lot');
+        $warehouse = $this->warehouse($owner, $workspace, 'MANUAL-RESERVE-WH');
+
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '10.0000',
+            'idempotency_key' => 'manual-reserve-opening-0001',
+        ]);
+
+        $payload = [
+            'warehouse_id' => $warehouse,
+            'reference' => 'REQ-IND-001',
+            'reason' => 'رزرو برای مصرف داخلی',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '6.0000',
+            ]],
+            'idempotency_key' => 'manual-reserve-create-0001',
+        ];
+
+        $created = $service->reserveManualInventory($workspace->getKey(), $owner, $payload);
+        $replayed = $service->reserveManualInventory($workspace->getKey(), $owner, $payload);
+
+        $this->assertCount(1, $created);
+        $this->assertSame($created, $replayed);
+        $this->assertDatabaseCount('operations_stock_reservations', 1);
+        $this->assertDatabaseHas('operations_stock_reservations', [
+            'id' => $created[0]['id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sale_order_id' => null,
+            'reference' => 'REQ-IND-001',
+            'status' => 'reserved',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouse,
+            'product_id' => $product,
+            'quantity' => '10.0000',
+            'reserved_quantity' => '6.0000',
+        ]);
+
+        try {
+            $service->reserveManualInventory($workspace->getKey(), $owner, [
+                'warehouse_id' => $warehouse,
+                'reference' => 'REQ-IND-002',
+                'reason' => 'رزرو بیشتر از موجودی آزاد',
+                'items' => [[
+                    'product_id' => $product,
+                    'quantity' => '5.0000',
+                ]],
+                'idempotency_key' => 'manual-reserve-insufficient-0001',
+            ]);
+            $this->fail('A reservation exceeding available stock must be rejected atomically.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('stock', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('operations_stock_reservations', 1);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'reserved_quantity' => '6.0000',
+        ]);
+
+        $service->consumeManualInventoryReservation(
+            $workspace->getKey(),
+            (int) $created[0]['id'],
+            $owner,
+            'manual-reserve-consume-0001',
+        );
+        $service->consumeManualInventoryReservation(
+            $workspace->getKey(),
+            (int) $created[0]['id'],
+            $owner,
+            'manual-reserve-consume-0001',
+        );
+
+        $this->assertDatabaseHas('operations_stock_reservations', [
+            'id' => $created[0]['id'],
+            'status' => 'consumed',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'quantity' => '4.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
+        $this->assertSame(1, (int) DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'manual_stock_reservation')
+            ->where('reference_id', $created[0]['id'])
+            ->count());
+        $this->assertSame(2, (int) DB::table('operations_stock_reservation_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reservation_id', $created[0]['id'])
+            ->count());
+
+        $release = $service->reserveManualInventory($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouse,
+            'reference' => 'REQ-IND-003',
+            'reason' => 'رزرو جهت آزمایش آزادسازی',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '2.0000',
+            ]],
+            'idempotency_key' => 'manual-reserve-release-create-0001',
+        ]);
+        $service->releaseManualInventoryReservation(
+            $workspace->getKey(),
+            (int) $release[0]['id'],
+            $owner,
+            'manual-reserve-release-0001',
+        );
+        $service->releaseManualInventoryReservation(
+            $workspace->getKey(),
+            (int) $release[0]['id'],
+            $owner,
+            'manual-reserve-release-0001',
+        );
+
+        $this->assertDatabaseHas('operations_stock_reservations', [
+            'id' => $release[0]['id'],
+            'status' => 'released',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'quantity' => '4.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
+        $this->assertSame(2, (int) DB::table('operations_stock_reservation_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reservation_id', $release[0]['id'])
+            ->count());
+
+        try {
+            $service->reserveManualInventory($workspace->getKey(), $owner, [
+                'warehouse_id' => $warehouse,
+                'reference' => 'REQ-LOT-001',
+                'reason' => 'رزرو کالای رهگیری‌شده بدون تخصیص بچ',
+                'items' => [[
+                    'product_id' => $lotProduct,
+                    'quantity' => '1.0000',
+                ]],
+                'idempotency_key' => 'manual-reserve-lot-reject-0001',
+            ]);
+            $this->fail('Standalone reservation must reject tracked lots until identity allocation is implemented.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('operations_stock_reservations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $lotProduct,
+            'sale_order_id' => null,
+        ]);
     }
 
     public function test_operations_dashboard_prerequisite_counts_use_active_workspace_records(): void
