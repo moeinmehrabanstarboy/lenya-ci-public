@@ -2,6 +2,7 @@
 
 namespace App\Services\PlatformIntelligence;
 
+use App\Support\PlatformIntelligence\PlatformFeatureCatalog;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -819,7 +820,7 @@ final class PlatformIntelligenceMetrics
         $user = DB::table('users')
             ->where('id', $userId)
             ->whereNull('disabled_at')
-            ->first(['id', 'name', 'email', 'created_at']);
+            ->first(['id', 'name', 'email', 'created_at', 'intelligence_analytics_consent_at']);
 
         abort_unless($user !== null, 404);
 
@@ -997,6 +998,62 @@ final class PlatformIntelligenceMetrics
                 'occurred_at' => (string) $event->occurred_at,
             ])->all();
 
+        $analyticsConsentEnabled = $user->intelligence_analytics_consent_at !== null;
+        $featureEvents = $analyticsConsentEnabled
+            ? $this->consentedEvents()
+                ->where('user_id', $userId)
+                ->where('event_name', 'feature.used')
+                ->whereNotNull('feature_key')
+                ->select('feature_key')
+                ->selectRaw('MAX(module) as module, COUNT(*) as uses, MIN(occurred_at) as first_used_at, MAX(occurred_at) as last_used_at')
+                ->groupBy('feature_key')
+                ->get()
+                ->keyBy('feature_key')
+            : collect();
+
+        $catalogKeys = PlatformFeatureCatalog::keys();
+        $featureUsage = $analyticsConsentEnabled
+            ? collect(PlatformFeatureCatalog::all())->map(function (array $feature) use ($featureEvents): array {
+                $event = $featureEvents->get($feature['key']);
+                $uses = (int) ($event->uses ?? 0);
+
+                return [
+                    'feature_key' => $feature['key'],
+                    'label' => $feature['label'],
+                    'module' => (string) ($event->module ?? $feature['module']),
+                    'uses' => $uses,
+                    'first_used_at' => $event?->first_used_at,
+                    'last_used_at' => $event?->last_used_at,
+                    'status' => $uses > 0 ? 'used' : 'not_observed',
+                ];
+            })->all()
+            : [];
+
+        $unknownFeatures = $analyticsConsentEnabled
+            ? $featureEvents
+                ->reject(static fn (object $event): bool => in_array((string) $event->feature_key, $catalogKeys, true))
+                ->map(static fn (object $event): array => [
+                    'feature_key' => (string) $event->feature_key,
+                    'module' => $event->module,
+                    'uses' => (int) $event->uses,
+                    'first_used_at' => $event->first_used_at,
+                    'last_used_at' => $event->last_used_at,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $knownFeatureUses = (int) collect($featureUsage)->sum('uses');
+        $totalRecordedFeatureUses = (int) $featureEvents->sum(static fn (object $event): int => (int) $event->uses);
+        $observedFeatureCount = count(array_filter(
+            $featureUsage,
+            static fn (array $feature): bool => $feature['uses'] > 0,
+        ));
+        $mostUsedFeature = collect($featureUsage)
+            ->filter(static fn (array $feature): bool => $feature['uses'] > 0)
+            ->sortByDesc('uses')
+            ->first();
+
         return [
             'user' => [
                 'id' => (int) $user->id,
@@ -1009,6 +1066,18 @@ final class PlatformIntelligenceMetrics
                     true,
                 ),
             ],
+            'analytics_consent' => $analyticsConsentEnabled,
+            'feature_usage_status' => $analyticsConsentEnabled ? 'partial' : 'consent_required',
+            'feature_usage_summary' => [
+                'total_recorded_uses' => $totalRecordedFeatureUses,
+                'known_feature_uses' => $knownFeatureUses,
+                'observed_features' => $observedFeatureCount,
+                'catalog_features' => count($featureUsage),
+                'unregistered_features' => count($unknownFeatures),
+                'most_used_feature_key' => $mostUsedFeature['feature_key'] ?? null,
+            ],
+            'feature_usage' => $featureUsage,
+            'unknown_features' => $unknownFeatures,
             'summary' => [
                 'tenants' => count($subscriptions),
                 'workspaces' => count($workspaces),
