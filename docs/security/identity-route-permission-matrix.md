@@ -80,6 +80,33 @@ Tenant-level suspension prevents the account from resolving the Tenant or access
 | Credential / passkey / 2FA settings | `security.*` | Authenticated, with password confirmation and route-specific validation / rate limits | Credential and session changes follow the existing security controller and Fortify configuration |
 | Disabled account state | `users.disabled_at` | Controlled by the existing account lifecycle | Web requests are logged out; API tokens cannot authenticate the disabled account |
 
+### Settings and preference endpoint reconciliation
+
+The following endpoints are registered in `routes/settings.php`. The `auth` group is still protected by the global web middleware, including `EnsureAccountIsActive`; the verified settings group adds `verified` only when `AUTH_EMAIL_VERIFICATION_REQUIRED` is enabled.
+
+| Method and path | Route name | Request gate / authority | Scope and behavior |
+|---|---|---|---|
+| GET `/settings` | redirect | Authenticated, enabled account | Redirects to the profile settings page; it does not expose independent data. |
+| PATCH `/settings/preferences/locale` | `settings.preferences.locale.update` | Authenticated, enabled account; 10/minute throttle | Updates only the current account's locale preference through the dedicated preference controller/service. |
+| PATCH `/settings/preferences/palette` | `settings.preferences.palette.update` | Authenticated, enabled account; 20/minute throttle | Updates only the current account's palette preference. |
+| PATCH `/settings/preferences/contextual-help` | `settings.preferences.contextual-help.update` | Authenticated, enabled account; 20/minute throttle | Updates the current account's contextual-help preference. |
+| PATCH `/settings/preferences/onboarding` | `settings.preferences.onboarding.update` | Authenticated, enabled account; 20/minute throttle | Updates the current account's onboarding progress. |
+| PATCH `/settings/preferences/dashboard-layout` | `settings.preferences.dashboard-layout.update` | Authenticated, enabled account; 20/minute throttle | Updates the current account's dashboard layout preference. |
+| PATCH `/settings/preferences/navigation-pin` | `settings.preferences.navigation-pin.update` | Authenticated, enabled account; 30/minute throttle | Updates pins owned by the current account. |
+| POST `/settings/preferences/navigation-use` | `settings.preferences.navigation-use.store` | Authenticated, enabled account; 90/minute throttle | Records the current account's own navigation shortcut use. |
+| GET `/settings/privacy` | `privacy.edit` | Authenticated, enabled account | Reads the current account's privacy settings. |
+| PATCH `/settings/privacy/intelligence-consent` | `privacy.intelligence-consent.update` | Authenticated, enabled account; 10/minute throttle | Changes the current account's analytics/intelligence consent; deletion is limited to the user's telemetry records under the existing consent lifecycle. |
+| GET `/settings/privacy/export` | `privacy.export` | Authenticated, enabled account, password confirmation and 2/minute throttle | Exports the allow-listed identity and membership data defined above. |
+| GET/POST `/settings/feedback` | `feedback.edit`, `feedback.store` | Authenticated, enabled account; POST is throttled to 5/minute | Reads or records product feedback attributable to the current account. |
+| GET `/settings/profile`, GET `/settings/avatar` | `profile.edit`, `profile.avatar.edit` | Authenticated, enabled account | Reads the current account's profile and avatar settings. |
+| PATCH `/settings/profile`, PATCH `/settings/avatar` | `profile.update`, `profile.avatar.update` | Authenticated, enabled account; 10/minute throttle | Mutates only the current account's profile/avatar; email changes require current password and reset verification. |
+| DELETE `/settings/profile` | `profile.destroy` | Authenticated, enabled account; current password and 6/minute throttle | Deletion remains blocked while protected Tenant/Branch history or Tenant ownership references remain. |
+| GET `/settings/security` | `security.edit` | Authenticated, enabled account; conditionally password-confirmed | Reads security settings. The route adds `RequirePassword` when the corresponding feature scaffold is active. |
+| PUT `/settings/password` | `user-password.update` | Authenticated, enabled account and conditional email verification; 6/minute throttle | Changes only the current account's credential through the existing security flow. |
+| DELETE `/settings/sessions`, DELETE `/settings/sessions/{reference}` | `sessions.destroy-all`, `sessions.destroy` | Authenticated, enabled account and conditional email verification; password/route validation and throttles | Revokes database-backed sessions belonging to the current account; the reference is constrained to a 64-character lowercase hexadecimal token. |
+| GET `/settings/appearance` | `appearance.edit` | Authenticated, enabled account and conditional email verification | Renders the current account's appearance settings. |
+| GET `/.well-known/passkey-endpoints` | `well-known.passkeys` | Public static discovery endpoint | Returns only route URLs for passkey enrollment/management; no user, credential or secret data is returned. |
+
 **Lifecycle limitation:** the account export currently covers identity and membership metadata plus consented structured analytics, not a full copy of personal AI content or shared Workspace records. Account anonymization, legal retention policy and erasure workflow are not implemented. Physical deletion remains intentionally blocked while Tenant/Branch history or Tenant ownership references exist; no legal retention period is inferred or hard-coded.
 
 ## 6. Public API v1: token scopes plus Workspace permissions
