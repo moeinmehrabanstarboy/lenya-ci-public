@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Crown,
@@ -29,6 +29,8 @@ import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale } from '@/lib/locale';
 
 type Member = {
     id: number;
@@ -137,11 +139,48 @@ export default function WorkspaceMembers({
     canInviteMembers,
     isReadOnly,
 }: Props) {
+    const locale = normalizeLocale(
+        usePage<{ locale?: string }>().props.locale,
+    );
     const form = useForm({ email: '', role: 'member' });
     const invitationErrors = form.errors as typeof form.errors & {
         plan?: string;
     };
     const roleForm = useForm({ name: '', permissions: [] as string[] });
+    const invitationValidation = useSmartFormValidation(
+        form.data,
+        {
+            email: {
+                label: 'ایمیل دعوت‌شونده',
+                type: 'email',
+                required: true,
+                maxLength: 255,
+            },
+            role: {
+                label: 'نقش',
+                required: true,
+                maxLength: 64,
+            },
+        },
+        locale,
+    );
+    const roleValidation = useSmartFormValidation(
+        roleForm.data,
+        {
+            name: {
+                label: 'نام نقش',
+                required: true,
+                maxLength: 100,
+            },
+            permissions: {
+                label: 'دسترسی‌های نقش',
+                required: true,
+                minItems: 1,
+                maxItems: 40,
+            },
+        },
+        locale,
+    );
     const mutationRef = useRef(false);
     const [pendingMutation, setPendingMutation] = useState<string | null>(null);
     const [feedback, setFeedback] = useState<{
@@ -282,9 +321,20 @@ export default function WorkspaceMembers({
 
     function submit(event: FormEvent) {
         event.preventDefault();
+
+        if (!invitationValidation.validate()) {
+            document
+                .querySelector<HTMLElement>('#member-email[aria-invalid="true"]')
+                ?.focus();
+            return;
+        }
+
         form.post('/workspaces/' + workspace.id + '/members', {
             preserveScroll: true,
-            onSuccess: () => form.reset('email'),
+            onSuccess: () => {
+                form.reset('email');
+                invitationValidation.clearErrors();
+            },
         });
     }
 
@@ -301,9 +351,22 @@ export default function WorkspaceMembers({
     function submitRole(event: FormEvent) {
         event.preventDefault();
         if (roleForm.processing) return;
+
+        if (!roleValidation.validate()) {
+            document
+                .querySelector<HTMLElement>(
+                    '#custom-role-name[aria-invalid="true"]',
+                )
+                ?.focus();
+            return;
+        }
+
         roleForm.post('/workspaces/' + workspace.id + '/roles', {
             preserveScroll: true,
-            onSuccess: () => roleForm.reset(),
+            onSuccess: () => {
+                roleForm.reset();
+                roleValidation.clearErrors();
+            },
         });
     }
 
@@ -315,6 +378,8 @@ export default function WorkspaceMembers({
                 ? [...new Set([...selected, permission])]
                 : selected.filter((item) => item !== permission),
         );
+        roleForm.clearErrors('permissions');
+        roleValidation.clearFieldError('permissions');
     }
 
     function deleteRole(role: CustomRole) {
@@ -668,15 +733,32 @@ export default function WorkspaceMembers({
                                     id="member-email"
                                     type="email"
                                     value={form.data.email}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'email',
-                                            event.target.value,
-                                        )
+                                    aria-invalid={Boolean(
+                                        invitationValidation.errors.email ||
+                                        form.errors.email,
+                                    )}
+                                    aria-describedby={
+                                        invitationValidation.errors.email
+                                            ? 'member-email-error'
+                                            : undefined
                                     }
+                                    onBlur={() =>
+                                        invitationValidation.validateField('email')
+                                    }
+                                    onChange={(event) => {
+                                        form.setData('email', event.target.value);
+                                        form.clearErrors('email');
+                                        invitationValidation.clearFieldError('email');
+                                    }}
                                     required
                                 />
-                                <InputError message={form.errors.email} />
+                                <InputError
+                                    id="member-email-error"
+                                    message={
+                                        invitationValidation.errors.email ??
+                                        form.errors.email
+                                    }
+                                />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="member-role">نقش</Label>
@@ -684,9 +766,18 @@ export default function WorkspaceMembers({
                                     id="member-role"
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     value={form.data.role}
-                                    onChange={(event) =>
-                                        form.setData('role', event.target.value)
+                                    aria-invalid={Boolean(
+                                        invitationValidation.errors.role ||
+                                        form.errors.role,
+                                    )}
+                                    onBlur={() =>
+                                        invitationValidation.validateField('role')
                                     }
+                                    onChange={(event) => {
+                                        form.setData('role', event.target.value);
+                                        form.clearErrors('role');
+                                        invitationValidation.clearFieldError('role');
+                                    }}
                                 >
                                     <option value="member">عضو</option>
                                     <option value="manager">مدیر</option>
@@ -699,7 +790,12 @@ export default function WorkspaceMembers({
                                         </option>
                                     ))}
                                 </select>
-                                <InputError message={form.errors.role} />
+                                <InputError
+                                    message={
+                                        invitationValidation.errors.role ??
+                                        form.errors.role
+                                    }
+                                />
                             </div>
                             <Button
                                 type="submit"
@@ -736,17 +832,36 @@ export default function WorkspaceMembers({
                                     <Input
                                         id="custom-role-name"
                                         value={roleForm.data.name}
-                                        onChange={(event) =>
+                                        value={roleForm.data.name}
+                                        aria-invalid={Boolean(
+                                            roleValidation.errors.name ||
+                                            roleForm.errors.name,
+                                        )}
+                                        aria-describedby={
+                                            roleValidation.errors.name
+                                                ? 'custom-role-name-error'
+                                                : undefined
+                                        }
+                                        onBlur={() =>
+                                            roleValidation.validateField('name')
+                                        }
+                                        onChange={(event) => {
                                             roleForm.setData(
                                                 'name',
                                                 event.target.value,
-                                            )
-                                        }
+                                            );
+                                            roleForm.clearErrors('name');
+                                            roleValidation.clearFieldError('name');
+                                        }}
                                         maxLength={100}
                                         required
                                     />
                                     <InputError
-                                        message={roleForm.errors.name}
+                                        id="custom-role-name-error"
+                                        message={
+                                            roleValidation.errors.name ??
+                                            roleForm.errors.name
+                                        }
                                     />
                                 </div>
                                 <div className="grid gap-3 md:grid-cols-2">
@@ -788,7 +903,10 @@ export default function WorkspaceMembers({
                                     )}
                                 </div>
                                 <InputError
-                                    message={roleForm.errors.permissions}
+                                    message={
+                                        roleValidation.errors.permissions ??
+                                        roleForm.errors.permissions
+                                    }
                                 />
                                 <Button
                                     type="submit"
