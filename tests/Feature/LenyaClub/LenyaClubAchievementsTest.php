@@ -107,4 +107,14 @@ class LenyaClubAchievementsTest extends TestCase
             'badge_id' => \App\Models\LenyaClubBadge::query()->where('badge_key', 'finance-minded')->value('id'),
         ]);
     }
+    public function test_disabled_account_cannot_receive_club_achievements(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(LenyaClubAchievementService::class)->sync($user);
+    }
+
+
 }
