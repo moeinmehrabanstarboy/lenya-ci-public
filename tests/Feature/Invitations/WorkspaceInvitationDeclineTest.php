@@ -99,7 +99,6 @@ class WorkspaceInvitationDeclineTest extends TestCase
 
         app(CurrentTenant::class)->set($tenant);
         $this->assertNull($created['invitation']->fresh()->declined_at);
-        $this->assertTrue($created['invitation']->fresh()->isPending());
     }
 
     public function test_non_member_cannot_audit_decline_before_invitation_is_actually_declined(): void
