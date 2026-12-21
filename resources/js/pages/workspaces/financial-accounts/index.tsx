@@ -161,6 +161,47 @@ export default function WorkspaceFinancialAccounts({
         },
         locale,
     );
+    const editValidation = useSmartFormValidation(
+        editForm.data,
+        {
+            name: {
+                label: translate(locale, 'forms.field.accountName'),
+                required: true,
+                maxLength: 120,
+            },
+            type: {
+                label: translate(locale, 'forms.field.accountType'),
+                required: true,
+            },
+            currency: {
+                label: translate(locale, 'forms.field.currency'),
+                required: true,
+                minLength: 3,
+                maxLength: 3,
+            },
+            institution_name: {
+                label: translate(locale, 'forms.field.bankInstitution'),
+                maxLength: 120,
+            },
+            reference_hint: {
+                label: translate(locale, 'forms.field.referenceHint'),
+                maxLength: 32,
+            },
+            branch_id: {
+                label: translate(locale, 'forms.field.branch'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            shared_account_id: {
+                label: translate(locale, 'forms.field.sharedAccount'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+        },
+        locale,
+    );
 
     function setAccountField<K extends keyof AccountForm>(
         field: K,
@@ -174,6 +215,21 @@ export default function WorkspaceFinancialAccounts({
             form.setData('shared_account_id', '');
             form.clearErrors('shared_account_id');
             accountValidation.clearFieldError('shared_account_id');
+        }
+    }
+
+    function setEditAccountField<K extends keyof AccountForm>(
+        field: K,
+        value: AccountForm[K],
+    ) {
+        editForm.setData(field, value);
+        editForm.clearErrors(field);
+        editValidation.clearFieldError(field);
+
+        if (field === 'type' || field === 'currency') {
+            editForm.setData('shared_account_id', '');
+            editForm.clearErrors('shared_account_id');
+            editValidation.clearFieldError('shared_account_id');
         }
     }
 
@@ -191,11 +247,23 @@ export default function WorkspaceFinancialAccounts({
                 : '',
         });
         editForm.clearErrors();
+        editValidation.clearErrors();
     }
 
     function submitEdit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (editingAccountId === null) return;
+        if (editingAccountId === null || editForm.processing) return;
+
+        if (!editValidation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        `#edit-financial-account-form-${editingAccountId} [aria-invalid="true"]`,
+                    )
+                    ?.focus();
+            });
+            return;
+        }
 
         editForm.patch(
             '/workspaces/' +
@@ -204,7 +272,19 @@ export default function WorkspaceFinancialAccounts({
                 editingAccountId,
             {
                 preserveScroll: true,
-                onSuccess: () => setEditingAccountId(null),
+                onSuccess: () => {
+                    editValidation.clearErrors();
+                    setEditingAccountId(null);
+                },
+                onError: () => {
+                    window.requestAnimationFrame(() => {
+                        document
+                            .querySelector<HTMLElement>(
+                                `#edit-financial-account-form-${editingAccountId} [aria-invalid="true"]`,
+                            )
+                            ?.focus();
+                    });
+                },
             },
         );
     }
@@ -765,6 +845,8 @@ export default function WorkspaceFinancialAccounts({
                                     {canManage &&
                                         editingAccountId === account.id && (
                                             <form
+                                                id={`edit-financial-account-form-${account.id}`}
+                                                noValidate
                                                 onSubmit={submitEdit}
                                                 className="mt-4 grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2"
                                             >
@@ -782,22 +864,30 @@ export default function WorkspaceFinancialAccounts({
                                                             'edit-name-' +
                                                             account.id
                                                         }
-                                                        value={
-                                                            editForm.data.name
-                                                        }
+                                                        value={editForm.data.name}
                                                         onChange={(event) =>
-                                                            editForm.setData(
-                                                                'name',
-                                                                event.target
-                                                                    .value,
-                                                            )
+                                                            setEditAccountField('name', event.target.value)
+                                                        }
+                                                        onBlur={() => editValidation.validateField('name')}
+                                                        aria-invalid={Boolean(
+                                                            editForm.errors.name ??
+                                                                editValidation.errors.name,
+                                                        )}
+                                                        aria-describedby={
+                                                            editForm.errors.name ||
+                                                            editValidation.errors.name
+                                                                ? `edit-account-name-error-${account.id}`
+                                                                : undefined
                                                         }
                                                         maxLength={120}
                                                         required
                                                     />
                                                     <InputError
+                                                        id={`edit-account-name-error-${account.id}`}
+                                                        role="alert"
                                                         message={
-                                                            editForm.errors.name
+                                                            editForm.errors.name ??
+                                                            editValidation.errors.name
                                                         }
                                                     />
                                                 </div>
@@ -816,19 +906,25 @@ export default function WorkspaceFinancialAccounts({
                                                             account.id
                                                         }
                                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                        value={
-                                                            editForm.data.type
-                                                        }
+                                                        value={editForm.data.type}
                                                         onChange={(event) =>
-                                                            editForm.setData(
+                                                            setEditAccountField(
                                                                 'type',
-                                                                event.target
-                                                                    .value as AccountType,
+                                                                event.target.value as AccountType,
                                                             )
                                                         }
-                                                        disabled={
-                                                            account.hasTransactions
+                                                        onBlur={() => editValidation.validateField('type')}
+                                                        aria-invalid={Boolean(
+                                                            editForm.errors.type ??
+                                                                editValidation.errors.type,
+                                                        )}
+                                                        aria-describedby={
+                                                            editForm.errors.type ||
+                                                            editValidation.errors.type
+                                                                ? `edit-account-type-error-${account.id}`
+                                                                : undefined
                                                         }
+                                                        disabled={account.hasTransactions}
                                                     >
                                                         {Object.entries(
                                                             typeLabels,
@@ -849,8 +945,11 @@ export default function WorkspaceFinancialAccounts({
                                                         )}
                                                     </select>
                                                     <InputError
+                                                        id={`edit-account-type-error-${account.id}`}
+                                                        role="alert"
                                                         message={
-                                                            editForm.errors.type
+                                                            editForm.errors.type ??
+                                                            editValidation.errors.type
                                                         }
                                                     />
                                                 </div>
@@ -868,35 +967,34 @@ export default function WorkspaceFinancialAccounts({
                                                             'edit-currency-' +
                                                             account.id
                                                         }
-                                                        value={
-                                                            editForm.data
-                                                                .currency
-                                                        }
+                                                        value={editForm.data.currency}
                                                         onChange={(event) =>
-                                                            editForm.setData(
+                                                            setEditAccountField(
                                                                 'currency',
-                                                                event.target.value
-                                                                    .toUpperCase()
-                                                                    .replace(
-                                                                        /[^A-Z]/g,
-                                                                        '',
-                                                                    )
-                                                                    .slice(
-                                                                        0,
-                                                                        3,
-                                                                    ),
+                                                                event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3),
                                                             )
                                                         }
-                                                        maxLength={3}
-                                                        disabled={
-                                                            account.hasTransactions
+                                                        onBlur={() => editValidation.validateField('currency')}
+                                                        aria-invalid={Boolean(
+                                                            editForm.errors.currency ??
+                                                                editValidation.errors.currency,
+                                                        )}
+                                                        aria-describedby={
+                                                            editForm.errors.currency ||
+                                                            editValidation.errors.currency
+                                                                ? `edit-account-currency-error-${account.id}`
+                                                                : undefined
                                                         }
+                                                        maxLength={3}
+                                                        disabled={account.hasTransactions}
                                                         required
                                                     />
                                                     <InputError
+                                                        id={`edit-account-currency-error-${account.id}`}
+                                                        role="alert"
                                                         message={
-                                                            editForm.errors
-                                                                .currency
+                                                            editForm.errors.currency ??
+                                                            editValidation.errors.currency
                                                         }
                                                     />
                                                 </div>
@@ -915,20 +1013,22 @@ export default function WorkspaceFinancialAccounts({
                                                             account.id
                                                         }
                                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                        value={
-                                                            editForm.data
-                                                                .branch_id
-                                                        }
+                                                        value={editForm.data.branch_id}
                                                         onChange={(event) =>
-                                                            editForm.setData(
-                                                                'branch_id',
-                                                                event.target
-                                                                    .value,
-                                                            )
+                                                            setEditAccountField('branch_id', event.target.value)
                                                         }
-                                                        disabled={
-                                                            account.hasTransactions
+                                                        onBlur={() => editValidation.validateField('branch_id')}
+                                                        aria-invalid={Boolean(
+                                                            editForm.errors.branch_id ??
+                                                                editValidation.errors.branch_id,
+                                                        )}
+                                                        aria-describedby={
+                                                            editForm.errors.branch_id ||
+                                                            editValidation.errors.branch_id
+                                                                ? `edit-account-branch-error-${account.id}`
+                                                                : undefined
                                                         }
+                                                        disabled={account.hasTransactions}
                                                     >
                                                         <option value="">
                                                             کل فضای کاری
@@ -951,9 +1051,11 @@ export default function WorkspaceFinancialAccounts({
                                                         )}
                                                     </select>
                                                     <InputError
+                                                        id={`edit-account-branch-error-${account.id}`}
+                                                        role="alert"
                                                         message={
-                                                            editForm.errors
-                                                                .branch_id
+                                                            editForm.errors.branch_id ??
+                                                            editValidation.errors.branch_id
                                                         }
                                                     />
                                                 </div>
@@ -982,15 +1084,22 @@ export default function WorkspaceFinancialAccounts({
                                                                         .data
                                                                         .shared_account_id
                                                                 }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    editForm.setData(
+                                                                onChange={(event) =>
+                                                                    setEditAccountField(
                                                                         'shared_account_id',
-                                                                        event
-                                                                            .target
-                                                                            .value,
+                                                                        event.target.value,
                                                                     )
+                                                                }
+                                                                onBlur={() => editValidation.validateField('shared_account_id')}
+                                                                aria-invalid={Boolean(
+                                                                    editForm.errors.shared_account_id ??
+                                                                        editValidation.errors.shared_account_id,
+                                                                )}
+                                                                aria-describedby={
+                                                                    editForm.errors.shared_account_id ||
+                                                                    editValidation.errors.shared_account_id
+                                                                        ? `edit-account-shared-error-${account.id}`
+                                                                        : undefined
                                                                 }
                                                             >
                                                                 <option value="">
@@ -1035,10 +1144,11 @@ export default function WorkspaceFinancialAccounts({
                                                                     )}
                                                             </select>
                                                             <InputError
+                                                                id={`edit-account-shared-error-${account.id}`}
+                                                                role="alert"
                                                                 message={
-                                                                    editForm
-                                                                        .errors
-                                                                        .shared_account_id
+                                                                    editForm.errors.shared_account_id ??
+                                                                    editValidation.errors.shared_account_id
                                                                 }
                                                             />
                                                         </div>
@@ -1057,23 +1167,29 @@ export default function WorkspaceFinancialAccounts({
                                                             'edit-institution-' +
                                                             account.id
                                                         }
-                                                        value={
-                                                            editForm.data
-                                                                .institution_name
-                                                        }
+                                                        value={editForm.data.institution_name}
                                                         onChange={(event) =>
-                                                            editForm.setData(
-                                                                'institution_name',
-                                                                event.target
-                                                                    .value,
-                                                            )
+                                                            setEditAccountField('institution_name', event.target.value)
+                                                        }
+                                                        onBlur={() => editValidation.validateField('institution_name')}
+                                                        aria-invalid={Boolean(
+                                                            editForm.errors.institution_name ??
+                                                                editValidation.errors.institution_name,
+                                                        )}
+                                                        aria-describedby={
+                                                            editForm.errors.institution_name ||
+                                                            editValidation.errors.institution_name
+                                                                ? `edit-account-institution-error-${account.id}`
+                                                                : undefined
                                                         }
                                                         maxLength={120}
                                                     />
                                                     <InputError
+                                                        id={`edit-account-institution-error-${account.id}`}
+                                                        role="alert"
                                                         message={
-                                                            editForm.errors
-                                                                .institution_name
+                                                            editForm.errors.institution_name ??
+                                                            editValidation.errors.institution_name
                                                         }
                                                     />
                                                 </div>
@@ -1091,23 +1207,29 @@ export default function WorkspaceFinancialAccounts({
                                                             'edit-reference-' +
                                                             account.id
                                                         }
-                                                        value={
-                                                            editForm.data
-                                                                .reference_hint
-                                                        }
+                                                        value={editForm.data.reference_hint}
                                                         onChange={(event) =>
-                                                            editForm.setData(
-                                                                'reference_hint',
-                                                                event.target
-                                                                    .value,
-                                                            )
+                                                            setEditAccountField('reference_hint', event.target.value)
+                                                        }
+                                                        onBlur={() => editValidation.validateField('reference_hint')}
+                                                        aria-invalid={Boolean(
+                                                            editForm.errors.reference_hint ??
+                                                                editValidation.errors.reference_hint,
+                                                        )}
+                                                        aria-describedby={
+                                                            editForm.errors.reference_hint ||
+                                                            editValidation.errors.reference_hint
+                                                                ? `edit-account-reference-error-${account.id}`
+                                                                : undefined
                                                         }
                                                         maxLength={32}
                                                     />
                                                     <InputError
+                                                        id={`edit-account-reference-error-${account.id}`}
+                                                        role="alert"
                                                         message={
-                                                            editForm.errors
-                                                                .reference_hint
+                                                            editForm.errors.reference_hint ??
+                                                            editValidation.errors.reference_hint
                                                         }
                                                     />
                                                 </div>
@@ -1117,6 +1239,12 @@ export default function WorkspaceFinancialAccounts({
                                                         دارد؛ نوع، ارز و شعبه
                                                         قفل هستند و فقط مشخصات
                                                         نمایشی قابل ویرایش‌اند.
+                                                    </p>
+                                                )}
+                                                {(Object.keys(editForm.errors).length > 0 ||
+                                                    Object.keys(editValidation.errors).length > 0) && (
+                                                    <p role="alert" className="text-sm text-destructive sm:col-span-2">
+                                                        {translate(locale, 'forms.validation.summary')}
                                                     </p>
                                                 )}
                                                 <div className="flex justify-end sm:col-span-2">
