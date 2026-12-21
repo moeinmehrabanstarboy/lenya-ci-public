@@ -59,3 +59,13 @@ Independent holds can be recorded against one active warehouse and multiple acti
 The existing Branch Operation Transfer workflow provides draft, request, destination approval, source dispatch, in-transit receipt, destination receipt and completion. Source and destination warehouses are selected per transfer item and checked against the corresponding branch, tenant and Workspace. Dispatch creates a temporary in-transit warehouse; receipt moves stock to the selected destination warehouse; completion requires the transit balance to be empty and deactivates the temporary warehouse.
 
 The canonical inventory transfer service preserves lot/serial trace identities across both legs. Lots are allocated by FEFO (earliest expiry, then receipt time); a full lot unit moves without changing its identity, and a partial lot transfer splits the remaining quantity into a linked destination unit preserving lot number and expiry. Serial units move individually and retain their serial numbers. Both legs write immutable transfer-out/transfer-in trace events linked to the branch transfer item and canonical inventory movement. No alternate costing method or separate financial posting is introduced.
+
+
+## Private inventory traceability and movement exports
+
+The Data Exchange module provides two additional asynchronous CSV/XLSX resources, both gated by `operations.view` and evaluated again when the export worker runs:
+
+- `inventory_traceability` exports current positive lot/serial units, SKU/product, tracking mode, lot/serial identity, expiry, warehouse/branch, received quantity, physical remainder, active reservation allocation and free quantity. Reserved values are aggregated only from immutable allocation rows whose parent reservation is currently `reserved`. Decimal values retain four-place precision.
+- `inventory_movements` exports movement type, signed quantity, product, warehouse/branch, source document type and movement timestamp. It deliberately omits unit/total cost, valuation currency, free-form movement reason, source document IDs and actor identity.
+
+Both adapters apply Tenant and Workspace predicates before cursor iteration, enforce current allowed branch IDs at query time, and accept an explicit active branch filter. The ordinary inventory balance export remains unchanged. CSV/XLSX writing uses the existing formula-safe writer, asynchronous private storage, expiring download and download-time authorization checks. These exports are read-only; they do not create stock, reservation, valuation or ledger entries.
