@@ -47,6 +47,11 @@ final class ToolPermissionGuard
             ->where('id', $actor->getKey())
             ->whereNull('disabled_at')
             ->exists();
+        $workspaceIsAvailable = DB::table('workspaces')
+            ->where('id', $workspaceId)
+            ->where('tenant_id', $tenantId)
+            ->whereNull('archived_at')
+            ->exists();
 
         $tenantMembershipExists = DB::table('tenant_user')
             ->where('tenant_id', $tenantId)
@@ -54,8 +59,8 @@ final class ToolPermissionGuard
             ->where('status', 'active')
             ->exists();
 
-        if (! $accountIsEnabled || ! $tenantMembershipExists) {
-            throw new AuthorizationException('An enabled account with active Tenant membership is required.');
+        if (! $accountIsEnabled || ! $workspaceIsAvailable || ! $tenantMembershipExists) {
+            throw new AuthorizationException('An enabled account with active Tenant and Workspace access is required.');
         }
 
         $membership = $workspace->users()
@@ -126,6 +131,11 @@ final class ToolPermissionGuard
             ->where('id', $actor->getKey())
             ->whereNull('disabled_at')
             ->exists();
+        $workspaceIsAvailable = DB::table('workspaces')
+            ->where('id', $workspaceId)
+            ->where('tenant_id', $tenantId)
+            ->whereNull('archived_at')
+            ->exists();
 
         $tenantMembershipIsActive = DB::table('tenant_user')
             ->where('tenant_id', $tenantId)
@@ -133,7 +143,7 @@ final class ToolPermissionGuard
             ->where('status', 'active')
             ->exists();
 
-        if (! $accountIsEnabled || ! $tenantMembershipIsActive) {
+        if (! $accountIsEnabled || ! $workspaceIsAvailable || ! $tenantMembershipIsActive) {
             return [];
         }
 
