@@ -621,6 +621,7 @@ final class WorkspaceIndustryWorkflowService
                 $tenant,
                 $lockedWorkspace,
                 $lockedBranch,
+                $actor,
                 $definition['key'],
                 $recordType,
                 $details,
@@ -813,6 +814,7 @@ final class WorkspaceIndustryWorkflowService
                 $tenant,
                 $lockedWorkspace,
                 $lockedBranch,
+                $actor,
                 $definition['key'],
                 $lockedItem->record_type,
                 $normalizedDetails,
@@ -943,6 +945,7 @@ final class WorkspaceIndustryWorkflowService
 
             $resolvedSalesOrderId = null;
             if ($definition['key'] === 'distribution' && $lockedItem->record_type === 'delivery_stop') {
+                $this->assertStoreOrderReadPermission($tenant, $lockedWorkspace, $actor);
                 $currentSalesOrderId = $this->resolvePostedDistributionSalesOrderId(
                     $tenant,
                     $lockedWorkspace,
@@ -965,6 +968,14 @@ final class WorkspaceIndustryWorkflowService
             $this->assertOccupationalTransition($lockedItem, $toStatus);
             $packSettings = $this->packSettings($tenant, $lockedWorkspace, $profile);
             $this->assertConfiguredTransitionPolicy($lockedItem, $toStatus, $packSettings);
+            if (
+                $definition['key'] === 'distribution'
+                && $lockedItem->record_type === 'delivery_run'
+                && $toStatus === 'dispatched'
+            ) {
+                $this->assertStoreOrderReadPermission($tenant, $lockedWorkspace, $actor);
+            }
+
             $this->assertDeliveryTransition(
                 $tenant,
                 $lockedWorkspace,
@@ -1180,6 +1191,7 @@ final class WorkspaceIndustryWorkflowService
         Tenant $tenant,
         Workspace $workspace,
         Branch $branch,
+        User $actor,
         string $domain,
         string $recordType,
         array $details,
@@ -1275,6 +1287,7 @@ final class WorkspaceIndustryWorkflowService
         }
 
         if ($domain === 'distribution' && $recordType === 'delivery_stop') {
+            $this->assertStoreOrderReadPermission($tenant, $workspace, $actor);
             $runReference = trim((string) ($details['run_reference'] ?? ''));
             $run = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -1442,6 +1455,19 @@ final class WorkspaceIndustryWorkflowService
                 'status' => 'فهرست سفارش‌های سری ارسال باید دقیقاً با سفارش‌های ثبت‌شده در توقف‌ها تطبیق داشته باشد.',
             ]);
         }
+    }
+
+    private function assertStoreOrderReadPermission(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+    ): void {
+        $membership = $this->membership($tenant, $workspace, $actor);
+        $this->permissions->assert(
+            (string) $membership->role,
+            'store.view',
+            (int) $workspace->getKey(),
+        );
     }
 
     /**
