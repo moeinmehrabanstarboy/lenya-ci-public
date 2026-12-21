@@ -5720,3 +5720,12 @@ Continue the repository-wide route-to-authorization and account-data lifecycle r
 ### Next exact action
 
 Continue a focused authorization review of the remaining Workspace data, financial, integration, AI and platform administration services. Then finish the account data lifecycle design. Keep all changes on `feature/lenya-identity-access-governance` and update this checkpoint before stopping.
+
+
+## Identity/access governance continuation — 2026-12-21
+
+- Active isolated branch: `feature/lenya-identity-access-governance`.
+- Workspace restoration was hardened at the service boundary: persisted account disablement is rechecked under the user-row lock and active Tenant membership is required under lock before restoration. Owner-only authorization, archive-state checks, plan quota enforcement, and audit logging remain in place.
+- Added two unexecuted regression cases covering disabled accounts and suspended Tenant members invoking the restore service directly. Test suite remains deferred to the mission's final validation stage.
+- Dedicated detail: `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
+- Branch work remains isolated. Latest observed `development`: `864d9b52987b97058cf1b71a14f1f0a7f5ebb3ef`; latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed; no merge, rebase, cherry-pick, or PR merge was performed.
