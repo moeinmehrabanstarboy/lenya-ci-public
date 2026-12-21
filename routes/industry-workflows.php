@@ -12,6 +12,8 @@ Route::middleware([...$dashboardMiddleware, 'workspace.module:industry_workflows
     ->group(function (): void {
         Route::get('/', [WorkspaceIndustryWorkflowController::class, 'show'])
             ->name('workspaces.industry-workflows.show');
+        Route::get('/reports', [WorkspaceIndustryWorkflowController::class, 'report'])
+            ->name('workspaces.industry-workflows.reports');
         Route::post('/items', [WorkspaceIndustryWorkflowController::class, 'store'])
             ->middleware('throttle:hospitality-write')
             ->name('workspaces.industry-workflows.items.store');

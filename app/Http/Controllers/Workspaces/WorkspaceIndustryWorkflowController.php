@@ -59,6 +59,18 @@ final class WorkspaceIndustryWorkflowController extends Controller
         );
     }
 
+    public function report(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): InertiaResponse {
+        return Inertia::render(
+            'workspaces/industry-workflows/reports',
+            $service->reportData($workspace, $branch, $request->user()),
+        );
+    }
+
     public function store(
         Request $request,
         Workspace $workspace,

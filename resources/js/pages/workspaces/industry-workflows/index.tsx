@@ -542,12 +542,20 @@ export default function IndustryWorkflowsIndex({
                         <p className="text-sm leading-7 text-muted-foreground">{definition.description}</p>
                         <p className="text-xs text-muted-foreground">{workspace.name} · {branch.name}</p>
                     </div>
-                    <Button variant="outline" asChild>
-                        <Link href="/dashboard">
-                            <ArrowRight className="ml-2 size-4" aria-hidden="true" />
-                            بازگشت به داشبورد
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={branchBase + '/reports'}>
+                                <ClipboardList className="ml-2 size-4" aria-hidden="true" />
+                                گزارش عملیاتی
+                            </Link>
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <Link href="/dashboard">
+                                <ArrowRight className="ml-2 size-4" aria-hidden="true" />
+                                بازگشت به داشبورد
+                            </Link>
+                        </Button>
+                    </div>
                 </header>
 
                 {!canManage && (

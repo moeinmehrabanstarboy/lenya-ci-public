@@ -1,0 +1,184 @@
+import { Head, Link } from '@inertiajs/react';
+import { ArrowRight, CalendarClock, ClipboardList, AlertCircle, TrendingUp } from 'lucide-react';
+
+type Trend = { date: string; count: number };
+type RecordSummary = { key: string; label: string; count: number };
+type Item = {
+    id: number;
+    recordType: string;
+    recordTypeLabel: string;
+    reference: string;
+    title: string;
+    status: string;
+    statusLabel: string;
+    dueOn?: string;
+    scheduledAt?: string;
+};
+type Props = {
+    workspace: { id: number; name: string; profileId: string };
+    branch: { id: number; name: string };
+    definition: { key: string; title: string; workflowTitle: string };
+    summary: {
+        total: number;
+        overdue: number;
+        upcomingScheduled: number;
+        recordTypes: RecordSummary[];
+        statuses: Record<string, Record<string, number>>;
+    };
+    statusLabels: Record<string, string>;
+    dailyTrend: Trend[];
+    trendMaximum: number;
+    overdueItems: Item[];
+    upcomingItems: Item[];
+};
+
+function Metric({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+    return (
+        <div className="rounded-2xl border bg-card p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                <span>{label}</span>{icon}
+            </div>
+            <p className="mt-3 text-2xl font-bold tabular-nums">{value.toLocaleString('fa-IR')}</p>
+        </div>
+    );
+}
+
+function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dateKey: 'dueOn' | 'scheduledAt' }) {
+    return (
+        <section className="rounded-2xl border bg-card p-4 sm:p-5">
+            <h2 className="font-semibold">{title}</h2>
+            {items.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">موردی برای نمایش وجود ندارد.</p>
+            ) : (
+                <ol className="mt-3 divide-y">
+                    {items.map((item) => (
+                        <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                            <div className="min-w-0">
+                                <p className="font-medium">{item.title}</p>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    {item.recordTypeLabel} · {item.reference} · {item.statusLabel}
+                                </p>
+                            </div>
+                            <time className="text-xs text-muted-foreground" dir="ltr">
+                                {dateKey === 'dueOn' ? item.dueOn : item.scheduledAt ? new Date(item.scheduledAt).toLocaleString('fa-IR') : '—'}
+                            </time>
+                        </li>
+                    ))}
+                </ol>
+            )}
+        </section>
+    );
+}
+
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+    const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
+
+    return (
+        <>
+            <Head title={'گزارش عملیاتی · ' + definition.title} />
+            <main dir="rtl" className="workspace-command-page mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6 lg:p-8">
+                <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-5">
+                    <div>
+                        <p className="text-xs text-muted-foreground">Lenya · {definition.workflowTitle}</p>
+                        <h1 className="mt-2 text-2xl font-bold">گزارش عملیاتی {definition.title}</h1>
+                        <p className="mt-1 text-sm text-muted-foreground">{workspace.name} · {branch.name}</p>
+                    </div>
+                    <Link href={branchBase} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                        <ArrowRight className="ml-2 size-4" />بازگشت به گردش‌کار
+                    </Link>
+                </header>
+
+                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <Metric label="کل پرونده‌ها" value={summary.total} icon={<ClipboardList className="size-4" />} />
+                    <Metric label="سررسیدگذشته و باز" value={summary.overdue} icon={<AlertCircle className="size-4" />} />
+                    <Metric label="برنامه‌ریزی‌شده در ۷ روز آینده" value={summary.upcomingScheduled} icon={<CalendarClock className="size-4" />} />
+                </section>
+
+                <section className="grid gap-4 xl:grid-cols-2">
+                    <div className="rounded-2xl border bg-card p-4 sm:p-5">
+                        <div className="flex items-center gap-2">
+                            <TrendingUp className="size-4 text-muted-foreground" />
+                            <h2 className="font-semibold">روند ثبت پرونده · ۳۰ روز</h2>
+                        </div>
+                        <div className="mt-4 flex h-36 items-end gap-1">
+                            {dailyTrend.map((point) => (
+                                <div key={point.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={point.date + ': ' + point.count}>
+                                    <div
+                                        className="w-full max-w-5 rounded-t bg-primary/70"
+                                        style={{ height: Math.max(2, trendMaximum > 0 ? (point.count / trendMaximum) * 100 : 2) + '%' }}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                        <div className="mt-2 flex justify-between text-[10px] text-muted-foreground">
+                            <span>{dailyTrend[0]?.date ?? '—'}</span>
+                            <span>{dailyTrend[dailyTrend.length - 1]?.date ?? '—'}</span>
+                        </div>
+                    </div>
+
+                    <div className="rounded-2xl border bg-card p-4 sm:p-5">
+                        <h2 className="font-semibold">توزیع پرونده‌ها بر اساس نوع</h2>
+                        {summary.recordTypes.length === 0 ? (
+                            <p className="mt-3 text-sm text-muted-foreground">پرونده‌ای ثبت نشده است.</p>
+                        ) : (
+                            <div className="mt-3 space-y-3">
+                                {summary.recordTypes.map((record) => (
+                                    <div key={record.key}>
+                                        <div className="mb-1 flex justify-between gap-2 text-sm">
+                                            <span>{record.label}</span><strong className="tabular-nums">{record.count.toLocaleString('fa-IR')}</strong>
+                                        </div>
+                                        <div className="h-2 overflow-hidden rounded-full bg-muted">
+                                            <div className="h-full rounded-full bg-primary/70" style={{ width: (summary.total ? record.count / summary.total * 100 : 0) + '%' }} />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </section>
+
+                <section className="rounded-2xl border bg-card p-4 sm:p-5">
+                    <h2 className="font-semibold">توزیع وضعیت در هر نوع پرونده</h2>
+                    {Object.keys(summary.statuses).length === 0 ? (
+                        <p className="mt-3 text-sm text-muted-foreground">داده‌ای برای نمایش وجود ندارد.</p>
+                    ) : (
+                        <div className="mt-3 overflow-x-auto">
+                            <table className="w-full min-w-[32rem] text-sm">
+                                <thead>
+                                    <tr className="border-b text-right text-muted-foreground">
+                                        <th className="py-2">نوع پرونده</th>
+                                        <th className="py-2">وضعیت‌ها</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {Object.entries(summary.statuses).map(([recordType, counts]) => (
+                                        <tr key={recordType} className="border-b last:border-0">
+                                            <td className="py-3 font-medium">{summary.recordTypes.find((record) => record.key === recordType)?.label ?? recordType}</td>
+                                            <td className="py-3">
+                                                <div className="flex flex-wrap gap-2">
+                                                    {Object.entries(counts).map(([status, count]) => (
+                                                        <span key={status} className="rounded-lg bg-muted px-2 py-1 text-xs">
+                                                            {statusLabels[status] ?? status}: {count.toLocaleString('fa-IR')}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
+
+                <section className="grid gap-4 xl:grid-cols-2">
+                    <ItemList title="سررسیدهای گذشته" items={overdueItems} dateKey="dueOn" />
+                    <ItemList title="برنامه هفته آینده" items={upcomingItems} dateKey="scheduledAt" />
+                </section>
+                <p className="rounded-xl border border-dashed p-3 text-xs leading-6 text-muted-foreground">
+                    این گزارش فقط شمارش‌ها و وضعیت‌های عملیاتی همین شعبه را نشان می‌دهد. اطلاعات تماس مشتری، جزئیات آزاد پرونده و مبالغ مالی در این خروجی درج نمی‌شوند.
+                </p>
+            </main>
+        </>
+    );
+}

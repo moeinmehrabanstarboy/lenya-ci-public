@@ -286,6 +286,169 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /** @param array<string, mixed> $data */
+    /**
+     * Branch-scoped summary report. Deliberately excludes customer contact data,
+     * free-form details and financial amounts from this operational projection.
+     *
+     * @return array<string,mixed>
+     */
+    public function reportData(Workspace $workspace, Branch $branch, User $actor): array
+    {
+        [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, false);
+        $definition = IndustryWorkflowCatalog::forProfile($profile);
+        $baseQuery = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('domain_key', $definition['key']);
+
+        $total = (clone $baseQuery)->count();
+        $typeCounts = (clone $baseQuery)
+            ->select('record_type')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('record_type')
+            ->pluck('total', 'record_type')
+            ->map(static fn ($count): int => (int) $count)
+            ->all();
+
+        $statusRows = (clone $baseQuery)
+            ->select('record_type', 'status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('record_type', 'status')
+            ->orderBy('record_type')
+            ->orderBy('status')
+            ->get();
+
+        $statusCounts = [];
+        foreach ($statusRows as $row) {
+            $statusCounts[(string) $row->record_type][(string) $row->status] = (int) $row->total;
+        }
+
+        $terminalStatuses = [];
+        foreach ($definition['record_types'] as $recordType => $record) {
+            foreach (array_keys($record['statuses']) as $status) {
+                if (IndustryWorkflowCatalog::allowedTransitions($definition['key'], $recordType, $status) === []) {
+                    $terminalStatuses[] = $status;
+                }
+            }
+        }
+        $terminalStatuses = array_values(array_unique($terminalStatuses));
+
+        $today = CarbonImmutable::now()->startOfDay();
+        $todayEnd = $today->endOfDay();
+        $weekEnd = $today->addDays(7)->endOfDay();
+
+        $overdueQuery = clone $baseQuery;
+        $overdueQuery->whereNotNull('due_on')
+            ->whereDate('due_on', '<', $today->toDateString());
+        if ($terminalStatuses !== []) {
+            $overdueQuery->whereNotIn('status', $terminalStatuses);
+        }
+        $overdueCount = (clone $overdueQuery)->count();
+
+        $upcomingScheduledCount = (clone $baseQuery)
+            ->whereNotNull('scheduled_at')
+            ->whereBetween('scheduled_at', [$today->toDateTimeString(), $weekEnd->toDateTimeString()])
+            ->count();
+
+        $recentTrendRows = (clone $baseQuery)
+            ->where('created_at', '>=', $today->subDays(29)->toDateTimeString())
+            ->selectRaw('DATE(created_at) AS report_date, COUNT(*) AS total')
+            ->groupBy('report_date')
+            ->orderBy('report_date')
+            ->get();
+
+        $trendCounts = $recentTrendRows->mapWithKeys(static fn ($row): array => [
+            (string) $row->report_date => (int) $row->total,
+        ])->all();
+        $dailyTrend = [];
+        $trendMaximum = 0;
+        for ($offset = 29; $offset >= 0; $offset--) {
+            $date = $today->subDays($offset)->toDateString();
+            $count = (int) ($trendCounts[$date] ?? 0);
+            $trendMaximum = max($trendMaximum, $count);
+            $dailyTrend[] = ['date' => $date, 'count' => $count];
+        }
+
+        $recordTypeLabels = [];
+        $statusLabels = [];
+        foreach ($definition['record_types'] as $key => $record) {
+            $recordTypeLabels[$key] = $record['label'];
+            $statusLabels += $record['statuses'];
+        }
+
+        $overdueItems = (clone $overdueQuery)
+            ->orderBy('due_on')
+            ->orderBy('id')
+            ->limit(12)
+            ->get(['id', 'record_type', 'reference', 'title', 'status', 'due_on'])
+            ->map(static fn (IndustryWorkflowItem $item): array => [
+                'id' => (int) $item->getKey(),
+                'recordType' => $item->record_type,
+                'recordTypeLabel' => $recordTypeLabels[$item->record_type] ?? $item->record_type,
+                'reference' => $item->reference,
+                'title' => $item->title,
+                'status' => $item->status,
+                'statusLabel' => $statusLabels[$item->status] ?? $item->status,
+                'dueOn' => $item->due_on?->toDateString(),
+            ])->values()->all();
+
+        $upcomingItems = (clone $baseQuery)
+            ->whereNotNull('scheduled_at')
+            ->whereBetween('scheduled_at', [$today->toDateTimeString(), $weekEnd->toDateTimeString()])
+            ->orderBy('scheduled_at')
+            ->orderBy('id')
+            ->limit(12)
+            ->get(['id', 'record_type', 'reference', 'title', 'status', 'scheduled_at'])
+            ->map(static fn (IndustryWorkflowItem $item): array => [
+                'id' => (int) $item->getKey(),
+                'recordType' => $item->record_type,
+                'recordTypeLabel' => $recordTypeLabels[$item->record_type] ?? $item->record_type,
+                'reference' => $item->reference,
+                'title' => $item->title,
+                'status' => $item->status,
+                'statusLabel' => $statusLabels[$item->status] ?? $item->status,
+                'scheduledAt' => $item->scheduled_at?->toIso8601String(),
+            ])->values()->all();
+
+        return [
+            'workspace' => [
+                'id' => (int) $lockedWorkspace->getKey(),
+                'name' => (string) $lockedWorkspace->name,
+                'profileId' => (string) $profile['id'],
+            ],
+            'branch' => [
+                'id' => (int) $lockedBranch->getKey(),
+                'name' => (string) $lockedBranch->name,
+            ],
+            'definition' => [
+                'key' => $definition['key'],
+                'title' => $definition['title'],
+                'workflowTitle' => $definition['workflow_title'] ?? $definition['title'],
+            ],
+            'summary' => [
+                'total' => $total,
+                'overdue' => $overdueCount,
+                'upcomingScheduled' => $upcomingScheduledCount,
+                'recordTypes' => array_map(
+                    static fn (string $key, int $count): array => [
+                        'key' => $key,
+                        'label' => $recordTypeLabels[$key] ?? $key,
+                        'count' => $count,
+                    ],
+                    array_keys($typeCounts),
+                    array_values($typeCounts),
+                ),
+                'statuses' => $statusCounts,
+            ],
+            'statusLabels' => $statusLabels,
+            'dailyTrend' => $dailyTrend,
+            'trendMaximum' => $trendMaximum,
+            'overdueItems' => $overdueItems,
+            'upcomingItems' => $upcomingItems,
+        ];
+    }
+
     public function create(Workspace $workspace, Branch $branch, User $actor, array $data): IndustryWorkflowItem
     {
         return DB::transaction(function () use ($workspace, $branch, $actor, $data): IndustryWorkflowItem {
