@@ -40,24 +40,33 @@ class FinancialDocumentService
      */
     private function financialBranchScope(int $tenantId, int $workspaceId, User $actor): ?array
     {
-        $accountIsEnabled = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
-        $tenantMembershipIsActive = DB::table('tenant_user')
+        $shouldLock = DB::transactionLevel() > 0;
+
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenantId)
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembership = $tenantMembershipQuery->first(['user_id']);
 
-        abort_unless($accountIsEnabled && $tenantMembershipIsActive, 403);
+        abort_unless($account && $account->disabled_at === null && $tenantMembership, 403);
 
-        $membership = DB::table('workspace_user')
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first(['role']);
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
         abort_unless($membership, 403);
 
@@ -65,12 +74,22 @@ class FinancialDocumentService
             return null;
         }
 
-        return DB::table('branch_memberships')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->pluck('branch_id')
+        $branchMemberships = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actor->getKey())
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active');
+        if ($shouldLock) {
+            $branchMemberships->lockForUpdate();
+        }
+
+        return $branchMemberships->pluck('memberships.branch_id')
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values()
@@ -89,19 +108,32 @@ class FinancialDocumentService
         int $workspaceId,
         User $actor,
     ): ?array {
-        $accountIsEnabled = DB::table('users')->where('id', $actor->getKey())->whereNull('disabled_at')->exists();
-        $tenantMembershipExists = $accountIsEnabled && DB::table('tenant_user')
+        $shouldLock = DB::transactionLevel() > 0;
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenantId)
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembershipExists = $account !== null
+            && $account->disabled_at === null
+            && $tenantMembershipQuery->first(['user_id']) !== null;
 
-        $membership = DB::table('workspace_user')
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first(['role']);
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
         if (! $tenantMembershipExists || ! $membership) {
             return [];
@@ -117,13 +149,24 @@ class FinancialDocumentService
             return null;
         }
 
-        return DB::table('branch_memberships')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->orderBy('branch_id')
-            ->pluck('branch_id')
+        $branchMemberships = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actor->getKey())
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active');
+        if ($shouldLock) {
+            $branchMemberships->lockForUpdate();
+        }
+
+        return $branchMemberships
+            ->orderBy('memberships.branch_id')
+            ->pluck('memberships.branch_id')
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values()
@@ -241,10 +284,31 @@ class FinancialDocumentService
     private function workspace(int $workspaceId, User $actor, bool $write = false, ?string $additionalViewPermission = null): array
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
+        $shouldLock = DB::transactionLevel() > 0;
+
+        if ($shouldLock) {
+            $account = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->lockForUpdate()
+                ->first(['disabled_at']);
+            abort_unless($account && $account->disabled_at === null, 403);
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['user_id']);
+            abort_unless($tenantMembership, 403);
+        }
+
+        $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
 
         if ($write) {
             $this->authorization->assertCanManage($workspace, $tenant, $actor, true);
