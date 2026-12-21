@@ -59,6 +59,7 @@ type WorkflowEvent = {
     id: number;
     itemId: number;
     revision: number;
+    changedFields: string[];
     eventType: string;
     fromStatus: string | null;
     fromStatusLabel: string | null;
@@ -163,9 +164,11 @@ function ItemCard({
         const details = Object.fromEntries(
             fields.map((field) => [
                 field.key,
-                item.editableDetails[field.key] === null || item.editableDetails[field.key] === undefined
-                    ? ''
-                    : String(item.editableDetails[field.key]),
+                field.type === 'datetime-local'
+                    ? String(item.editableDetails[field.key] ?? '').replace(' ', 'T').slice(0, 16)
+                    : item.editableDetails[field.key] === null || item.editableDetails[field.key] === undefined
+                        ? ''
+                        : String(item.editableDetails[field.key]),
             ]),
         );
 
@@ -325,6 +328,7 @@ function ItemCard({
                         {Object.entries(editForm.errors).filter(([key]) => key.startsWith('details.')).map(([key, message]) => (
                             <InputError key={key} message={message} />
                         ))}
+                        {editForm.errors.details && <InputError message={editForm.errors.details} />}
                         {editForm.errors.revision && <InputError message={editForm.errors.revision} />}
                         {editForm.errors.idempotency_key && <InputError message={editForm.errors.idempotency_key} />}
                     </div>
@@ -650,7 +654,10 @@ export default function IndustryWorkflowsIndex({
                                             <span className="text-muted-foreground">{event.actor}</span>
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {event.fromStatusLabel ? event.fromStatusLabel + ' ← ' : ''}{event.toStatusLabel} · {event.itemTitle ?? 'پرونده'} · نسخه {event.revision}
+                                            {event.eventType === 'details_updated'
+                                                ? 'فیلدهای به‌روزشده: ' + (event.changedFields ?? []).join('، ')
+                                                : (event.fromStatusLabel ? event.fromStatusLabel + ' ← ' : '') + event.toStatusLabel}
+                                            {' · '}{event.itemTitle ?? 'پرونده'} · نسخه {event.revision}
                                         </p>
                                     </div>
                                     <time className="text-xs text-muted-foreground" dir="ltr">{event.createdAt ?? '—'}</time>
