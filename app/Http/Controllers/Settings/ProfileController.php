@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\PlatformMissions\MissionEvaluator;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -59,21 +60,33 @@ class ProfileController extends Controller
         FlameAvatarPreferenceRequest $request,
         LenyaClubExperienceService $experience,
     ): RedirectResponse {
-        $user = $request->user();
+        $userId = (int) $request->user()->getAuthIdentifier();
         $avatar = $request->validated('flame_avatar_figure');
-        $profile = $experience->profile($user);
-        $requiredXp = FlameAvatarCatalog::requiredXp($avatar, $profile['levels']);
-        $currentXp = (int) $profile['totalXp'];
 
-        if ($currentXp < $requiredXp && $user->flame_avatar_figure !== $avatar) {
-            throw ValidationException::withMessages([
-                'flame_avatar_figure' => 'برای باز کردن این شخصیت به '.$requiredXp.' امتیاز تجربه نیاز داری.',
-            ]);
-        }
+        DB::transaction(function () use ($userId, $avatar, $experience): void {
+            $user = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $user->forceFill([
-            'flame_avatar_figure' => $avatar,
-        ])->save();
+            if ($user->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot change profile preferences.');
+            }
+
+            $profile = $experience->profile($user);
+            $requiredXp = FlameAvatarCatalog::requiredXp($avatar, $profile['levels']);
+            $currentXp = (int) $profile['totalXp'];
+
+            if ($currentXp < $requiredXp && $user->flame_avatar_figure !== $avatar) {
+                throw ValidationException::withMessages([
+                    'flame_avatar_figure' => 'برای باز کردن این شخصیت به '.$requiredXp.' امتیاز تجربه نیاز داری.',
+                ]);
+            }
+
+            $user->forceFill([
+                'flame_avatar_figure' => $avatar,
+            ])->save();
+        }, 3);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -85,16 +98,30 @@ class ProfileController extends Controller
 
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $user = $request->user();
-        $user->fill($request->safe()->except(['current_password']));
+        $userId = (int) $request->user()->getAuthIdentifier();
+        $validated = $request->safe()->except(['current_password']);
 
-        $emailChanged = $user->isDirty('email');
+        $user = DB::transaction(function () use ($userId, $validated): User {
+            $lockedUser = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($emailChanged) {
-            $user->email_verified_at = null;
-        }
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot update their profile.');
+            }
 
-        $user->save();
+            $lockedUser->fill($validated);
+            if ($lockedUser->isDirty('email')) {
+                $lockedUser->email_verified_at = null;
+            }
+
+            $lockedUser->save();
+
+            return $lockedUser;
+        }, 3);
+
+        $emailChanged = $user->wasChanged('email');
 
         app(MissionEvaluator::class)->evaluate($user, 'user.profile_completed');
 
@@ -126,6 +153,10 @@ class ProfileController extends Controller
                 ->whereKey($user->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot delete their account through an authenticated session.');
+            }
 
             if (! $this->canDeleteAccount($lockedUser)) {
                 throw ValidationException::withMessages([
