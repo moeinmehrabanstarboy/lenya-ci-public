@@ -1325,6 +1325,30 @@ final class WorkspaceIndustryWorkflowService
                 (string) ($details['order_reference'] ?? ''),
             );
 
+            $orderReference = Str::upper(trim((string) ($details['order_reference'] ?? '')));
+            $duplicateOrderReference = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'distribution')
+                ->where('record_type', 'delivery_stop')
+                ->where('details->run_reference', $runReference)
+                ->when(
+                    $excludeItemId !== null,
+                    static fn ($query) => $query->where('id', '<>', $excludeItemId),
+                )
+                ->lockForUpdate()
+                ->get(['details'])
+                ->contains(static fn (IndustryWorkflowItem $existingStop): bool =>
+                    Str::upper(trim((string) ($existingStop->details['order_reference'] ?? ''))) === $orderReference
+                );
+
+            if ($duplicateOrderReference) {
+                throw ValidationException::withMessages([
+                    'details.order_reference' => 'برای این سفارش در همین سری ارسال توقف دیگری ثبت شده است.',
+                ]);
+            }
+
             $duplicateSequence = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1374,6 +1398,12 @@ final class WorkspaceIndustryWorkflowService
         if ($normalized === [] || count($normalized) > 500) {
             throw ValidationException::withMessages([
                 'details.order_references' => 'فهرست سفارش‌های سری ارسال معتبر نیست.',
+            ]);
+        }
+
+        if (count(array_unique($normalized)) !== count($normalized)) {
+            throw ValidationException::withMessages([
+                'details.order_references' => 'شماره هر سفارش فقط یک‌بار در فهرست سری ارسال قابل ثبت است.',
             ]);
         }
 
