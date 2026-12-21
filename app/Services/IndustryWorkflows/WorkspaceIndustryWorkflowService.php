@@ -717,21 +717,25 @@ final class WorkspaceIndustryWorkflowService
     private function context(Workspace $workspace, Branch $branch, User $actor, bool $forWrite): array
     {
         $tenant = $this->currentTenant->require();
+        $shouldLock = $forWrite && DB::transactionLevel() > 0;
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspace->getKey());
 
-        if ($forWrite) {
+        if ($shouldLock) {
             $workspaceQuery->lockForUpdate();
         }
 
         $lockedWorkspace = $workspaceQuery->firstOrFail();
-        $lockedBranch = Branch::query()
+        $branchQuery = Branch::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('status', 'active')
-            ->whereKey($branch->getKey())
-            ->firstOrFail();
+            ->whereKey($branch->getKey());
+        if ($shouldLock) {
+            $branchQuery->lockForUpdate();
+        }
+        $lockedBranch = $branchQuery->firstOrFail();
 
         if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
             throw new AuthorizationException('گردش‌کار تخصصی فقط در فضای کاری تجاری فعال مجاز است.');
@@ -739,20 +743,23 @@ final class WorkspaceIndustryWorkflowService
 
         $profile = $this->profileAccess->profile($lockedWorkspace);
         $this->profileAccess->assertSupportsModule($lockedWorkspace, 'industry_workflows');
-        $membership = $this->membership($tenant, $lockedWorkspace, $actor);
+        $membership = $this->membership($tenant, $lockedWorkspace, $actor, $shouldLock);
         $branchScope = $this->financialAuthorization->branchScope($lockedWorkspace, $tenant, $actor);
 
         if ($branchScope !== null && ! in_array((int) $lockedBranch->getKey(), $branchScope, true)) {
             throw new AuthorizationException('این شعبه در محدوده دسترسی شما نیست.');
         }
 
-        $branchMembership = DB::table('branch_memberships')
+        $branchMembershipQuery = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('branch_id', $lockedBranch->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first(['role']);
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $branchMembershipQuery->lockForUpdate();
+        }
+        $branchMembership = $branchMembershipQuery->first(['role']);
         $isBranchViewer = $branchMembership?->role === 'viewer';
         $canManage = ! $isBranchViewer
             && $this->permissions->allows($membership->role, 'industry_workflows.manage', (int) $lockedWorkspace->getKey());
@@ -1373,20 +1380,34 @@ final class WorkspaceIndustryWorkflowService
         }
     }
 
-    private function membership(Tenant $tenant, Workspace $workspace, User $actor): object
+    private function membership(Tenant $tenant, Workspace $workspace, User $actor, bool $forWrite = false): object
     {
-        $accountIsEnabled = DB::table('users')->where('id', $actor->getKey())->whereNull('disabled_at')->exists();
-        $tenantMembership = $accountIsEnabled && DB::table('tenant_user')
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
-        $membership = DB::table('workspace_user')
+            ->where('status', 'active');
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembership = $accountIsEnabled
+            && $tenantMembershipQuery->first(['user_id']) !== null;
+
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first(['role']);
+            ->where('status', 'active');
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
         if (! $tenantMembership || ! $membership) {
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
