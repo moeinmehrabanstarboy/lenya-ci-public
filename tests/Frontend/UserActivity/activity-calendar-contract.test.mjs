@@ -19,7 +19,10 @@ void test('dashboard mounts a private activity calendar near its account overvie
     );
     assert.match(component, /fetch\('\/dashboard\/activity\?/);
     assert.match(component, /fetch\(\s*'\/dashboard\/activity\/day\?/);
-    assert.match(component, /router\.patch\(\s*'\/dashboard\/activity\/timezone'/);
+    assert.match(
+        component,
+        /router\.patch\(\s*'\/dashboard\/activity\/timezone'/,
+    );
 });
 
 void test('activity graph renders accessible locale-aware five-level calendar controls', () => {
