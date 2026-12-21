@@ -43,10 +43,17 @@ final class ToolPermissionGuard
             throw new AuthorizationException('The active tenant or workspace context is invalid.');
         }
 
-        $accountIsEnabled = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
+        $accountQuery = DB::table('users')
+            ->where('id', $actor->getKey());
+
+        // Serialize approvals/execution with account suspension. The account
+        // update must wait until an in-flight authorized action transaction ends.
+        if (DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
         $workspaceIsAvailable = DB::table('workspaces')
             ->where('id', $workspaceId)
             ->where('tenant_id', $tenantId)
