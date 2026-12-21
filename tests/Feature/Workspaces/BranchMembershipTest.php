@@ -488,7 +488,20 @@ class BranchMembershipTest extends TestCase
             'status' => 'inactive',
         ]);
 
-        $service->update($source, $owner, $staff, null, 'active'); // the state remains blocked
+        try {
+            $service->transfer($source, $owner, $staff, (int) $destination->getKey());
+            $this->fail('A disabled main account cannot be transferred to another Branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('member', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $destination->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'active',
+        ]);
     }
 
 
