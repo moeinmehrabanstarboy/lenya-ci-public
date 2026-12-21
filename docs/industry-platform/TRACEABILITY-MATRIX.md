@@ -141,3 +141,14 @@ The Industry Workflow reads the Manufacturing order only. Manufacturing retains 
 - The existing same-tenant/Workspace/branch, product name/SKU and exact produced-quantity checks remain in force.
 - The new Feature fixture includes a completed order with no posted output receipt and confirms it is rejected. The positive case includes both the output row and canonical inventory movement. No additional stock movement or ledger post is created by the Industry Workflow.
 - No migration was added; inventory and WIP ownership remain inside Manufacturing. Regression tests are authored but not executed pending final validation.
+
+
+## Traceability read-model and manual outbound adjustments
+
+| Capability | Data source / guard | Boundary |
+|---|---|---|
+| Active trace balances | Traceability units with positive remaining quantity, joined to same-tenant/Workspace product and warehouse; branch-scoped by visible warehouse IDs | Read-only UI; no edit/delete actions |
+| Immutable trace history | Traceability event ledger joined to lot/serial identity and warehouse endpoints | Branch reads restricted to events whose source/destination warehouse is visible |
+| Manual lot outbound | Optional exact lot filter; otherwise trace service applies FEFO ordering | Canonical inventory movement remains the quantity/valuation authority |
+| Manual serial outbound | Exact number of unique serials equal to the normalized base quantity | Rejects ambiguous quantity-only serial output |
+| Stocktake variance | Existing quick/staged stocktake refuses a non-zero delta for traceable products | Prevents WAC balance diverging from trace units until identity-aware count allocation exists |
