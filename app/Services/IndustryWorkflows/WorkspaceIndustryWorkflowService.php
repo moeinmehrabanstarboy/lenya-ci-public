@@ -176,6 +176,12 @@ final class WorkspaceIndustryWorkflowService
                         : ($record['statuses'][$event->from_status] ?? $event->from_status),
                     'toStatus' => $event->to_status,
                     'toStatusLabel' => $record['statuses'][$event->to_status] ?? $event->to_status,
+                    'changedFields' => $event->event_type === 'details_updated'
+                        ? array_values(array_filter(array_map(
+                            static fn (string $fieldKey): ?string => $record['fields'][$fieldKey]['label'] ?? null,
+                            $event->payload['changed_fields'] ?? [],
+                        )))
+                        : [],
                     'itemTitle' => $event->item?->title,
                     'actor' => $event->actor?->name ?? 'سامانه',
                     'createdAt' => $event->created_at?->toIso8601String(),
