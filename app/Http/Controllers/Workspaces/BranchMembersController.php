@@ -160,17 +160,6 @@ class BranchMembersController extends Controller
                 continue;
             }
 
-            if ((string) $membership->status === $validated['status']) {
-                $results[] = [
-                    'userId' => (int) $userId,
-                    'name' => $memberName,
-                    'outcome' => 'unchanged',
-                    'message' => 'وضعیت عضویت از قبل همین مقدار است.',
-                ];
-
-                continue;
-            }
-
             try {
                 $member = User::query()->whereKey((int) $userId)->firstOrFail();
 
