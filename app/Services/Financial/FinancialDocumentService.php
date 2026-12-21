@@ -29,6 +29,7 @@ class FinancialDocumentService
         private readonly ChartOfAccounts $chart,
         private readonly PostFinancialJournalEntry $journals,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly ResolveFinancialExchangeRate $exchangeRateResolver,
         private readonly ReconcileProcurementBudgetCommitment $budgetCommitmentReconciliation,
     ) {}
 
@@ -263,7 +264,7 @@ class FinancialDocumentService
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
+            ->first(['tenant_id', 'workspace_id', 'currency', 'timezone', 'currency_precision', 'rounding_mode']);
 
         abort_unless($organization, 404);
 
@@ -306,7 +307,7 @@ class FinancialDocumentService
         );
     }
 
-    private function fxRate(object $organization, string $currency, mixed $rate): string
+    private function fxRate(object $organization, string $currency, mixed $rate, ?string $effectiveOn = null): string
     {
         $baseCurrency = strtoupper((string) $organization->currency);
 
@@ -314,10 +315,17 @@ class FinancialDocumentService
             return '1.0000';
         }
 
-        if (! is_string($rate) && ! is_int($rate)) {
-            throw ValidationException::withMessages([
-                'exchange_rate' => 'برای ارز متفاوت از ارز مبنای سازمان، نرخ تبدیل الزامی است.',
-            ]);
+        if ((! is_string($rate) && ! is_int($rate)) || trim((string) $rate) === '') {
+            $date = $effectiveOn
+                ?? CarbonImmutable::now((string) $organization->timezone)->toDateString();
+
+            return $this->exchangeRateResolver->execute(
+                (int) $organization->tenant_id,
+                (int) $organization->workspace_id,
+                $baseCurrency,
+                $currency,
+                $date,
+            );
         }
 
         $normalized = $this->currencyPolicy->normalize((string) $rate, 4);
@@ -1049,7 +1057,7 @@ class FinancialDocumentService
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = $this->currencyPolicy->assertCurrency((string) $payable->currency);
-            $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
+            $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null, (string) $payable->issue_date);
             $baseTotal = $this->baseAmount((string) $payable->total_amount, $rate, $organization);
 
             $items = DB::table('financial_payable_items')
