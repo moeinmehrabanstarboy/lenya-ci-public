@@ -147,11 +147,19 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
 
                 {distributionFulfilment ? (
                     <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
-                        <div>
-                            <h2 className="font-semibold">تطبیق سری‌های ارسال و مانیفست سفارش</h2>
-                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                                آمار فقط از توقف‌های همین شعبه و پیوندهای معتبر به سفارش‌های نهایی‌شده محاسبه می‌شود؛ اطلاعات مشتری، شماره سفارش و مبالغ نمایش داده نمی‌شوند.
-                            </p>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <h2 className="font-semibold">تطبیق سری‌های ارسال و مانیفست سفارش</h2>
+                                <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                    آمار فقط از توقف‌های همین شعبه و پیوندهای معتبر به سفارش‌های نهایی‌شده محاسبه می‌شود؛ اطلاعات مشتری، شماره سفارش و مبالغ نمایش داده نمی‌شوند.
+                                </p>
+                            </div>
+                            <a
+                                href={branchBase + '/reports/distribution-fulfilment.csv'}
+                                className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted"
+                            >
+                                خروجی تطبیق ارسال (CSV)
+                            </a>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                             <Metric label="کل سری‌های ارسال" value={distributionFulfilment.totalRuns} icon={<ClipboardList className="size-4" />} />
