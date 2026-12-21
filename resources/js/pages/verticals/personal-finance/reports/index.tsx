@@ -173,7 +173,10 @@ export default function PersonalFinanceReports({
             live
             actions={
                 <Button asChild variant="outline">
-                    <a href={'/personal-finance/reports/export?' + query} download>
+                    <a
+                        href={'/personal-finance/reports/export?' + query}
+                        download
+                    >
                         <Download className="ms-2 size-4" /> خروجی CSV
                     </a>
                 </Button>
@@ -411,10 +414,14 @@ export default function PersonalFinanceReports({
                                 </div>
                                 <ProgressLine
                                     value={item.share}
-                                    label={translate(locale, 'personalFinance.reports.expenseShare', {
-                                        name: item.name,
-                                        currency: item.currency,
-                                    })}
+                                    label={translate(
+                                        locale,
+                                        'personalFinance.reports.expenseShare',
+                                        {
+                                            name: item.name,
+                                            currency: item.currency,
+                                        },
+                                    )}
                                 />
                                 <p className="text-xs text-muted-foreground">
                                     {new Intl.NumberFormat('fa-IR', {

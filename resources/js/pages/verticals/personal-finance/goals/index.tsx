@@ -448,7 +448,11 @@ export default function PersonalFinanceGoals({
                                             0,
                                             Math.min(100, progress),
                                         )}
-                                        label={translate(locale, 'personalFinance.goals.progress', { name: goal.name })}
+                                        label={translate(
+                                            locale,
+                                            'personalFinance.goals.progress',
+                                            { name: goal.name },
+                                        )}
                                         color={
                                             reached
                                                 ? 'bg-emerald-500'

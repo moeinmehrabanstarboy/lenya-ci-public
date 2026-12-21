@@ -2682,7 +2682,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.budgets.usage.archived': 'Last recorded usage',
         'personalFinance.budgets.usage.progress': 'Budget usage for {name}',
         'personalFinance.goals.progress': 'Progress for goal {name}',
-        'personalFinance.reports.expenseShare': 'Expense share for {name} {currency}',
+        'personalFinance.reports.expenseShare':
+            'Expense share for {name} {currency}',
         'personalFinance.budgets.amount.actual': 'Actual usage',
         'personalFinance.budgets.amount.target': 'Budget limit',
         'personalFinance.budgets.amount.exceeded': 'Over limit',
@@ -5304,7 +5305,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.budgets.usage.progress':
             'Utilisation du budget {name}',
         'personalFinance.goals.progress': 'Progression de l’objectif {name}',
-        'personalFinance.reports.expenseShare': 'Part des dépenses de {name} {currency}',
+        'personalFinance.reports.expenseShare':
+            'Part des dépenses de {name} {currency}',
         'personalFinance.budgets.amount.actual': 'Consommation réelle',
         'personalFinance.budgets.amount.target': 'Plafond défini',
         'personalFinance.budgets.amount.exceeded': 'Dépassement',
@@ -6703,7 +6705,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'personalFinance.budgets.usage.progress':
             'Использование бюджета «{name}»',
         'personalFinance.goals.progress': 'Прогресс цели «{name}»',
-        'personalFinance.reports.expenseShare': 'Доля расходов «{name}» {currency}',
+        'personalFinance.reports.expenseShare':
+            'Доля расходов «{name}» {currency}',
         'personalFinance.budgets.amount.actual': 'Фактические расходы',
         'personalFinance.budgets.amount.target': 'Установленный лимит',
         'personalFinance.budgets.amount.exceeded': 'Превышение лимита',
