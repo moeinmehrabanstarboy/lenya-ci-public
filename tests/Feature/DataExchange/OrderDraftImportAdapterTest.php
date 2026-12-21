@@ -204,8 +204,8 @@ final class OrderDraftImportAdapterTest extends TestCase
             (int) $tenant->getKey(),
             (int) $workspace->getKey(),
         );
-        $this->assertArrayHasKey('warehouse_id', $errors);
-        $this->assertArrayHasKey('product_id', $errors);
+        $this->assertArrayHasKey('warehouse_code', $errors);
+        $this->assertArrayHasKey('product_sku', $errors);
 
         $customer = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'مشتری فضای اول',
