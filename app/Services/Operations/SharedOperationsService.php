@@ -59,6 +59,7 @@ class SharedOperationsService
         $tenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $actor->id)
+            ->where('status', 'active')
             ->exists();
 
         $membership = $tenantMembership
