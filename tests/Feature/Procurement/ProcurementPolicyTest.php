@@ -1254,6 +1254,63 @@ class ProcurementPolicyTest extends TestCase
                 'unit_price' => '11.7500',
             ]],
         ];
+        $assertQuoteRejected = function (array $invalidQuote, string $field, string $reason) use ($procurement, $workspace, $requestId, $manager): void {
+            try {
+                $procurement->addQuote($workspace, $requestId, $manager, $invalidQuote);
+                $this->fail($reason);
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey($field, $exception->errors());
+            }
+        };
+
+        $expiredQuote = $quoteData;
+        $expiredQuote['valid_until'] = now()->subDay()->toDateString();
+        $assertQuoteRejected(
+            $expiredQuote,
+            'valid_until',
+            'A supplier quote that has already expired must be rejected.',
+        );
+
+        $foreignCurrencyQuote = $quoteData;
+        $foreignCurrencyQuote['currency'] = strtoupper($request->currency) === 'USD' ? 'EUR' : 'USD';
+        $assertQuoteRejected(
+            $foreignCurrencyQuote,
+            'currency',
+            'Supplier quotes must use the requisition currency in V1.',
+        );
+
+        $wrongProductQuote = $quoteData;
+        $wrongProductQuote['items'][0]['product_id'] = $productId + 9999;
+        $assertQuoteRejected(
+            $wrongProductQuote,
+            'items',
+            'A supplier quote cannot add a product that is absent from the approved requisition.',
+        );
+
+        $wrongQuantityQuote = $quoteData;
+        $wrongQuantityQuote['items'][0]['quantity'] = '1.0000';
+        $assertQuoteRejected(
+            $wrongQuantityQuote,
+            'items',
+            'Supplier quote quantities must match the approved requisition.',
+        );
+
+        $wrongUnitQuote = $quoteData;
+        $wrongUnitQuote['items'][0]['unit_id'] = $unitId + 9999;
+        $assertQuoteRejected(
+            $wrongUnitQuote,
+            'items',
+            'Supplier quote units must match the approved requisition.',
+        );
+
+        $missingLineQuote = $quoteData;
+        $missingLineQuote['items'] = [];
+        $assertQuoteRejected(
+            $missingLineQuote,
+            'items',
+            'A supplier quote must cover every requested item.',
+        );
+
         $quoteId = $procurement->addQuote($workspace, $requestId, $manager, $quoteData);
         $retriedQuoteId = $procurement->addQuote($workspace, $requestId, $manager, $quoteData);
 
@@ -1270,6 +1327,36 @@ class ProcurementPolicyTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('quote_reference', $exception->errors());
         }
+
+        DB::table('procurement_supplier_quotes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $quoteId)
+            ->update(['valid_until' => now()->subDay()->toDateString()]);
+
+        try {
+            $procurement->awardQuote(
+                $workspace,
+                $requestId,
+                $quoteId,
+                $manager,
+                'پیشنهاد منقضی',
+            );
+            $this->fail('An expired submitted quote must not be awarded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quote', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_supplier_quotes', [
+            'id' => $quoteId,
+            'status' => 'submitted',
+        ]);
+
+        DB::table('procurement_supplier_quotes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $quoteId)
+            ->update(['valid_until' => now()->addDays(14)->toDateString()]);
 
         $procurement->awardQuote(
             $workspace,
