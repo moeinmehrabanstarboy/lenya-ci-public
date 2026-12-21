@@ -1,15 +1,19 @@
+import { usePage } from '@inertiajs/react';
 import { usePasskeyRegister } from '@laravel/passkeys/react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type Props = {
     onSuccess: () => void;
 };
 
 export default function PasskeyRegistration({ onSuccess }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const [name, setName] = useState(() => {
         const ua = navigator.userAgent;
 
@@ -59,7 +63,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
     if (!isSupported) {
         return (
             <div className="text-sm text-muted-foreground">
-                این مرورگر از کلید عبور پشتیبانی نمی‌کند.
+                {translate(locale, 'security.passkeys.unsupported')}
             </div>
         );
     }
@@ -67,29 +71,30 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
     if (!showForm) {
         return (
             <Button variant="outline" onClick={() => setShowForm(true)}>
-                افزودن کلید عبور
+                {translate(locale, 'security.passkeys.action.add')}
             </Button>
         );
     }
 
     return (
         <form
+            dir={direction}
             onSubmit={handleSubmit}
             className="lenya-passkey-registration-form space-y-4 rounded-xl border p-4"
         >
             <div className="grid gap-2">
-                <Label htmlFor="passkey-name">نام کلید عبور</Label>
+                <Label htmlFor="passkey-name">{translate(locale, 'security.passkeys.name')}</Label>
                 <Input
                     id="passkey-name"
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="برای نمونه: لپ‌تاپ، تلفن همراه"
+                    placeholder={translate(locale, 'security.passkeys.namePlaceholder')}
                     className="mt-1 block w-full"
                     autoFocus
                 />
                 <p className="text-xs text-muted-foreground">
-                    با انتخاب نام، می‌توانید بعداً این کلید عبور را تشخیص دهید.
+                    {translate(locale, 'security.passkeys.nameHint')}
                 </p>
             </div>
 
@@ -97,10 +102,10 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
             <div className="flex gap-2">
                 <Button type="submit" disabled={isLoading || !name.trim()}>
-                    {isLoading ? 'در حال ثبت...' : 'ثبت کلید عبور'}
+                    {isLoading ? translate(locale, 'security.passkeys.action.registering') : translate(locale, 'security.passkeys.action.register')}
                 </Button>
                 <Button type="button" variant="ghost" onClick={handleCancel}>
-                    انصراف
+                    {translate(locale, 'security.passkeys.cancel')}
                 </Button>
             </div>
         </form>
