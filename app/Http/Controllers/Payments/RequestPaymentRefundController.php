@@ -43,7 +43,7 @@ class RequestPaymentRefundController extends Controller
                 ]);
             }
 
-            $vandarRefunds->requestFullRefund($payment);
+            $vandarRefunds->requestFullRefund($payment, $actorId);
 
             return back()->with('success', 'درخواست بازپرداخت وندار ثبت شد و تا تأیید نهایی در وضعیت انتظار باقی می‌ماند.');
         }
@@ -54,7 +54,7 @@ class RequestPaymentRefundController extends Controller
             ]);
         }
 
-        $refundedPayment = $stripeRefunds->requestFullRefund($payment);
+        $refundedPayment = $stripeRefunds->requestFullRefund($payment, $actorId);
 
         return back()->with(
             'success',
