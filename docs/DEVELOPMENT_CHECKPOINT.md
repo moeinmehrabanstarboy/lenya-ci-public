@@ -2597,3 +2597,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Tests, formatting, static analysis, dependency audit, migrations and browser checks were not run in this stage by explicit instruction; execute the full validation matrix at the final stage only.
 - WAMP/browser acceptance remains pending.
 - Next implementation focus: profile/domain settings and operational/reporting gaps where behavior is grounded in implemented domain contracts, then final test/quality/security stage. Keep all commits on this feature branch and do not merge.
+
+
+## Industry Pack continuation — Rental operations and fixed-asset verification — 2026-12-21
+
+- Active feature branch: `feature/lenya-industry-pack-platform`; starting implementation HEAD for this increment: `efec872ba5418a50f2e4d8f82a0bd0dc7bf3fcc0`.
+- Added a versioned Rental settings schema and upgrade path, and consumed the settings in booking defaults and the monthly rental calendar.
+- Added scheduled/in-progress maintenance events to the rental calendar and a bounded branch-level utilization CSV with overlap-safe day calculations and no customer or finance fields.
+- Added audited physical fixed-asset verification, including found/missing, observed condition/location/custodian and notes. Missing assets are not automatically disposed or written off and no journal is posted.
+- Tests and all validation remain deferred until the end of the development phase, as requested. No local WAMP/browser acceptance is claimed.
+- No edits to `development` or `main`; no merge, rebase, cherry-pick or PR merge.

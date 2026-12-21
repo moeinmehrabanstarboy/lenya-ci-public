@@ -1231,3 +1231,16 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No tests were run or test files changed in this implementation stage; all test execution remains deferred until the final stage.
 - Exact implementation SHA and CI have not been validated; no local WAMP/browser acceptance is claimed.
 - Next: close remaining specialist operational gaps, profile-specific pack configuration, optional capability catalog and source evidence; defer all test work to the final phase.
+
+
+## Industry Pack and operational capability increment — 2026-12-21
+
+- Starting implementation HEAD: `efec872ba5418a50f2e4d8f82a0bd0dc7bf3fcc0`.
+- Rental Pack now has a dedicated server-owned `rental.operations` settings schema, while preserving the previous report preferences for existing stored settings. Trusted pack version is `1.1.0`; active older installs have a direct, audited upgrade action in the Workspace pack manager.
+- Rental preferences are consumed in the application: default booking duration is configurable from 1 to 90 days; the monthly calendar supports Saturday/Sunday/Monday week starts; scheduled and in-progress maintenance windows appear as distinct calendar blocks.
+- Added a branch-scoped asset utilization CSV. It reports per-asset rental days, maintenance days, available days and utilization over a maximum 366-day period; interval union prevents overlapping records being double-counted. Query limits cap 5,000 assets and 25,000 each of bookings/contracts/maintenance. The report excludes customer contact and all monetary values and protects text fields against spreadsheet-formula injection.
+- Added physical fixed-asset verification with found/missing, condition, observed location/custodian and notes. The operation locks the asset, checks the current revision, validates Workspace/branch membership and permission, records an immutable asset event, and preserves the registered status, carrying value and ledger balance. A missing result is an exception signal, not automatic disposal or write-off.
+- Added latest verification attribution and outcome to the fixed-asset read model and event history.
+- No tests, formatter, static analysis, dependency audit, migrations or browser acceptance were run during this development phase. All such work remains deferred to the final validation stage.
+- WAMP/browser acceptance remains outstanding. This branch is not marked merge-ready.
+- Continue only on `feature/lenya-industry-pack-platform`; no merge, rebase, cherry-pick or edits to `development`/`main`.
