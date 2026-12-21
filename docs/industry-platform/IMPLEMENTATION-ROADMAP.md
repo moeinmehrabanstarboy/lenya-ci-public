@@ -348,3 +348,10 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Exclude maintenance notes, customer details, external references and financial fields.
 - [x] Neutralize formula-leading CSV strings and mark the response private/no-store.
 - [ ] Run report regression and exact-head export/browser acceptance during the final validation phase.
+
+
+## Delivered increment — Insurance reference identity integrity — 2026-12-21
+
+- Policy and claim references are now unique case-insensitively within the same tenant, Workspace and branch, including legacy mixed-case values.
+- Claim-to-policy linking resolves the registered policy case-insensitively while retaining strict tenant/Workspace/branch scope and policy lifecycle/date checks.
+- Added Feature coverage for case-variant duplicate policy create/edit, mixed-case policy linkage and duplicate claim identifiers. Tests remain deferred to the consolidated final phase.
