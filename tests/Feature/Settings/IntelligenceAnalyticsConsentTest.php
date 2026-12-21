@@ -313,7 +313,7 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertSame([], $payload['created_tenants']);
         $this->assertCount(1, $payload['personal_tenant_ownerships']);
         $this->assertSame($tenant->getKey(), $payload['personal_tenant_ownerships'][0]['id']);
-        $this->assertSame($creator->getKey(), $payload['personal_tenant_ownerships'][0]['created_by'] ?? null);
+        $this->assertSame($personalOwner->getKey(), $payload['personal_tenant_ownerships'][0]['personal_owner_id']);
     }
 
 
