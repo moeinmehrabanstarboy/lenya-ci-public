@@ -56,7 +56,7 @@ class SharedOperationsService
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
         $this->profileAccess->assertSupportsAnyModule($workspace, $requiredProfileModules);
-        $tenantMembership = DB::table('tenant_user')
+        $tenantMembership = $actor->disabled_at === null && DB::table('tenant_user')
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $actor->id)
             ->where('status', 'active')
