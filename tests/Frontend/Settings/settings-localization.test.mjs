@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
 const read = (path) => readFileSync(fromRoot(path), 'utf8');
 const profile = read('../../../resources/js/pages/settings/profile.tsx');
-const settingsLayout = read('../../../resources/js/layouts/settings/layout.tsx');
+const settingsLayout = read(
+    '../../../resources/js/layouts/settings/layout.tsx',
+);
 const breadcrumbs = read('../../../resources/js/components/breadcrumbs.tsx');
 const privacy = read('../../../resources/js/pages/settings/privacy.tsx');
 const feedback = read('../../../resources/js/pages/settings/feedback.tsx');
@@ -17,7 +19,17 @@ const appearanceTabs = read(
 const avatar = read('../../../resources/js/pages/settings/avatar.tsx');
 const locale = read('../../../resources/js/lib/locale.ts');
 
-const settingsShellKeys = ['settings.layout.title', 'settings.layout.description', 'settings.layout.navAria', 'settings.nav.profile', 'settings.nav.avatar', 'settings.nav.security', 'settings.nav.privacy', 'settings.nav.feedback', 'settings.nav.appearance'];
+const settingsShellKeys = [
+    'settings.layout.title',
+    'settings.layout.description',
+    'settings.layout.navAria',
+    'settings.nav.profile',
+    'settings.nav.avatar',
+    'settings.nav.security',
+    'settings.nav.privacy',
+    'settings.nav.feedback',
+    'settings.nav.appearance',
+];
 
 const settingsKeys = [
     'profile.page.title',
@@ -158,13 +170,14 @@ void test('appearance controls retain accessible selection and locale wiring', (
     );
 });
 
-
-
 void test('avatar gallery uses localized figure names, XP requirements, and save status', () => {
     assert.match(avatar, /normalizeLocale\(localePreference\)/);
     assert.match(avatar, /localeDirection\(locale\)/);
     assert.match(avatar, /dir=\{direction\}/);
-    assert.match(avatar, /new Intl\.NumberFormat\(locale === 'fa' \? 'fa-IR' : locale\)/);
+    assert.match(
+        avatar,
+        /new Intl\.NumberFormat\(locale === 'fa' \? 'fa-IR' : locale\)/,
+    );
     assert.match(avatar, /router\.patch\('\/settings\/avatar'/);
     assert.match(avatar, /flame_avatar_figure: draftAvatar/);
     assert.match(avatar, /disabled=\{locked\}/);
@@ -214,13 +227,19 @@ void test('avatar labels exist in each supported locale', () => {
     ];
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf('    ' + language + ': {');
-        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf('    ' + candidate + ': {', start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
         for (const key of avatarKeys) {
-            assert.ok(dictionary.includes("'" + key + "':"), language + ' is missing ' + key);
+            assert.ok(
+                dictionary.includes("'" + key + "':"),
+                language + ' is missing ' + key,
+            );
         }
     }
 });
@@ -229,7 +248,10 @@ void test('shared settings navigation and breadcrumbs follow the selected locale
     assert.match(settingsLayout, /normalizeLocale\(localePreference\)/);
     assert.match(settingsLayout, /localeDirection\(locale\)/);
     assert.match(settingsLayout, /lang=\{locale\} dir=\{direction\}/);
-    assert.match(settingsLayout, /translate\(locale, 'settings\.layout\.title'\)/);
+    assert.match(
+        settingsLayout,
+        /translate\(locale, 'settings\.layout\.title'\)/,
+    );
     assert.match(settingsLayout, /translate\(locale, item\.title\)/);
     assert.match(breadcrumbs, /translate\(locale, item\.title\)/);
 });
