@@ -1357,6 +1357,7 @@ export default function Dashboard() {
 
                 {archivedWorkspaces.length > 0 && (
                     <WorkspaceGroup
+                        locale={locale}
                         kind="archived"
                         title={translate(locale, 'dashboard.workspace.archived.title')}
                         description={
