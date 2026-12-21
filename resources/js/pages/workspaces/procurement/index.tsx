@@ -162,6 +162,12 @@ type Props = {
                 inspectedAt: string | null;
                 inspectorName: string | null;
                 lastChangedByName: string | null;
+                events: Array<{
+                    type: string;
+                    payload: Record<string, unknown>;
+                    createdAt: string;
+                    actorName: string;
+                }>;
             } | null;
         }>;
     }>;
@@ -325,7 +331,9 @@ function ReceiptInspectionItemCard({
         });
     }
 
-    const needsFollowup = inspection !== null && inspection.status !== 'accepted';
+    const needsFollowup = inspection !== null
+        && inspection.status !== 'accepted'
+        && inspection.resolutionStatus !== 'closed';
 
     return (
         <article className="rounded-xl border bg-background p-3">
@@ -349,6 +357,25 @@ function ReceiptInspectionItemCard({
                     {inspection.reason && <p className="mt-1">شرح: {inspection.reason}</p>}
                     {inspection.resolutionReference && <p className="mt-1">مرجع پیگیری: {inspection.resolutionReference}</p>}
                     {inspection.resolutionNote && <p className="mt-1">آخرین اقدام: {inspection.resolutionNote}</p>}
+                    {inspection.events.length > 0 && (
+                        <details className="mt-2 border-t pt-2">
+                            <summary className="cursor-pointer font-semibold">تاریخچه بازرسی و پیگیری ({inspection.events.length})</summary>
+                            <ol className="mt-2 space-y-2">
+                                {inspection.events.map((event, index) => (
+                                    <li key={event.type + '-' + event.createdAt + '-' + index} className="rounded-md border bg-background p-2">
+                                        <div className="flex flex-wrap justify-between gap-2">
+                                            <span className="font-medium">{event.type === 'inspection_recorded' ? 'نتیجه بازرسی ثبت شد' : 'پیگیری مغایرت به‌روزرسانی شد'}</span>
+                                            <time>{new Date(event.createdAt).toLocaleString('fa-IR')}</time>
+                                        </div>
+                                        <p className="mt-1">{event.actorName}</p>
+                                        {typeof event.payload.reason === 'string' && <p className="mt-1">{event.payload.reason}</p>}
+                                        {typeof event.payload.resolution_note === 'string' && <p className="mt-1">{event.payload.resolution_note}</p>}
+                                        {typeof event.payload.resolution_reference === 'string' && <p className="mt-1">مرجع: {event.payload.resolution_reference}</p>}
+                                    </li>
+                                ))}
+                            </ol>
+                        </details>
+                    )}
                 </div>
             )}
 
@@ -1374,9 +1401,8 @@ export default function WorkspaceProcurement({
                 </BusinessTaskSection>
 
                 <BusinessTaskSection
-                    title="بازرسی و مغایرت رسیدهای خرید"
+                    title={<span className="flex items-center gap-2"><ClipboardCheck className="size-5 text-muted-foreground" />بازرسی و مغایرت رسیدهای خرید</span>}
                     description="رسیدهای سفارش‌های ایجادشده از تدارکات را بررسی کنید؛ ثبت بازرسی و پیگیری به تاریخچه می‌افزاید و جایگزین سند برگشت خرید نیست."
-                    icon={<ClipboardCheck className="size-5" />}
                 >
                     {receiptInspections.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-6 text-center">
