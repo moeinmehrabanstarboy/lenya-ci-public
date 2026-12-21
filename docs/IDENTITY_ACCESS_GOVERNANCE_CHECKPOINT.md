@@ -224,3 +224,24 @@ Continue the focused authorization review of remaining Workspace data, financial
 - Additional AI knowledge lifecycle hardening: workspace knowledge authorization now locks the account row when invoked within a transaction; ingestion rechecks management authorization inside the persistence transaction; the legacy direct source-delete path now rechecks authorization and locks the source before marking it for deletion, then performs storage cleanup and quota release after the database transaction.
 - Added disabled-account regression coverage for voice session creation and TTS. These tests are authored but remain unexecuted.
 - Latest implementation commit before this checkpoint update: `9c28ac70a8f6408afb0a8f0adf30b3f14beae69b`. Concurrent `development` HEAD observed: `1af8df71e54f4aeffdc96bd8ace864d7a8a2c97e`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+### Workspace restore service authorization hardening — 2026-12-21
+
+- Resumed from the actual branch history. The mission branch existed and was already active; no branch recreation or history rewrite was performed.
+- Current branch at the start of this continuation was `3edfaf392657fe61a0a60d7fa52ca11f43d85a9a`. Recent existing commits also include the ownership-transfer sender-disable cancellation and disabled-account point-ledger guards.
+- Identified a service-boundary gap in `RestoreBusinessWorkspace`: the controller's web middleware protected normal requests, but direct/internal service invocation checked only the active Workspace owner row and did not independently recheck the persisted account and Tenant membership state.
+- Added a user-row lock and persisted `disabled_at` check, plus an active `tenant_user` membership check under lock, before allowing Workspace restoration. The existing owner-only rule, archived-state validation, plan quota check, and audit event remain intact.
+- Added regression cases for direct service calls by a disabled account and a suspended Tenant member in `tests/Feature/Workspaces/WorkspaceArchiveLifecycleTest.php`.
+- Changed files in this continuation:
+  - `app/Services/Workspaces/RestoreBusinessWorkspace.php`
+  - `tests/Feature/Workspaces/WorkspaceArchiveLifecycleTest.php`
+  - `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`
+- Implementation commits in this continuation: `40deb1e447105980fc1e1c04095a863cb61225bc`, `392133b6a1c6d35565a46b501ddddc1894886623`, `b6bed99c91330644b8f08c406185b8d454f9cdc7`, `9da3fe36994f265b9fb7a1024034ba403d2daf6a`, `774560e360136e8047e750f9cf79424f93ee3a9d`, and import normalization commit `fa51a02e8ac2716884065bde16e57365f6730aba`.
+- Validation status: source reviewed; automated tests, formatter, static analysis, migration checks, frontend checks, and CI have not been run. The two new regression tests are authored but unexecuted, in accordance with the mission's final-validation order.
+- Repository snapshot after implementation: `development` observed at `864d9b52987b97058cf1b71a14f1f0a7f5ebb3ef`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed. The mission branch remains isolated and diverged from current development (294 commits ahead, 167 behind at the comparison snapshot); no rebase, merge, cherry-pick, or PR merge was performed.
+- Remote state: changes were committed directly to `feature/lenya-identity-access-governance`; no force push was used. GitHub branch head is refreshed after this checkpoint commit.
+
+## Next exact action
+
+Continue the service-level authorization audit for remaining Workspace, financial, integration, AI, and platform-admin mutation entry points. Pay particular attention to direct service invocations that rely only on web middleware, and add narrowly scoped regression coverage without running the full test suite until the final validation stage.
