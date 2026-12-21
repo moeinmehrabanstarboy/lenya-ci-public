@@ -165,13 +165,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 ...current,
                 ...requiredErrors,
             }));
-            setError(
-                translate(locale, 'ai.reviewRequiredFields', {
-                    count: new Intl.NumberFormat(locale).format(
-                        missingFields.length,
-                    ),
-                }),
-            );
+            setError(null);
             setNotice(null);
             setPreview(null);
             document
@@ -248,9 +242,18 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             }
 
             setError(
-                reason instanceof Error
-                    ? reason.message
-                    : translate(locale, 'ai.saveFailed'),
+                reason instanceof AiApiError &&
+                    Object.keys(reason.fieldErrors).some((path) => {
+                        const key = path.startsWith('fields.')
+                            ? path.slice('fields.'.length)
+                            : path;
+
+                        return draft.fields.some((field) => field.key === key);
+                    })
+                    ? null
+                    : reason instanceof Error
+                      ? reason.message
+                      : translate(locale, 'ai.saveFailed'),
             );
         } finally {
             setBusy(null);
