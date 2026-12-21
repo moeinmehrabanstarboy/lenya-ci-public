@@ -44,32 +44,39 @@ class RestaurantService
         bool $write = false,
     ): array {
         $tenant = $this->currentTenant->require();
+        $shouldLock = $write && DB::transactionLevel() > 0;
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId);
 
-        if ($write) {
+        if ($shouldLock) {
             $workspaceQuery->lockForUpdate();
         }
 
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
-        $organization = DB::table('organizations')
+        $organizationQuery = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('business_type', ['restaurant', 'cafe'])
-            ->where('status', 'active')
-            ->first();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $organizationQuery->lockForUpdate();
+        }
+        $organization = $organizationQuery->first();
 
         abort_unless($organization, 404, 'Restaurant operations are not enabled for this workspace.');
 
-        $branch = DB::table('branches')
+        $branchQuery = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $branchId)
-            ->where('status', 'active')
-            ->first();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $branchQuery->lockForUpdate();
+        }
+        $branch = $branchQuery->first();
 
         abort_unless($branch, 404);
 
@@ -79,53 +86,67 @@ class RestaurantService
         }
         $account = $accountQuery->first(['disabled_at']);
         $accountIsEnabled = $account !== null && $account->disabled_at === null;
-        $tenantMembershipExists = $accountIsEnabled && DB::table('tenant_user')
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembershipExists = $accountIsEnabled
+            && $tenantMembershipQuery->first(['user_id']) !== null;
 
-        $membership = $tenantMembershipExists
-            ? DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->first()
-            : null;
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $tenantMembershipExists ? $membershipQuery->first() : null;
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace برای عملیات رستوران لازم است.');
         }
 
-        $hasAnyBranchMembership = DB::table('branch_memberships')
+        $anyBranchMembershipQuery = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $anyBranchMembershipQuery->lockForUpdate();
+        }
+        $hasAnyBranchMembership = $anyBranchMembershipQuery->first(['id']) !== null;
 
-        $hasBranchManagerAssignment = DB::table('branch_memberships')
+        $branchManagerQuery = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
             ->where('role', 'branch_manager')
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $branchManagerQuery->lockForUpdate();
+        }
+        $hasBranchManagerAssignment = $branchManagerQuery->first(['id']) !== null;
 
         $workspaceWideRole = in_array($membership->role, ['owner', 'admin', 'manager'], true)
             || (! $hasAnyBranchMembership
                 && ! $hasBranchManagerAssignment
                 && $this->permissions->allows($membership->role, 'restaurant.view', (int) $workspace->getKey()));
-        $branchMembership = DB::table('branch_memberships')
+        $branchMembershipQuery = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $branchMembershipQuery->lockForUpdate();
+        }
+        $branchMembership = $branchMembershipQuery->first();
 
-        $organizationManager = DB::table('branch_memberships as branch_membership')
+        $organizationManagerQuery = DB::table('branch_memberships as branch_membership')
             ->join('branches', function ($join): void {
                 $join->on('branches.id', '=', 'branch_membership.branch_id')
                     ->on('branches.tenant_id', '=', 'branch_membership.tenant_id')
@@ -136,8 +157,11 @@ class RestaurantService
             ->where('branch_membership.user_id', $actor->getKey())
             ->where('branch_membership.role', 'organization_manager')
             ->where('branch_membership.status', 'active')
-            ->where('branches.organization_id', $organization->id)
-            ->exists();
+            ->where('branches.organization_id', $organization->id);
+        if ($shouldLock) {
+            $organizationManagerQuery->lockForUpdate();
+        }
+        $organizationManager = $organizationManagerQuery->first() !== null;
 
         $workspaceCanManage = $this->permissions->allows($membership->role, 'restaurant.manage', (int) $workspace->getKey());
         $branchCanManage = $organizationManager
