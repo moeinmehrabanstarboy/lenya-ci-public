@@ -500,7 +500,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.create.field.postalCode': 'کد پستی',
         'workspace.create.field.timezone': 'منطقه زمانی',
         'workspace.create.field.currency': 'واحد پول',
-        'workspace.create.field.optionalModules': 'ماژول‌های اختیاری'
+        'workspace.create.field.optionalModules': 'ماژول‌های اختیاری',
+        'brand.field.displayName': 'نام نمایشی برند',
+        'brand.field.slogan': 'شعار برند',
+        'brand.field.description': 'معرفی کسب‌وکار'
         'dashboard.workspace.viewPlans': 'مشاهده پلن‌ها',
         'dashboard.workspace.sectionLabel': 'WORKSPACE OVERVIEW',
         'dashboard.workspace.sectionTitle': 'فضاهای کاری شما',
@@ -2159,7 +2162,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.create.field.postalCode': 'Postal code',
         'workspace.create.field.timezone': 'Time zone',
         'workspace.create.field.currency': 'Currency',
-        'workspace.create.field.optionalModules': 'Optional modules'
+        'workspace.create.field.optionalModules': 'Optional modules',
+        'brand.field.displayName': 'Brand display name',
+        'brand.field.slogan': 'Brand slogan',
+        'brand.field.description': 'Business description'
         'dashboard.workspace.viewPlans': 'View plans',
         'dashboard.workspace.sectionLabel': 'WORKSPACE OVERVIEW',
         'dashboard.workspace.sectionTitle': 'Your workspaces',
@@ -3880,7 +3886,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.create.field.postalCode': '邮政编码',
         'workspace.create.field.timezone': '时区',
         'workspace.create.field.currency': '货币',
-        'workspace.create.field.optionalModules': '可选模块'
+        'workspace.create.field.optionalModules': '可选模块',
+        'brand.field.displayName': '品牌展示名称',
+        'brand.field.slogan': '品牌标语',
+        'brand.field.description': '业务介绍'
         'dashboard.workspace.viewPlans': '查看套餐',
         'dashboard.workspace.sectionLabel': '工作区概览',
         'dashboard.workspace.sectionTitle': '您的工作区',
@@ -5429,7 +5438,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.create.field.postalCode': 'Code postal',
         'workspace.create.field.timezone': 'Fuseau horaire',
         'workspace.create.field.currency': 'Devise',
-        'workspace.create.field.optionalModules': 'Modules facultatifs'
+        'workspace.create.field.optionalModules': 'Modules facultatifs',
+        'brand.field.displayName': 'Nom de marque affiché',
+        'brand.field.slogan': 'Slogan de la marque',
+        'brand.field.description': 'Présentation de l’activité'
         'dashboard.workspace.viewPlans': 'Voir les offres',
         'dashboard.workspace.sectionLabel': 'VUE DES ESPACES DE TRAVAIL',
         'dashboard.workspace.sectionTitle': 'Vos espaces de travail',
@@ -7219,7 +7231,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.create.field.postalCode': 'Почтовый индекс',
         'workspace.create.field.timezone': 'Часовой пояс',
         'workspace.create.field.currency': 'Валюта',
-        'workspace.create.field.optionalModules': 'Дополнительные модули'
+        'workspace.create.field.optionalModules': 'Дополнительные модули',
+        'brand.field.displayName': 'Отображаемое название бренда',
+        'brand.field.slogan': 'Слоган бренда',
+        'brand.field.description': 'Описание бизнеса'
         'dashboard.workspace.viewPlans': 'Посмотреть планы',
         'dashboard.workspace.sectionLabel': 'ОБЗОР РАБОЧИХ ПРОСТРАНСТВ',
         'dashboard.workspace.sectionTitle': 'Ваши рабочие пространства',
