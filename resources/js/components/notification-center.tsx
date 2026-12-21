@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Bell, CheckCheck, Inbox } from 'lucide-react';
 import { useEffect } from 'react';
+import { formatLocaleDateTime, localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -25,17 +26,18 @@ type Props = {
 };
 
 export function NotificationCenter() {
-    const { announcements } = usePage<Props>().props;
+    const { announcements, locale: localePreference } = usePage<Props & { locale?: string }>().props;
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
+    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
     const unreadCount = announcements.unreadCount;
-    const unreadCountLabel = unreadCount.toLocaleString('fa-IR');
-    const unreadAriaLabel =
-        unreadCount > 0
-            ? 'اعلانات، ' + unreadCount + ' خوانده‌نشده'
-            : 'اعلانات';
-    const unreadSummary =
-        unreadCount > 0
-            ? unreadCountLabel + ' اعلان خوانده‌نشده'
-            : 'همه اعلان‌ها بررسی شده‌اند';
+    const unreadCountLabel = numberFormatter.format(unreadCount);
+    const unreadAriaLabel = translate(locale, unreadCount > 0
+        ? 'notifications.aria.unread'
+        : 'notifications.aria.default', { count: unreadCountLabel });
+    const unreadSummary = translate(locale, unreadCount > 0
+        ? 'notifications.summary.unread'
+        : 'notifications.summary.allRead', { count: unreadCountLabel });
 
     useEffect(() => {
         const interval = window.setInterval(() => {
@@ -62,13 +64,14 @@ export function NotificationCenter() {
                             aria-hidden="true"
                         >
                             {unreadCount > 99
-                                ? '۹۹+'
+                                ? translate(locale, 'notifications.counter.overflow')
                                 : unreadCountLabel}
                         </span>
                     )}
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
+                dir={direction}
                 align="end"
                 sideOffset={10}
                 className="lenya-notification-menu w-[min(92vw,390px)] p-0"
@@ -76,7 +79,7 @@ export function NotificationCenter() {
                 <div className="flex items-center justify-between gap-3 px-4 py-3">
                     <div>
                         <DropdownMenuLabel className="p-0 text-sm font-extrabold">
-                            اعلانات
+                            {translate(locale, 'notifications.title')}
                         </DropdownMenuLabel>
                         <p className="mt-1 text-xs text-muted-foreground">
                             {unreadSummary}
@@ -94,7 +97,7 @@ export function NotificationCenter() {
                                 })
                             }
                         >
-                            <CheckCheck className="size-3.5" /> خواندن همه
+                            <CheckCheck className="size-3.5" /> {translate(locale, 'notifications.action.markAllRead')}
                         </Button>
                     )}
                 </div>
@@ -118,9 +121,7 @@ export function NotificationCenter() {
                                         <strong>{item.title}</strong>
                                         <span>{item.body}</span>
                                         <time dateTime={item.created_at}>
-                                            {new Date(
-                                                item.created_at,
-                                            ).toLocaleString('fa-IR')}
+                                            {formatLocaleDateTime(item.created_at, locale)}
                                         </time>
                                     </span>
                                 </Link>
@@ -131,10 +132,10 @@ export function NotificationCenter() {
                     <div className="px-5 py-9 text-center">
                         <Inbox className="mx-auto size-8 text-muted-foreground/50" />
                         <p className="mt-2 text-sm font-bold">
-                            فعلاً اعلانی نداری
+                            {translate(locale, 'notifications.empty.title')}
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            اعلان‌های مهم اینجا نمایش داده می‌شوند.
+                            {translate(locale, 'notifications.empty.description')}
                         </p>
                     </div>
                 )}
@@ -145,7 +146,7 @@ export function NotificationCenter() {
                             href="/announcements"
                             className="justify-center font-bold text-primary"
                         >
-                            مشاهده همه اعلانات
+                            {translate(locale, 'notifications.action.viewAll')}
                         </Link>
                     </DropdownMenuItem>
                 </div>
