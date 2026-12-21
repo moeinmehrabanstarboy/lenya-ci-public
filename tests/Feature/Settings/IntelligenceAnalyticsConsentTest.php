@@ -116,6 +116,50 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertDatabaseCount('platform_intelligence_events', 1);
     }
 
+
+    public function test_analytics_consent_update_rechecks_account_disable_after_web_middleware(): void
+    {
+        $user = User::factory()->create();
+        $disabledAt = now();
+        $disabledAfterMiddlewareCheck = false;
+
+        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $query) use (
+            $user,
+            $disabledAt,
+            &$disabledAfterMiddlewareCheck,
+        ): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                ! $disabledAfterMiddlewareCheck
+                && str_contains($sql, 'users')
+                && str_contains($sql, 'disabled_at')
+                && str_contains($sql, 'is not null')
+            ) {
+                $disabledAfterMiddlewareCheck = true;
+                DB::table('users')
+                    ->where('id', $user->getKey())
+                    ->update(['disabled_at' => $disabledAt]);
+            }
+        });
+
+        $this->actingAs($user)
+            ->patch(route('privacy.intelligence-consent.update'), [
+                'analytics_consent' => true,
+            ])
+            ->assertForbidden();
+
+        $this->assertTrue($disabledAfterMiddlewareCheck);
+        $this->assertDatabaseHas('users', [
+            'id' => $user->getKey(),
+            'disabled_at' => $disabledAt,
+            'intelligence_analytics_consent_at' => null,
+        ]);
+        $this->assertDatabaseMissing('platform_intelligence_events', [
+            'user_id' => $user->getKey(),
+        ]);
+    }
+
     public function test_account_deletion_cascades_its_product_telemetry_rows(): void
     {
         $user = User::factory()->create();
