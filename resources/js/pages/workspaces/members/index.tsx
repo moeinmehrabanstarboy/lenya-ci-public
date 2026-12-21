@@ -174,6 +174,7 @@ export default function WorkspaceMembers({
         selectedIds: selectedInvitationIds,
         validSelectedIds: validSelectedInvitationIds,
         selectedCount: selectedInvitationCount,
+        selectionLimitReached: invitationSelectionLimitReached,
         allSelected: allInvitationsSelected,
         toggle: toggleInvitationSelection,
         toggleAll: toggleAllInvitations,
@@ -183,6 +184,7 @@ export default function WorkspaceMembers({
         selectedIds: selectedMemberIds,
         validSelectedIds,
         selectedCount,
+        selectionLimitReached: memberSelectionLimitReached,
         allSelected: allSelectableSelected,
         toggle: toggleMemberSelection,
         toggleAll: toggleAllSelectableMembers,
@@ -929,6 +931,8 @@ export default function WorkspaceMembers({
                                     checked={selectedInvitationIds.includes(invitation.id)}
                                     disabled={
                                         !canInviteMembers ||
+                                        (invitationSelectionLimitReached &&
+                                            !selectedInvitationIds.includes(invitation.id)) ||
                                         pendingMutation !== null
                                     }
                                     onCheckedChange={(checked) =>
@@ -1155,6 +1159,8 @@ export default function WorkspaceMembers({
                                         !member.canBulkManage ||
                                         member.role === 'owner' ||
                                         member.isCurrentUser ||
+                                        (memberSelectionLimitReached &&
+                                            !selectedMemberIds.includes(member.id)) ||
                                         pendingMutation !== null
                                     }
                                     onCheckedChange={(checked) =>
