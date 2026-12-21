@@ -1375,11 +1375,15 @@ final class WorkspaceIndustryWorkflowService
 
     private function membership(Tenant $tenant, Workspace $workspace, User $actor): object
     {
-        $tenantMembership = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+        $tenantMembership = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
         $membership = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
