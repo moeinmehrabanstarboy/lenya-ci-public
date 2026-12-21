@@ -96,6 +96,7 @@ final class ApiTokenService
             (int) $workspace->getKey(),
             (int) $actor->getKey(),
             $role,
+            $write,
         );
 
         return [$tenant, $workspace];
