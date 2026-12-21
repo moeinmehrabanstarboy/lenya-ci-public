@@ -949,6 +949,156 @@ class WorkspaceRentalWorkflowTest extends TestCase
             );
     }
 
+
+    public function test_contract_print_view_obeys_customer_and_finance_permission_boundaries(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('چاپ قرارداد با دسترسی محدود');
+        $service = app(WorkspaceRentalService::class);
+        $asset = $service->createAsset(
+            $workspace,
+            $branch,
+            $owner,
+            $this->assetData('RENT-PRINT-PRIVACY-001', '125.0000', '0.0000', '0.0000'),
+        );
+        $booking = $service->createBooking(
+            $workspace,
+            $branch,
+            $owner,
+            $this->bookingData($asset, 'rental.print.privacy.booking.001'),
+        );
+        $contract = $service->handover($workspace, $branch, $booking, $owner, [
+            'handover_condition' => 'good',
+            'handover_notes' => 'PRIVATE-HANDOVER-NOTE-PRINT',
+            'idempotency_key' => 'rental.print.privacy.handover.001',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.contracts.print', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'contract' => $contract->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/rental/contract-print')
+                ->where('canManage', true)
+                ->where('canViewFinance', true)
+                ->where('contract.customerName', 'مشتری آزمایشی')
+                ->where('contract.customerPhone', '+491234567')
+                ->where('contract.dailyRate', '125.0000')
+                ->where('contract.handoverNotes', 'PRIVATE-HANDOVER-NOTE-PRINT')
+            );
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $reader->getKey(), 'viewer');
+
+        $this->actingAs($reader)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.contracts.print', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'contract' => $contract->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/rental/contract-print')
+                ->where('canManage', false)
+                ->where('canViewFinance', false)
+                ->where('contract.customerName', 'مشتری (اطلاعات محدود)')
+                ->where('contract.customerPhone', null)
+                ->where('contract.customerEmail', null)
+                ->where('contract.handoverNotes', null)
+                ->where('contract.dailyRate', null)
+                ->where('contract.totalCharge', null)
+                ->where('contract.outstandingAmount', null)
+            );
+    }
+
+    public function test_rental_asset_branch_transfer_is_idempotent_and_blocks_committed_assets(): void
+    {
+        [$owner, $tenant, $workspace, $source] = $this->rentalWorkspace('انتقال امن دارایی اجاره');
+        $destination = $this->createBranch($workspace, $owner, 'شعبه مقصد', 'RENT-TRANSFER-DEST');
+        $service = app(WorkspaceRentalService::class);
+        $asset = $service->createAsset($workspace, $source, $owner, $this->assetData('RENT-TRANSFER-001'));
+
+        $payload = [
+            'revision' => 1,
+            'destination_branch_id' => $destination->getKey(),
+            'reason' => 'توازن ظرفیت بین شعب',
+            'idempotency_key' => 'rental.asset.transfer.safe.0001',
+        ];
+        $transferred = $service->transferAsset($workspace, $source, $asset, $owner, $payload);
+        $eventCount = DB::table('rental_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('aggregate_type', 'asset')
+            ->where('aggregate_id', $asset->getKey())
+            ->where('event_type', 'asset_transferred')
+            ->count();
+
+        $this->assertSame((int) $destination->getKey(), (int) $transferred->branch_id);
+        $this->assertSame(2, (int) $transferred->revision);
+        $this->assertSame(1, $eventCount);
+
+        $replayed = $service->transferAsset($workspace, $source, $asset, $owner, $payload);
+        $this->assertSame((int) $destination->getKey(), (int) $replayed->branch_id);
+        $this->assertSame($eventCount, DB::table('rental_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('aggregate_type', 'asset')
+            ->where('aggregate_id', $asset->getKey())
+            ->where('event_type', 'asset_transferred')
+            ->count());
+
+        $committedAsset = $service->createAsset(
+            $workspace,
+            $source,
+            $owner,
+            $this->assetData('RENT-TRANSFER-BOOKED-001'),
+        );
+        $booking = $service->createBooking(
+            $workspace,
+            $source,
+            $owner,
+            $this->bookingData($committedAsset, 'rental.asset.transfer.booked.001'),
+        );
+
+        try {
+            $service->transferAsset($workspace, $source, $committedAsset, $owner, [
+                'revision' => (int) $committedAsset->revision,
+                'destination_branch_id' => $destination->getKey(),
+                'reason' => 'تلاش انتقال دارایی رزروشده',
+                'idempotency_key' => 'rental.asset.transfer.booked.0001',
+            ]);
+            $this->fail('An asset with a confirmed booking cannot be transferred.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('asset', $exception->errors());
+        }
+
+        $this->assertSame('confirmed', $booking->status);
+        $this->assertDatabaseHas('rental_assets', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $committedAsset->getKey(),
+            'branch_id' => $source->getKey(),
+            'revision' => 1,
+        ]);
+        $this->assertDatabaseMissing('rental_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'aggregate_type' => 'asset',
+            'aggregate_id' => $committedAsset->getKey(),
+            'event_type' => 'asset_transferred',
+        ]);
+    }
+
     public function test_custom_rental_manager_without_finance_permission_cannot_write_financial_values(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('مدیر عملیاتی اجاره');
