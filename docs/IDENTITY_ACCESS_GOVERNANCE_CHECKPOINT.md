@@ -349,3 +349,28 @@ Continue auditing scheduled/system queue jobs for tenant/workspace lifecycle val
 #### Next exact action
 
 Continue source-level reconciliation of the remaining identity-sensitive route modules and scheduled/queued entry points on `feature/lenya-identity-access-governance`. Keep `development` and `main` unchanged; no PR, merge, rebase or cherry-pick is authorized.
+
+
+### Scheduled finance and payroll actor locks; route-module reconciliation — 2026-12-21
+
+- Latest branch head before this checkpoint write: `edf5314857b2421afae011c73eb49e92d6dcad5b`.
+- Latest observed refs: `development=ebba2e586178403a533cd96456caae472c204807`; `main=0339f608ea3055254128e7008210a1311838a14d` (unchanged). Compare is diverged: 352 commits ahead / 194 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase, merge, cherry-pick, PR creation/merge, or protected-branch write was performed.
+- Hardened `SendFinancialDueReminders`: each event now enters a database transaction, locks and reloads the actor, then locks/revalidates active Tenant membership, active Workspace membership and an unarchived business Workspace before queueing both SMS and Webhook outbox entries. The locks are retained across both outbox operations, so an account disablement or membership suspension cannot race the system job's actor validation. No system actor is substituted when there is no eligible actor.
+- Hardened `PayrollAuthorization` write paths: when called inside a transaction, current account, Tenant membership, Workspace membership, relevant Branch row and Branch membership rows are locked before payroll authorization is accepted. Read-only checks retain non-locking behavior. This keeps payroll compensation/write authority stable for the enclosing transaction.
+- Updated `tests/Feature/Payroll/WorkspacePayrollAccessTest.php` so disabled-account and inactive-Tenant rejection cases exercise the transactional write-authorization path. The existing cheque and Hospitality reminder tests from the immediately preceding checkpoint continue to cover disabled/inactive recipients.
+- Extended `docs/security/identity-route-permission-matrix.md` with Growth public acquisition vs pseudonymous telemetry vs authenticated intelligence events vs platform-admin allowlist routes, and a source-level table of API, API token, advanced finance, business finance, vertical, payroll, messaging and report route module gates. This is not a runtime `route:list` inventory; the final registered-route proof remains outstanding.
+- Additional reviewed source: `routes/growth.php`, `routes/api.php`, `routes/api-tokens.php`, `routes/business-finance.php`, `routes/advanced-finance.php`, `routes/gaming.php`, `routes/growth.php`, `routes/hospitality.php`, `routes/industry-workflows.php`, `routes/loyalty.php`, `routes/manufacturing.php`, `routes/operations.php`, `routes/personal-finance-recurring.php`, `routes/projects.php`, `routes/rental.php`, `routes/restaurant.php`, `routes/sms.php`, `routes/store-catalog.php`, `routes/vertical-reports.php`, `routes/webhooks.php`, `routes/payroll.php`, `routes/payments.php`, `routes/ai.php` and `routes/settings.php`. Payment callback review confirmed Stripe signature verification and Vandar server-side provider status/amount/track reconciliation for callback flows.
+- Files changed since the previous checkpoint: `app/Console/Commands/SendFinancialDueReminders.php`, `app/Services/Payroll/PayrollAuthorization.php`, `tests/Feature/Payroll/WorkspacePayrollAccessTest.php`, and `docs/security/identity-route-permission-matrix.md`.
+- Commits: scheduled financial actor locking `521a328b904c2e48cb7d972cc71ac611fbbd4de6`; payroll write authorization locking `227977c2fe273a7b80305a3f51151fa9fa439125`; payroll locked-path regression test updates `edf5314857b2421afae011c73eb49e92d6dcad5b`; route-module matrix `a5c418a212e448e75bb604c863cc7b137d78c680`.
+- **No tests, migrations, static analysis, formatting, browser checks or CI were executed.** All PHPUnit/SQLite/MySQL concurrency, backend/frontend, static-analysis, security and production-build validation remains deferred until implementation is complete.
+
+#### Remaining work
+
+1. Continue source-level reconciliation of any remaining route modules/controller/service authorization paths; do not call the route matrix complete until final `route:list` output has been generated and reconciled.
+2. Continue scheduled/queued operation actor review, maintaining the distinction between interactive actor-authorized operations and explicitly system-owned durable outbox processing.
+3. Finish identity export and consent-boundary documentation without assuming a legal retention period or destructive erasure policy.
+4. Run the full SQLite/MySQL, concurrency, backend, frontend, static-analysis, security and production-build test suite only at the final stage; record exact results and remediate confirmed failures.
+
+#### Next exact action
+
+Continue source review of the remaining sensitive controller/service entry points surfaced by the route audit, focusing on direct service invocation and persisted account/membership state. Keep all changes on `feature/lenya-identity-access-governance`; do not rebase, merge, cherry-pick, open/merge a PR, or touch `development` or `main` without separate authorization.
