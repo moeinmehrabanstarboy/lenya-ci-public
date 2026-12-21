@@ -8,6 +8,7 @@
 - [x] Refresh the official Holoostore, Holoo APEX, Spad and Help navigation snapshots; distinguish product/category result counts from verified occupational product counts.
 - [ ] Exhaust all catalogue pages, all relevant Holoo product pages and detailed help manuals.
 - [x] Refresh all 12 public Spad system pages and map advertised scope to actual Lenya routes/services/tests in `SPAD-CAPABILITY-MAP.md`.
+- [x] Re-inspect official quantity inventory, quantity+value inventory, trade, fixed assets, quantity/quantity+value procurement, quantity/quantity+value production and the three bundle pages; capture published capabilities, quantity-inventory prerequisite for both procurement products and the limits of bundle/kit evidence. Full versioned manuals, exact level-to-kit eligibility and API schemas remain open.
 - [ ] Complete the full route/role/permission/workflow and financial-posting coverage matrix.
 
 ## Phase 2 — Industry Pack platform model
