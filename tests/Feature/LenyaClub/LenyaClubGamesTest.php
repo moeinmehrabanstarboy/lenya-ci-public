@@ -45,4 +45,17 @@ class LenyaClubGamesTest extends TestCase
         $this->assertSame(0, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
         $this->assertDatabaseCount('lenya_club_xp_ledger', 0);
     }
+    public function test_disabled_account_cannot_start_or_submit_club_game_attempts(): void
+    {
+        $user = User::factory()->create();
+        $games = app(LenyaClubGameService::class);
+        $attempt = $games->start($user, 'inventory');
+
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $games->submit($user, $attempt, (string) $attempt->scenario->correct_option);
+    }
+
+
 }
