@@ -201,7 +201,7 @@ class UserPreferenceTest extends TestCase
                 ],
             ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('layout.profiles.0.order.1');
+            ->assertJsonValidationErrors('layout.profiles.0.order');
 
         $hiddenProfile = $defaultProfile;
         $hiddenProfile['hidden'] = ['profile-card'];
