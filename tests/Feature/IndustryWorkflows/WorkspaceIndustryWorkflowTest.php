@@ -185,6 +185,128 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_specialist_record_details_can_be_updated_through_revisioned_http_route(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $item = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.update.auto-service.create.0001'),
+        );
+        $inspected = $service->transition(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            'inspection',
+            1,
+            'industry-workflow.update.auto-service.inspection.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $inspected,
+                $owner,
+                'estimate_pending',
+                2,
+                'industry-workflow.update.auto-service.estimate-before-data.0001',
+            );
+            $this->fail('An estimate cannot be requested before inspection and estimate references are recorded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $updatePayload = [
+            'revision' => 2,
+            'idempotency_key' => 'industry-workflow.update.auto-service.details.0001',
+            'details' => [
+                'inspection_summary' => 'بازبینی اولیه انجام شد',
+                'estimate_reference' => 'ESTIMATE-AUTO-001',
+            ],
+        ];
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.industry-workflows.items.update-details', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'item' => $item->getKey(),
+            ]), $updatePayload)
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-workflow-updated')
+            ->assertSessionHasNoErrors();
+
+        $updated = $item->fresh();
+        $this->assertSame(3, (int) $updated->revision);
+        $this->assertSame('بازبینی اولیه انجام شد', $updated->details['inspection_summary']);
+        $this->assertSame('ESTIMATE-AUTO-001', $updated->details['estimate_reference']);
+        $this->assertDatabaseCount('industry_workflow_events', 3);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.industry-workflows.items.update-details', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'item' => $item->getKey(),
+            ]), $updatePayload)
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-workflow-updated')
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(3, (int) $item->fresh()->revision);
+        $this->assertDatabaseCount('industry_workflow_events', 3);
+
+        try {
+            $differentPayload = $updatePayload;
+            $differentPayload['details']['inspection_summary'] = 'محتوای متفاوت';
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $item,
+                $owner,
+                $differentPayload['details'],
+                2,
+                $differentPayload['idempotency_key'],
+            );
+            $this->fail('A detail-update idempotency key cannot be reused for a different payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $item,
+                $owner,
+                ['inspection_summary' => 'تغییر با نسخه قدیمی'],
+                2,
+                'industry-workflow.update.auto-service.stale.0001',
+            );
+            $this->fail('A detail update must reject a stale revision.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('revision', $exception->errors());
+        }
+
+        $estimatePending = $service->transition(
+            $workspace,
+            $branch,
+            $updated,
+            $owner,
+            'estimate_pending',
+            3,
+            'industry-workflow.update.auto-service.estimate-after-data.0001',
+        );
+        $this->assertSame('estimate_pending', $estimatePending->status);
+        $this->assertSame(4, (int) $estimatePending->revision);
+        $this->assertDatabaseCount('industry_workflow_events', 4);
+    }
+
     public function test_workflow_events_are_immutable_and_append_only(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
