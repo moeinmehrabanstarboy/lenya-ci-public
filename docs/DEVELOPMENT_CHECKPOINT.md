@@ -6102,3 +6102,39 @@ Six tests were added for:
   - Cheque register's full static UI localization, some other history/print/aging table interactions, and the broader cheque module UX are not complete.
   - Other workspace finance and operations forms remain to be audited and migrated; the comprehensive UX mission remains incomplete.
 - Next action: continue with high-value financial/operations forms (e.g. financial account and receivable/payable screens), checking exact request rules and preserving ledger, tenant, branch and audit behavior. Keep all tests for the final consolidated phase.
+
+
+---
+
+## UX continuation checkpoint — financial account edit validation and accessibility — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Development HEAD at source review: `7e3c85a488d50c895ba8024ad477f1654e0224b4`.
+- Previous Checkpoint commit reference: `ee028b1cc7290927899e26aa1f1e046dae18c7e2`.
+- Previous Checkpoint blob: `f7af76900642a676331d2c7c795c8d065a044c33`.
+- Main/development comparison:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3587 commits ahead and 0 behind at this review.
+  - The latest commit after the financial account edit was the repository Oxfmt formatting commit; re-read the current page and confirmed the form logic remained intact.
+  - No writes were directed to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed:
+  - `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- Delivered:
+  - The edit-account form now has its own `useSmartFormValidation` instance with the same controller rules as create/update: required account name (120), valid type, three-character currency, optional bank/institution name (120), reference hint (32), and optional positive integer branch/shared-account IDs.
+  - Edit submission validates before the existing PATCH and focuses the first invalid field. Field-level errors for name, type, currency, branch, shared-account link, institution and reference are announced and connected with ARIA descriptions.
+  - Changing type or currency clears an incompatible shared-account selection and its stale errors, matching the backend requirement that a linked personal account must have identical type and currency.
+  - Existing locks for account type, currency and branch remain disabled when a financial account already has transactions.
+  - The create form, its existing shared validator, status confirmation/processing guard, create/update/status endpoints, route throttles, tenant/branch authorization, shared-account checks and audit service flows were preserved.
+- Source verification:
+  - Re-read the financial account page, WorkspaceFinancialAccountController, CreateFinancialAccount, UpdateFinancialAccount and web routes from GitHub.
+  - Confirmed edit schema/field feedback, exact create/update endpoints, server length/format rules, transaction-locked fields, branch authorization, shared-account compatibility, audit event calls, and all three write routes retain `throttle:20,1`.
+  - Confirmed no duplicate static IDs in the financial-account page.
+  - Source inspection only; no compile or runtime claim is made.
+- Test/build status:
+  - No tests, type-check, lint, formatter command, production build, migrations, browser interaction checks, accessibility scan, security audit or CI were run. The consolidated test/build phase remains deferred until the final stage as requested.
+- Remaining:
+  - Financial receivable/payable, fixed asset, bank reconciliation and other operations forms still require a broader validation/accessibility audit.
+  - Full five-locale localization of the financial account page is not complete.
+  - The comprehensive UX mission remains incomplete.
+- Next action: audit fixed asset and financial receivable/payable workflows against controller/service rules, prioritizing high-impact creation/update forms and preserving ledger posting, authorization and audit history. Keep all tests for the final consolidated phase.
