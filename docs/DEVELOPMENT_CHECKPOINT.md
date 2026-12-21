@@ -2869,3 +2869,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added this order to the invalid handoff-reference matrix. Release must reject it at the reference boundary despite the completed state and the existence of an earlier output receipt.
 - Only the feature regression and acceptance/checkpoint documentation are changed. No tests were executed; all final validation remains deferred.
 - No changes to `development` or `main`; no merge/rebase/cherry-pick/force update/PR merge.
+
+## Generic inventory traceability read model and outbound identity — 2026-12-21
+
+- Active work branch: `feature/lenya-industry-pack-platform`.
+- Source implementation HEAD before this checkpoint update: `2796576815de242b79051a8512abcbf62b0b22ec`. The code increment was committed as `5d345db9437c2c00bf0fbd5b8f091ddc5d92e678`; traceability/product/feature/acceptance docs were updated in commits `36291096398f87d379c70432a6959e7d5717ab50`, `1e25dd1536a5c95a3003b9e8a103ab54e90b0120`, `78e804ffef0d383b338bb1c06fca9be08ab02de5`, `d90acd22afc6115c953b98e085dbffa1fa26a763` and `a818d575fcdd76843692d245612a302671ee6466`; branch-scoped projection minimization is `2796576815de242b79051a8512abcbf62b0b22ec`.
+- Inventory page now includes a read-only positive-balance lot/serial view and an immutable event history. Tenant/Workspace scope is enforced in joins; branch-scoped users see only event records touching their visible warehouses. Warehouse endpoint names are withheld from branch-scoped event projections to avoid revealing the other side of a cross-branch event.
+- Manual outbound adjustments now permit an optional exact lot filter; absent a filter, FEFO ordering remains. Serial outbound requires exactly one unique serial for every normalized base unit. Ambiguous serial cardinality is rejected before the transaction can commit.
+- Added feature regression coverage for wrong-lot rollback, exact-lot consumption, serial cardinality rejection, exact serial consumption and traceability read models. Test code is authored but not run.
+- Quick and staged stocktake deltas for lot/serial products remain rejected: the workflow does not yet capture identity-by-identity count allocation. This guard prevents trace balances diverging from canonical stock quantities and WAC valuation.
+- Updated `INVENTORY-DOMAIN-SPEC.md`, product inventory documentation, feature-gap, acceptance and traceability matrices.
+- Protected refs observed: `development` = `76a981b0c9366b7f9841d6da178aeffb953c8947`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. No merge/rebase/cherry-pick/force update/PR merge.
+- No tests or validation commands were run. PHPUnit, formatting/static analysis, frontend build, MySQL, migration rollback/reapply, security/dependency audit and browser/WAMP checks remain deferred until all development is complete.
+- Next implementation priorities: identity-aware stocktake allocation and standalone inventory reservations, then approved multi-stage inter-branch transfer. Preserve weighted-average costing and existing stock movement ownership.
