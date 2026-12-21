@@ -410,21 +410,113 @@ final class DataExportService
             ->exists();
     }
 
-    private function touchExportLease(object $tenant, Workspace $workspace, int $exportId, string $processingToken): bool
-    {
-        $query = DB::table('data_exports')
+    private function touchExportLease(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+        string $permission,
+        ?array $expectedBranchIds,
+        int $exportId,
+        string $processingToken,
+    ): bool {
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $actor,
+            $permission,
+            $expectedBranchIds,
+            $exportId,
+            $processingToken,
+        ): bool {
+            $this->assertExportActorCanContinue(
+                $tenant,
+                $workspace,
+                $actor,
+                $permission,
+                $expectedBranchIds,
+            );
+
+            return DB::table('data_exports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $exportId)
+                ->where('status', 'processing')
+                ->where('processing_token', $processingToken)
+                ->update([
+                    'processing_at' => now(),
+                    'updated_at' => now(),
+                ]) === 1;
+        }, 3);
+    }
+
+    private function assertExportActorCanContinue(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+        string $permission,
+        ?array $expectedBranchIds,
+    ): void {
+        $account = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->lockForUpdate()
+            ->first(['disabled_at']);
+
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->lockForUpdate()
+            ->first();
+
+        $workspaceMembership = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('id', $exportId)
-            ->where('status', 'processing')
-            ->where('processing_token', $processingToken);
+            ->where('user_id', $actor->getKey())
+            ->lockForUpdate()
+            ->first();
 
-        $query->update([
-            'processing_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $workspaceState = DB::table('workspaces')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('id', $workspace->getKey())
+            ->lockForUpdate()
+            ->first(['archived_at']);
 
-        return $query->exists();
+        if (
+            $account === null
+            || $account->disabled_at !== null
+            || ! $tenantMembership
+            || $tenantMembership->status !== 'active'
+            || ! $workspaceMembership
+            || $workspaceMembership->status !== 'active'
+            || ! $workspaceState
+            || $workspaceState->archived_at !== null
+        ) {
+            throw new AuthorizationException('The Export creator must remain enabled and actively authorized throughout processing.');
+        }
+
+        [, , $role, $allowedBranchIds] = $this->context(
+            (int) $workspace->getKey(),
+            $actor,
+            $permission,
+        );
+
+        $normalizeScope = static function (?array $ids): ?array {
+            if ($ids === null) {
+                return null;
+            }
+
+            $ids = array_values(array_unique(array_map('intval', $ids)));
+            sort($ids);
+
+            return $ids;
+        };
+
+        if ($normalizeScope($allowedBranchIds) !== $normalizeScope($expectedBranchIds)) {
+            throw new AuthorizationException('The Export creator branch scope changed while the file was being generated.');
+        }
+
+        if ($role !== (string) $workspaceMembership->role) {
+            throw new AuthorizationException('The Export creator role changed while the file was being generated.');
+        }
     }
 
     public function build(int $exportId): void
@@ -530,7 +622,7 @@ final class DataExportService
                             $allowedBranchIds,
                         ),
                         array_keys($adapter->columns()),
-                        fn (): bool => $this->touchExportLease($tenant, $workspace, $exportId, $processingToken),
+                        fn (): bool => $this->touchExportLease($tenant, $workspace, $actor, $permission, $allowedBranchIds, $exportId, $processingToken),
                     );
                     $sheets[] = [
                         'name' => $adapter->key(),
@@ -551,7 +643,7 @@ final class DataExportService
                         $allowedBranchIds,
                     ),
                     $selected,
-                    fn (): bool => $this->touchExportLease($tenant, $workspace, $exportId, $processingToken),
+                    fn (): bool => $this->touchExportLease($tenant, $workspace, $actor, $permission, $allowedBranchIds, $exportId, $processingToken),
                 );
 
                 $rowCount = $export->format === 'csv'
@@ -563,31 +655,52 @@ final class DataExportService
                     ]], $absolute);
             }
 
-            $updated = DB::table('data_exports')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $exportId)
-                ->where('status', 'processing')
-                ->where('processing_token', $processingToken)
-                ->update([
-                    'file_path' => $relative,
-                    'status' => 'completed',
-                    'rows_exported' => $rowCount,
-                    'completed_at' => now(),
-                    'processing_at' => null,
-                    'processing_token' => null,
-                    'download_expires_at' => now()->addHours(24),
-                    'branch_scope_snapshot' => $allowedBranchIds === null
-                        ? null
-                        : json_encode(
-                            filled($filters['branch_id'] ?? null)
-                                ? [(int) $filters['branch_id']]
-                                : array_values(array_map('intval', $allowedBranchIds)),
-                            JSON_THROW_ON_ERROR,
-                        ),
-                    'error_message' => null,
-                    'updated_at' => now(),
-                ]);
+            $updated = DB::transaction(function () use (
+                $tenant,
+                $workspace,
+                $actor,
+                $permission,
+                $allowedBranchIds,
+                $filters,
+                $exportId,
+                $processingToken,
+                $relative,
+                $rowCount,
+            ): int {
+                $this->assertExportActorCanContinue(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    $permission,
+                    $allowedBranchIds,
+                );
+
+                return DB::table('data_exports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $exportId)
+                    ->where('status', 'processing')
+                    ->where('processing_token', $processingToken)
+                    ->update([
+                        'file_path' => $relative,
+                        'status' => 'completed',
+                        'rows_exported' => $rowCount,
+                        'completed_at' => now(),
+                        'processing_at' => null,
+                        'processing_token' => null,
+                        'download_expires_at' => now()->addHours(24),
+                        'branch_scope_snapshot' => $allowedBranchIds === null
+                            ? null
+                            : json_encode(
+                                filled($filters['branch_id'] ?? null)
+                                    ? [(int) $filters['branch_id']]
+                                    : array_values(array_map('intval', $allowedBranchIds)),
+                                JSON_THROW_ON_ERROR,
+                            ),
+                        'error_message' => null,
+                        'updated_at' => now(),
+                    ]);
+            }, 3);
 
             if ($updated !== 1) {
                 Storage::disk('local')->delete($relative);
