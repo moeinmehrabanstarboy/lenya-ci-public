@@ -1430,6 +1430,23 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $export['recordTypes']['delivery_run']['fields'],
         );
 
+        $restrictedCsvResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.distribution-fulfilment.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+        $restrictedCsvResponse->assertOk();
+        $restrictedCsv = $restrictedCsvResponse->streamedContent();
+        $this->assertStringNotContainsString('ORDER-STORE-PERMISSION-001', $restrictedCsv);
+        $csvLines = preg_split('/\\r\\n|\\n|\\r/', trim($restrictedCsv)) ?: [];
+        $csvDataRow = str_getcsv((string) end($csvLines));
+        $this->assertSame('', $csvDataRow[5] ?? null);
+        $this->assertSame('', $csvDataRow[6] ?? null);
+        $this->assertSame('نامشخص', $csvDataRow[11] ?? null);
+        $this->assertSame('نامشخص', $csvDataRow[12] ?? null);
+        $this->assertSame('نامشخص', $csvDataRow[13] ?? null);
+
         try {
             $service->transition(
                 $workspace,
