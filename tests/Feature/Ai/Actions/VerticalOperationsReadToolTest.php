@@ -1616,6 +1616,32 @@ final class VerticalOperationsReadToolTest extends TestCase
     }
 
     /** @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: array<string, mixed>} */
+
+    public function test_vertical_read_tools_are_hidden_for_disabled_accounts_and_suspended_tenant_memberships(): void
+    {
+        [$owner, $tenant, $workspace, , $context] = $this->createBusinessContext('hotel');
+        $provider = app(VerticalOperationsReadToolProvider::class);
+
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+        $disabledContext = [...$context, 'user' => $staleOwner];
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertSame([], $provider->definitions($disabledContext));
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertSame([], $provider->definitions($context));
+    }
+
+
     private function createBusinessContext(string $businessType): array
     {
         $owner = User::factory()->create();
