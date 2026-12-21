@@ -16,6 +16,8 @@ import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSectio
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import BranchCard, {
     type CoreBranch,
 } from '@/components/workspaces/core/BranchCard';
@@ -44,6 +46,7 @@ type Props = {
     activeBranchCount: number;
     isReadOnly: boolean;
     canManageBranches: boolean;
+    locale?: string;
     filters: {
         search: string;
         status: 'all' | 'active' | 'inactive';
@@ -78,18 +81,18 @@ const defaults: BranchForm = {
 
 const textFields: {
     key: keyof Omit<BranchForm, 'is_main' | 'status'>;
-    label: string;
+    labelKey: string;
     type?: string;
     required?: boolean;
     maxLength?: number;
 }[] = [
-    { key: 'name', label: 'نام شعبه', required: true, maxLength: 150 },
-    { key: 'phone', label: 'تلفن', maxLength: 30 },
-    { key: 'email', label: 'ایمیل', type: 'email', maxLength: 150 },
-    { key: 'country_code', label: 'کد کشور (دو حرفی)', maxLength: 2 },
-    { key: 'province', label: 'استان / ایالت', maxLength: 100 },
-    { key: 'city', label: 'شهر', maxLength: 100 },
-    { key: 'postal_code', label: 'کد پستی', maxLength: 20 },
+    { key: 'name', labelKey: 'branch.field.name', required: true, maxLength: 150 },
+    { key: 'phone', labelKey: 'branch.field.phone', maxLength: 30 },
+    { key: 'email', labelKey: 'branch.field.email', type: 'email', maxLength: 150 },
+    { key: 'country_code', labelKey: 'branch.field.countryCode', maxLength: 2 },
+    { key: 'province', labelKey: 'branch.field.province', maxLength: 100 },
+    { key: 'city', labelKey: 'branch.field.city', maxLength: 100 },
+    { key: 'postal_code', labelKey: 'branch.field.postalCode', maxLength: 20 },
 ];
 
 export default function WorkspaceBranches({
@@ -101,7 +104,10 @@ export default function WorkspaceBranches({
     isReadOnly,
     canManageBranches,
     filters,
+    locale: localePreference,
 }: Props) {
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
     const [editing, setEditing] = useState<Branch | null>(null);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const formPanelRef = useRef<HTMLDivElement>(null);
@@ -126,6 +132,47 @@ export default function WorkspaceBranches({
         'all' | 'active' | 'inactive'
     >(filters.status);
     const form = useForm<BranchForm>(defaults);
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            name: {
+                label: translate(locale, 'branch.field.name'),
+                required: true,
+                maxLength: 150,
+            },
+            phone: {
+                label: translate(locale, 'branch.field.phone'),
+                maxLength: 30,
+            },
+            email: {
+                label: translate(locale, 'branch.field.email'),
+                type: 'email',
+                maxLength: 150,
+            },
+            country_code: {
+                label: translate(locale, 'branch.field.countryCode'),
+                minLength: 2,
+                maxLength: 2,
+            },
+            province: {
+                label: translate(locale, 'branch.field.province'),
+                maxLength: 100,
+            },
+            city: {
+                label: translate(locale, 'branch.field.city'),
+                maxLength: 100,
+            },
+            address: {
+                label: translate(locale, 'branch.field.address'),
+                maxLength: 1000,
+            },
+            postal_code: {
+                label: translate(locale, 'branch.field.postalCode'),
+                maxLength: 20,
+            },
+        },
+        locale,
+    );
     const visibleBranches = branches.data;
     const activeTone =
         activeBranchCount >= 8
@@ -263,6 +310,19 @@ export default function WorkspaceBranches({
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (form.processing) return;
+        if (!validation.validate()) {
+            setFeedback({
+                type: 'alert',
+                message: translate(locale, 'branch.validation.fixErrors'),
+            });
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>('#branch-form [aria-invalid="true"]')
+                    ?.focus();
+            });
+            return;
+        }
+        validation.clearErrors();
         const wasEditing = Boolean(editing);
         setFeedback({
             type: 'status',
@@ -276,6 +336,7 @@ export default function WorkspaceBranches({
                 setEditing(null);
                 form.reset();
                 form.clearErrors();
+                validation.clearErrors();
 
                 if (wasEditing) {
                     setFeedback({
@@ -327,6 +388,7 @@ export default function WorkspaceBranches({
             status: branch.status,
         });
         form.clearErrors();
+        validation.clearErrors();
         document
             .getElementById('branch-form')
             ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -340,6 +402,7 @@ export default function WorkspaceBranches({
         setDeleteError('');
         form.reset();
         form.clearErrors();
+        validation.clearErrors();
     }
 
     function requestDelete(branch: Branch) {
@@ -415,7 +478,7 @@ export default function WorkspaceBranches({
             )}
             <Head title={'مدیریت شعب ' + workspace.name} />
             <div
-                dir="rtl"
+                dir={direction}
                 className="workspace-command-page workspace-command-page--branches workspace-branches-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <header className="workspace-branches-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -590,7 +653,7 @@ export default function WorkspaceBranches({
                                         {textFields.map(
                                             ({
                                                 key,
-                                                label,
+                                                labelKey,
                                                 type,
                                                 required,
                                                 maxLength,
@@ -604,31 +667,31 @@ export default function WorkspaceBranches({
                                                             'branch-' + key
                                                         }
                                                     >
-                                                        {label}
+                                                        {translate(locale, labelKey)}
                                                         {required ? ' *' : ''}
                                                     </Label>
                                                     <Input
                                                         id={'branch-' + key}
                                                         type={type ?? 'text'}
+                                                        dir={key === 'email' ? 'ltr' : direction}
                                                         required={required}
                                                         maxLength={maxLength}
                                                         value={form.data[key]}
-                                                        onChange={(event) =>
+                                                        onChange={(event) => {
                                                             form.setData(
                                                                 key,
-                                                                event.target
-                                                                    .value,
-                                                            )
-                                                        }
+                                                                event.target.value,
+                                                            );
+                                                            validation.clearFieldError(key);
+                                                        }}
+                                                        onBlur={() => validation.validateField(key)}
                                                         aria-invalid={Boolean(
-                                                            form.errors[key],
+                                                            form.errors[key] ?? validation.errors[key],
                                                         )}
                                                         className="h-11 rounded-xl bg-background/80 shadow-sm transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
                                                     />
                                                     <InputError
-                                                        message={
-                                                            form.errors[key]
-                                                        }
+                                                        message={form.errors[key] ?? validation.errors[key]}
                                                     />
                                                 </div>
                                             ),
@@ -640,21 +703,21 @@ export default function WorkspaceBranches({
                                             <textarea
                                                 id="branch-address"
                                                 rows={3}
+                                                dir={direction}
                                                 maxLength={1000}
                                                 value={form.data.address}
-                                                onChange={(event) =>
-                                                    form.setData(
-                                                        'address',
-                                                        event.target.value,
-                                                    )
-                                                }
+                                                onChange={(event) => {
+                                                    form.setData('address', event.target.value);
+                                                    validation.clearFieldError('address');
+                                                }}
+                                                onBlur={() => validation.validateField('address')}
                                                 aria-invalid={Boolean(
-                                                    form.errors.address,
+                                                    form.errors.address ?? validation.errors.address,
                                                 )}
                                                 className="w-full rounded-xl border border-input bg-background/80 px-3 py-3 text-sm shadow-sm transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                                             />
                                             <InputError
-                                                message={form.errors.address}
+                                                message={form.errors.address ?? validation.errors.address}
                                             />
                                         </div>
                                     </div>
@@ -742,8 +805,7 @@ export default function WorkspaceBranches({
                                             role="alert"
                                             className="text-sm text-destructive"
                                         >
-                                            ثبت اطلاعات با خطا روبه‌رو شد؛ موارد
-                                            مشخص‌شده را اصلاح کنید.
+                                            {translate(locale, 'branch.validation.fixErrors')}
                                         </p>
                                     )}
                                 </form>
