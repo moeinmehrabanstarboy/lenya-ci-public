@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { compareDecimalAmounts, formatCurrencyAmount } from '@/lib/finance';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { estimateLiveGamingCharge } from '@/lib/gaming-billing-preview';
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 
@@ -860,6 +861,7 @@ export default function GamingLiveOperations() {
                 preserveScroll: true,
                 preserveState: true,
                 onSuccess: (page) => {
+                    recordPlatformFeatureUse('gaming', 'gaming.payment.receive');
                     const refreshedSession = rememberSessionFromResponse(
                         page,
                         session.id,
