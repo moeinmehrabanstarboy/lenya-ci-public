@@ -121,6 +121,7 @@ final class SmsService
                 (int) $workspace->getKey(),
                 (int) $actor->getKey(),
                 $role,
+                $write,
             );
         }
 
