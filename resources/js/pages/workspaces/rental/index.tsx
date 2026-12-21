@@ -147,6 +147,7 @@ type Props = {
         confirmedBookings: number;
         activeContracts: number;
         overdueContracts: number;
+        upcomingReturns: number;
         outstandingAmount: string | null;
         scheduledMaintenance: number;
         inProgressMaintenance: number;
@@ -1036,6 +1037,12 @@ export default function RentalWorkspacePage(props: Props) {
                         گزارش قراردادهای معوق
                     </a>
                     <a
+                        href={`${branchBase}/reports/upcoming-returns.csv`}
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                    >
+                        بازگشت‌های ۷ روز آینده
+                    </a>
+                    <a
                         href={`${branchBase}/reports/contracts.csv?from=${localDate(-365)}&to=${localDate()}`}
                         className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
                     >
@@ -1233,12 +1240,13 @@ export default function RentalWorkspacePage(props: Props) {
             </nav>
 
             {(pageMode === 'overview' || pageMode === 'assets') && (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
                     <Metric title="کل دارایی‌ها" value={summary.assets} icon={<Package className="size-4" />} />
                     <Metric title="آماده اجاره" value={summary.availableAssets} icon={<Box className="size-4" />} />
                     <Metric title="رزروهای تأییدشده" value={summary.confirmedBookings} icon={<CalendarDays className="size-4" />} />
                     <Metric title="قراردادهای فعال" value={summary.activeContracts} icon={<ClipboardList className="size-4" />} />
                     <Metric title="قراردادهای سررسیدگذشته" value={summary.overdueContracts} icon={<Wrench className="size-4" />} danger={summary.overdueContracts > 0} />
+                    <Metric title="موعد بازگشت تا ۷ روز" value={summary.upcomingReturns} icon={<CalendarDays className="size-4" />} danger={summary.upcomingReturns > 0} />
                 </div>
             )}
 
