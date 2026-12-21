@@ -185,7 +185,7 @@ final class DataExportService
             ->where('workspace_id', $workspace->getKey());
 
         if (! $financeAllowed) {
-            $exportsQuery->whereNotIn('resource_key', ['sales', 'purchases', 'ledger', 'workspace_bundle']);
+            $exportsQuery->whereNotIn('resource_key', ['sales', 'purchases', 'ledger', 'financial_payables', 'financial_receivables', 'workspace_bundle']);
         }
 
         if ($allowedBranchIds !== null) {
