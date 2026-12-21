@@ -208,7 +208,9 @@ export default function DashboardLayoutBuilder({
     const activeProfile =
         layout.profiles.find(
             (profile) => profile.id === layout.activeProfileId,
-        ) ?? layout.profiles[0];
+        ) ??
+        layout.profiles[0] ??
+        normalizeProfile(undefined, 'default');
     const visibleItems = activeProfile.order
         .filter((id) => !activeProfile.hidden.includes(id))
         .map((id) => itemById.get(id))
