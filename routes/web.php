@@ -354,4 +354,6 @@ require __DIR__.'/data-exchange.php';
 
 require __DIR__.'/webhooks.php';
 
+require __DIR__.'/integration-health.php';
+
 require __DIR__.'/growth.php';
