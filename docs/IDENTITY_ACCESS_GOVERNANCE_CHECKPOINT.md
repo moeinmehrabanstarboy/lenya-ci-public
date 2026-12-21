@@ -245,3 +245,12 @@ Continue the focused authorization review of remaining Workspace data, financial
 ## Next exact action
 
 Continue the service-level authorization audit for remaining Workspace, financial, integration, AI, and platform-admin mutation entry points. Pay particular attention to direct service invocations that rely only on web middleware, and add narrowly scoped regression coverage without running the full test suite until the final validation stage.
+
+
+### Checkpoint synchronization — 2026-12-21
+
+- Latest implementation commit before this checkpoint synchronization: `64e8be1833d6f3a09ffdc0b6737ad1023eb7c19e`.
+- The Tenant membership lock now retrieves the row with `first()` under `lockForUpdate()`, rather than relying on an existence query for the lock. This makes the intended serialization explicit.
+- The companion repository checkpoint was updated in commit `7e2168df4b226c366827cdf2363531d5c8be2dcf`; the dedicated checkpoint's previous synchronization commit was `080d8434055b7c4153885b3bbe233a94515cf6c5`.
+- At this snapshot, `development` remains `864d9b52987b97058cf1b71a14f1f0a7f5ebb3ef` and `main` remains `0339f608ea3055254128e7008210a1311838a14d`; neither was modified.
+- Tests remain unexecuted by design; all validation is reserved for the final stage.
