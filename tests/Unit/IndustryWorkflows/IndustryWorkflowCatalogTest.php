@@ -152,7 +152,27 @@ final class IndustryWorkflowCatalogTest extends TestCase
             IndustryWorkflowCatalog::normalizeDetails(
                 'auto_service',
                 'service_order',
-                ['vehicle_plate' => '12A345'],
+                ['vehicle_plate' => ' 12A345 '],
+            ),
+        );
+
+        $this->assertSame(
+            [
+                'scheduled_at' => '2027-01-15 10:30:00',
+                'duration_minutes' => 60,
+            ],
+            IndustryWorkflowCatalog::normalizeDetails(
+                'sports_facility',
+                'facility_booking',
+                ['scheduled_at' => '2027-01-15T10:30', 'duration_minutes' => '60'],
+            ),
+        );
+        $this->assertSame(
+            ['planned_quantity' => 100, 'actual_quantity' => 96.5],
+            IndustryWorkflowCatalog::normalizeDetails(
+                'bakery_grains',
+                'production_batch',
+                ['planned_quantity' => '100', 'actual_quantity' => '96.5'],
             ),
         );
 
