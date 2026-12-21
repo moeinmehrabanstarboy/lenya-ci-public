@@ -60,3 +60,10 @@ New provider checkout is disabled by default, even when API keys or Stripe Price
 - `VANDAR_DIRECT_DEBIT_ENABLED=false` — recurring Vandar debit authorization remains separately disabled until the owner approves the mandate and renewal policy.
 
 Setting provider credentials alone does not enable checkout. Webhook processing and refunds for existing payments remain available to reconcile already-created liabilities; disabling new checkout must not discard provider callbacks.
+
+
+## Workspace exchange-rate policy
+
+Workspace administrators with the finance-management permission can record exchange rates against the organization's base currency. A rate means one unit of the quote currency equals the stored amount of the base currency. Rates have an effective date and optional expiry date; document workflows that omit a rate resolve the latest applicable workspace rate for the document date (payable posting uses the payable issue date; payment flows use the organization's current date). Rates are workspace/tenant scoped, use decimal string arithmetic, and are recorded in append-only revisions. Corrections add a new revision; prior values remain available for audit.
+
+The source field records the operator's stated source (manual, central-bank reference, licensed-provider reference, or contractual reference). A reference label or identifier is not proof that an external source was contacted or independently verified. No live exchange-rate provider is activated by this feature. Existing document-level explicit rates remain accepted for backward compatibility and are stored in the document's own conversion snapshot; callers should omit that field to use the centrally recorded dated rate.
