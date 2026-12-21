@@ -3853,6 +3853,248 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 2);
     }
 
+
+    public function test_auto_service_pack_settings_gate_promises_parts_and_vehicle_mileage(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_parts_summary_before_service' => true,
+            'require_promised_date_before_approval' => true,
+            'require_odometer_before_service' => true,
+        ]);
+
+        $data = $this->autoServiceCaseData('industry-workflow.auto-settings.create.0001');
+        unset($data['details']['odometer']);
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $item = $service->create($workspace, $branch, $owner, $data);
+
+        $inspection = $service->transition(
+            $workspace, $branch, $item, $owner, 'inspection', 1,
+            'industry-workflow.auto-settings.inspection.0001',
+        );
+        $inspectionDetails = $service->updateDetails(
+            $workspace, $branch, $inspection, $owner,
+            ['inspection_summary' => 'بازبینی اولیه ثبت شد', 'estimate_reference' => 'EST-AUTO-001'],
+            2, 'industry-workflow.auto-settings.inspection-details.0001',
+        );
+        $estimatePending = $service->transition(
+            $workspace, $branch, $inspectionDetails, $owner, 'estimate_pending', 3,
+            'industry-workflow.auto-settings.estimate-pending.0001',
+        );
+        $approvalDetails = $service->updateDetails(
+            $workspace, $branch, $estimatePending, $owner,
+            ['customer_approval_reference' => 'APPROVAL-AUTO-001', 'technician' => 'کارشناس نمونه'],
+            4, 'industry-workflow.auto-settings.approval-details.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $approvalDetails, $owner, 'approved', 5,
+                'industry-workflow.auto-settings.approved-missing-promise.0001',
+            );
+            $this->fail('The configured delivery promise must exist before customer approval.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.promised_date', $exception->errors());
+        }
+
+        $withPromise = $service->updateDetails(
+            $workspace, $branch, $approvalDetails, $owner,
+            ['promised_date' => '2027-01-25'],
+            5, 'industry-workflow.auto-settings.promise.0001',
+        );
+        $approved = $service->transition(
+            $workspace, $branch, $withPromise, $owner, 'approved', 6,
+            'industry-workflow.auto-settings.approved.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $approved, $owner, 'in_service', 7,
+                'industry-workflow.auto-settings.in-service-missing-parts.0001',
+            );
+            $this->fail('The configured parts summary must exist before service begins.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.parts_summary', $exception->errors());
+        }
+
+        $withParts = $service->updateDetails(
+            $workspace, $branch, $approved, $owner,
+            ['parts_summary' => 'قطعات موردنیاز بررسی و ثبت شد'],
+            7, 'industry-workflow.auto-settings.parts.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $withParts, $owner, 'in_service', 8,
+                'industry-workflow.auto-settings.in-service-missing-mileage.0001',
+            );
+            $this->fail('The configured vehicle mileage must exist before service begins.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.odometer', $exception->errors());
+        }
+
+        $withMileage = $service->updateDetails(
+            $workspace, $branch, $withParts, $owner,
+            ['odometer' => 45000],
+            8, 'industry-workflow.auto-settings.mileage.0001',
+        );
+        $inService = $service->transition(
+            $workspace, $branch, $withMileage, $owner, 'in_service', 9,
+            'industry-workflow.auto-settings.in-service.0001',
+        );
+
+        $this->assertSame('in_service', $inService->status);
+        $this->assertSame(10, (int) $inService->revision);
+    }
+
+    public function test_sports_and_beauty_settings_enforce_capacity_and_resource_requirements(): void
+    {
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        [$sportOwner, $sportTenant, $sportWorkspace, $sportBranch] = $this->industryWorkspace('commercial.sports_facility');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($sportWorkspace, $sportOwner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_instructor_before_confirmation' => true,
+            'maximum_booking_duration_minutes' => 60,
+        ]);
+
+        $booking = $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+            'record_type' => 'facility_booking',
+            'title' => 'رزرو کلاس ورزشی',
+            'idempotency_key' => 'industry-workflow.sports-settings.booking.0001',
+            'details' => [
+                'facility_name' => 'سالن اصلی',
+                'scheduled_at' => '2027-01-20 10:00:00',
+                'duration_minutes' => 90,
+                'booking_reference' => 'SPORT-BOOKING-SETTINGS-001',
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $sportWorkspace, $sportBranch, $booking, $sportOwner, 'confirmed', 1,
+                'industry-workflow.sports-settings.missing-instructor.0001',
+            );
+            $this->fail('The configured instructor requirement must block confirmation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.instructor_name', $exception->errors());
+        }
+
+        $withInstructor = $service->updateDetails(
+            $sportWorkspace, $sportBranch, $booking, $sportOwner,
+            ['instructor_name' => 'مربی مجموعه'],
+            1, 'industry-workflow.sports-settings.instructor.0001',
+        );
+
+        try {
+            $service->transition(
+                $sportWorkspace, $sportBranch, $withInstructor, $sportOwner, 'confirmed', 2,
+                'industry-workflow.sports-settings.duration-too-long.0001',
+            );
+            $this->fail('A booking beyond the configured maximum duration must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.duration_minutes', $exception->errors());
+        }
+
+        $shortBooking = $service->updateDetails(
+            $sportWorkspace, $sportBranch, $withInstructor, $sportOwner,
+            ['duration_minutes' => 60],
+            2, 'industry-workflow.sports-settings.duration.0001',
+        );
+        $confirmed = $service->transition(
+            $sportWorkspace, $sportBranch, $shortBooking, $sportOwner, 'confirmed', 3,
+            'industry-workflow.sports-settings.confirmed.0001',
+        );
+        $this->assertSame('confirmed', $confirmed->status);
+
+        [$beautyOwner, $beautyTenant, $beautyWorkspace, $beautyBranch] = $this->industryWorkspace('commercial.beauty_clinic');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($beautyWorkspace, $beautyOwner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_room_reference_before_service' => true,
+            'require_commission_policy_reference_before_service' => true,
+            'maximum_appointment_duration_minutes' => 60,
+        ]);
+
+        $appointment = $service->create($beautyWorkspace, $beautyBranch, $beautyOwner, [
+            'record_type' => 'appointment',
+            'title' => 'نوبت خدمت زیبایی',
+            'idempotency_key' => 'industry-workflow.beauty-settings.appointment.0001',
+            'details' => [
+                'service_name' => 'خدمت نمونه',
+                'specialist_name' => 'کارشناس نمونه',
+                'scheduled_at' => '2027-01-20 12:00:00',
+                'duration_minutes' => 90,
+                'consent_reference' => 'BEAUTY-CONSENT-SETTINGS-001',
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $beautyWorkspace, $beautyBranch, $appointment, $beautyOwner, 'confirmed', 1,
+                'industry-workflow.beauty-settings.duration-too-long.0001',
+            );
+            $this->fail('An appointment beyond the configured maximum duration must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.duration_minutes', $exception->errors());
+        }
+
+        $shortAppointment = $service->updateDetails(
+            $beautyWorkspace, $beautyBranch, $appointment, $beautyOwner,
+            ['duration_minutes' => 45],
+            1, 'industry-workflow.beauty-settings.duration.0001',
+        );
+        $confirmedAppointment = $service->transition(
+            $beautyWorkspace, $beautyBranch, $shortAppointment, $beautyOwner, 'confirmed', 2,
+            'industry-workflow.beauty-settings.confirmed.0001',
+        );
+        $checkedIn = $service->transition(
+            $beautyWorkspace, $beautyBranch, $confirmedAppointment, $beautyOwner, 'checked_in', 3,
+            'industry-workflow.beauty-settings.checked-in.0001',
+        );
+
+        try {
+            $service->transition(
+                $beautyWorkspace, $beautyBranch, $checkedIn, $beautyOwner, 'in_service', 4,
+                'industry-workflow.beauty-settings.missing-room.0001',
+            );
+            $this->fail('The configured room requirement must block the start of service.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.room_name', $exception->errors());
+        }
+
+        $withRoom = $service->updateDetails(
+            $beautyWorkspace, $beautyBranch, $checkedIn, $beautyOwner,
+            ['room_name' => 'اتاق شماره یک'],
+            4, 'industry-workflow.beauty-settings.room.0001',
+        );
+
+        try {
+            $service->transition(
+                $beautyWorkspace, $beautyBranch, $withRoom, $beautyOwner, 'in_service', 5,
+                'industry-workflow.beauty-settings.missing-commission-policy.0001',
+            );
+            $this->fail('The configured commission-policy reference must block the start of service.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.commission_policy_reference', $exception->errors());
+        }
+
+        $withCommissionPolicy = $service->updateDetails(
+            $beautyWorkspace, $beautyBranch, $withRoom, $beautyOwner,
+            ['commission_policy_reference' => 'BEAUTY-COMMISSION-POLICY-001'],
+            5, 'industry-workflow.beauty-settings.commission-policy.0001',
+        );
+        $inService = $service->transition(
+            $beautyWorkspace, $beautyBranch, $withCommissionPolicy, $beautyOwner, 'in_service', 6,
+            'industry-workflow.beauty-settings.in-service.0001',
+        );
+
+        $this->assertSame('in_service', $inService->status);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();
