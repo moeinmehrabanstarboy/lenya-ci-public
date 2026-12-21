@@ -5635,11 +5635,21 @@ class SharedOperationsService
                 continue;
             }
 
+            foreach (array_slice($cells, count($headers)) as $extraCell) {
+                if (trim((string) $extraCell) !== '') {
+                    throw ValidationException::withMessages([
+                        'file' => 'ردیف '.$rowNumber.' دارای داده در ستونی است که در سرستون تعریف نشده است.',
+                    ]);
+                }
+            }
+
             if (count($rowsByProduct) >= 5000) {
                 throw ValidationException::withMessages(['file' => 'فایل شمارش حداکثر می‌تواند ۵۰۰۰ قلم داشته باشد.']);
             }
 
-            $value = static fn (string $key): string => trim((string) ($cells[$headerIndex[$key]] ?? ''));
+            $value = static fn (string $key): string => isset($headerIndex[$key])
+                ? trim((string) ($cells[$headerIndex[$key]] ?? ''))
+                : '';
             $productId = filter_var($value('product_id'), FILTER_VALIDATE_INT);
             if ($productId === false || $productId < 1) {
                 throw ValidationException::withMessages(['file' => 'شناسه کالا در ردیف '.$rowNumber.' معتبر نیست.']);
