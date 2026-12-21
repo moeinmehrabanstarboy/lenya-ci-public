@@ -4748,6 +4748,16 @@ class SharedOperationsService
                 ->get(['product_id', 'quantity', 'updated_at'])
                 ->keyBy('product_id');
 
+            $lastMovementIds = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $warehouseId)
+                ->whereIn('product_id', $products->pluck('id')->all())
+                ->groupBy('product_id')
+                ->selectRaw('product_id, MAX(id) AS last_movement_id')
+                ->pluck('last_movement_id', 'product_id')
+                ->map(static fn ($id): int => (int) $id);
+
             $sessionId = (int) DB::table('operations_stocktake_sessions')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -4766,7 +4776,7 @@ class SharedOperationsService
                 'updated_at' => $now,
             ]);
 
-            $rows = $products->map(function ($product) use ($tenant, $workspace, $sessionId, $balances, $units, $now): array {
+            $rows = $products->map(function ($product) use ($tenant, $workspace, $sessionId, $balances, $units, $lastMovementIds, $now): array {
                 $balance = $balances->get($product->id);
                 $unit = $units->get($product->unit_id);
 
@@ -4782,6 +4792,7 @@ class SharedOperationsService
                     'unit_symbol_snapshot' => $unit?->symbol,
                     'system_quantity_snapshot' => (string) ($balance->quantity ?? '0.0000'),
                     'system_balance_updated_at' => $balance?->updated_at,
+                    'system_last_movement_id_snapshot' => $lastMovementIds->get($product->id),
                     'revision' => 1,
                     'created_at' => $now,
                     'updated_at' => $now,
@@ -5299,6 +5310,16 @@ class SharedOperationsService
                 ->get(['product_id', 'quantity', 'average_unit_cost', 'valuation_currency', 'updated_at'])
                 ->keyBy('product_id');
 
+            $lastMovementIds = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $warehouse->id)
+                ->whereIn('product_id', $productIds)
+                ->groupBy('product_id')
+                ->selectRaw('product_id, MAX(id) AS last_movement_id')
+                ->pluck('last_movement_id', 'product_id')
+                ->map(static fn ($id): int => (int) $id);
+
             foreach ($items as $item) {
                 $product = $products->get($item->product_id);
                 if ($product->status !== 'active' || $product->type !== 'product' || ! $product->track_inventory) {
@@ -5311,9 +5332,14 @@ class SharedOperationsService
                 $currentQuantity = (string) ($balance->quantity ?? '0.0000');
                 $snapshotTimestamp = $item->system_balance_updated_at === null ? null : (string) $item->system_balance_updated_at;
                 $currentTimestamp = $balance?->updated_at === null ? null : (string) $balance->updated_at;
+                $snapshotMovementId = $item->system_last_movement_id_snapshot === null
+                    ? null
+                    : (int) $item->system_last_movement_id_snapshot;
+                $currentMovementId = $lastMovementIds->get((int) $item->product_id);
                 if ($balance === null
                     || Decimal::compare($currentQuantity, (string) $item->system_quantity_snapshot) !== 0
-                    || $snapshotTimestamp !== $currentTimestamp) {
+                    || $snapshotTimestamp !== $currentTimestamp
+                    || $snapshotMovementId !== $currentMovementId) {
                     throw ValidationException::withMessages([
                         'session' => 'موجودی یکی از کالاها در زمان شمارش تغییر کرده است؛ برای جلوگیری از تعدیل اشتباه، این جلسه قابل نهایی‌سازی نیست. جلسه را لغو و شمارش تازه‌ای آغاز کنید.',
                     ]);

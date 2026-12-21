@@ -215,13 +215,29 @@ class StagedStocktakeTest extends TestCase
         ]);
         $item = DB::table('operations_stocktake_session_items')->where('session_id', $sessionId)->first();
 
-        // Simulate a later inventory document touching the balance while preserving its on-hand quantity.
-        DB::table('operations_stock_balances')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('warehouse_id', $warehouseId)
-            ->where('product_id', $productId)
-            ->update(['updated_at' => now()->addMinute()]);
+        // Simulate a legitimate inventory change and reversal after snapshot.
+        // On-hand returns to the same value, but immutable movement history advances.
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'out',
+            'quantity' => '1.0000',
+            'idempotency_key' => 'staged-drift-temporary-out',
+        ]);
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'idempotency_key' => 'staged-drift-restore-in',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '5.0000',
+        ]);
 
         $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, (int) $item->id, $owner, [
             'counted_quantity' => '5.0000',
@@ -254,7 +270,7 @@ class StagedStocktakeTest extends TestCase
             'product_id' => $productId,
             'quantity' => '5.0000',
         ]);
-        $this->assertDatabaseCount('operations_inventory_movements', 1);
+        $this->assertDatabaseCount('operations_inventory_movements', 3);
     }
 
     public function test_staged_stocktake_does_not_advance_a_round_until_every_item_has_a_count(): void

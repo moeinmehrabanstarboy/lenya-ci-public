@@ -58,6 +58,7 @@ return new class extends Migration
             $table->string('unit_symbol_snapshot', 24)->nullable();
             $table->decimal('system_quantity_snapshot', 20, 4);
             $table->timestamp('system_balance_updated_at')->nullable();
+            $table->unsignedBigInteger('system_last_movement_id_snapshot')->nullable();
             $table->decimal('final_quantity', 20, 4)->nullable();
             $table->string('final_note', 500)->nullable();
             $table->unsignedInteger('revision')->default(1);
