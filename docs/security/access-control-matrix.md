@@ -102,6 +102,15 @@ Supported Branch membership role keys are `organization_manager`, `branch_manage
 
 MySQL 8.4 concurrency coverage starts independent Laravel worker processes and races two requests for the final permitted member seat or Branch. The expected invariant is exactly one successful creation and one plan-quota rejection, with the final database count remaining within the limit.
 
+### Account data export boundary
+
+- `GET /settings/privacy/export` is authenticated, requires recent password confirmation through `RequirePassword`, and is throttled to two requests per minute.
+- The JSON export is scoped to the authenticated account: profile metadata, Tenant membership history, Tenant ownership/creator references, Workspace membership history, Branch membership history, and allowlisted structured usage events only when analytics consent is active.
+- Analytics export is bounded to 10,000 rows and includes total/exported counts plus a truncation flag. Session fingerprints and arbitrary event properties are never included.
+- The response uses a streamed download with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`.
+- Passwords, reset/API tokens, session identifiers, 2FA secrets/recovery codes, private/shared AI conversation content, shared operational/financial records and audit metadata are excluded to avoid disclosing other people’s data.
+- This feature is a scoped identity-data export, not full data portability or an erasure/anonymization workflow. Physical account deletion remains blocked when Tenant/Branch membership history or Tenant ownership references remain; no legal retention period is assumed.
+
 ### AI conversation, memory and request access boundaries
 
 - `ConversationAccess` denies all conversation history to disabled accounts. Workspace conversations additionally require active Tenant and Workspace membership; a suspended Tenant member retains access only to separately scoped private conversations.
