@@ -206,6 +206,51 @@ export default function DashboardLayoutBuilder({
         undoRedo.reset();
     }, [normalizedInitial, undoRedo.reset]);
 
+    useEffect(() => {
+        if (!editing) return;
+
+        const handleHistoryShortcut = (event: KeyboardEvent) => {
+            const isUndoRedoShortcut =
+                (event.ctrlKey || event.metaKey) &&
+                event.key.toLowerCase() === 'z';
+
+            if (!isUndoRedoShortcut || saving) return;
+
+            const target = event.target;
+            if (
+                target instanceof HTMLElement &&
+                (target.isContentEditable ||
+                    target.closest(
+                        'input, textarea, select, [contenteditable="true"]',
+                    ))
+            ) {
+                return;
+            }
+
+            if (event.shiftKey) {
+                if (!undoRedo.canRedo) return;
+                event.preventDefault();
+                undoRedo.redo();
+                return;
+            }
+
+            if (!undoRedo.canUndo) return;
+            event.preventDefault();
+            undoRedo.undo();
+        };
+
+        window.addEventListener('keydown', handleHistoryShortcut);
+        return () =>
+            window.removeEventListener('keydown', handleHistoryShortcut);
+    }, [
+        editing,
+        saving,
+        undoRedo.canRedo,
+        undoRedo.canUndo,
+        undoRedo.redo,
+        undoRedo.undo,
+    ]);
+
     const itemById = useMemo(
         () => new Map(items.map((item) => [item.id, item] as const)),
         [items],
@@ -391,6 +436,7 @@ export default function DashboardLayoutBuilder({
                             {translate(locale, 'dashboard.layout.profile')}
                         </span>
                         <select
+                            disabled={saving}
                             value={layout.activeProfileId}
                             onChange={(event) =>
                                 undoRedo.commit({
@@ -420,6 +466,7 @@ export default function DashboardLayoutBuilder({
                         variant={editing ? 'secondary' : 'outline'}
                         size="sm"
                         onClick={() => setEditing((current) => !current)}
+                        disabled={saving}
                         aria-expanded={editing}
                     >
                         {editing
@@ -455,7 +502,9 @@ export default function DashboardLayoutBuilder({
                                           )
                                         : activeProfile.name
                                 }
-                                disabled={activeProfile.id === 'default'}
+                                disabled={
+                                    activeProfile.id === 'default' || saving
+                                }
                                 onChange={(event) =>
                                     updateActiveProfile({
                                         name: event.target.value,
@@ -520,6 +569,7 @@ export default function DashboardLayoutBuilder({
                                 size="sm"
                                 disabled={!undoRedo.canUndo || saving}
                                 onClick={undoRedo.undo}
+                                aria-keyshortcuts="Control+Z Meta+Z"
                             >
                                 <Undo2
                                     aria-hidden="true"
@@ -533,6 +583,7 @@ export default function DashboardLayoutBuilder({
                                 size="sm"
                                 disabled={!undoRedo.canRedo || saving}
                                 onClick={undoRedo.redo}
+                                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
                             >
                                 <Redo2
                                     aria-hidden="true"
@@ -692,18 +743,21 @@ export default function DashboardLayoutBuilder({
                         }
                         data-dashboard-layout-widget={item.id}
                         onDragOver={(event) => {
-                            if (!editing || !draggingId) return;
+                            if (!editing || saving || !draggingId) return;
                             event.preventDefault();
                             event.dataTransfer.dropEffect = 'move';
                             setDropTargetId(item.id);
                         }}
-                        onDrop={(event) => handleDrop(event, item.id)}
+                        onDrop={(event) => {
+                            if (!saving) handleDrop(event, item.id);
+                        }}
                     >
                         {editing ? (
                             <button
                                 type="button"
                                 className="dashboard-layout-drag-handle"
-                                draggable
+                                draggable={!saving}
+                                disabled={saving}
                                 aria-label={translate(
                                     locale,
                                     'dashboard.layout.drag',
