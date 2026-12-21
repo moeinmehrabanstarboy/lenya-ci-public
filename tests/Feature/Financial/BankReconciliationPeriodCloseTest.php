@@ -220,6 +220,47 @@ final class BankReconciliationPeriodCloseTest extends TestCase
         $this->assertDatabaseCount('financial_bank_reconciliation_runs', 1);
     }
 
+    public function test_a_closed_period_cannot_be_closed_again_with_a_different_idempotency_key(): void
+    {
+        [$owner, , $workspace, , $account] = $this->createBankWorkspace();
+        $date = now()->toDateString();
+        $documents = app(FinancialDocumentService::class);
+
+        $documents->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $account->getKey(),
+                'period_start' => $date,
+                'period_end' => $date,
+                'opening_statement_balance' => '0.0000',
+                'closing_statement_balance' => '0.0000',
+                'idempotency_key' => 'bank-period-close-overlap-0001',
+            ],
+        );
+
+        try {
+            $documents->createBankReconciliationRun(
+                (int) $workspace->getKey(),
+                $owner,
+                [
+                    'financial_account_id' => $account->getKey(),
+                    'period_start' => $date,
+                    'period_end' => $date,
+                    'opening_statement_balance' => '0.0000',
+                    'closing_statement_balance' => '0.0000',
+                    'idempotency_key' => 'bank-period-close-overlap-0002',
+                ],
+            );
+
+            $this->fail('A previously closed statement period must not be closed again under another idempotency key.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('period_start', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('financial_bank_reconciliation_runs', 1);
+    }
+
     public function test_database_rejects_mutation_of_a_closed_bank_reconciliation_snapshot(): void
     {
         [$owner, $tenant, $workspace, , $account] = $this->createBankWorkspace();
