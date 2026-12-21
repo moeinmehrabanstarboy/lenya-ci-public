@@ -5799,3 +5799,42 @@ Six tests were added for:
   - The client intentionally does not replicate Laravel’s timezone or URL validators yet; those optional fields remain authoritatively validated on the server.
   - The overall UX mission remains incomplete; other workspace forms, accessibility, search/navigation, collaboration, analytics, adaptive behavior and performance UX remain open.
 - Next action: continue auditing high-value workspace forms against their server controller/request rules and connect the shared validator where parity is safe. Keep tests and production build for the final consolidated phase.
+
+
+---
+
+## UX continuation checkpoint — organization, workspace settings, brand assets and API token forms — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Implementation HEAD before this Checkpoint update: `e89cd2a72db1cc98ffbf9013d33badd9c99cfab3`.
+- Previous Checkpoint commit/blob reference in the prior section: `6acf7d01ec9adc46c10fb773ac9ddfdfcfd41b6e`.
+- GitHub comparison at this review:
+  - Merge base with `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3520 commits ahead and 0 behind that main checkpoint.
+  - No writes were directed to `main`; no PR, merge, rebase, cherry-pick or branch deletion took place.
+- Files changed in this slice:
+  - `resources/js/pages/workspaces/organization/edit.tsx`
+  - `resources/js/pages/workspaces/settings/edit.tsx`
+  - `resources/js/pages/workspaces/branding/edit.tsx`
+  - `resources/js/pages/workspaces/api-tokens/index.tsx`
+  - `resources/js/lib/locale.ts`
+- Delivered:
+  - Organization editing now uses the shared validator for server-matched name, legal name, business type length/required, registration number, tax ID, email, phone, country code, address, postal code, currency and decimal precision. Existing legacy business-type values are not pre-filtered by a new client enum; backend compatibility remains authoritative. URL and timezone rules are deliberately left to the server rather than approximated. The existing `PUT /organizations/{organization}` endpoint and destructive status-change confirmation remain intact.
+  - Workspace settings now validate the display name (required, 1–150 chars), associate errors with the field and focus it after client/server rejection. The existing PATCH endpoint and archive confirmation flow were not changed.
+  - Brand profile text now uses shared validation for optional display name (150), slogan (180) and description (1000), matching `WorkspaceBrandController::update`. Existing brand PATCH and independent logo upload POST endpoints remain unchanged.
+  - Logo upload now provides immediate client feedback for a missing file, declared MIME types outside JPEG/PNG/WebP and files larger than 5 MiB. Empty browser MIME metadata is not rejected automatically. The server remains authoritative: it checks actual file MIME/header, dimensions and byte limits, then processes/re-encodes where supported. The file input is remounted after success to clear its displayed selection.
+  - API token creation now validates name (required, max 100), selected scope count (1–20) and datetime input syntax. Per-scope server errors are surfaced at the scope group. Future expiration remains checked by the backend's `after:now` rule; the client does not guess a timezone or duplicate that rule.
+  - API token one-time secret display and clipboard action remain unchanged. The secret is not added to form state or client logs; the original POST endpoint and server-generated secret flow are preserved.
+  - Added brand field labels, logo file validation feedback and API token field labels for Persian, English, Chinese, French and Russian.
+- Source verification performed:
+  - Re-read the updated organization, workspace settings, branding and API token pages, their relevant controllers/services, and the locale dictionary from GitHub.
+  - Confirmed use of the shared validator, unchanged endpoints, matching common field limits, brand file client checks, preserved server image inspection/re-encoding path, preserved one-time API token secret behavior, five locale entries for the new labels/messages and no adjacent locale dictionary entries missing a comma.
+  - These checks are source inspection only; they do not establish type safety, build success or browser/runtime behavior.
+- Test/build status:
+  - No test suite, type-check, lint, formatter, production build, migration, browser interaction, accessibility scan, security audit or CI was run. All such verification remains deferred to the final consolidated phase as requested.
+- Remaining:
+  - The broader organization, settings, branding and API screens still contain fixed Persian UI copy; this slice localizes validation/error labels only, not the entire page.
+  - Client validation intentionally leaves URL/timezone validation and future-expiry timezone comparison to the server.
+  - Other workspace forms, data import/export, full accessibility, search/navigation, collaboration, analytics, adaptive experience, and performance UX remain open. The comprehensive mission is incomplete.
+- Next action: inspect data-exchange/import and workspace invitation forms against their real server rules; implement client validation/accessible feedback without altering scope checks, tenant isolation, or sensitive data handling. Keep all tests for the final phase.
