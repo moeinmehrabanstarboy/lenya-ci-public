@@ -110,3 +110,13 @@ Authored tests have not yet been executed against the latest branch head. Before
 4. MySQL 8.4 migration/full-suite/rollback-reapply and high-contention idempotency tests;
 5. Composer/npm security audits;
 6. owner WAMP and browser RTL/responsive/keyboard/accessibility acceptance.
+
+
+## Distribution fulfilment visibility — 2026-12-21
+
+- The branch-scoped Industry Workflow report includes a Distribution-specific overview for the 20 most recently updated delivery runs.
+- The read model reports total runs/stops, stop links that still resolve to a finalized Store/Sales order in the same branch, open/unlinked stop counts, expected versus registered stop sequence coverage, and declared manifest validity/completeness. It also summarizes delivered, partially delivered, returned and open stops.
+- The report enforces the same `store.view` permission required to create/update a stop or dispatch a run. Tenant, Workspace and selected-branch scoping is applied to both the workflow records and the joined sales-order/warehouse validation.
+- It does not return sales-order numbers, customer references/contact data, driver names, payment/collection details or financial amounts. Order numbers are used only server-side to compare the persisted manifest with linked posted orders.
+- The recent-run snapshot is bounded to 20 runs and 10,000 stop rows; if legacy data exceeds that bound, the UI reports that the snapshot is limited instead of claiming complete reconciliation.
+- This is operational visibility only. It does not allocate order lines, decrement stock, change returned quantities in Store/Sales, collect payments or post ledger entries. Per-order-line fulfillment and settlement/collection reconciliation remain gated by verified quantity/unit/payment contracts.
