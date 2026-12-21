@@ -3702,6 +3702,113 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_quick_stocktake_applies_exact_lot_and_serial_identity_allocations(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('موجودی‌گیری با هویت رهگیری');
+        $service = app(SharedOperationsService::class);
+        $lotProduct = $this->product($owner, $workspace, 'QUICK-STOCKTAKE-LOT', 'lot', true);
+        $serialProduct = $this->product($owner, $workspace, 'QUICK-STOCKTAKE-SERIAL', 'serial');
+        $warehouse = $this->warehouse($owner, $workspace, 'QUICK-STOCKTAKE-WH');
+
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $lotProduct,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'lot_number' => 'LOT-ORIGINAL-001',
+            'expires_on' => '2027-12-31',
+            'idempotency_key' => 'quick-stocktake-lot-opening-001',
+        ]);
+        $service->recordStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouse,
+            'reason' => 'افزایش شمارش با بچ مشخص',
+            'idempotency_key' => 'quick-stocktake-lot-increase-001',
+            'items' => [[
+                'product_id' => $lotProduct,
+                'counted_quantity' => '7.0000',
+                'lot_number' => 'LOT-ADDED-001',
+                'expires_on' => '2028-12-31',
+            ]],
+        ]);
+        $service->recordStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouse,
+            'reason' => 'کاهش از بچ افزوده‌شده',
+            'idempotency_key' => 'quick-stocktake-lot-decrease-001',
+            'items' => [[
+                'product_id' => $lotProduct,
+                'counted_quantity' => '6.0000',
+                'lot_number' => 'LOT-ADDED-001',
+            ]],
+        ]);
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $lotProduct,
+            'warehouse_id' => $warehouse,
+            'quantity' => '6.0000',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $lotProduct,
+            'warehouse_id' => $warehouse,
+            'lot_number' => 'LOT-ORIGINAL-001',
+            'remaining_quantity' => '5.0000',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $lotProduct,
+            'warehouse_id' => $warehouse,
+            'lot_number' => 'LOT-ADDED-001',
+            'received_quantity' => '2.0000',
+            'remaining_quantity' => '1.0000',
+            'expires_on' => '2028-12-31',
+        ]);
+
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $serialProduct,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'serial_numbers' => ['SERIAL-QUICK-001', 'SERIAL-QUICK-002'],
+            'idempotency_key' => 'quick-stocktake-serial-opening-001',
+        ]);
+        $service->recordStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouse,
+            'reason' => 'کسر سریال مشخص در شمارش',
+            'idempotency_key' => 'quick-stocktake-serial-decrease-001',
+            'items' => [[
+                'product_id' => $serialProduct,
+                'counted_quantity' => '1.0000',
+                'serial_numbers' => ['SERIAL-QUICK-002'],
+            ]],
+        ]);
+        $service->recordStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouse,
+            'reason' => 'افزایش سریال جدید در شمارش',
+            'idempotency_key' => 'quick-stocktake-serial-increase-001',
+            'items' => [[
+                'product_id' => $serialProduct,
+                'counted_quantity' => '2.0000',
+                'serial_numbers' => ['SERIAL-QUICK-003'],
+            ]],
+        ]);
+
+        $serialUnits = DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $serialProduct)
+            ->where('warehouse_id', $warehouse)
+            ->pluck('remaining_quantity', 'serial_number')
+            ->all();
+        $this->assertSame('1.0000', (string) $serialUnits['SERIAL-QUICK-001']);
+        $this->assertSame('0.0000', (string) $serialUnits['SERIAL-QUICK-002']);
+        $this->assertSame('1.0000', (string) $serialUnits['SERIAL-QUICK-003']);
+    }
+
     public function test_operations_dashboard_prerequisite_counts_use_active_workspace_records(): void
     {
         [$owner, $tenant, $workspace] = $this->business('شمارش پیش‌نیازهای داشبورد');
