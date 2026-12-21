@@ -566,7 +566,7 @@ final class WorkspaceFixedAssetController extends Controller
         FixedAssetStocktake $stocktake,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
-    ): \Symfony\Component\\HttpFoundation\\StreamedResponse {
+    ): \Symfony\Component\HttpFoundation\StreamedResponse {
         $tenant = $currentTenant->require();
         abort_unless(! $workspace->isArchived(), 404);
         $authorization->assertCanView($workspace, $tenant, $request->user());
