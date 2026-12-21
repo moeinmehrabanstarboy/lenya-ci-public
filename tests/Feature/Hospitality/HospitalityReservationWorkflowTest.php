@@ -1064,6 +1064,61 @@ class HospitalityReservationWorkflowTest extends TestCase
         );
 
         $disabledReceptionist = User::factory()->create();
+        $suspendedTenantReceptionist = User::factory()->create();
+        $inactiveWorkspaceReceptionist = User::factory()->create();
+        $inactiveBranchReceptionist = User::factory()->create();
+
+        foreach ([
+            $suspendedTenantReceptionist,
+            $inactiveWorkspaceReceptionist,
+            $inactiveBranchReceptionist,
+        ] as $recipient) {
+            DB::table('tenant_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $recipient->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('workspace_user')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $recipient->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('branch_memberships')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'user_id' => $recipient->getKey(),
+                'role' => 'employee',
+                'status' => 'active',
+                'is_default' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $suspendedTenantReceptionist->getKey())
+            ->update(['status' => 'suspended']);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $inactiveWorkspaceReceptionist->getKey())
+            ->update(['status' => 'inactive']);
+        DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('user_id', $inactiveBranchReceptionist->getKey())
+            ->update(['status' => 'inactive']);
+
         DB::table('tenant_user')->insert([
             'tenant_id' => $tenant->getKey(),
             'user_id' => $disabledReceptionist->getKey(),
@@ -1179,6 +1234,17 @@ class HospitalityReservationWorkflowTest extends TestCase
             'notifiable_type' => User::class,
             'notifiable_id' => $disabledReceptionist->getKey(),
         ]);
+        foreach ([
+            $suspendedTenantReceptionist,
+            $inactiveWorkspaceReceptionist,
+            $inactiveBranchReceptionist,
+        ] as $ineligibleRecipient) {
+            $this->assertDatabaseMissing('notifications', [
+                'type' => HospitalityCheckoutDueNotification::class,
+                'notifiable_type' => User::class,
+                'notifiable_id' => $ineligibleRecipient->getKey(),
+            ]);
+        }
         $notificationData = json_decode((string) $notification->data, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('hospitality_checkout_due', $notificationData['kind']);
         $this->assertSame((int) $stay->id, (int) $notificationData['stay_id']);
