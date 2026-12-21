@@ -56,7 +56,7 @@ final class ApiTokenService
         if ($shouldLock) {
             $tenantMembershipQuery->lockForUpdate();
         }
-        $tenantMembership = $accountIsEnabled && $tenantMembershipQuery->exists();
+        $tenantMembership = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
 
         if (! $tenantMembership) {
             throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant و Workspace لازم است.');
