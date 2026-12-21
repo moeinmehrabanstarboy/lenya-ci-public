@@ -183,3 +183,50 @@ void test('hospitality reservation deposit is deduplicated and can resume after 
     assert.ok(controller.includes('reservationReturnUrl'));
     assert.ok(controller.includes('branchIsActiveInWorkspace'));
 });
+
+
+void test('formats the money field with the active locale while preserving a canonical decimal payload', () => {
+    assert.equal(normalizeMoneyInput('1,234.50', 4, 'en'), '1234.50');
+    assert.equal(formatMoneyInput('1234.50', 4, 'en'), '1,234.50');
+    assert.equal(normalizeMoneyInput('1\u202f234,50', 4, 'fr'), '1234.50');
+    assert.equal(formatMoneyInput('1234.50', 4, 'fr'), '1\u202f234,50');
+    assert.equal(normalizeMoneyInput('1\u00a0234,50', 4, 'ru'), '1234.50');
+    assert.equal(formatMoneyInput('1234.50', 4, 'ru'), '1\u00a0234,50');
+    assert.equal(normalizeMoneyInput('1,234.50', 4, 'zh'), '1234.50');
+    assert.equal(formatMoneyInput('1234.50', 4, 'zh'), '1,234.50');
+    assert.equal(normalizeMoneyInput('۱٬۲۳۴٫۵۰', 4, 'fa'), '1234.50');
+    assert.equal(formatMoneyInput('1234.50', 4, 'fa'), '۱٬۲۳۴٫۵۰');
+});
+
+void test('localizes exact toman previews and preserves caret placement in decimal-comma locales', () => {
+    assert.equal(formatRialAsToman('1000000', 'en'), '100,000');
+    assert.equal(formatRialAsToman('1000005', 'fr'), '100\u202f000,5');
+    assert.equal(formatRialAsToman('1000000', 'fa'), '۱۰۰٬۰۰۰');
+    assert.equal(countMoneyTokens('1\u202f234,5', 'fr'), 6);
+    assert.equal(caretAfterMoneyTokens('1\u202f234,56', 1, 'fr'), 2);
+    assert.equal(caretAfterMoneyTokens('۱٬۲۳۴٫۵۶', 0, 'fa'), 0);
+});
+
+void test('money input component uses the active language for copy and validation', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const path = await import('node:path');
+    const component = await readFile(
+        path.resolve(
+            process.cwd(),
+            'resources/js/components/ui/money-input.tsx',
+        ),
+        'utf8',
+    );
+    const styles = await readFile(
+        path.resolve(process.cwd(), 'resources/css/money-input.css'),
+        'utf8',
+    );
+    assert.match(component, /normalizeLocale\\(usePage/);
+    assert.match(component, /moneyInput\\.toman\\.title/);
+    assert.match(component, /moneyInput\\.error\\.minimum/);
+    assert.match(component, /aria-live="polite"/);
+    assert.match(component, /setCustomValidity/);
+    assert.match(component, /dir=\\{locale === 'fa' \\? 'rtl' : 'ltr'\\}/);
+    assert.match(styles, /prefers-reduced-motion/);
+    assert.match(styles, /min-height: 2\\.5rem/);
+});
