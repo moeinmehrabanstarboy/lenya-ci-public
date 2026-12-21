@@ -1342,7 +1342,7 @@ final class WorkspaceIndustryWorkflowService
         Branch $branch,
         array $details,
     ): int {
-        $orderReference = trim((string) ($details['order_reference'] ?? ''));
+        $orderReference = Str::upper(trim((string) ($details['order_reference'] ?? '')));
         $postedSalesOrder = DB::table('operations_sales_orders as sales_orders')
             ->join('operations_warehouses as sales_warehouses', function ($join): void {
                 $join->on('sales_warehouses.id', '=', 'sales_orders.warehouse_id')
