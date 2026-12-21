@@ -234,7 +234,7 @@ void test('command center controls inherit locale, direction and keyboard-safe l
     );
     assert.match(
         topNav,
-        /direction === 'rtl' \? \([\s\S]*?ArrowUpLeft[\s\S]*?: \([\s\S]*?ArrowUpRight/,
+        /direction ===\s*'rtl'\s*\?\s*\([\s\S]*?ArrowUpLeft[\s\S]*?:\s*\([\s\S]*?ArrowUpRight/,
     );
     assert.match(topNav, /group\.description \? \(/);
     assert.match(topNav, /item\.description \? \(/);
