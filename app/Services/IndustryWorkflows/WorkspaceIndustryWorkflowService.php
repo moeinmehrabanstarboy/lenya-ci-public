@@ -442,7 +442,11 @@ final class WorkspaceIndustryWorkflowService
                 ? (trim((string) $details['scheduled_at']) === ''
                     ? null
                     : ($normalizedDetails['scheduled_at'] ?? null))
-                : $lockedItem->scheduled_at;
+                : $lockedItem->scheduled_at?->format('Y-m-d H:i:s');
+            $updatedScheduledAt = $updatedScheduledAt === null
+                ? null
+                : CarbonImmutable::parse((string) $updatedScheduledAt)->format('Y-m-d H:i:s');
+            $currentScheduledAt = $lockedItem->scheduled_at?->format('Y-m-d H:i:s');
             $normalizedPayload = [
                 'item_id' => (int) $lockedItem->getKey(),
                 'branch_id' => (int) $lockedBranch->getKey(),
@@ -487,7 +491,7 @@ final class WorkspaceIndustryWorkflowService
 
             if (
                 $normalizedDetails === $currentDetails
-                && $updatedScheduledAt == $lockedItem->scheduled_at
+                && $updatedScheduledAt === $currentScheduledAt
             ) {
                 throw ValidationException::withMessages([
                     'details' => 'هیچ تغییری برای ثبت وجود ندارد.',
