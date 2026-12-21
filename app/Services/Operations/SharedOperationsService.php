@@ -5760,6 +5760,13 @@ class SharedOperationsService
             if (! $order || $order->status !== 'draft') {
                 throw ValidationException::withMessages(['order' => 'سفارش فروش قبلاً ثبت شده یا معتبر نیست.']);
             }
+
+            if ((int) $order->discount_approval_required_level > (int) $order->discount_approval_completed_level
+                || ((int) $order->discount_approval_required_level > 0 && $order->discount_approval_status !== 'approved')) {
+                throw ValidationException::withMessages([
+                    'discount_approval' => 'تا تکمیل تمام مراحل تأیید تخفیف، نهایی‌سازی سفارش فروش مجاز نیست.',
+                ]);
+            }
             $warehouse = DB::table('operations_warehouses')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
