@@ -10,9 +10,11 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -315,6 +317,44 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             'role' => 'member',
         ]);
     }
+
+
+    public function test_disabled_main_account_cannot_be_added_or_reactivated_in_a_workspace(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        $member->forceFill(['disabled_at' => now()])->save();
+        $service = app(ManageWorkspaceMembers::class);
+
+        try {
+            $service->add($workspace, $tenant, $owner, $member->email, 'member');
+            $this->fail('A disabled main account must not be reactivated by Workspace member management.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('email', $exception->errors());
+        }
+
+        try {
+            $service->update($workspace, $tenant, $owner, $member, 'manager', 'active');
+            $this->fail('A disabled main account must not regain Workspace access or additional permissions.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'inactive',
+        ]);
+    }
+
 
     private function createBusinessWorkspaceWithAdmin(): array
     {
