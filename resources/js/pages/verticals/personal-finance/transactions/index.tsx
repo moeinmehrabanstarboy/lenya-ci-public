@@ -719,6 +719,7 @@ export default function PersonalFinanceTransactions({
                             <div
                                 className="min-w-0 sm:col-span-2 lg:col-span-3"
                                 role="group"
+                                tabIndex={-1}
                                 aria-label="دسته‌بندی"
                                 aria-invalid={Boolean(
                                     transactionValidation.errors.category_id ||
