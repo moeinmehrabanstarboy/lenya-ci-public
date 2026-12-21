@@ -7,6 +7,7 @@ use App\Models\FinancialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
