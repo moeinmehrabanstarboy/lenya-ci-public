@@ -57,11 +57,14 @@ class WorkspaceAuthorization
             );
         }
 
-        $tenantMembershipExists = DB::table('tenant_user')
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $user->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if (DB::transactionLevel() > 0) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembershipExists = $tenantMembershipQuery->exists();
 
         if (! $tenantMembershipExists) {
             throw new AuthorizationException(
@@ -69,13 +72,17 @@ class WorkspaceAuthorization
             );
         }
 
-        $membership = $workspace->users()
-            ->whereKey($user->id)
-            ->wherePivot('tenant_id', $tenant->id)
-            ->wherePivot('status', 'active')
-            ->first();
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active');
+        if (DB::transactionLevel() > 0) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
-        if (! $membership || ! $this->permissions->allows($membership->pivot->role, $requiredPermission, (int) $workspace->getKey())) {
+        if (! $membership || ! $this->permissions->allows((string) $membership->role, $requiredPermission, (int) $workspace->getKey())) {
             throw new AuthorizationException(
                 'You are not authorized to perform this workspace operation.'
             );
