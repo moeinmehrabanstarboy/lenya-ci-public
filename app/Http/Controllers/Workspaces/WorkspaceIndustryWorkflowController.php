@@ -112,6 +112,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
                 'سررسید',
                 'تعداد',
                 'واحد',
+                'جزئیات تخصصی مجاز',
                 'زمان ثبت',
                 'آخرین تغییر',
             ]);
@@ -119,6 +120,23 @@ final class WorkspaceIndustryWorkflowController extends Controller
             foreach ($export['query']->cursor() as $item) {
                 $type = $recordTypes[$item->record_type] ?? [];
                 $status = $type['statuses'][$item->status] ?? $item->status;
+
+                $details = is_array($item->details) ? $item->details : [];
+                $detailParts = [];
+                foreach (IndustryWorkflowCatalog::reportExportFields(
+                    (string) $export['domainKey'],
+                    (string) $item->record_type,
+                ) as $fieldKey => $fieldLabel) {
+                    $value = $details[$fieldKey] ?? null;
+                    if (! is_scalar($value)) {
+                        continue;
+                    }
+
+                    $value = trim((string) $value);
+                    if ($value !== '') {
+                        $detailParts[] = $fieldLabel.': '.$value;
+                    }
+                }
 
                 fputcsv($stream, [
                     $safe($type['label'] ?? $item->record_type),
@@ -129,6 +147,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
                     $safe($item->due_on),
                     $safe($item->quantity),
                     $safe($item->unit),
+                    $safe(implode(' | ', $detailParts)),
                     $safe($item->created_at),
                     $safe($item->updated_at),
                 ]);
