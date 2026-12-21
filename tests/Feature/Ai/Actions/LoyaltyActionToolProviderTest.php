@@ -95,6 +95,37 @@ final class LoyaltyActionToolProviderTest extends TestCase
         $this->assertNotContains('loyalty.campaign.draft.create', $keys);
     }
 
+
+    public function test_loyalty_write_tools_are_hidden_for_suspended_tenant_membership(): void
+    {
+        [, $tenant, , $context] = $this->createBusinessContext();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $context['user']->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertSame([], app(LoyaltyActionToolProvider::class)->definitions($context));
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertNotContains('loyalty.tier.create', $keys);
+    }
+
+    public function test_loyalty_write_tools_are_hidden_for_disabled_stale_user_context(): void
+    {
+        [$owner, , , $context] = $this->createBusinessContext();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+        $context['user'] = $staleOwner;
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertSame([], app(LoyaltyActionToolProvider::class)->definitions($context));
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertNotContains('loyalty.reward.create', $keys);
+    }
+
+
     /** @return array{0: User, 1: object, 2: object, 3: array<string, mixed>} */
     private function createBusinessContext(): array
     {
