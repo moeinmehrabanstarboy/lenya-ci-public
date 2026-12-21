@@ -1140,7 +1140,15 @@ class SharedOperationsService
                 'operations_sales_orders.warehouse_id',
                 'operations_sales_orders.number',
                 'operations_sales_orders.status',
-                ...($canViewFinancials ? ['operations_sales_orders.total_amount'] : []),
+                ...($canViewFinancials ? [
+                    'operations_sales_orders.total_amount',
+                    'operations_sales_orders.gross_total_amount',
+                    'operations_sales_orders.discount_total_amount',
+                    'operations_sales_orders.discount_reason',
+                ] : []),
+                'operations_sales_orders.discount_approval_required_level',
+                'operations_sales_orders.discount_approval_completed_level',
+                'operations_sales_orders.discount_approval_status',
                 'operations_sales_orders.currency',
                 'operations_sales_orders.created_by',
                 'operations_sales_orders.posted_at',
@@ -1189,7 +1197,13 @@ class SharedOperationsService
                 'entered_units.name as entered_unit_name',
                 'entered_units.symbol as entered_unit_symbol',
                 $orderItemsTable.'.returned_quantity',
-                ...($canViewFinancials ? [$orderItemsTable.'.unit_price'] : []),
+                ...($canViewFinancials ? [
+                    $orderItemsTable.'.unit_price',
+                    ...($section === 'sales' ? [
+                        $orderItemsTable.'.discount_percent',
+                        $orderItemsTable.'.discount_amount',
+                    ] : []),
+                ] : []),
                 $orderItemsTable.'.created_at',
                 $orderItemsTable.'.updated_at',
                 'operations_products.name as product_name',
@@ -1201,6 +1215,44 @@ class SharedOperationsService
             $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_purchase_receipt_items')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
         }
         $orderItems = $orderItemsQuery->orderBy($orderItemsTable.'.id')->get();
+
+        $discountApprovals = collect();
+        $salesDiscountPolicy = null;
+        if ($section === 'sales') {
+            $discountApprovals = DB::table('operations_sales_order_discount_approvals as approvals')
+                ->where('approvals.tenant_id', $tenant->getKey())
+                ->where('approvals.workspace_id', $workspace->getKey())
+                ->whereIn('approvals.sale_order_id', $orderIds)
+                ->join('users as approvers', 'approvers.id', '=', 'approvals.approved_by')
+                ->orderBy('approvals.sale_order_id')
+                ->orderBy('approvals.approval_level')
+                ->get([
+                    'approvals.id',
+                    'approvals.sale_order_id',
+                    'approvals.approval_level',
+                    'approvals.approved_by',
+                    'approvals.approved_at',
+                    'approvers.name as approver_name',
+                    ...($canViewFinancials ? ['approvals.reason'] : []),
+                ])
+                ->groupBy('sale_order_id');
+
+            if ($canManageFinancials) {
+                $policy = DB::table('operations_sales_discount_policies')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->first();
+
+                $salesDiscountPolicy = [
+                    'configured' => $policy !== null,
+                    'max_discount_percent' => $policy ? (string) $policy->max_discount_percent : '0.00',
+                    'approval_level_1_threshold_percent' => $policy ? (string) $policy->approval_level_1_threshold_percent : '0.00',
+                    'approval_level_2_threshold_percent' => $policy ? (string) $policy->approval_level_2_threshold_percent : '0.00',
+                    'revision' => $policy ? (int) $policy->revision : 0,
+                ];
+            }
+        }
+
         $shiftsQuery = $scope(DB::table('operations_cash_shifts'));
         if (! $canViewFinancials) {
             $shiftsQuery->whereRaw('1 = 0');
@@ -1323,7 +1375,7 @@ class SharedOperationsService
             'guideCounts' => $guideCounts,
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
-                'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
+                'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'discountApprovals' => $discountApprovals, 'salesDiscountPolicy' => $salesDiscountPolicy, 'shifts' => $shifts,
                 'transfers' => $transfers, 'stocktakes' => $stocktakes, 'stocktakeItems' => $stocktakeItems,
                 'categories' => $scope(DB::table('operations_categories'))->orderBy('name')->get(),
                 'units' => $scope(DB::table('operations_units'))->orderBy('name')->get(),
