@@ -13,7 +13,7 @@ export const DEFAULT_NAVIGATION_PREFERENCES: NavigationShortcutPreferences = {
 function isInternalShortcutPath(href: string): boolean {
     return (
         href.length <= 256 &&
-        /^\/[A-Za-z0-9_~-]+(?:\/[A-Za-z0-9_~-]+)*$/.test(href) &&
+        /^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(href) &&
         !href.startsWith('//') &&
         !href.split('/').some((segment) => segment === '.' || segment === '..')
     );
