@@ -4928,3 +4928,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - CI on reconciliation PR #176, run `50723137439`: security job succeeded; MySQL, quality/SQLite/frontend and payment jobs were still in progress at the last poll. Do not mark the entire run green until its final conclusion is checked. On the original feature head, a separate run had full SQLite PHPUnit and migration rollback/reapply successful, MySQL 8.4 successful, security audit successful; static quality stopped only at Oxfmt formatting in seven files, so frontend contracts/build were skipped. These earlier results are not a substitute for the current PR run.
 - No local WAMP/browser acceptance was performed. Remaining action: inspect final run `50723137439` conclusion and address any exact-head failure on `development`; keep `main` unchanged.
 
+
+
+## CI follow-up — corrected test-source syntax — 2026-12-20
+
+- On the then-current development tree, PR #176 validation run `50723137439` passed security and the following quality-job steps: SQLite receipt integrity, SQLite migration rollback/reapply, and Assistant 2 Actions/Forms SQLite tests (290 tests / 3,754 assertions). The static-quality step then failed with three parser errors in two existing frontend contract tests; frontend contract execution and Vite build were skipped.
+- Corrected the actual test-source defects on `development`:
+  - `tests/Frontend/Financial/money-input.test.mjs`: fixed over-escaped regular-expression literals in the locale-aware MoneyInput contract.
+  - `tests/Frontend/PersonalFinance/localization-contract.test.mjs`: replaced invalid escaped template-literal delimiters/interpolations with ordinary string concatenation.
+- Commits: `f62070965ee2ec2ba8b4983e12a4d3c48059e8d8` and `7077c4ea2436b851922629edf56523fd37186e8b`.
+- At last poll, the same PR run's MySQL 8.4 migrations had succeeded, while its full Laravel MySQL suite and payment gateway tests were still in progress. Security had succeeded. The fixed source head has not yet produced a new CI run in the available Actions results; do not claim the lint fixes or the remaining suites have passed until rerun evidence is available.
+- Next: run/collect exact-development static quality, full frontend contracts and build, MySQL 8.4 suite/rollback-reapply, and payment suite. No WAMP/browser acceptance has been run. `main` remains unchanged.
+
