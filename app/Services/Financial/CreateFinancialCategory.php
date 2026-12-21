@@ -80,6 +80,15 @@ class CreateFinancialCategory
                 ['type' => $category->type],
             );
 
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: $lockedWorkspace->isPersonal() ? 'personal-finance' : 'workspace',
+                properties: ['feature_key' => 'financial.category.create'],
+            );
+
             return $category;
         });
     }
