@@ -107,6 +107,7 @@ export function FinancialCategoryPicker({
     ariaInvalid = false,
     ariaDescribedBy,
     onBlur,
+    label,
 }: {
     categories: FinancialCategoryOption[];
     type: 'income' | 'expense';
@@ -120,6 +121,7 @@ export function FinancialCategoryPicker({
     ariaInvalid?: boolean;
     ariaDescribedBy?: string;
     onBlur?: () => void;
+    label?: string;
 }) {
     const [search, setSearch] = useState('');
     const [showCreate, setShowCreate] = useState(false);
@@ -166,7 +168,7 @@ export function FinancialCategoryPicker({
         >
             <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">
-                    {type === 'expense' ? 'دسته هزینه' : 'دسته درآمد'}
+                    {label ?? (type === 'expense' ? 'دسته هزینه' : 'دسته درآمد')}
                 </span>
                 {canCreate && createUrl && (
                     <Button
