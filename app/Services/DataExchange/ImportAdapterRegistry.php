@@ -36,6 +36,8 @@ final class ImportAdapterRegistry
                     'parties' => 'مشتریان و تأمین‌کنندگان',
                     'products' => 'کالاها و خدمات',
                     'loyalty_members' => 'اعضای باشگاه مشتریان',
+                    'sales_order_drafts' => 'پیش‌نویس سفارش‌های فروش',
+                    'purchase_order_drafts' => 'پیش‌نویس سفارش‌های خرید',
                     default => $adapter->key(),
                 },
                 'fields' => $adapter->fields(),
