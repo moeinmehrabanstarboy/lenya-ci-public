@@ -575,6 +575,8 @@ export default function AnnouncementsIndex({
                         locale,
                         'announcements.page.bulk.warning',
                     )}
+                    direction={direction}
+                    numberLocale={locale === 'fa' ? 'fa-IR' : locale}
                     pending={bulkProcessing}
                     onConfirm={confirmBulkMarkRead}
                 />
