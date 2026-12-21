@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
@@ -11,6 +11,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type Props = {
     recoveryCodesList: string[];
@@ -23,6 +24,8 @@ export default function TwoFactorRecoveryCodes({
     fetchRecoveryCodes,
     errors,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const [codesAreVisible, setCodesAreVisible] = useState<boolean>(false);
     const codesSectionRef = useRef<HTMLDivElement | null>(null);
     const canRegenerateCodes = recoveryCodesList.length > 0 && codesAreVisible;
@@ -57,16 +60,14 @@ export default function TwoFactorRecoveryCodes({
     const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
 
     return (
-        <Card>
+        <Card dir={direction}>
             <CardHeader>
                 <CardTitle className="flex gap-3">
                     <LockKeyhole className="size-4" aria-hidden="true" />
-                    کدهای بازیابی تأیید دومرحله‌ای
+                    {translate(locale, 'security.twoFactor.recovery.title')}
                 </CardTitle>
                 <CardDescription>
-                    کدهای بازیابی زمانی به شما کمک می‌کنند که به دستگاه تأیید
-                    دومرحله‌ای دسترسی نداشته باشید. آن‌ها را در یک مدیر رمز عبور
-                    امن نگهداری کنید.
+                    {translate(locale, 'security.twoFactor.recovery.description')}
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -81,7 +82,7 @@ export default function TwoFactorRecoveryCodes({
                             className="size-4"
                             aria-hidden="true"
                         />
-                        {codesAreVisible ? 'پنهان‌کردن' : 'نمایش'} کدهای بازیابی
+                        {codesAreVisible ? translate(locale, 'security.twoFactor.recovery.hide') : translate(locale, 'security.twoFactor.recovery.show')}
                     </Button>
 
                     {canRegenerateCodes && (
@@ -97,8 +98,7 @@ export default function TwoFactorRecoveryCodes({
                                     disabled={processing}
                                     aria-describedby="regenerate-warning"
                                 >
-                                    <RefreshCw aria-hidden="true" /> تولید
-                                    دوباره کدها
+                                    <RefreshCw aria-hidden="true" /> {translate(locale, 'security.twoFactor.recovery.regenerate')}
                                 </Button>
                             )}
                         </Form>
@@ -118,7 +118,7 @@ export default function TwoFactorRecoveryCodes({
                                     ref={codesSectionRef}
                                     className="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
                                     role="list"
-                                    aria-label="کدهای بازیابی"
+                                    aria-label={translate(locale, 'security.twoFactor.recovery.aria')}
                                     dir="ltr"
                                 >
                                     {recoveryCodesList.length ? (
@@ -134,7 +134,7 @@ export default function TwoFactorRecoveryCodes({
                                     ) : (
                                         <div
                                             className="space-y-2"
-                                            aria-label="در حال بارگذاری کدهای بازیابی"
+                                            aria-label={translate(locale, 'security.twoFactor.recovery.loading')}
                                         >
                                             {Array.from(
                                                 { length: 8 },
@@ -152,13 +152,7 @@ export default function TwoFactorRecoveryCodes({
 
                                 <div className="text-xs text-muted-foreground select-none">
                                     <p id="regenerate-warning">
-                                        هر کد بازیابی فقط یک بار برای ورود به
-                                        حساب قابل استفاده است و پس از مصرف حذف
-                                        می‌شود. برای دریافت کدهای تازه، روی{' '}
-                                        <span className="font-bold">
-                                            تولید دوباره کدها
-                                        </span>{' '}
-                                        بالا.
+                                        {translate(locale, 'security.twoFactor.recovery.warning')}
                                     </p>
                                 </div>
                             </>
