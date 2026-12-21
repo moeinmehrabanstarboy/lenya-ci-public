@@ -301,7 +301,7 @@ Counts are unique identifiers from the server-owned module contribution catalogu
 
 - Registry Unit tests verify 73 profile definitions, selectable/compatibility split, all 72 organization-type mappings, route-name resolution and assignable permission mapping.
 - Workflow Unit tests (17 methods) verify state graphs, schema fields, profile-specific type allowlists, unknown-field rejection and the safety boundaries above.
-- Workflow Feature tests contain 34 methods and exercise valid creation for all 65 workflow-bound profiles, schedule collisions/back-to-back reservations, same-branch parent references and role/branch isolation.
+- Workflow Feature tests contain 33 methods and exercise valid creation for all 65 workflow-bound profiles, schedule collisions/back-to-back reservations, same-branch parent references and role/branch isolation.
 - Exact-head CI, MySQL 8.4 concurrency, dependency audits, real-browser RTL/responsive/keyboard/accessibility and owner WAMP acceptance remain mandatory before the mission is merge-ready.
 - The official APEX menu's 27 visible categories are mapped separately in `OCCUPATIONAL-DOMAIN-MATRIX.md`; additional reseller-listed categories are explicitly labelled secondary evidence. The vendor's broader 150-specialty marketing claim is not treated as 150 verified product manuals or 150 active catalog SKUs.
 
