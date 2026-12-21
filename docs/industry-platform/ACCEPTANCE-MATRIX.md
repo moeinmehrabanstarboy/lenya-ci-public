@@ -74,6 +74,8 @@ The procurement read model must also hide every mutation permission (request, ap
 
 The purchase-order conversion control must require both `procurement.manage` and the profile-specific order permission (`operations.manage`, `store.manage` or `projects.manage`). A custom role with only the order permission must not see the conversion action; this is covered by `test_purchase_order_conversion_control_requires_procurement_and_store_permissions`.
 
+The operational request register CSV is read-only, capped at 5,000 rows and applies the same Workspace/branch scope as `procurement.view`. It must omit requester identity, department/purpose/justification, line notes, supplier quote values and all monetary amounts, neutralize formula-leading cells and send private/no-store/nosniff headers. Branch scope and free-text/amount omission are covered by `test_branch_scoped_manager_cannot_view_other_branch_or_change_workspace_policy`; exact-head CI remains pending.
+
 Before marking Passed, exact-head SQLite and MySQL 8.4 runs must pass. Test at least sequential approval ordering, requester self-approval denial, return/resubmit history, branch isolation, budget over-commit prevention and release/re-hold, quote expiry/currency/item mismatch, atomic PO conversion retry, multiple partial receipts, no reconciliation before full receipt, no reconciliation while any receipt payable is unposted, posted-payable reconciliation with variance capture, idempotent reconciliation retry, post-reconciliation budget over-commit prevention, and zero duplicate stock/ledger posting. UI/browser, RTL/accessibility and owner WAMP acceptance remain separate checks. Monetary thresholds, vote quorum, request consolidation and category crosswalk remain outside V1.
 
 
