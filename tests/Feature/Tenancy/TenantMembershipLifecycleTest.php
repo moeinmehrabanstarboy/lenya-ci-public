@@ -1,0 +1,219 @@
+<?php
+
+namespace Tests\Feature\Tenancy;
+
+use App\Models\User;
+use App\Services\Tenancy\ManageTenantMembers;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+final class TenantMembershipLifecycleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_tenant_owner_can_suspend_and_restore_member_without_changing_workspace_membership_history(): void
+    {
+        [$owner, $tenant, $workspaceId, $member] = $this->scenario();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('tenant.members.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('tenancy/members/index')
+                ->has('members', 2)
+                ->where('members.0.role', 'owner')
+                ->where('members.1.email', $member->email));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('tenant.members.status', $member), [
+                'status' => 'inactive',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'user_id' => $member->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'actor_user_id' => $owner->getKey(),
+            'event_key' => 'tenant.member.status_changed',
+            'subject_type' => 'user',
+            'subject_id' => $member->getKey(),
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('tenant.members.status', $member), [
+                'status' => 'active',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'user_id' => $member->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseCount('audit_events', 2);
+    }
+
+    public function test_only_an_active_tenant_owner_can_view_or_change_tenant_members(): void
+    {
+        [$owner, $tenant, , $member] = $this->scenario();
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('tenant.members.index'))
+            ->assertForbidden();
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('tenant.members.status', $owner), [
+                'status' => 'inactive',
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_tenant_owner_cannot_suspend_themselves_or_another_tenant_owner(): void
+    {
+        [$owner, $tenant, , $member] = $this->scenario();
+        $otherOwner = User::factory()->create();
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $otherOwner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ManageTenantMembers::class)->updateStatus($owner, $owner, 'inactive');
+            $this->fail('Tenant owners must not change their own membership status.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('tenant_user', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $owner->getKey(),
+                'role' => 'owner',
+                'status' => 'active',
+            ]);
+        }
+
+        try {
+            app(ManageTenantMembers::class)->updateStatus($owner, $otherOwner, 'inactive');
+            $this->fail('A Tenant owner must not suspend another owner.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('member', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $otherOwner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_disabled_member_cannot_be_restored_by_tenant_owner(): void
+    {
+        [$owner, $tenant, , $member] = $this->scenario();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+        $member->forceFill(['disabled_at' => now()])->save();
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ManageTenantMembers::class)->updateStatus($owner, $member, 'active');
+            $this->fail('Tenant membership restoration must not reactivate a disabled main account.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'inactive',
+        ]);
+    }
+
+    public function test_disabled_or_suspended_tenant_owner_cannot_open_member_administration(): void
+    {
+        [$owner, $tenant] = $this->scenario();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+        app(ManageTenantMembers::class)->members($owner);
+    }
+
+    /**
+     * @return array{User, \App\Models\Tenant, int, User}
+     */
+    private function scenario(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $workspaceId = (int) DB::table('workspaces')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('type', 'personal')
+            ->value('id');
+        $member = User::factory()->create();
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'user_id' => $member->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return [$owner, $tenant, $workspaceId, $member];
+    }
+}
