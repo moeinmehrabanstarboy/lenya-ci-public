@@ -53,6 +53,83 @@ final class IndustryWorkflowCatalog
         'commercial.butcher' => ['food_lot'],
     ];
 
+    /**
+     * Only explicitly reviewed, operational fields are included in specialist CSV
+     * exports. Free text, personal identifiers and financial amounts stay excluded
+     * by default, including for administrative-only healthcare workflows.
+     *
+     * @var array<string, array<string, list<string>>>
+     */
+    private const REPORT_EXPORT_FIELD_ALLOWLISTS = [
+        'auto_service' => [
+            'service_order' => [
+                'vehicle_model', 'odometer', 'estimate_reference', 'customer_approval_reference',
+                'quality_check_reference', 'manufacturing_order_reference', 'manufacturing_product_sku',
+                'delivery_reference', 'delivered_on', 'promised_date',
+            ],
+        ],
+        'sports_facility' => [
+            'membership' => ['plan_name', 'start_date', 'end_date', 'sessions_included', 'member_reference'],
+            'facility_booking' => [
+                'facility_name', 'capacity', 'service_category', 'scheduled_at',
+                'duration_minutes', 'booking_reference', 'attendance_reference',
+            ],
+        ],
+        'medical_practice' => [
+            'appointment' => ['appointment_type', 'scheduled_at', 'duration_minutes', 'confirmation_reference', 'attendance_reference'],
+        ],
+        'bakery_grains' => [
+            'production_batch' => [
+                'product_name', 'formula_reference', 'production_lot', 'input_material_reference',
+                'quality_check_reference', 'planned_quantity', 'actual_quantity', 'waste_quantity',
+                'unit', 'production_date', 'best_before', 'sale_reference',
+            ],
+        ],
+        'distribution' => [
+            'delivery_run' => ['route_name', 'vehicle_label', 'dispatch_date', 'stop_count', 'dispatch_slip_reference'],
+            'delivery_stop' => [
+                'run_reference', 'stop_sequence', 'order_reference', 'quantity_delivered',
+                'quantity_returned', 'proof_of_delivery_reference',
+            ],
+        ],
+        'recycling' => [
+            'material_lot' => [
+                'material_group', 'net_weight', 'weight_unit', 'quality_grade',
+                'weigh_ticket_reference', 'supplier_reference', 'settled_on',
+            ],
+        ],
+        'insurance_agency' => [
+            'policy_record' => [
+                'insurer_name', 'policy_type', 'policy_reference', 'insurer_quote_reference',
+                'effective_date', 'expires_on', 'renewal_due_on',
+            ],
+            'claim_case' => ['claim_reference', 'policy_reference', 'reported_on'],
+        ],
+        'property_agency' => [
+            'property_listing' => [
+                'property_reference', 'property_type', 'city_area', 'area_sqm',
+                'bedrooms', 'visit_at', 'listing_purpose', 'listing_reference',
+            ],
+        ],
+        'wood_mdf' => [
+            'production_job' => [
+                'board_material', 'thickness_mm', 'length_mm', 'width_mm', 'sheet_count',
+                'edge_finish', 'waste_percent', 'work_order_reference', 'formula_reference',
+                'quotation_reference', 'customer_approval_reference', 'material_issue_reference',
+                'material_grade', 'quality_check_reference', 'delivery_reference', 'delivery_date',
+            ],
+        ],
+        'stone_processing' => [
+            'stone_job' => [
+                'stone_type', 'finish_type', 'length_mm', 'width_mm', 'thickness_mm',
+                'diameter_mm', 'area_sqm', 'quality_check_reference', 'quantity', 'unit',
+            ],
+        ],
+        'currency_exchange' => [
+            'exchange_service_case' => ['service_reference', 'requested_service'],
+        ],
+    ];
+
     /** @return array<string, array<string, mixed>> */
     public static function domains(): array
     {
@@ -860,6 +937,39 @@ final class IndustryWorkflowCatalog
         }
 
         return ['key' => $recordType, ...$record];
+    }
+
+    /**
+     * Reviewed, non-free-text fields that are safe to include in this domain's
+     * operational CSV export.
+     *
+     * @return array<string, string> field key => localized label
+     */
+    public static function reportExportFields(string $domain, string $recordType): array
+    {
+        $record = self::forRecordType($domain, $recordType);
+        $allowedKeys = self::REPORT_EXPORT_FIELD_ALLOWLISTS[$domain][$recordType] ?? [];
+        $fields = [];
+
+        foreach ($allowedKeys as $key) {
+            $field = $record['fields'][$key] ?? null;
+
+            if (! is_array($field) || ! isset($field['label'], $field['type'])) {
+                throw new InvalidArgumentException(
+                    'An Industry report field is not defined by its record schema.',
+                );
+            }
+
+            if (in_array($field['type'], ['textarea', 'richtext', 'file'], true)) {
+                throw new InvalidArgumentException(
+                    'Free-text or file fields cannot be added to Industry report exports.',
+                );
+            }
+
+            $fields[$key] = (string) $field['label'];
+        }
+
+        return $fields;
     }
 
     /** @return array<string, mixed> */
