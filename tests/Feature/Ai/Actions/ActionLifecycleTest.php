@@ -5,6 +5,7 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Models\AiActionRun;
+use App\Ai\Actions\ToolRegistry;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Models\AiConversation;
@@ -572,6 +573,30 @@ class ActionLifecycleTest extends TestCase
         );
     }
 
+
+
+    public function test_archived_workspace_hides_ai_write_tools_and_rejects_new_previews(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+
+        DB::table('workspaces')
+            ->where('id', $workspace->getKey())
+            ->where('tenant_id', $tenant->getKey())
+            ->update(['archived_at' => now()]);
+
+        $availableKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertNotContains('workspace.branch.create', $availableKeys);
+
+        $this->expectException(AuthorizationException::class);
+        app(ActionLifecycleService::class)->createPreview(
+            'workspace.branch.create',
+            ['name' => 'نباید در فضای بایگانی‌شده ساخته شود'],
+            'archived-ai-action-key-0001',
+            $context,
+        );
+    }
 
     public function test_disabling_an_account_revokes_access_to_existing_ai_action_runs(): void
     {
