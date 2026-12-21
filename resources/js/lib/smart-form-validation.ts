@@ -23,6 +23,14 @@ export type SmartFormErrors<T extends Record<string, unknown>> = Partial<
     Record<keyof T, string>
 >;
 
+function normalizeDigits(value: string): string {
+    return value.replace(/[۰-۹٠-٩]/g, (digit) => {
+        const code = digit.charCodeAt(0);
+        const ascii = code >= 0x06f0 ? code - 0x06f0 : code - 0x0660;
+        return String.fromCharCode(0x30 + ascii);
+    });
+}
+
 function isEmpty(value: unknown): boolean {
     return (
         value === null ||
@@ -94,6 +102,7 @@ export function validateSmartForm<T extends Record<string, unknown>>(
         }
 
         const text = String(value).trim();
+        const normalizedText = normalizeDigits(text);
 
         if (rule.type === 'email' &&
             !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text)) {
@@ -102,15 +111,15 @@ export function validateSmartForm<T extends Record<string, unknown>>(
         }
 
         if (rule.type === 'phone' &&
-            (!/^[+\d][\d\s().-]*$/.test(text) ||
-                text.replace(/\D/g, '').length < 7 ||
-                text.replace(/\D/g, '').length > 15)) {
+            (!/^[+\d][\d\s().-]*$/.test(normalizedText) ||
+                normalizedText.replace(/\D/g, '').length < 7 ||
+                normalizedText.replace(/\D/g, '').length > 15)) {
             errors[field] = formatRuleMessage(locale, 'phone', { field: label });
             continue;
         }
 
         if (rule.type === 'number') {
-            const numeric = Number(value);
+            const numeric = Number(normalizedText);
 
             if (!Number.isFinite(numeric) || (rule.integer && !Number.isInteger(numeric))) {
                 errors[field] = formatRuleMessage(locale, 'number', { field: label });
@@ -135,7 +144,7 @@ export function validateSmartForm<T extends Record<string, unknown>>(
         }
 
         if (rule.type === 'date') {
-            const parsedDate = Date.parse(text);
+            const parsedDate = Date.parse(normalizedText);
             if (!Number.isFinite(parsedDate)) {
                 errors[field] = formatRuleMessage(locale, 'date', { field: label });
                 continue;
@@ -162,7 +171,8 @@ export function validateSmartForm<T extends Record<string, unknown>>(
             const otherValue = values[rule.afterOrEqual as keyof T];
             if (
                 !isEmpty(otherValue) &&
-                Date.parse(text) < Date.parse(String(otherValue))
+                Date.parse(normalizedText) <
+                    Date.parse(normalizeDigits(String(otherValue)))
             ) {
                 errors[field] = formatRuleMessage(locale, 'afterOrEqual', {
                     field: label,
