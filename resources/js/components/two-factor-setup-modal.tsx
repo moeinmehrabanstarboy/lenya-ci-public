@@ -292,7 +292,7 @@ export default function TwoFactorSetupModal({
             title: translate(locale, 'security.twoFactor.modal.enableTitle'),
             description:
                 translate(locale, 'security.twoFactor.modal.enableDescription'),
-            buttonText: 'ادامه',
+            buttonText: translate(locale, 'security.twoFactor.modal.next'),
         };
     }, [twoFactorEnabled, showVerificationStep, locale]);
 
