@@ -27,6 +27,15 @@ final class AiWorkspaceAccess
             throw new AuthorizationException('An active Tenant and Workspace are required.');
         }
 
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $accountIsEnabled) {
+            throw new AuthorizationException('Disabled accounts cannot access AI Workspace knowledge.');
+        }
+
         $workspace = Workspace::query()
             ->where('tenant_id', $tenantId)
             ->whereKey($workspaceId)
@@ -39,6 +48,7 @@ final class AiWorkspaceAccess
         $tenantMember = DB::table('tenant_user')
             ->where('tenant_id', $tenantId)
             ->where('user_id', $user->getKey())
+            ->where('status', 'active')
             ->exists();
 
         if (! $tenantMember) {
