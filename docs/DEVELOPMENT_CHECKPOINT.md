@@ -5761,3 +5761,41 @@ Six tests were added for:
   - Continue the still-open accessibility, adaptive experience, navigation/search, collaboration, analytics and performance tasks from the comprehensive UX mission.
   - The comprehensive UX mission is not complete and this branch is not ready for final acceptance.
 - Next action: audit remaining major business and authentication forms for untranslated fixed copy, missing labels and required client validation, without changing existing endpoints or server authorization rules. Keep the full test/build pass for the final stage.
+
+
+---
+
+## UX continuation checkpoint — business workspace onboarding smart validation — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Implementation HEAD before this Checkpoint update: `9b1e689553b6e5c1da171bb5642d22d6ac863f04`.
+- Previous Checkpoint blob read before update: `9c0a616721c152da3888c47814d2363ba42f6cce`.
+- Main/development comparison at review:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3506 commits ahead of that main checkpoint and 0 behind at this comparison.
+  - No writes were directed to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed in this slice:
+  - `resources/js/pages/workspaces/create.tsx`
+  - `resources/js/lib/locale.ts`
+- Delivered:
+  - Business workspace creation uses the shared `useSmartFormValidation` engine before the existing final POST.
+  - Client field rules were compared with `StoreBusinessWorkspaceController`: required workspace name (150), selected workspace profile, organization name (150); optional legal name (200), registration number and tax ID (100), email (valid email and 150), phone (30), country code (exactly 2 chars when present), province/city (100), address (1000), currency (3 chars), and optional module count capped at 20.
+  - Profile-family-specific fields are required only when a profile is actually selected and its family is commercial, industrial or contracting. The client no longer requires a business type merely because the empty form falls back to a commercial display family.
+  - Timezone and website remain subject to their authoritative server rules rather than an invented or stricter client-side approximation.
+  - Field-level validation runs on blur and error messages are connected to controls with IDs, `aria-invalid`, `aria-describedby` and alert semantics. Validation feedback is visible for the name, organization, contact, address and local settings fields.
+  - Profile-dependent server/client errors are exposed on the workspace-profile selector; optional-module selection errors are linked to the optional-module fieldset and clear when selections change.
+  - The six-step wizard validates the first required fields before moving forward, moves to the step containing the first invalid field on final submit, and focuses the first invalid control after both client and server rejection.
+  - Existing `POST /workspaces/business` route, selected pack compatibility guard, server validation, feature-use recording and onboarding completion behavior are preserved.
+  - Added 20 workspace-creation field labels to each supported locale (Persian, English, Chinese, French and Russian).
+- Source verification:
+  - Re-read the workspace creation page, its authoritative controller, locale dictionary and shared validator from GitHub after the write.
+  - Confirmed the shared validator and submit gate, family-conditional requirements, existing server endpoint and server rule parity, visible profile and optional-module errors, all 20 translated field labels in each locale, and preservation of decimal validation support.
+  - Source inspection only: these checks do not prove compilation, browser behavior or server execution.
+- Test/build status:
+  - No tests, type-check, lint, formatter, production build, migrations, browser checks, accessibility scan, security audit or CI were run. The complete test/build stage remains deferred as requested.
+- Remaining work:
+  - The wizard’s wider interface still contains Persian fixed copy; full five-locale localization of the page has not been completed.
+  - The client intentionally does not replicate Laravel’s timezone or URL validators yet; those optional fields remain authoritatively validated on the server.
+  - The overall UX mission remains incomplete; other workspace forms, accessibility, search/navigation, collaboration, analytics, adaptive behavior and performance UX remain open.
+- Next action: continue auditing high-value workspace forms against their server controller/request rules and connect the shared validator where parity is safe. Keep tests and production build for the final consolidated phase.
