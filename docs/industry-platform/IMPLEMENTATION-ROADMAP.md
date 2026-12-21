@@ -32,7 +32,7 @@
 - [x] Preview the selected pack's version, required modules, declared capabilities and minimum platform version.
 - [x] Keep pack installation transactional with Workspace creation.
 - [x] Add server-validated selection of manifest-declared optional modules to the six-step Workspace creation wizard; persist the selection in the same transaction as Workspace creation and pack installation.
-- [ ] Display resolved cross-pack dependency details and final plan-entitlement confirmation in the wizard before submission.
+- [x] Display declared cross-pack dependency constraints, available resolved pack name/version and the platform minimum in the final onboarding review; explicitly state when no pack dependency is declared. Show the current plan/business-workspace quota and require owner acknowledgement before submit. Preserve the authoritative transactional subscription-row lock and quota recheck in `EntitlementService`.
 - [ ] Expand family/category choices only from verified occupational requirements.
 
 ## Phase 4 — Workspace branding
