@@ -6,6 +6,7 @@ use App\Models\PlatformMission;
 use App\Models\User;
 use App\Services\PlatformMissions\MissionSubmissionService;
 use App\Services\PlatformMissions\PointsLedgerService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -168,6 +169,65 @@ class MissionSubmissionServiceTest extends TestCase
 
         $this->expectException(ValidationException::class);
         $service->submit($user, $mission, 'ارسال دوم', null, true);
+    }
+
+
+    public function test_disabled_main_account_cannot_submit_a_platform_mission(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(MissionSubmissionService::class)->submit(
+            $user,
+            $this->mission(),
+            'توضیح مأموریت',
+            null,
+            true,
+        );
+    }
+
+
+    public function test_disabled_reviewer_cannot_review_a_pending_platform_mission(): void
+    {
+        $user = User::factory()->create();
+        $reviewer = User::factory()->create();
+        $submission = app(MissionSubmissionService::class)->submit(
+            $user,
+            $this->mission(),
+            'ارسال پیش از غیرفعال‌سازی بازبین',
+            null,
+            true,
+        );
+
+        $reviewer->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(MissionSubmissionService::class)->review($submission, $reviewer, 'approve');
+    }
+
+
+    public function test_disabled_mission_subject_cannot_receive_approval_rewards(): void
+    {
+        $user = User::factory()->create();
+        $reviewer = User::factory()->create();
+        $service = app(MissionSubmissionService::class);
+        $submission = $service->submit($user, $this->mission(), 'ارسال پیش از غیرفعال‌سازی', null, true);
+
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            $service->review($submission, $reviewer, 'approve');
+            $this->fail('A disabled account must not receive points for a newly approved mission.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('submission', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('user_mission_progress', [
+            'id' => $submission->getKey(),
+            'status' => 'submitted',
+        ]);
+        $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
     }
 
     private function mission(array $overrides = []): PlatformMission
