@@ -697,7 +697,7 @@ final class WorkspaceProcurementService
      *
      * @return array{count:int,query:\Illuminate\Database\Query\Builder}
      */
-    public function receiptInspectionExportData(Workspace $workspace, User $actor): array
+    public function receiptInspectionExportData(Workspace $workspace, User $actor, array $filters = []): array
     {
         [$tenant, $lockedWorkspace, $role] = $this->context(
             $workspace,
@@ -753,6 +753,22 @@ final class WorkspaceProcurementService
             ->where('inspections.tenant_id', $tenant->getKey())
             ->where('inspections.workspace_id', $lockedWorkspace->getKey())
             ->when($branchScope !== null, fn ($builder) => $builder->whereIn('warehouses.branch_id', $branchScope))
+            ->when(
+                filled($filters['from'] ?? null),
+                fn ($builder) => $builder->whereDate('receipts.received_at', '>=', $filters['from']),
+            )
+            ->when(
+                filled($filters['to'] ?? null),
+                fn ($builder) => $builder->whereDate('receipts.received_at', '<=', $filters['to']),
+            )
+            ->when(
+                filled($filters['inspection_status'] ?? null),
+                fn ($builder) => $builder->where('inspections.inspection_status', $filters['inspection_status']),
+            )
+            ->when(
+                filled($filters['resolution_status'] ?? null),
+                fn ($builder) => $builder->where('inspections.resolution_status', $filters['resolution_status']),
+            )
             ->select([
                 'requests.request_number',
                 'orders.number as purchase_order_number',
@@ -777,6 +793,12 @@ final class WorkspaceProcurementService
         return [
             'count' => (clone $query)->count('inspections.id'),
             'query' => $query,
+            'filters' => [
+                'from' => $filters['from'] ?? null,
+                'to' => $filters['to'] ?? null,
+                'inspection_status' => $filters['inspection_status'] ?? null,
+                'resolution_status' => $filters['resolution_status'] ?? null,
+            ],
         ];
     }
 
