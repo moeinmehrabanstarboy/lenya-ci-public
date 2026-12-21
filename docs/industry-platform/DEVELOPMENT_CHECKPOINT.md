@@ -1108,3 +1108,32 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 3. Finish PHP static/format, frontend contract/TypeScript/Vite, route-role security and browser acceptance; only count results whose source SHA is verified.
 4. Complete manufacturer manual/edition-kit traceability and specify real integration contracts. Never substitute mock external APIs for connected services.
 5. Keep PR #174 Draft and request explicit owner approval before any merge. Do not modify `main`.
+
+
+## Continuation checkpoint — integration revalidation and CI blocker repair — 2026-12-21 (UTC)
+
+### Current Git position
+- Active branch: `development`; checkpoint-preparation HEAD: `632496c330179bb1033fe14c980ce47a87b43590`.
+- Source branch: `feature/lenya-industry-pack-platform` @ `68b5966d392f3fa2d884e38c26e197e67bfe078a`.
+- Protected `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- V1 integration is already present in `development` through direct content-reconciliation commit `0c078014bd8218f00800353e0db1ee912d19dbf8`, which is an ancestor of the current branch. PR #174 remains open/Draft/unmerged and not mergeable. The source-vs-development commit histories are highly divergent; do not merge or cherry-pick the old branch a second time.
+
+### Current implementation revalidation
+- Matching source/development blobs were verified for `WorkspaceIndustryWorkflowService.php`, `IndustryWorkflowCatalog.php`, `WorkspaceProfileCatalog.php`, and `routes/industry-workflows.php`.
+- Development has continued beyond the feature snapshot: its specialist workflow UI includes query search, record-type/status filtering and bounded pagination; its feature test includes `test_specialist_workflow_read_model_filters_and_paginates_without_searching_private_details`.
+- Delivered V1 inventory: 72 selectable profiles; 65 profile bindings across 23 server-owned workflow domains; pack install/upgrade/disable lifecycle; Workspace branding/private logos; fixed-asset V1; procurement V1; rental-goods V1; specialist workflow scoping, detail edits, revision checks, idempotency, append-only events and authorization.
+- Authored focused test methods on development: industry workflow 34, procurement 17, rental 8, fixed assets 6. Method counts do not establish that the tests passed.
+
+### CI blocker and exact-tree validation
+- A malformed regex in `tests/Frontend/PersonalFinance/contract.test.mjs` prevented Oxfmt validation. It was corrected in `0ca7e2a81e26c19b1ace697e939b06cdacda20bd`; Oxfmt run `50711937537` succeeded and created formatter commit `b469f1915b02ed80646b5d1fa0f8013c1c8f0d8b`. The current follow-up SHA `632496c330179bb1033fe14c980ce47a87b43590` has no file changes relative to that code tree.
+- Security audit run `50711988165`: success.
+- Tests run `50711983072`: pending at the snapshot.
+- MySQL 8.4 run `50711985693`: in progress at container initialization; full suite and migration rollback/reapply had not started.
+- Formatter-success and security-success are recorded separately from incomplete tests. Previous cancelled runs are not acceptance passes.
+
+### Remaining work and next action
+1. Re-fetch current `development` and exact-tree CI runs; do not edit while a CI formatter commit is pending.
+2. Finish SQLite/PHPUnit and MySQL 8.4 full suite and migration rollback/reapply; repair only log-backed failures.
+3. Complete owner WAMP browser acceptance: RTL/responsive, keyboard/focus and accessibility.
+4. Complete manufacturer manual/edition/kit traceability and specify approved external inventory/accounting/provider contracts. Keep excluded policies and unverified integrations out of V1 claims.
+5. Keep PR #174 Draft pending deliberate resolution of the superseded PR; no branch merge/rebase/cherry-pick is authorized by this checkpoint. `main` remains protected.
