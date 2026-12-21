@@ -17,6 +17,22 @@ The `tenant_user`, `workspace_user`, and `branch_memberships` pivots each carry 
 Active Tenant owners can view the Tenant member directory and suspend or restore ordinary Tenant members through `GET /tenant/members` and `PATCH /tenant/members/{member}/status`. The service rechecks the persisted owner account and Tenant membership under row locks. Self-management and owner memberships are protected, and a disabled main account cannot be restored through Tenant membership management. Status changes update only `tenant_user.status`; Workspace and Branch membership history is preserved and the before/after status is appended to the audit log.
 
 
+### Service-level identity enforcement
+
+The active Tenant membership and enabled-account checks are also revalidated at service boundaries, not only in request middleware:
+
+- Workspace authorization and financial-account authorization reject disabled accounts and inactive Tenant memberships even if an in-memory User object or Workspace pivot is stale.
+- Membership administration rejects adding, reactivating, granting additional permissions to, or transferring a Branch/Workspace member whose main account is disabled or whose Tenant membership is inactive.
+- Operations, procurement, Store catalog, manufacturing, gaming, hospitality, restaurant, rental, projects, industry workflows, payroll and Loyalty services require the actor's enabled account and active Tenant membership.
+- API-token administration, webhook/SMS administration, import/export request creation and background job owner revalidation require an enabled account and active Tenant membership.
+- Subscription plan changes and cancellation revalidate the enabled account and active Tenant-owner membership inside the Tenant/account lock transaction.
+- Tax invoice fiscal-memory, credential, assignment, provider-schema, snapshot, review and lifecycle-revision write services call `WorkspaceAuthorization::assertCanManage` with the exact `tax_invoices.manage` permission after resolving the locked Workspace. Credential registration performs the identity/entitlement check before calling the external key provider and repeats it after locking the Workspace.
+- Public API token authentication independently checks enabled account state, active Tenant and Workspace membership, Workspace-bound token, matching route Workspace, and token scope.
+
+These controls are defense in depth; they do not replace module-specific role, branch, plan entitlement, provider approval or business-state rules.
+
+
+
 ## 2. Built-in Workspace roles
 
 The matrix describes the centralized built-in capability catalog. A protected operation may impose additional constraints such as resource ownership, branch membership, organization scope, plan entitlement, or a recent password confirmation.
