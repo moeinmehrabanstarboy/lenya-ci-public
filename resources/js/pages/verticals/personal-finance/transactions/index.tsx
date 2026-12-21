@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     FinancialCategoryPicker,
@@ -184,6 +185,10 @@ export default function PersonalFinanceTransactions({
         }));
         form.post('/personal-finance/transactions', {
             onSuccess: () => {
+                recordPlatformFeatureUse(
+                    'personal-finance',
+                    'financial.transaction.record',
+                );
                 idempotencyKey.current = '';
                 form.reset();
                 setShowForm(false);
@@ -201,6 +206,10 @@ export default function PersonalFinanceTransactions({
         categoryForm.post('/personal-finance/categories', {
             preserveScroll: true,
             onSuccess: () => {
+                recordPlatformFeatureUse(
+                    'personal-finance',
+                    'financial.category.create',
+                );
                 router.reload({
                     only: ['categories'],
                     onSuccess: (page) => {
