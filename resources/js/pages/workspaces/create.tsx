@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import OrganizationSection from '@/components/workspaces/core/OrganizationSection';
 import WorkspaceOnboardingStepper from '@/components/workspaces/core/WorkspaceOnboardingStepper';
 import WorkspaceQuotaNotice from '@/components/workspaces/core/WorkspaceQuotaNotice';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { dashboard } from '@/routes';
 import type {
     Tenancy,
@@ -267,6 +268,8 @@ export default function CreateBusinessWorkspace() {
         if (!processing && canCreate && selectedPack?.platform_compatible) {
             post('/workspaces/business', {
                 preserveScroll: true,
+                onSuccess: () =>
+                    recordPlatformFeatureUse('workspace', 'workspace.business.create'),
                 onError: (serverErrors) => {
                     const first = Object.keys(serverErrors)[0] ?? '';
                     if (
