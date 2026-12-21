@@ -52,6 +52,85 @@ final class AnnouncementInboxController extends Controller
         return back();
     }
 
+    public function markSelectedRead(Request $request): RedirectResponse
+    {
+        if (! Schema::hasTable('platform_announcement_user')) {
+            return back()->withErrors([
+                'announcements' => __('announcements.setup_required'),
+            ]);
+        }
+
+        $validated = $request->validate([
+            'announcement_ids' => ['required', 'array', 'min:1', 'max:50'],
+            'announcement_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
+        ]);
+
+        $userId = (int) $request->user()->getKey();
+        $results = [];
+
+        foreach ($validated['announcement_ids'] as $announcementId) {
+            $result = DB::transaction(function () use ($announcementId, $userId): array {
+                $recipient = DB::table('platform_announcement_user')
+                    ->where('announcement_id', (int) $announcementId)
+                    ->where('user_id', $userId)
+                    ->lockForUpdate()
+                    ->first(['announcement_id', 'read_at']);
+
+                if (! $recipient) {
+                    return [
+                        'announcementId' => (int) $announcementId,
+                        'outcome' => 'failed',
+                        'message' => __('announcements.bulk.not_found'),
+                    ];
+                }
+
+                if ($recipient->read_at !== null) {
+                    return [
+                        'announcementId' => (int) $announcementId,
+                        'outcome' => 'unchanged',
+                        'message' => __('announcements.bulk.already_read'),
+                    ];
+                }
+
+                DB::table('platform_announcement_user')
+                    ->where('announcement_id', (int) $announcementId)
+                    ->where('user_id', $userId)
+                    ->whereNull('read_at')
+                    ->update([
+                        'read_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                return [
+                    'announcementId' => (int) $announcementId,
+                    'outcome' => 'updated',
+                    'message' => __('announcements.bulk.marked_read'),
+                ];
+            });
+
+            $results[] = $result;
+        }
+
+        $summary = [
+            'requested' => count($results),
+            'updated' => count(array_filter(
+                $results,
+                static fn (array $item): bool => $item['outcome'] === 'updated',
+            )),
+            'unchanged' => count(array_filter(
+                $results,
+                static fn (array $item): bool => $item['outcome'] === 'unchanged',
+            )),
+            'failed' => count(array_filter(
+                $results,
+                static fn (array $item): bool => $item['outcome'] === 'failed',
+            )),
+            'items' => $results,
+        ];
+
+        return back()->with('announcements_bulk_result', $summary);
+    }
+
     public function markAllRead(Request $request): RedirectResponse
     {
         if (! Schema::hasTable('platform_announcement_user')) {
