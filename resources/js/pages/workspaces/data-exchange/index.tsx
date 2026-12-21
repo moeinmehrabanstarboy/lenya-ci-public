@@ -303,7 +303,9 @@ export default function DataExchangeIndex({
                         className="mt-4 grid gap-4 md:grid-cols-3"
                     >
                         <div>
-                            <Label htmlFor="import-resource">نوع اطلاعات</Label>
+                            <Label htmlFor="import-resource">
+                                {translate(locale, 'dataExchange.field.resource')}
+                            </Label>
                             <select
                                 id="import-resource"
                                 required
@@ -354,7 +356,7 @@ export default function DataExchangeIndex({
                         </div>
                         <div>
                             <Label htmlFor="import-file">
-                                فایل Excel / CSV
+                                {translate(locale, 'dataExchange.field.file')}
                             </Label>
                             <Input
                                 id="import-file"
@@ -383,11 +385,16 @@ export default function DataExchangeIndex({
                                 حداکثر ۱۰ مگابایت؛ فقط یک برگه در XLSX مجاز است
                                 و Macro، Formula و پیوند خارجی پذیرفته نمی‌شود.
                             </p>
+                            <InputError
+                                id="import-file-error"
+                                role="alert"
+                                message={form.errors.file ?? errors.file}
+                            />
                         </div>
                         <div className="flex items-end">
                             <Button
                                 type="submit"
-                                disabled={form.processing || !form.data.file}
+                                disabled={form.processing}
                                 className="w-full"
                             >
                                 {form.processing
@@ -396,14 +403,6 @@ export default function DataExchangeIndex({
                             </Button>
                         </div>
                     </form>
-                    {form.errors.file ? (
-                        <p
-                            role="alert"
-                            className="mt-2 text-sm text-destructive"
-                        >
-                            {form.errors.file}
-                        </p>
-                    ) : null}
                 </BusinessTaskSection>
 
                 <BusinessTaskSection
