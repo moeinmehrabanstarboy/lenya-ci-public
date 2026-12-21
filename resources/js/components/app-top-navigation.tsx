@@ -1138,13 +1138,7 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'hospitality',
                 title: translate(locale, 'workspace.group.13.title'),
-                description:
-                    normalizeLocale(locale) === 'fa'
-                        ? translate(
-                              locale,
-                              'workspace.group.hospitality.description',
-                          )
-                        : '',
+                description: translate(locale, 'workspace.group.hospitality.description'),
                 items: [
                     shortcut(
                         locale,
@@ -1152,6 +1146,9 @@ export function buildShortcutGroups(
                         'ورود به محیط تخصصی هتل و اقامتگاه',
                         workspaceBase + '/hospitality',
                         BedDouble,
+                    
+                        '',
+                        'workspace.item.081.description',
                     ),
                     ...(branchBase
                         ? [
@@ -1161,6 +1158,9 @@ export function buildShortcutGroups(
                                   'بررسی اتاق‌های آزاد و ظرفیت',
                                   branchBase + '/hospitality/availability',
                                   CalendarDays,
+                              
+                                  '',
+                                  'workspace.item.082.description',
                               ),
                               shortcut(
                                   locale,
@@ -1169,6 +1169,9 @@ export function buildShortcutGroups(
                                   branchBase +
                                       '/hospitality/availability/calendar',
                                   CalendarDays,
+                              
+                                  '',
+                                  'workspace.item.083.description',
                               ),
                               shortcut(
                                   locale,
@@ -1176,6 +1179,9 @@ export function buildShortcutGroups(
                                   'مدیریت رزروهای اقامتگاه',
                                   branchBase + '/hospitality/reservations',
                                   ClipboardList,
+                              
+                                  '',
+                                  'workspace.item.084.description',
                               ),
                               shortcut(
                                   locale,
@@ -1183,6 +1189,9 @@ export function buildShortcutGroups(
                                   'ایجاد رزرو برای مهمان',
                                   branchBase + '/hospitality/reservations/new',
                                   Plus,
+                              
+                                  '',
+                                  'workspace.item.085.description',
                               ),
                               shortcut(
                                   locale,
@@ -1190,6 +1199,9 @@ export function buildShortcutGroups(
                                   'فهرست و وضعیت اتاق‌ها',
                                   branchBase + '/hospitality/rooms',
                                   BedDouble,
+                              
+                                  '',
+                                  'workspace.item.086.description',
                               ),
                               shortcut(
                                   locale,
@@ -1197,6 +1209,9 @@ export function buildShortcutGroups(
                                   'مدیریت دسته‌بندی اتاق‌ها',
                                   branchBase + '/hospitality/room-types',
                                   Boxes,
+                              
+                                  '',
+                                  'workspace.item.087.description',
                               ),
                               shortcut(
                                   locale,
@@ -1204,6 +1219,9 @@ export function buildShortcutGroups(
                                   'مدیریت نرخ‌های اقامت',
                                   branchBase + '/hospitality/rates',
                                   CreditCard,
+                              
+                                  '',
+                                  'workspace.item.088.description',
                               ),
                               shortcut(
                                   locale,
@@ -1211,6 +1229,9 @@ export function buildShortcutGroups(
                                   'فرایند پذیرش و ورود مهمان',
                                   branchBase + '/hospitality/check-in',
                                   Users,
+                              
+                                  '',
+                                  'workspace.item.089.description',
                               ),
                               shortcut(
                                   locale,
@@ -1218,6 +1239,9 @@ export function buildShortcutGroups(
                                   'صورتحساب و خدمات مهمان',
                                   branchBase + '/hospitality/folio',
                                   FileText,
+                              
+                                  '',
+                                  'workspace.item.090.description',
                               ),
                               shortcut(
                                   locale,
@@ -1225,6 +1249,9 @@ export function buildShortcutGroups(
                                   'کارها و وضعیت آماده‌سازی اتاق‌ها',
                                   branchBase + '/hospitality/housekeeping',
                                   ClipboardList,
+                              
+                                  '',
+                                  'workspace.item.091.description',
                               ),
                               shortcut(
                                   locale,
@@ -1232,6 +1259,9 @@ export function buildShortcutGroups(
                                   'تحلیل رزرو، اشغال و درآمد',
                                   branchBase + '/hospitality/reports',
                                   BarChart3,
+                              
+                                  '',
+                                  'workspace.item.092.description',
                               ),
                           ]
                         : []),
@@ -1243,8 +1273,7 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'rental',
                 title: 'مدیریت اجاره کالا',
-                description:
-                    'دارایی‌های قابل اجاره، رزرو، قرارداد، تحویل و بازگشت',
+                description: translate(locale, 'workspace.group.rental.description'),
                 items: [
                     shortcut(
                         locale,
@@ -1252,6 +1281,9 @@ export function buildShortcutGroups(
                         'مرکز اجاره کالا',
                         workspaceBase + '/rental',
                         Package,
+                    
+                        '',
+                        'workspace.item.100.description',
                     ),
                     ...(branchBase
                         ? [
@@ -1261,6 +1293,9 @@ export function buildShortcutGroups(
                                   'دارایی‌های اجاره‌ای',
                                   branchBase + '/rental/assets',
                                   Boxes,
+                              
+                                  '',
+                                  'workspace.item.101.description',
                               ),
                               shortcut(
                                   locale,
@@ -1268,6 +1303,9 @@ export function buildShortcutGroups(
                                   'رزروها',
                                   branchBase + '/rental/bookings',
                                   CalendarDays,
+                              
+                                  '',
+                                  'workspace.item.102.description',
                               ),
                               shortcut(
                                   locale,
@@ -1275,6 +1313,9 @@ export function buildShortcutGroups(
                                   'قراردادها',
                                   branchBase + '/rental/contracts',
                                   ClipboardList,
+                              
+                                  '',
+                                  'workspace.item.103.description',
                               ),
                           ]
                         : []),
@@ -1292,6 +1333,9 @@ export function buildShortcutGroups(
                     'مشخصات و پیکربندی محیط کاری',
                     workspaceBase + '/settings',
                     Settings,
+                
+                    '',
+                    'workspace.item.093.description',
                 ),
                 shortcut(
                     locale,
@@ -1299,6 +1343,9 @@ export function buildShortcutGroups(
                     'اطلاعات هویتی و مشخصات کسب‌وکار',
                     workspaceBase + '/organization',
                     Building2,
+                
+                    '',
+                    'workspace.item.094.description',
                 ),
             );
         }
@@ -1311,6 +1358,9 @@ export function buildShortcutGroups(
                     'شعب، موقعیت‌ها و اطلاعات عملیاتی',
                     workspaceBase + '/branches',
                     GitBranch,
+                
+                    '',
+                    'workspace.item.095.description',
                 ),
             );
         }
@@ -1323,6 +1373,9 @@ export function buildShortcutGroups(
                     'اعضای فضا، دعوت‌ها و نقش‌ها',
                     workspaceBase + '/members',
                     Users,
+                
+                    '',
+                    'workspace.item.096.description',
                 ),
             );
 
@@ -1334,6 +1387,9 @@ export function buildShortcutGroups(
                         'مدیریت کارمندان و دسترسی همان شعبه',
                         branchManagementBase + '/members',
                         Users,
+                    
+                        '',
+                        'workspace.item.097.description',
                     ),
                 );
             }
@@ -1347,6 +1403,9 @@ export function buildShortcutGroups(
                     'مشاهده و پیگیری انتقال کالا میان شعب',
                     branchManagementBase + '/transfers',
                     Boxes,
+                
+                    '',
+                    'workspace.item.098.description',
                 ),
             );
         }
@@ -1359,6 +1418,9 @@ export function buildShortcutGroups(
                     'مرور عملکرد و وضعیت شعب',
                     workspaceBase + '/branch-reports',
                     BarChart3,
+                
+                    '',
+                    'workspace.item.099.description',
                 ),
             );
         }
@@ -1367,10 +1429,7 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'administration',
                 title: translate(locale, 'workspace.group.14.title'),
-                description:
-                    normalizeLocale(locale) === 'fa'
-                        ? 'پیکربندی، شعب، اعضا و گزارش‌های سازمانی'
-                        : '',
+                description: translate(locale, 'workspace.group.14.description'),
                 items: administration,
             });
         }
