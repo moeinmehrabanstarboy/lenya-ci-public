@@ -130,3 +130,14 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Bound calendar events at 500 and disclose truncation instead of silently presenting an incomplete month as complete.
 - [ ] Add customer-facing self-service booking only after customer identity, authentication, payment and privacy requirements are approved.
 - [ ] Complete remaining reporting and cross-branch transfer requirements.
+
+
+## Fixed-asset stocktake — 2026-12-21
+
+- [x] Add branch-scoped stocktake sessions with a maximum 5,000-asset snapshot.
+- [x] Store per-item found/missing, observed condition, location, custodian and notes with optimistic revision control and request idempotency.
+- [x] Add immutable event history and database triggers that reject event mutation/deletion.
+- [x] Require all snapshotted items to be counted before session completion; cancellation preserves the session and its findings.
+- [ ] Add management review and separately authorized discrepancy-resolution workflow; never auto-write off missing assets.
+- [ ] Add report/export for stocktake variances and reconciliation status.
+- [ ] Run exact-head validation only in the final quality stage.

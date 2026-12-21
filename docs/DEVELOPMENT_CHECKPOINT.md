@@ -2607,3 +2607,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added audited physical fixed-asset verification, including found/missing, observed condition/location/custodian and notes. Missing assets are not automatically disposed or written off and no journal is posted.
 - Tests and all validation remain deferred until the end of the development phase, as requested. No local WAMP/browser acceptance is claimed.
 - No edits to `development` or `main`; no merge, rebase, cherry-pick or PR merge.
+
+
+## Fixed-asset stocktake continuation — 2026-12-21
+
+- On `feature/lenya-industry-pack-platform`, added a branch-scoped physical stocktake session with immutable snapshot items, revisioned/idempotent item counting, active custodian validation, immutable history, bounded pagination and completion/cancellation workflow.
+- Missing items remain review exceptions only: no automatic asset disposal, carrying-value adjustment, inventory adjustment or journal posting.
+- Added route/controller/UI and dedicated migration/models. Exact-head tests, migration rollback, static/frontend checks, security audit and browser acceptance remain intentionally deferred until the end.
+- No edits to `development` or `main`; no merge, rebase or cherry-pick.

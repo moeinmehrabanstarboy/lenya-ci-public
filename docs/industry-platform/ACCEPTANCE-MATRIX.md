@@ -95,3 +95,15 @@ The eight focused test methods currently in `tests/Feature/Rental/WorkspaceRenta
 Do not mark Rental Goods V1 Passed or merge-ready until exact-head SQLite/PHPUnit, static quality, frontend contract/build, MySQL 8.4 migration/full-suite/rollback-reapply and Composer/npm audit are all green. Real-browser RTL/responsive/keyboard/accessibility/visual acceptance in owner WAMP is a separate required gate.
 
 Remaining V1+ scope includes contract print/export/signature, a customer-facing booking calendar, maintenance/inspection workflow, reporting/export and cross-branch transfer; each requires separate product requirements and acceptance tests. The inspected vendor page does not prove full rental lifecycle parity, so Lenya's implementation is described as V1 only.
+
+## Fixed Asset stocktake acceptance contract
+
+- Create only within an active Workspace branch the actor is authorized to manage; viewer-only branch memberships are read-only.
+- Snapshot up to 5,000 non-disposed fixed assets, with immutable initial identity/status fields.
+- Count each item as found/missing; found items require a valid condition and only active Workspace/branch custodians may be assigned.
+- Each count uses the item revision and payload-bound idempotency; cross-session, cross-Workspace or cross-branch item IDs must be rejected.
+- Session counters reflect pending/found/missing; completion is blocked until every item is counted.
+- Cancellation requires a reason and preserves the snapshot and event history.
+- Stocktake history events cannot be updated/deleted by ORM or direct database statements.
+- Missing items do not change asset status, carrying value, stock quantity or ledger balances automatically.
+- Exact-head tests, migration rollback and browser acceptance are pending the final validation stage.

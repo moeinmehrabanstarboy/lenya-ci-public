@@ -1244,3 +1244,14 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No tests, formatter, static analysis, dependency audit, migrations or browser acceptance were run during this development phase. All such work remains deferred to the final validation stage.
 - WAMP/browser acceptance remains outstanding. This branch is not marked merge-ready.
 - Continue only on `feature/lenya-industry-pack-platform`; no merge, rebase, cherry-pick or edits to `development`/`main`.
+
+
+## Fixed-asset stocktake workflow — 2026-12-21
+
+- Added branch-scoped stocktake sessions with a point-in-time snapshot of up to 5,000 non-disposed fixed assets. The snapshot preserves code, name and recorded status, so later asset edits do not rewrite the initial register view.
+- Added item-level found/missing, condition, observed location, optional active branch custodian, notes, revision checks and request-key idempotency. Count outcomes update the asset's latest physical verification and append a separate immutable fixed-asset event; they do not dispose assets, alter acquisition value, post journals or adjust inventory.
+- Added session progress counters, 50-item pagination, immutable session event history, completion gate requiring every snapshotted item to be counted, and reasoned cancellation that retains all records.
+- Added SQLite/MySQL database triggers to block stocktake-event updates and deletes; model hooks block Eloquent update/delete as well.
+- Added branch-scoped list/detail/create/count/complete/cancel endpoints and RTL Workspace pages.
+- No tests, migrations, formatter, static analysis, dependency audit or browser checks were run. All validation remains deferred to the final phase.
+- Next: connect the stocktake module to profile/route contributions, extend operational reporting for specialist workflow profiles and continue procurement receipt-inspection traceability. Keep `development` and `main` unchanged; no merge.

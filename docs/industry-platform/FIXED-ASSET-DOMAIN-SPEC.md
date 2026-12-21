@@ -175,3 +175,13 @@ All mutations should use throttles and server-side authorization. Routes are par
 5. Inertia page and a link in the existing financial navigation surface.
 6. Feature tests for access boundaries, validation, transition history and no-delete/no-post behavior.
 7. Only after v1 CI is green: write the local depreciation/accounting policy based on authoritative source rules and then implement the posting bridge.
+
+
+## 10. Physical stocktake session
+
+- A session is scoped to one active branch and snapshots up to 5,000 non-disposed registered assets at creation.
+- Each snapshot item retains asset code, name and registered status from session start. The session snapshot is not silently expanded by later asset registrations.
+- Count result is pending/found/missing; found results may include observed condition, location and active custodian. Recount uses optimistic revision and idempotency.
+- A session cannot be completed while any snapshot item remains pending. A session can be cancelled with a reason; the session and item history are retained.
+- Session events are append-only at both ORM and database-trigger boundaries.
+- A missing result is not a disposal instruction, write-off, depreciation event, carrying-value adjustment or journal. A separately authorized manager must investigate and record any eventual resolution.
