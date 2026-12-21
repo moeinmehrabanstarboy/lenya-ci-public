@@ -10,14 +10,14 @@ import {
 import {
     decimalFromUnits,
     decimalUnits,
-    formatCurrencyAmount,
+    formatCurrencyAmountInLocale,
     percentOfAmount,
     percentOfMaximum,
 } from '@/lib/finance';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
-import { toPersianDigits } from '@/lib/persian-calendar';
 import { normalizeLocale, translate } from '@/lib/locale';
 import {
     FinanceShell,
@@ -47,10 +47,6 @@ type Monthly = {
     netTotal: string;
 };
 
-function amount(value: string, currency: string): string {
-    return formatCurrencyAmount(value, currency);
-}
-
 export default function PersonalFinanceReports({
     summary,
     categories,
@@ -63,6 +59,12 @@ export default function PersonalFinanceReports({
     filters: { from: string; to: string };
 }) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const t = (
+        key: string,
+        replacements?: Readonly<Record<string, string | number>>,
+    ) => translate(locale, 'personalFinance.reports.' + key, replacements);
+    const amount = (value: string, currency: string) =>
+        formatCurrencyAmountInLocale(value, currency, locale);
     const [from, setFrom] = useState(filters.from);
     const [to, setTo] = useState(filters.to);
     const [errors, setErrors] = useState<string | null>(null);
@@ -122,22 +124,19 @@ export default function PersonalFinanceReports({
 
     function monthLabel(period: string): string {
         const [year, month] = period.split('-').map(Number);
-        const months = [
-            'فروردین',
-            'اردیبهشت',
-            'خرداد',
-            'تیر',
-            'مرداد',
-            'شهریور',
-            'مهر',
-            'آبان',
-            'آذر',
-            'دی',
-            'بهمن',
-            'اسفند',
-        ];
 
-        return (months[month - 1] ?? '') + ' ' + toPersianDigits(year);
+        if (locale === 'fa') {
+            const monthKey = 'month.' + String(month).padStart(2, '0');
+
+            return t(monthKey) + ' ' + new Intl.NumberFormat('fa-IR').format(year);
+        }
+
+        return new Intl.DateTimeFormat(locale, {
+            calendar: 'gregory',
+            month: 'long',
+            timeZone: 'UTC',
+            year: 'numeric',
+        }).format(new Date(Date.UTC(year, month - 1, 15)));
     }
 
     const query = new URLSearchParams({ from, to }).toString();
@@ -146,7 +145,7 @@ export default function PersonalFinanceReports({
         event.preventDefault();
         if (!from || !to || from > to) {
             setErrors(
-                'بازه زمانی معتبر نیست؛ تاریخ شروع و پایان را بررسی کنید.',
+                t('error.invalidRange'),
             );
             return;
         }
@@ -159,7 +158,7 @@ export default function PersonalFinanceReports({
                 replace: true,
                 onError: () =>
                     setErrors(
-                        'امکان دریافت گزارش وجود نداشت. دوباره تلاش کنید.',
+                        t('error.load'),
                     ),
             },
         );
@@ -167,8 +166,8 @@ export default function PersonalFinanceReports({
 
     return (
         <FinanceShell
-            title="گزارش‌ها و تحلیل"
-            subtitle="درآمد، هزینه و ترکیب مخارج را از روی دفترکل واقعی بررسی کنید."
+            title={t('title')}
+            subtitle={t('subtitle')}
             active="/personal-finance/reports"
             live
             actions={
@@ -177,7 +176,7 @@ export default function PersonalFinanceReports({
                         href={'/personal-finance/reports/export?' + query}
                         download
                     >
-                        <Download className="ms-2 size-4" /> خروجی CSV
+                        <Download className="ms-2 size-4" /> {t('action.export')}
                     </a>
                 </Button>
             }
@@ -187,26 +186,46 @@ export default function PersonalFinanceReports({
                 className="flex flex-wrap items-end gap-3 rounded-xl border p-4"
             >
                 <label className="grid gap-1.5 text-sm">
-                    <span>از تاریخ</span>
-                    <PersianDateInput
-                        type="date"
-                        value={from}
-                        max={to || undefined}
-                        onChange={(event) => setFrom(event.target.value)}
-                        required
-                    />
+                    <span>{t('filter.from')}</span>
+                    {locale === 'fa' ? (
+                        <PersianDateInput
+                            type="date"
+                            value={from}
+                            max={to || undefined}
+                            onChange={(event) => setFrom(event.target.value)}
+                            required
+                        />
+                    ) : (
+                        <Input
+                            type="date"
+                            value={from}
+                            max={to || undefined}
+                            onChange={(event) => setFrom(event.target.value)}
+                            required
+                        />
+                    )}
                 </label>
                 <label className="grid gap-1.5 text-sm">
-                    <span>تا تاریخ</span>
-                    <PersianDateInput
-                        type="date"
-                        value={to}
-                        min={from || undefined}
-                        onChange={(event) => setTo(event.target.value)}
-                        required
-                    />
+                    <span>{t('filter.to')}</span>
+                    {locale === 'fa' ? (
+                        <PersianDateInput
+                            type="date"
+                            value={to}
+                            min={from || undefined}
+                            onChange={(event) => setTo(event.target.value)}
+                            required
+                        />
+                    ) : (
+                        <Input
+                            type="date"
+                            value={to}
+                            min={from || undefined}
+                            onChange={(event) => setTo(event.target.value)}
+                            required
+                        />
+                    )}
                 </label>
-                <Button type="submit">اعمال بازه</Button>
+                <Button type="submit">{t('filter.apply')}</Button>
                 {errors && (
                     <p role="alert" className="w-full text-sm text-destructive">
                         {errors}
@@ -219,34 +238,34 @@ export default function PersonalFinanceReports({
                     {summary.map((item) => (
                         <section key={item.currency} className="space-y-3">
                             <div className="flex items-center gap-2 text-sm font-semibold">
-                                <Wallet className="size-4" /> گزارش به ارز{' '}
-                                {item.currency}
+                                <Wallet className="size-4" />{' '}
+                                {t('summary.currency', { currency: item.currency })}
                             </div>
                             <div className="grid gap-3 sm:grid-cols-3">
                                 <MetricCard
-                                    label="درآمد کل"
+                                    label={t('summary.income')}
                                     value={amount(
                                         item.incomeTotal,
                                         item.currency,
                                     )}
-                                    hint="پس از محاسبه اصلاح و برگشت‌ها"
+                                    hint={t('summary.afterReversals')}
                                     tone="positive"
                                     icon={<ArrowDownLeft className="size-5" />}
                                 />
                                 <MetricCard
-                                    label="هزینه کل"
+                                    label={t('summary.expense')}
                                     value={amount(
                                         item.expenseTotal,
                                         item.currency,
                                     )}
-                                    hint="پس از محاسبه اصلاح و برگشت‌ها"
+                                    hint={t('summary.afterReversals')}
                                     tone="warning"
                                     icon={<ArrowUpRight className="size-5" />}
                                 />
                                 <MetricCard
-                                    label="خالص جریان مالی"
+                                    label={t('summary.net')}
                                     value={amount(item.netTotal, item.currency)}
-                                    hint="درآمد منهای هزینه"
+                                    hint={t('summary.netHint')}
                                     icon={
                                         <ChartNoAxesCombined className="size-5" />
                                     }
@@ -257,13 +276,13 @@ export default function PersonalFinanceReports({
                 </div>
             ) : (
                 <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                    در این بازه تراکنش درآمد یا هزینه‌ای ثبت نشده است.
+                    {t('summary.empty')}
                 </div>
             )}
 
             <SectionCard
-                title="روند ماهانه"
-                description="مقایسه جریان ورودی و خروجی هر ماه، جداگانه برای هر ارز."
+                title={t('trend.title')}
+                description={t('trend.description')}
             >
                 {monthlyByCurrency.length &&
                 monthlyByCurrency.some((group) => group.rows.length) ? (
@@ -271,11 +290,11 @@ export default function PersonalFinanceReports({
                         <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
                             <span className="flex items-center gap-2">
                                 <i className="size-2 rounded-full bg-primary" />{' '}
-                                درآمد
+                                {t('trend.income')}
                             </span>
                             <span className="flex items-center gap-2">
                                 <i className="size-2 rounded-full bg-amber-500" />{' '}
-                                هزینه
+                                {t('trend.expense')}
                             </span>
                         </div>
                         {monthlyByCurrency.map((group) =>
@@ -303,22 +322,15 @@ export default function PersonalFinanceReports({
                                                         <div
                                                             role="img"
                                                             aria-label={
-                                                                'درآمد ' +
-                                                                monthLabel(
-                                                                    row.period,
-                                                                ) +
-                                                                ': ' +
-                                                                amount(
-                                                                    row.incomeTotal,
-                                                                    group.currency,
-                                                                )
+                                                                t('chart.incomeAria', {
+                                                                    month: monthLabel(row.period),
+                                                                    amount: amount(row.incomeTotal, group.currency),
+                                                                })
                                                             }
                                                             title={
-                                                                'درآمد: ' +
-                                                                amount(
-                                                                    row.incomeTotal,
-                                                                    group.currency,
-                                                                )
+                                                                t('chart.incomeTitle', {
+                                                                    amount: amount(row.incomeTotal, group.currency),
+                                                                })
                                                             }
                                                             className="w-3 rounded-t bg-primary"
                                                             style={{
@@ -340,22 +352,15 @@ export default function PersonalFinanceReports({
                                                         <div
                                                             role="img"
                                                             aria-label={
-                                                                'هزینه ' +
-                                                                monthLabel(
-                                                                    row.period,
-                                                                ) +
-                                                                ': ' +
-                                                                amount(
-                                                                    row.expenseTotal,
-                                                                    group.currency,
-                                                                )
+                                                                t('chart.expenseAria', {
+                                                                    month: monthLabel(row.period),
+                                                                    amount: amount(row.expenseTotal, group.currency),
+                                                                })
                                                             }
                                                             title={
-                                                                'هزینه: ' +
-                                                                amount(
-                                                                    row.expenseTotal,
-                                                                    group.currency,
-                                                                )
+                                                                t('chart.expenseTitle', {
+                                                                    amount: amount(row.expenseTotal, group.currency),
+                                                                })
                                                             }
                                                             className="w-3 rounded-t bg-amber-500"
                                                             style={{
@@ -388,14 +393,14 @@ export default function PersonalFinanceReports({
                     </div>
                 ) : (
                     <p className="py-6 text-center text-sm text-muted-foreground">
-                        برای این بازه داده ماهانه‌ای وجود ندارد.
+                        {t('trend.empty')}
                     </p>
                 )}
             </SectionCard>
 
             <SectionCard
-                title="ترکیب هزینه‌ها"
-                description="سهم هر دسته فقط در میان هزینه‌های همان ارز محاسبه می‌شود."
+                title={t('categories.title')}
+                description={t('categories.description')}
             >
                 {shares.length ? (
                     <div className="space-y-5">
@@ -424,17 +429,18 @@ export default function PersonalFinanceReports({
                                     )}
                                 />
                                 <p className="text-xs text-muted-foreground">
-                                    {new Intl.NumberFormat('fa-IR', {
-                                        maximumFractionDigits: 1,
-                                    }).format(item.share)}
-                                    ٪ از هزینه‌های همین ارز
+                                    {t('categories.percentShare', {
+                                        value: new Intl.NumberFormat(locale, {
+                                            maximumFractionDigits: 1,
+                                        }).format(item.share),
+                                    })}
                                 </p>
                             </div>
                         ))}
                     </div>
                 ) : (
                     <p className="py-6 text-center text-sm text-muted-foreground">
-                        دسته هزینه‌ای در این بازه وجود ندارد.
+                        {t('categories.empty')}
                     </p>
                 )}
             </SectionCard>
