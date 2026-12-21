@@ -75,6 +75,16 @@ class FixedAsset extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function lastVerifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'last_verified_by');
+    }
+
+    public function lastVerificationCustodian(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'last_verification_custodian_user_id');
+    }
+
     public function events(): HasMany
     {
         return $this->hasMany(FixedAssetEvent::class, 'fixed_asset_id');

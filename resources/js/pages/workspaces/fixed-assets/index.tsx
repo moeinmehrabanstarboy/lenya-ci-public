@@ -42,6 +42,8 @@ type FixedAsset = {
     lastVerificationStatus: 'found' | 'missing' | null;
     lastVerificationCondition: string | null;
     lastVerificationLocation: string | null;
+    lastVerificationCustodianName: string | null;
+    lastVerifiedBy: string | null;
     lastVerificationNote: string | null;
     revision: number;
 };
@@ -322,6 +324,9 @@ function AssetManagement({
                             <p>آخرین بررسی: {new Date(asset.lastVerifiedAt).toLocaleString('fa-IR')}</p>
                             <p className="mt-1">نتیجه: {asset.lastVerificationStatus === 'found' ? 'یافت شد' : 'یافت نشد'}</p>
                             {asset.lastVerificationLocation && <p className="mt-1">محل مشاهده‌شده: {asset.lastVerificationLocation}</p>}
+                            {asset.lastVerificationCondition && <p className="mt-1">وضعیت مشاهده‌شده: {asset.lastVerificationCondition === 'good' ? 'سالم' : asset.lastVerificationCondition === 'fair' ? 'کارکرده' : asset.lastVerificationCondition === 'damaged' ? 'آسیب‌دیده' : 'نیازمند تعمیر'}</p>}
+                            {asset.lastVerificationCustodianName && <p className="mt-1">مسئول حاضر: {asset.lastVerificationCustodianName}</p>}
+                            {asset.lastVerifiedBy && <p className="mt-1">شمارش توسط: {asset.lastVerifiedBy}</p>}
                             {asset.lastVerificationNote && <p className="mt-1">یادداشت: {asset.lastVerificationNote}</p>}
                         </div>
                     )}
@@ -689,7 +694,7 @@ export default function WorkspaceFixedAssets({
                                             <p className="text-sm font-semibold">{event.assetName ?? 'دارایی'} <span className="font-mono text-xs text-muted-foreground">{event.assetCode}</span></p>
                                             <time className="text-xs text-muted-foreground" dateTime={event.createdAt ?? undefined}>{event.createdAt ? new Date(event.createdAt).toLocaleString('fa-IR') : 'زمان نامشخص'}</time>
                                         </div>
-                                        <p className="mt-1 text-sm text-muted-foreground">{event.type === 'registered' ? 'ثبت اولیه' : event.type === 'updated' ? 'ویرایش مشخصات' : event.type === 'transferred' ? 'انتقال و تحویل' : 'تغییر وضعیت'}{event.fromStatus && event.toStatus ? ' · ' + statusLabels[event.fromStatus] + ' ← ' + statusLabels[event.toStatus] : ''}</p>
+                                        <p className="mt-1 text-sm text-muted-foreground">{event.type === 'registered' ? 'ثبت اولیه' : event.type === 'updated' ? 'ویرایش مشخصات' : event.type === 'transferred' ? 'انتقال و تحویل' : event.type === 'physical_verification' ? 'شمارش فیزیکی' : 'تغییر وضعیت'}{event.fromStatus && event.toStatus ? ' · ' + statusLabels[event.fromStatus] + ' ← ' + statusLabels[event.toStatus] : ''}</p>
                                         {event.reason && <p className="mt-1 text-xs text-muted-foreground">علت: {event.reason}</p>}
                                         <p className="mt-1 text-xs text-muted-foreground">ثبت‌کننده: {event.actor ?? 'نامشخص'}</p>
                                     </div>

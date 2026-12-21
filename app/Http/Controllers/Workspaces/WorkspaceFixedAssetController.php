@@ -72,7 +72,7 @@ final class WorkspaceFixedAssetController extends Controller
         }
 
         $assetsQuery = FixedAsset::query()
-            ->with(['branch:id,name', 'custodian:id,name'])
+            ->with(['branch:id,name', 'custodian:id,name', 'lastVerifier:id,name', 'lastVerificationCustodian:id,name'])
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, function ($query) use ($branchScope): void {
@@ -125,6 +125,8 @@ final class WorkspaceFixedAssetController extends Controller
                 'lastVerificationStatus' => $asset->last_verification_status,
                 'lastVerificationCondition' => $asset->last_verification_condition,
                 'lastVerificationLocation' => $asset->last_verification_location,
+                'lastVerificationCustodianName' => $asset->lastVerificationCustodian?->name,
+                'lastVerifiedBy' => $asset->lastVerifier?->name,
                 'lastVerificationNote' => $asset->last_verification_note,
                 'revision' => $asset->revision,
             ])->values();
@@ -227,7 +229,10 @@ final class WorkspaceFixedAssetController extends Controller
                 'type' => $event->event_type,
                 'fromStatus' => $event->from_status,
                 'toStatus' => $event->to_status,
-                'reason' => $event->payload['reason'] ?? null,
+                'reason' => $event->payload['reason']
+                    ?? (isset($event->payload['verification_status'])
+                        ? ($event->payload['verification_status'] === 'found' ? 'در شمارش پیدا شد' : 'در شمارش پیدا نشد')
+                        : null),
                 'actor' => $event->actor?->name,
                 'createdAt' => $event->created_at?->toIso8601String(),
             ]);
