@@ -34,8 +34,14 @@ void test('preview remains actionable so client validation can focus the first m
     const end = form.indexOf('</button>', start);
     assert.ok(start >= 0 && end > start, 'preview button should exist');
     const previewButton = form.slice(start, end);
-    assert.doesNotMatch(previewButton, /missingFields\\.length/);
-    assert.doesNotMatch(previewButton, /\\|\\|\\s*\\}/);
+    assert.ok(!previewButton.includes('missingFields.length'));
+    const disabledStart = previewButton.indexOf('disabled={') + 'disabled={'.length;
+    const disabledEnd = previewButton.indexOf('}', disabledStart);
+    const disabledExpression = previewButton.slice(disabledStart, disabledEnd);
+    assert.ok(
+        !disabledExpression.trimEnd().endsWith('||'),
+        'preview button disabled expression must not end with a logical OR',
+    );
     assert.match(form, /role="alert"[\s\S]*?aria-live="assertive"/);
 });
 

@@ -444,7 +444,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             {draft.missingFields?.length ? (
                 <p className="mt-2 text-xs text-muted-foreground">
                     {translate(locale, 'ai.serverMissingFields', {
-                        fields: draft.missingFields.join('، '),
+                        fields: draft.missingFields.join(locale === 'fa' ? '، ' : ', '),
                     })}
                 </p>
             ) : null}
