@@ -280,14 +280,14 @@ class ManageBranchMembers
         User $member,
         ?string $role,
         string $status,
-    ): void {
+    ): bool {
         if (! in_array($status, ['active', 'inactive'], true)) {
             throw ValidationException::withMessages([
                 'status' => 'وضعیت عضویت معتبر نیست.',
             ]);
         }
 
-        DB::transaction(function () use ($branch, $actor, $member, $role, $status): void {
+        return DB::transaction(function () use ($branch, $actor, $member, $role, $status): bool {
             [$tenant, $workspace, $organization, $targetBranch] = $this->context($branch, true);
             $actorAuthority = $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
 
@@ -334,7 +334,7 @@ class ManageBranchMembers
             ];
 
             if ($before['role'] === $nextRole && $before['status'] === $status) {
-                return;
+                return false;
             }
 
             $membership->role = $nextRole;
@@ -395,6 +395,8 @@ class ManageBranchMembers
                     ],
                 ],
             );
+
+            return true;
         });
     }
 
