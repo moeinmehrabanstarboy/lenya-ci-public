@@ -140,7 +140,10 @@ void test('Personal Finance navigation uses Inertia links for client-side transi
     const source = read(
         'resources/js/components/verticals/personal-finance/finance-kit.tsx',
     );
-    assert.match(source, /import \{ Head, Link, usePage \} from '@inertiajs\/react'/);
+    assert.match(
+        source,
+        /import \{ Head, Link, usePage \} from '@inertiajs\/react'/,
+    );
     const navigationLink = source.match(/<Link\b[^>]*>/s)?.[0] ?? '';
     assert.match(navigationLink, /key\s*=\s*\{item\.href\}/);
     assert.match(navigationLink, /href\s*=\s*\{item\.href\}/);
@@ -394,22 +397,41 @@ void test('Personal Finance form abstractions expose visible keyboard focus', ()
 });
 
 void test('Personal Finance dashboard uses exact locale-aware currency formatting', () => {
-    const dashboard = read('resources/js/pages/verticals/personal-finance/index.tsx');
+    const dashboard = read(
+        'resources/js/pages/verticals/personal-finance/index.tsx',
+    );
     const finance = read('resources/js/lib/finance.ts');
     assert.match(finance, /const DECIMAL_SCALE = 10000n/);
     assert.match(finance, /function formatDecimalAmountInLocale\(/);
     assert.match(finance, /function formatCurrencyAmountInLocale\(/);
-    assert.match(dashboard, /formatCurrencyAmountInLocale\(row\.incomeTotal,\s*row\.currency,\s*locale\)/);
-    assert.match(dashboard, /formatCurrencyAmountInLocale\(row\.expenseTotal,\s*row\.currency,\s*locale\)/);
-    assert.match(dashboard, /formatCurrencyAmountInLocale\(row\.netTotal,\s*row\.currency,\s*locale\)/);
+    assert.match(
+        dashboard,
+        /formatCurrencyAmountInLocale\(row\.incomeTotal,\s*row\.currency,\s*locale\)/,
+    );
+    assert.match(
+        dashboard,
+        /formatCurrencyAmountInLocale\(row\.expenseTotal,\s*row\.currency,\s*locale\)/,
+    );
+    assert.match(
+        dashboard,
+        /formatCurrencyAmountInLocale\(row\.netTotal,\s*row\.currency,\s*locale\)/,
+    );
     assert.doesNotMatch(finance, /parseFloat|toFixed\(/);
 });
 
 void test('Personal Finance dashboard formats date ranges using the active locale', () => {
-    const source = read('resources/js/pages/verticals/personal-finance/index.tsx');
-    assert.match(source, /function dateLabel\(value: string, locale: LenyaLocale\): string/);
+    const source = read(
+        'resources/js/pages/verticals/personal-finance/index.tsx',
+    );
+    assert.match(
+        source,
+        /function dateLabel\(value: string, locale: LenyaLocale\): string/,
+    );
     assert.match(source, /return formatLocaleDate\(value, locale\)/);
-    assert.match(source, /formatLocaleDateTime\(transaction\.occurredAt, locale\)/);
+    assert.match(
+        source,
+        /formatLocaleDateTime\(transaction\.occurredAt, locale\)/,
+    );
     assert.match(source, /personalFinance\.overview\.period/);
     assert.doesNotMatch(source, /formatPersianDate/);
 });
