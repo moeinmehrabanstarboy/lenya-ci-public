@@ -4704,3 +4704,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No local WAMP, PHPUnit, TypeScript/Vite, browser, RTL or accessibility acceptance was run in this runtime. GitHub Actions remains the current test source; local acceptance is still required.
 - Remaining UX scope: broad page/component localization beyond the slices above; shared Smart Forms engine and form metadata; global notification categories/search/archive/retry/deduplication; accessibility WCAG 2.2 AA and 131-route responsive/browser review; drag/drop, bulk actions, undo/redo, adaptive UX, search discovery, inline edit, collaboration, privacy analytics, performance and offline recovery; full final acceptance.
 - Next actions: re-fetch current branch/CI after formatter completion; fix any formatter/test failures; run exact-head tests, MySQL and security; continue the next incomplete UX slice; keep `main` and the separate mission branch untouched and do not merge.
+
+
+## CI correction checkpoint — notification dropdown direction typing — 2026-12-20
+
+- Code HEAD immediately before this checkpoint update: `68f3f1a9eb45ed7dcf88f80f8a34988ae60ef66e`; feature source branch remains `ed56c82064201c54685eb77673d851bdc564baf7`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- CI on preceding code SHA `6ee985985b8a196d8bd4c83cc7e499c3691d3fc0`: security audit passed; formatting passed; WAMP AI setup validation passed; broader test suite remained in progress. The Growth TypeScript/build job exposed a type error because Radix `DropdownMenuContent` does not accept a `dir` prop.
+- Corrective commits: `b9e44fd6ca899426a0c1e8e9bd9854599b5996af` moved the direction and language attributes to an inner wrapper element; `68f3f1a9eb45ed7dcf88f80f8a34988ae60ef66e` aligned the notification contract test with that accessible wrapper. No notification routes, polling, read-all action or authorization logic changed.
+- Current exact-head Actions at `68f3f1a9eb45ed7dcf88f80f8a34988ae60ef66e`: formatter run `50705458728` queued; tests `50705458778` pending; MySQL `50705458742` pending; security audit `50705458730` in progress. These are not passes; re-check their conclusions after completion.
+- No local WAMP, PHP, TypeScript/Vite, browser, RTL or accessibility acceptance was run. Local acceptance and broad 131-route QA remain outstanding.
+- Next: verify formatter and the exact-head type/test results, repair any additional real failures, then continue the remaining navigation descriptions and other open roadmap items.
