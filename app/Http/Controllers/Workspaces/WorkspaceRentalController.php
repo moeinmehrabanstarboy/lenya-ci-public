@@ -49,7 +49,7 @@ final class WorkspaceRentalController extends Controller
     {
         $month = (string) $request->query('month', now()->format('Y-m'));
         if (preg_match('/^\\d{4}-(0[1-9]|1[0-2])$/D', $month) !== 1) {
-            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+            throw \Illuminate\Validation\ValidationException::withMessages([
                 'month' => 'ماه انتخاب‌شده معتبر نیست.',
             ]);
         }
