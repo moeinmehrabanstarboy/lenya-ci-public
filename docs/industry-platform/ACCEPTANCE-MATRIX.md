@@ -90,28 +90,31 @@ Before marking Passed, exact-head SQLite and MySQL 8.4 runs must pass. Test at l
 - The report is read-only and does not alter contract state or trigger notices, penalties, payments or journal entries.
 - Regression coverage: `test_upcoming_return_report_is_branch_scoped_bounded_and_excludes_customer_and_financial_data`. Authored, not executed.
 
-## Rental Goods V1 acceptance — 2026-12-20
+## Rental Goods V1 acceptance — refreshed 2026-12-21
 
 The full domain, lifecycle, authorization, event, idempotency and ledger contract is specified in [RENTAL-GOODS-DOMAIN-SPEC.md](RENTAL-GOODS-DOMAIN-SPEC.md).
 
-Detailed scope is implemented in the mission branch by `WorkspaceRentalService`, `RentalFinancialService`, `WorkspaceRentalController`, `routes/rental.php`, and the rental domain migration.
+Detailed scope is implemented by `WorkspaceRentalService`, `RentalFinancialService`, `WorkspaceRentalController`, `routes/rental.php`, the rental domain migrations and the Workspace Rental page.
 
-The eight focused test methods currently in `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php` cover:
+The current `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php` contains **17 Feature test methods** covering:
 
 1. Asset registration, booking idempotency, confirmed-booking and active-contract overlap rejection, and same-key payload mismatch.
-2. Full-scope summary counts for 201 assets, 101 bookings and 101 active/overdue contracts while visible lists remain capped at 200/100/100.
-3. Preventing retirement while a booking is active, then cancellation and terminal retirement with immutable history.
-4. Branch-scoped manager read/write isolation.
-5. HTTP route-level authorization and tenant/Workspace/record isolation: non-members are denied, ordinary members are read-only, foreign Workspaces return Not Found and foreign asset IDs cannot be updated through local routes.
-6. Handover/return/late and damage settlement/partial receipt/balanced journals; same-key retries do not duplicate journals/events; mismatched payloads and overpayment are rejected without additional postings.
-7. Deposit refund is bounded and ledger-backed; over-refund and same-key/different-amount retry are rejected, and a valid retry does not duplicate the refund.
-8. Subscription-quota read-only mode hides Rental and finance mutation controls, does not expose financial accounts, and rejects server-side asset creation without persisting a row.
+2. Full-scope summary counts with bounded page lists and subscription-quota read-only control behavior.
+3. Retirement restrictions, maintenance scheduling/overlap, maintenance cancellation and restoration rules.
+4. Branch/tenant/Workspace/record isolation, custom-role write boundaries, viewer privacy and quota-enforced backend denial.
+5. Handover/return, late/damage settlement, partial receipts, balanced ledger entries, deposit refund limits and idempotent finance events.
+6. Contract print customer/finance permission boundaries.
+7. Idempotent branch asset transfer; confirmed bookings, active contracts and active maintenance block the transfer; destination branch must be active and accessible and cannot be viewer-only.
+8. Branch-scoped overdue, upcoming-return and maintenance CSV exports with caps, local-date handling, private/no-store/nosniff headers and exclusion of customer identity, notes and financial values.
+9. The view-only regression additionally covers the internal month calendar: a booking and active contract spanning January–February appear in the selected February month, the month query is validated, and customer names remain redacted for viewer access.
 
-**Validation history:** Five original Rental lifecycle/security test methods ran inside the full SQLite PHPUnit suite on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`; that predecessor's migration rollback/reapply also passed. The summary-count regression, route-level IDOR/member permission test, quota read-only test and later additional assertions for active-contract overlap, financial idempotency/payload conflicts and amount bounds were added after that run. They have not yet been executed by a confirmed CI run. The predecessor static-quality failure was limited to import ordering in two Plans test files and was corrected in `9540cf6cee9cd517afcdcca6b272a2b7ae2951aa` and `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`; its security audit passed, but its MySQL 8.4 run was cancelled.
+**Validation history:** Five original Rental lifecycle/security methods ran inside the full SQLite PHPUnit suite on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`; that predecessor's migration rollback/reapply also passed. The remaining tests and later assertions were authored after that run. They have **not** been executed against the current feature HEAD. Historical CI results do not validate this branch's current SHA.
 
 Do not mark Rental Goods V1 Passed or merge-ready until exact-head SQLite/PHPUnit, static quality, frontend contract/build, MySQL 8.4 migration/full-suite/rollback-reapply and Composer/npm audit are all green. Real-browser RTL/responsive/keyboard/accessibility/visual acceptance in owner WAMP is a separate required gate.
 
-Remaining V1+ scope includes contract print/export/signature, a customer-facing booking calendar, maintenance/inspection workflow, reporting/export and cross-branch transfer; each requires separate product requirements and acceptance tests. The inspected vendor page does not prove full rental lifecycle parity, so Lenya's implementation is described as V1 only.
+**Implemented internal scope:** monthly calendar with previous/next navigation, overlap-aware bookings/contracts/maintenance, 500-item display cap and role-based customer redaction; asset transfer is branch-safe and idempotent; core contract/utilization/maintenance/overdue/upcoming-return reports and exports exist.
+
+**Still gated / incomplete:** public self-service booking, identity/authentication, consent, payment, cancellation and jurisdiction-specific contract/legal rules; electronic signature provider integration; richer analytics/dashboard metrics under explicit role/privacy definitions; and exact-head/local-owner acceptance. The inspected vendor page does not prove full rental lifecycle parity, so Lenya's implementation remains V1 rather than full vendor parity.
 
 ## Fixed Asset stocktake acceptance contract
 
