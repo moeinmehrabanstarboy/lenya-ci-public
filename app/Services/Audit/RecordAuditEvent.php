@@ -23,6 +23,7 @@ class RecordAuditEvent
         'workspace.brand.updated' => 'workspace_brand',
         'workspace.brand.logo_uploaded' => 'workspace_brand_asset',
         'workspace.role.created' => 'workspace_role',
+        'workspace.role.updated' => 'workspace_role',
         'workspace.role.deleted' => 'workspace_role',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
@@ -204,6 +205,7 @@ class RecordAuditEvent
         'workspace.brand.updated' => ['changed_fields'],
         'workspace.brand.logo_uploaded' => ['variant', 'mime_type', 'size_bytes'],
         'workspace.role.created' => ['name', 'permission_count'],
+        'workspace.role.updated' => ['name_before', 'name_after', 'permissions_before', 'permissions_after'],
         'workspace.role.deleted' => ['name'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
@@ -966,6 +968,24 @@ class RecordAuditEvent
     ): array {
         if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
+        }
+
+        if ($eventKey === 'workspace.role.updated') {
+            $nameBefore = $metadata['name_before'] ?? null;
+            $nameAfter = $metadata['name_after'] ?? null;
+
+            foreach ([$nameBefore, $nameAfter] as $name) {
+                if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                    throw new InvalidArgumentException('Invalid Workspace role audit name.');
+                }
+            }
+
+            return [
+                'name_before' => trim($nameBefore),
+                'name_after' => trim($nameAfter),
+                'permissions_before' => $this->workspacePermissionKeys($metadata['permissions_before'] ?? null),
+                'permissions_after' => $this->workspacePermissionKeys($metadata['permissions_after'] ?? null),
+            ];
         }
 
         if (in_array($eventKey, ['workspace.role.created', 'workspace.role.deleted'], true)) {
@@ -3152,6 +3172,24 @@ class RecordAuditEvent
         }
 
         return $version;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function workspacePermissionKeys(mixed $permissions): array
+    {
+        if (! is_array($permissions) || count($permissions) > 40) {
+            throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
+        }
+
+        foreach ($permissions as $permission) {
+            if (! is_string($permission) || preg_match('/^[a-z][a-z0-9_.]{1,63}$/', $permission) !== 1) {
+                throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
+            }
+        }
+
+        return array_values(array_unique($permissions));
     }
 
     private function workspaceMembershipRole(mixed $role, Tenant $tenant, Workspace $workspace): string
