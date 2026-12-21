@@ -1328,12 +1328,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'updated_at' => now(),
             ]);
 
-        try {
-            $service->reportData($workspace, $branch, $owner);
-            $this->fail('Distribution fulfilment reports must not disclose Store-order linkage to users without Store view.');
-        } catch (AuthorizationException) {
-            $this->assertTrue(true);
-        }
+        $workflowReport = $service->reportData($workspace, $branch, $owner);
+        $this->assertSame(1, $workflowReport['summary']['total']);
+        $this->assertArrayNotHasKey('linkedOrderReferences', $workflowReport['summary']);
 
         try {
             $service->create($workspace, $branch, $owner, [
@@ -1388,6 +1385,37 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $owner->getKey())
             ->update(['role' => $roleKey, 'updated_at' => now()]);
+
+        $visibleDefinition = $service->definition($workspace, $branch, $owner);
+        $this->assertArrayNotHasKey(
+            'order_reference',
+            $visibleDefinition['record_types']['delivery_stop']['fields'],
+        );
+        $this->assertArrayNotHasKey(
+            'order_references',
+            $visibleDefinition['record_types']['delivery_run']['fields'],
+        );
+
+        $workflowPage = $service->pageData($workspace, $branch, $owner);
+        $this->assertFalse($workflowPage['distributionFulfilment']['canViewStoreOrders']);
+        $this->assertNull($workflowPage['distributionFulfilment']['linkedStopCount']);
+        $this->assertNull($workflowPage['distributionFulfilment']['unlinkedStopCount']);
+        $stopRow = collect($workflowPage['items'])->firstWhere('id', (int) $stop->getKey());
+        $this->assertNotNull($stopRow);
+        $this->assertFalse(collect($stopRow['details'])->contains(
+            static fn (array $detail): bool => $detail['key'] === 'order_reference',
+        ));
+        $this->assertArrayNotHasKey('order_reference', $stopRow['editableDetails']);
+
+        $export = $service->reportExportData($workspace, $branch, $owner);
+        $this->assertArrayNotHasKey(
+            'order_reference',
+            $export['recordTypes']['delivery_stop']['fields'],
+        );
+        $this->assertArrayNotHasKey(
+            'order_references',
+            $export['recordTypes']['delivery_run']['fields'],
+        );
 
         try {
             $service->transition(
