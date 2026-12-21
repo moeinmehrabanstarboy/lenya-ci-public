@@ -1097,6 +1097,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.password.confirm': 'تکرار رمز عبور',
         'security.password.confirmPlaceholder': 'تکرار رمز عبور',
         'security.password.save': 'ذخیره رمز عبور',
+        'security.password.show': 'نمایش رمز عبور',
+        'security.password.hide': 'پنهان‌کردن رمز عبور',
         'security.sessions.title': 'نشست‌های فعال',
         'security.sessions.description':
             'دستگاه‌های واردشده به حساب را بررسی کنید و نشست‌های ناشناس را خاتمه دهید.',
@@ -2773,6 +2775,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.password.confirm': 'Confirm password',
         'security.password.confirmPlaceholder': 'Confirm password',
         'security.password.save': 'Save password',
+        'security.password.show': 'Show password',
+        'security.password.hide': 'Hide password',
         'security.sessions.title': 'Active sessions',
         'security.sessions.description':
             'Review devices signed in to your account and end sessions you do not recognize.',
@@ -4310,6 +4314,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.password.confirm': '确认密码',
         'security.password.confirmPlaceholder': '确认密码',
         'security.password.save': '保存密码',
+        'security.password.show': '显示密码',
+        'security.password.hide': '隐藏密码',
         'security.sessions.title': '活动会话',
         'security.sessions.description':
             '检查已登录到账户的设备，并结束不认识的会话。',
@@ -5990,6 +5996,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.password.confirm': 'Confirmer le mot de passe',
         'security.password.confirmPlaceholder': 'Confirmer le mot de passe',
         'security.password.save': 'Enregistrer le mot de passe',
+        'security.password.show': 'Afficher le mot de passe',
+        'security.password.hide': 'Masquer le mot de passe',
         'security.sessions.title': 'Sessions actives',
         'security.sessions.description':
             'Vérifiez les appareils connectés à votre compte et terminez les sessions inconnues.',
@@ -7717,6 +7725,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.password.confirm': 'Подтвердите пароль',
         'security.password.confirmPlaceholder': 'Подтвердите пароль',
         'security.password.save': 'Сохранить пароль',
+        'security.password.show': 'Показать пароль',
+        'security.password.hide': 'Скрыть пароль',
         'security.sessions.title': 'Активные сеансы',
         'security.sessions.description':
             'Просмотрите устройства, вошедшие в аккаунт, и завершите неизвестные сеансы.',
