@@ -33,7 +33,9 @@ class WorkspaceAuthorization
         $accountQuery = DB::table('users')
             ->where('id', $user->getKey());
 
-        if ($forWrite && DB::transactionLevel() > 0) {
+        // Keep the account row stable throughout a membership or role
+        // transaction, including safe deactivations and permission downgrades.
+        if (DB::transactionLevel() > 0) {
             $accountQuery->lockForUpdate();
         }
 
