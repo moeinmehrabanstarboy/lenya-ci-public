@@ -9,6 +9,8 @@ export type SmartFormFieldRule = {
     maxLength?: number;
     min?: number;
     max?: number;
+    minItems?: number;
+    maxItems?: number;
     afterOrEqual?: string;
     equals?: string;
 };
@@ -22,8 +24,12 @@ export type SmartFormErrors<T extends Record<string, unknown>> = Partial<
 >;
 
 function isEmpty(value: unknown): boolean {
-    return value === null || value === undefined ||
-        (typeof value === 'string' && value.trim() === '');
+    return (
+        value === null ||
+        value === undefined ||
+        (typeof value === 'string' && value.trim() === '') ||
+        (Array.isArray(value) && value.length === 0)
+    );
 }
 
 function formatRuleMessage(
@@ -62,6 +68,26 @@ export function validateSmartForm<T extends Record<string, unknown>>(
                 errors[field] = formatRuleMessage(locale, 'required', {
                     field: label,
                 });
+            }
+
+            continue;
+        }
+
+        if (Array.isArray(value)) {
+            if (rule.minItems !== undefined && value.length < rule.minItems) {
+                errors[field] = formatRuleMessage(locale, 'minItems', {
+                    field: label,
+                    min: rule.minItems,
+                });
+                continue;
+            }
+
+            if (rule.maxItems !== undefined && value.length > rule.maxItems) {
+                errors[field] = formatRuleMessage(locale, 'maxItems', {
+                    field: label,
+                    max: rule.maxItems,
+                });
+                continue;
             }
 
             continue;
