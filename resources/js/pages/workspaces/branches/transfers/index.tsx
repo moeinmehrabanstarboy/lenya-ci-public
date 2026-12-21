@@ -675,18 +675,10 @@ export default function BranchTransfersPage({
                                         );
                                     const itemServerError =
                                         transferServerErrors[`items.${index}`];
-                                    const productError =
-                                        itemFieldError(index, 'product_id') ??
-                                        itemServerError;
-                                    const sourceWarehouseError =
-                                        itemFieldError(index, 'source_warehouse_id') ??
-                                        itemServerError;
-                                    const destinationWarehouseError =
-                                        itemFieldError(index, 'destination_warehouse_id') ??
-                                        itemServerError;
-                                    const quantityError =
-                                        itemFieldError(index, 'quantity') ??
-                                        itemServerError;
+                                    const productError = itemFieldError(index, 'product_id');
+                                    const sourceWarehouseError = itemFieldError(index, 'source_warehouse_id');
+                                    const destinationWarehouseError = itemFieldError(index, 'destination_warehouse_id');
+                                    const quantityError = itemFieldError(index, 'quantity');
                                     return (
                                         <div
                                             key={index}
@@ -979,6 +971,11 @@ export default function BranchTransfersPage({
                                                     />
                                                 </div>
                                             </div>
+                                            <InputError
+                                                id={`transfer-item-error-${index}`}
+                                                role="alert"
+                                                message={itemServerError}
+                                            />
                                         </div>
                                     );
                                 })}
