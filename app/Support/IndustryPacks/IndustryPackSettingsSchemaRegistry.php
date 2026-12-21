@@ -568,6 +568,11 @@ final class IndustryPackSettingsSchemaRegistry
                     'label' => 'الزام ثبت مرجع کنترل کیفیت پیش از آزادسازی',
                     'default' => false,
                 ],
+                'require_completed_manufacturing_order_before_release' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ارجاع به سفارش تولید تکمیل‌شده در ماژول تولید',
+                    'default' => false,
+                ],
             ],
         ],
         'contracting_projects.workflow' => [

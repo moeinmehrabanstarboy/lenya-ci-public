@@ -766,6 +766,7 @@ final class IndustryPackRegistryTest extends TestCase
         $defaults = IndustryPackSettingsSchemaRegistry::defaults('general_manufacturing.production');
         $this->assertFalse($defaults['require_actual_quantity_before_release']);
         $this->assertFalse($defaults['require_quality_reference_before_release']);
+        $this->assertFalse($defaults['require_completed_manufacturing_order_before_release']);
     }
 
 

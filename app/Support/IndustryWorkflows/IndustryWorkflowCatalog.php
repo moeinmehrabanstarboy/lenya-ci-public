@@ -77,6 +77,8 @@ final class IndustryWorkflowCatalog
                             'labor_summary' => ['label' => 'خلاصه خدمات و نیروی کار', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1200']],
                             'technician' => ['label' => 'مسئول سفارش', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
                             'quality_check_reference' => ['label' => 'مرجع کنترل کیفیت نهایی', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'manufacturing_order_reference' => ['label' => 'شماره سفارش در ماژول تولید لنیا', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:64']],
+                            'manufacturing_product_sku' => ['label' => 'شناسه کالای سفارش تولید', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'delivery_reference' => ['label' => 'مرجع رسید تحویل خودرو', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'delivered_on' => ['label' => 'تاریخ تحویل خودرو', 'type' => 'date', 'required' => false, 'rules' => ['nullable', 'date']],
                             'promised_date' => ['label' => 'تاریخ وعده تحویل', 'type' => 'date', 'required' => false, 'rules' => ['nullable', 'date']],

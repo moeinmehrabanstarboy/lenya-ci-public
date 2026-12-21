@@ -1906,6 +1906,70 @@ final class WorkspaceIndustryWorkflowService
                     'details.quality_check_reference' => 'طبق تنظیمات تولید، مرجع کنترل کیفیت پیش از آزادسازی الزامی است.',
                 ]);
             }
+
+            if (($settings['require_completed_manufacturing_order_before_release'] ?? false) === true) {
+                $orderReference = trim((string) ($details['manufacturing_order_reference'] ?? ''));
+                $expectedSku = strtoupper(trim((string) ($details['manufacturing_product_sku'] ?? '')));
+                $actualQuantity = $details['actual_quantity'] ?? null;
+
+                if ($orderReference === '') {
+                    throw ValidationException::withMessages([
+                        'details.manufacturing_order_reference' => 'برای آزادسازی، شماره سفارش تکمیل‌شده در ماژول تولید لنیا الزامی است.',
+                    ]);
+                }
+
+                if ($expectedSku === '') {
+                    throw ValidationException::withMessages([
+                        'details.manufacturing_product_sku' => 'برای تطبیق سفارش تولید، شناسه کالای ثبت‌شده در موجودی الزامی است.',
+                    ]);
+                }
+
+                if (! is_numeric($actualQuantity) || Decimal::compare((string) $actualQuantity, '0') < 0) {
+                    throw ValidationException::withMessages([
+                        'details.actual_quantity' => 'برای تطبیق سفارش تولید، مقدار واقعی معتبر باید ثبت شود.',
+                    ]);
+                }
+
+                $manufacturingOrder = DB::table('manufacturing_production_orders as orders')
+                    ->join('operations_products as products', function ($join): void {
+                        $join->on('products.id', '=', 'orders.product_id')
+                            ->on('products.tenant_id', '=', 'orders.tenant_id')
+                            ->on('products.workspace_id', '=', 'orders.workspace_id');
+                    })
+                    ->where('orders.tenant_id', (int) $item->tenant_id)
+                    ->where('orders.workspace_id', (int) $item->workspace_id)
+                    ->where('orders.branch_id', (int) $item->branch_id)
+                    ->where('orders.order_number', $orderReference)
+                    ->where('orders.status', 'completed')
+                    ->whereNotNull('orders.completed_at')
+                    ->first([
+                        'orders.produced_quantity',
+                        'products.name as product_name',
+                        'products.sku as product_sku',
+                    ]);
+
+                if (! $manufacturingOrder) {
+                    throw ValidationException::withMessages([
+                        'details.manufacturing_order_reference' => 'سفارش تولید تکمیل‌شده‌ای با این شماره در همین شعبه و فضای کاری یافت نشد.',
+                    ]);
+                }
+
+                if (
+                    mb_strtolower(trim((string) $manufacturingOrder->product_name))
+                    !== mb_strtolower(trim((string) ($details['product_name'] ?? '')))
+                    || strtoupper(trim((string) $manufacturingOrder->product_sku)) !== $expectedSku
+                ) {
+                    throw ValidationException::withMessages([
+                        'details.manufacturing_product_sku' => 'محصول و شناسه کالای سفارش تولید مرجع با این پرونده یکسان نیست.',
+                    ]);
+                }
+
+                if (Decimal::compare((string) $manufacturingOrder->produced_quantity, (string) $actualQuantity) !== 0) {
+                    throw ValidationException::withMessages([
+                        'details.actual_quantity' => 'مقدار واقعی این پرونده باید دقیقاً با مقدار تولید ثبت‌شده در سفارش مرجع برابر باشد.',
+                    ]);
+                }
+            }
         }
 
         if ($item->domain_key === 'catering_service' && $item->record_type === 'catering_order') {

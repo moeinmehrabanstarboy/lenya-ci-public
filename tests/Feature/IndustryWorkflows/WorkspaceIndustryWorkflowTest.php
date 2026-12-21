@@ -5020,6 +5020,197 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
 
+    public function test_general_manufacturing_can_require_a_completed_same_branch_manufacturing_order_before_release(): void
+
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.workshop');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_actual_quantity_before_release' => true,
+            'require_quality_reference_before_release' => true,
+            'require_completed_manufacturing_order_before_release' => true,
+        ]);
+
+        $operations = app(\App\Services\Operations\SharedOperationsService::class);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'industry-mfg-bridge-product-0001',
+            'sku' => 'INDUSTRY-MFG-BRIDGE-001',
+            'name' => 'محصول مرجع کارگاه',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $otherProductId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'industry-mfg-bridge-other-product-01',
+            'sku' => 'INDUSTRY-MFG-BRIDGE-OTHER',
+            'name' => 'محصول نامرتبط',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم تولید',
+            'code' => 'MFG-BRIDGE-02',
+            'is_main' => false,
+        ]);
+        $warehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار شعبه اصلی',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $otherWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار شعبه دوم',
+            'branch_id' => $otherBranch->getKey(),
+        ]);
+
+        $insertBom = function (int $bomProductId, string $key) use ($tenant, $workspace, $owner): int {
+            return (int) DB::table('manufacturing_boms')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $bomProductId,
+                'version' => 1,
+                'status' => 'approved',
+                'idempotency_key' => $key,
+                'payload_hash' => hash('sha256', $key),
+                'output_quantity' => '1.0000',
+                'yield_percent' => '100.0000',
+                'allowed_scrap_percent' => '0.0000',
+                'valid_from' => today()->toDateString(),
+                'valid_until' => null,
+                'notes' => 'Manufacturing handoff regression fixture',
+                'created_by' => $owner->getKey(),
+                'approved_by' => $owner->getKey(),
+                'approved_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        };
+        $bomId = $insertBom($productId, 'industry-mfg-bridge-bom-0001');
+        $otherBomId = $insertBom($otherProductId, 'industry-mfg-bridge-other-bom-01');
+
+        $insertOrder = function (
+            int $branchId,
+            int $warehouseId,
+            int $orderProductId,
+            int $orderBomId,
+            string $orderNumber,
+            string $status,
+            string $producedQuantity,
+        ) use ($tenant, $workspace, $owner): void {
+            DB::table('manufacturing_production_orders')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branchId,
+                'product_id' => $orderProductId,
+                'bom_id' => $orderBomId,
+                'warehouse_id' => $warehouseId,
+                'work_center_id' => null,
+                'order_number' => $orderNumber,
+                'planned_quantity' => '96.0000',
+                'allowed_scrap_percent' => '0.0000',
+                'produced_quantity' => $producedQuantity,
+                'status' => $status,
+                'planned_start_on' => today()->toDateString(),
+                'planned_finish_on' => today()->toDateString(),
+                'started_at' => now(),
+                'completed_at' => $status === 'completed' ? now() : null,
+                'cancelled_at' => null,
+                'idempotency_key' => 'industry-mfg-bridge-order-'.$orderNumber,
+                'payload_hash' => hash('sha256', $orderNumber.':'.$status.':'.$producedQuantity),
+                'notes' => 'Manufacturing handoff regression fixture',
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        };
+
+        $insertOrder((int) $otherBranch->getKey(), $otherWarehouse, $productId, $bomId, 'MFG-BRIDGE-OTHER-BRANCH', 'completed', '96.0000');
+        $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-INCOMPLETE', 'in_progress', '96.0000');
+        $insertOrder((int) $branch->getKey(), $warehouse, $otherProductId, $otherBomId, 'MFG-BRIDGE-WRONG-PRODUCT', 'completed', '96.0000');
+        $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-WRONG-QUANTITY', 'completed', '95.0000');
+        $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-COMPLETE', 'completed', '96.0000');
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $job = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'production_job',
+            'title' => 'سفارش تولید متصل به ماژول تولید',
+            'idempotency_key' => 'industry-workflow.mfg-bridge.job.0001',
+            'details' => [
+                'product_name' => 'محصول مرجع کارگاه',
+                'planned_quantity' => 100,
+                'unit' => 'عدد',
+            ],
+        ]);
+        $inProgress = $service->transition(
+            $workspace, $branch, $job, $owner, 'in_progress', 1,
+            'industry-workflow.mfg-bridge.in-progress.0001',
+        );
+        $qualityHold = $service->transition(
+            $workspace, $branch, $inProgress, $owner, 'quality_hold', 2,
+            'industry-workflow.mfg-bridge.quality-hold.0001',
+        );
+        $withActual = $service->updateDetails(
+            $workspace, $branch, $qualityHold, $owner, ['actual_quantity' => 96],
+            3, 'industry-workflow.mfg-bridge.actual.0001',
+        );
+        $withQuality = $service->updateDetails(
+            $workspace, $branch, $withActual, $owner, ['quality_check_reference' => 'WORKSHOP-QA-BRIDGE-001'],
+            4, 'industry-workflow.mfg-bridge.quality.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $withQuality, $owner, 'released', 5,
+                'industry-workflow.mfg-bridge.missing-reference.0001',
+            );
+            $this->fail('The configured completed Manufacturing order reference must block release.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.manufacturing_order_reference', $exception->errors());
+        }
+
+        $invalidReferences = [
+            ['MFG-BRIDGE-OTHER-BRANCH', 'cross-branch', 'manufacturing_order_reference'],
+            ['MFG-BRIDGE-INCOMPLETE', 'incomplete', 'manufacturing_order_reference'],
+            ['MFG-BRIDGE-WRONG-PRODUCT', 'wrong-product', 'manufacturing_product_sku'],
+            ['MFG-BRIDGE-WRONG-QUANTITY', 'wrong-quantity', 'actual_quantity'],
+        ];
+        $revision = 5;
+
+        foreach ($invalidReferences as [$reference, $suffix, $errorKey]) {
+            $withReference = $service->updateDetails(
+                $workspace, $branch, $withQuality, $owner,
+                ['manufacturing_order_reference' => $reference, 'manufacturing_product_sku' => 'INDUSTRY-MFG-BRIDGE-001'],
+                $revision,
+                'industry-workflow.mfg-bridge.'.$suffix.'.0001',
+            );
+            $revision++;
+
+            try {
+                $service->transition(
+                    $workspace, $branch, $withReference, $owner, 'released', $revision,
+                    'industry-workflow.mfg-bridge.'.$suffix.'-release.0001',
+                );
+                $this->fail('An invalid Manufacturing order handoff must not release the production job.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('details.'.$errorKey, $exception->errors());
+            }
+        }
+
+        $validReference = $service->updateDetails(
+            $workspace, $branch, $withQuality, $owner,
+            ['manufacturing_order_reference' => 'MFG-BRIDGE-COMPLETE', 'manufacturing_product_sku' => 'INDUSTRY-MFG-BRIDGE-001'],
+            $revision,
+            'industry-workflow.mfg-bridge.valid-reference.0001',
+        );
+        $revision++;
+        $released = $service->transition(
+            $workspace, $branch, $validReference, $owner, 'released', $revision,
+            'industry-workflow.mfg-bridge.released.0001',
+        );
+
+        $this->assertSame('released', $released->status);
+        $this->assertSame($revision + 1, (int) $released->revision);
+    
+
     public function test_contracting_settings_gate_due_date_valuation_and_completion_references(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('contracting.independent');
