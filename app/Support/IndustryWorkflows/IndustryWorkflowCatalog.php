@@ -2,6 +2,7 @@
 
 namespace App\Support\IndustryWorkflows;
 
+use App\Support\Operations\Decimal;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
@@ -417,8 +418,8 @@ final class IndustryWorkflowCatalog
                             'stop_sequence' => ['label' => 'ترتیب توقف', 'type' => 'number', 'required' => true, 'rules' => ['required', 'integer', 'min:1', 'max:500']],
                             'customer_reference' => ['label' => 'مرجع مشتری', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
                             'order_reference' => ['label' => 'مرجع سفارش', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
-                            'quantity_delivered' => ['label' => 'مقدار تحویل‌شده', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
-                            'quantity_returned' => ['label' => 'مقدار برگشتی', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
+                            'quantity_delivered' => ['label' => 'مقدار تحویل‌شده', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'decimal:0,4', 'min:0', 'max:100000000']],
+                            'quantity_returned' => ['label' => 'مقدار برگشتی', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'decimal:0,4', 'min:0', 'max:100000000']],
                             'proof_of_delivery_reference' => ['label' => 'مرجع رسید تحویل', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
                             'failure_reason' => ['label' => 'علت عدم تحویل', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:300']],
                         ],
@@ -1038,9 +1039,19 @@ final class IndustryWorkflowCatalog
             }
 
             if ($field['type'] === 'number' && is_numeric($value)) {
-                $value = in_array('integer', $field['rules'] ?? [], true)
-                    ? (int) $value
-                    : 0 + $value;
+                if (
+                    $domain === 'distribution'
+                    && $recordType === 'delivery_stop'
+                    && in_array($key, ['quantity_delivered', 'quantity_returned'], true)
+                ) {
+                    // Keep dispatch quantities as exact decimal strings. Float
+                    // coercion here would make the return/delivery invariant lossy.
+                    $value = Decimal::add((string) $value, '0');
+                } else {
+                    $value = in_array('integer', $field['rules'] ?? [], true)
+                        ? (int) $value
+                        : 0 + $value;
+                }
             } elseif ($field['type'] === 'date' && is_string($value)) {
                 $value = CarbonImmutable::parse($value)->toDateString();
             } elseif ($field['type'] === 'datetime-local' && is_string($value)) {
