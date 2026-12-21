@@ -38,6 +38,8 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
         },
         locale,
     );
+    const accountError = (deleteForm.errors as Record<string, string | undefined>)
+        .account;
 
     function resetDeleteForm(): void {
         deleteForm.reset();
@@ -134,10 +136,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                                 'password',
                                                 event.target.value,
                                             );
-                                            deleteForm.clearErrors(
-                                                'password',
-                                                'account',
-                                            );
+                                            deleteForm.clearErrors();
                                             validation.clearFieldError('password');
                                         }}
                                         onBlur={() =>
@@ -179,7 +178,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                     />
                                     <InputError
                                         role="alert"
-                                        message={deleteForm.errors.account}
+                                        message={accountError}
                                     />
                                 </div>
 
