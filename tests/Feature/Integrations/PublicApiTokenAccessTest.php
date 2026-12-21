@@ -9,6 +9,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\UserPreferences\UserPreferenceService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,40 @@ use Tests\TestCase;
 final class PublicApiTokenAccessTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_api_validation_errors_follow_the_authenticated_token_owners_locale(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Localized API validation workspace'],
+            ['name' => 'Localized API validation organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+        app(UserPreferenceService::class)->update($owner, ['locale' => 'en']);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Localized validation token',
+            ['parties:write'],
+            null,
+        );
+
+        $response = $this->postJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['type' => 'customer'],
+            ['Authorization' => 'Bearer '.$token['token']],
+        )->assertUnprocessable();
+
+        $message = $response->json('errors.name.0');
+        $this->assertIsString($message);
+        $this->assertStringContainsString('required', strtolower($message));
+        $this->assertStringNotContainsString('الزامی', $message);
+    }
 
     public function test_token_authenticates_only_its_workspace_and_enforces_scopes(): void
     {
