@@ -1067,6 +1067,7 @@ export default function OperationsLivePage({
         movements = rows(records.movements),
         traceabilityUnits = rows(records.traceabilityUnits),
         traceabilityEvents = rows(records.traceabilityEvents),
+        manualReservations = rows(records.manualReservations),
         orders = rows(records.orders),
         orderItems = rows(records.orderItems);
     const shifts = rows(records.shifts),
@@ -3853,6 +3854,129 @@ export default function OperationsLivePage({
                                 ]}
                             />
                             <Pager value={records.traceabilityEvents} />
+                        </>,
+                    )}
+                    {panel(
+                        'رزرو مستقل موجودی',
+                        'مقدار رزروشده از موجودی آزاد کسر می‌شود. رزرو فعلاً برای کالاهای بدون رهگیری بچ/سریال است.',
+                        <>
+                            <form
+                                onSubmit={submitConfirmed(
+                                    '/inventory/reservations',
+                                    () => ({
+                                        warehouse_id: Number(val('manual_reservation_warehouse_id')),
+                                        reference: val('manual_reservation_reference') || null,
+                                        reason: val('manual_reservation_reason'),
+                                        items: [{
+                                            product_id: Number(val('manual_reservation_product_id')),
+                                            quantity: val('manual_reservation_quantity'),
+                                        }],
+                                        idempotency_key: key(),
+                                    }),
+                                    'این مقدار از موجودی آزاد انبار رزرو شود؟',
+                                )}
+                                className="grid gap-3 md:grid-cols-4"
+                            >
+                                <SelectField
+                                    label="انبار"
+                                    value={val('manual_reservation_warehouse_id')}
+                                    onChange={(value) => set('manual_reservation_warehouse_id', value)}
+                                    options={optionRows(inventoryWriteWarehouses)}
+                                    required
+                                />
+                                <SelectField
+                                    label="کالا"
+                                    value={val('manual_reservation_product_id')}
+                                    onChange={(value) => set('manual_reservation_product_id', value)}
+                                    options={optionRows(products.filter((product) =>
+                                        product.status === 'active'
+                                        && product.track_inventory
+                                        && (product.tracking_mode ?? 'none') === 'none'
+                                    ))}
+                                    required
+                                />
+                                <Field
+                                    label="مقدار رزرو"
+                                    type="number"
+                                    min={0.0001}
+                                    step="0.0001"
+                                    value={val('manual_reservation_quantity')}
+                                    onChange={(value) => set('manual_reservation_quantity', value)}
+                                    required
+                                />
+                                <Field
+                                    label="مرجع (اختیاری)"
+                                    value={val('manual_reservation_reference')}
+                                    onChange={(value) => set('manual_reservation_reference', value)}
+                                />
+                                <div className="md:col-span-3">
+                                    <Field
+                                        label="علت رزرو"
+                                        value={val('manual_reservation_reason')}
+                                        onChange={(value) => set('manual_reservation_reason', value)}
+                                        required
+                                    />
+                                </div>
+                                <div className="flex items-end">
+                                    <Button disabled={!canManageInventory || processing}>
+                                        ثبت رزرو
+                                    </Button>
+                                </div>
+                            </form>
+                            <DataTable
+                                data={manualReservations}
+                                empty="رزرو مستقلی ثبت نشده است."
+                                columns={[
+                                    { key: 'created_at', label: 'زمان ثبت' },
+                                    { key: 'product_name', label: 'کالا' },
+                                    { key: 'sku', label: 'کد کالا' },
+                                    { key: 'warehouse_name', label: 'انبار' },
+                                    { key: 'reference', label: 'مرجع' },
+                                    { key: 'quantity', label: 'مقدار' },
+                                    {
+                                        key: 'status',
+                                        label: 'وضعیت',
+                                        render: (row) => row.status === 'reserved'
+                                            ? 'رزرو فعال'
+                                            : row.status === 'consumed' ? 'مصرف‌شده' : 'آزادشده',
+                                    },
+                                    { key: 'reason', label: 'علت' },
+                                    {
+                                        key: 'actions',
+                                        label: 'عملیات',
+                                        render: (row) => row.status === 'reserved' ? (
+                                            <div className="flex flex-wrap gap-2">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={!canManageInventory || processing}
+                                                    onClick={() => confirmAndSend(
+                                                        'رزرو آزاد شود و مقدار آن دوباره به موجودی آزاد برگردد؟',
+                                                        '/inventory/reservations/' + row.id + '/release',
+                                                        { idempotency_key: key() },
+                                                    )}
+                                                >
+                                                    آزادسازی
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    disabled={!canManageInventory || processing}
+                                                    onClick={() => confirmAndSend(
+                                                        'رزرو مصرف شود؟ یک خروج در دفتر گردش موجودی ثبت خواهد شد.',
+                                                        '/inventory/reservations/' + row.id + '/consume',
+                                                        { idempotency_key: key() },
+                                                    )}
+                                                >
+                                                    مصرف رزرو
+                                                </Button>
+                                            </div>
+                                        ) : <span className="text-xs text-muted-foreground">—</span>,
+                                    },
+                                ]}
+                            />
+                            <Pager value={records.manualReservations} />
                         </>,
                     )}
                     {panel(
