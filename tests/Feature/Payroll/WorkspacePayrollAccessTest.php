@@ -990,11 +990,14 @@ class WorkspacePayrollAccessTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
 
-        app(PayrollAuthorization::class)->branchScope(
-            $workspace,
-            $employee,
-            'payroll.view',
-        );
+        DB::transaction(function () use ($workspace, $employee): void {
+            app(PayrollAuthorization::class)->branchScope(
+                $workspace,
+                $employee,
+                'payroll.view',
+                true,
+            );
+        });
     }
 
     /**
@@ -1009,11 +1012,14 @@ class WorkspacePayrollAccessTest extends TestCase
         app(CurrentTenant::class)->set($tenant);
 
         $this->expectException(AuthorizationException::class);
-        app(PayrollAuthorization::class)->branchScope(
-            $workspace,
-            $owner,
-            'payroll.view',
-        );
+        DB::transaction(function () use ($workspace, $owner): void {
+            app(PayrollAuthorization::class)->branchScope(
+                $workspace,
+                $owner,
+                'payroll.view',
+                true,
+            );
+        });
     }
 
 
