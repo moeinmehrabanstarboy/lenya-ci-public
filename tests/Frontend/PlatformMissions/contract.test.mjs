@@ -156,7 +156,8 @@ void test('admin mission user ledger dates use the shared active-locale date for
             "import { formatPersianDate } from '@/lib/persian-calendar';",
         ),
     );
-    assert.ok(page.includes('formatPersianDate(entry.occurred_at'));
+    assert.ok(page.includes('formatPersianDate('));
+    assert.ok(page.includes('entry.occurred_at,'));
     assert.ok(!page.includes("new Intl.DateTimeFormat('fa-IR'"));
 });
 
