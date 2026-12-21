@@ -33,6 +33,20 @@ class GrowthAccessTest extends TestCase
                 ->where('growth.isPlatformAdmin', true));
     }
 
+
+    public function test_disabled_account_cannot_open_growth_admin_even_when_allowlisted(): void
+    {
+        $user = User::factory()->create(['disabled_at' => now()]);
+        config(['growth.platform_admin_ids' => [$user->getKey()]]);
+
+        $this->actingAs($user)
+            ->get('/admin/growth')
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
+
+
     public function test_regular_users_do_not_receive_growth_platform_admin_navigation_access(): void
     {
         $user = User::factory()->create(['email_verified_at' => now()]);
