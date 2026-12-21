@@ -167,3 +167,11 @@ Supplier follow-up moves forward through open, supplier contacted, return record
 - When a discrepancy follow-up is in `supplier_contacted`, `return_recorded` or `credit_recorded`, the receipt inspection classification cannot be overwritten.
 - The inspection may be revised while resolution is still `open`, or after the resolution is explicitly `closed`.
 - Previous inspection and resolution events remain immutable and visible as audit history.
+
+
+## Operational requisition register export — 2026-12-21
+
+- Procurement read access includes a streamed CSV register of requisitions across the actor's authorized Workspace/branch scope. The query is bounded to 5,000 requests and branch-scoped members cannot export another branch's records.
+- Fields are limited to request number/status, required-by date, branch and warehouse labels, line count, current approval-step counts, supplier quote count, presence of a selected quote/purchase order, budget commitment state, revision and record timestamps.
+- The export excludes requester identity, department free text, purpose/justification, item notes, product pricing, quote values/supplier scoring, commitment amounts, reconciliation variance and all other monetary amounts.
+- It is streamed as UTF-8 CSV with spreadsheet-formula neutralization, throttling, private/no-store caching and nosniff. Read authorization is the existing `procurement.view` boundary; it does not grant any mutation or financial permission.
