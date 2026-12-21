@@ -194,21 +194,15 @@ class ManageBranchMembers
 
             $member = User::query()->whereKey($userId)->firstOrFail();
 
-            $tenantMembershipExists = DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $member->getKey())
-                ->where('status', 'active')
-                ->exists();
+            if ($member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'user_id' => 'حساب غیرفعال را نمی‌توان به شعبه اضافه یا دوباره فعال کرد.',
+                ]);
+            }
 
-            $workspaceMembership = DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $member->getKey())
-                ->where('status', 'active')
-                ->lockForUpdate()
-                ->first();
+            $workspaceMembership = $this->activeWorkspaceMembership($tenant, $workspace, $member);
 
-            if (! $tenantMembershipExists || ! $workspaceMembership) {
+            if (! $workspaceMembership) {
                 throw ValidationException::withMessages([
                     'user_id' => 'کاربر باید عضو فعال همین Tenant و همین Workspace باشد.',
                 ]);
@@ -666,6 +660,10 @@ class ManageBranchMembers
         Workspace $workspace,
         User $actor,
     ): ?object {
+        if ($actor->disabled_at !== null) {
+            return null;
+        }
+
         $hasTenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
