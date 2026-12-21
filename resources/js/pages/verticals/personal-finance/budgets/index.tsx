@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     CalendarClock,
@@ -22,15 +22,15 @@ import {
 import {
     decimalFromUnits,
     decimalUnits as toUnits,
-    formatCurrencyAmount,
+    formatCurrencyAmountInLocale,
     percentOfAmount,
 } from '@/lib/finance';
 import {
     daysInPersianMonth,
-    formatPersianDate,
     getTehranTodayPersianParts,
     persianToGregorianDate,
 } from '@/lib/persian-calendar';
+import { formatLocaleDate, normalizeLocale, translate, type LenyaLocale } from '@/lib/locale';
 
 type Category = {
     id: number;
@@ -59,22 +59,42 @@ type Props = {
     currencies: string[];
 };
 
-function formatDate(value: string): string {
-    return formatPersianDate(value);
+function formatDate(value: string, locale: LenyaLocale): string {
+    return formatLocaleDate(value, locale);
 }
 
-function monthStart(): string {
-    const current = getTehranTodayPersianParts();
-    return current
-        ? (persianToGregorianDate(current.year, current.month, 1) ?? '')
-        : '';
+function monthStart(locale: LenyaLocale): string {
+    if (locale === 'fa') {
+        const current = getTehranTodayPersianParts();
+        return current
+            ? (persianToGregorianDate(current.year, current.month, 1) ?? '')
+            : '';
+    }
+
+    const today = new Date();
+    const date = new Date(today.getFullYear(), today.getMonth(), 1);
+    return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0'),
+    ].join('-');
 }
 
-function monthEnd(): string {
-    const current = getTehranTodayPersianParts();
-    if (!current) return '';
-    const lastDay = daysInPersianMonth(current.year, current.month);
-    return persianToGregorianDate(current.year, current.month, lastDay) ?? '';
+function monthEnd(locale: LenyaLocale): string {
+    if (locale === 'fa') {
+        const current = getTehranTodayPersianParts();
+        if (!current) return '';
+        const lastDay = daysInPersianMonth(current.year, current.month);
+        return persianToGregorianDate(current.year, current.month, lastDay) ?? '';
+    }
+
+    const today = new Date();
+    const date = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0'),
+    ].join('-');
 }
 
 function usagePercent(actual: string, target: string): number {
@@ -87,6 +107,14 @@ export default function PersonalFinanceBudgets({
     categories,
     currencies,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const t = (key: string, replacements?: Readonly<Record<string, string | number>>) =>
+        translate(locale, key, replacements);
+    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
+    const percentFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale, {
+        style: 'percent',
+        maximumFractionDigits: 1,
+    });
     const [showForm, setShowForm] = useState(false);
     const [updatingBudgetId, setUpdatingBudgetId] = useState<number | null>(
         null,
@@ -113,8 +141,8 @@ export default function PersonalFinanceBudgets({
         category_id: '',
         target_amount: '',
         currency: currencies[0] ?? '',
-        starts_on: monthStart(),
-        ends_on: monthEnd(),
+        starts_on: monthStart(locale),
+        ends_on: monthEnd(locale),
     });
 
     const openForm = () => {
@@ -124,8 +152,8 @@ export default function PersonalFinanceBudgets({
             category_id: '',
             target_amount: '',
             currency: currencies[0] ?? '',
-            starts_on: monthStart(),
-            ends_on: monthEnd(),
+            starts_on: monthStart(locale),
+            ends_on: monthEnd(locale),
         });
         form.clearErrors();
         setShowForm(true);
@@ -149,11 +177,12 @@ export default function PersonalFinanceBudgets({
     const toggleStatus = (budget: Budget) => {
         if (statusMutationRef.current) return;
 
-        const message = budget.isActive
-            ? 'بودجه «' +
-              budget.name +
-              '» بایگانی شود؟ داده‌های مصرف و سابقه آن حفظ می‌شوند.'
-            : 'بودجه «' + budget.name + '» دوباره فعال شود؟';
+        const message = t(
+            budget.isActive
+                ? 'personalFinance.budgets.status.confirmArchive'
+                : 'personalFinance.budgets.status.confirmReactivate',
+            { name: budget.name },
+        );
 
         if (!window.confirm(message)) return;
 
@@ -161,7 +190,7 @@ export default function PersonalFinanceBudgets({
         setUpdatingBudgetId(budget.id);
         setStatusFeedback({
             type: 'status',
-            message: 'در حال تغییر وضعیت بودجه…',
+            message: t('personalFinance.budgets.status.pending'),
         });
         router.patch(
             '/personal-finance/budgets/' + budget.id + '/status',
@@ -174,14 +203,14 @@ export default function PersonalFinanceBudgets({
                     setStatusFeedback({
                         type: 'status',
                         message: budget.isActive
-                            ? 'بودجه بایگانی شد.'
-                            : 'بودجه دوباره فعال شد.',
+                            ? t('personalFinance.budgets.status.archived')
+                            : t('personalFinance.budgets.status.reactivated'),
                     }),
                 onError: () =>
                     setStatusFeedback({
                         type: 'alert',
                         message:
-                            'تغییر وضعیت بودجه انجام نشد. وضعیت و دسترسی را بررسی کنید.',
+                            t('personalFinance.budgets.status.error'),
                     }),
                 onFinish: () => {
                     statusMutationRef.current = false;
@@ -193,38 +222,34 @@ export default function PersonalFinanceBudgets({
 
     return (
         <FinanceShell
-            title="بودجه‌بندی"
-            subtitle={
-                'بودجه‌های فضای شخصی «' +
-                workspace.name +
-                '» با مصرف محاسبه‌شده از دفترکل.'
-            }
+            title={t('personalFinance.budgets.title')}
+            subtitle={t('personalFinance.budgets.subtitle', { workspace: workspace.name })}
             active="/personal-finance/budgets"
             live
             actions={
                 <Button onClick={openForm}>
-                    <Plus className="size-4" /> بودجه جدید
+                    <Plus className="size-4" /> {t('personalFinance.budgets.action.create')}
                 </Button>
             }
         >
             <section className="grid gap-3 sm:grid-cols-3">
                 <MetricCard
-                    label="کل بودجه‌ها"
+                    label={t('personalFinance.budgets.metric.total')}
                     value={String(budgets.length)}
-                    hint="بودجه‌های ثبت‌شده"
+                    hint={t('personalFinance.budgets.metric.totalHint')}
                     icon={<SlidersHorizontal className="size-5" />}
                 />
                 <MetricCard
-                    label="بودجه‌های فعال"
+                    label={t('personalFinance.budgets.metric.active')}
                     value={String(activeBudgets.length)}
-                    hint="در حال پایش"
+                    hint={t('personalFinance.budgets.metric.activeHint')}
                     tone="positive"
                     icon={<CheckCircle2 className="size-5" />}
                 />
                 <MetricCard
-                    label="عبور از سقف"
+                    label={t('personalFinance.budgets.metric.exceeded')}
                     value={String(exceededBudgets.length)}
-                    hint="نیازمند بازبینی"
+                    hint={t('personalFinance.budgets.metric.exceededHint')}
                     tone={exceededBudgets.length > 0 ? 'warning' : 'default'}
                     icon={<AlertTriangle className="size-5" />}
                 />
@@ -245,19 +270,19 @@ export default function PersonalFinanceBudgets({
 
             {showForm && (
                 <SectionCard
-                    title="ساخت بودجه جدید"
-                    description="مصرف بودجه از تراکنش‌های هزینه در دسته و بازه انتخابی محاسبه می‌شود؛ ارزهای متفاوت با هم جمع نمی‌شوند."
+                    title={t('personalFinance.budgets.form.createTitle')}
+                    description={t('personalFinance.budgets.form.description')}
                 >
                     {categories.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
-                            هنوز دسته‌بندی هزینه فعالی ندارید. ابتدا در{' '}
+                            {t('personalFinance.budgets.form.noExpenseCategories')}{' '}
                             <Link
                                 className="font-medium text-primary underline"
                                 href="/personal-finance/transactions"
                             >
-                                صفحه تراکنش‌ها
+                                {t('personalFinance.budgets.form.noExpenseCategoriesLink')}
                             </Link>{' '}
-                            یک دسته هزینه ایجاد کنید.
+                            {t('personalFinance.budgets.form.noExpenseCategoriesHint')}
                         </div>
                     ) : (
                         <form
@@ -265,7 +290,7 @@ export default function PersonalFinanceBudgets({
                             className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
                         >
                             <label className="space-y-1 text-sm">
-                                عنوان بودجه
+                                {t('personalFinance.budgets.field.name')}
                                 <Input
                                     value={form.data.name}
                                     onChange={(event) =>
@@ -273,7 +298,7 @@ export default function PersonalFinanceBudgets({
                                     }
                                     maxLength={120}
                                     required
-                                    placeholder="مثلاً هزینه‌های خانه"
+                                    placeholder={t('personalFinance.budgets.field.namePlaceholder')}
                                 />
                             </label>
                             <div className="sm:col-span-2 lg:col-span-3">
@@ -288,7 +313,7 @@ export default function PersonalFinanceBudgets({
                                 />
                             </div>
                             <label className="space-y-1 text-sm">
-                                سقف بودجه
+                                {t('personalFinance.budgets.field.target')}
                                 <MoneyInput
                                     value={form.data.target_amount}
                                     onValueChange={(value) =>
@@ -300,7 +325,7 @@ export default function PersonalFinanceBudgets({
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
-                                واحد پول
+                                {t('personalFinance.budgets.field.currency')}
                                 <Input
                                     value={form.data.currency}
                                     onChange={(event) =>
@@ -318,7 +343,7 @@ export default function PersonalFinanceBudgets({
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
-                                شروع دوره
+                                {t('personalFinance.budgets.field.startDate')}
                                 <PersianDateInput
                                     type="date"
                                     value={form.data.starts_on}
@@ -332,7 +357,7 @@ export default function PersonalFinanceBudgets({
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
-                                پایان دوره
+                                {t('personalFinance.budgets.field.endDate')}
                                 <PersianDateInput
                                     type="date"
                                     min={form.data.starts_on}
@@ -360,15 +385,15 @@ export default function PersonalFinanceBudgets({
                                     disabled={form.processing}
                                 >
                                     {form.processing
-                                        ? 'در حال ذخیره…'
-                                        : 'ذخیره بودجه'}
+                                        ? t('personalFinance.budgets.form.saving')
+                                        : t('personalFinance.budgets.form.save')}
                                 </Button>
                                 <Button
                                     type="button"
                                     variant="outline"
                                     onClick={() => setShowForm(false)}
                                 >
-                                    انصراف
+                                    {t('personalFinance.budgets.form.cancel')}
                                 </Button>
                             </div>
                         </form>
@@ -377,9 +402,9 @@ export default function PersonalFinanceBudgets({
             )}
 
             <SectionCard
-                title="بودجه‌های شخصی"
+                title={t('personalFinance.budgets.list.title')}
                 description={
-                    budgets.length + ' بودجه ثبت‌شده · مبالغ به تفکیک ارز'
+                    t('personalFinance.budgets.list.description', { count: numberFormatter.format(budgets.length) })
                 }
             >
                 {budgets.length > 0 ? (
@@ -393,11 +418,12 @@ export default function PersonalFinanceBudgets({
                                 toUnits(budget.targetAmount) -
                                 toUnits(budget.actualAmount);
                             const exceeded = remaining < 0n;
-                            const remainingText = formatCurrencyAmount(
+                            const remainingText = formatCurrencyAmountInLocale(
                                 decimalFromUnits(
                                     exceeded ? -remaining : remaining,
                                 ),
                                 budget.currency,
+                                locale,
                             );
                             return (
                                 <article
@@ -412,8 +438,8 @@ export default function PersonalFinanceBudgets({
                                                 </h3>
                                                 <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
                                                     {budget.isActive
-                                                        ? 'فعال'
-                                                        : 'بایگانی‌شده'}
+                                                        ? t('personalFinance.budgets.status.active')
+                                                        : t('personalFinance.budgets.status.inactive')}
                                                 </span>
                                             </div>
                                             <p className="mt-1 text-sm text-muted-foreground">
@@ -424,8 +450,10 @@ export default function PersonalFinanceBudgets({
                                             </p>
                                             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                                                 <CalendarClock className="size-3.5" />{' '}
-                                                {formatDate(budget.startsOn)} تا{' '}
-                                                {formatDate(budget.endsOn)}
+                                                {t('personalFinance.budgets.period', {
+                                                    from: formatDate(budget.startsOn, locale),
+                                                    to: formatDate(budget.endsOn, locale),
+                                                })}
                                             </p>
                                         </div>
                                         <div className="text-left">
@@ -433,24 +461,18 @@ export default function PersonalFinanceBudgets({
                                                 className="text-lg font-bold tabular-nums"
                                                 dir="ltr"
                                             >
-                                                {new Intl.NumberFormat(
-                                                    'fa-IR',
-                                                    {
-                                                        maximumFractionDigits: 1,
-                                                    },
-                                                ).format(percent)}
-                                                ٪
+                                                {percentFormatter.format(percent / 100)}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {budget.isActive
-                                                    ? 'مصرف بودجه'
-                                                    : 'آخرین مصرف ثبت‌شده'}
+                                                    ? t('personalFinance.budgets.usage.active')
+                                                    : t('personalFinance.budgets.usage.archived')}
                                             </p>
                                         </div>
                                     </div>
                                     <ProgressLine
                                         value={percent}
-                                        label={'مصرف بودجه ' + budget.name}
+                                        label={t('personalFinance.budgets.usage.progress', { name: budget.name })}
                                         color={
                                             exceeded
                                                 ? 'bg-destructive'
@@ -462,31 +484,33 @@ export default function PersonalFinanceBudgets({
                                     <div className="grid gap-2 text-sm sm:grid-cols-3">
                                         <div>
                                             <p className="text-xs text-muted-foreground">
-                                                مصرف واقعی
+                                                {t('personalFinance.budgets.amount.actual')}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {formatCurrencyAmount(
+                                                {formatCurrencyAmountInLocale(
                                                     budget.actualAmount,
                                                     budget.currency,
+                                                    locale,
                                                 )}
                                             </p>
                                         </div>
                                         <div>
                                             <p className="text-xs text-muted-foreground">
-                                                سقف تعیین‌شده
+                                                {t('personalFinance.budgets.amount.target')}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {formatCurrencyAmount(
+                                                {formatCurrencyAmountInLocale(
                                                     budget.targetAmount,
                                                     budget.currency,
+                                                    locale,
                                                 )}
                                             </p>
                                         </div>
                                         <div>
                                             <p className="text-xs text-muted-foreground">
                                                 {exceeded
-                                                    ? 'بیش از سقف'
-                                                    : 'باقی‌مانده'}
+                                                    ? t('personalFinance.budgets.amount.exceeded')
+                                                    : t('personalFinance.budgets.amount.remaining')}
                                             </p>
                                             <p
                                                 className={
@@ -509,10 +533,10 @@ export default function PersonalFinanceBudgets({
                                         >
                                             <Wallet className="size-4" />{' '}
                                             {updatingBudgetId === budget.id
-                                                ? 'در حال ذخیره…'
+                                                ? t('personalFinance.budgets.action.saving')
                                                 : budget.isActive
-                                                  ? 'بایگانی بودجه'
-                                                  : 'فعال‌سازی مجدد'}
+                                                  ? t('personalFinance.budgets.action.archive')
+                                                  : t('personalFinance.budgets.action.reactivate')}
                                         </Button>
                                     </div>
                                 </article>
@@ -523,14 +547,13 @@ export default function PersonalFinanceBudgets({
                     <div className="rounded-xl border border-dashed p-8 text-center">
                         <SlidersHorizontal className="mx-auto size-7 text-muted-foreground" />
                         <p className="mt-3 font-medium">
-                            هنوز بودجه‌ای ثبت نشده است.
+                            {t('personalFinance.budgets.empty.title')}
                         </p>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            برای شروع، یک دسته هزینه و سقف بودجه آن را انتخاب
-                            کنید.
+                            {t('personalFinance.budgets.empty.description')}
                         </p>
                         <Button className="mt-4" onClick={openForm}>
-                            <Plus className="size-4" /> ساخت اولین بودجه
+                            <Plus className="size-4" /> {t('personalFinance.budgets.empty.action')}
                         </Button>
                     </div>
                 )}
