@@ -93,7 +93,7 @@ final class TenantMembersController
                 'name' => (string) $tenant->name,
             ],
             'members' => $members,
-            'locale' => $request->user()->locale ?? $request->session()->get('locale'),
+            'locale' => app()->getLocale(),
         ]);
     }
 
