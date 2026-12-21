@@ -5838,3 +5838,42 @@ Six tests were added for:
   - Client validation intentionally leaves URL/timezone validation and future-expiry timezone comparison to the server.
   - Other workspace forms, data import/export, full accessibility, search/navigation, collaboration, analytics, adaptive experience, and performance UX remain open. The comprehensive mission is incomplete.
 - Next action: inspect data-exchange/import and workspace invitation forms against their real server rules; implement client validation/accessible feedback without altering scope checks, tenant isolation, or sensitive data handling. Keep all tests for the final phase.
+
+
+---
+
+## UX continuation checkpoint — data exchange upload, import mapping and export filters — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Implementation HEAD before this Checkpoint update: `7b5d473a8e823fa7d43afc0c413081b395f7db8d`.
+- Previous Checkpoint blob read before this update: `54f0db851cb7c81130a6b4f232b691c2d4ad6dc2`.
+- Main/development comparison at review:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3532 commits ahead and 0 behind that main checkpoint.
+  - No writes were directed to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed in this slice:
+  - `resources/js/pages/workspaces/data-exchange/index.tsx`
+  - `resources/js/pages/workspaces/data-exchange/import.tsx`
+  - `resources/js/lib/locale.ts`
+- Delivered:
+  - Import upload validates that a file is selected, is non-empty, has a CSV/TXT/XLSX extension, and is no larger than 10 MiB before submission. The client deliberately does not trust or enforce browser MIME metadata; the existing server request remains authoritative with `mimes:csv,txt,xlsx` and `max:10240`. The upload error is now associated with the file input and the submit action can show the missing-file message.
+  - Import resource selection uses the shared smart-form validator. Existing upload endpoint, multipart behavior and generated idempotency key are preserved.
+  - Export filters use the shared validator for required resource/format, date syntax, `to >= from`, optional status length (32), optional positive integer branch ID, search length (120) and a maximum of 40 selected columns.
+  - Export controls now display field-level errors, connect messages with ARIA descriptions, validate on blur and focus the first invalid input. Changing the resource clears dependent column/branch/format validation state.
+  - Empty export column selection is permitted by the server and its export service falls back to all allowed columns. The UI submit action no longer blocks that valid server behavior.
+  - Import review mapping validates each adapter-required target field, and optional targets may remain unmapped. Optional empty mapping values are omitted from the submitted map so the controller’s `mapping.* required` rule is satisfied for keys actually sent; required fields are still validated client-side and rechecked by the service.
+  - Duplicate policy validation is connected to the three existing server-supported values (`skip`, `update`, `reject`). The existing mapping PATCH, Dry Run preparation and separate final confirmation action remain intact.
+  - Server-matched data-exchange labels and upload error messages were added for Persian, English, Chinese, French and Russian.
+- Source verification:
+  - Re-read the updated upload/export page, import review page, locale dictionary, DataExchangeController, DataImportService and DataExportService from GitHub.
+  - Confirmed: 10 MiB/extension client checks, unchanged upload/export routes and idempotency generation, field validation parity for export limits/date ordering, required-vs-optional mapping behavior, optional mapping omission, duplicate-policy rules, unchanged final Import confirmation and five locale entries for the new labels/messages.
+  - Locale dictionary scan found no adjacent entries missing a comma.
+  - These are source inspections only, not test/type-check/build or runtime results.
+- Test/build status:
+  - No tests, type-check, lint, formatter, production build, migrations, browser interaction checks, accessibility scan, security audit or CI were run. The consolidated test/build phase remains deferred to the end as requested.
+- Remaining:
+  - The wider data-exchange screens still contain Persian fixed UI copy; only the field/error labels added here are localized.
+  - Import file security (actual content MIME, spreadsheet dimensions, macro/formula/external-link handling) remains enforced by existing server-side inspection; no client claim replaces it.
+  - The comprehensive UX mission remains incomplete; other product forms, navigation/search, collaboration, accessibility, analytics, adaptive behavior and performance tasks remain open.
+- Next action: continue reviewing remaining workspace forms and operational workflows against their server-side requests, preserving tenant/branch permissions and keeping tests for the final consolidated phase.
