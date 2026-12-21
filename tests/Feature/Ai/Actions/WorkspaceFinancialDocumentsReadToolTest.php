@@ -100,6 +100,22 @@ final class WorkspaceFinancialDocumentsReadToolTest extends TestCase
         );
     }
 
+
+    public function test_financial_documents_tool_rejects_stale_disabled_account_context(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createDocuments();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+        $context = $this->trustedContext($staleOwner, $tenant, $workspace);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(ToolRegistry::class)->preview('finance.payables.read', [], $context);
+    }
+
+
     private function createDocuments(): array
     {
         $owner = User::factory()->create();
