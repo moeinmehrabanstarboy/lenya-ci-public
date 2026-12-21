@@ -436,6 +436,201 @@ final class DataExchangeWorkflowTest extends TestCase
         $exports->download($workspaceId, $exportId, $staff);
     }
 
+    public function test_traceability_export_includes_lot_serial_and_active_reservation_quantities_with_branch_scope(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Inventory traceability export');
+        $workspaceId = (int) $workspace->getKey();
+        $branchService = app(CreateBranch::class);
+        $allowedBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه رهگیری مجاز',
+            'code' => 'TRACE-EXPORT-A',
+        ]);
+        $otherBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه رهگیری دیگر',
+            'code' => 'TRACE-EXPORT-B',
+        ]);
+
+        $staff = User::factory()->create();
+        $tenant->users()->attach($staff->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($staff->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $allowedBranch,
+            $owner,
+            (int) $staff->getKey(),
+            'employee',
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $operations = app(SharedOperationsService::class);
+        $allowedWarehouseId = $operations->storeWarehouse($workspaceId, $owner, [
+            'code' => 'TRACE-WH-A',
+            'name' => 'انبار رهگیری مجاز',
+            'branch_id' => $allowedBranch->getKey(),
+        ]);
+        $otherWarehouseId = $operations->storeWarehouse($workspaceId, $owner, [
+            'code' => 'TRACE-WH-B',
+            'name' => 'انبار رهگیری دیگر',
+            'branch_id' => $otherBranch->getKey(),
+        ]);
+
+        $lotProductId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'traceability-export-lot-product-0001',
+            'sku' => 'TRACE-LOT-A',
+            'name' => 'کالای بچ‌محور',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'tracking_mode' => 'lot',
+        ]);
+        $serialProductId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'traceability-export-serial-product-0001',
+            'sku' => 'TRACE-SERIAL-A',
+            'name' => 'کالای سریالی',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'tracking_mode' => 'serial',
+        ]);
+        $foreignProductId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'traceability-export-foreign-product-0001',
+            'sku' => 'TRACE-LOT-B',
+            'name' => 'کالای شعبه دیگر',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'tracking_mode' => 'lot',
+        ]);
+
+        $insertTraceUnit = function (
+            int $productId,
+            int $warehouseId,
+            string $mode,
+            ?string $lot,
+            ?string $serial,
+            string $received,
+            string $remaining,
+        ) use ($tenant, $workspace, $owner): int {
+            return (int) DB::table('operations_inventory_traceability_units')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'warehouse_id' => $warehouseId,
+                'tracking_mode' => $mode,
+                'lot_number' => $lot,
+                'serial_number' => $serial,
+                'expires_on' => $mode === 'lot' ? '2027-12-31' : null,
+                'received_quantity' => $received,
+                'remaining_quantity' => $remaining,
+                'origin_unit_id' => null,
+                'source_type' => 'purchase_receipt',
+                'source_id' => null,
+                'source_item_id' => null,
+                'created_by' => $owner->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        };
+
+        $lotUnitId = $insertTraceUnit(
+            $lotProductId,
+            $allowedWarehouseId,
+            'lot',
+            'LOT-EXPORT-A-001',
+            null,
+            '12.0000',
+            '9.0000',
+        );
+        $serialUnitId = $insertTraceUnit(
+            $serialProductId,
+            $allowedWarehouseId,
+            'serial',
+            null,
+            'SERIAL-EXPORT-A-001',
+            '1.0000',
+            '1.0000',
+        );
+        $insertTraceUnit(
+            $foreignProductId,
+            $otherWarehouseId,
+            'lot',
+            'LOT-EXPORT-OTHER-BRANCH',
+            null,
+            '6.0000',
+            '6.0000',
+        );
+
+        $reservationId = (int) DB::table('operations_stock_reservations')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'warehouse_id' => $allowedWarehouseId,
+            'product_id' => $lotProductId,
+            'sale_order_id' => null,
+            'reference' => 'TRACE-EXPORT-HOLD-001',
+            'reason' => 'Reserved for export verification',
+            'quantity' => '2.0000',
+            'status' => 'reserved',
+            'request_key' => 'traceability-export-reservation-request-0001',
+            'request_payload_hash' => hash('sha256', 'traceability-export-request'),
+            'idempotency_key' => 'traceability-export-reservation-0001',
+            'payload_hash' => hash('sha256', 'traceability-export-reservation-payload'),
+            'created_by' => $owner->getKey(),
+            'released_at' => null,
+            'consumed_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('operations_stock_reservation_traceability_allocations')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'reservation_id' => $reservationId,
+            'traceability_unit_id' => $lotUnitId,
+            'quantity' => '2.0000',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+        ]);
+
+        $exports = app(DataExportService::class);
+        $catalog = $exports->resourceCatalog();
+        $this->assertSame('operations.view', $catalog['inventory_traceability']['permission']);
+        $exportId = $exports->create(
+            $workspaceId,
+            $staff,
+            'inventory_traceability',
+            'csv',
+            ['branch_id' => (int) $allowedBranch->getKey()],
+            [],
+            'traceability-export-branch-scope-0001',
+        );
+        $exports->build($exportId);
+
+        $export = DB::table('data_exports')->where('id', $exportId)->firstOrFail();
+        $this->assertSame('completed', $export->status);
+        $this->assertSame(2, (int) $export->rows_exported);
+        $this->assertSame(
+            [(int) $allowedBranch->getKey()],
+            json_decode((string) $export->branch_scope_snapshot, true),
+        );
+
+        $csv = Storage::disk('local')->get($export->file_path);
+        $this->assertStringContainsString('LOT-EXPORT-A-001', $csv);
+        $this->assertStringContainsString('SERIAL-EXPORT-A-001', $csv);
+        $this->assertStringNotContainsString('LOT-EXPORT-OTHER-BRANCH', $csv);
+        $this->assertStringContainsString('2.0000', $csv);
+        $this->assertStringContainsString('7.0000', $csv);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'id' => $serialUnitId,
+            'serial_number' => 'SERIAL-EXPORT-A-001',
+        ]);
+    }
+
     public function test_stale_export_processing_claim_is_recovered_to_the_queue(): void
     {
         Storage::fake('local');
