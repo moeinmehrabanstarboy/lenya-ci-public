@@ -2820,7 +2820,48 @@ function ChequeSettlementAllocationForm({
                     پرداخت و ثبت دفترکل جداگانه دریافت می‌کند. دقت ارز:{' '}
                     {currencyPrecision} رقم اعشار.
                 </p>
-                {form.data.allocations.map((allocation, index) => {
+                <div
+                    id={`cheque-settlement-allocation-items-${chequeId}`}
+                    role="group"
+                    tabIndex={
+                        allocationCountValidation.errors.allocations
+                            ? -1
+                            : undefined
+                    }
+                    aria-invalid={Boolean(
+                        allocationCountValidation.errors.allocations,
+                    )}
+                    aria-describedby={
+                        allocationCountValidation.errors.allocations
+                            ? `cheque-settlement-allocation-count-error-${chequeId}`
+                            : undefined
+                    }
+                    className="space-y-2"
+                >
+                    {form.data.allocations.map((allocation, index) => {
+                    const duplicateDocument =
+                        allocation.document_id.trim() !== '' &&
+                        form.data.allocations.findIndex(
+                            (entry) =>
+                                entry.document_id.trim() ===
+                                allocation.document_id.trim(),
+                        ) !== index;
+                    const documentError =
+                        allocationServerErrors[
+                            `allocations.${index}.document_id`
+                        ] ??
+                        validation.errors[
+                            `allocations.${index}.document_id`
+                        ] ??
+                        (duplicateDocument
+                            ? translate(
+                                  locale,
+                                  'cheques.validation.allocationUnique',
+                              )
+                            : undefined);
+                    const amountError =
+                        allocationServerErrors[`allocations.${index}.amount`] ??
+                        validation.errors[`allocations.${index}.amount`];
                     const options = documents.filter(
                         (document) =>
                             document.id.toString() === allocation.document_id ||
@@ -2854,21 +2895,9 @@ function ChequeSettlementAllocationForm({
                                             `allocations.${index}.document_id` as keyof typeof allocationValues,
                                         )
                                     }
-                                    aria-invalid={Boolean(
-                                        allocationServerErrors[
-                                            `allocations.${index}.document_id`
-                                        ] ??
-                                        validation.errors[
-                                            `allocations.${index}.document_id`
-                                        ],
-                                    )}
+                                    aria-invalid={Boolean(documentError)}
                                     aria-describedby={
-                                        allocationServerErrors[
-                                            `allocations.${index}.document_id`
-                                        ] ||
-                                        validation.errors[
-                                            `allocations.${index}.document_id`
-                                        ]
+                                        documentError
                                             ? `cheque-allocation-document-error-${chequeId}-${index}`
                                             : undefined
                                     }
@@ -2889,14 +2918,7 @@ function ChequeSettlementAllocationForm({
                                 <InputError
                                     id={`cheque-allocation-document-error-${chequeId}-${index}`}
                                     role="alert"
-                                    message={
-                                        allocationServerErrors[
-                                            `allocations.${index}.document_id`
-                                        ] ??
-                                        validation.errors[
-                                            `allocations.${index}.document_id`
-                                        ]
-                                    }
+                                    message={documentError}
                                 />
                             </label>
                             <label className="space-y-1">
@@ -2929,36 +2951,21 @@ function ChequeSettlementAllocationForm({
                                         )
                                     }
                                     aria-invalid={Boolean(
-                                        allocationServerErrors[
-                                            `allocations.${index}.amount`
-                                        ] ??
-                                        validation.errors[
-                                            `allocations.${index}.amount`
-                                        ],
+                                        amountError ?? form.errors.allocations,
                                     )}
                                     aria-describedby={
-                                        allocationServerErrors[
-                                            `allocations.${index}.amount`
-                                        ] ||
-                                        validation.errors[
-                                            `allocations.${index}.amount`
-                                        ]
+                                        amountError
                                             ? `cheque-allocation-amount-error-${chequeId}-${index}`
-                                            : undefined
+                                            : form.errors.allocations
+                                              ? `cheque-settlement-allocation-summary-error-${chequeId}`
+                                              : undefined
                                     }
                                     className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                                 />
                                 <InputError
                                     id={`cheque-allocation-amount-error-${chequeId}-${index}`}
                                     role="alert"
-                                    message={
-                                        allocationServerErrors[
-                                            `allocations.${index}.amount`
-                                        ] ??
-                                        validation.errors[
-                                            `allocations.${index}.amount`
-                                        ]
-                                    }
+                                    message={amountError}
                                 />
                             </label>
                             {form.data.allocations.length > 1 ? (
@@ -2983,7 +2990,15 @@ function ChequeSettlementAllocationForm({
                             ) : null}
                         </div>
                     );
-                })}
+                    })}
+                    {allocationCountValidation.errors.allocations ? (
+                        <InputError
+                            id={`cheque-settlement-allocation-count-error-${chequeId}`}
+                            role="alert"
+                            message={allocationCountValidation.errors.allocations}
+                        />
+                    ) : null}
+                </div>
                 <div className="grid gap-2 rounded-lg bg-muted/40 p-3 text-xs sm:grid-cols-3">
                     <p>
                         جمع تخصیص‌ها:{' '}
@@ -3034,7 +3049,11 @@ function ChequeSettlementAllocationForm({
                     </button>
                 </div>
                 {form.errors.allocations ? (
-                    <p role="alert" className="text-xs text-destructive">
+                    <p
+                        id={`cheque-settlement-allocation-summary-error-${chequeId}`}
+                        role="alert"
+                        className="text-xs text-destructive"
+                    >
                         {form.errors.allocations}
                     </p>
                 ) : null}
