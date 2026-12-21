@@ -993,7 +993,28 @@ class SharedOperationsService
                 $traceabilityUnitsQuery->whereIn('trace_units.warehouse_id', $visibleWarehouseIds);
             }
 
+            $reservedTraceabilityByUnit = DB::table('operations_stock_reservation_traceability_allocations as reserved_allocations')
+                ->join('operations_stock_reservations as active_reservations', function ($join): void {
+                    $join->on('active_reservations.id', '=', 'reserved_allocations.reservation_id')
+                        ->on('active_reservations.tenant_id', '=', 'reserved_allocations.tenant_id')
+                        ->on('active_reservations.workspace_id', '=', 'reserved_allocations.workspace_id');
+                })
+                ->where('reserved_allocations.tenant_id', $tenant->getKey())
+                ->where('reserved_allocations.workspace_id', $workspace->getKey())
+                ->where('active_reservations.status', 'reserved')
+                ->select('reserved_allocations.traceability_unit_id')
+                ->selectRaw('SUM(reserved_allocations.quantity) AS reserved_quantity')
+                ->groupBy('reserved_allocations.traceability_unit_id');
+
             $traceabilityUnits = $traceabilityUnitsQuery
+                ->leftJoinSub(
+                    $reservedTraceabilityByUnit,
+                    'reserved_traceability',
+                    'reserved_traceability.traceability_unit_id',
+                    '=',
+                    'trace_units.id',
+                )
+                ->selectRaw('COALESCE(reserved_traceability.reserved_quantity, 0) AS reserved_quantity')
                 ->select([
                     'trace_units.id',
                     'trace_units.product_id',
@@ -1020,6 +1041,15 @@ class SharedOperationsService
                 ->orderBy('trace_units.id')
                 ->paginate(20)
                 ->withQueryString();
+
+            $traceabilityUnits->getCollection()->transform(static function (object $unit): object {
+                $unit->available_quantity = Decimal::subtract(
+                    (string) $unit->remaining_quantity,
+                    (string) $unit->reserved_quantity,
+                );
+
+                return $unit;
+            });
 
             $traceabilityEventsQuery = DB::table('operations_inventory_traceability_events as trace_events')
                 ->where('trace_events.tenant_id', $tenant->getKey())
