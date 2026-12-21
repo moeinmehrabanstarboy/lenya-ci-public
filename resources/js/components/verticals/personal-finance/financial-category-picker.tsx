@@ -155,8 +155,11 @@ export function FinancialCategoryPicker({
             aria-describedby={ariaDescribedBy}
             tabIndex={ariaInvalid ? -1 : undefined}
             onBlurCapture={(event) => {
-                const nextTarget = event.relatedTarget as Node | null;
-                if (!nextTarget || !event.currentTarget.contains(nextTarget)) {
+                const nextTarget = event.relatedTarget;
+                if (
+                    !(nextTarget instanceof Node) ||
+                    !event.currentTarget.contains(nextTarget)
+                ) {
                     onBlur?.();
                 }
             }}
