@@ -13,6 +13,8 @@ type BulkActionToolbarProps = {
     selectionLabel: string;
     totalLabel: string;
     clearLabel: string;
+    ariaLabel?: string;
+    selectAllAriaLabel?: string;
     children: ReactNode;
 };
 
@@ -25,6 +27,8 @@ export default function BulkActionToolbar({
     selectionLabel,
     totalLabel,
     clearLabel,
+    ariaLabel = 'Bulk actions',
+    selectAllAriaLabel = 'Select all eligible items',
     children,
 }: BulkActionToolbarProps) {
     if (totalCount < 1) return null;
@@ -32,7 +36,7 @@ export default function BulkActionToolbar({
     return (
         <section
             className="bulk-action-toolbar"
-            aria-label="عملیات گروهی"
+            aria-label={ariaLabel}
         >
             <div className="bulk-action-toolbar-selection">
                 <Checkbox
@@ -46,7 +50,7 @@ export default function BulkActionToolbar({
                     onCheckedChange={(checked) =>
                         onToggleAll(checked === true)
                     }
-                    aria-label="انتخاب همه موارد قابل مدیریت"
+                    aria-label={selectAllAriaLabel}
                 />
                 <div className="min-w-0">
                     <p className="text-sm font-semibold tabular-nums">
