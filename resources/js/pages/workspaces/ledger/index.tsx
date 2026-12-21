@@ -732,18 +732,22 @@ export default function WorkspaceLedger({
                             description="نوع تراکنش، حساب، مبلغ و اطلاعات لازم را وارد کنید."
                         >
                             <form
+                                id="ledger-transaction-form"
+                                noValidate
                                 onSubmit={submitTransaction}
                                 className="grid gap-4 md:grid-cols-2"
                             >
                                 <div className="space-y-2">
-                                    <Label htmlFor="type">نوع تراکنش</Label>
+                                    <Label htmlFor="type">{translate(locale, 'ledger.field.type')}</Label>
                                     <select
                                         id="type"
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                         value={transaction.data.type}
+                                        required
+                                        aria-invalid={Boolean(transaction.errors.type ?? transactionValidation.errors.type)}
+                                        onBlur={() => transactionValidation.validateField('type')}
                                         onChange={(event) => {
-                                            const type = event.target
-                                                .value as PostableEntryType;
+                                            const type = event.target.value as PostableEntryType;
                                             transaction.setData((data) => ({
                                                 ...data,
                                                 type,
@@ -751,6 +755,11 @@ export default function WorkspaceLedger({
                                                 destination_account_id: '',
                                                 cost_center_id: '',
                                             }));
+                                            transaction.clearErrors('type', 'category_id', 'destination_account_id', 'cost_center_id');
+                                            transactionValidation.clearFieldError('type');
+                                            transactionValidation.clearFieldError('category_id');
+                                            transactionValidation.clearFieldError('destination_account_id');
+                                            transactionValidation.clearFieldError('cost_center_id');
                                         }}
                                     >
                                         {(
@@ -761,56 +770,64 @@ export default function WorkspaceLedger({
                                             ] as const
                                         ).map((value) => (
                                             <option key={value} value={value}>
-                                                {typeLabels[value]}
+                                                {translate(locale, 'ledger.type.' + value)}
                                             </option>
                                         ))}
                                     </select>
                                     <InputError
-                                        message={transaction.errors.type}
+                                        role="alert"
+                                        message={transaction.errors.type ?? transactionValidation.errors.type}
                                     />
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="amount">مبلغ</Label>
+                                    <Label htmlFor="amount">{translate(locale, 'ledger.field.amount')}</Label>
                                     <Input
                                         id="amount"
+                                        dir="ltr"
                                         inputMode="decimal"
                                         value={transaction.data.amount}
-                                        onChange={(event) =>
-                                            transaction.setData(
-                                                'amount',
-                                                event.target.value,
-                                            )
-                                        }
+                                        onChange={(event) => {
+                                            transaction.setData('amount', event.target.value);
+                                            transaction.clearErrors('amount');
+                                            transactionValidation.clearFieldError('amount');
+                                        }}
+                                        onBlur={() => transactionValidation.validateField('amount')}
                                         placeholder="مثلاً 1250.00"
+                                        maxLength={21}
                                         required
+                                        aria-invalid={Boolean(transaction.errors.amount ?? transactionValidation.errors.amount)}
                                     />
                                     <InputError
-                                        message={transaction.errors.amount}
+                                        role="alert"
+                                        message={transaction.errors.amount ?? transactionValidation.errors.amount}
                                     />
                                 </div>
 
                                 <div className="space-y-2">
                                     <Label htmlFor="currency">
-                                        واحد پول (سه حرف انگلیسی)
+                                        {translate(locale, 'ledger.field.currency')}
                                     </Label>
                                     <Input
                                         id="currency"
+                                        dir="ltr"
                                         value={transaction.data.currency}
-                                        onChange={(event) =>
+                                        onChange={(event) => {
                                             transaction.setData(
                                                 'currency',
-                                                event.target.value
-                                                    .toUpperCase()
-                                                    .replace(/[^A-Z]/g, '')
-                                                    .slice(0, 3),
-                                            )
-                                        }
+                                                event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3),
+                                            );
+                                            transaction.clearErrors('currency');
+                                            transactionValidation.clearFieldError('currency');
+                                        }}
+                                        onBlur={() => transactionValidation.validateField('currency')}
                                         maxLength={3}
                                         required
+                                        aria-invalid={Boolean(transaction.errors.currency ?? transactionValidation.errors.currency)}
                                     />
                                     <InputError
-                                        message={transaction.errors.currency}
+                                        role="alert"
+                                        message={transaction.errors.currency ?? transactionValidation.errors.currency}
                                     />
                                 </div>
 
