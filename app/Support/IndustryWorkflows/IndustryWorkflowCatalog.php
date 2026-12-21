@@ -129,6 +129,56 @@ final class IndustryWorkflowCatalog
         'currency_exchange' => [
             'exchange_service_case' => ['service_reference', 'requested_service'],
         ],
+        'beauty_clinic' => [
+            'appointment' => [
+                'service_name', 'room_name', 'service_code', 'scheduled_at',
+                'duration_minutes', 'service_completion_reference',
+            ],
+            'service_package' => ['package_name', 'sessions_included', 'valid_until'],
+        ],
+        'print_service' => [
+            'print_job' => [
+                'print_product', 'paper_size', 'color_mode', 'page_count',
+                'copy_count', 'finishing_type', 'promised_date',
+            ],
+        ],
+        'hvac_service' => [
+            'service_order' => [
+                'equipment_category', 'equipment_reference', 'serial_number',
+                'site_location', 'warranty_reference',
+            ],
+        ],
+        'catering_service' => [
+            'catering_order' => [
+                'event_reference', 'event_date', 'guest_count', 'menu_reference',
+                'delivery_time', 'preparation_reference', 'food_safety_check_reference',
+            ],
+        ],
+        'general_manufacturing' => [
+            'production_job' => [
+                'product_name', 'planned_quantity', 'actual_quantity',
+                'waste_quantity', 'quality_check_reference', 'unit',
+            ],
+        ],
+        'car_wash' => [
+            'service_order' => [
+                'vehicle_type', 'service_name', 'bay_name', 'visit_sequence',
+                'service_price_reference',
+            ],
+            'wash_membership' => ['plan_name', 'visits_included', 'valid_until'],
+        ],
+        'after_sales' => [
+            'support_case' => [
+                'product_name', 'serial_number', 'warranty_reference',
+                'purchase_reference', 'resolution_type',
+            ],
+        ],
+        'contracting_projects' => [
+            'contract_record' => [
+                'contract_reference', 'contract_type', 'site_location', 'start_date',
+                'due_date', 'progress_percent', 'milestone_reference', 'approval_reference',
+            ],
+        ],
     ];
 
     /** @return array<string, array<string, mixed>> */
