@@ -195,6 +195,19 @@ The following source-level route groups have been reviewed. Their group middlewa
 | `routes/vertical-reports.php` | Store, Restaurant, Gaming and Hospitality reports | Dashboard middleware plus the corresponding commercial profile | Report services validate report-specific access and Branch scope; report URLs are not treated as standalone authorization. |
 
 
+### Direct-service and queued-work enforcement update
+
+- `WorkspaceAuthorization::assertCanManage` now locks and reads the persisted user, active Tenant membership and active Workspace membership when called inside a transaction. Workspace member/role/invitation administration therefore does not rely on a stale authenticated model or stale membership pivot while writing.
+- Workspace Branch membership management rechecks and locks the target account, Tenant membership and Workspace membership inside its write transaction before adding or reactivating a Branch assignment. The Workspace-wide access guard can lock the active Branch assignment rows before allowing a workspace-wide write.
+- `SharedOperationsService`, `ApiTokenService`, `LoyaltyService`, `SmsService` and `WebhookService` revalidate and lock the actor/account and current membership chain for their interactive write transactions. API token issue/revoke and messaging endpoint changes cannot rely on middleware alone.
+- `DataImportService` revalidates and locks the creator's account, Tenant membership, Workspace membership and Workspace state before every import-row write batch and before audit attribution. A suspended or disabled creator stops further row writes; the job's system-owned failed-state transition remains permitted.
+- `DataExportService` locks Branch memberships while resolving allowed export scope. Its heartbeat/finalization path separately locks and checks the persisted creator, active memberships, Workspace state, exact permission and the original Branch-scope snapshot; a revoked actor/scope prevents completion and the partial private file is removed.
+- `LoyaltyService` actor-initiated program, reward, campaign, membership and redemption writes validate the enabled account and active Tenant/Workspace membership under the write transaction. Scheduled campaign awards and points expiry are explicit system-owned durable business jobs; they are governed by campaign state, Workspace entitlement, member state, idempotency and ledger locks rather than pretending to be a live browser actor.
+- Workspace invitation acceptance and decline validate the invitee's persisted enabled account. Acceptance also rejects an existing suspended/inactive Tenant membership instead of implicitly restoring that separate authority boundary. Workspace invitation create/revoke and member-role changes use the shared Workspace authorization guard.
+- Queue workers that deliver already-approved SMS/Webhook outbox events are system-owned delivery operations. They must preserve endpoint/consent state, provider signature, attempt generation and idempotency constraints; they are not treated as fresh interactive user requests. User-attributed reminder creation and export/import work must still revalidate the originating actor before creating or finalizing effects.
+
+
+
 ## 8. Explicitly reserved or deferred policy
 
 - Built-in `owner`, `admin`, `manager`, and `member` remain separate from custom role records. Workspace ownership, member administration, audit access and subscription administration are reserved to built-in roles per the current catalog.
