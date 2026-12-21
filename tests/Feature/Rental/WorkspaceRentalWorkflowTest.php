@@ -1207,6 +1207,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'handover_notes' => 'PRIVATE-OVERDUE-NOTES',
             'idempotency_key' => 'rental.overdue.handover.0001',
         ]);
+        $contractNumber = (string) $contract->contract_number;
 
         DB::table('rental_bookings')
             ->where('tenant_id', $tenant->getKey())
@@ -1263,7 +1264,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
 
         $this->assertSame($asOf, $report['asOf']);
         $this->assertCount(1, $rows);
-        $this->assertSame('RNT-OVERDUE-001', $rows[0]->contract_number);
+        $this->assertSame($contractNumber, $rows[0]->contract_number);
         $this->assertSame('RENT-OVERDUE-001', $rows[0]->asset_code);
         $this->assertSame($expectedReturn, $rows[0]->expected_return_date);
         $this->assertNotContains('customer_name', array_column($report['columns'], 'key'));
@@ -1283,7 +1284,7 @@ class WorkspaceRentalWorkflowTest extends TestCase
         $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         $csv = $response->streamedContent();
 
-        $this->assertStringContainsString('RNT-OVERDUE-001', $csv);
+        $this->assertStringContainsString($contractNumber, $csv);
         $this->assertStringContainsString('RENT-OVERDUE-001', $csv);
         $this->assertStringContainsString('روزهای تأخیر', $csv);
         $this->assertStringNotContainsString('PRIVATE-OVERDUE-CUSTOMER', $csv);
