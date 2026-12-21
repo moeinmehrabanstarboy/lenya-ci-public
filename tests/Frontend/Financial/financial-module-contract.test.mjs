@@ -122,6 +122,12 @@ await test('rental fee totals use precise decimal strings and surface server-lev
     assert.match(rental, /contract\.damageFeeAmount/);
     assert.match(rental, /lateAndDamageAmount === null/);
     assert.doesNotMatch(rental, /Number\(contract\.lateFeeAmount\)/);
-    assert.match(rental, /formErrorMessage\(\s*handover\.errors,\s*'booking'\s*\)/);
-    assert.match(rental, /formErrorMessage\(\s*returnForm\.errors,\s*'contract'\s*\)/);
+    assert.match(
+        rental,
+        /formErrorMessage\(\s*handover\.errors,\s*'booking'\s*\)/,
+    );
+    assert.match(
+        rental,
+        /formErrorMessage\(\s*returnForm\.errors,\s*'contract'\s*\)/,
+    );
 });

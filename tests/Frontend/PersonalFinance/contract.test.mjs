@@ -155,7 +155,10 @@ void test('shared Finance components expose accessible table headers and progres
         'resources/js/components/verticals/personal-finance/finance-kit.tsx',
     );
     assert.match(source, /<th\b[^>]*scope="col"/s);
-    assert.match(source, /role="progressbar"[\s\S]{0,160}aria-label=\{accessibleLabel\}/);
+    assert.match(
+        source,
+        /role="progressbar"[\s\S]{0,160}aria-label=\{accessibleLabel\}/,
+    );
     assert.match(source, /personalFinance\.shell\.progressDefault/);
 });
 
@@ -210,10 +213,7 @@ void test('Personal Finance empty-state cross-links use Inertia navigation', () 
     const goals = read(
         'resources/js/pages/verticals/personal-finance/goals/index.tsx',
     );
-    assert.match(
-        budgets,
-        /import\s+\{\s*Link,\s*router,\s*useForm,/,
-    );
+    assert.match(budgets, /import\s+\{\s*Link,\s*router,\s*useForm,/);
     assert.match(budgets, /<Link[^>]*href="\/personal-finance\/transactions"/);
     assert.doesNotMatch(
         budgets,

@@ -141,7 +141,9 @@ void test('plan catalog tests cover customer-facing disclosures and commercial a
         ),
     );
     assert.ok(
-        publicTests.includes('use App\\Support\\Workspaces\\WorkspaceProfileCatalog;'),
+        publicTests.includes(
+            'use App\\Support\\Workspaces\\WorkspaceProfileCatalog;',
+        ),
     );
     assert.ok(
         publicTests.includes("->where('plans.3.businessWorkspaceLimit', 5)"),
