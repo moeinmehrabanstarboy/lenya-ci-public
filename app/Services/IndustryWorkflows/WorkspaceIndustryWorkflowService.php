@@ -341,6 +341,8 @@ final class WorkspaceIndustryWorkflowService
     {
         [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, false);
         $definition = IndustryWorkflowCatalog::forProfile($profile);
+        $canViewStoreOrders = $definition['key'] === 'distribution'
+            && $this->canViewStoreOrderRecords($tenant, $lockedWorkspace, $actor);
         $baseQuery = IndustryWorkflowItem::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
