@@ -109,7 +109,19 @@ export default function ProductFeedback({
 
         form.post('/settings/feedback', {
             preserveScroll: true,
-            onSuccess: () => validation.clearErrors(),
+            onSuccess: () => {
+                form.reset();
+                validation.clearErrors();
+            },
+            onError: () => {
+                window.requestAnimationFrame(() => {
+                    document
+                        .querySelector<HTMLElement>(
+                            '#product-feedback-form [aria-invalid="true"]',
+                        )
+                        ?.focus();
+                });
+            },
         });
     };
 
@@ -153,7 +165,11 @@ export default function ProductFeedback({
                             role="group"
                             tabIndex={Object.keys(validation.errors).includes('rating') || form.errors.rating ? -1 : undefined}
                             aria-invalid={Boolean(validation.errors.rating || form.errors.rating)}
-                            aria-describedby="feedback-rating-error"
+                            aria-describedby={
+                                form.errors.rating || validation.errors.rating
+                                    ? 'feedback-rating-error'
+                                    : undefined
+                            }
                             aria-label={translate(
                                 locale,
                                 'feedback.rating.aria',
