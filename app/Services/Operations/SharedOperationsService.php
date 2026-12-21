@@ -4371,8 +4371,16 @@ class SharedOperationsService
                 ]);
             }
 
-            $reference = trim((string) ($data['reference'] ?? ''));
-            $reason = trim((string) ($data['reason'] ?? ''));
+            $referenceInput = $data['reference'] ?? '';
+            $reasonInput = $data['reason'] ?? null;
+            if (! is_string($referenceInput) || ! is_string($reasonInput)) {
+                throw ValidationException::withMessages([
+                    'reason' => 'مرجع و علت رزرو باید متن معتبر باشند.',
+                ]);
+            }
+
+            $reference = trim($referenceInput);
+            $reason = trim($reasonInput);
             if (mb_strlen($reference) > 100 || mb_strlen($reason) < 3 || mb_strlen($reason) > 255) {
                 throw ValidationException::withMessages([
                     'reason' => 'علت رزرو باید بین ۳ تا ۲۵۵ نویسه باشد و مرجع حداکثر ۱۰۰ نویسه است.',
@@ -4388,9 +4396,22 @@ class SharedOperationsService
 
             $quantities = [];
             foreach ($items as $item) {
+                if (! is_array($item)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'ساختار قلم رزرو معتبر نیست.',
+                    ]);
+                }
+
                 $productId = (int) ($item['product_id'] ?? 0);
-                $rawQuantity = trim((string) ($item['quantity'] ?? ''));
-                if ($productId < 1 || $rawQuantity === '' || isset($quantities[$productId])) {
+                $quantityInput = $item['quantity'] ?? null;
+                $rawQuantity = is_string($quantityInput) || is_numeric($quantityInput)
+                    ? trim((string) $quantityInput)
+                    : '';
+                if (
+                    $productId < 1
+                    || preg_match('/^\d+(?:\.\d{1,4})?$/D', $rawQuantity) !== 1
+                    || isset($quantities[$productId])
+                ) {
                     throw ValidationException::withMessages([
                         'items' => 'کالاهای رزرو باید معتبر و بدون تکرار باشند.',
                     ]);
