@@ -278,11 +278,9 @@ class ManageBranchMembers
         Branch $branch,
         User $actor,
         User $member,
-        string $role,
+        ?string $role,
         string $status,
     ): void {
-        $this->assertRole($role);
-
         if (! in_array($status, ['active', 'inactive'], true)) {
             throw ValidationException::withMessages([
                 'status' => 'وضعیت عضویت معتبر نیست.',
@@ -300,6 +298,9 @@ class ManageBranchMembers
             $membership = $this->membership($targetBranch, $tenant, $workspace, $member);
 
             abort_unless($membership, 404);
+
+            $nextRole = $role ?? (string) $membership->role;
+            $this->assertRole($nextRole);
 
             if ($status === 'active' && ! $organization->isActive()) {
                 throw ValidationException::withMessages([
@@ -324,7 +325,7 @@ class ManageBranchMembers
                 throw new AuthorizationException('مدیر شعبه اجازه تغییر نقش مدیران را ندارد.');
             }
 
-            $this->assertCanAssignRole($role, $actorAuthority);
+            $this->assertCanAssignRole($nextRole, $actorAuthority);
 
             $before = [
                 'role' => $membership->role,
@@ -332,11 +333,11 @@ class ManageBranchMembers
                 'is_default' => $membership->is_default,
             ];
 
-            if ($before['role'] === $role && $before['status'] === $status) {
+            if ($before['role'] === $nextRole && $before['status'] === $status) {
                 return;
             }
 
-            $membership->role = $role;
+            $membership->role = $nextRole;
             $membership->status = $status;
 
             if ($status === 'inactive') {
