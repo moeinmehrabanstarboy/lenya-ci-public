@@ -49,11 +49,12 @@ final class ProjectAccountingService
     private function context(int $workspaceId, User $actor, bool $write = false, bool $finance = false): array
     {
         $tenant = $this->currentTenant->require();
+        $shouldLock = ($write || $finance) && DB::transactionLevel() > 0;
         $query = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId);
 
-        if ($write || $finance) {
+        if ($shouldLock) {
             $query->lockForUpdate();
         }
 
@@ -62,24 +63,29 @@ final class ProjectAccountingService
         $this->profileAccess->assertSupportsModule($workspace, 'projects');
 
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
-        if (($write || $finance) && DB::transactionLevel() > 0) {
+        if ($shouldLock) {
             $accountQuery->lockForUpdate();
         }
         $account = $accountQuery->first(['disabled_at']);
         $accountIsEnabled = $account !== null && $account->disabled_at === null;
-        $tenantMember = $accountIsEnabled && DB::table('tenant_user')
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
-        $membership = $tenantMember
-            ? DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->first()
-            : null;
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMember = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
+
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $tenantMember ? $membershipQuery->first() : null;
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
@@ -102,10 +108,13 @@ final class ProjectAccountingService
         }
 
         if ($write || $finance) {
-            $organization = DB::table('organizations')
+            $organizationQuery = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->first(['status']);
+                ->where('workspace_id', $workspace->getKey());
+            if ($shouldLock) {
+                $organizationQuery->lockForUpdate();
+            }
+            $organization = $organizationQuery->first(['status']);
 
             if (! $organization || $organization->status !== 'active') {
                 throw new AuthorizationException('عملیات جدید در سازمان غیرفعال مجاز نیست.');
@@ -194,12 +203,15 @@ final class ProjectAccountingService
             throw new AuthorizationException('مدیریت پروژه‌های بدون شعبه فقط برای مدیران فضای کاری مجاز است.');
         }
 
-        $branch = DB::table('branches')
+        $branchQuery = DB::table('branches')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('id', $branchId)
-            ->where('status', 'active')
-            ->first(['id', 'organization_id']);
+            ->where('status', 'active');
+        if ($write && DB::transactionLevel() > 0) {
+            $branchQuery->lockForUpdate();
+        }
+        $branch = $branchQuery->first(['id', 'organization_id']);
 
         if (! $branch) {
             throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده فعال یا متعلق به همین فضای کاری نیست.']);
@@ -213,7 +225,7 @@ final class ProjectAccountingService
             ? ['branch_manager']
             : ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'];
 
-        $allowed = DB::table('branch_memberships as memberships')
+        $allowedQuery = DB::table('branch_memberships as memberships')
             ->join('branches', function ($join): void {
                 $join->on('branches.id', '=', 'memberships.branch_id')
                     ->on('branches.tenant_id', '=', 'memberships.tenant_id')
@@ -232,8 +244,11 @@ final class ProjectAccountingService
                     $organizationQuery->where('memberships.role', 'organization_manager')
                         ->where('branches.organization_id', $branch->organization_id);
                 });
-            })
-            ->exists();
+            });
+        if ($write && DB::transactionLevel() > 0) {
+            $allowedQuery->lockForUpdate();
+        }
+        $allowed = $allowedQuery->first() !== null;
 
         if (! $allowed) {
             throw new AuthorizationException('به پروژه مربوط به این شعبه دسترسی ندارید.');
