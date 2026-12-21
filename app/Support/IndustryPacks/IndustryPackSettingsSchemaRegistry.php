@@ -34,6 +34,35 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'rental.operations' => [
+            'label' => 'تنظیمات عملیاتی اجاره',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'default_booking_duration_days' => [
+                    'type' => 'integer',
+                    'label' => 'مدت پیش‌فرض رزرو (روز)',
+                    'min' => 1,
+                    'max' => 90,
+                    'default' => 7,
+                ],
+                'calendar_start_day' => [
+                    'type' => 'enum',
+                    'label' => 'اولین روز تقویم',
+                    'values' => ['saturday', 'sunday', 'monday'],
+                    'default' => 'saturday',
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool
@@ -61,7 +90,7 @@ final class IndustryPackSettingsSchemaRegistry
      * Return a normalized settings object with all schema defaults.
      *
      * @param  array<string,mixed>  $settings
-     * @return array<string,bool|string>
+     * @return array<string,bool|int|string>
      */
     public static function normalize(string $schemaId, array $settings): array
     {
@@ -87,6 +116,10 @@ final class IndustryPackSettingsSchemaRegistry
             } elseif ($field['type'] === 'enum') {
                 if (! is_string($value) || ! in_array($value, $field['values'], true)) {
                     throw new InvalidArgumentException("Setting [{$key}] must use a registered option.");
+                }
+            } elseif ($field['type'] === 'integer') {
+                if (! is_int($value) || $value < $field['min'] || $value > $field['max']) {
+                    throw new InvalidArgumentException("Setting [{$key}] must be an integer within the registered range.");
                 }
             }
 
@@ -140,8 +173,9 @@ final class IndustryPackSettingsSchemaRegistry
             $type = $field['type'] ?? null;
 
             if ($type === 'boolean') {
-                if (! is_bool($field['default'] ?? null)) {
-                    throw new InvalidArgumentException('Boolean settings require a boolean default.');
+                if (array_diff(array_keys($field), ['type', 'label', 'default']) !== []
+                    || ! is_bool($field['default'] ?? null)) {
+                    throw new InvalidArgumentException('Boolean settings require only a boolean default.');
                 }
 
                 continue;
@@ -150,7 +184,8 @@ final class IndustryPackSettingsSchemaRegistry
             if ($type === 'enum') {
                 $values = $field['values'] ?? null;
 
-                if (! is_array($values)
+                if (array_diff(array_keys($field), ['type', 'label', 'values', 'default']) !== []
+                    || ! is_array($values)
                     || ! array_is_list($values)
                     || $values === []
                     || count($values) !== count(array_unique($values))
@@ -163,6 +198,26 @@ final class IndustryPackSettingsSchemaRegistry
                     if (! is_string($value) || $value === '') {
                         throw new InvalidArgumentException('Enum setting options must be non-empty strings.');
                     }
+                }
+
+                continue;
+            }
+
+            if ($type === 'integer') {
+                $minimum = $field['min'] ?? null;
+                $maximum = $field['max'] ?? null;
+                $default = $field['default'] ?? null;
+
+                if (array_diff(array_keys($field), ['type', 'label', 'min', 'max', 'default']) !== []
+                    || ! is_int($minimum)
+                    || ! is_int($maximum)
+                    || ! is_int($default)
+                    || $minimum < 0
+                    || $maximum < $minimum
+                    || $maximum - $minimum > 10000
+                    || $default < $minimum
+                    || $default > $maximum) {
+                    throw new InvalidArgumentException('Integer settings require a bounded integer range and default.');
                 }
 
                 continue;

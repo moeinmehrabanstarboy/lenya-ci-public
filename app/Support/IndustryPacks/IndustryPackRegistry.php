@@ -56,7 +56,9 @@ final class IndustryPackRegistry
                 'roles' => $contributions['roles'],
                 'role_permissions' => $contributions['role_permissions'],
                 'reports' => $contributions['reports'],
-                'settings_schema' => 'workspace.reporting_preferences',
+                'settings_schema' => in_array('rental', $modules, true)
+                    ? 'rental.operations'
+                    : 'workspace.reporting_preferences',
                 'onboarding_guide' => 'workspace.setup',
                 'min_platform_version' => $minimumPlatformVersion,
                 'status' => $profileId === 'commercial.legacy' ? 'compatibility' : 'active',
