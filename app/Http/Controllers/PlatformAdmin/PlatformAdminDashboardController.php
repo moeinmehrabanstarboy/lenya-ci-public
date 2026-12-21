@@ -11,8 +11,12 @@ use Inertia\Response;
 
 final class PlatformAdminDashboardController extends Controller
 {
+    public function __construct(private readonly PlatformAdminCapacityMetrics $capacityMetrics) {}
+
     public function __invoke(): Response
     {
+        $capacity = $this->capacityMetrics->overview();
+
         $usersTotal = User::query()->count();
         $newUsersThisWeek = User::query()
             ->where('created_at', '>=', now()->startOfWeek())
@@ -93,6 +97,9 @@ final class PlatformAdminDashboardController extends Controller
                     'active' => $activeBranches,
                 ],
                 'platform_admins' => count(config('growth.platform_admin_ids', [])),
+                'subscriptions' => $capacity['subscriptions'],
+                'storage' => $capacity['storage'],
+                'workspace_memberships' => $capacity['workspace_memberships'],
             ],
             'recentUsers' => $recentUsers,
             'recentWorkspaces' => $recentWorkspaces,
