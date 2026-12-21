@@ -918,6 +918,93 @@ class StagedStocktakeTest extends TestCase
         $this->assertDatabaseCount('operations_inventory_movements', 1);
     }
 
+
+    public function test_staged_stocktake_completes_when_approved_serial_identity_is_explicit(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('موجودی‌گیری مرحله‌ای با سریال');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'STAGED-SERIAL-EXPLICIT', null, 'serial');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STAGED-SERIAL-EXPLICIT-WH');
+
+        $this->receiveOpeningStock(
+            $service,
+            $workspace,
+            $owner,
+            $productId,
+            $warehouseId,
+            '2.0000',
+            ['serial_numbers' => ['SERIAL-EXPLICIT-001', 'SERIAL-EXPLICIT-002']],
+        );
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'شمارش مرحله‌ای با تطبیق سریال',
+            'rounds_required' => 1,
+            'count_basis' => 'all_tracked',
+            'variance_threshold_percentage' => null,
+            'idempotency_key' => 'staged-serial-explicit-session-001',
+        ]);
+        $itemId = (int) DB::table('operations_stocktake_session_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->where('product_id', $productId)
+            ->value('id');
+
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, $itemId, $owner, [
+            'counted_quantity' => '1.0000',
+            'idempotency_key' => 'staged-serial-explicit-count-001',
+        ]);
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, 1);
+        $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, $itemId, $owner, [
+            'revision' => 1,
+            'final_quantity' => '1.0000',
+            'final_note' => 'یک شماره‌سریال مشخص در شمارش فیزیکی یافت نشد',
+            'serial_numbers' => ['SERIAL-EXPLICIT-002'],
+            'idempotency_key' => 'staged-serial-explicit-approval-001',
+        ]);
+        $service->completeStagedStocktake($workspace->getKey(), $sessionId, $owner);
+
+        $this->assertDatabaseHas('operations_stocktake_sessions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $sessionId,
+            'status' => 'completed',
+            'approved_count' => 1,
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'quantity' => '1.0000',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'serial_number' => 'SERIAL-EXPLICIT-001',
+            'remaining_quantity' => '1.0000',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'serial_number' => 'SERIAL-EXPLICIT-002',
+            'remaining_quantity' => '0.0000',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_type' => 'stocktake_adjustment_out',
+            'source_type' => 'operations_stocktake_session_item',
+            'source_id' => $sessionId,
+            'source_item_id' => $itemId,
+        ]);
+    }
+
     public function test_staged_stocktake_scans_the_barcode_snapshot_and_falls_back_to_sku(): void
     {
         [$owner, $tenant, $workspace] = $this->business('اسکن بارکد موجودی‌برداری');
