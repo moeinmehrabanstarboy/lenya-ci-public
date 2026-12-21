@@ -1308,3 +1308,11 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Added a destination selector and reason field to the asset management card, exposed only for managers and only when a permitted destination branch exists.
 - Registered the route in the Rental contribution catalogue; trusted manifest version advanced to 1.8.0.
 - No tests, formatter, static analysis, dependency audit or browser checks were run; all validation remains deferred to final validation.
+
+
+## Procurement discrepancy follow-up immutability guard — 2026-12-21
+
+- Prevented a receipt inspection from being rewritten after supplier follow-up has advanced beyond `open` (supplier contacted, return recorded, or credit recorded). This prevents the inspection form from silently resetting the resolution state and discarding the active follow-up.
+- Reinspection remains available after the discrepancy is explicitly closed; the immutable event history retains prior inspection and resolution decisions.
+- Added a visible validation message in the Procurement UI.
+- No tests or validation were run; exact-head quality checks remain deferred to the final validation stage.

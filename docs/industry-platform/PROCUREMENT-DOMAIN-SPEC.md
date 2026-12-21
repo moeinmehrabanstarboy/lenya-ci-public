@@ -160,3 +160,10 @@ A receipt line linked to a procurement-created purchase order may have one curre
 Supplier follow-up moves forward through open, supplier contacted, return recorded, credit recorded or closed. A recorded return or credit requires an evidence reference. Inspection uses branch/Workspace authorization, optimistic revision and payload-bound idempotency; event changes/deletes are blocked by application and database controls.
 
 **Accounting and stock boundary:** purchase receipt processing may already have posted stock and a supplier payable. Inspection records are post-receipt quality evidence only; they do not reverse stock or payable balances. A physical supplier return must use the existing purchase-return workflow, and a supplier credit must use an authorized financial credit document.
+
+
+## Inspection lock after supplier follow-up begins
+
+- When a discrepancy follow-up is in `supplier_contacted`, `return_recorded` or `credit_recorded`, the receipt inspection classification cannot be overwritten.
+- The inspection may be revised while resolution is still `open`, or after the resolution is explicitly `closed`.
+- Previous inspection and resolution events remain immutable and visible as audit history.

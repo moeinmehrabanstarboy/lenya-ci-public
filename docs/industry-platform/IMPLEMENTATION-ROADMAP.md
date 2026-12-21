@@ -195,3 +195,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Validate asset revision and request idempotency; record immutable Rental event with source/destination/reason.
 - [x] Update asset card UI and register the transfer route in the server-owned pack contribution catalogue; bump manifest to 1.8.0.
 - [ ] Verify transfer under concurrent requests and run full feature/browser acceptance at final validation.
+
+
+## Procurement follow-up integrity — 2026-12-21
+
+- [x] Prevent receipt reinspection from resetting an in-progress supplier-contact/return/credit trail.
+- [x] Allow reinspection after a prior discrepancy is explicitly closed; retain old events.
+- [x] Surface the business-rule validation in the Procurement UI.
+- [ ] Verify on SQLite/MySQL and test concurrent inspection/resolution attempts in the final validation stage.

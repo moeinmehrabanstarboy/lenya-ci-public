@@ -2653,3 +2653,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added the asset-card transfer UI and server-owned contribution route. Trusted pack version is 1.8.0.
 - No local/CI test pass is claimed; tests, migration checks, static/frontend checks, security review and browser/WAMP acceptance remain pending.
 - Only `feature/lenya-industry-pack-platform` changed. No branch integration or PR merge.
+
+
+## Procurement supplier follow-up guard — 2026-12-21
+
+- Receipt inspection is now locked against reclassification after supplier follow-up advances to supplier contacted / return recorded / credit recorded. It can only be re-inspected after the current follow-up is closed.
+- The guard preserves the immutable prior event history and prevents the inspection update path from silently resetting an active supplier resolution.
+- Added a user-visible error in the Procurement inspection panel. Tests remain deferred.
+- Latest implementation commit: `7de49782fc3c5d60dfd1b667a8f71052abc2b873`.

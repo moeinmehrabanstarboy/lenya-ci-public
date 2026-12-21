@@ -152,3 +152,7 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - Successful transfer increments revision, updates the branch and creates an immutable source-branch transfer event with destination and reason.
 - Existing booking, contract, payment, stock and ledger records are unchanged.
 - Browser/WAMP and concurrency testing remain pending final validation.
+
+
+- Receipt inspection reclassification is rejected while a discrepancy is in supplier-contacted, return-recorded or credit-recorded state; an explicit closure is required before reinspection.
+- Rejection returns a field error in the Procurement UI and leaves the prior inspection, resolution and events unchanged.
