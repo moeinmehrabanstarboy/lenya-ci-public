@@ -127,10 +127,11 @@ final class IndustryPackContributionCatalog
                 'workspaces.industry-workflows.show',
                 'workspaces.industry-workflows.items.store',
                 'workspaces.industry-workflows.items.transition',
+                'workspaces.industry-workflows.reports',
             ],
             'navigation' => ['operations'],
             'permissions' => ['industry_workflows.view', 'industry_workflows.manage'],
-            'reports' => [],
+            'reports' => ['workspaces.industry-workflows.reports'],
         ],
         'rental' => [
             'routes' => [

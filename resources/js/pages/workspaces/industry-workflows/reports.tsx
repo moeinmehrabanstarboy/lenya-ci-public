@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import { ArrowRight, CalendarClock, ClipboardList, AlertCircle, TrendingUp } from 'lucide-react';
 
 type Trend = { date: string; count: number };
@@ -32,7 +33,7 @@ type Props = {
     upcomingItems: Item[];
 };
 
-function Metric({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+function Metric({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
     return (
         <div className="rounded-2xl border bg-card p-4 shadow-sm">
             <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">

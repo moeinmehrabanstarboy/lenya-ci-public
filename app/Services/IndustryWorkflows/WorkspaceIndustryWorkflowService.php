@@ -346,10 +346,13 @@ final class WorkspaceIndustryWorkflowService
         }
         $overdueCount = (clone $overdueQuery)->count();
 
-        $upcomingScheduledCount = (clone $baseQuery)
+        $upcomingQuery = (clone $baseQuery)
             ->whereNotNull('scheduled_at')
-            ->whereBetween('scheduled_at', [$today->toDateTimeString(), $weekEnd->toDateTimeString()])
-            ->count();
+            ->whereBetween('scheduled_at', [$today->toDateTimeString(), $weekEnd->toDateTimeString()]);
+        if ($terminalStatuses !== []) {
+            $upcomingQuery->whereNotIn('status', $terminalStatuses);
+        }
+        $upcomingScheduledCount = (clone $upcomingQuery)->count();
 
         $recentTrendRows = (clone $baseQuery)
             ->where('created_at', '>=', $today->subDays(29)->toDateTimeString())
@@ -393,9 +396,7 @@ final class WorkspaceIndustryWorkflowService
                 'dueOn' => $item->due_on?->toDateString(),
             ])->values()->all();
 
-        $upcomingItems = (clone $baseQuery)
-            ->whereNotNull('scheduled_at')
-            ->whereBetween('scheduled_at', [$today->toDateTimeString(), $weekEnd->toDateTimeString()])
+        $upcomingItems = (clone $upcomingQuery)
             ->orderBy('scheduled_at')
             ->orderBy('id')
             ->limit(12)
