@@ -10,6 +10,7 @@ The following exact branches are currently authorized for active assistant devel
 - Assistant 2 — manufacturing, costing, WIP and project accounting: `assistant-2-manufacturing-costing`
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
 - Assistant 3 — Lenya Growth platform acquisition, CRM, campaigns, analytics, experiments and content: `feature/lenya-growth-platform` (owner-assigned 2026-12-11; exact branch and scope only)
+- Assistant 3 — Identity, account security, Tenant/Workspace/Branch membership governance, actor authorization, privacy lifecycle and route/queue authorization reconciliation: `feature/lenya-identity-access-governance` (owner-assigned 2026-12-21; exact branch and scope only)
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-2026-12-10`
 - Jack — Lenya Home and business-specific dashboards (Gaming, Hospitality, Restaurant/Cafe, Store), owner/operator experience, and scoped Gaming customer-payment permission: `feature/lenya-business-dashboards-jack` (owner-assigned 2026-12-12; exact branch and scope only)
 - FAKI — Lenya AI assistant identity and the `/ai` visual/interaction experience, three conversation modes, reference regression and recovery documentation: `feature/lenya-ai-experience-faki` (owner-assigned 2026-12-13; exact branch and scope only)
@@ -162,3 +163,10 @@ The owner-supplied Jozi mission explicitly authorizes the exact branch `feature/
 - Do not commit directly to `development` or `main`. Do not create a Pull Request, merge, rebase or synchronize this branch unless the owner explicitly requests that exact next action.
 - Preserve every other assistant branch and all existing PR history. Never force-push, delete or rewrite branch history.
 - Maintain `docs/checkpoints/FLAME_LIVING_AVATAR.md` and append accurate progress to `docs/DEVELOPMENT_CHECKPOINT.md` on this branch.
+
+
+## Owner-assigned Assistant 3 Identity and Access Governance workstream (2026-12-21)
+
+The project owner explicitly reassigns Assistant 3 to continue the existing `feature/lenya-identity-access-governance` branch. This is a narrow exception to the frozen-branch rule and applies only to identity and access governance: persisted account-state enforcement; Tenant, Workspace and Branch membership/role/ownership lifecycles; direct-service authorization; audit and activity integrity; privacy export/consent boundaries; AI, integration and financial actor checks; scheduled/queued actor revalidation; and registered-route authorization reconciliation.
+
+Keep all new implementation, regression tests, documentation and checkpoints on `feature/lenya-identity-access-governance`. Do not modify, merge, rebase, cherry-pick into, or push commits to `development` or `main`; do not open or merge a PR unless the owner separately requests that exact action. Tests and full verification remain deferred to the final stage. Preserve all existing branch histories; never force-push, rewrite history, delete branches or commit secrets. Maintain `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` and `docs/DEVELOPMENT_CHECKPOINT.md` after each logical step.
