@@ -53,7 +53,7 @@ All routes below are inside the authenticated/conditionally verified dashboard r
 
 Tenant-level suspension prevents the account from resolving the Tenant or accessing any Workspace/Branch within it. It does not erase or rewrite independent Workspace/Branch membership states. An explicit Tenant-level restoration can make previously active Workspace memberships available again. The main account's `users.disabled_at` state is a separate gate and must be cleared through the account-security lifecycle before Tenant access can be restored.
 
-## 3. Ownership, leaving and Workspace lifecycle
+## 4. Ownership, leaving and Workspace lifecycle
 
 | Method and route | Route name | Required authority / invariant | Data effect |
 |---|---|---|---|
@@ -65,7 +65,7 @@ Tenant-level suspension prevents the account from resolving the Tenant or access
 | POST `/workspaces/{workspace}/archive` | `workspaces.archive` | Active Workspace owner | Revokes pending invitations, cancels pending ownership transfers, sets `archived_at`; data is retained |
 | POST `/workspaces/{workspace}/restore` | `workspaces.restore` | Active Workspace owner | Requires the Workspace to fit the current plan quota; clears `archived_at`; data is retained |
 
-## 4. Account lifecycle and personal security
+## 5. Account lifecycle and personal security
 
 | Method and route | Route name | Authority / protection | Data effect |
 |---|---|---|---|
@@ -77,7 +77,7 @@ Tenant-level suspension prevents the account from resolving the Tenant or access
 
 **Retention limitation:** the current account-deletion policy is intentionally conservative. It prevents unsafe physical deletion when the user remains referenced by Tenant or Branch history. A complete account export/anonymization/retention workflow has not been introduced in this continuation; no legal retention period is inferred or hard-coded.
 
-## 5. Public API v1: token scopes plus Workspace permissions
+## 6. Public API v1: token scopes plus Workspace permissions
 
 The following authorization mapping is implemented by `RequireApiScope`. A token must carry the requested API scope **and** the token owner's current Workspace role must satisfy the mapped permission.
 
@@ -91,7 +91,16 @@ The following authorization mapping is implemented by `RequireApiScope`. A token
 
 A route URL or token scope alone never grants access to another Workspace. The middleware verifies the token Workspace against the route Workspace, rechecks account/Tenant/Workspace membership, then applies token scope and role permission. Branch identifiers and resources are separately scoped by the API controller/service.
 
-## 6. Explicitly reserved or deferred policy
+## 7. Cross-module identity enforcement and route inventory status
+
+- Workspace-scoped service writes that use `WorkspaceAuthorization` require an enabled account, active Tenant context, active Tenant and Workspace memberships, the exact Workspace permission, and writable plan entitlement.
+- The same active Tenant membership condition is rechecked in the financial-account and personal-finance scopes, shared operations, gaming, hospitality, restaurant, manufacturing, webhook/SMS, import/export and subscription owner services.
+- The public API token path revalidates enabled user state and active Tenant/Workspace membership on every request. Token administration independently requires active Tenant membership.
+- Tax invoice write entry points use the central Workspace authorization guard even when they retain additional branch and role restrictions.
+- Route-group source files reviewed so far include `routes/web.php`, `routes/settings.php`, `routes/api.php`, `routes/api-tokens.php`, `routes/business-finance.php`, `routes/advanced-finance.php`, `routes/operations.php`, `routes/data-exchange.php`, `routes/payroll.php`, `routes/payments.php`, `routes/ai.php` and its route modules, plus the hospitality, gaming, growth, industry-workflow, loyalty, manufacturing, projects, rental, restaurant, SMS, store-catalog, vertical-report and webhook route files.
+- This is not yet a reconciled `route:list` report. The final audit must produce a complete registered-route inventory and reconcile every non-public route with its middleware, controller and service/policy authorization. The API scope map above covers documented public API scopes, but final endpoint-by-endpoint verification remains outstanding.
+
+## 7. Explicitly reserved or deferred policy
 
 - Built-in `owner`, `admin`, `manager`, and `member` remain separate from custom role records. Workspace ownership, member administration, audit access and subscription administration are reserved to built-in roles per the current catalog.
 - Workspace plan entitlement is separate from role permission. A valid role cannot bypass member/branch/workspace quotas or a read-only Workspace state.
