@@ -1,11 +1,11 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Clock3, Crown } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
-import { formatPersianDateTime } from '@/lib/persian-calendar';
+import { formatLocaleDateTime, localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import {
     Dialog,
     DialogContent,
@@ -31,6 +31,8 @@ export default function WorkspaceOwnershipRequests({
     transfers,
     currentTenantId,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const [pendingId, setPendingId] = useState<number | null>(null);
     const [feedback, setFeedback] = useState<string | null>(null);
     const [responseTarget, setResponseTarget] = useState<ResponseTarget | null>(
@@ -57,8 +59,8 @@ export default function WorkspaceOwnershipRequests({
                     onSuccess: () => {
                         setFeedback(
                             accept
-                                ? 'مالکیت فضای کاری به شما منتقل شد.'
-                                : 'درخواست انتقال مالکیت رد شد.',
+                                ? translate(locale, 'ownership.success.accepted')
+                                : translate(locale, 'ownership.success.declined'),
                         );
                         setResponseTarget(null);
                         setCurrentPassword('');
@@ -67,7 +69,7 @@ export default function WorkspaceOwnershipRequests({
                     onError: (errors) => {
                         setPasswordError(errors.current_password ?? null);
                         setFeedback(
-                            'ثبت پاسخ انجام نشد. وضعیت درخواست و رمز عبور را بررسی کنید.',
+                            translate(locale, 'ownership.error.submit'),
                         );
                     },
                     onFinish: () => setPendingId(null),
@@ -76,7 +78,7 @@ export default function WorkspaceOwnershipRequests({
         };
 
         setPendingId(transfer.id);
-        setFeedback('در حال ثبت پاسخ...');
+        setFeedback(translate(locale, 'ownership.pending'));
 
         if (currentTenantId !== transfer.tenantId) {
             router.post(
@@ -87,7 +89,7 @@ export default function WorkspaceOwnershipRequests({
                     onSuccess: submit,
                     onError: () => {
                         setFeedback(
-                            'فعال‌سازی فضای حساب مربوط به این درخواست انجام نشد.',
+                            translate(locale, 'ownership.error.tenantSwitch'),
                         );
                         setPendingId(null);
                     },
@@ -114,11 +116,10 @@ export default function WorkspaceOwnershipRequests({
 
         if (
             !window.confirm(
-                'درخواست انتقال مالکیت «' +
-                    (transfer.workspaceName ?? 'فضای کاری') +
-                    '» از طرف ' +
-                    (transfer.senderName ?? 'مالک فعلی') +
-                    ' رد شود؟ مالکیت فعلی بدون تغییر باقی می‌ماند.',
+                translate(locale, 'ownership.confirm.decline', {
+                    workspace: transfer.workspaceName ?? translate(locale, 'ownership.fallback.workspace'),
+                    sender: transfer.senderName ?? translate(locale, 'ownership.fallback.owner'),
+                }),
             )
         )
             return;
@@ -130,7 +131,7 @@ export default function WorkspaceOwnershipRequests({
         event.preventDefault();
 
         if (!responseTarget || !currentPassword || pendingId !== null) {
-            setPasswordError('رمز عبور فعلی را وارد کنید.');
+            setPasswordError(translate(locale, 'ownership.password.required'));
             return;
         }
 
@@ -147,21 +148,21 @@ export default function WorkspaceOwnershipRequests({
 
     return (
         <section
+            dir={direction}
             aria-labelledby="ownership-requests-title"
             className="dashboard-ownership-panel space-y-4 rounded-xl border p-5"
         >
             <div className="flex flex-wrap items-center gap-2">
                 <Crown aria-hidden="true" className="size-5 text-primary" />
                 <h2 id="ownership-requests-title" className="font-semibold">
-                    درخواست‌های انتقال مالکیت
+                    {translate(locale, 'ownership.title')}
                 </h2>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
                     {transfers.length}
                 </span>
             </div>
             <p className="text-sm leading-6 text-muted-foreground">
-                مالکیت هیچ فضایی بدون تأیید شما و ورود دوباره رمز عبور تغییر
-                نمی‌کند. درخواست‌ها پس از ۷۲ ساعت منقضی می‌شوند.
+                {translate(locale, 'ownership.description')}
             </p>
             {feedback && (
                 <p
@@ -179,20 +180,20 @@ export default function WorkspaceOwnershipRequests({
                 >
                     <div className="min-w-0">
                         <p className="font-medium">
-                            {transfer.workspaceName ?? 'فضای کاری'}
+                            {transfer.workspaceName ?? translate(locale, 'ownership.fallback.workspace')}
                         </p>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            درخواست از طرف {transfer.senderName ?? 'مالک فعلی'}
+                            {translate(locale, 'ownership.request.from', { sender: transfer.senderName ?? translate(locale, 'ownership.fallback.owner') })}
                         </p>
                         {transfer.tenantName && (
                             <p className="mt-1 text-xs text-muted-foreground">
-                                فضای حساب: {transfer.tenantName}
+                                {translate(locale, 'ownership.request.accountSpace', { tenant: transfer.tenantName })}
                             </p>
                         )}
                         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                             <Clock3 aria-hidden="true" className="size-3" />
-                            مهلت پاسخ:{' '}
-                            {formatPersianDateTime(transfer.expiresAt)}
+                            {translate(locale, 'ownership.request.expiresIn')}{' '}
+                            {formatLocaleDateTime(transfer.expiresAt, locale)}
                         </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2">
@@ -202,8 +203,8 @@ export default function WorkspaceOwnershipRequests({
                             onClick={() => respond(transfer, true)}
                         >
                             {pendingId === transfer.id
-                                ? 'در حال ثبت...'
-                                : 'پذیرش مالکیت'}
+                                ? translate(locale, 'ownership.dialog.submitting')
+                                : translate(locale, 'ownership.action.accept')}
                         </Button>
                         <Button
                             type="button"
@@ -211,7 +212,7 @@ export default function WorkspaceOwnershipRequests({
                             disabled={pendingId !== null}
                             onClick={() => respond(transfer, false)}
                         >
-                            رد درخواست
+                            {translate(locale, 'ownership.action.decline')}
                         </Button>
                     </div>
                 </div>
@@ -221,23 +222,19 @@ export default function WorkspaceOwnershipRequests({
                 open={responseTarget !== null}
                 onOpenChange={closeAcceptanceDialog}
             >
-                <DialogContent>
+                <DialogContent dir={direction}>
                     <form onSubmit={submitAcceptance} className="space-y-5">
-                        <DialogHeader>
-                            <DialogTitle>
-                                تأیید هویت برای پذیرش مالکیت
-                            </DialogTitle>
+                        <DialogHeader className={direction === 'rtl' ? 'text-right' : 'text-left'}>
+                            <DialogTitle>{translate(locale, 'ownership.dialog.title')}</DialogTitle>
                             <DialogDescription>
-                                با پذیرش، شما مالک «
-                                {responseTarget?.transfer.workspaceName ??
-                                    'فضای کاری'}
-                                » می‌شوید و مالک قبلی مدیر باقی می‌ماند. مالکیت
-                                Tenant و اشتراک آن تغییر نمی‌کند.
+                                {translate(locale, 'ownership.dialog.description', {
+                                    workspace: responseTarget?.transfer.workspaceName ?? translate(locale, 'ownership.fallback.workspace'),
+                                })}
                             </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-2">
                             <Label htmlFor="ownership-accept-current-password">
-                                رمز عبور فعلی شما
+                                {translate(locale, 'ownership.password.label')}
                             </Label>
                             <PasswordInput
                                 id="ownership-accept-current-password"
@@ -261,7 +258,7 @@ export default function WorkspaceOwnershipRequests({
                                 disabled={pendingId !== null}
                                 onClick={() => closeAcceptanceDialog(false)}
                             >
-                                انصراف
+                                {translate(locale, 'ownership.dialog.cancel')}
                             </Button>
                             <Button
                                 type="submit"
@@ -271,8 +268,8 @@ export default function WorkspaceOwnershipRequests({
                                 }
                             >
                                 {pendingId === responseTarget?.transfer.id
-                                    ? 'در حال ثبت...'
-                                    : 'تأیید هویت و پذیرش'}
+                                    ? translate(locale, 'ownership.dialog.submitting')
+                                    : translate(locale, 'ownership.dialog.confirm')}
                             </Button>
                         </DialogFooter>
                     </form>
