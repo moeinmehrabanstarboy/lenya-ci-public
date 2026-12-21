@@ -221,7 +221,21 @@ final class IndustryWorkflowCatalogTest extends TestCase
     {
         $wood = IndustryWorkflowCatalog::forRecordType('wood_mdf', 'production_job');
         $woodFields = array_keys($wood['fields']);
-        foreach (['thickness_mm', 'length_mm', 'width_mm', 'sheet_count', 'waste_percent', 'formula_reference'] as $field) {
+        foreach ([
+            'thickness_mm',
+            'length_mm',
+            'width_mm',
+            'sheet_count',
+            'waste_percent',
+            'formula_reference',
+            'work_order_reference',
+            'quotation_reference',
+            'customer_approval_reference',
+            'material_issue_reference',
+            'quality_check_reference',
+            'delivery_reference',
+            'delivery_date',
+        ] as $field) {
             $this->assertContains($field, $woodFields);
         }
         foreach (['machine_program', 'blade_speed', 'spindle_rpm', 'cutter_path'] as $unsafeControl) {
