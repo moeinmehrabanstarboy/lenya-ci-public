@@ -71,6 +71,37 @@ class ChequeManagementTest extends TestCase
             );
     }
 
+    public function test_suspended_tenant_owner_cannot_create_cheque_book_with_stale_workspace_membership(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        try {
+            app(ChequeManagementService::class)->createBook(
+                (int) $workspace->getKey(),
+                $owner,
+                [
+                    'financial_account_id' => $account->id,
+                    'branch_id' => $branch->id,
+                    'bank_name' => 'بانک غیرمجاز',
+                    'account_reference' => 'SUSPENDED-OWNER',
+                    'series' => 'س',
+                    'first_number' => 1,
+                    'last_number' => 5,
+                ],
+            );
+            $this->fail('A suspended Tenant owner must not create a cheque book through the financial service.');
+        } catch (AuthorizationException) {
+            // The financial service checks the persisted Tenant membership in its write transaction.
+        }
+
+        $this->assertDatabaseCount('financial_cheque_books', 0);
+    }
+
     public function test_cheque_book_cannot_reference_another_workspaces_branch(): void
     {
         [$owner, $tenant, $workspace, , $account] = $this->createChequeWorkspace('فضای چک اول');
