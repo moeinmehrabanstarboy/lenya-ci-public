@@ -559,6 +559,61 @@ class WorkspaceOwnershipTransferTest extends TestCase
         ]);
     }
 
+
+    public function test_pending_ownership_transfer_is_cancelled_when_sender_account_is_disabled_before_acceptance(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $recipient = User::factory()->create();
+
+        $tenant->users()->attach($recipient->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($recipient->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $recipient,
+        );
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+        app(\App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer::class)->execute(
+            $transfer,
+            $tenant,
+            $recipient,
+            true,
+        );
+
+        $this->assertDatabaseHas('workspace_ownership_transfers', [
+            'id' => $transfer->getKey(),
+            'status' => 'cancelled',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $recipient->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        app(\App\Support\Tenancy\CurrentTenant::class)->set(null);
+    }
+
+
     private function createBusinessWorkspace(): array
     {
         $owner = User::factory()->create();
