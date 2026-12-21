@@ -30,7 +30,12 @@ import {
     getTehranTodayPersianParts,
     persianToGregorianDate,
 } from '@/lib/persian-calendar';
-import { formatLocaleDate, normalizeLocale, translate, type LenyaLocale } from '@/lib/locale';
+import {
+    formatLocaleDate,
+    normalizeLocale,
+    translate,
+    type LenyaLocale,
+} from '@/lib/locale';
 
 type Category = {
     id: number;
@@ -85,7 +90,9 @@ function monthEnd(locale: LenyaLocale): string {
         const current = getTehranTodayPersianParts();
         if (!current) return '';
         const lastDay = daysInPersianMonth(current.year, current.month);
-        return persianToGregorianDate(current.year, current.month, lastDay) ?? '';
+        return (
+            persianToGregorianDate(current.year, current.month, lastDay) ?? ''
+        );
     }
 
     const today = new Date();
@@ -108,13 +115,20 @@ export default function PersonalFinanceBudgets({
     currencies,
 }: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
-    const t = (key: string, replacements?: Readonly<Record<string, string | number>>) =>
-        translate(locale, key, replacements);
-    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
-    const percentFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale, {
-        style: 'percent',
-        maximumFractionDigits: 1,
-    });
+    const t = (
+        key: string,
+        replacements?: Readonly<Record<string, string | number>>,
+    ) => translate(locale, key, replacements);
+    const numberFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
+    const percentFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+        {
+            style: 'percent',
+            maximumFractionDigits: 1,
+        },
+    );
     const [showForm, setShowForm] = useState(false);
     const [updatingBudgetId, setUpdatingBudgetId] = useState<number | null>(
         null,
@@ -209,8 +223,7 @@ export default function PersonalFinanceBudgets({
                 onError: () =>
                     setStatusFeedback({
                         type: 'alert',
-                        message:
-                            t('personalFinance.budgets.status.error'),
+                        message: t('personalFinance.budgets.status.error'),
                     }),
                 onFinish: () => {
                     statusMutationRef.current = false;
@@ -223,12 +236,15 @@ export default function PersonalFinanceBudgets({
     return (
         <FinanceShell
             title={t('personalFinance.budgets.title')}
-            subtitle={t('personalFinance.budgets.subtitle', { workspace: workspace.name })}
+            subtitle={t('personalFinance.budgets.subtitle', {
+                workspace: workspace.name,
+            })}
             active="/personal-finance/budgets"
             live
             actions={
                 <Button onClick={openForm}>
-                    <Plus className="size-4" /> {t('personalFinance.budgets.action.create')}
+                    <Plus className="size-4" />{' '}
+                    {t('personalFinance.budgets.action.create')}
                 </Button>
             }
         >
@@ -275,14 +291,20 @@ export default function PersonalFinanceBudgets({
                 >
                     {categories.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
-                            {t('personalFinance.budgets.form.noExpenseCategories')}{' '}
+                            {t(
+                                'personalFinance.budgets.form.noExpenseCategories',
+                            )}{' '}
                             <Link
                                 className="font-medium text-primary underline"
                                 href="/personal-finance/transactions"
                             >
-                                {t('personalFinance.budgets.form.noExpenseCategoriesLink')}
+                                {t(
+                                    'personalFinance.budgets.form.noExpenseCategoriesLink',
+                                )}
                             </Link>{' '}
-                            {t('personalFinance.budgets.form.noExpenseCategoriesHint')}
+                            {t(
+                                'personalFinance.budgets.form.noExpenseCategoriesHint',
+                            )}
                         </div>
                     ) : (
                         <form
@@ -298,7 +320,9 @@ export default function PersonalFinanceBudgets({
                                     }
                                     maxLength={120}
                                     required
-                                    placeholder={t('personalFinance.budgets.field.namePlaceholder')}
+                                    placeholder={t(
+                                        'personalFinance.budgets.field.namePlaceholder',
+                                    )}
                                 />
                             </label>
                             <div className="sm:col-span-2 lg:col-span-3">
@@ -385,8 +409,12 @@ export default function PersonalFinanceBudgets({
                                     disabled={form.processing}
                                 >
                                     {form.processing
-                                        ? t('personalFinance.budgets.form.saving')
-                                        : t('personalFinance.budgets.form.save')}
+                                        ? t(
+                                              'personalFinance.budgets.form.saving',
+                                          )
+                                        : t(
+                                              'personalFinance.budgets.form.save',
+                                          )}
                                 </Button>
                                 <Button
                                     type="button"
@@ -403,9 +431,9 @@ export default function PersonalFinanceBudgets({
 
             <SectionCard
                 title={t('personalFinance.budgets.list.title')}
-                description={
-                    t('personalFinance.budgets.list.description', { count: numberFormatter.format(budgets.length) })
-                }
+                description={t('personalFinance.budgets.list.description', {
+                    count: numberFormatter.format(budgets.length),
+                })}
             >
                 {budgets.length > 0 ? (
                     <div className="space-y-4">
@@ -438,8 +466,12 @@ export default function PersonalFinanceBudgets({
                                                 </h3>
                                                 <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
                                                     {budget.isActive
-                                                        ? t('personalFinance.budgets.status.active')
-                                                        : t('personalFinance.budgets.status.inactive')}
+                                                        ? t(
+                                                              'personalFinance.budgets.status.active',
+                                                          )
+                                                        : t(
+                                                              'personalFinance.budgets.status.inactive',
+                                                          )}
                                                 </span>
                                             </div>
                                             <p className="mt-1 text-sm text-muted-foreground">
@@ -450,10 +482,19 @@ export default function PersonalFinanceBudgets({
                                             </p>
                                             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                                                 <CalendarClock className="size-3.5" />{' '}
-                                                {t('personalFinance.budgets.period', {
-                                                    from: formatDate(budget.startsOn, locale),
-                                                    to: formatDate(budget.endsOn, locale),
-                                                })}
+                                                {t(
+                                                    'personalFinance.budgets.period',
+                                                    {
+                                                        from: formatDate(
+                                                            budget.startsOn,
+                                                            locale,
+                                                        ),
+                                                        to: formatDate(
+                                                            budget.endsOn,
+                                                            locale,
+                                                        ),
+                                                    },
+                                                )}
                                             </p>
                                         </div>
                                         <div className="text-left">
@@ -461,18 +502,27 @@ export default function PersonalFinanceBudgets({
                                                 className="text-lg font-bold tabular-nums"
                                                 dir="ltr"
                                             >
-                                                {percentFormatter.format(percent / 100)}
+                                                {percentFormatter.format(
+                                                    percent / 100,
+                                                )}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {budget.isActive
-                                                    ? t('personalFinance.budgets.usage.active')
-                                                    : t('personalFinance.budgets.usage.archived')}
+                                                    ? t(
+                                                          'personalFinance.budgets.usage.active',
+                                                      )
+                                                    : t(
+                                                          'personalFinance.budgets.usage.archived',
+                                                      )}
                                             </p>
                                         </div>
                                     </div>
                                     <ProgressLine
                                         value={percent}
-                                        label={t('personalFinance.budgets.usage.progress', { name: budget.name })}
+                                        label={t(
+                                            'personalFinance.budgets.usage.progress',
+                                            { name: budget.name },
+                                        )}
                                         color={
                                             exceeded
                                                 ? 'bg-destructive'
@@ -484,7 +534,9 @@ export default function PersonalFinanceBudgets({
                                     <div className="grid gap-2 text-sm sm:grid-cols-3">
                                         <div>
                                             <p className="text-xs text-muted-foreground">
-                                                {t('personalFinance.budgets.amount.actual')}
+                                                {t(
+                                                    'personalFinance.budgets.amount.actual',
+                                                )}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
                                                 {formatCurrencyAmountInLocale(
@@ -496,7 +548,9 @@ export default function PersonalFinanceBudgets({
                                         </div>
                                         <div>
                                             <p className="text-xs text-muted-foreground">
-                                                {t('personalFinance.budgets.amount.target')}
+                                                {t(
+                                                    'personalFinance.budgets.amount.target',
+                                                )}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
                                                 {formatCurrencyAmountInLocale(
@@ -509,8 +563,12 @@ export default function PersonalFinanceBudgets({
                                         <div>
                                             <p className="text-xs text-muted-foreground">
                                                 {exceeded
-                                                    ? t('personalFinance.budgets.amount.exceeded')
-                                                    : t('personalFinance.budgets.amount.remaining')}
+                                                    ? t(
+                                                          'personalFinance.budgets.amount.exceeded',
+                                                      )
+                                                    : t(
+                                                          'personalFinance.budgets.amount.remaining',
+                                                      )}
                                             </p>
                                             <p
                                                 className={
@@ -533,10 +591,16 @@ export default function PersonalFinanceBudgets({
                                         >
                                             <Wallet className="size-4" />{' '}
                                             {updatingBudgetId === budget.id
-                                                ? t('personalFinance.budgets.action.saving')
+                                                ? t(
+                                                      'personalFinance.budgets.action.saving',
+                                                  )
                                                 : budget.isActive
-                                                  ? t('personalFinance.budgets.action.archive')
-                                                  : t('personalFinance.budgets.action.reactivate')}
+                                                  ? t(
+                                                        'personalFinance.budgets.action.archive',
+                                                    )
+                                                  : t(
+                                                        'personalFinance.budgets.action.reactivate',
+                                                    )}
                                         </Button>
                                     </div>
                                 </article>
@@ -553,7 +617,8 @@ export default function PersonalFinanceBudgets({
                             {t('personalFinance.budgets.empty.description')}
                         </p>
                         <Button className="mt-4" onClick={openForm}>
-                            <Plus className="size-4" /> {t('personalFinance.budgets.empty.action')}
+                            <Plus className="size-4" />{' '}
+                            {t('personalFinance.budgets.empty.action')}
                         </Button>
                     </div>
                 )}

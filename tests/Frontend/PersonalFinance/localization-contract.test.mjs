@@ -168,27 +168,85 @@ void test('Personal Finance accounts page uses localized controls and preserves 
     }
 });
 
-
 void test('Personal Finance budgets page is localized and retains exact ledger-based calculations', () => {
-    const budgetsPage = read('../../../resources/js/pages/verticals/personal-finance/budgets/index.tsx');
+    const budgetsPage = read(
+        '../../../resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+    );
     assert.match(budgetsPage, /normalizeLocale\(usePage/);
     assert.match(budgetsPage, /formatLocaleDate\(value, locale\)/);
     assert.match(budgetsPage, /formatCurrencyAmountInLocale/);
     assert.match(budgetsPage, /toUnits\(budget\.actualAmount\)/);
     assert.match(budgetsPage, /percentOfAmount\(actual, target\)/);
     assert.match(budgetsPage, /router\.patch\(/);
-    assert.match(budgetsPage, /personalFinance\.budgets\.status\.confirmArchive/);
+    assert.match(
+        budgetsPage,
+        /personalFinance\.budgets\.status\.confirmArchive/,
+    );
     assert.doesNotMatch(budgetsPage, /[\u0600-\u06FF]/);
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf(`    ${language}: {`);
-        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf(`    ${candidate}: {`, start + 1))
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`    ${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
-        for (const key of ["personalFinance.budgets.title","personalFinance.budgets.subtitle","personalFinance.budgets.action.create","personalFinance.budgets.metric.total","personalFinance.budgets.metric.totalHint","personalFinance.budgets.metric.active","personalFinance.budgets.metric.activeHint","personalFinance.budgets.metric.exceeded","personalFinance.budgets.metric.exceededHint","personalFinance.budgets.status.confirmArchive","personalFinance.budgets.status.confirmReactivate","personalFinance.budgets.status.pending","personalFinance.budgets.status.archived","personalFinance.budgets.status.reactivated","personalFinance.budgets.status.error","personalFinance.budgets.form.createTitle","personalFinance.budgets.form.description","personalFinance.budgets.form.noExpenseCategories","personalFinance.budgets.form.noExpenseCategoriesLink","personalFinance.budgets.form.noExpenseCategoriesHint","personalFinance.budgets.field.name","personalFinance.budgets.field.namePlaceholder","personalFinance.budgets.field.target","personalFinance.budgets.field.currency","personalFinance.budgets.field.startDate","personalFinance.budgets.field.endDate","personalFinance.budgets.form.saving","personalFinance.budgets.form.save","personalFinance.budgets.form.cancel","personalFinance.budgets.list.title","personalFinance.budgets.list.description","personalFinance.budgets.status.active","personalFinance.budgets.status.inactive","personalFinance.budgets.period","personalFinance.budgets.usage.active","personalFinance.budgets.usage.archived","personalFinance.budgets.usage.progress","personalFinance.budgets.amount.actual","personalFinance.budgets.amount.target","personalFinance.budgets.amount.exceeded","personalFinance.budgets.amount.remaining","personalFinance.budgets.action.saving","personalFinance.budgets.action.archive","personalFinance.budgets.action.reactivate","personalFinance.budgets.empty.title","personalFinance.budgets.empty.description","personalFinance.budgets.empty.action"]) {
-            assert.ok(dictionary.includes(`'${key}':`), `${language} is missing ${key}`);
+        for (const key of [
+            'personalFinance.budgets.title',
+            'personalFinance.budgets.subtitle',
+            'personalFinance.budgets.action.create',
+            'personalFinance.budgets.metric.total',
+            'personalFinance.budgets.metric.totalHint',
+            'personalFinance.budgets.metric.active',
+            'personalFinance.budgets.metric.activeHint',
+            'personalFinance.budgets.metric.exceeded',
+            'personalFinance.budgets.metric.exceededHint',
+            'personalFinance.budgets.status.confirmArchive',
+            'personalFinance.budgets.status.confirmReactivate',
+            'personalFinance.budgets.status.pending',
+            'personalFinance.budgets.status.archived',
+            'personalFinance.budgets.status.reactivated',
+            'personalFinance.budgets.status.error',
+            'personalFinance.budgets.form.createTitle',
+            'personalFinance.budgets.form.description',
+            'personalFinance.budgets.form.noExpenseCategories',
+            'personalFinance.budgets.form.noExpenseCategoriesLink',
+            'personalFinance.budgets.form.noExpenseCategoriesHint',
+            'personalFinance.budgets.field.name',
+            'personalFinance.budgets.field.namePlaceholder',
+            'personalFinance.budgets.field.target',
+            'personalFinance.budgets.field.currency',
+            'personalFinance.budgets.field.startDate',
+            'personalFinance.budgets.field.endDate',
+            'personalFinance.budgets.form.saving',
+            'personalFinance.budgets.form.save',
+            'personalFinance.budgets.form.cancel',
+            'personalFinance.budgets.list.title',
+            'personalFinance.budgets.list.description',
+            'personalFinance.budgets.status.active',
+            'personalFinance.budgets.status.inactive',
+            'personalFinance.budgets.period',
+            'personalFinance.budgets.usage.active',
+            'personalFinance.budgets.usage.archived',
+            'personalFinance.budgets.usage.progress',
+            'personalFinance.budgets.amount.actual',
+            'personalFinance.budgets.amount.target',
+            'personalFinance.budgets.amount.exceeded',
+            'personalFinance.budgets.amount.remaining',
+            'personalFinance.budgets.action.saving',
+            'personalFinance.budgets.action.archive',
+            'personalFinance.budgets.action.reactivate',
+            'personalFinance.budgets.empty.title',
+            'personalFinance.budgets.empty.description',
+            'personalFinance.budgets.empty.action',
+        ]) {
+            assert.ok(
+                dictionary.includes(`'${key}':`),
+                `${language} is missing ${key}`,
+            );
         }
     }
 });
