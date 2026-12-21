@@ -20,14 +20,17 @@ export default function WorkspaceQuotaNotice({
 }: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
-    const numberFormat = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
+    const numberFormat = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
     const quotaText =
         limit === null
             ? translate(locale, 'workspace.quota.limitUnknown')
             : numberFormat.format(used) +
               ' / ' +
               numberFormat.format(limit) +
-              ' ' + translate(locale, 'workspace.quota.unit');
+              ' ' +
+              translate(locale, 'workspace.quota.unit');
 
     return (
         <aside
@@ -44,7 +47,11 @@ export default function WorkspaceQuotaNotice({
                         {translate(locale, 'workspace.quota.title')}
                     </p>
                     <p className="mt-1 text-sm leading-7 text-muted-foreground">
-                        {planName ? translate(locale, 'workspace.quota.planPrefix', { name: planName }) : ''}
+                        {planName
+                            ? translate(locale, 'workspace.quota.planPrefix', {
+                                  name: planName,
+                              })
+                            : ''}
                         {mode === 'none'
                             ? translate(locale, 'workspace.quota.noCapacity')
                             : quotaText}

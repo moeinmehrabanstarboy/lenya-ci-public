@@ -52,10 +52,13 @@ export default function WorkspaceTenantSwitcher({
                     }
                     onChange={(event) => switchTenant(event.target.value)}
                     aria-describedby="tenant-switch-help"
-                    dir={direction} className="dashboard-tenant-select h-11 w-full appearance-none rounded-lg border bg-background px-3 ps-9 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70"
+                    dir={direction}
+                    className="dashboard-tenant-select h-11 w-full appearance-none rounded-lg border bg-background px-3 ps-9 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70"
                 >
                     {currentTenant ? null : (
-                        <option value="">{translate(locale, 'workspace.switcher.unselected')}</option>
+                        <option value="">
+                            {translate(locale, 'workspace.switcher.unselected')}
+                        </option>
                     )}
                     {tenants.map((tenant) => (
                         <option key={tenant.id} value={String(tenant.id)}>
@@ -65,7 +68,7 @@ export default function WorkspaceTenantSwitcher({
                 </select>
                 <ChevronDown
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 end-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                 />
             </div>
             <p

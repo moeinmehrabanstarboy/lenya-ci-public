@@ -123,7 +123,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                 ? {
                       href: '/workspaces/' + workspace.id + '/manufacturing',
                       requiresBranchSetup: false,
-                      label: translate(locale, 'workspace.card.open.manufacturing'),
+                      label: translate(
+                          locale,
+                          'workspace.card.open.manufacturing',
+                      ),
                       icon: (
                           <Factory aria-hidden="true" className="me-2 size-4" />
                       ),
@@ -171,7 +174,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                       label:
                           businessType === 'cafe'
                               ? translate(locale, 'workspace.card.open.cafe')
-                              : translate(locale, 'workspace.card.open.restaurant'),
+                              : translate(
+                                    locale,
+                                    'workspace.card.open.restaurant',
+                                ),
                       icon: (
                           <Utensils
                               aria-hidden="true"
@@ -245,7 +251,10 @@ export default function WorkspaceCard({ workspace }: Props) {
         return null;
     })();
     return (
-        <Card dir={direction} className="dashboard-workspace-item flex h-full flex-col">
+        <Card
+            dir={direction}
+            className="dashboard-workspace-item flex h-full flex-col"
+        >
             <CardHeader className="gap-3 p-5">
                 <div className="flex items-start justify-between gap-3">
                     <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -268,18 +277,30 @@ export default function WorkspaceCard({ workspace }: Props) {
                     <div className="flex flex-wrap justify-end gap-2">
                         <span className="rounded-full bg-muted px-3 py-1 text-xs text-foreground">
                             {isPersonal
-                                ? translate(locale, 'workspace.card.badge.personal')
+                                ? translate(
+                                      locale,
+                                      'workspace.card.badge.personal',
+                                  )
                                 : (workspace.workspaceProfile?.name ??
-                                  translate(locale, 'workspace.card.badge.business'))}
+                                  translate(
+                                      locale,
+                                      'workspace.card.badge.business',
+                                  ))}
                         </span>
                         {!isPersonal && workspace.isArchived && (
                             <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
-                                {translate(locale, 'workspace.card.badge.archived')}
+                                {translate(
+                                    locale,
+                                    'workspace.card.badge.archived',
+                                )}
                             </span>
                         )}
                         {!isPersonal && !workspace.isArchived && isViewOnly && (
                             <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
-                                {translate(locale, 'workspace.card.badge.readOnly')}
+                                {translate(
+                                    locale,
+                                    'workspace.card.badge.readOnly',
+                                )}
                             </span>
                         )}
                     </div>
@@ -289,22 +310,46 @@ export default function WorkspaceCard({ workspace }: Props) {
                 </CardTitle>
                 <CardDescription>
                     {isPersonal
-                        ? translate(locale, 'workspace.card.description.personal')
+                        ? translate(
+                              locale,
+                              'workspace.card.description.personal',
+                          )
                         : (workspace.organization?.name ??
-                          translate(locale, 'workspace.card.description.business'))}
+                          translate(
+                              locale,
+                              'workspace.card.description.business',
+                          ))}
                 </CardDescription>
                 {!isPersonal && (
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span className="rounded-full border px-2.5 py-1">
                             {workspace.isCollaborative
-                                ? translate(locale, 'workspace.card.badge.collaborative')
-                                : translate(locale, 'workspace.card.badge.owned')}
+                                ? translate(
+                                      locale,
+                                      'workspace.card.badge.collaborative',
+                                  )
+                                : translate(
+                                      locale,
+                                      'workspace.card.badge.owned',
+                                  )}
                         </span>
                         {workspace.isCollaborative && (
                             <>
-                                <span>{translate(locale, 'workspace.card.role.label', { role: roleLabel })}</span>
+                                <span>
+                                    {translate(
+                                        locale,
+                                        'workspace.card.role.label',
+                                        { role: roleLabel },
+                                    )}
+                                </span>
                                 {workspace.ownerName && (
-                                    <span>{translate(locale, 'workspace.card.owner.label', { owner: workspace.ownerName })}</span>
+                                    <span>
+                                        {translate(
+                                            locale,
+                                            'workspace.card.owner.label',
+                                            { owner: workspace.ownerName },
+                                        )}
+                                    </span>
                                 )}
                             </>
                         )}
@@ -327,12 +372,21 @@ export default function WorkspaceCard({ workspace }: Props) {
                                 onClick={() => setRestoreDialogOpen(true)}
                             >
                                 {restoring
-                                    ? translate(locale, 'workspace.card.restoring')
-                                     : translate(locale, 'workspace.card.restore')}
+                                    ? translate(
+                                          locale,
+                                          'workspace.card.restoring',
+                                      )
+                                    : translate(
+                                          locale,
+                                          'workspace.card.restore',
+                                      )}
                             </Button>
                         ) : (
                             <p className="text-xs leading-5 text-muted-foreground">
-                                {translate(locale, 'workspace.card.restoreOwnerOnly')}
+                                {translate(
+                                    locale,
+                                    'workspace.card.restoreOwnerOnly',
+                                )}
                             </p>
                         )}
                     </div>
@@ -343,18 +397,28 @@ export default function WorkspaceCard({ workspace }: Props) {
                         className="rounded-lg border border-dashed bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground"
                     >
                         {workspace.isReadOnly
-                            ? translate(locale, 'workspace.card.readOnly.subscription')
-                            : translate(locale, 'workspace.card.readOnly.access')}
+                            ? translate(
+                                  locale,
+                                  'workspace.card.readOnly.subscription',
+                              )
+                            : translate(
+                                  locale,
+                                  'workspace.card.readOnly.access',
+                              )}
                     </p>
                 )}
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <span className="inline-flex items-center gap-2">
                         <Building2 aria-hidden="true" className="size-4" />
-                        {isPersonal ? translate(locale, 'workspace.card.personal') : translate(locale, 'workspace.card.branches')}
+                        {isPersonal
+                            ? translate(locale, 'workspace.card.personal')
+                            : translate(locale, 'workspace.card.branches')}
                     </span>
                     {!isPersonal && (
                         <span className="font-medium text-foreground">
-                            {workspace.branches_count.toLocaleString(locale === 'fa' ? 'fa-IR' : locale)}
+                            {workspace.branches_count.toLocaleString(
+                                locale === 'fa' ? 'fa-IR' : locale,
+                            )}
                         </span>
                     )}
                 </div>
@@ -366,7 +430,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                                     aria-hidden="true"
                                     className="me-2 size-4"
                                 />
-                                {translate(locale, 'workspace.card.open.personalFinance')}
+                                {translate(
+                                    locale,
+                                    'workspace.card.open.personalFinance',
+                                )}
                                 <DirectionArrow
                                     aria-hidden="true"
                                     className="ms-auto size-4"
@@ -378,7 +445,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                             role="status"
                             className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground"
                         >
-                            {translate(locale, 'workspace.card.personalFinanceUnavailable')}
+                            {translate(
+                                locale,
+                                'workspace.card.personalFinanceUnavailable',
+                            )}
                         </p>
                     )
                 ) : workspace.canViewFinancialAccounts ? (
@@ -394,7 +464,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                                 aria-hidden="true"
                                 className="me-2 size-4"
                             />
-                            {translate(locale, 'workspace.card.open.financialAccounts')}
+                            {translate(
+                                locale,
+                                'workspace.card.open.financialAccounts',
+                            )}
                             <DirectionArrow
                                 aria-hidden="true"
                                 className="ms-auto size-4"
@@ -437,7 +510,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                                 aria-hidden="true"
                                 className="me-2 size-4"
                             />
-                            {translate(locale, 'workspace.card.open.operations')}
+                            {translate(
+                                locale,
+                                'workspace.card.open.operations',
+                            )}
                             <DirectionArrow
                                 aria-hidden="true"
                                 className="ms-auto size-4"
@@ -460,7 +536,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                                     aria-hidden="true"
                                     className="me-2 size-4"
                                 />
-                                {translate(locale, 'workspace.card.open.manufacturingModule')}
+                                {translate(
+                                    locale,
+                                    'workspace.card.open.manufacturingModule',
+                                )}
                                 <DirectionArrow
                                     aria-hidden="true"
                                     className="ms-auto size-4"
@@ -481,7 +560,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                                     aria-hidden="true"
                                     className="me-2 size-4"
                                 />
-                                {translate(locale, 'workspace.card.open.projectsModule')}
+                                {translate(
+                                    locale,
+                                    'workspace.card.open.projectsModule',
+                                )}
                                 <DirectionArrow
                                     aria-hidden="true"
                                     className="ms-auto size-4"
@@ -502,7 +584,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                                 aria-hidden="true"
                                 className="me-2 size-4"
                             />
-                            {translate(locale, 'workspace.card.open.financialReports')}
+                            {translate(
+                                locale,
+                                'workspace.card.open.financialReports',
+                            )}
                             <DirectionArrow
                                 aria-hidden="true"
                                 className="ms-auto size-4"
@@ -529,7 +614,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                                         aria-hidden="true"
                                         className="me-2 size-4"
                                     />
-                                    {translate(locale, 'workspace.card.manage.workspaceSettings')}
+                                    {translate(
+                                        locale,
+                                        'workspace.card.manage.workspaceSettings',
+                                    )}
                                 </Link>
                             </Button>
                         )}
@@ -546,7 +634,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                                         '/organization'
                                     }
                                 >
-                                    {translate(locale, 'workspace.card.manage.organizationSettings')}
+                                    {translate(
+                                        locale,
+                                        'workspace.card.manage.organizationSettings',
+                                    )}
                                 </Link>
                             </Button>
                         )}
@@ -563,7 +654,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                                         '/branches'
                                     }
                                 >
-                                    {translate(locale, 'workspace.card.manage.branches')}
+                                    {translate(
+                                        locale,
+                                        'workspace.card.manage.branches',
+                                    )}
                                 </Link>
                             </Button>
                         )}
@@ -580,7 +674,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                                         '/members'
                                     }
                                 >
-                                    {translate(locale, 'workspace.card.manage.members')}
+                                    {translate(
+                                        locale,
+                                        'workspace.card.manage.members',
+                                    )}
                                 </Link>
                             </Button>
                         )}
@@ -597,10 +694,23 @@ export default function WorkspaceCard({ workspace }: Props) {
                 onOpenChange={setRestoreDialogOpen}
             >
                 <DialogContent dir={direction} className="sm:max-w-md">
-                    <DialogHeader className={direction === 'rtl' ? 'text-right' : 'text-left'}>
-                        <DialogTitle>{translate(locale, 'workspace.card.restoreDialog.title')}</DialogTitle>
+                    <DialogHeader
+                        className={
+                            direction === 'rtl' ? 'text-right' : 'text-left'
+                        }
+                    >
+                        <DialogTitle>
+                            {translate(
+                                locale,
+                                'workspace.card.restoreDialog.title',
+                            )}
+                        </DialogTitle>
                         <DialogDescription className="leading-7">
-                            {translate(locale, 'workspace.card.restoreDialog.description', { name: workspace.name })}
+                            {translate(
+                                locale,
+                                'workspace.card.restoreDialog.description',
+                                { name: workspace.name },
+                            )}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="gap-2 sm:gap-2">
@@ -610,7 +720,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                             disabled={restoring}
                             onClick={() => setRestoreDialogOpen(false)}
                         >
-                            {translate(locale, 'workspace.card.restoreDialog.cancel')}
+                            {translate(
+                                locale,
+                                'workspace.card.restoreDialog.cancel',
+                            )}
                         </Button>
                         <Button
                             type="button"
