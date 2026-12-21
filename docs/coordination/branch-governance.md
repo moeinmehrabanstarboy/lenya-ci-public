@@ -16,6 +16,7 @@ Only the following branches may receive new assistant development work:
 | 2 | Manufacturing, factory, costing, WIP and project accounting | `assistant-2-manufacturing-costing` | No open PR at audit time |
 | 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | No open PR (PR #68 closed) |
 | 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
+| 3 — Identity & Access Governance | Account security, membership/role lifecycle, actor authorization, privacy boundaries, queue and route reconciliation | `feature/lenya-identity-access-governance` | Not opened; owner approval required |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
 | FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |\n| Flame AI Assistant | Transparent glyph flame, global AI launcher and flame-aligned `/ai` presentation using existing AI contracts | `feature/flame-ai-assistant` | Owner-assigned 2026-12-16; no PR requested |
@@ -27,7 +28,7 @@ The former Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and
 
 ## 2. Frozen branches
 
-Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform`, `feature/lenya-business-dashboards-jack`, and `feature/lenya-ai-experience-faki` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
+Every branch in this repository other than the authorized branches above, the exact owner-assigned `feature/lenya-growth-platform`, `feature/lenya-business-dashboards-jack`, `feature/lenya-ai-experience-faki`, and `feature/lenya-identity-access-governance` branches, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
 
 This includes (but is not limited to) branches with prefixes/names such as:
 - `ai-*`
@@ -257,3 +258,18 @@ Scope and boundaries:
 - Maintain the mission and root checkpoints on this branch.
 
 All new work belongs only on `feature/flame-living-avatar-visi`. Do not push commits to `development` or `main`. The owner explicitly forbids creating a Pull Request or performing a merge, rebase or synchronization as part of this mission. Preserve this branch and all other source histories; no force-push, branch deletion or history rewrite.
+
+
+## 19. Owner-assigned Assistant 3 Identity and Access Governance workstream (2026-12-21)
+
+The project owner explicitly reassigns Assistant 3 to continue the existing `feature/lenya-identity-access-governance` branch. This is a narrow exception to the frozen-branch rule and applies only to identity and access governance.
+
+Scope:
+- Enforce persisted account status at security-sensitive service boundaries, including direct service calls and concurrent disablement.
+- Govern Tenant, Workspace and Branch membership, custom roles, ownership transfer, archive/restore and lifecycle history without destructive loss of audit records.
+- Reconcile actor authorization across financial, AI, integrations, data exchange, platform-admin and business-domain actions.
+- Revalidate user actors and current tenant/workspace scope in scheduled and queued work while preserving explicitly system-owned durable outbox operations.
+- Complete registered-route to middleware/controller/service authorization reconciliation and maintain the route permission matrix.
+- Keep identity export and analytics consent behavior allow-listed and accurately documented; do not invent legal retention requirements or destructive erasure semantics.
+
+Keep all implementation, regression tests, documentation and checkpoint commits on `feature/lenya-identity-access-governance`. Do not modify, merge, rebase, cherry-pick into, or push commits to `development` or `main`. Do not open or merge a PR unless the owner separately requests that exact action. Tests and full verification are deferred until the final stage. Preserve all branch histories; never force-push, rewrite history, delete branches or commit secrets. Update both identity and root checkpoints after each logical slice.
