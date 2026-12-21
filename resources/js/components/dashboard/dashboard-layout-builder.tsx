@@ -7,7 +7,9 @@ import {
     GripVertical,
     LayoutGrid,
     Plus,
+    Redo2,
     RotateCcw,
+    Undo2,
     Save,
     Trash2,
 } from 'lucide-react';
@@ -21,6 +23,7 @@ import {
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { useUndoRedo } from '@/hooks/use-undo-redo';
 import { translate } from '@/lib/locale';
 
 const DEFAULT_WIDGET_ORDER = [
@@ -195,11 +198,13 @@ export default function DashboardLayoutBuilder({
     const [draggingId, setDraggingId] = useState<DashboardWidgetId | null>(null);
     const [dropTargetId, setDropTargetId] =
         useState<DashboardWidgetId | null>(null);
+    const undoRedo = useUndoRedo(layout, setLayout, cloneLayout, 20);
 
     useEffect(() => {
         setLayout(normalizedInitial);
         setSavedLayout(normalizedInitial);
-    }, [normalizedInitial]);
+        undoRedo.reset();
+    }, [normalizedInitial, undoRedo.reset]);
 
     const itemById = useMemo(
         () => new Map(items.map((item) => [item.id, item] as const)),
@@ -222,14 +227,14 @@ export default function DashboardLayoutBuilder({
             Pick<DashboardLayoutProfile, 'name' | 'order' | 'hidden'>
         >,
     ) => {
-        setLayout((current) => ({
-            ...current,
-            profiles: current.profiles.map((profile) =>
-                profile.id === current.activeProfileId
+        undoRedo.commit({
+            ...layout,
+            profiles: layout.profiles.map((profile) =>
+                profile.id === layout.activeProfileId
                     ? { ...profile, ...updates }
                     : profile,
             ),
-        }));
+        });
     };
 
     const moveItem = (
@@ -298,21 +303,21 @@ export default function DashboardLayoutBuilder({
             hidden: [...activeProfile.hidden],
         };
 
-        setLayout((current) => ({
+        undoRedo.commit({
             activeProfileId: profile.id,
-            profiles: [...current.profiles, profile],
-        }));
+            profiles: [...layout.profiles, profile],
+        });
     };
 
     const deleteActiveProfile = () => {
         if (activeProfile.id === 'default') return;
 
-        setLayout((current) => ({
+        undoRedo.commit({
             activeProfileId: 'default',
-            profiles: current.profiles.filter(
+            profiles: layout.profiles.filter(
                 (profile) => profile.id !== activeProfile.id,
             ),
-        }));
+        });
     };
 
     const handleDragStart = (
@@ -354,6 +359,7 @@ export default function DashboardLayoutBuilder({
                 onStart: () => setSaving(true),
                 onSuccess: () => {
                     setSavedLayout(nextLayout);
+                    undoRedo.reset();
                     toast.success(translate(locale, 'dashboard.layout.saved'));
                 },
                 onError: () => {
@@ -387,10 +393,10 @@ export default function DashboardLayoutBuilder({
                         <select
                             value={layout.activeProfileId}
                             onChange={(event) =>
-                                setLayout((current) => ({
-                                    ...current,
+                                undoRedo.commit({
+                                    ...layout,
                                     activeProfileId: event.target.value,
-                                }))
+                                })
                             }
                             aria-label={translate(
                                 locale,
@@ -512,14 +518,42 @@ export default function DashboardLayoutBuilder({
                                 type="button"
                                 variant="ghost"
                                 size="sm"
+                                disabled={!undoRedo.canUndo || saving}
+                                onClick={undoRedo.undo}
+                            >
+                                <Undo2
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                                {translate(locale, 'dashboard.layout.undo')}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={!undoRedo.canRedo || saving}
+                                onClick={undoRedo.redo}
+                            >
+                                <Redo2
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                                {translate(locale, 'dashboard.layout.redo')}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
                                 disabled={!hasChanges || saving}
-                                onClick={() => setLayout(cloneLayout(savedLayout))}
+                                onClick={() =>
+                                    undoRedo.commit(cloneLayout(savedLayout))
+                                }
                             >
                                 <RotateCcw
                                     aria-hidden="true"
                                     className="size-4"
                                 />
-                                {translate(locale, 'dashboard.layout.undo')}
+                                {translate(locale, 'dashboard.layout.revert')}
                             </Button>
                             <Button
                                 type="button"
