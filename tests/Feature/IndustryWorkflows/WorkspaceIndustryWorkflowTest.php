@@ -4360,6 +4360,66 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('reserved', $reserved->status);
     }
 
+    public function test_medical_practice_administrative_appointments_respect_workspace_duration_limit(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'maximum_appointment_duration_minutes' => 60,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $appointment = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'appointment',
+            'idempotency_key' => 'industry-workflow.medical-appointment-limit.0001',
+            'details' => [
+                'practitioner' => 'ارائه‌دهنده نمونه',
+                'appointment_type' => 'اداری',
+                'scheduled_at' => '2027-01-22 10:00:00',
+                'duration_minutes' => 90,
+                'confirmation_reference' => 'MEDICAL-CONFIRM-001',
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $appointment,
+                $owner,
+                'confirmed',
+                1,
+                'industry-workflow.medical-appointment-too-long.0001',
+            );
+            $this->fail('The configured maximum duration must block an overlong administrative appointment.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.duration_minutes', $exception->errors());
+        }
+
+        $shortAppointment = $service->updateDetails(
+            $workspace,
+            $branch,
+            $appointment,
+            $owner,
+            ['duration_minutes' => 60],
+            1,
+            'industry-workflow.medical-appointment-duration.0001',
+        );
+        $confirmed = $service->transition(
+            $workspace,
+            $branch,
+            $shortAppointment,
+            $owner,
+            'confirmed',
+            2,
+            'industry-workflow.medical-appointment-confirmed.0001',
+        );
+
+        $this->assertSame('confirmed', $confirmed->status);
+        $this->assertSame(3, (int) $confirmed->revision);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();

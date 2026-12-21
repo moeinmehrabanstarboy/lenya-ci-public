@@ -44,6 +44,7 @@ final class IndustryPackRegistry
                 'recycling' => 'recycling.traceability',
                 'hair_salon' => 'hair_salon.appointments',
                 'property_agency' => 'property_agency.pipeline',
+                'medical_practice' => 'medical_practice.administrative_appointments',
                 default => in_array('rental', $modules, true)
                     ? 'rental.operations'
                     : 'workspace.reporting_preferences',

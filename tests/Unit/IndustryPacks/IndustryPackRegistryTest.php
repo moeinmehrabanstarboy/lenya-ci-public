@@ -242,6 +242,9 @@ final class IndustryPackRegistryTest extends TestCase
                 'beauty_clinic.appointments',
                 'wood_mdf.production',
                 'recycling.traceability',
+                'hair_salon.appointments',
+                'property_agency.pipeline',
+                'medical_practice.administrative_appointments',
             ],
             IndustryPackSettingsSchemaRegistry::ids(),
         );
@@ -280,6 +283,10 @@ final class IndustryPackRegistryTest extends TestCase
             'recycling.traceability',
             $registry->forProfile('industrial.recycling')->toArray()['settings_schema'],
         );
+        $this->assertSame(
+            'medical_practice.administrative_appointments',
+            $registry->forProfile('commercial.medical_practice')->toArray()['settings_schema'],
+        );
     }
 
     #[Test]
@@ -290,6 +297,7 @@ final class IndustryPackRegistryTest extends TestCase
         $bakery = IndustryPackSettingsSchemaRegistry::defaults('bakery_grains.production');
         $woodMdf = IndustryPackSettingsSchemaRegistry::defaults('wood_mdf.production');
         $recycling = IndustryPackSettingsSchemaRegistry::defaults('recycling.traceability');
+        $medicalAppointments = IndustryPackSettingsSchemaRegistry::defaults('medical_practice.administrative_appointments');
 
         $this->assertTrue($distribution['allow_partial_delivery']);
         $this->assertFalse($distribution['require_proof_of_delivery']);
@@ -299,6 +307,7 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertSame(100, $bakery['maximum_waste_percentage']);
         $this->assertSame(100, $woodMdf['maximum_waste_percentage']);
         $this->assertFalse($recycling['require_source_reference_before_weighing']);
+        $this->assertSame(480, $medicalAppointments['maximum_appointment_duration_minutes']);
 
         $this->expectException(InvalidArgumentException::class);
         IndustryPackSettingsSchemaRegistry::normalize(
@@ -325,6 +334,16 @@ final class IndustryPackRegistryTest extends TestCase
         IndustryPackSettingsSchemaRegistry::normalize(
             'recycling.traceability',
             ['allow_hazardous_materials' => true],
+        );
+    }
+
+    #[Test]
+    public function medical_appointment_settings_reject_a_duration_above_the_domain_maximum(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        IndustryPackSettingsSchemaRegistry::normalize(
+            'medical_practice.administrative_appointments',
+            ['maximum_appointment_duration_minutes' => 481],
         );
     }
 
@@ -563,7 +582,7 @@ final class IndustryPackRegistryTest extends TestCase
 
         foreach ($expected as $profileId => $schemaId) {
             $manifest = $registry->forProfile($profileId);
-            $this->assertSame('1.12.0', $manifest->version());
+            $this->assertSame('1.15.0', $manifest->version());
             $this->assertSame($schemaId, $manifest->toArray()['settings_schema']);
             $this->assertTrue(IndustryPackSettingsSchemaRegistry::has($schemaId));
 
@@ -599,7 +618,7 @@ final class IndustryPackRegistryTest extends TestCase
         $salon = $registry->forProfile('commercial.hair_salon');
         $property = $registry->forProfile('commercial.property_agency');
 
-        $this->assertSame('1.14.0', $salon->version());
+        $this->assertSame('1.15.0', $salon->version());
         $this->assertSame('hair_salon.appointments', $salon->toArray()['settings_schema']);
         $this->assertSame('property_agency.pipeline', $property->toArray()['settings_schema']);
 

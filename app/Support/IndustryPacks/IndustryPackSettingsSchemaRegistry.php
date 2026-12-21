@@ -340,6 +340,29 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'medical_practice.administrative_appointments' => [
+            'label' => 'تنظیمات نوبت‌دهی اداری مطب',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'maximum_appointment_duration_minutes' => [
+                    'type' => 'integer',
+                    'label' => 'حداکثر مدت نوبت اداری (دقیقه)',
+                    'min' => 5,
+                    'max' => 480,
+                    'default' => 480,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool

@@ -1778,6 +1778,21 @@ final class WorkspaceIndustryWorkflowService
             ]);
         }
 
+        if (
+            $item->domain_key === 'medical_practice'
+            && $item->record_type === 'appointment'
+            && $toStatus === 'confirmed'
+        ) {
+            $maximumDuration = (int) ($settings['maximum_appointment_duration_minutes'] ?? 480);
+            $duration = (int) ($details['duration_minutes'] ?? 0);
+
+            if ($duration > $maximumDuration) {
+                throw ValidationException::withMessages([
+                    'details.duration_minutes' => 'مدت نوبت اداری از سقف تعیین‌شده در تنظیمات این مطب بیشتر است.',
+                ]);
+            }
+        }
+
         if ($item->domain_key === 'hair_salon' && $item->record_type === 'appointment') {
             if ($toStatus === 'confirmed') {
                 $maximumDuration = (int) ($settings['maximum_appointment_duration_minutes'] ?? 600);
