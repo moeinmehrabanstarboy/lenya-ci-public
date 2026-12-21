@@ -436,7 +436,7 @@ final class DataExchangeWorkflowTest extends TestCase
         $exports->download($workspaceId, $exportId, $staff);
     }
 
-    public function test_branch_scoped_inventory_traceability_and_movement_exports_preserve_privacy(): void
+    public function test_branch_scoped_inventory_balance_movement_and_event_exports_preserve_privacy(): void
     {
         Storage::fake('local');
         Bus::fake();
