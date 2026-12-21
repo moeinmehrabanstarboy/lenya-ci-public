@@ -133,7 +133,7 @@ export default function PrivacySettings({
                                 onClick={() => setConsent(true)}
                             >
                                 {enableForm.processing
-                                    ? 'در حال ذخیره...'
+                                    ? translate(locale, 'privacy.action.saving')
                                     : translate(
                                           locale,
                                           'privacy.action.enable',
