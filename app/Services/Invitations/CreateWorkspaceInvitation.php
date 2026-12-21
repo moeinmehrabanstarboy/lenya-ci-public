@@ -78,7 +78,28 @@ class CreateWorkspaceInvitation
 
             $existingUser = User::query()
                 ->whereRaw('LOWER(email) = ?', [$email])
+                ->lockForUpdate()
                 ->first();
+
+            if ($existingUser?->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'email' => 'حساب غیرفعال را نمی‌توان به فضای کاری دعوت کرد.',
+                ]);
+            }
+
+            if ($existingUser) {
+                $existingTenantMembership = DB::table('tenant_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('user_id', $existingUser->getKey())
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existingTenantMembership && $existingTenantMembership->status !== 'active') {
+                    throw ValidationException::withMessages([
+                        'email' => 'ابتدا مالک حساب باید عضویت Tenant این کاربر را فعال کند؛ دعوت فضای کاری به‌تنهایی دسترسی Tenant را بازنمی‌گرداند.',
+                    ]);
+                }
+            }
 
             if (
                 $existingUser
