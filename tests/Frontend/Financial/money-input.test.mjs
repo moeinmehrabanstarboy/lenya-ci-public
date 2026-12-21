@@ -42,7 +42,7 @@ void test('limits fractional digits and ignores unsupported characters', () => {
     assert.equal(normalizeMoneyInput('abc'), '');
 });
 
-void test('money input component exposes accessible live toman preview and reduced-motion styling', async () => {
+void test('money input component exposes translated live toman preview and reduced-motion styling', async () => {
     const { readFile } = await import('node:fs/promises');
     const path = await import('node:path');
     const component = await readFile(
@@ -56,13 +56,13 @@ void test('money input component exposes accessible live toman preview and reduc
         path.resolve(process.cwd(), 'resources/css/money-input.css'),
         'utf8',
     );
-    assert.match(component, /نمایش به تومان/);
+    assert.match(component, /translate\(locale, 'moneyInput\.' \+ key/);
     assert.ok(
         component.includes(
             'const shouldShowToman = showTomanEquivalent ?? true',
         ),
     );
-    assert.match(component, /معادل تومان فقط برای مبالغ ریالی محاسبه می‌شود/);
+    assert.match(component, /translate\(locale, 'moneyInput\.error\.' \+ key/);
     assert.match(component, /aria-live="polite"/);
     assert.match(component, /setCustomValidity/);
     assert.match(styles, /prefers-reduced-motion/);

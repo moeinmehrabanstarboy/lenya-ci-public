@@ -48,13 +48,13 @@ function isDecimalToken(character, locale, decimalSeparator) {
     return (
         character === decimalSeparator ||
         character === '٫' ||
-        (normalizeLocale(locale) === 'fa' && character === '.')
+        character === '.'
     );
 }
 
 export function normalizeMoneyInput(value, maximumFractionDigits = 4, locale = 'fa') {
     const normalizedLocale = normalizeLocale(locale);
-    const { decimal: decimalSeparator } = localeSeparators(normalizedLocale);
+    const { decimal: decimalSeparator, group: groupSeparator } = localeSeparators(normalizedLocale);
     const fractionLimit = Math.max(0, Math.floor(maximumFractionDigits));
     let whole = '';
     let fraction = '';
@@ -73,13 +73,13 @@ export function normalizeMoneyInput(value, maximumFractionDigits = 4, locale = '
         }
 
         if (isDecimalToken(character, normalizedLocale, decimalSeparator)) {
-            if (!hasDecimal && fractionLimit > 0) hasDecimal = true;
+            if (!hasDecimal) hasDecimal = true;
             continue;
         }
 
         // All supported locale grouping marks are discarded, never treated as decimals.
         if (
-            character === localeSeparators(normalizedLocale).group ||
+            character === groupSeparator ||
             character === ',' ||
             character === '.' ||
             character === '٬' ||

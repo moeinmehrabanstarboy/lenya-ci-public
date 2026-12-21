@@ -41,7 +41,7 @@ final class LocaleCalendar
         }
 
         if (! preg_match('/^(\\d{4})-(0[1-9]|1[0-2])$/', $monthKey, $matches)) {
-            throw new \\InvalidArgumentException('Invalid calendar month key.');
+            throw new \InvalidArgumentException('Invalid calendar month key.');
         }
 
         if ($locale === 'fa') {
@@ -62,7 +62,7 @@ final class LocaleCalendar
             $timezone,
         );
         if (! $start instanceof CarbonImmutable) {
-            throw new \\InvalidArgumentException('Invalid Gregorian month key.');
+            throw new \InvalidArgumentException('Invalid Gregorian month key.');
         }
 
         $end = $start->addMonth();
