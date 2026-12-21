@@ -280,3 +280,32 @@ Continue the service-level authorization audit for remaining Workspace, financia
 - Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
 - Mission branch immediately before this checkpoint update: `ba28f3c2ccae1c0b6fe507a8e0845cf0f1d13857`.
 - Compare snapshot: diverged, 309 commits ahead / 171 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. This is expected parallel development drift; no reconciliation was performed. Keep all further work on this branch only.
+
+### Continuation checkpoint — 2026-12-21
+
+- Latest observed branch head before this checkpoint write: `52785e14743393d31da1f6a3062ccc41e14d104e` (`test(identity): fix workspace leave authorization test imports`).
+- Protected references: `development=9377521d99a3cda419b2ca7401a76d8036c9963a`; `main=0339f608ea3055254128e7008210a1311838a14d`. The branch compare is diverged: 305 commits ahead / 169 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was changed; no rebase, merge, cherry-pick, or PR merge was performed.
+- Additional service-level hardening in this continuation:
+  - Web-session account state is re-read from `users.disabled_at`; personal Tenant provisioning rejects disabled accounts.
+  - Workspace and financial authorization lock the persisted account during authorization transactions, including safe role/member reductions; custom-role deletion remains possible in read-only workspaces.
+  - Audit writes recheck and lock the actor inside the audit transaction and require an enabled account plus active Tenant membership, retaining the narrow own-invitation-decline exception.
+  - User activity writes validate the source audit event, account state, and active Tenant membership; the own-invitation decline exception is retained.
+  - User preferences, private/workspace AI-memory mutations, and platform points credits/debits recheck the persisted account under lock. Idempotent points operation retries remain read-only and repeatable.
+  - Ownership acceptance cancels a pending transfer if the original sender account was disabled before acceptance.
+  - Gaming branch discovery and selected AI tool-discovery contexts require enabled accounts and active membership at the relevant scope.
+  - Account export includes allow-listed preferences and unexpired private AI memories owned by the account; it continues to exclude conversation transcripts, arbitrary memory metadata, shared financial/operational records, credentials, and other members' audit data. Non-expiring private-memory rows are included.
+  - Telemetry persistence rejects disabled accounts; configured retention days are bounded before event pruning.
+- New regression coverage added/extended for stale disabled sessions, direct Tenant provisioning, private-memory operations, preferences, points debit/credit, activity provenance and membership, audit actor status, gaming branch discovery, ownership transfer after sender disable, and export scope.
+- Representative changed files include `EnsureAccountIsActive.php`, `ProvisionPersonalTenant.php`, `WorkspaceAuthorization.php`, `FinancialAccountAuthorization.php`, `RecordAuditEvent.php`, `RecordUserActivityEvent.php`, `MemoryService.php`, `UserPreferenceService.php`, `PointsLedgerService.php`, `RespondToWorkspaceOwnershipTransfer.php`, `PrivacySettingsController.php`, the identity route matrix, and corresponding Feature tests.
+- **No tests were run.** All PHPUnit, migrations, concurrency, PHP formatting/static analysis, frontend, browser, security, CI, and production-build validation remains reserved for the final stage.
+
+#### Remaining work
+
+1. Finish route-list-to-controller/service reconciliation for every registered non-public route; the current matrix is a source review, not yet a full `route:list` proof.
+2. Continue remaining integration, financial, AI and platform-admin direct service entry points, especially queued jobs and lifecycle actions that may run after a user or membership state changes.
+3. Document the exact boundary of identity export versus a comprehensive legal data-subject export. Account anonymization and erasure policy remain deferred; no legal retention period or destructive behavior is assumed.
+4. Run the full SQLite/MySQL, concurrency, backend, frontend, static-analysis, security and production-build suite only after implementation is complete, then record exact results and fix confirmed failures.
+
+#### Next exact action
+
+Continue auditing queued and scheduled operations that accept user IDs or persisted actors, then finish registered-route reconciliation. Keep all work on `feature/lenya-identity-access-governance`; do not rebase, merge, or touch `development` or `main` without explicit authorization.
