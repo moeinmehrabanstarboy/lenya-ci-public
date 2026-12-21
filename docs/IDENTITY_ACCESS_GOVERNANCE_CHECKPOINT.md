@@ -309,3 +309,17 @@ Continue the service-level authorization audit for remaining Workspace, financia
 #### Next exact action
 
 Continue auditing queued and scheduled operations that accept user IDs or persisted actors, then finish registered-route reconciliation. Keep all work on `feature/lenya-identity-access-governance`; do not rebase, merge, or touch `development` or `main` without explicit authorization.
+
+### Queued operation identity revalidation — 2026-12-21
+
+- Latest branch head before this checkpoint update: `77b83a2fe2b74544e497e96f8474ec877d331bad`.
+- Latest observed protected refs: `development=135136507de435b6f05b7deadbf2af6cdb2eaa2f`; `main=0339f608ea3055254128e7008210a1311838a14d`. GitHub comparison remains diverged: 320 commits ahead / 185 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch updates, merge, rebase, cherry-pick or PR merge were performed.
+- `DataImportService` now rechecks and locks the creator account and verifies active Tenant/Workspace memberships, writable permission, Workspace state and workspace-wide scope inside upload, mapping, confirmation, batch-preparation, final validation and every row-write transaction. Worker failure auditing is system-attributed, so a disabled/revoked creator cannot prevent the failure state from being recorded.
+- `DataExportService` now rechecks and locks creator identity and active memberships at each export heartbeat and again in the transaction that finalizes the generated file. The creator's current permission and branch scope must remain valid and match the scope used to generate the file; otherwise the partial file is removed and the job is failed.
+- Regression coverage added to `tests/Feature/DataExchange/DataExchangeWorkflowTest.php` for disabling an Import creator after job authorization but before its first row write, and disabling an Export creator between initial job context and final file completion. These tests are authored but **not run**.
+- Other queued jobs reviewed in this pass: tax submission/reconciliation, SMS/webhook delivery, SMS provider reports, AI knowledge ingestion and loyalty campaign awards. The latter are system-owned durable business/outbox actions and do not carry an interactive actor identity in the job payload; no unsupported account-to-customer identity relationship was assumed. Their data/tenant/workspace scoping remains a separate validation concern.
+- Tests remain intentionally deferred: no PHPUnit, MySQL/SQLite concurrency, migration, static-analysis, frontend, browser, security or production-build execution has occurred.
+
+#### Next exact action
+
+Continue auditing scheduled/system queue jobs for tenant/workspace lifecycle validity and registered-route reconciliation; retain the existing explicit distinction between user-authorized work and durable business outbox/system processing. Keep all changes on `feature/lenya-identity-access-governance`; integration remains unauthorized.
