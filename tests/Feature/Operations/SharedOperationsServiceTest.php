@@ -3792,6 +3792,21 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertNotNull($lotRow);
         $this->assertStringContainsString('MANUAL-TRACE-LOT-001', (string) $lotRow->traceability_summary);
 
+        $traceabilityRows = $page['records']['traceabilityUnits']->items();
+        $lotTraceabilityRow = collect($traceabilityRows)->firstWhere('id', $lotUnitId);
+        $this->assertNotNull($lotTraceabilityRow);
+        $this->assertSame('5.0000', (string) $lotTraceabilityRow->remaining_quantity);
+        $this->assertSame('3.0000', (string) $lotTraceabilityRow->reserved_quantity);
+        $this->assertSame('2.0000', (string) $lotTraceabilityRow->available_quantity);
+
+        foreach ($serialUnitIds as $serialUnitId) {
+            $serialTraceabilityRow = collect($traceabilityRows)->firstWhere('id', $serialUnitId);
+            $this->assertNotNull($serialTraceabilityRow);
+            $this->assertSame('1.0000', (string) $serialTraceabilityRow->remaining_quantity);
+            $this->assertSame('1.0000', (string) $serialTraceabilityRow->reserved_quantity);
+            $this->assertSame('0.0000', (string) $serialTraceabilityRow->available_quantity);
+        }
+
         try {
             $service->reserveManualInventory($workspace->getKey(), $owner, [
                 'warehouse_id' => $warehouse,
