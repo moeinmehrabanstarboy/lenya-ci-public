@@ -485,11 +485,17 @@ final class WorkspaceIndustryWorkflowService
                 'due_on',
                 'quantity',
                 'unit',
+                'details',
                 'created_at',
                 'updated_at',
             ]);
 
-        return ['count' => $count, 'query' => $query, 'recordTypes' => $definition['record_types']];
+        return [
+            'count' => $count,
+            'query' => $query,
+            'recordTypes' => $definition['record_types'],
+            'domainKey' => $definition['key'],
+        ];
     }
 
     public function create(Workspace $workspace, Branch $branch, User $actor, array $data): IndustryWorkflowItem
