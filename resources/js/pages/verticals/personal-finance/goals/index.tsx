@@ -61,7 +61,11 @@ function decimalFromUnits(value: bigint): string {
 }
 
 function money(value: string, currency: string, locale: string): string {
-    return formatCurrencyAmountInLocale(value, currency, locale as 'fa' | 'en' | 'zh' | 'fr' | 'ru');
+    return formatCurrencyAmountInLocale(
+        value,
+        currency,
+        locale as 'fa' | 'en' | 'zh' | 'fr' | 'ru',
+    );
 }
 
 function dateLabel(value: string, locale: string): string {
@@ -156,14 +160,15 @@ export default function PersonalFinanceGoals({
                     setStatusFeedback({
                         type: 'status',
                         message: t(
-                            goal.isActive ? 'status.archived' : 'status.reactivated',
+                            goal.isActive
+                                ? 'status.archived'
+                                : 'status.reactivated',
                         ),
                     }),
                 onError: () =>
                     setStatusFeedback({
                         type: 'alert',
-                        message:
-                            t('status.error'),
+                        message: t('status.error'),
                     }),
                 onFinish: () => {
                     statusMutationRef.current = false;
@@ -271,9 +276,12 @@ export default function PersonalFinanceGoals({
                                     options={accounts.map((account) => ({
                                         value: String(account.id),
                                         label: account.name,
-                                        description: t('field.accountDescription', {
-                                            currency: account.currency,
-                                        }),
+                                        description: t(
+                                            'field.accountDescription',
+                                            {
+                                                currency: account.currency,
+                                            },
+                                        ),
                                         metadata: account.currency,
                                         tone: 'emerald',
                                     }))}
@@ -304,7 +312,10 @@ export default function PersonalFinanceGoals({
                                         type="date"
                                         value={form.data.target_date}
                                         onChange={(event) =>
-                                            form.setData('target_date', event.target.value)
+                                            form.setData(
+                                                'target_date',
+                                                event.target.value,
+                                            )
                                         }
                                     />
                                 ) : (
@@ -312,7 +323,10 @@ export default function PersonalFinanceGoals({
                                         type="date"
                                         value={form.data.target_date}
                                         onChange={(event) =>
-                                            form.setData('target_date', event.target.value)
+                                            form.setData(
+                                                'target_date',
+                                                event.target.value,
+                                            )
                                         }
                                     />
                                 )}
@@ -381,9 +395,13 @@ export default function PersonalFinanceGoals({
                                                 <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
                                                     {goal.isActive
                                                         ? reached
-                                                            ? t('status.completed')
+                                                            ? t(
+                                                                  'status.completed',
+                                                              )
                                                             : t('status.active')
-                                                        : t('status.archivedLabel')}
+                                                        : t(
+                                                              'status.archivedLabel',
+                                                          )}
                                                 </span>
                                             </div>
                                             <p className="mt-1 text-sm text-muted-foreground">
@@ -394,7 +412,10 @@ export default function PersonalFinanceGoals({
                                                 <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                                                     <CalendarClock className="size-3.5" />{' '}
                                                     {t('card.dueDate')}{' '}
-                                                    {dateLabel(goal.targetDate, locale)}
+                                                    {dateLabel(
+                                                        goal.targetDate,
+                                                        locale,
+                                                    )}
                                                 </p>
                                             )}
                                         </div>
@@ -449,15 +470,20 @@ export default function PersonalFinanceGoals({
                                     <div className="flex justify-between gap-2 text-xs text-muted-foreground">
                                         <span>
                                             {t('card.percentComplete', {
-                                                value: new Intl.NumberFormat(locale, {
-                                                    maximumFractionDigits: 1,
-                                                }).format(Math.max(0, progress)),
+                                                value: new Intl.NumberFormat(
+                                                    locale,
+                                                    {
+                                                        maximumFractionDigits: 1,
+                                                    },
+                                                ).format(Math.max(0, progress)),
                                             })}
                                         </span>
                                         <span>
                                             {reached
                                                 ? t('card.achieved')
-                                                : t('card.remaining', { amount: remainingText })}
+                                                : t('card.remaining', {
+                                                      amount: remainingText,
+                                                  })}
                                         </span>
                                     </div>
                                     <div className="flex justify-end border-t pt-3">
@@ -482,9 +508,7 @@ export default function PersonalFinanceGoals({
                 ) : (
                     <div className="rounded-xl border border-dashed p-8 text-center">
                         <Target className="mx-auto size-7 text-muted-foreground" />
-                        <p className="mt-3 font-medium">
-                            {t('empty.title')}
-                        </p>
+                        <p className="mt-3 font-medium">{t('empty.title')}</p>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {t('empty.description')}
                         </p>

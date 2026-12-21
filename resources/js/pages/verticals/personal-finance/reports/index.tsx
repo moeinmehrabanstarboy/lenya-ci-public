@@ -128,7 +128,9 @@ export default function PersonalFinanceReports({
         if (locale === 'fa') {
             const monthKey = 'month.' + String(month).padStart(2, '0');
 
-            return t(monthKey) + ' ' + new Intl.NumberFormat('fa-IR').format(year);
+            return (
+                t(monthKey) + ' ' + new Intl.NumberFormat('fa-IR').format(year)
+            );
         }
 
         return new Intl.DateTimeFormat(locale, {
@@ -144,9 +146,7 @@ export default function PersonalFinanceReports({
     function applyFilters(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!from || !to || from > to) {
-            setErrors(
-                t('error.invalidRange'),
-            );
+            setErrors(t('error.invalidRange'));
             return;
         }
         setErrors(null);
@@ -156,10 +156,7 @@ export default function PersonalFinanceReports({
             {
                 preserveScroll: true,
                 replace: true,
-                onError: () =>
-                    setErrors(
-                        t('error.load'),
-                    ),
+                onError: () => setErrors(t('error.load')),
             },
         );
     }
@@ -176,7 +173,8 @@ export default function PersonalFinanceReports({
                         href={'/personal-finance/reports/export?' + query}
                         download
                     >
-                        <Download className="ms-2 size-4" /> {t('action.export')}
+                        <Download className="ms-2 size-4" />{' '}
+                        {t('action.export')}
                     </a>
                 </Button>
             }
@@ -239,7 +237,9 @@ export default function PersonalFinanceReports({
                         <section key={item.currency} className="space-y-3">
                             <div className="flex items-center gap-2 text-sm font-semibold">
                                 <Wallet className="size-4" />{' '}
-                                {t('summary.currency', { currency: item.currency })}
+                                {t('summary.currency', {
+                                    currency: item.currency,
+                                })}
                             </div>
                             <div className="grid gap-3 sm:grid-cols-3">
                                 <MetricCard
@@ -321,17 +321,27 @@ export default function PersonalFinanceReports({
                                                     <div className="flex h-28 w-full items-end justify-center gap-1">
                                                         <div
                                                             role="img"
-                                                            aria-label={
-                                                                t('chart.incomeAria', {
-                                                                    month: monthLabel(row.period),
-                                                                    amount: amount(row.incomeTotal, group.currency),
-                                                                })
-                                                            }
-                                                            title={
-                                                                t('chart.incomeTitle', {
-                                                                    amount: amount(row.incomeTotal, group.currency),
-                                                                })
-                                                            }
+                                                            aria-label={t(
+                                                                'chart.incomeAria',
+                                                                {
+                                                                    month: monthLabel(
+                                                                        row.period,
+                                                                    ),
+                                                                    amount: amount(
+                                                                        row.incomeTotal,
+                                                                        group.currency,
+                                                                    ),
+                                                                },
+                                                            )}
+                                                            title={t(
+                                                                'chart.incomeTitle',
+                                                                {
+                                                                    amount: amount(
+                                                                        row.incomeTotal,
+                                                                        group.currency,
+                                                                    ),
+                                                                },
+                                                            )}
                                                             className="w-3 rounded-t bg-primary"
                                                             style={{
                                                                 height:
@@ -351,17 +361,27 @@ export default function PersonalFinanceReports({
                                                         />
                                                         <div
                                                             role="img"
-                                                            aria-label={
-                                                                t('chart.expenseAria', {
-                                                                    month: monthLabel(row.period),
-                                                                    amount: amount(row.expenseTotal, group.currency),
-                                                                })
-                                                            }
-                                                            title={
-                                                                t('chart.expenseTitle', {
-                                                                    amount: amount(row.expenseTotal, group.currency),
-                                                                })
-                                                            }
+                                                            aria-label={t(
+                                                                'chart.expenseAria',
+                                                                {
+                                                                    month: monthLabel(
+                                                                        row.period,
+                                                                    ),
+                                                                    amount: amount(
+                                                                        row.expenseTotal,
+                                                                        group.currency,
+                                                                    ),
+                                                                },
+                                                            )}
+                                                            title={t(
+                                                                'chart.expenseTitle',
+                                                                {
+                                                                    amount: amount(
+                                                                        row.expenseTotal,
+                                                                        group.currency,
+                                                                    ),
+                                                                },
+                                                            )}
                                                             className="w-3 rounded-t bg-amber-500"
                                                             style={{
                                                                 height:
