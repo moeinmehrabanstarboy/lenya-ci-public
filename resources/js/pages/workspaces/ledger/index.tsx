@@ -11,6 +11,7 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 
 type EntryType = 'income' | 'expense' | 'transfer' | 'journal' | 'reversal';
@@ -362,6 +363,10 @@ export default function WorkspaceLedger({
         transaction.post('/workspaces/' + workspace.id + '/ledger', {
             preserveScroll: true,
             onSuccess: () => {
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.ledger.transaction.record',
+                );
                 transaction.reset(
                     'amount',
                     'financial_account_id',
@@ -379,7 +384,13 @@ export default function WorkspaceLedger({
         event.preventDefault();
         category.post('/workspaces/' + workspace.id + '/financial-categories', {
             preserveScroll: true,
-            onSuccess: () => category.reset('name'),
+            onSuccess: () => {
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.financial-category.create',
+                );
+                category.reset('name');
+            },
         });
     }
 
@@ -387,7 +398,13 @@ export default function WorkspaceLedger({
         event.preventDefault();
         costCenter.post('/workspaces/' + workspace.id + '/cost-centers', {
             preserveScroll: true,
-            onSuccess: () => costCenter.reset(),
+            onSuccess: () => {
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.cost-center.create',
+                );
+                costCenter.reset();
+            },
         });
     }
 
