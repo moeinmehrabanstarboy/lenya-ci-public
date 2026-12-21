@@ -288,6 +288,13 @@ class SharedOperationsServiceTest extends TestCase
             'status' => 'active',
         ]);
 
+        $branchC = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از دسترس',
+            'code' => 'OPS-HIDDEN',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
         $manager = User::factory()->create();
         $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
         $workspace->users()->attach($manager->getKey(), [
@@ -321,6 +328,12 @@ class SharedOperationsServiceTest extends TestCase
             'branch_id' => $branchB->getKey(),
         ]);
 
+        $warehouseC = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-SCOPE-C',
+            'name' => 'انبار شعبه خارج از دسترس',
+            'branch_id' => $branchC->getKey(),
+        ]);
+
         app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
             'product_id' => $product,
             'warehouse_id' => $warehouseA,
@@ -334,6 +347,24 @@ class SharedOperationsServiceTest extends TestCase
             'direction' => 'in',
             'quantity' => '9.0000',
             'idempotency_key' => 'branch-scope-stock-b',
+        ]);
+
+        $traceProduct = $this->product($owner, $workspace, 'BRANCH-TRACE-SKU', 'lot');
+        app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $traceProduct,
+            'warehouse_id' => $warehouseA,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'lot_number' => 'LOT-VISIBLE-A',
+            'idempotency_key' => 'branch-scope-trace-a',
+        ]);
+        app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $traceProduct,
+            'warehouse_id' => $warehouseC,
+            'direction' => 'in',
+            'quantity' => '7.0000',
+            'lot_number' => 'LOT-HIDDEN-C',
+            'idempotency_key' => 'branch-scope-trace-c',
         ]);
 
         $page = app(SharedOperationsService::class)->pageData(
@@ -358,7 +389,16 @@ class SharedOperationsServiceTest extends TestCase
             $page['records']['branches']->pluck('id')->map(static fn ($id): int => (int) $id)->sort()->values()->all(),
         );
         $this->assertSame(2, $page['records']['balances']->total());
-        $this->assertSame(2, $page['records']['movements']->total());
+        $this->assertSame(4, $page['records']['movements']->total());
+        $this->assertSame(1, $page['records']['traceabilityUnits']->total());
+        $this->assertSame(1, $page['records']['traceabilityEvents']->total());
+        $visibleTrace = $page['records']['traceabilityUnits']->items()[0];
+        $visibleEvent = $page['records']['traceabilityEvents']->items()[0];
+        $this->assertSame('LOT-VISIBLE-A', $visibleTrace->lot_number);
+        $this->assertNotSame('LOT-HIDDEN-C', $visibleTrace->lot_number);
+        $this->assertSame('LOT-VISIBLE-A', $visibleEvent->lot_number);
+        $this->assertFalse(isset($visibleEvent->from_warehouse_name));
+        $this->assertFalse(isset($visibleEvent->to_warehouse_name));
         $this->assertSame(0, $page['records']['accounts']->count());
         $this->assertSame(0, $page['records']['parties']->total());
 
