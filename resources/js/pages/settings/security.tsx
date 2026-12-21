@@ -7,7 +7,12 @@ import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { formatLocaleDateTime, localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import {
+    formatLocaleDateTime,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { edit } from '@/routes/security';
 /* @chisel-passkeys */
@@ -108,13 +113,18 @@ export default function Security(props: Props) {
             <Head title={translate(locale, 'security.page.title')} />
 
             <div dir={direction} className="space-y-8">
-                <h1 className="sr-only">{translate(locale, 'security.page.title')}</h1>
+                <h1 className="sr-only">
+                    {translate(locale, 'security.page.title')}
+                </h1>
 
                 <div className="space-y-6">
                     <Heading
                         variant="small"
                         title={translate(locale, 'security.password.title')}
-                        description={translate(locale, 'security.password.description')}
+                        description={translate(
+                            locale,
+                            'security.password.description',
+                        )}
                     />
 
                     <form
@@ -133,19 +143,36 @@ export default function Security(props: Props) {
                                 name="current_password"
                                 value={passwordForm.data.current_password}
                                 onChange={(event) => {
-                                    passwordForm.setData('current_password', event.target.value);
-                                    passwordForm.clearErrors('current_password');
-                                    passwordValidation.clearFieldError('current_password');
+                                    passwordForm.setData(
+                                        'current_password',
+                                        event.target.value,
+                                    );
+                                    passwordForm.clearErrors(
+                                        'current_password',
+                                    );
+                                    passwordValidation.clearFieldError(
+                                        'current_password',
+                                    );
                                 }}
-                                onBlur={() => passwordValidation.validateField('current_password')}
+                                onBlur={() =>
+                                    passwordValidation.validateField(
+                                        'current_password',
+                                    )
+                                }
                                 className="mt-1 block w-full"
                                 dir="ltr"
                                 autoComplete="current-password"
-                            showPasswordLabel={translate(locale, 'security.password.show')}
-                            hidePasswordLabel={translate(locale, 'security.password.hide')}
+                                showPasswordLabel={translate(
+                                    locale,
+                                    'security.password.show',
+                                )}
+                                hidePasswordLabel={translate(
+                                    locale,
+                                    'security.password.hide',
+                                )}
                                 aria-invalid={Boolean(
                                     passwordForm.errors.current_password ??
-                                        passwordValidation.errors.current_password,
+                                    passwordValidation.errors.current_password,
                                 )}
                                 aria-describedby={
                                     passwordForm.errors.current_password ||
@@ -178,21 +205,39 @@ export default function Security(props: Props) {
                                 name="password"
                                 value={passwordForm.data.password}
                                 onChange={(event) => {
-                                    passwordForm.setData('password', event.target.value);
-                                    passwordForm.clearErrors('password', 'password_confirmation');
-                                    passwordValidation.clearFieldError('password');
-                                    passwordValidation.clearFieldError('password_confirmation');
+                                    passwordForm.setData(
+                                        'password',
+                                        event.target.value,
+                                    );
+                                    passwordForm.clearErrors(
+                                        'password',
+                                        'password_confirmation',
+                                    );
+                                    passwordValidation.clearFieldError(
+                                        'password',
+                                    );
+                                    passwordValidation.clearFieldError(
+                                        'password_confirmation',
+                                    );
                                 }}
-                                onBlur={() => passwordValidation.validateField('password')}
+                                onBlur={() =>
+                                    passwordValidation.validateField('password')
+                                }
                                 className="mt-1 block w-full"
                                 dir="ltr"
                                 autoComplete="new-password"
-                            showPasswordLabel={translate(locale, 'security.password.show')}
-                            hidePasswordLabel={translate(locale, 'security.password.hide')}
+                                showPasswordLabel={translate(
+                                    locale,
+                                    'security.password.show',
+                                )}
+                                hidePasswordLabel={translate(
+                                    locale,
+                                    'security.password.hide',
+                                )}
                                 passwordrules={props.passwordRules}
                                 aria-invalid={Boolean(
                                     passwordForm.errors.password ??
-                                        passwordValidation.errors.password,
+                                    passwordValidation.errors.password,
                                 )}
                                 aria-describedby={
                                     passwordForm.errors.password ||
@@ -229,23 +274,39 @@ export default function Security(props: Props) {
                                         'password_confirmation',
                                         event.target.value,
                                     );
-                                    passwordForm.clearErrors('password_confirmation');
-                                    passwordValidation.clearFieldError('password_confirmation');
+                                    passwordForm.clearErrors(
+                                        'password_confirmation',
+                                    );
+                                    passwordValidation.clearFieldError(
+                                        'password_confirmation',
+                                    );
                                 }}
-                                onBlur={() => passwordValidation.validateField('password_confirmation')}
+                                onBlur={() =>
+                                    passwordValidation.validateField(
+                                        'password_confirmation',
+                                    )
+                                }
                                 className="mt-1 block w-full"
                                 dir="ltr"
                                 autoComplete="new-password"
-                            showPasswordLabel={translate(locale, 'security.password.show')}
-                            hidePasswordLabel={translate(locale, 'security.password.hide')}
+                                showPasswordLabel={translate(
+                                    locale,
+                                    'security.password.show',
+                                )}
+                                hidePasswordLabel={translate(
+                                    locale,
+                                    'security.password.hide',
+                                )}
                                 passwordrules={props.passwordRules}
                                 aria-invalid={Boolean(
                                     passwordForm.errors.password_confirmation ??
-                                        passwordValidation.errors.password_confirmation,
+                                    passwordValidation.errors
+                                        .password_confirmation,
                                 )}
                                 aria-describedby={
                                     passwordForm.errors.password_confirmation ||
-                                    passwordValidation.errors.password_confirmation
+                                    passwordValidation.errors
+                                        .password_confirmation
                                         ? 'security-password-confirmation-error'
                                         : undefined
                                 }
@@ -259,14 +320,19 @@ export default function Security(props: Props) {
                                 role="alert"
                                 message={
                                     passwordForm.errors.password_confirmation ??
-                                    passwordValidation.errors.password_confirmation
+                                    passwordValidation.errors
+                                        .password_confirmation
                                 }
                             />
                         </div>
 
                         {(Object.keys(passwordForm.errors).length > 0 ||
-                            Object.keys(passwordValidation.errors).length > 0) && (
-                            <p role="alert" className="text-sm text-destructive">
+                            Object.keys(passwordValidation.errors).length >
+                                0) && (
+                            <p
+                                role="alert"
+                                className="text-sm text-destructive"
+                            >
                                 {translate(locale, 'forms.validation.summary')}
                             </p>
                         )}
@@ -287,7 +353,10 @@ export default function Security(props: Props) {
                     <Heading
                         variant="small"
                         title={translate(locale, 'security.sessions.title')}
-                        description={translate(locale, 'security.sessions.description')}
+                        description={translate(
+                            locale,
+                            'security.sessions.description',
+                        )}
                     />
 
                     {props.sessionManagementAvailable ? (
@@ -303,31 +372,58 @@ export default function Security(props: Props) {
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <p className="font-medium">
                                                         {session.isCurrent
-                                                            ? translate(locale, 'security.sessions.currentDevice')
-                                                            : translate(locale, 'security.sessions.signedInDevice')}
+                                                            ? translate(
+                                                                  locale,
+                                                                  'security.sessions.currentDevice',
+                                                              )
+                                                            : translate(
+                                                                  locale,
+                                                                  'security.sessions.signedInDevice',
+                                                              )}
                                                     </p>
                                                     {session.isCurrent && (
                                                         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-{translate(locale, 'security.sessions.current')}
+                                                            {translate(
+                                                                locale,
+                                                                'security.sessions.current',
+                                                            )}
                                                         </span>
                                                     )}
                                                 </div>
                                                 <p className="text-sm break-words text-muted-foreground">
                                                     {session.userAgent ||
-                                                        translate(locale, 'security.sessions.unknownDevice')}
+                                                        translate(
+                                                            locale,
+                                                            'security.sessions.unknownDevice',
+                                                        )}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
                                                     {session.ipAddress ||
-                                                        translate(locale, 'security.sessions.unknownIp')}{' '}
+                                                        translate(
+                                                            locale,
+                                                            'security.sessions.unknownIp',
+                                                        )}{' '}
                                                     ·{' '}
-                                                    {translate(locale, 'security.sessions.lastActive', { date: formatLocaleDateTime(session.lastActiveAt, locale) })}
+                                                    {translate(
+                                                        locale,
+                                                        'security.sessions.lastActive',
+                                                        {
+                                                            date: formatLocaleDateTime(
+                                                                session.lastActiveAt,
+                                                                locale,
+                                                            ),
+                                                        },
+                                                    )}
                                                 </p>
                                             </div>
 
                                             {!session.isCurrent && (
                                                 <details className="text-sm">
                                                     <summary className="cursor-pointer font-medium text-destructive">
-{translate(locale, 'security.sessions.end')}
+                                                        {translate(
+                                                            locale,
+                                                            'security.sessions.end',
+                                                        )}
                                                     </summary>
                                                     <Form
                                                         action={`/settings/sessions/${session.reference}`}
@@ -345,15 +441,24 @@ export default function Security(props: Props) {
                                                                 <Label
                                                                     htmlFor={`session-password-${session.reference}`}
                                                                 >
-{translate(locale, 'security.sessions.currentPassword')}
+                                                                    {translate(
+                                                                        locale,
+                                                                        'security.sessions.currentPassword',
+                                                                    )}
                                                                 </Label>
                                                                 <PasswordInput
                                                                     id={`session-password-${session.reference}`}
                                                                     name="current_password"
                                                                     dir="ltr"
                                                                     autoComplete="current-password"
-                            showPasswordLabel={translate(locale, 'security.password.show')}
-                            hidePasswordLabel={translate(locale, 'security.password.hide')}
+                                                                    showPasswordLabel={translate(
+                                                                        locale,
+                                                                        'security.password.show',
+                                                                    )}
+                                                                    hidePasswordLabel={translate(
+                                                                        locale,
+                                                                        'security.password.hide',
+                                                                    )}
                                                                 />
                                                                 <InputError
                                                                     message={
@@ -367,7 +472,10 @@ export default function Security(props: Props) {
                                                                         processing
                                                                     }
                                                                 >
-{translate(locale, 'security.sessions.confirmEnd')}
+                                                                    {translate(
+                                                                        locale,
+                                                                        'security.sessions.confirmEnd',
+                                                                    )}
                                                                 </Button>
                                                             </>
                                                         )}
@@ -379,13 +487,19 @@ export default function Security(props: Props) {
                                 </div>
                             ) : (
                                 <p className="text-sm text-muted-foreground">
-{translate(locale, 'security.sessions.empty')}
+                                    {translate(
+                                        locale,
+                                        'security.sessions.empty',
+                                    )}
                                 </p>
                             )}
 
                             <details className="space-y-3">
                                 <summary className="cursor-pointer text-sm font-medium text-destructive">
-{translate(locale, 'security.sessions.logoutAll')}
+                                    {translate(
+                                        locale,
+                                        'security.sessions.logoutAll',
+                                    )}
                                 </summary>
                                 <Form
                                     action="/settings/sessions"
@@ -396,15 +510,24 @@ export default function Security(props: Props) {
                                     {({ processing, errors }) => (
                                         <>
                                             <Label htmlFor="all-sessions-current-password">
-{translate(locale, 'security.sessions.currentPassword')}
+                                                {translate(
+                                                    locale,
+                                                    'security.sessions.currentPassword',
+                                                )}
                                             </Label>
                                             <PasswordInput
                                                 id="all-sessions-current-password"
                                                 name="current_password"
                                                 dir="ltr"
                                                 autoComplete="current-password"
-                            showPasswordLabel={translate(locale, 'security.password.show')}
-                            hidePasswordLabel={translate(locale, 'security.password.hide')}
+                                                showPasswordLabel={translate(
+                                                    locale,
+                                                    'security.password.show',
+                                                )}
+                                                hidePasswordLabel={translate(
+                                                    locale,
+                                                    'security.password.hide',
+                                                )}
                                             />
                                             <InputError
                                                 message={
@@ -420,19 +543,25 @@ export default function Security(props: Props) {
                                                         .length === 0
                                                 }
                                             >
-{translate(locale, 'security.sessions.confirmLogoutAll')}
+                                                {translate(
+                                                    locale,
+                                                    'security.sessions.confirmLogoutAll',
+                                                )}
                                             </Button>
                                         </>
                                     )}
                                 </Form>
                                 <p className="text-xs text-muted-foreground">
-{translate(locale, 'security.sessions.logoutWarning')}
+                                    {translate(
+                                        locale,
+                                        'security.sessions.logoutWarning',
+                                    )}
                                 </p>
                             </details>
                         </>
                     ) : (
                         <p className="text-sm text-muted-foreground">
-{translate(locale, 'security.sessions.unavailable')}
+                            {translate(locale, 'security.sessions.unavailable')}
                         </p>
                     )}
                 </section>
