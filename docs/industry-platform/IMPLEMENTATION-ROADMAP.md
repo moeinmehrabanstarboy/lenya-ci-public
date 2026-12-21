@@ -220,3 +220,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [ ] Add barcode-led entry to the staged blind-count form.
 - [x] Add five focused staged-stocktake feature tests covering blind rounds, idempotent retry, snapshot drift, incomplete rounds, immutable history and atomic rollback (written, not executed).
 - [ ] Run exact-head SQLite/MySQL migrations, full tests, static/frontend/security checks and browser/WAMP acceptance in the final validation stage.
+
+## Delivered increment — Industry Pack 1.12.0
+
+1. Add profile-specific operational settings for auto service, sports facilities and beauty-clinic appointments.
+2. Enforce configured constraints in the workflow service, not only in the settings form.
+3. Preserve existing behavior by default; optional gates remain disabled and duration ceilings default to each domain's existing maximum.
+4. Add schema mapping/default/bounds unit coverage and workflow transition feature regressions.
+5. Final-stage validation remains: exact-head SQLite/PHPUnit, PHP formatting/static analysis, TypeScript/frontend contracts/build, MySQL 8.4 migration/full-suite/rollback-reapply, dependency/security audit and owner WAMP/browser acceptance.

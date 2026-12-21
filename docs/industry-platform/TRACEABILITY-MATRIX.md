@@ -54,3 +54,13 @@ The current Rental dashboard summary fix and expanded 201-asset / 101-booking / 
 - Target branch: `development`; keep `main` unchanged.
 - The mission branch and `development` have diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Preserve the append-only histories of both root `docs/DEVELOPMENT_CHECKPOINT.md` files.
 - Keep PR #174 in draft while acceptance gates remain open. No merge, rebase or force update is authorized by this document.
+
+## Profile settings traceability — 1.12.0
+
+| Workspace profile | Settings schema | Server-enforced state boundary |
+|---|---|---|
+| `commercial.auto_service` | `auto_service.operations` | promised date before approval; mileage and parts summary before service |
+| `commercial.sports_facility` | `sports_facility.operations` | instructor and maximum reservation duration before confirmation |
+| `commercial.beauty_clinic` | `beauty_clinic.appointments` | maximum appointment duration before confirmation; room and commission-policy reference before service |
+
+Only ordinary operational fields and opaque evidence references are used. No clinical notes, treatment records or uploaded executable settings are introduced.

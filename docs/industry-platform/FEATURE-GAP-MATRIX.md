@@ -96,3 +96,11 @@ The branch adds a non-financial maintenance/inspection register for Rental Goods
 ## Rental financial and customer-data authorization — 2026-12-21
 
 The Rental read model omits money fields without `finance.view`/`finance.manage` and omits customer contact/notes without `rental.manage`. All financial write operations require `finance.manage` in the domain service; non-financial asset and maintenance operations remain available to operational managers. Exact new-HEAD tests and browser acceptance remain pending.
+
+## Industry Pack 1.12.0 — operational settings for service verticals
+
+- `commercial.auto_service` now has bounded settings for requiring a promised delivery date before customer approval, and odometer/parts summary before service begins.
+- `commercial.sports_facility` now supports an optional instructor gate and a configurable maximum booking duration.
+- `commercial.beauty_clinic` now supports configurable room and commission-policy references before service, plus a maximum appointment duration.
+- All settings are server-owned, allow-listed and enforced at the workflow transition boundary. Existing behavior is preserved by default settings.
+- Automated unit and feature regressions have been authored but intentionally not executed before the final validation stage.

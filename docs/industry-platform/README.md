@@ -118,3 +118,7 @@ Beyond the 27 visible APEX menu categories and the standalone products in the so
 
 
 Eight additional selectable categories have been added using shared, profile-scoped record allowlists: porcelain/crystalware, kitchenware, baby goods, sporting-goods retail, handicrafts, disposable goods, animal-feed retail and butcher/meat retail. Third-party reseller links are secondary evidence only; these profiles do not claim manufacturer SKU, manual or kit parity. Sporting-goods retail is kept distinct from sports-facility membership/booking.
+
+### Operational settings added in 1.12.0
+
+Workspace owners can configure data-only policies for automotive service orders, sports-facility bookings and beauty-clinic appointments. Policies are validated against server-owned schemas and enforced by the backend when records change state. Defaults preserve the prior workflow behavior.

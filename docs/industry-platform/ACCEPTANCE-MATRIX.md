@@ -178,3 +178,10 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - A quantity change followed by a restoring movement must still block finalization even when on-hand quantity returns to the snapshot value.
 - A failure on any single item's reserved-stock floor must roll back every other item adjustment in the same session.
 - Five staged stocktake feature tests have been added but remain unexecuted pending final validation.
+
+## Industry Pack 1.12.0 — added acceptance scenarios
+
+- Auto service: configured promised-date, mileage and parts-summary gates are checked at approval/service transitions.
+- Sports facility: instructor requirement and maximum booking duration are checked before confirmation.
+- Beauty clinic: appointment duration and room/commission-policy requirements are checked before starting service.
+- Each scenario includes a successful transition after the configured evidence is supplied. These regressions are authored but not yet executed.
