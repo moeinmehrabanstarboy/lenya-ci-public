@@ -248,6 +248,24 @@ class LiveVoiceSessionTest extends TestCase
             ->assertJsonPath('errors.0.code', 'authentication_required');
     }
 
+
+    public function test_disabled_account_cannot_use_any_ai_voice_session_endpoint(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->actingAs($user)
+            ->withHeader('Origin', 'http://localhost:8000')
+            ->postJson('/api/ai/v1/voice/sessions')
+            ->assertUnauthorized()
+            ->assertJsonPath('errors.0.code', 'account_disabled');
+
+        $this->actingAs($user)
+            ->postJson('/api/ai/v1/voice/speech', ['text' => 'این درخواست نباید اجرا شود'])
+            ->assertUnauthorized()
+            ->assertJsonPath('errors.0.code', 'account_disabled');
+    }
+
     private function base64UrlDecode(string $value): string
     {
         $padding = strlen($value) % 4;
