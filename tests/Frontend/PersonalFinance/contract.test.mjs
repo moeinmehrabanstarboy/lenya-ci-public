@@ -140,7 +140,7 @@ void test('Personal Finance navigation uses Inertia links for client-side transi
     const source = read(
         'resources/js/components/verticals/personal-finance/finance-kit.tsx',
     );
-    assert.match(source, /import \\{ Head, Link, usePage \\} from '@inertiajs\\/react'/);
+    assert.match(source, /import \{ Head, Link, usePage \} from '@inertiajs\/react'/);
     const navigationLink = source.match(/<Link\b[^>]*>/s)?.[0] ?? '';
     assert.match(navigationLink, /key\s*=\s*\{item\.href\}/);
     assert.match(navigationLink, /href\s*=\s*\{item\.href\}/);
