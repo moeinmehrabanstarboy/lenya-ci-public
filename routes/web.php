@@ -109,6 +109,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->name('dashboard.activity.timezone');
 
     Route::get('/announcements', [AnnouncementInboxController::class, 'index'])->name('announcements.index');
+    Route::patch('/announcements/read-selected', [AnnouncementInboxController::class, 'markSelectedRead'])->middleware('throttle:10,1')->name('announcements.read-selected');
     Route::patch('/announcements/{announcement}/read', [AnnouncementInboxController::class, 'markRead'])->whereNumber('announcement')->middleware('throttle:60,1')->name('announcements.read');
     Route::patch('/announcements/read-all', [AnnouncementInboxController::class, 'markAllRead'])->middleware('throttle:10,1')->name('announcements.read-all');
 
