@@ -3057,3 +3057,17 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Updated Distribution domain spec, feature gap, acceptance and roadmap.
 - Tests/format/static/frontend/DB/security/WAMP validation remains deferred until development closure. No merge/rebase/cherry-pick/force update. \`development\` and \`main\` untouched.
 - Next: inspect exact Sales order-line quantity/unit and returns ownership before adding any per-line Distribution fulfilment allocation. Keep all stock/payment/ledger operations inside Store/Sales services.
+
+
+## Industry Pack continuation — Rental upcoming returns and Distribution CSV privacy — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Feature HEAD before these checkpoint appends: \`d8a487b35e9cf143cc1d9b706537461d2c3c99ad\`.
+- Protected refs observed: \`development\` = \`ebba2e586178403a533cd96456caae472c204807\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither branch was altered. Comparison: 1,145 ahead / 2,505 behind development; PR #174 is Draft/open/unmerged.
+- Rental now has a branch-scoped active-contract report for returns due within the next seven organization-local calendar days, a matching dashboard count, and private/no-store CSV export that excludes customer/contact, notes and financial values. Bounded at 25,000 rows.
+- Added unexecuted regression coverage for timezone window, branch isolation, overdue/later-due exclusions, dashboard count and private CSV.
+- Distribution fulfilment CSV now reports unavailable Store-linkage/manifest state as unknown rather than “not configured” or zero for users without \`store.view\`. Service report authorization state is explicitly initialized before building projections; added assertions to the workflow-only permission regression.
+- Checkpoints, Rental spec, README, feature-gap, acceptance and roadmap updated.
+- No tests, formatter/static analysis, frontend build, migration/security audit or WAMP/browser validation was executed; exact-head consolidated validation remains deferred.
+- Next: continue policy-independent import/export, inventory and procurement reporting; verify source sales-order line/return contracts before designing Distribution order-line allocations. Store/Sales remains the only stock and ledger posting owner.
+- No merge/rebase/cherry-pick/force update or PR merge. \`development\` and \`main\` remain untouched.
