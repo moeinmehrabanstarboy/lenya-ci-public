@@ -203,3 +203,19 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Allow reinspection after a prior discrepancy is explicitly closed; retain old events.
 - [x] Surface the business-rule validation in the Procurement UI.
 - [ ] Verify on SQLite/MySQL and test concurrent inspection/resolution attempts in the final validation stage.
+
+
+## Staged blind inventory stocktake — 2026-12-20
+
+- [x] Preserve the existing immediate one-pass stocktake endpoint and its movement behavior.
+- [x] Add a separate warehouse-scoped session with a snapshot of active inventory-tracked products (maximum 5,000).
+- [x] Support one, two or three blind count rounds; do not expose system balance or earlier round values during counting.
+- [x] Store one immutable, idempotent count per item per round with unit conversion, actor, timestamp and note.
+- [x] Require complete rounds before advancing and require manager approval plus a reason for every final quantity.
+- [x] Delay every stock movement until all items are approved; reconcile all item deltas atomically through the existing stock movement service.
+- [x] Reject finalization if a balance row, quantity or last-updated timestamp differs from the initial snapshot.
+- [x] Preserve immutable count/event histories and reasoned cancellation.
+- [ ] Add Excel count import, preview and strict SKU/unit reconciliation.
+- [ ] Add configurable count basis, variance thresholds and a formally approved discrepancy workflow.
+- [ ] Add barcode-led entry to the staged blind-count form.
+- [ ] Run exact-head SQLite/MySQL migrations, full tests, static/frontend/security checks and browser/WAMP acceptance in the final validation stage.

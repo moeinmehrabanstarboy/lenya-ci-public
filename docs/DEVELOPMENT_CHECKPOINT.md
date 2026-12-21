@@ -2661,3 +2661,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - The guard preserves the immutable prior event history and prevents the inspection update path from silently resetting an active supplier resolution.
 - Added a user-visible error in the Procurement inspection panel. Tests remain deferred.
 - Latest implementation commit: `7de49782fc3c5d60dfd1b667a8f71052abc2b873`.
+
+
+## Staged blind inventory stocktake — 2026-12-20
+
+- Active branch: `feature/lenya-industry-pack-platform`; implementation HEAD before this documentation commit: `09e0957a6cd5da3a9b3cc5b8cb9fe857f988548b`.
+- Added staged warehouse stocktaking as a separate path from the existing immediate stocktake. A session supports 1–3 blind rounds and snapshots up to 5,000 active inventory-tracked products in one warehouse.
+- The count UI hides the system balance and prior-round values. A manager reviews every round and approves one final quantity plus a reason per product. No movement occurs until all products are approved.
+- Final reconciliation is one transaction through the existing movement service. It locks product/warehouse/balance rows and rejects if a balance is missing or its quantity or updated_at has changed since the snapshot. Reserved-stock safeguards remain active.
+- Count rows and session events are immutable in SQLite/MySQL; request retries are idempotent; cancellation preserves evidence and does not affect stock.
+- Added eight scoped routes, two Inertia pages, an existing operations-panel entry link and the Industry Pack inventory route contributions; manifest version is 1.9.0.
+- Excel import, count-basis selection, staged barcode entry and variance thresholds remain gaps. Alternate FIFO/LIFO/identification valuation is not implemented; WAC policy is preserved.
+- No tests, formatter, static analysis, dependency audit, rollback/reapply or browser/WAMP acceptance have been run manually. CI status at the newest code SHA remains to be verified; do not treat this feature as tested or merge-ready.
+- Only `feature/lenya-industry-pack-platform` is changed; `development` and `main` were not targeted. No merge/rebase/cherry-pick/PR merge.

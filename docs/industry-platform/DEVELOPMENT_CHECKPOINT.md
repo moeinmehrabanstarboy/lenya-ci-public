@@ -1316,3 +1316,18 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Reinspection remains available after the discrepancy is explicitly closed; the immutable event history retains prior inspection and resolution decisions.
 - Added a visible validation message in the Procurement UI.
 - No tests or validation were run; exact-head quality checks remain deferred to the final validation stage.
+
+
+## Staged inventory stocktake increment — 2026-12-20
+
+- Starting implementation HEAD: `09e0957a6cd5da3a9b3cc5b8cb9fe857f988548b`.
+- Added the dedicated staged stocktake migration: session, snapshot items, immutable per-round count records and immutable session events. Composite tenant/Workspace foreign keys cover product/unit/session references; SQLite/MySQL triggers reject updates/deletes of count and event history.
+- Added service methods for scoped session list/detail/create, blind per-round counts, round completion, manager item approval, final atomic reconciliation and reasoned cancellation.
+- The previous quick single-pass `recordStocktake` path remains untouched.
+- Counting supports 1–3 rounds and up to 5,000 active inventory-tracked SKUs per warehouse. During counting, system quantities and earlier rounds are withheld. Manager review shows the snapshot and rounds; final adjustment requires approval of every SKU.
+- Reconciliation uses the existing `applyStock` movement service in one transaction, preserves reserved stock rules and rejects a missing balance row or any quantity/updated-at drift since session creation. Zero-quantity balance rows are created up front so every SKU balance can be locked during reconciliation.
+- Added controller routes and Inertia index/detail pages plus an entry link in the existing inventory section. Trusted Industry Pack contribution list was advanced to manifest `1.9.0`.
+- Unit conversion follows the existing `MeasurementUnitConversionService` default-unit behavior when no alternate unit is supplied.
+- Not implemented in this increment: Excel count import, configurable count basis, barcode scanning in the staged count form, flexible variance thresholds or alternate inventory valuation methods.
+- No local tests, formatter, static analysis, dependency audit or migration rollback were run. Automatic CI is triggered by branch commits, but results for the latest HEAD are not yet confirmed. WAMP/browser acceptance remains outstanding.
+- Next: verify current automatic CI runs; then address high-priority remaining inventory gaps (Excel import/reconciliation or barcode flow) and vendor-specific evidence. Only `feature/lenya-industry-pack-platform` is modified; no merge/rebase/cherry-pick.

@@ -156,3 +156,20 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 
 - Receipt inspection reclassification is rejected while a discrepancy is in supplier-contacted, return-recorded or credit-recorded state; an explicit closure is required before reinspection.
 - Rejection returns a field error in the Procurement UI and leaves the prior inspection, resolution and events unchanged.
+
+
+## Staged blind inventory stocktake acceptance
+
+- Legacy immediate stocktake route remains unchanged and is not silently converted to staged behavior.
+- A staged session must be created only for an active, authorized warehouse in the active tenant/Workspace; the actor must satisfy the existing inventory write and branch-scope rules.
+- Snapshot includes only active product-type SKUs with inventory tracking enabled; session cap is 5,000 items.
+- Round count is restricted to 1, 2 or 3. Every item must be counted exactly once in every round before advancing.
+- Count values, system balance and all previous round values remain hidden during counting, including in event payloads/read models.
+- Same-key/same-payload count retries are no-ops even after the active round advances; reusing the key for different quantity/unit/note/actor is rejected.
+- After all rounds, only an authorized inventory manager may see all round values and the start snapshot and approve one final quantity plus a note per item.
+- Finalization requires every item approved and is atomic. Before any delta is applied, all product, warehouse and balance rows are locked and each balance must still match both its snapshot quantity and snapshot timestamp.
+- If any product is inactive, any balance row is missing/changed or any movement would violate reserved-stock constraints, the entire finalization rolls back and the session remains in review.
+- Successful deltas use the existing inventory movement/idempotency service; no direct balance rewrite is allowed.
+- Count rows and session events reject UPDATE/DELETE in SQLite/MySQL. Cancellation records a reason and does not change stock.
+- Excel import, configurable count basis, staged barcode scanning and variance thresholds remain gaps.
+- Final exact-head tests and browser/WAMP review are pending.

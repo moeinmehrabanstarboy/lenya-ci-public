@@ -1,0 +1,42 @@
+# Operations inventory stocktake domain
+
+## Purpose and compatibility boundary
+
+Lenya retains two separate stocktaking workflows. The original immediate stocktake records a bounded set of count differences and posts stock movements as soon as the submission succeeds. The staged process described here is a separate workflow; it does not change or reinterpret legacy stocktake documents.
+
+## Session scope and snapshot
+
+- One session belongs to one active warehouse in a tenant/Workspace.
+- At creation, it snapshots all active product-type products with `track_inventory=true` for that Workspace, including products with zero on-hand quantity.
+- The maximum session size is 5,000 products. If the catalogue is larger, creation is rejected rather than creating a partial snapshot.
+- Product name, SKU, base unit, initial system quantity and the balance row's last-updated timestamp are stored with the session item.
+- The snapshot and count history are retained if the session is cancelled.
+
+## Blind counting
+
+- An authorized operator selects one, two or three rounds.
+- During status `counting`, the server returns neither system quantities nor prior-round counts. It returns only item identity, whether the item has been counted in the active round and session progress.
+- Every item may be counted only once per round. Submitted values are normalized through the existing `MeasurementUnitConversionService` and captured with unit, factor, actor, timestamp, note and an idempotency key.
+- Count rows and session events are immutable at the model/service and SQLite/MySQL database-trigger boundary.
+- A round cannot close until every snapshotted item has one count for that round. The round transition uses optimistic session revision.
+
+## Manager review and finalization
+
+- After the last round, the session enters `review`. Only actors with inventory management access to the warehouse can view the initial system quantity and all round values.
+- Each product requires manager approval of a final quantity and a non-empty explanatory note.
+- Finalization is blocked until every product has an approved final quantity.
+- No stock movement is posted during round entry, round closure or item approval.
+- At finalization the service locks products, the warehouse and all balance rows, verifies every product remains active and checks both live quantity and `updated_at` against the opening snapshot.
+- A missing/changed balance or any drift rejects the entire operation. The session remains in review and no partial adjustment is committed.
+- If every row matches, the service computes each final-minus-system delta and posts it through the existing stock movement service, inside one database transaction. Reserved quantity rules and the current WAC valuation policy remain authoritative.
+
+## Idempotency, privacy and authorization
+
+- Count request idempotency is scoped to tenant, Workspace, session and item. Same-key/same-payload retry returns without a second count, even after round advancement; changed payload under the same key is rejected.
+- Session, count and event queries are tenant/Workspace scoped and inherit the existing branch/warehouse inventory authorization context.
+- During counting, neither system balance nor prior count values appear in props or event payloads. In review, non-managers receive no values or approval payloads. Completed results are visible according to normal warehouse read scope.
+- Cancellation requires a reason, preserves the count snapshot/events and does not change stock.
+
+## Explicitly out of scope for this increment
+
+Excel count import, configurable count basis, barcode-led staged entry, custom variance thresholds, serial/lot/expiry traceability and alternative FIFO/LIFO/specific-identification valuation are not implemented. Lenya's chosen moving weighted-average costing policy is not changed to claim vendor parity.
