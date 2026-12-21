@@ -70,15 +70,21 @@ final class AnnouncementInboxController extends Controller
 
         foreach ($validated['announcement_ids'] as $announcementId) {
             $result = DB::transaction(function () use ($announcementId, $userId): array {
-                $recipient = DB::table('platform_announcement_user')
-                    ->where('announcement_id', (int) $announcementId)
-                    ->where('user_id', $userId)
+                $recipient = DB::table('platform_announcement_user as recipient')
+                    ->join('platform_announcements as announcement', 'announcement.id', '=', 'recipient.announcement_id')
+                    ->where('recipient.announcement_id', (int) $announcementId)
+                    ->where('recipient.user_id', $userId)
                     ->lockForUpdate()
-                    ->first(['announcement_id', 'read_at']);
+                    ->first([
+                        'recipient.announcement_id',
+                        'recipient.read_at',
+                        'announcement.title',
+                    ]);
 
                 if (! $recipient) {
                     return [
                         'announcementId' => (int) $announcementId,
+                        'title' => 'اعلان نامشخص',
                         'outcome' => 'failed',
                         'message' => __('announcements.bulk.not_found'),
                     ];
@@ -87,6 +93,7 @@ final class AnnouncementInboxController extends Controller
                 if ($recipient->read_at !== null) {
                     return [
                         'announcementId' => (int) $announcementId,
+                        'title' => $recipient->title,
                         'outcome' => 'unchanged',
                         'message' => __('announcements.bulk.already_read'),
                     ];
@@ -103,6 +110,7 @@ final class AnnouncementInboxController extends Controller
 
                 return [
                     'announcementId' => (int) $announcementId,
+                    'title' => $recipient->title,
                     'outcome' => 'updated',
                     'message' => __('announcements.bulk.marked_read'),
                 ];
