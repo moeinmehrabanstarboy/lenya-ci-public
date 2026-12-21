@@ -30,7 +30,12 @@ class WorkspaceAuthorization
         bool $forWrite = false,
         string $requiredPermission = 'workspace.manage',
     ): void {
-        if ($user->disabled_at !== null) {
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $accountIsEnabled) {
             throw new AuthorizationException('Disabled accounts cannot access Workspace operations.');
         }
 
