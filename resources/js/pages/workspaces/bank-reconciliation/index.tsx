@@ -200,7 +200,7 @@ export default function BankReconciliationPage() {
         if (reason.length < 5 || reason.length > 500 || busy !== null) {
             setIgnoreReasonErrors((values) => ({
                 ...values,
-                [item.id]: '{translate(locale, 'bankReconciliation.validation.ignoreReasonRange')}',
+                [item.id]: translate(locale, 'bankReconciliation.validation.ignoreReasonRange'),
             }));
             setNotice(
                 'برای نادیده‌گرفتن تراکنش، دلیل ۵ تا ۵۰۰ نویسه‌ای وارد کنید.',
@@ -680,7 +680,7 @@ export default function BankReconciliationPage() {
                                                             (values) => ({
                                                                 ...values,
                                                                 [item.id]:
-                                                                    '{translate(locale, 'bankReconciliation.validation.ignoreReasonRange')}',
+                                                                    translate(locale, 'bankReconciliation.validation.ignoreReasonRange'),
                                                             }),
                                                         );
                                                     }
