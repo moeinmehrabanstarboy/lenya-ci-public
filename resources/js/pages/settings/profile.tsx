@@ -204,7 +204,7 @@ export default function Profile() {
 Profile.layout = {
     breadcrumbs: [
         {
-            title: 'تنظیمات پروفایل',
+            title: 'profile.page.title',
             href: edit(),
         },
     ],
