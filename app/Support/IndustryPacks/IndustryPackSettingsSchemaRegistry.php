@@ -145,6 +145,98 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'auto_service.operations' => [
+            'label' => 'تنظیمات عملیاتی مرکز خدمات خودرو',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_parts_summary_before_service' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت خلاصه قطعات پیش از شروع سرویس',
+                    'default' => false,
+                ],
+                'require_promised_date_before_approval' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت تاریخ وعده تحویل پیش از تأیید سفارش',
+                    'default' => false,
+                ],
+                'require_odometer_before_service' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت کارکرد خودرو پیش از شروع سرویس',
+                    'default' => false,
+                ],
+            ],
+        ],
+        'sports_facility.operations' => [
+            'label' => 'تنظیمات عملیاتی مجموعه ورزشی',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_instructor_before_confirmation' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام تعیین مربی پیش از تأیید رزرو',
+                    'default' => false,
+                ],
+                'maximum_booking_duration_minutes' => [
+                    'type' => 'integer',
+                    'label' => 'حداکثر مدت هر رزرو (دقیقه)',
+                    'min' => 1,
+                    'max' => 1440,
+                    'default' => 1440,
+                ],
+            ],
+        ],
+        'beauty_clinic.appointments' => [
+            'label' => 'تنظیمات رزرو کلینیک زیبایی',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_room_reference_before_service' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام تعیین اتاق پیش از شروع خدمت',
+                    'default' => false,
+                ],
+                'require_commission_policy_reference_before_service' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع سیاست کارمزد پیش از شروع خدمت',
+                    'default' => false,
+                ],
+                'maximum_appointment_duration_minutes' => [
+                    'type' => 'integer',
+                    'label' => 'حداکثر مدت هر نوبت (دقیقه)',
+                    'min' => 5,
+                    'max' => 600,
+                    'default' => 600,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool

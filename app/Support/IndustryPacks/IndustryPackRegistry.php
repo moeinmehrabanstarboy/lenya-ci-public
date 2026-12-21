@@ -37,6 +37,9 @@ final class IndustryPackRegistry
                 'distribution' => 'distribution.operations',
                 'food_retail' => 'food_retail.traceability',
                 'bakery_grains' => 'bakery_grains.production',
+                'auto_service' => 'auto_service.operations',
+                'sports_facility' => 'sports_facility.operations',
+                'beauty_clinic' => 'beauty_clinic.appointments',
                 default => in_array('rental', $modules, true)
                     ? 'rental.operations'
                     : 'workspace.reporting_preferences',

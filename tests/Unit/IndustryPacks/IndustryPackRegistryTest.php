@@ -512,4 +512,45 @@ final class IndustryPackRegistryTest extends TestCase
 
         IndustryPackManifest::fromArray($manifest);
     }
+
+    #[Test]
+    public function registry_maps_service_profiles_to_bounded_operational_settings_schemas(): void
+    {
+        $expected = [
+            'commercial.auto_service' => 'auto_service.operations',
+            'commercial.sports_facility' => 'sports_facility.operations',
+            'commercial.beauty_clinic' => 'beauty_clinic.appointments',
+        ];
+
+        $registry = app(IndustryPackRegistry::class);
+
+        foreach ($expected as $profileId => $schemaId) {
+            $manifest = $registry->forProfile($profileId);
+            $this->assertSame('1.12.0', $manifest->version());
+            $this->assertSame($schemaId, $manifest->toArray()['settings_schema']);
+            $this->assertTrue(IndustryPackSettingsSchemaRegistry::has($schemaId));
+
+            $defaults = IndustryPackSettingsSchemaRegistry::defaults($schemaId);
+            $this->assertSame('month', $defaults['default_period']);
+            $this->assertFalse($defaults['compare_previous_period']);
+        }
+
+        $this->assertFalse(
+            IndustryPackSettingsSchemaRegistry::defaults('auto_service.operations')['require_parts_summary_before_service'],
+        );
+        $this->assertSame(
+            1440,
+            IndustryPackSettingsSchemaRegistry::defaults('sports_facility.operations')['maximum_booking_duration_minutes'],
+        );
+        $this->assertSame(
+            600,
+            IndustryPackSettingsSchemaRegistry::defaults('beauty_clinic.appointments')['maximum_appointment_duration_minutes'],
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        IndustryPackSettingsSchemaRegistry::normalize('sports_facility.operations', [
+            'maximum_booking_duration_minutes' => 1441,
+        ]);
+    }
+
 }

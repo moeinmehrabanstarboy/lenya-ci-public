@@ -1750,6 +1750,92 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
         }
+
+        if ($item->domain_key === 'auto_service' && $item->record_type === 'service_order') {
+            $requiredFields = match ($toStatus) {
+                'approved' => [
+                    'require_promised_date_before_approval' => 'promised_date',
+                ],
+                'in_service' => [
+                    'require_parts_summary_before_service' => 'parts_summary',
+                    'require_odometer_before_service' => 'odometer',
+                ],
+                default => [],
+            };
+
+            foreach ($requiredFields as $setting => $field) {
+                if (
+                    ($settings[$setting] ?? false) === true
+                    && trim((string) ($details[$field] ?? '')) === ''
+                ) {
+                    $labels = [
+                        'promised_date' => 'تاریخ وعده تحویل',
+                        'parts_summary' => 'خلاصه قطعات موردنیاز',
+                        'odometer' => 'کارکرد خودرو',
+                    ];
+
+                    throw ValidationException::withMessages([
+                        'details.'.$field => 'طبق تنظیمات این بسته، ثبت '.$labels[$field].' برای عبور از این مرحله الزامی است.',
+                    ]);
+                }
+            }
+        }
+
+        if ($item->domain_key === 'sports_facility' && $item->record_type === 'facility_booking' && $toStatus === 'confirmed') {
+            $maximumDuration = (int) ($settings['maximum_booking_duration_minutes'] ?? 1440);
+            $duration = (int) ($details['duration_minutes'] ?? 0);
+
+            if ($duration > $maximumDuration) {
+                throw ValidationException::withMessages([
+                    'details.duration_minutes' => 'مدت رزرو از سقف تعیین‌شده در تنظیمات مجموعه ورزشی بیشتر است.',
+                ]);
+            }
+
+            if (
+                ($settings['require_instructor_before_confirmation'] ?? false) === true
+                && trim((string) ($details['instructor_name'] ?? '')) === ''
+            ) {
+                throw ValidationException::withMessages([
+                    'details.instructor_name' => 'طبق تنظیمات مجموعه، تعیین مربی پیش از تأیید رزرو الزامی است.',
+                ]);
+            }
+        }
+
+        if ($item->domain_key === 'beauty_clinic' && $item->record_type === 'appointment') {
+            if ($toStatus === 'confirmed') {
+                $maximumDuration = (int) ($settings['maximum_appointment_duration_minutes'] ?? 600);
+                $duration = (int) ($details['duration_minutes'] ?? 0);
+
+                if ($duration > $maximumDuration) {
+                    throw ValidationException::withMessages([
+                        'details.duration_minutes' => 'مدت نوبت از سقف تعیین‌شده در تنظیمات کلینیک بیشتر است.',
+                    ]);
+                }
+            }
+
+            if ($toStatus === 'in_service') {
+                $requiredFields = [
+                    'require_room_reference_before_service' => 'room_name',
+                    'require_commission_policy_reference_before_service' => 'commission_policy_reference',
+                ];
+
+                foreach ($requiredFields as $setting => $field) {
+                    if (
+                        ($settings[$setting] ?? false) === true
+                        && trim((string) ($details[$field] ?? '')) === ''
+                    ) {
+                        $labels = [
+                            'room_name' => 'اتاق یا فضای رزرو',
+                            'commission_policy_reference' => 'مرجع سیاست کارمزد کارکنان',
+                        ];
+
+                        throw ValidationException::withMessages([
+                            'details.'.$field => 'طبق تنظیمات کلینیک، ثبت '.$labels[$field].' پیش از شروع خدمت الزامی است.',
+                        ]);
+                    }
+                }
+            }
+        }
     }
 
     private function membership(Tenant $tenant, Workspace $workspace, User $actor): object
