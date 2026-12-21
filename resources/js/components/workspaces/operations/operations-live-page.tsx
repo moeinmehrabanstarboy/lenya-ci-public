@@ -2522,6 +2522,12 @@ export default function OperationsLivePage({
                                         : null,
                                     track_inventory:
                                         val('track_inventory', '1') === '1',
+                                    tracking_mode:
+                                        val('track_inventory', '1') === '1' && val('type', 'product') === 'product'
+                                            ? val('tracking_mode', 'none')
+                                            : 'none',
+                                    requires_expiry_date:
+                                        val('track_inventory', '1') === '1' && val('type', 'product') === 'product' && val('requires_expiry_date', '0') === '1',
                                 };
                                 send(
                                     editingProductId
@@ -2551,8 +2557,11 @@ export default function OperationsLivePage({
                                 value={val('type', 'product')}
                                 onChange={(v) => {
                                     set('type', v);
-                                    if (v === 'service')
+                                    if (v === 'service') {
                                         set('track_inventory', '0');
+                                        set('tracking_mode', 'none');
+                                        set('requires_expiry_date', '0');
+                                    }
                                 }}
                                 options={[
                                     { value: 'product', label: 'کالا' },
@@ -2584,12 +2593,41 @@ export default function OperationsLivePage({
                             <SelectField
                                 label="کنترل موجودی"
                                 value={val('track_inventory', '1')}
-                                onChange={(v) => set('track_inventory', v)}
+                                onChange={(v) => {
+                                    set('track_inventory', v);
+                                    if (v === '0') {
+                                        set('tracking_mode', 'none');
+                                        set('requires_expiry_date', '0');
+                                    }
+                                }}
                                 options={[
                                     { value: '1', label: 'دارد' },
                                     { value: '0', label: 'ندارد' },
                                 ]}
                             />
+                            {val('type', 'product') === 'product' && val('track_inventory', '1') === '1' && (
+                                <>
+                                    <SelectField
+                                        label="رهگیری موجودی"
+                                        value={val('tracking_mode', 'none')}
+                                        onChange={(v) => set('tracking_mode', v)}
+                                        options={[
+                                            { value: 'none', label: 'بدون رهگیری بچ/سریال' },
+                                            { value: 'lot', label: 'رهگیری بچ / محموله' },
+                                            { value: 'serial', label: 'رهگیری شماره‌سریال' },
+                                        ]}
+                                    />
+                                    <SelectField
+                                        label="الزام ثبت تاریخ انقضا"
+                                        value={val('requires_expiry_date', '0')}
+                                        onChange={(v) => set('requires_expiry_date', v)}
+                                        options={[
+                                            { value: '0', label: 'اختیاری' },
+                                            { value: '1', label: 'اجباری' },
+                                        ]}
+                                    />
+                                </>
+                            )}
                             <label className="grid gap-1 text-sm md:col-span-2">
                                 <span>توضیحات</span>
                                 <textarea
@@ -2831,6 +2869,8 @@ export default function OperationsLivePage({
                                                                 ? '1'
                                                                 : '0',
                                                         );
+                                                        set('tracking_mode', String(row.tracking_mode ?? 'none'));
+                                                        set('requires_expiry_date', row.requires_expiry_date ? '1' : '0');
                                                     }}
                                                 >
                                                     ویرایش

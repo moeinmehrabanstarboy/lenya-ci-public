@@ -35,6 +35,7 @@ class SharedOperationsService
         private readonly WorkspacePermission $permissions,
         private readonly WorkspaceProfileAccess $profileAccess,
         private readonly ManufacturingCostingLedgerService $manufacturingCostingLedger,
+        private readonly InventoryTraceabilityService $inventoryTraceability,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
 
@@ -2175,6 +2176,17 @@ class SharedOperationsService
             $description = filled($data['description'] ?? null) ? trim((string) $data['description']) : null;
             $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
             $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
+            $trackingMode = $tracked ? (string) ($data['tracking_mode'] ?? 'none') : 'none';
+            $requiresExpiryDate = $tracked && (bool) ($data['requires_expiry_date'] ?? false);
+            if (! in_array($trackingMode, ['none', 'lot', 'serial'], true)) {
+                throw ValidationException::withMessages(['tracking_mode' => 'روش رهگیری موجودی معتبر نیست.']);
+            }
+            if (! $tracked && ($trackingMode !== 'none' || $requiresExpiryDate)) {
+                throw ValidationException::withMessages(['tracking_mode' => 'رهگیری بچ/سریال فقط برای کالای دارای کنترل موجودی فعال می‌شود.']);
+            }
+            if ($requiresExpiryDate && $trackingMode === 'none') {
+                throw ValidationException::withMessages(['requires_expiry_date' => 'الزام تاریخ انقضا به روش رهگیری بچ یا سریال نیاز دارد.']);
+            }
 
             $payload = [
                 'actor_id' => $actor->getKey(),
@@ -2194,6 +2206,12 @@ class SharedOperationsService
             }
             if (array_key_exists('description', $data)) {
                 $payload['description'] = $description;
+            }
+            if (array_key_exists('tracking_mode', $data)) {
+                $payload['tracking_mode'] = $trackingMode;
+            }
+            if (array_key_exists('requires_expiry_date', $data)) {
+                $payload['requires_expiry_date'] = $requiresExpiryDate;
             }
             $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -2260,6 +2278,8 @@ class SharedOperationsService
                 'unit_id' => $unitRecord->id,
                 'attributes' => json_encode($attributes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                 'track_inventory' => $tracked,
+                'tracking_mode' => $trackingMode,
+                'requires_expiry_date' => $requiresExpiryDate,
                 'status' => 'active',
                 'revision' => 1,
                 'created_at' => now(),
@@ -2279,6 +2299,8 @@ class SharedOperationsService
                 'metadata' => json_encode([
                     'type' => $data['type'],
                     'track_inventory' => $tracked,
+                    'tracking_mode' => $trackingMode,
+                    'requires_expiry_date' => $requiresExpiryDate,
                     'unit_id' => (int) $unitRecord->id,
                     'barcode_present' => $barcode !== '',
                 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
@@ -2290,6 +2312,8 @@ class SharedOperationsService
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.product.created', 'operations_product', $id, [
                 'type' => $data['type'],
                 'track_inventory' => $tracked,
+                'tracking_mode' => $trackingMode,
+                'requires_expiry_date' => $requiresExpiryDate,
                 'barcode_present' => $barcode !== '',
             ]);
 
@@ -2378,6 +2402,17 @@ class SharedOperationsService
             $barcode = filled($data['barcode'] ?? null) ? trim((string) $data['barcode']) : null;
             $description = filled($data['description'] ?? null) ? trim((string) $data['description']) : null;
             $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
+            $trackingMode = $tracked ? (string) ($data['tracking_mode'] ?? ($product->tracking_mode ?? 'none')) : 'none';
+            $requiresExpiryDate = $tracked && (bool) ($data['requires_expiry_date'] ?? ($product->requires_expiry_date ?? false));
+            if (! in_array($trackingMode, ['none', 'lot', 'serial'], true)) {
+                throw ValidationException::withMessages(['tracking_mode' => 'روش رهگیری موجودی معتبر نیست.']);
+            }
+            if (! $tracked && ($trackingMode !== 'none' || $requiresExpiryDate)) {
+                throw ValidationException::withMessages(['tracking_mode' => 'رهگیری بچ/سریال فقط برای کالای دارای کنترل موجودی فعال می‌شود.']);
+            }
+            if ($requiresExpiryDate && $trackingMode === 'none') {
+                throw ValidationException::withMessages(['requires_expiry_date' => 'الزام تاریخ انقضا به روش رهگیری بچ یا سریال نیاز دارد.']);
+            }
             $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
             $expectedRevision = isset($data['expected_revision'])
                 ? (int) $data['expected_revision']
@@ -2400,6 +2435,12 @@ class SharedOperationsService
             ];
             if ($expectedRevision !== null) {
                 $payload['expected_revision'] = $expectedRevision;
+            }
+            if (array_key_exists('tracking_mode', $data)) {
+                $payload['tracking_mode'] = $trackingMode;
+            }
+            if (array_key_exists('requires_expiry_date', $data)) {
+                $payload['requires_expiry_date'] = $requiresExpiryDate;
             }
             $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -2435,6 +2476,9 @@ class SharedOperationsService
                 || DB::table('operations_inventory_movements')
                     ->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
                     ->where('product_id', $productId)->exists()
+                || DB::table('operations_inventory_traceability_units')
+                    ->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                    ->where('product_id', $productId)->exists()
                 || DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
                 || DB::table('operations_stocktake_items')->where('tenant_id', $tenant->id)
@@ -2452,6 +2496,8 @@ class SharedOperationsService
                 $product->type !== $data['type']
                 || (int) ($product->unit_id ?? 0) !== (int) $unit->id
                 || (bool) $product->track_inventory !== $tracked
+                || (string) ($product->tracking_mode ?? 'none') !== $trackingMode
+                || (bool) ($product->requires_expiry_date ?? false) !== $requiresExpiryDate
             )) {
                 throw ValidationException::withMessages([
                     'type' => 'نوع قلم، واحد و شیوه کنترل موجودی پس از ایجاد سابقه عملیاتی قابل تغییر نیست.',
@@ -2497,6 +2543,8 @@ class SharedOperationsService
                     'unit' => $unit->name,
                     'unit_id' => $unit->id,
                     'track_inventory' => $tracked,
+                    'tracking_mode' => $trackingMode,
+                    'requires_expiry_date' => $requiresExpiryDate,
                     'revision' => $toRevision,
                     'updated_at' => now(),
                 ]);
@@ -2515,6 +2563,8 @@ class SharedOperationsService
                     'unit_id' => (int) $unit->id,
                     'barcode_present' => $barcode !== null,
                     'has_description' => $description !== null,
+                    'tracking_mode' => $trackingMode,
+                    'requires_expiry_date' => $requiresExpiryDate,
                 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                 'occurred_at' => now(),
                 'created_at' => now(),

@@ -170,6 +170,8 @@ class SharedOperationsController extends Controller
             'unit_id' => ['required_without:unit', 'nullable', 'integer', 'min:1'],
             'category_id' => ['nullable', 'integer'],
             'track_inventory' => ['sometimes', 'boolean'],
+            'tracking_mode' => ['sometimes', 'required', Rule::in(['none', 'lot', 'serial'])],
+            'requires_expiry_date' => ['sometimes', 'boolean'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
             'expected_revision' => ['sometimes', 'required', 'integer', 'min:1'],
         ];
@@ -179,8 +181,13 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate($this->productRules());
         if ($data['type'] === 'service' && ($data['track_inventory'] ?? false)) {
-
             return back()->withErrors(['track_inventory' => 'خدمت بدون موجودی تعریف می‌شود.']);
+        }
+        if (
+            ($data['type'] === 'service' || ! ($data['track_inventory'] ?? true))
+            && (($data['tracking_mode'] ?? 'none') !== 'none' || ($data['requires_expiry_date'] ?? false))
+        ) {
+            return back()->withErrors(['tracking_mode' => 'خدمت یا کالای بدون کنترل موجودی نمی‌تواند رهگیری بچ/سریال داشته باشد.']);
         }
         $this->operations->storeProduct($workspace, $request->user(), $data);
 
