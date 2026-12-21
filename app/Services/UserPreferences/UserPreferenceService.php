@@ -54,6 +54,8 @@ final class UserPreferenceService
         'quick-access',
     ];
 
+    public const DASHBOARD_LAYOUT_MAX_PROFILES = 5;
+
     /**
      * @var array<string, mixed>
      */
@@ -63,8 +65,15 @@ final class UserPreferenceService
         'contextualHelpDismissed' => [],
         'onboardingChecklist' => [],
         'dashboardLayout' => [
-            'order' => self::DASHBOARD_LAYOUT_WIDGETS,
-            'hidden' => [],
+            'activeProfileId' => 'default',
+            'profiles' => [
+                [
+                    'id' => 'default',
+                    'name' => 'Default',
+                    'order' => self::DASHBOARD_LAYOUT_WIDGETS,
+                    'hidden' => [],
+                ],
+            ],
         ],
     ];
 
@@ -269,8 +278,7 @@ final class UserPreferenceService
 
 
     /**
-     * A layout is a complete permutation of the supported widget IDs plus a
-     * subset of hideable widgets. Arbitrary component names are never accepted.
+     * Only a bounded set of named layouts and allow-listed widgets can be saved.
      *
      * @param  mixed  $value
      */
@@ -278,30 +286,86 @@ final class UserPreferenceService
     {
         if (
             ! is_array($value)
-            || array_diff(array_keys($value), ['order', 'hidden']) !== []
-            || ! array_key_exists('order', $value)
-            || ! array_key_exists('hidden', $value)
+            || array_diff(array_keys($value), ['activeProfileId', 'profiles']) !== []
+            || ! is_string($value['activeProfileId'] ?? null)
+            || ! is_array($value['profiles'] ?? null)
+            || ! array_is_list($value['profiles'])
+            || count($value['profiles']) < 1
+            || count($value['profiles']) > self::DASHBOARD_LAYOUT_MAX_PROFILES
         ) {
             return false;
         }
 
-        $order = $value['order'];
-        $hidden = $value['hidden'];
+        $profileIds = [];
+        $hasDefaultProfile = false;
 
-        if (
-            ! is_array($order)
-            || ! array_is_list($order)
-            || count($order) !== count(self::DASHBOARD_LAYOUT_WIDGETS)
-            || count(array_unique($order)) !== count(self::DASHBOARD_LAYOUT_WIDGETS)
-            || array_diff($order, self::DASHBOARD_LAYOUT_WIDGETS) !== []
-        ) {
-            return false;
+        foreach ($value['profiles'] as $profile) {
+            if (
+                ! is_array($profile)
+                || array_diff(array_keys($profile), ['id', 'name', 'order', 'hidden']) !== []
+            ) {
+                return false;
+            }
+
+            $id = $profile['id'] ?? null;
+            $name = $profile['name'] ?? null;
+            $order = $profile['order'] ?? null;
+            $hidden = $profile['hidden'] ?? null;
+
+            if (
+                ! is_string($id)
+                || ($id !== 'default' && preg_match('/^profile-[a-z0-9-]{1,40}$/D', $id) !== 1)
+                || in_array($id, $profileIds, true)
+                || ! is_string($name)
+                || trim($name) === ''
+                || mb_strlen($name) > 32
+                || ($id === 'default' && $name !== 'Default')
+            ) {
+                return false;
+            }
+
+            if (
+                ! is_array($order)
+                || ! array_is_list($order)
+                || count($order) !== count(self::DASHBOARD_LAYOUT_WIDGETS)
+            ) {
+                return false;
+            }
+
+            foreach ($order as $widgetId) {
+                if (! is_string($widgetId) || ! in_array($widgetId, self::DASHBOARD_LAYOUT_WIDGETS, true)) {
+                    return false;
+                }
+            }
+
+            if (count(array_unique($order)) !== count(self::DASHBOARD_LAYOUT_WIDGETS)) {
+                return false;
+            }
+
+            if (
+                ! is_array($hidden)
+                || ! array_is_list($hidden)
+                || count($hidden) > count(self::DASHBOARD_LAYOUT_HIDEABLE_WIDGETS)
+            ) {
+                return false;
+            }
+
+            foreach ($hidden as $widgetId) {
+                if (! is_string($widgetId) || ! in_array($widgetId, self::DASHBOARD_LAYOUT_HIDEABLE_WIDGETS, true)) {
+                    return false;
+                }
+            }
+
+            if (count(array_unique($hidden)) !== count($hidden)) {
+                return false;
+            }
+
+            $profileIds[] = $id;
+            $hasDefaultProfile = $hasDefaultProfile || $id === 'default';
         }
 
-        return is_array($hidden)
-            && array_is_list($hidden)
-            && count(array_unique($hidden)) === count($hidden)
-            && array_diff($hidden, self::DASHBOARD_LAYOUT_HIDEABLE_WIDGETS) === [];
+        return $hasDefaultProfile
+            && in_array($value['activeProfileId'], $profileIds, true);
     }
 
     private function isValidPreference(string $key, mixed $value): bool
