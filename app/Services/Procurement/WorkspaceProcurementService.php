@@ -1543,6 +1543,14 @@ final class WorkspaceProcurementService
                 ->lockForUpdate()
                 ->first();
 
+            if ($inspection !== null
+                && $inspection->inspection_status !== 'accepted'
+                && ! in_array($inspection->resolution_status, ['open', 'closed'], true)) {
+                throw ValidationException::withMessages([
+                    'inspection' => 'پس از آغاز پیگیری تأمین‌کننده، نتیجه بازرسی تا ثبت مستند بستن پیگیری قابل بازنویسی نیست.',
+                ]);
+            }
+
             $expectedRevision = (int) ($data['revision'] ?? 0);
             if ($inspection === null && $expectedRevision !== 0) {
                 throw ValidationException::withMessages([
