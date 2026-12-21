@@ -142,6 +142,31 @@ export default function WorkspaceChequesPage() {
         branch_id: props.filters.branch_id?.toString() ?? '',
         per_page: props.pagination.perPage.toString(),
     });
+    const printLayoutValidation = useSmartFormValidation(
+        printLayoutForm.data,
+        {
+            template_name: {
+                label: translate(locale, 'cheques.field.printTemplate'),
+                required: true,
+                minLength: 1,
+                maxLength: 80,
+            },
+            paper_size: {
+                label: translate(locale, 'cheques.field.paperSize'),
+                required: true,
+                maxLength: 6,
+            },
+            header_text: {
+                label: translate(locale, 'cheques.field.headerText'),
+                maxLength: 180,
+            },
+            footer_text: {
+                label: translate(locale, 'cheques.field.footerText'),
+                maxLength: 500,
+            },
+        },
+        locale,
+    );
     const book = useForm({
         financial_account_id: '',
         branch_id: '',
@@ -353,10 +378,31 @@ export default function WorkspaceChequesPage() {
 
     function submitPrintLayout(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (
+            !props.canManagePrintLayout ||
+            printLayoutForm.processing
+        ) return;
+
+        if (!printLayoutValidation.validate()) {
+            focusInvalid('cheque-print-layout-form');
+            return;
+        }
+
+        if (!['A4', 'A5', 'LETTER'].includes(printLayoutForm.data.paper_size)) {
+            printLayoutForm.setError(
+                'paper_size',
+                translate(locale, 'cheques.field.paperSize'),
+            );
+            focusInvalid('cheque-print-layout-form');
+            return;
+        }
+
         printLayoutForm.post(
             '/workspaces/' + props.workspace.id + '/cheques/print-layout',
             {
                 preserveScroll: true,
+                onSuccess: () => printLayoutValidation.clearErrors(),
+                onError: () => focusInvalid('cheque-print-layout-form'),
             },
         );
     }
@@ -592,6 +638,8 @@ export default function WorkspaceChequesPage() {
                         </CardHeader>
                         <CardContent>
                             <form
+                                id="cheque-print-layout-form"
+                                noValidate
                                 onSubmit={submitPrintLayout}
                                 className="space-y-4"
                             >
@@ -601,19 +649,35 @@ export default function WorkspaceChequesPage() {
                                             نام قالب
                                         </span>
                                         <input
+                                            id="cheque-print-template-name"
                                             required
                                             maxLength={80}
-                                            value={
-                                                printLayoutForm.data
-                                                    .template_name
-                                            }
-                                            onChange={(event) =>
-                                                printLayoutForm.setData(
-                                                    'template_name',
-                                                    event.target.value,
-                                                )
+                                            value={printLayoutForm.data.template_name}
+                                            onChange={(event) => {
+                                                printLayoutForm.setData('template_name', event.target.value);
+                                                printLayoutForm.clearErrors('template_name');
+                                                printLayoutValidation.clearFieldError('template_name');
+                                            }}
+                                            onBlur={() => printLayoutValidation.validateField('template_name')}
+                                            aria-invalid={Boolean(
+                                                printLayoutForm.errors.template_name ??
+                                                    printLayoutValidation.errors.template_name,
+                                            )}
+                                            aria-describedby={
+                                                printLayoutForm.errors.template_name ||
+                                                printLayoutValidation.errors.template_name
+                                                    ? 'cheque-print-template-name-error'
+                                                    : undefined
                                             }
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        />
+                                        <InputError
+                                            id="cheque-print-template-name-error"
+                                            role="alert"
+                                            message={
+                                                printLayoutForm.errors.template_name ??
+                                                printLayoutValidation.errors.template_name
+                                            }
                                         />
                                     </label>
                                     <label className="space-y-1">
@@ -621,15 +685,27 @@ export default function WorkspaceChequesPage() {
                                             اندازه کاغذ
                                         </span>
                                         <select
-                                            value={
-                                                printLayoutForm.data.paper_size
-                                            }
-                                            onChange={(event) =>
+                                            id="cheque-print-paper-size"
+                                            required
+                                            value={printLayoutForm.data.paper_size}
+                                            onChange={(event) => {
                                                 printLayoutForm.setData(
                                                     'paper_size',
-                                                    event.target
-                                                        .value as PrintLayout['paperSize'],
-                                                )
+                                                    event.target.value as PrintLayout['paperSize'],
+                                                );
+                                                printLayoutForm.clearErrors('paper_size');
+                                                printLayoutValidation.clearFieldError('paper_size');
+                                            }}
+                                            onBlur={() => printLayoutValidation.validateField('paper_size')}
+                                            aria-invalid={Boolean(
+                                                printLayoutForm.errors.paper_size ??
+                                                    printLayoutValidation.errors.paper_size,
+                                            )}
+                                            aria-describedby={
+                                                printLayoutForm.errors.paper_size ||
+                                                printLayoutValidation.errors.paper_size
+                                                    ? 'cheque-print-paper-size-error'
+                                                    : undefined
                                             }
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                         >
@@ -639,24 +715,49 @@ export default function WorkspaceChequesPage() {
                                                 Letter
                                             </option>
                                         </select>
+                                        <InputError
+                                            id="cheque-print-paper-size-error"
+                                            role="alert"
+                                            message={
+                                                printLayoutForm.errors.paper_size ??
+                                                printLayoutValidation.errors.paper_size
+                                            }
+                                        />
                                     </label>
                                     <label className="space-y-1">
                                         <span className="text-xs text-muted-foreground">
                                             عنوان سربرگ
                                         </span>
                                         <input
+                                            id="cheque-print-header-text"
                                             maxLength={180}
-                                            value={
-                                                printLayoutForm.data.header_text
-                                            }
-                                            onChange={(event) =>
-                                                printLayoutForm.setData(
-                                                    'header_text',
-                                                    event.target.value,
-                                                )
+                                            value={printLayoutForm.data.header_text}
+                                            onChange={(event) => {
+                                                printLayoutForm.setData('header_text', event.target.value);
+                                                printLayoutForm.clearErrors('header_text');
+                                                printLayoutValidation.clearFieldError('header_text');
+                                            }}
+                                            onBlur={() => printLayoutValidation.validateField('header_text')}
+                                            aria-invalid={Boolean(
+                                                printLayoutForm.errors.header_text ??
+                                                    printLayoutValidation.errors.header_text,
+                                            )}
+                                            aria-describedby={
+                                                printLayoutForm.errors.header_text ||
+                                                printLayoutValidation.errors.header_text
+                                                    ? 'cheque-print-header-error'
+                                                    : undefined
                                             }
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                             placeholder="مثلاً واحد مالی"
+                                        />
+                                        <InputError
+                                            id="cheque-print-header-error"
+                                            role="alert"
+                                            message={
+                                                printLayoutForm.errors.header_text ??
+                                                printLayoutValidation.errors.header_text
+                                            }
                                         />
                                     </label>
                                 </div>
@@ -665,17 +766,36 @@ export default function WorkspaceChequesPage() {
                                         متن پابرگ
                                     </span>
                                     <textarea
+                                        id="cheque-print-footer-text"
                                         maxLength={500}
                                         rows={2}
                                         value={printLayoutForm.data.footer_text}
-                                        onChange={(event) =>
-                                            printLayoutForm.setData(
-                                                'footer_text',
-                                                event.target.value,
-                                            )
+                                        onChange={(event) => {
+                                            printLayoutForm.setData('footer_text', event.target.value);
+                                            printLayoutForm.clearErrors('footer_text');
+                                            printLayoutValidation.clearFieldError('footer_text');
+                                        }}
+                                        onBlur={() => printLayoutValidation.validateField('footer_text')}
+                                        aria-invalid={Boolean(
+                                            printLayoutForm.errors.footer_text ??
+                                                printLayoutValidation.errors.footer_text,
+                                        )}
+                                        aria-describedby={
+                                            printLayoutForm.errors.footer_text ||
+                                            printLayoutValidation.errors.footer_text
+                                                ? 'cheque-print-footer-error'
+                                                : undefined
                                         }
                                         className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                                         placeholder="متن توضیحی یا داخلی نسخه چاپی"
+                                    />
+                                    <InputError
+                                        id="cheque-print-footer-error"
+                                        role="alert"
+                                        message={
+                                            printLayoutForm.errors.footer_text ??
+                                            printLayoutValidation.errors.footer_text
+                                        }
                                     />
                                 </label>
                                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -733,6 +853,12 @@ export default function WorkspaceChequesPage() {
                                         </label>
                                     ))}
                                 </div>
+                                {(Object.keys(printLayoutForm.errors).length > 0 ||
+                                    Object.keys(printLayoutValidation.errors).length > 0) && (
+                                    <p role="alert" className="text-sm text-destructive">
+                                        {translate(locale, 'forms.validation.summary')}
+                                    </p>
+                                )}
                                 <Button
                                     type="submit"
                                     disabled={printLayoutForm.processing}
@@ -2418,6 +2544,7 @@ export default function WorkspaceChequesPage() {
                                     <ReverseChequeSettlementForm
                                         workspaceId={props.workspace.id}
                                         chequeId={item.id}
+                                        locale={locale}
                                     />
                                 ) : null}
                             </div>
@@ -2494,11 +2621,25 @@ export default function WorkspaceChequesPage() {
 function ReverseChequeSettlementForm({
     workspaceId,
     chequeId,
+    locale,
 }: {
     workspaceId: number;
     chequeId: number;
+    locale: string;
 }) {
     const form = useForm({ reason: '' });
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            reason: {
+                label: translate(locale, 'cheques.field.reversalReason'),
+                required: true,
+                minLength: 5,
+                maxLength: 500,
+            },
+        },
+        locale,
+    );
     const formErrors = form.errors as unknown as Record<
         string,
         string | undefined
@@ -2506,6 +2647,17 @@ function ReverseChequeSettlementForm({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (form.processing) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .getElementById(`cheque-settlement-reversal-reason-${chequeId}`)
+                    ?.focus();
+            });
+            return;
+        }
+
         form.post(
             '/workspaces/' +
                 workspaceId +
@@ -2514,36 +2666,66 @@ function ReverseChequeSettlementForm({
                 '/reverse-settlement',
             {
                 preserveScroll: true,
-                onSuccess: () => form.reset(),
+                onSuccess: () => {
+                    form.reset();
+                    validation.clearErrors();
+                },
+                onError: () => {
+                    window.requestAnimationFrame(() => {
+                        document
+                            .getElementById(`cheque-settlement-reversal-reason-${chequeId}`)
+                            ?.focus();
+                    });
+                },
             },
         );
     }
 
     return (
         <form
+            id={`cheque-settlement-reversal-form-${chequeId}`}
+            noValidate
             onSubmit={submit}
             className="flex flex-wrap items-end gap-2 rounded-lg border border-destructive/30 p-2"
         >
             <label className="min-w-48 flex-1 space-y-1">
                 <span className="block text-xs text-muted-foreground">
-                    دلیل برگشت تسویه
+                    {translate(locale, 'cheques.field.reversalReason')}
                 </span>
                 <input
+                    id={`cheque-settlement-reversal-reason-${chequeId}`}
                     required
                     minLength={5}
                     maxLength={500}
                     value={form.data.reason}
-                    onChange={(event) =>
-                        form.setData('reason', event.target.value)
+                    onChange={(event) => {
+                        form.setData('reason', event.target.value);
+                        form.clearErrors('reason');
+                        validation.clearFieldError('reason');
+                    }}
+                    onBlur={() => validation.validateField('reason')}
+                    aria-invalid={Boolean(
+                        form.errors.reason ?? validation.errors.reason,
+                    )}
+                    aria-describedby={
+                        form.errors.reason || validation.errors.reason
+                            ? `cheque-settlement-reversal-reason-error-${chequeId}`
+                            : undefined
                     }
                     className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                     placeholder="دلیل برگشت بانکی یا اصلاح حسابداری"
                 />
-                {form.errors.reason ? (
-                    <span className="block text-xs text-destructive">
-                        {form.errors.reason}
-                    </span>
-                ) : null}
+                <InputError
+                    id={`cheque-settlement-reversal-reason-error-${chequeId}`}
+                    role="alert"
+                    message={form.errors.reason ?? validation.errors.reason}
+                />
+                {(Object.keys(form.errors).length > 0 ||
+                    Object.keys(validation.errors).length > 0) && (
+                    <p role="alert" className="text-xs text-destructive">
+                        {translate(locale, 'forms.validation.summary')}
+                    </p>
+                )}
             </label>
             <button
                 type="submit"
