@@ -180,7 +180,9 @@ void test('Personal Finance shell distinguishes live backend pages from sample p
     );
     assert.match(source, /!live && \(/);
     assert.ok(
-        source.includes("translate(locale, 'personalFinance.shell.demoNotice')"),
+        source.includes(
+            "translate(locale, 'personalFinance.shell.demoNotice')",
+        ),
         'Sample pages need an explicit, localized demo notice.',
     );
 });
