@@ -152,3 +152,11 @@ The insurance profile no longer exposes redundant switches for policy reference,
 - The existing same-tenant/Workspace/branch, product name/SKU and exact produced-quantity checks remain in force.
 - The new Feature fixture includes a completed order with no posted output receipt and confirms it is rejected. The positive case includes both the output row and canonical inventory movement. No additional stock movement or ledger post is created by the Industry Workflow.
 - No migration was added; inventory and WIP ownership remain inside Manufacturing. Regression tests are authored but not executed pending final validation.
+
+## Generic inventory lot/serial/expiry traceability
+
+- Standard stock movements now maintain lot/serial identities and expiry metadata across receipts, manual adjustments, purchase/sales returns, manufacturing and restaurant consumption, and warehouse/branch transfers.
+- Inventory page exposes a branch-scoped, read-only current trace balance table and immutable trace-event history.
+- Manual serial outbound requires exactly one unique serial per normalized base unit. Manual lot outbound can select a lot; without an explicit lot, the service retains FEFO order.
+- Quick and staged stocktake still reject non-zero quantity deltas on traceable products until the counting workflow can capture exact lot/serial allocation. This deliberate guard prevents trace quantities from diverging from canonical WAC balances.
+- Remaining inventory work includes identity-aware stocktake, standalone reservations and multi-stage inter-branch transfer.
