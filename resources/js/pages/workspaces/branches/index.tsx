@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import BranchCard, {
     type CoreBranch,
 } from '@/components/workspaces/core/BranchCard';
@@ -284,6 +285,7 @@ export default function WorkspaceBranches({
                     return;
                 }
 
+                recordPlatformFeatureUse('workspace', 'workspace.branch.create');
                 setIsFormOpen(false);
                 setFeedback(null);
                 toastSequenceRef.current += 1;
