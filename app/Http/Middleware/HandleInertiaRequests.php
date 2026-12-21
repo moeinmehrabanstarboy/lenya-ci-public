@@ -756,6 +756,7 @@ class HandleInertiaRequests extends Middleware
                 'currentTenant' => $tenant
                     ? ['id' => $tenant->id, 'name' => $tenant->name]
                     : null,
+                'isTenantOwner' => (bool) $isTenantOwner,
                 'tenants' => $tenants,
                 'personalWorkspace' => $personalWorkspace,
                 'workspaces' => $workspaces,
