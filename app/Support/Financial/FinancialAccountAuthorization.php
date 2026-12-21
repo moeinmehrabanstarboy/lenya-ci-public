@@ -201,7 +201,12 @@ class FinancialAccountAuthorization
             ->where('status', 'active')
             ->exists();
 
-        if (! $tenantMembershipIsActive || $user->disabled_at !== null) {
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $tenantMembershipIsActive || ! $accountIsEnabled) {
             throw new AuthorizationException(
                 'An active Tenant membership is required to access financial information.',
             );
