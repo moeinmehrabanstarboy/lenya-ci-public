@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\DataExchange\PurchaseOrderDraftImportAdapter;
 use App\Services\DataExchange\SalesOrderDraftImportAdapter;
+use App\Services\DataExchange\DataExportService;
+use App\Services\DataExchange\WarehousesExportAdapter;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -26,6 +28,7 @@ final class OrderDraftImportAdapterTest extends TestCase
         $catalog = app(\App\Services\DataExchange\ImportAdapterRegistry::class)->catalog();
         $this->assertArrayHasKey('sales_order_drafts', $catalog);
         $this->assertArrayHasKey('purchase_order_drafts', $catalog);
+        $this->assertArrayHasKey('warehouses', app(DataExportService::class)->resourceCatalog());
         $operations = app(SharedOperationsService::class);
 
         $customer = $operations->storeParty($workspace->getKey(), $owner, [
@@ -51,6 +54,14 @@ final class OrderDraftImportAdapterTest extends TestCase
         $supplierCode = (string) DB::table('operations_parties')->where('id', $supplier)->value('code');
         $productSku = (string) DB::table('operations_products')->where('id', $product)->value('sku');
         $warehouseCode = (string) DB::table('operations_warehouses')->where('id', $warehouse)->value('code');
+        $warehouseRows = iterator_to_array(app(WarehousesExportAdapter::class)->rows(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            [],
+            null,
+        ));
+        $this->assertCount(1, $warehouseRows);
+        $this->assertSame($warehouseCode, $warehouseRows[0]['code']);
 
         $sales = new SalesOrderDraftImportAdapter();
         $salesRow = [
