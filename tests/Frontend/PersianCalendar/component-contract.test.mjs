@@ -323,3 +323,21 @@ await test('payroll and reservation date-time displays follow the active interfa
         assert.doesNotMatch(source, /new Intl\.DateTimeFormat\('fa-IR/);
     }
 });
+
+await test('operational report audit timestamps use the active locale and browser timezone', () => {
+    const reports = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
+
+    assert.match(
+        reports,
+        /import \{ formatPersianDateTime \} from '@\/lib\/persian-calendar';/,
+    );
+    assert.match(
+        reports,
+        /Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone \|\| 'UTC'/,
+    );
+    assert.match(reports, /formatEventDateTime\(session\.endedAt\)/);
+    assert.match(reports, /formatEventDateTime\(event\.occurredAt\)/);
+    assert.doesNotMatch(reports, /toLocaleString\(\s*'fa-IR'/);
+});
