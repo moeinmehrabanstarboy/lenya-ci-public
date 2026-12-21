@@ -26,6 +26,13 @@ class FixedAssetStocktakeItem extends Model
         'revision',
         'counted_by',
         'counted_at',
+        'resolution_status',
+        'resolution_action',
+        'resolution_reference',
+        'resolution_note',
+        'resolution_revision',
+        'resolved_by',
+        'resolved_at',
     ];
 
     protected function casts(): array
@@ -33,6 +40,8 @@ class FixedAssetStocktakeItem extends Model
         return [
             'revision' => 'integer',
             'counted_at' => 'immutable_datetime',
+            'resolution_revision' => 'integer',
+            'resolved_at' => 'immutable_datetime',
         ];
     }
 

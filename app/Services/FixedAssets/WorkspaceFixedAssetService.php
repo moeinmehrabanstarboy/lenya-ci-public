@@ -560,9 +560,17 @@ final class WorkspaceFixedAssetService
                 $actor,
             );
 
+            $requiresReview = $result === 'missing' || in_array($condition, ['damaged', 'maintenance'], true);
             $countedAt = now();
             $lockedItem->forceFill([
                 'result' => $result,
+                'resolution_status' => $requiresReview ? 'open' : 'not_required',
+                'resolution_action' => null,
+                'resolution_reference' => null,
+                'resolution_note' => null,
+                'resolution_revision' => (int) $lockedItem->resolution_revision + 1,
+                'resolved_by' => null,
+                'resolved_at' => null,
                 'observed_condition' => $condition,
                 'observed_location' => $location,
                 'observed_custodian_user_id' => $custodianId,
@@ -628,6 +636,158 @@ final class WorkspaceFixedAssetService
         });
     }
 
+    /**
+     * Resolve a counted discrepancy as an auditable management decision only.
+     * This never changes the underlying fixed-asset status or accounting balances.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    public function resolveStocktakeItem(
+        Workspace $workspace,
+        FixedAssetStocktake $stocktake,
+        FixedAssetStocktakeItem $item,
+        User $actor,
+        array $data,
+    ): FixedAssetStocktakeItem {
+        return DB::transaction(function () use ($workspace, $stocktake, $item, $actor, $data): FixedAssetStocktakeItem {
+            [$tenant, $lockedWorkspace] = $this->lockWorkspace($workspace, $actor);
+            $lockedSession = FixedAssetStocktake::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($stocktake->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedSession->status !== 'in_progress') {
+                throw ValidationException::withMessages([
+                    'stocktake' => 'فقط جلسه شمارش در حال انجام قابل تعیین تکلیف است.',
+                ]);
+            }
+
+            $this->assertBranchAllowed($lockedWorkspace, $tenant, $actor, (int) $lockedSession->branch_id);
+            $lockedItem = FixedAssetStocktakeItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('stocktake_id', $lockedSession->getKey())
+                ->whereKey($item->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedItem->result === 'pending') {
+                throw ValidationException::withMessages([
+                    'item' => 'ابتدا باید نتیجه شمارش این قلم ثبت شود.',
+                ]);
+            }
+            if ($lockedItem->resolution_status !== 'open') {
+                throw ValidationException::withMessages([
+                    'resolution' => 'این مغایرت در وضعیت قابل تعیین تکلیف نیست.',
+                ]);
+            }
+
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedItem->resolution_revision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'اطلاعات تعیین تکلیف هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $action = (string) ($data['resolution_action'] ?? '');
+            $allowedActions = [
+                'asset_located',
+                'transfer_reference_recorded',
+                'maintenance_reference_recorded',
+                'disposal_documentation_recorded',
+                'no_change_required',
+            ];
+            if (! in_array($action, $allowedActions, true)) {
+                throw ValidationException::withMessages([
+                    'resolution_action' => 'اقدام تعیین تکلیف معتبر نیست.',
+                ]);
+            }
+
+            $reference = $this->nullableText($data['resolution_reference'] ?? null);
+            $note = trim((string) ($data['resolution_note'] ?? ''));
+            if ($note === '') {
+                throw ValidationException::withMessages([
+                    'resolution_note' => 'شرح بررسی و تصمیم الزامی است.',
+                ]);
+            }
+            if (in_array($action, [
+                'transfer_reference_recorded',
+                'maintenance_reference_recorded',
+                'disposal_documentation_recorded',
+            ], true) && $reference === null) {
+                throw ValidationException::withMessages([
+                    'resolution_reference' => 'برای اقدام انتخاب‌شده، مرجع مستند الزامی است.',
+                ]);
+            }
+
+            $clientKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $clientKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'کلید تکرار درخواست معتبر نیست.',
+                ]);
+            }
+            $payload = [
+                'item_id' => (int) $lockedItem->getKey(),
+                'resolution_action' => $action,
+                'resolution_reference' => $reference,
+                'resolution_note' => $note,
+            ];
+            $requestHash = hash('sha256', json_encode(
+                $payload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+            ));
+            $eventKey = hash('sha256', implode('|', [
+                $tenant->getKey(),
+                $lockedWorkspace->getKey(),
+                $lockedSession->getKey(),
+                $lockedItem->getKey(),
+                'resolution',
+                $clientKey,
+            ]));
+
+            $existingEvent = FixedAssetStocktakeEvent::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $eventKey)
+                ->first();
+
+            if ($existingEvent) {
+                $existingPayload = $existingEvent->payload ?? [];
+                if (! hash_equals((string) ($existingPayload['request_hash'] ?? ''), $requestHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای محتوای متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return $lockedItem->refresh();
+            }
+
+            $resolvedAt = now();
+            $lockedItem->forceFill([
+                'resolution_status' => 'resolved',
+                'resolution_action' => $action,
+                'resolution_reference' => $reference,
+                'resolution_note' => $note,
+                'resolution_revision' => (int) $lockedItem->resolution_revision + 1,
+                'resolved_by' => $actor->getKey(),
+                'resolved_at' => $resolvedAt,
+            ])->save();
+
+            $lockedSession->forceFill([
+                'revision' => (int) $lockedSession->revision + 1,
+            ])->save();
+
+            $this->recordStocktakeEvent($lockedSession, $actor, 'item_discrepancy_resolved', [
+                ...$payload,
+                'request_hash' => $requestHash,
+                'resolved_at' => $resolvedAt->toIso8601String(),
+            ], $eventKey);
+
+            return $lockedItem->refresh();
+        });
+    }
+
     public function completeStocktake(
         Workspace $workspace,
         FixedAssetStocktake $stocktake,
@@ -657,6 +817,19 @@ final class WorkspaceFixedAssetService
             if ($pendingCount > 0) {
                 throw ValidationException::withMessages([
                     'stocktake' => sprintf('هنوز %d قلم شمارش نشده است.', $pendingCount),
+                ]);
+            }
+
+            $openReviewCount = FixedAssetStocktakeItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('stocktake_id', $lockedSession->getKey())
+                ->where('resolution_status', 'open')
+                ->count();
+
+            if ($openReviewCount > 0) {
+                throw ValidationException::withMessages([
+                    'stocktake' => sprintf('هنوز %d مغایرت تعیین تکلیف نشده است.', $openReviewCount),
                 ]);
             }
 
