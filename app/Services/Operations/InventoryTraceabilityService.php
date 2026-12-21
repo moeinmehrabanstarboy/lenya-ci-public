@@ -39,6 +39,7 @@ final class InventoryTraceabilityService
         }
 
         $this->assertPositiveQuantity($quantity);
+        $this->assertMovement($tenantId, $workspaceId, $productId, $warehouseId, $movementId, $quantity);
         $expiresOn = $this->expiry($input['expires_on'] ?? null);
         if ((bool) $product->requires_expiry_date && $expiresOn === null) {
             throw ValidationException::withMessages([
@@ -212,6 +213,7 @@ final class InventoryTraceabilityService
         }
 
         $this->assertPositiveQuantity($quantity);
+        $this->assertMovement($tenantId, $workspaceId, $productId, $warehouseId, $movementId, '-'.$quantity);
         $query = DB::table('operations_inventory_traceability_units')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
@@ -340,6 +342,10 @@ final class InventoryTraceabilityService
             return;
         }
         $this->assertPositiveQuantity($quantity);
+        $this->assertMovement($tenantId, $workspaceId, $productId, $warehouseId, $movementId, $quantity, 'sale_return', $returnId);
+        if ($mode === 'serial' && Decimal::compare($quantity, (string) ((int) $quantity)) !== 0) {
+            throw ValidationException::withMessages(['quantity' => 'مرجوعی کالای سریالی باید شامل تعداد صحیح شماره‌سریال‌ها باشد.']);
+        }
 
         $originalEvents = DB::table('operations_inventory_traceability_events')
             ->where('tenant_id', $tenantId)
@@ -358,13 +364,18 @@ final class InventoryTraceabilityService
                 break;
             }
 
-            $alreadyReturned = DB::table('operations_inventory_traceability_events')
+            $returnedEvents = DB::table('operations_inventory_traceability_events')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
                 ->where('reverses_event_id', $original->id)
                 ->where('event_type', 'sale_return_in')
-                ->sum('quantity');
-            $availableFromEvent = Decimal::subtract((string) $original->quantity, (string) ($alreadyReturned ?: '0'));
+                ->lockForUpdate()
+                ->get(['quantity']);
+            $alreadyReturned = '0.0000';
+            foreach ($returnedEvents as $returnedEvent) {
+                $alreadyReturned = Decimal::add($alreadyReturned, (string) $returnedEvent->quantity);
+            }
+            $availableFromEvent = Decimal::subtract((string) $original->quantity, $alreadyReturned);
             if (Decimal::compare($availableFromEvent, '0') <= 0) {
                 continue;
             }
@@ -386,7 +397,22 @@ final class InventoryTraceabilityService
             }
 
             $targetUnitId = (int) $unit->id;
-            if ((int) $unit->warehouse_id === $warehouseId) {
+            if ($mode === 'serial') {
+                if (Decimal::compare((string) $unit->remaining_quantity, '0') !== 0) {
+                    throw ValidationException::withMessages([
+                        'quantity' => 'شماره‌سریال قبلاً در موجودی آزاد دیگری قرار گرفته یا بازگشت قبلی دارد؛ بازگشت دوباره مجاز نیست.',
+                    ]);
+                }
+                DB::table('operations_inventory_traceability_units')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('id', $unit->id)
+                    ->update([
+                        'warehouse_id' => $warehouseId,
+                        'remaining_quantity' => $take,
+                        'updated_at' => now(),
+                    ]);
+            } elseif ((int) $unit->warehouse_id === $warehouseId) {
                 $nextRemaining = Decimal::add((string) $unit->remaining_quantity, $take);
                 if (Decimal::compare($nextRemaining, (string) $unit->received_quantity) > 0) {
                     throw ValidationException::withMessages([
@@ -398,7 +424,7 @@ final class InventoryTraceabilityService
                     ->where('workspace_id', $workspaceId)
                     ->where('id', $unit->id)
                     ->update(['remaining_quantity' => $nextRemaining, 'updated_at' => now()]);
-            } else {
+            } elseif ($mode === 'lot') {
                 $targetUnitId = $this->insertUnit(
                     $tenantId,
                     $workspaceId,
@@ -406,7 +432,7 @@ final class InventoryTraceabilityService
                     $warehouseId,
                     $mode,
                     $unit->lot_number,
-                    $unit->serial_number,
+                    null,
                     $unit->expires_on,
                     $take,
                     (int) $unit->id,
@@ -415,6 +441,10 @@ final class InventoryTraceabilityService
                     $saleOrderItemId,
                     $actor,
                 );
+            } else {
+                throw ValidationException::withMessages([
+                    'quantity' => 'شیوه بازگردانی شناسه رهگیری معتبر نیست.',
+                ]);
             }
 
             $this->event(
@@ -469,6 +499,8 @@ final class InventoryTraceabilityService
             throw ValidationException::withMessages(['warehouse_id' => 'انبار مبدأ و مقصد برای رهگیری باید متفاوت باشند.']);
         }
         $this->assertPositiveQuantity($quantity);
+        $this->assertMovement($tenantId, $workspaceId, $productId, $fromWarehouseId, $outMovementId, '-'.$quantity, $sourceType, $sourceId);
+        $this->assertMovement($tenantId, $workspaceId, $productId, $toWarehouseId, $inMovementId, $quantity, $sourceType, $sourceId);
 
         $units = DB::table('operations_inventory_traceability_units')
             ->where('tenant_id', $tenantId)
@@ -561,6 +593,41 @@ final class InventoryTraceabilityService
         if (Decimal::compare($remaining, '0') > 0) {
             throw ValidationException::withMessages([
                 'quantity' => 'تطبیق مقدار بچ/سریال انتقال‌یافته با سند موجودی کامل نشد.',
+            ]);
+        }
+    }
+
+    /**
+     * Ensure traceability is attached to the exact, already-posted stock movement.
+     * Quantities are compared as decimals; no floating-point conversion is used.
+     */
+    private function assertMovement(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $warehouseId,
+        int $movementId,
+        string $expectedQuantity,
+        ?string $referenceType = null,
+        ?int $referenceId = null,
+    ): void {
+        $movement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('id', $movementId)
+            ->lockForUpdate()
+            ->first(['id', 'quantity', 'reference_type', 'reference_id']);
+
+        if (
+            ! $movement
+            || Decimal::compare((string) $movement->quantity, $expectedQuantity) !== 0
+            || ($referenceType !== null && (string) $movement->reference_type !== $referenceType)
+            || ($referenceId !== null && (int) $movement->reference_id !== $referenceId)
+        ) {
+            throw ValidationException::withMessages([
+                'inventory_movement_id' => 'رویداد رهگیری باید به حرکت موجودی متناظر با همین کالا، انبار، مقدار و سند متصل باشد.',
             ]);
         }
     }
@@ -669,13 +736,17 @@ final class InventoryTraceabilityService
             return null;
         }
 
-        try {
-            return CarbonImmutable::parse((string) $value)->toDateString();
-        } catch (\\Throwable) {
+        $raw = trim((string) $value);
+        if (
+            preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $raw) !== 1
+            || ! checkdate((int) substr($raw, 5, 2), (int) substr($raw, 8, 2), (int) substr($raw, 0, 4))
+        ) {
             throw ValidationException::withMessages([
-                'expires_on' => 'تاریخ انقضای محموله معتبر نیست.',
+                'expires_on' => 'تاریخ انقضا باید یک تاریخ معتبر با قالب YYYY-MM-DD باشد.',
             ]);
         }
+
+        return $raw;
     }
 
     private function assertPositiveQuantity(string $quantity): void
