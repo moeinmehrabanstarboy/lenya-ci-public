@@ -56,7 +56,7 @@ The current 12-system Spad menu has been compared with the inspected Lenya codeb
 | Workspace-scoped activation | Current persisted profile is Workspace-scoped | Existing primitive; pack installation/versioning required |
 | Plan/module entitlements | Existing module allow-list and entitlement check | Existing; pack capability entitlements required |
 | Versioning / upgrade | No industry-pack version/install record found | Workspace-scoped versioned installation, manifest hash and lifecycle revisions/events implemented |
-| Dependency validation | Profile module list is fixed; no pack dependency resolver | Exact and bounded SemVer dependency contracts, missing-dependency and cycle validation implemented; no cross-pack dependency is currently declared |
+| Dependency validation and onboarding | Profile module list is fixed; no pack dependency resolver or pre-create quota summary | Exact/bounded SemVer constraints and missing/cycle validation; final wizard review displays any declared dependencies (none declared in current registry), platform compatibility, required/selected modules and current plan quota; server rechecks quota transactionally before create |
 | Safe deactivation | Historical data preservation policy not implemented for generic packs | Disable/reactivation state and immutable events implemented without deleting Workspace history; domain-specific archival rules remain pending |
 | Workspace branding | No dedicated branding service/model detected | Workspace-scoped brand, versioned private logo assets, audit/quota and themed shell integration implemented; browser acceptance pending |
 | API / connectors | Existing data exchange and API/webhook foundations need review | Existing foundations; each provider integration separate |
