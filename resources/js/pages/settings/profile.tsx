@@ -9,17 +9,21 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type PageProps = {
     auth: Auth;
     mustVerifyEmail: boolean;
     status?: string | null;
     canDeleteAccount: boolean;
+    locale?: string;
 };
 
 export default function Profile() {
-    const { auth, mustVerifyEmail, status, canDeleteAccount } =
+    const { auth, mustVerifyEmail, status, canDeleteAccount, locale: localePreference } =
         usePage<PageProps>().props;
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
     const verificationForm = useForm({});
 
     function resendVerification(event: FormEvent<HTMLFormElement>) {
@@ -29,15 +33,15 @@ export default function Profile() {
 
     return (
         <>
-            <Head title="تنظیمات پروفایل" />
+            <Head title={translate(locale, 'profile.page.title')} />
 
-            <h1 className="sr-only">تنظیمات پروفایل</h1>
+            <h1 className="sr-only">{translate(locale, 'profile.page.title')}</h1>
 
-            <div className="space-y-6" dir="rtl">
+            <div className="space-y-6" dir={direction}>
                 <Heading
                     variant="small"
-                    title="اطلاعات پروفایل"
-                    description="نام و نشانی ایمیل حساب خود را مدیریت کنید."
+                    title={translate(locale, 'profile.heading.title')}
+                    description={translate(locale, 'profile.heading.description')}
                 />
 
                 {mustVerifyEmail && !auth.user.email_verified_at && (
@@ -49,12 +53,10 @@ export default function Profile() {
                             id="email-verification-heading"
                             className="font-medium"
                         >
-                            ایمیل حساب هنوز تأیید نشده است
+                            {translate(locale, 'profile.verification.title')}
                         </h2>
                         <p className="text-sm leading-6 text-muted-foreground">
-                            برای دسترسی به فضای کاری، پیوند تأیید را از ایمیل
-                            خود باز کنید. در صورت نیاز می‌توانید پیوند تازه‌ای
-                            ارسال کنید.
+                            {translate(locale, 'profile.verification.description')}
                         </p>
                         {status === 'verification-link-sent' && (
                             <p
@@ -62,19 +64,19 @@ export default function Profile() {
                                 aria-live="polite"
                                 className="lenya-auth-status text-sm"
                             >
-                                پیوند تأیید تازه ارسال شد.
+                                {translate(locale, 'profile.verification.sent')}
                             </p>
                         )}
                         <form
                             onSubmit={resendVerification}
-                            aria-label="ارسال دوباره ایمیل تأیید"
+                            aria-label={translate(locale, 'profile.verification.aria')}
                         >
                             <Button
                                 type="submit"
                                 variant="outline"
                                 disabled={verificationForm.processing}
                             >
-                                ارسال دوباره پیوند تأیید
+                                {translate(locale, 'profile.verification.resend')}
                             </Button>
                         </form>
                     </section>
@@ -88,16 +90,16 @@ export default function Profile() {
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="name">نام</Label>
+                                <Label htmlFor="name">{translate(locale, 'profile.field.name')}</Label>
                                 <Input
                                     id="name"
-                                    dir="rtl"
+                                    dir={direction}
                                     className="mt-1 block w-full"
                                     defaultValue={auth.user.name}
                                     name="name"
                                     required
                                     autoComplete="name"
-                                    placeholder="نام و نام خانوادگی"
+                                    placeholder={translate(locale, 'profile.field.namePlaceholder')}
                                 />
                                 <InputError
                                     className="mt-2"
@@ -106,7 +108,7 @@ export default function Profile() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">ایمیل</Label>
+                                <Label htmlFor="email">{translate(locale, 'profile.field.email')}</Label>
                                 <Input
                                     id="email"
                                     dir="ltr"
@@ -126,7 +128,7 @@ export default function Profile() {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
-                                    رمز عبور فعلی
+                                    {translate(locale, 'profile.field.currentPassword')}
                                 </Label>
                                 <Input
                                     id="current_password"
@@ -134,10 +136,10 @@ export default function Profile() {
                                     type="password"
                                     name="current_password"
                                     autoComplete="current-password"
-                                    placeholder="رمز عبور فعلی"
+                                    placeholder={translate(locale, 'profile.field.currentPasswordPlaceholder')}
                                 />
                                 <p className="text-sm text-muted-foreground">
-                                    برای تغییر ایمیل، رمز عبور فعلی لازم است.
+                                    {translate(locale, 'profile.field.currentPasswordHelp')}
                                 </p>
                                 <InputError
                                     className="mt-2"
@@ -151,7 +153,7 @@ export default function Profile() {
                                     disabled={processing}
                                     data-test="update-profile-button"
                                 >
-                                    ذخیره تغییرات
+                                    {translate(locale, 'profile.action.save')}
                                 </Button>
                             </div>
                         </>

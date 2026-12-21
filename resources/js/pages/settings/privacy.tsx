@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { useMemo } from 'react';
 import {
     Activity,
@@ -10,6 +10,7 @@ import {
 
 import { Button } from '@/components/ui/button';
 import Heading from '@/components/heading';
+import { formatLocaleDateTime, localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type Props = {
     analyticsEnabled: boolean;
@@ -22,18 +23,17 @@ export default function PrivacySettings({
     consentedAt,
     retentionDays,
 }: Props) {
+    const { locale: localePreference } = usePage<{ locale?: string }>().props;
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
+    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
     const enableForm = useForm({ analytics_consent: true });
     const disableForm = useForm({ analytics_consent: false });
 
     const consentDate = useMemo(
         () =>
-            consentedAt
-                ? new Date(consentedAt).toLocaleString('fa-IR', {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                  })
-                : null,
-        [consentedAt],
+            consentedAt ? formatLocaleDateTime(consentedAt, locale) : null,
+        [consentedAt, locale],
     );
 
     const setConsent = (enabled: boolean) => {
@@ -45,11 +45,11 @@ export default function PrivacySettings({
 
     return (
         <>
-            <Head title="حریم خصوصی و داده‌های استفاده" />
-            <div className="space-y-7" dir="rtl">
+            <Head title={translate(locale, 'privacy.page.title')} />
+            <div className="space-y-7" dir={direction}>
                 <Heading
-                    title="حریم خصوصی و داده‌های استفاده"
-                    description="انتخاب و مدیریت شفاف ثبت رویدادهای ضروری برای بهبود تجربه محصول"
+                    title={translate(locale, 'privacy.page.title')}
+                    description={translate(locale, 'privacy.heading.description')}
                 />
 
                 <section className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6">
@@ -62,13 +62,10 @@ export default function PrivacySettings({
                         </span>
                         <div className="min-w-0 flex-1 space-y-1">
                             <h2 className="text-base font-bold">
-                                تحلیل استفاده از محصول
+                                {translate(locale, 'privacy.analytics.title')}
                             </h2>
                             <p className="text-sm leading-7 text-muted-foreground">
-                                این انتخاب اختیاری است و به‌صورت پیش‌فرض خاموش
-                                می‌ماند. رویدادهای ساختاریافته برای شناخت استفاده
-                                از ماژول‌ها و قابلیت‌ها ثبت می‌شوند؛ محتوای شخصی
-                                شما وارد تحلیل نمی‌شود.
+                                {translate(locale, 'privacy.analytics.description')}
                             </p>
                         </div>
                     </div>
@@ -84,7 +81,7 @@ export default function PrivacySettings({
                                         className="size-4 text-emerald-600"
                                         aria-hidden="true"
                                     />
-                                    ثبت رویدادهای تحلیلی فعال است
+                                    {translate(locale, 'privacy.analytics.enabled')}
                                 </>
                             ) : (
                                 <>
@@ -92,7 +89,7 @@ export default function PrivacySettings({
                                         className="size-4 text-muted-foreground"
                                         aria-hidden="true"
                                     />
-                                    ثبت رویدادهای تحلیلی خاموش است
+                                    {translate(locale, 'privacy.analytics.disabled')}
                                 </>
                             )}
                         </div>
@@ -105,8 +102,8 @@ export default function PrivacySettings({
                                 onClick={() => setConsent(false)}
                             >
                                 {disableForm.processing
-                                    ? 'در حال ذخیره...'
-                                    : 'غیرفعال‌سازی و حذف سوابق تحلیلی'}
+                                    ? translate(locale, 'privacy.action.saving')
+                                     : translate(locale, 'privacy.action.disable')}
                             </Button>
                         ) : (
                             <Button
@@ -116,14 +113,14 @@ export default function PrivacySettings({
                             >
                                 {enableForm.processing
                                     ? 'در حال ذخیره...'
-                                    : 'موافقت و فعال‌سازی تحلیل استفاده'}
+                                     : translate(locale, 'privacy.action.enable')}
                             </Button>
                         )}
                     </div>
 
                     {consentDate ? (
                         <p className="text-xs text-muted-foreground">
-                            زمان فعال‌سازی رضایت: {consentDate}
+                            {translate(locale, 'privacy.consentDate', { date: consentDate })}
                         </p>
                     ) : null}
                 </section>
@@ -135,27 +132,24 @@ export default function PrivacySettings({
                             aria-hidden="true"
                         />
                         <h2 className="text-sm font-bold">
-                            چه اطلاعاتی ثبت می‌شوند؟
+                            {translate(locale, 'privacy.recorded.title')}
                         </h2>
                     </div>
                     <ul className="list-inside list-disc space-y-2 text-sm leading-7 text-muted-foreground">
                         <li>
-                            نام رویداد و ماژول یا قابلیت ساختاریافته استفاده‌شده.
+                            {translate(locale, 'privacy.recorded.event')}
                         </li>
                         <li>
-                            زمان رویداد و ارتباط آن با حساب، Tenant و فضای کاری
-                            فعال.
+                            {translate(locale, 'privacy.recorded.context')}
                         </li>
-                        <li>شناسه نشست فقط به‌شکل HMAC؛ نه شناسه خام نشست.</li>
+                        <li>{translate(locale, 'privacy.recorded.session')}</li>
                         <li>
-                            نمونه رویدادها: مشاهده ماژول، ایجاد فضای کاری و
-                            ایجاد شعبه.
+                            {translate(locale, 'privacy.recorded.examples')}
                         </li>
                     </ul>
                     <div className="flex items-center gap-2 border-t pt-3 text-xs text-muted-foreground">
                         <Clock3 className="size-4" aria-hidden="true" />
-                        مدت نگهداری رویدادهای تحلیلی:{' '}
-                        {retentionDays.toLocaleString('fa-IR')} روز
+                        {translate(locale, 'privacy.retention', { days: numberFormatter.format(retentionDays) })}
                     </div>
                 </section>
 
@@ -163,28 +157,25 @@ export default function PrivacySettings({
                     <div className="flex items-center gap-2">
                         <LockKeyhole className="size-4" aria-hidden="true" />
                         <h2 className="text-sm font-bold">
-                            چه اطلاعاتی در این تحلیل ذخیره نمی‌شوند؟
+                            {translate(locale, 'privacy.notRecorded.title')}
                         </h2>
                     </div>
                     <ul className="list-inside list-disc space-y-2 text-sm leading-7 text-muted-foreground">
                         <li>
-                            متن مکالمات شعله، پیام‌ها، فایل‌ها و محتوای خصوصی شما.
+                            {translate(locale, 'privacy.notRecorded.conversations')}
                         </li>
-                        <li>رمز عبور، توکن‌ها، اطلاعات کارت و مبالغ پرداخت.</li>
+                        <li>{translate(locale, 'privacy.notRecorded.credentials')}</li>
                         <li>
-                            عبارت جست‌وجو، متن آزاد فرم‌ها، نشانی کامل صفحات و IP.
+                            {translate(locale, 'privacy.notRecorded.search')}
                         </li>
                         <li>
-                            محتوای آرگومان‌ها و نتایج خصوصی ابزارهای هوش مصنوعی.
+                            {translate(locale, 'privacy.notRecorded.ai')}
                         </li>
                     </ul>
                 </section>
 
                 <p className="text-xs leading-6 text-muted-foreground">
-                    با خاموش‌کردن این گزینه، رویدادهای تحلیلی قبلی همین حساب حذف
-                    می‌شوند و رویداد جدیدی برای آن ثبت نمی‌شود. اطلاعات عملیاتی
-                    فضای کاری، سوابق مالی، اشتراک‌ها و مکالمات شعله جزو این حذف
-                    نیستند.
+                    {translate(locale, 'privacy.disableNotice')}
                 </p>
             </div>
         </>

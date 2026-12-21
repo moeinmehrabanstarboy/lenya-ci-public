@@ -1,37 +1,48 @@
-import { Head, useForm } from '@inertiajs/react';
-import { useMemo } from 'react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { MessageSquareText, Send, ShieldCheck, Star } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import Heading from '@/components/heading';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type Option = { value: string; label: string };
 
-const moduleLabels: Record<string, string> = {
-    dashboard: 'داشبورد',
-    subscriptions: 'اشتراک‌ها',
-    growth: 'رشد',
-    'personal-finance': 'مالی شخصی',
-    workspace: 'فضای کاری',
-    projects: 'پروژه‌ها',
-    store: 'فروشگاه',
-    operations: 'عملیات',
-    manufacturing: 'تولید',
-    restaurant: 'رستوران',
-    hospitality: 'مهمان‌داری',
-    gaming: 'گیمینگ',
-    payroll: 'حقوق و دستمزد',
-    reports: 'گزارش‌ها',
-    settings: 'تنظیمات',
-    members: 'اعضا',
-    integrations: 'یکپارچه‌سازی‌ها',
+const moduleLabelKeys: Record<string, string> = {
+    dashboard: 'feedback.module.dashboard',
+    subscriptions: 'feedback.module.subscriptions',
+    growth: 'feedback.module.growth',
+    'personal-finance': 'feedback.module.personalFinance',
+    workspace: 'feedback.module.workspace',
+    projects: 'feedback.module.projects',
+    store: 'feedback.module.store',
+    operations: 'feedback.module.operations',
+    manufacturing: 'feedback.module.manufacturing',
+    restaurant: 'feedback.module.restaurant',
+    hospitality: 'feedback.module.hospitality',
+    gaming: 'feedback.module.gaming',
+    payroll: 'feedback.module.payroll',
+    reports: 'feedback.module.reports',
+    settings: 'feedback.module.settings',
+    members: 'feedback.module.members',
+    integrations: 'feedback.module.integrations',
 };
 
-const featureLabels: Record<string, string> = {
-    'workspace.personal.provision': 'راه‌اندازی فضای شخصی',
-    'workspace.business.create': 'ایجاد فضای کسب‌وکاری',
-    'workspace.branch.create': 'ایجاد شعبه',
+const featureLabelKeys: Record<string, string> = {
+    'workspace.personal.provision': 'feedback.feature.workspacePersonal',
+    'workspace.business.create': 'feedback.feature.workspaceBusiness',
+    'workspace.branch.create': 'feedback.feature.workspaceBranch',
 };
+
+const categoryLabelKeys: Record<string, string> = {
+    missing_feature: 'feedback.category.missing_feature',
+    ease_of_use: 'feedback.category.ease_of_use',
+    performance: 'feedback.category.performance',
+    reliability: 'feedback.category.reliability',
+    support: 'feedback.category.support',
+    billing: 'feedback.category.billing',
+    other: 'feedback.category.other',
+};
+
 type Props = {
     status: string | null;
     categories: Option[];
@@ -45,6 +56,10 @@ export default function ProductFeedback({
     modules,
     featureKeys,
 }: Props) {
+    const { locale: localePreference } = usePage<{ locale?: string }>().props;
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
+    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
     const form = useForm({
         rating: 0,
         category: '',
@@ -52,10 +67,7 @@ export default function ProductFeedback({
         feature_key: '',
     });
 
-    const successMessage = useMemo(
-        () => status === 'feedback-submitted',
-        [status],
-    );
+    const successMessage = status === 'feedback-submitted';
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
@@ -64,11 +76,11 @@ export default function ProductFeedback({
 
     return (
         <>
-            <Head title="بازخورد محصول لنیا" />
-            <div className="space-y-7" dir="rtl">
+            <Head title={translate(locale, 'feedback.page.title')} />
+            <div className="space-y-7" dir={direction}>
                 <Heading
-                    title="بازخورد محصول"
-                    description="نظر خود را با چند انتخاب ساختاریافته به تیم لنیا منتقل کنید."
+                    title={translate(locale, 'feedback.heading.title')}
+                    description={translate(locale, 'feedback.heading.description')}
                 />
 
                 {successMessage ? (
@@ -80,7 +92,7 @@ export default function ProductFeedback({
                             className="size-5 text-emerald-600"
                             aria-hidden="true"
                         />
-                        بازخورد شما ثبت شد. از مشارکت شما سپاسگزاریم.
+                        {translate(locale, 'feedback.success')}
                     </div>
                 ) : null}
 
@@ -90,12 +102,12 @@ export default function ProductFeedback({
                 >
                     <fieldset className="space-y-3">
                         <legend className="text-sm font-bold">
-                            رضایت کلی شما از لنیا چقدر است؟
+                            {translate(locale, 'feedback.rating.label')}
                         </legend>
                         <div
                             className="flex flex-wrap gap-2"
                             role="group"
-                            aria-label="امتیاز رضایت از یک تا پنج"
+                            aria-label={translate(locale, 'feedback.rating.aria')}
                         >
                             {[1, 2, 3, 4, 5].map((rating) => (
                                 <Button
@@ -115,7 +127,7 @@ export default function ProductFeedback({
                                         className="size-4"
                                         aria-hidden="true"
                                     />
-                                    {rating.toLocaleString('fa-IR')}
+                                    {numberFormatter.format(rating)}
                                 </Button>
                             ))}
                         </div>
@@ -128,7 +140,7 @@ export default function ProductFeedback({
 
                     <div className="grid gap-4 sm:grid-cols-2">
                         <label className="grid gap-2 text-sm font-semibold">
-                            موضوع بازخورد
+                            {translate(locale, 'feedback.category.label')}
                             <select
                                 required
                                 className="h-11 rounded-xl border bg-background px-3"
@@ -137,13 +149,13 @@ export default function ProductFeedback({
                                     form.setData('category', event.target.value)
                                 }
                             >
-                                <option value="">انتخاب موضوع</option>
+                                <option value="">{translate(locale, 'feedback.category.placeholder')}</option>
                                 {categories.map((category) => (
                                     <option
                                         key={category.value}
                                         value={category.value}
                                     >
-                                        {category.label}
+                                        {translate(locale, categoryLabelKeys[category.value] ?? category.label)}
                                     </option>
                                 ))}
                             </select>
@@ -155,7 +167,7 @@ export default function ProductFeedback({
                         </label>
 
                         <label className="grid gap-2 text-sm font-semibold">
-                            ماژول مرتبط (اختیاری)
+                            {translate(locale, 'feedback.module.label')}
                             <select
                                 className="h-11 rounded-xl border bg-background px-3"
                                 value={form.data.module}
@@ -163,10 +175,10 @@ export default function ProductFeedback({
                                     form.setData('module', event.target.value)
                                 }
                             >
-                                <option value="">بدون انتخاب</option>
+                                <option value="">{translate(locale, 'feedback.none')}</option>
                                 {modules.map((module) => (
                                     <option key={module} value={module}>
-                                        {moduleLabels[module] ?? module}
+                                        {moduleLabelKeys[module] ? translate(locale, moduleLabelKeys[module]) : module}
                                     </option>
                                 ))}
                             </select>
@@ -174,7 +186,7 @@ export default function ProductFeedback({
                     </div>
 
                     <label className="grid gap-2 text-sm font-semibold">
-                        قابلیت مرتبط (اختیاری)
+                        {translate(locale, 'feedback.feature.label')}
                         <select
                             className="h-11 rounded-xl border bg-background px-3"
                             value={form.data.feature_key}
@@ -185,7 +197,7 @@ export default function ProductFeedback({
                             <option value="">بدون انتخاب</option>
                             {featureKeys.map((feature) => (
                                 <option key={feature} value={feature}>
-                                    {featureLabels[feature] ?? feature}
+                                    {featureLabelKeys[feature] ? translate(locale, featureLabelKeys[feature]) : feature}
                                 </option>
                             ))}
                         </select>
@@ -196,9 +208,7 @@ export default function ProductFeedback({
                             className="mt-0.5 size-4 shrink-0"
                             aria-hidden="true"
                         />
-                        این فرم فقط امتیاز و دسته‌بندی ساختاریافته می‌گیرد؛ متن
-                        آزاد، شماره تماس و اطلاعات پرداخت دریافت نمی‌شود. ارسال
-                        مستقیم بازخورد به رضایت تحلیل رفتاری وابسته نیست.
+                        {translate(locale, 'feedback.privacyNotice')}
                     </div>
 
                     <div className="flex justify-end">
@@ -211,7 +221,7 @@ export default function ProductFeedback({
                             }
                         >
                             <Send className="size-4" aria-hidden="true" />
-                            {form.processing ? 'در حال ثبت...' : 'ثبت بازخورد'}
+                            {form.processing ? translate(locale, 'feedback.action.submitting') : translate(locale, 'feedback.action.submit')}
                         </Button>
                     </div>
                 </form>
