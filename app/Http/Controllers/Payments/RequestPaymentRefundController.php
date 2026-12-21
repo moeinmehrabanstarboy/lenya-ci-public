@@ -9,6 +9,7 @@ use App\Services\Payments\VandarRefundService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class RequestPaymentRefundController extends Controller
@@ -23,12 +24,17 @@ class RequestPaymentRefundController extends Controller
         $tenantId = $currentTenant->id();
         abort_unless($tenantId && (int) $payment->tenant_id === $tenantId, 404);
 
-        $isOwner = $request->user()->tenants()
-            ->where('tenants.id', $tenantId)
-            ->wherePivot('role', 'owner')
+        $actorId = (int) ($request->user()?->getAuthIdentifier() ?? 0);
+        $isActiveTenantOwner = $actorId > 0 && DB::table('users')
+            ->join('tenant_user', 'tenant_user.user_id', '=', 'users.id')
+            ->where('users.id', $actorId)
+            ->whereNull('users.disabled_at')
+            ->where('tenant_user.tenant_id', $tenantId)
+            ->where('tenant_user.role', 'owner')
+            ->where('tenant_user.status', 'active')
             ->exists();
 
-        abort_unless($isOwner, 403);
+        abort_unless($isActiveTenantOwner, 403);
 
         if ($payment->provider === 'vandar') {
             if ($payment->status !== 'paid' || ! filled($payment->provider_payment_id)) {
