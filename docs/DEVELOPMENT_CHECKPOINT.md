@@ -2521,3 +2521,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact new-SHA SQLite, MySQL 8.4, static quality, frontend checks and security audit remain pending.
 - No local checkout/tests are claimed. `development` and `main` were not changed; PR #174 remains Draft and unmerged.
 - Next: run and inspect CI on the new exact SHA, then fix only evidenced failures.
+
+## Exact-HEAD CI formatting follow-up — 2026-12-21
+
+- Working branch remains `feature/lenya-industry-pack-platform`; predecessor HEAD `a4b1a3569f35e7ffb743e8a429a9e734bef9ce79`.
+- CI at predecessor `a4b1a3569f35e7ffb743e8a429a9e734bef9ce79`: MySQL 8.4 suite passed (run `50716320142`), dependency/security audit passed (run `50716320302`), SQLite PHPUnit did not execute because Pint stopped first (run `50716320127`).
+- Pint reported formatting only in `WorkspaceRentalService.php` (maintenance update one-line conditionals, blank lines before returns, return annotation) and `WorkspaceIndustryWorkflowTest.php` (import order and return annotation). No functional test failure was reported by that SQLite run.
+- Applied only those formatting fixes. Exact new-SHA full SQLite, MySQL, frontend, static-quality and audit checks are pending.
+- No edits to `development` or `main`; no PR merge.

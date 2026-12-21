@@ -1206,6 +1206,7 @@ final class WorkspaceRentalService
                 if (! hash_equals((string) $existing->payload_hash, $hash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برنامه تعمیر یا بازرسی دیگری استفاده شده است.']);
                 }
+
                 return $existing->load('asset:id,tenant_id,workspace_id,asset_code,name');
             }
 
@@ -1230,6 +1231,7 @@ final class WorkspaceRentalService
                 'created', null, 'scheduled', $payload,
                 $key, (int) $asset->getKey(), null, null,
             );
+
             return $record->load('asset:id,tenant_id,workspace_id,asset_code,name');
         });
     }
@@ -1258,13 +1260,27 @@ final class WorkspaceRentalService
                 throw ValidationException::withMessages(['status' => 'پس از شروع کار، مشخصات برنامه قابل ویرایش نیست؛ فقط وضعیت آن را ثبت کنید.']);
             }
             $changes = [];
-            if (array_key_exists('title', $data)) $changes['title'] = $this->requiredText($data['title'], 'title', 160);
-            if (array_key_exists('maintenance_type', $data)) $changes['maintenance_type'] = $this->enum($data['maintenance_type'], RentalMaintenanceRecord::TYPES, 'maintenance_type');
-            if (array_key_exists('priority', $data)) $changes['priority'] = $this->enum($data['priority'], ['low', 'normal', 'high'], 'priority');
-            if (array_key_exists('starts_on', $data)) $changes['starts_on'] = $this->date($data['starts_on'], 'starts_on');
-            if (array_key_exists('ends_on', $data)) $changes['ends_on'] = $this->date($data['ends_on'], 'ends_on');
-            if (array_key_exists('external_reference', $data)) $changes['external_reference'] = $this->nullableText($data['external_reference'], 120);
-            if (array_key_exists('notes', $data)) $changes['notes'] = $this->nullableText($data['notes'], 2000);
+            if (array_key_exists('title', $data)) {
+                $changes['title'] = $this->requiredText($data['title'], 'title', 160);
+            }
+            if (array_key_exists('maintenance_type', $data)) {
+                $changes['maintenance_type'] = $this->enum($data['maintenance_type'], RentalMaintenanceRecord::TYPES, 'maintenance_type');
+            }
+            if (array_key_exists('priority', $data)) {
+                $changes['priority'] = $this->enum($data['priority'], ['low', 'normal', 'high'], 'priority');
+            }
+            if (array_key_exists('starts_on', $data)) {
+                $changes['starts_on'] = $this->date($data['starts_on'], 'starts_on');
+            }
+            if (array_key_exists('ends_on', $data)) {
+                $changes['ends_on'] = $this->date($data['ends_on'], 'ends_on');
+            }
+            if (array_key_exists('external_reference', $data)) {
+                $changes['external_reference'] = $this->nullableText($data['external_reference'], 120);
+            }
+            if (array_key_exists('notes', $data)) {
+                $changes['notes'] = $this->nullableText($data['notes'], 2000);
+            }
 
             $startsOn = $changes['starts_on'] ?? $lockedRecord->starts_on->toDateString();
             $endsOn = $changes['ends_on'] ?? $lockedRecord->ends_on->toDateString();
@@ -1292,6 +1308,7 @@ final class WorkspaceRentalService
                 'details_updated', 'scheduled', 'scheduled', $payload,
                 $key, (int) $asset->getKey(), null, null,
             );
+
             return $lockedRecord->load('asset:id,tenant_id,workspace_id,asset_code,name');
         });
     }
@@ -1411,6 +1428,7 @@ final class WorkspaceRentalService
                 'status_changed', $oldRecordStatus, $nextStatus, $payload,
                 $key, (int) $asset->getKey(), null, null,
             );
+
             return $lockedRecord->load('asset:id,tenant_id,workspace_id,asset_code,name');
         });
     }
@@ -1662,7 +1680,7 @@ final class WorkspaceRentalService
      * Preserve list order while sorting object keys recursively for replay checks.
      *
      * @param  array<string|int, mixed>  $payload
-     * @return  array<string|int, mixed>
+     * @return array<string|int, mixed>
      */
     private function canonicalizePayload(array $payload): array
     {

@@ -23,8 +23,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use LogicException;
 use Inertia\Testing\AssertableInertia as Assert;
+use LogicException;
 use Tests\TestCase;
 
 final class WorkspaceIndustryWorkflowTest extends TestCase
@@ -3619,7 +3619,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
     /**
-     * @return  array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
     private function industryWorkspace(string $profileId): array
     {
