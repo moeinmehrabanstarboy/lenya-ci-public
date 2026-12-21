@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class PersonalProfileReadToolProvider implements AiToolProvider
@@ -86,6 +87,12 @@ final class PersonalProfileReadToolProvider implements AiToolProvider
             throw new AuthorizationException('A private personal-account context is required.');
         }
 
+        $contextUserId = filter_var($trustedContext['user_id'] ?? $actor->getKey(), FILTER_VALIDATE_INT);
+
+        if (! is_int($contextUserId) || $contextUserId !== (int) $actor->getKey()) {
+            throw new AuthorizationException('The private profile context does not match the authenticated user.');
+        }
+
         foreach ([
             'tenant_id',
             'workspace_id',
@@ -97,6 +104,15 @@ final class PersonalProfileReadToolProvider implements AiToolProvider
             if (($trustedContext[$key] ?? null) !== null) {
                 throw new AuthorizationException('Workspace context is not allowed for this personal profile read.');
             }
+        }
+
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $accountIsEnabled) {
+            throw new AuthorizationException('Disabled accounts cannot read personal profile data through AI.');
         }
 
         return $actor;
