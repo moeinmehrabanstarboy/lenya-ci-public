@@ -82,7 +82,7 @@ export default function TwoFactorRecoveryCodes({
                             className="size-4"
                             aria-hidden="true"
                         />
-                        {codesAreVisible ? translate(locale, 'security.twoFactor.recovery.hide') : translate(locale, 'security.twoFactor.recovery.show')}
+                        {codesAreVisible ? translate(locale, 'security.twoFactor.recovery.hide') : translate(locale, 'security.twoFactor.recovery.show')} {translate(locale, 'security.twoFactor.recovery.aria')}
                     </Button>
 
                     {canRegenerateCodes && (
