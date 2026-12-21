@@ -3118,3 +3118,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added an unexecuted Feature regression covering duplicate policy references on create and edit. No test/formatter/static/frontend/database/security/browser/WAMP validation was run; the consolidated final phase remains deferred.
 - Next: continue source-backed specialist reports and inventory/procurement handoffs; do not implement Distribution line-level fulfilment until authoritative Store/Sales quantity, unit and return contracts are verified.
 - `development` and `main` remain untouched. No merge/rebase/cherry-pick/force update or PR merge; PR #174 remains Draft/unmerged.
+
+
+## Industry Pack — case-insensitive insurance reference consistency — 2026-12-21
+
+- Work remains isolated to `feature/lenya-industry-pack-platform`.
+- Policy and claim identifiers are now checked case-insensitively within tenant/Workspace/branch on create/edit; claim-to-policy resolution accepts case variants without relaxing branch or lifecycle checks.
+- Added unexecuted Feature regressions for duplicate policy create/edit, mixed-case policy linkage and duplicate claim identifiers. Consolidated tests remain deferred.
+- Implementation commits: `8390b85f4dc2f9f8c6450e8dbb30dbb519050885`, `663d4d565ede3a80a6359106038e1d80fdb6b51a`; test commits: `a74cb6c949163841eab9cc2c3f51d760c6b845cf`, `8222b148a87cdd01cbdefd51e3081c05facfa5bd`; documentation commits: `a54654aa7d1cf7fd84d52aff3d9a9341f52df5b0`, `0e7fc40343aff26f22a472808802e202764bde95`.
+- No tests/formatter/static/frontend/database/security/browser/WAMP validation was run. `development` and `main` remain untouched; no merge/rebase/PR merge.
