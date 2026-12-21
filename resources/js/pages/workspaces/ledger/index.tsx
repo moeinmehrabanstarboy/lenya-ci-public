@@ -358,6 +358,7 @@ export default function WorkspaceLedger({
             amount: {
                 label: translate(locale, 'ledger.field.amount'),
                 type: 'number',
+                required: true,
                 min: 0.0001,
                 maxIntegerDigits: 16,
                 decimalPlaces: 4,
