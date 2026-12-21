@@ -30,6 +30,10 @@ class WorkspaceAuthorization
         bool $forWrite = false,
         string $requiredPermission = 'workspace.manage',
     ): void {
+        if ($user->disabled_at !== null) {
+            throw new AuthorizationException('Disabled accounts cannot access Workspace operations.');
+        }
+
         if ($this->currentTenant->id() !== (int) $tenant->getKey()) {
             throw new AuthorizationException(
                 'The active Tenant context does not match the authorized Workspace.'
