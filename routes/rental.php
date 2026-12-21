@@ -16,6 +16,8 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,rental
         Route::get('/calendar', [WorkspaceRentalController::class, 'calendar'])->name('workspaces.rental.calendar');
         Route::get('/contracts', [WorkspaceRentalController::class, 'contracts'])->name('workspaces.rental.contracts');
         Route::get('/maintenance', [WorkspaceRentalController::class, 'maintenance'])->name('workspaces.rental.maintenance');
+        Route::get('/reports/overdue-contracts.csv', [WorkspaceRentalController::class, 'exportOverdueContracts'])
+            ->middleware('throttle:10,1')->name('workspaces.rental.reports.overdue-contracts.export');
         Route::get('/reports/contracts.csv', [WorkspaceRentalController::class, 'exportContracts'])
             ->middleware('throttle:10,1')->name('workspaces.rental.reports.contracts.export');
         Route::get('/reports/utilization.csv', [WorkspaceRentalController::class, 'exportUtilization'])
