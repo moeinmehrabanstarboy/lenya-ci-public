@@ -106,6 +106,8 @@ type FinancialAccount = {
     branchId: number | null;
 };
 
+type BranchOption = { id: number; name: string };
+
 type Props = {
     workspace: { id: number; name: string };
     branch: { id: number; name: string };
@@ -119,6 +121,7 @@ type Props = {
     contracts: RentalContract[];
     maintenanceRecords: RentalMaintenanceRecord[];
     financialAccounts: FinancialAccount[];
+    transferBranches: BranchOption[];
     rentalPreferences: {
         defaultBookingDurationDays: number;
         calendarStartDay: 'saturday' | 'sunday' | 'monday';
@@ -211,6 +214,7 @@ function AssetCard({
     canViewFinance,
     canManageFinance,
     currency,
+    transferBranches,
 }: {
     asset: RentalAsset;
     branchBase: string;
@@ -218,6 +222,7 @@ function AssetCard({
     canViewFinance: boolean;
     canManageFinance: boolean;
     currency: string;
+    transferBranches: BranchOption[];
 }) {
     const [expanded, setExpanded] = useState(false);
     const edit = useForm({
@@ -237,6 +242,12 @@ function AssetCard({
         asset_condition: asset.status === 'maintenance' ? 'good' : asset.condition,
         reason: '',
         idempotency_key: makeIdempotencyKey('rental.asset.status'),
+    });
+    const transfer = useForm({
+        revision: asset.revision,
+        destination_branch_id: transferBranches[0] ? String(transferBranches[0].id) : '',
+        reason: '',
+        idempotency_key: makeIdempotencyKey('rental.asset.transfer'),
     });
 
     function submitEdit(event: FormEvent<HTMLFormElement>) {
@@ -258,6 +269,19 @@ function AssetCard({
             onSuccess: () => {
                 transition.setData('reason', '');
                 transition.setData('idempotency_key', makeIdempotencyKey('rental.asset.status'));
+            },
+        });
+    }
+
+    function submitTransfer(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!canManage || transfer.processing || !transfer.data.destination_branch_id) return;
+        transfer.post(`${branchBase}/assets/${asset.id}/transfer`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                transfer.setData('revision', asset.revision + 1);
+                transfer.setData('reason', '');
+                transfer.setData('idempotency_key', makeIdempotencyKey('rental.asset.transfer'));
             },
         });
     }
@@ -357,6 +381,46 @@ function AssetCard({
                         </Field>
                         <Button size="sm" type="submit" variant="outline" disabled={transition.processing}>ثبت وضعیت</Button>
                     </form>
+                    {asset.status === 'available' && transferBranches.length > 0 && (
+                        <form onSubmit={submitTransfer} className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-3 xl:col-span-2">
+                            <div>
+                                <h4 className="font-semibold">انتقال دارایی به شعبه دیگر</h4>
+                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                    فقط دارایی سالم و آزاد قابل انتقال است. رزرو، قرارداد یا تعمیر فعال مانع جابه‌جایی خواهد بود.
+                                </p>
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                                <Field label="شعبه مقصد" htmlFor={`rental-asset-transfer-branch-${asset.id}`} error={transfer.errors.destination_branch_id}>
+                                    <select
+                                        id={`rental-asset-transfer-branch-${asset.id}`}
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={transfer.data.destination_branch_id}
+                                        onChange={(event) => transfer.setData('destination_branch_id', event.target.value)}
+                                        disabled={transfer.processing}
+                                    >
+                                        {transferBranches.map((candidate) => (
+                                            <option key={candidate.id} value={candidate.id}>{candidate.name}</option>
+                                        ))}
+                                    </select>
+                                </Field>
+                                <Field label="علت انتقال" htmlFor={`rental-asset-transfer-reason-${asset.id}`} error={transfer.errors.reason}>
+                                    <Input
+                                        id={`rental-asset-transfer-reason-${asset.id}`}
+                                        value={transfer.data.reason}
+                                        onChange={(event) => transfer.setData('reason', event.target.value)}
+                                        maxLength={500}
+                                        required
+                                    />
+                                </Field>
+                                <div className="flex items-end">
+                                    <Button type="submit" size="sm" variant="outline" disabled={transfer.processing || !transfer.data.destination_branch_id || !transfer.data.reason.trim()}>
+                                        {transfer.processing ? 'در حال انتقال...' : 'ثبت انتقال'}
+                                    </Button>
+                                </div>
+                            </div>
+                            {transfer.errors.asset && <p role="alert" className="text-xs text-destructive">{transfer.errors.asset}</p>}
+                        </form>
+                    )}
                 </div>
             )}
         </article>
@@ -766,7 +830,7 @@ function MaintenanceCard({ record, branchBase, canManage }: { record: RentalMain
 export default function RentalWorkspacePage(props: Props) {
     const {
         workspace, branch, currency, pageMode, canManage, canViewFinance, canManageFinance,
-        assets, bookings, contracts, maintenanceRecords, financialAccounts, summary, rentalPreferences,
+        assets, bookings, contracts, maintenanceRecords, financialAccounts, summary, rentalPreferences, transferBranches,
     } = props;
     const branchBase = `/workspaces/${workspace.id}/branches/${branch.id}/rental`;
     const assetForm = useForm({
@@ -890,7 +954,7 @@ export default function RentalWorkspacePage(props: Props) {
             )}
             {visibleAssets.length === 0 ? <EmptyState title="هنوز دارایی اجاره‌ای ثبت نشده است." detail="اولین کالا را با نرخ روزانه و سپرده موردنیاز تعریف کنید." /> : (
                 <div className="grid gap-3 xl:grid-cols-2">
-                    {visibleAssets.map((asset) => <AssetCard key={asset.id} asset={asset} branchBase={branchBase} canManage={canManage} canViewFinance={canViewFinance} canManageFinance={canManageFinance} currency={currency} />)}
+                    {visibleAssets.map((asset) => <AssetCard key={asset.id} asset={asset} branchBase={branchBase} canManage={canManage} canViewFinance={canViewFinance} canManageFinance={canManageFinance} currency={currency} transferBranches={transferBranches} />)}
                 </div>
             )}
             {pageMode !== 'assets' && assets.length > visibleAssets.length && <Link className="inline-flex text-sm font-semibold text-primary hover:underline" href={`${branchBase}/assets`}>مشاهده همه دارایی‌ها</Link>}
