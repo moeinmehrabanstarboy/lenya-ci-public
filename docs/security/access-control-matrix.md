@@ -14,6 +14,8 @@ This matrix documents the authorization behavior implemented by the Core Platfor
 | User with inactive Branch membership | No access through that Branch membership | Active `branch_memberships.status` is required on branch-scoped paths |
 
 The `tenant_user`, `workspace_user`, and `branch_memberships` pivots each carry an independent membership status. Tenant suspension does not erase Workspace or Branch membership history; active Tenant membership is required before that lower-level history can be used. The active Tenant context is cleared at the beginning and end of each request.
+Active Tenant owners can view the Tenant member directory and suspend or restore ordinary Tenant members through `GET /tenant/members` and `PATCH /tenant/members/{member}/status`. The service rechecks the persisted owner account and Tenant membership under row locks. Self-management and owner memberships are protected, and a disabled main account cannot be restored through Tenant membership management. Status changes update only `tenant_user.status`; Workspace and Branch membership history is preserved and the before/after status is appended to the audit log.
+
 
 ## 2. Built-in Workspace roles
 
