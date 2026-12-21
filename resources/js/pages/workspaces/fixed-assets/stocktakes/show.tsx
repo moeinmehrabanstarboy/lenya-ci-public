@@ -221,7 +221,15 @@ export default function FixedAssetStocktakeShow({ workspace, stocktake, items, e
             <Head title={'موجودی‌برداری ' + stocktake.title} />
             <main dir="rtl" className="workspace-command-page mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="space-y-4 rounded-3xl border bg-card p-5 shadow-sm sm:p-7">
-                    <Link href={'/workspaces/' + workspace.id + '/fixed-assets/stocktakes'} className="text-sm text-muted-foreground hover:text-foreground">بازگشت به جلسات موجودی‌برداری</Link>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Link href={'/workspaces/' + workspace.id + '/fixed-assets/stocktakes'} className="text-sm text-muted-foreground hover:text-foreground">بازگشت به جلسات موجودی‌برداری</Link>
+                        <a
+                            href={'/workspaces/' + workspace.id + '/fixed-assets/stocktakes/' + stocktake.id + '/export.csv'}
+                            className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                        >
+                            خروجی شمارش (CSV)
+                        </a>
+                    </div>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h1 className="text-2xl font-bold">{stocktake.title}</h1>

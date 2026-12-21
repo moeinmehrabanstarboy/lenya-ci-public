@@ -525,6 +525,103 @@ final class WorkspaceFixedAssetController extends Controller
         return back()->with('status', 'fixed-asset-stocktake-cancelled');
     }
 
+    public function exportStocktake(
+        Request $request,
+        Workspace $workspace,
+        FixedAssetStocktake $stocktake,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): \\Symfony\\Component\\HttpFoundation\\StreamedResponse {
+        $tenant = $currentTenant->require();
+        abort_unless(! $workspace->isArchived(), 404);
+        $authorization->assertCanView($workspace, $tenant, $request->user());
+        $session = FixedAssetStocktake::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($stocktake->getKey())
+            ->firstOrFail();
+        $authorization->assertCanAccessBranch(
+            $workspace,
+            $tenant,
+            $request->user(),
+            (int) $session->branch_id,
+        );
+
+        return response()->streamDownload(function () use ($tenant, $workspace, $session): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string|int {
+                $text = (string) ($value ?? '');
+                if (preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1) {
+                    $text = "'".$text;
+                }
+
+                return $text;
+            };
+
+            fwrite($stream, "\\xEF\\xBB\\xBF");
+            fputcsv($stream, [
+                'عنوان جلسه',
+                'کد دارایی',
+                'نام دارایی در snapshot',
+                'وضعیت ثبت‌شده در ابتدای جلسه',
+                'نتیجه شمارش',
+                'وضعیت مشاهده‌شده',
+                'محل مشاهده‌شده',
+                'مسئول مشاهده‌شده',
+                'یادداشت',
+                'شمارش توسط',
+                'زمان شمارش',
+            ]);
+
+            foreach (FixedAssetStocktakeItem::query()
+                ->with(['counter:id,name', 'observedCustodian:id,name'])
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('stocktake_id', $session->getKey())
+                ->orderBy('asset_code_snapshot')
+                ->cursor() as $item) {
+                fputcsv($stream, [
+                    $safe($session->title),
+                    $safe($item->asset_code_snapshot),
+                    $safe($item->asset_name_snapshot),
+                    $safe(match ($item->recorded_status_snapshot) {
+                        'active' => 'فعال',
+                        'idle' => 'راکد',
+                        'maintenance' => 'در تعمیر',
+                        'disposed' => 'اسقاط‌شده',
+                        default => $item->recorded_status_snapshot,
+                    }),
+                    $safe(match ($item->result) {
+                        'found' => 'پیدا شد',
+                        'missing' => 'پیدا نشد',
+                        default => 'در انتظار شمارش',
+                    }),
+                    $safe(match ($item->observed_condition) {
+                        'good' => 'سالم',
+                        'fair' => 'کارکرده',
+                        'damaged' => 'آسیب‌دیده',
+                        'maintenance' => 'نیازمند تعمیر',
+                        default => '',
+                    }),
+                    $safe($item->observed_location),
+                    $safe($item->observedCustodian?->name),
+                    $safe($item->notes),
+                    $safe($item->counter?->name),
+                    $safe($item->counted_at?->toIso8601String()),
+                ]);
+            }
+
+            fclose($stream);
+        }, 'fixed-asset-stocktake-'.$session->getKey().'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function store(Request $request, Workspace $workspace, WorkspaceFixedAssetService $assets): RedirectResponse
     {
         $validated = $request->validate([

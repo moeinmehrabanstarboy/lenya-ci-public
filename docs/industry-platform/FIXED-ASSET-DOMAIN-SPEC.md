@@ -185,3 +185,10 @@ All mutations should use throttles and server-side authorization. Routes are par
 - A session cannot be completed while any snapshot item remains pending. A session can be cancelled with a reason; the session and item history are retained.
 - Session events are append-only at both ORM and database-trigger boundaries.
 - A missing result is not a disposal instruction, write-off, depreciation event, carrying-value adjustment or journal. A separately authorized manager must investigate and record any eventual resolution.
+
+
+## Stocktake export
+
+- An authorized branch member may export the session snapshot and count findings to a private, no-store CSV.
+- Export contains registered identity/status snapshots and physical count evidence only; it excludes financial carrying values, depreciation and ledger data.
+- Text fields are escaped against spreadsheet formula injection. The stream is branch- and Workspace-scoped and does not cache publicly.

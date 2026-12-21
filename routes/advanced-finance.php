@@ -39,6 +39,9 @@ Route::middleware($dashboardMiddleware)
         Route::post('/fixed-assets/stocktakes', [WorkspaceFixedAssetController::class, 'storeStocktake'])
             ->middleware(['workspace.module:finance', 'throttle:10,1'])
             ->name('workspaces.fixed-assets.stocktakes.store');
+        Route::get('/fixed-assets/stocktakes/{stocktake}/export.csv', [WorkspaceFixedAssetController::class, 'exportStocktake'])
+            ->whereNumber('stocktake')
+            ->name('workspaces.fixed-assets.stocktakes.export');
         Route::get('/fixed-assets/stocktakes/{stocktake}', [WorkspaceFixedAssetController::class, 'showStocktake'])
             ->whereNumber('stocktake')
             ->name('workspaces.fixed-assets.stocktakes.show');

@@ -1266,3 +1266,11 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Registered the new fixed-asset verification/stocktake routes and specialist workflow report in the server-owned Industry Pack contribution catalog. Trusted pack version advanced to 1.4.0 for normal audited upgrade.
 - No tests, migrations, formatter, static analysis, dependency audit or browser checks were run; all validation remains deferred to the final phase.
 - Next: continue closing non-policy-dependent vertical gaps, then run one consolidated validation stage. Do not merge or modify another branch.
+
+
+## Fixed-asset stocktake CSV export — 2026-12-21
+
+- Added a branch-authorized CSV export for a stocktake session. It exports the immutable asset identity/status snapshot, found/missing result, observed condition/location/custodian, review note and counter/time.
+- The export streams rows rather than loading the full session into memory, contains no acquisition costs, depreciation, ledger balances or customer details, and prefixes formula-like text to reduce spreadsheet formula injection.
+- Export access rechecks active Workspace and branch access; file response is private/no-store.
+- No tests, formatter, static analysis, dependency audit, database migrations or browser checks were run. All remain deferred to the final validation stage.

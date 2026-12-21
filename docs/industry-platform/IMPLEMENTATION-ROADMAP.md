@@ -153,3 +153,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Register specialist report and fixed-asset verification/stocktake routes in server-owned Industry Pack contributions; bump pack version to 1.4.0.
 - [ ] Complete official product/edition/kit research and evidence-backed specialist gaps.
 - [ ] Perform the consolidated exact-head tests, DB migration rollback/reapply, static/frontend/security and browser/WAMP validation in the final stage.
+
+
+## Stocktake reconciliation export — 2026-12-21
+
+- [x] Add a private, branch-authorized streamed CSV export for a stocktake session.
+- [x] Include the snapshot identity/status and count result, condition, location, custodian, note and count attribution.
+- [x] Exclude financial values and customer data; harden text cells against spreadsheet formula injection.
+- [ ] Add management review and separately authorized discrepancy-resolution workflow; never auto-write off missing assets.
+- [ ] Run exact-head validation only in the final quality stage.

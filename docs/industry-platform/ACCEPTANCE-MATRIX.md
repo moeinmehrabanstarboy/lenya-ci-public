@@ -116,3 +116,6 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - Exclude customer contact data, arbitrary JSON detail payloads and financial amounts.
 - Overdue and upcoming operational counts exclude terminal statuses derived from each record type's state graph.
 - Route must be registered in the Industry Pack allow-list; exact-head tests and browser acceptance remain pending final validation.
+
+
+- Stocktake CSV export revalidates tenant/Workspace/branch access, streams the session snapshot, excludes financial/customer fields and hardens formula-like text.
