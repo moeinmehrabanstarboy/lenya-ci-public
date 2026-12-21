@@ -47,6 +47,9 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/privacy/intelligence-consent', [PrivacySettingsController::class, 'update'])
         ->middleware('throttle:10,1')
         ->name('privacy.intelligence-consent.update');
+    Route::get('settings/privacy/export', [PrivacySettingsController::class, 'export'])
+        ->middleware([RequirePassword::class, 'throttle:2,1'])
+        ->name('privacy.export');
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::get('settings/avatar', [ProfileController::class, 'editAvatar'])->name('profile.avatar.edit');
     Route::patch('settings/avatar', [ProfileController::class, 'updateAvatar'])
