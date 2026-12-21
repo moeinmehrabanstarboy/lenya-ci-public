@@ -10,7 +10,12 @@ import {
 
 import { Button } from '@/components/ui/button';
 import Heading from '@/components/heading';
-import { formatLocaleDateTime, localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import {
+    formatLocaleDateTime,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
 
 type Props = {
     analyticsEnabled: boolean;
@@ -26,13 +31,14 @@ export default function PrivacySettings({
     const { locale: localePreference } = usePage<{ locale?: string }>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
-    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
+    const numberFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
     const enableForm = useForm({ analytics_consent: true });
     const disableForm = useForm({ analytics_consent: false });
 
     const consentDate = useMemo(
-        () =>
-            consentedAt ? formatLocaleDateTime(consentedAt, locale) : null,
+        () => (consentedAt ? formatLocaleDateTime(consentedAt, locale) : null),
         [consentedAt, locale],
     );
 
@@ -49,7 +55,10 @@ export default function PrivacySettings({
             <div className="space-y-7" dir={direction}>
                 <Heading
                     title={translate(locale, 'privacy.page.title')}
-                    description={translate(locale, 'privacy.heading.description')}
+                    description={translate(
+                        locale,
+                        'privacy.heading.description',
+                    )}
                 />
 
                 <section className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6">
@@ -65,7 +74,10 @@ export default function PrivacySettings({
                                 {translate(locale, 'privacy.analytics.title')}
                             </h2>
                             <p className="text-sm leading-7 text-muted-foreground">
-                                {translate(locale, 'privacy.analytics.description')}
+                                {translate(
+                                    locale,
+                                    'privacy.analytics.description',
+                                )}
                             </p>
                         </div>
                     </div>
@@ -81,7 +93,10 @@ export default function PrivacySettings({
                                         className="size-4 text-emerald-600"
                                         aria-hidden="true"
                                     />
-                                    {translate(locale, 'privacy.analytics.enabled')}
+                                    {translate(
+                                        locale,
+                                        'privacy.analytics.enabled',
+                                    )}
                                 </>
                             ) : (
                                 <>
@@ -89,7 +104,10 @@ export default function PrivacySettings({
                                         className="size-4 text-muted-foreground"
                                         aria-hidden="true"
                                     />
-                                    {translate(locale, 'privacy.analytics.disabled')}
+                                    {translate(
+                                        locale,
+                                        'privacy.analytics.disabled',
+                                    )}
                                 </>
                             )}
                         </div>
@@ -103,7 +121,10 @@ export default function PrivacySettings({
                             >
                                 {disableForm.processing
                                     ? translate(locale, 'privacy.action.saving')
-                                     : translate(locale, 'privacy.action.disable')}
+                                    : translate(
+                                          locale,
+                                          'privacy.action.disable',
+                                      )}
                             </Button>
                         ) : (
                             <Button
@@ -113,14 +134,19 @@ export default function PrivacySettings({
                             >
                                 {enableForm.processing
                                     ? 'در حال ذخیره...'
-                                     : translate(locale, 'privacy.action.enable')}
+                                    : translate(
+                                          locale,
+                                          'privacy.action.enable',
+                                      )}
                             </Button>
                         )}
                     </div>
 
                     {consentDate ? (
                         <p className="text-xs text-muted-foreground">
-                            {translate(locale, 'privacy.consentDate', { date: consentDate })}
+                            {translate(locale, 'privacy.consentDate', {
+                                date: consentDate,
+                            })}
                         </p>
                     ) : null}
                 </section>
@@ -136,12 +162,8 @@ export default function PrivacySettings({
                         </h2>
                     </div>
                     <ul className="list-inside list-disc space-y-2 text-sm leading-7 text-muted-foreground">
-                        <li>
-                            {translate(locale, 'privacy.recorded.event')}
-                        </li>
-                        <li>
-                            {translate(locale, 'privacy.recorded.context')}
-                        </li>
+                        <li>{translate(locale, 'privacy.recorded.event')}</li>
+                        <li>{translate(locale, 'privacy.recorded.context')}</li>
                         <li>{translate(locale, 'privacy.recorded.session')}</li>
                         <li>
                             {translate(locale, 'privacy.recorded.examples')}
@@ -149,7 +171,9 @@ export default function PrivacySettings({
                     </ul>
                     <div className="flex items-center gap-2 border-t pt-3 text-xs text-muted-foreground">
                         <Clock3 className="size-4" aria-hidden="true" />
-                        {translate(locale, 'privacy.retention', { days: numberFormatter.format(retentionDays) })}
+                        {translate(locale, 'privacy.retention', {
+                            days: numberFormatter.format(retentionDays),
+                        })}
                     </div>
                 </section>
 
@@ -162,15 +186,21 @@ export default function PrivacySettings({
                     </div>
                     <ul className="list-inside list-disc space-y-2 text-sm leading-7 text-muted-foreground">
                         <li>
-                            {translate(locale, 'privacy.notRecorded.conversations')}
+                            {translate(
+                                locale,
+                                'privacy.notRecorded.conversations',
+                            )}
                         </li>
-                        <li>{translate(locale, 'privacy.notRecorded.credentials')}</li>
+                        <li>
+                            {translate(
+                                locale,
+                                'privacy.notRecorded.credentials',
+                            )}
+                        </li>
                         <li>
                             {translate(locale, 'privacy.notRecorded.search')}
                         </li>
-                        <li>
-                            {translate(locale, 'privacy.notRecorded.ai')}
-                        </li>
+                        <li>{translate(locale, 'privacy.notRecorded.ai')}</li>
                     </ul>
                 </section>
 

@@ -59,7 +59,9 @@ export default function ProductFeedback({
     const { locale: localePreference } = usePage<{ locale?: string }>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
-    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
+    const numberFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
     const form = useForm({
         rating: 0,
         category: '',
@@ -80,7 +82,10 @@ export default function ProductFeedback({
             <div className="space-y-7" dir={direction}>
                 <Heading
                     title={translate(locale, 'feedback.heading.title')}
-                    description={translate(locale, 'feedback.heading.description')}
+                    description={translate(
+                        locale,
+                        'feedback.heading.description',
+                    )}
                 />
 
                 {successMessage ? (
@@ -107,7 +112,10 @@ export default function ProductFeedback({
                         <div
                             className="flex flex-wrap gap-2"
                             role="group"
-                            aria-label={translate(locale, 'feedback.rating.aria')}
+                            aria-label={translate(
+                                locale,
+                                'feedback.rating.aria',
+                            )}
                         >
                             {[1, 2, 3, 4, 5].map((rating) => (
                                 <Button
@@ -149,13 +157,22 @@ export default function ProductFeedback({
                                     form.setData('category', event.target.value)
                                 }
                             >
-                                <option value="">{translate(locale, 'feedback.category.placeholder')}</option>
+                                <option value="">
+                                    {translate(
+                                        locale,
+                                        'feedback.category.placeholder',
+                                    )}
+                                </option>
                                 {categories.map((category) => (
                                     <option
                                         key={category.value}
                                         value={category.value}
                                     >
-                                        {translate(locale, categoryLabelKeys[category.value] ?? category.label)}
+                                        {translate(
+                                            locale,
+                                            categoryLabelKeys[category.value] ??
+                                                category.label,
+                                        )}
                                     </option>
                                 ))}
                             </select>
@@ -175,10 +192,17 @@ export default function ProductFeedback({
                                     form.setData('module', event.target.value)
                                 }
                             >
-                                <option value="">{translate(locale, 'feedback.none')}</option>
+                                <option value="">
+                                    {translate(locale, 'feedback.none')}
+                                </option>
                                 {modules.map((module) => (
                                     <option key={module} value={module}>
-                                        {moduleLabelKeys[module] ? translate(locale, moduleLabelKeys[module]) : module}
+                                        {moduleLabelKeys[module]
+                                            ? translate(
+                                                  locale,
+                                                  moduleLabelKeys[module],
+                                              )
+                                            : module}
                                     </option>
                                 ))}
                             </select>
@@ -197,7 +221,12 @@ export default function ProductFeedback({
                             <option value="">بدون انتخاب</option>
                             {featureKeys.map((feature) => (
                                 <option key={feature} value={feature}>
-                                    {featureLabelKeys[feature] ? translate(locale, featureLabelKeys[feature]) : feature}
+                                    {featureLabelKeys[feature]
+                                        ? translate(
+                                              locale,
+                                              featureLabelKeys[feature],
+                                          )
+                                        : feature}
                                 </option>
                             ))}
                         </select>
@@ -221,7 +250,12 @@ export default function ProductFeedback({
                             }
                         >
                             <Send className="size-4" aria-hidden="true" />
-                            {form.processing ? translate(locale, 'feedback.action.submitting') : translate(locale, 'feedback.action.submit')}
+                            {form.processing
+                                ? translate(
+                                      locale,
+                                      'feedback.action.submitting',
+                                  )
+                                : translate(locale, 'feedback.action.submit')}
                         </Button>
                     </div>
                 </form>

@@ -20,8 +20,13 @@ type PageProps = {
 };
 
 export default function Profile() {
-    const { auth, mustVerifyEmail, status, canDeleteAccount, locale: localePreference } =
-        usePage<PageProps>().props;
+    const {
+        auth,
+        mustVerifyEmail,
+        status,
+        canDeleteAccount,
+        locale: localePreference,
+    } = usePage<PageProps>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
     const verificationForm = useForm({});
@@ -35,13 +40,18 @@ export default function Profile() {
         <>
             <Head title={translate(locale, 'profile.page.title')} />
 
-            <h1 className="sr-only">{translate(locale, 'profile.page.title')}</h1>
+            <h1 className="sr-only">
+                {translate(locale, 'profile.page.title')}
+            </h1>
 
             <div className="space-y-6" dir={direction}>
                 <Heading
                     variant="small"
                     title={translate(locale, 'profile.heading.title')}
-                    description={translate(locale, 'profile.heading.description')}
+                    description={translate(
+                        locale,
+                        'profile.heading.description',
+                    )}
                 />
 
                 {mustVerifyEmail && !auth.user.email_verified_at && (
@@ -56,7 +66,10 @@ export default function Profile() {
                             {translate(locale, 'profile.verification.title')}
                         </h2>
                         <p className="text-sm leading-6 text-muted-foreground">
-                            {translate(locale, 'profile.verification.description')}
+                            {translate(
+                                locale,
+                                'profile.verification.description',
+                            )}
                         </p>
                         {status === 'verification-link-sent' && (
                             <p
@@ -69,14 +82,20 @@ export default function Profile() {
                         )}
                         <form
                             onSubmit={resendVerification}
-                            aria-label={translate(locale, 'profile.verification.aria')}
+                            aria-label={translate(
+                                locale,
+                                'profile.verification.aria',
+                            )}
                         >
                             <Button
                                 type="submit"
                                 variant="outline"
                                 disabled={verificationForm.processing}
                             >
-                                {translate(locale, 'profile.verification.resend')}
+                                {translate(
+                                    locale,
+                                    'profile.verification.resend',
+                                )}
                             </Button>
                         </form>
                     </section>
@@ -90,7 +109,9 @@ export default function Profile() {
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="name">{translate(locale, 'profile.field.name')}</Label>
+                                <Label htmlFor="name">
+                                    {translate(locale, 'profile.field.name')}
+                                </Label>
                                 <Input
                                     id="name"
                                     dir={direction}
@@ -99,7 +120,10 @@ export default function Profile() {
                                     name="name"
                                     required
                                     autoComplete="name"
-                                    placeholder={translate(locale, 'profile.field.namePlaceholder')}
+                                    placeholder={translate(
+                                        locale,
+                                        'profile.field.namePlaceholder',
+                                    )}
                                 />
                                 <InputError
                                     className="mt-2"
@@ -108,7 +132,9 @@ export default function Profile() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">{translate(locale, 'profile.field.email')}</Label>
+                                <Label htmlFor="email">
+                                    {translate(locale, 'profile.field.email')}
+                                </Label>
                                 <Input
                                     id="email"
                                     dir="ltr"
@@ -128,7 +154,10 @@ export default function Profile() {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
-                                    {translate(locale, 'profile.field.currentPassword')}
+                                    {translate(
+                                        locale,
+                                        'profile.field.currentPassword',
+                                    )}
                                 </Label>
                                 <Input
                                     id="current_password"
@@ -136,10 +165,16 @@ export default function Profile() {
                                     type="password"
                                     name="current_password"
                                     autoComplete="current-password"
-                                    placeholder={translate(locale, 'profile.field.currentPasswordPlaceholder')}
+                                    placeholder={translate(
+                                        locale,
+                                        'profile.field.currentPasswordPlaceholder',
+                                    )}
                                 />
                                 <p className="text-sm text-muted-foreground">
-                                    {translate(locale, 'profile.field.currentPasswordHelp')}
+                                    {translate(
+                                        locale,
+                                        'profile.field.currentPasswordHelp',
+                                    )}
                                 </p>
                                 <InputError
                                     className="mt-2"
