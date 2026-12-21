@@ -540,6 +540,91 @@ final class InventoryTraceabilityService
             $query->whereIn('serial_number', array_values(array_unique($filters['serial_numbers'])));
         }
 
+        $reservationId = isset($filters['reservation_id']) ? (int) $filters['reservation_id'] : null;
+        $requestedAllocations = null;
+
+        if (array_key_exists('traceability_allocations', $filters)) {
+            if ($reservationId === null || $reservationId < 1
+                || ! is_array($filters['traceability_allocations'])
+                || $filters['traceability_allocations'] === []
+                || count($filters['traceability_allocations']) > 500) {
+                throw ValidationException::withMessages([
+                    'reservation' => 'تخصیص رهگیری برای مصرف رزرو معتبر نیست.',
+                ]);
+            }
+
+            $requestedAllocations = [];
+            $requestedTotal = '0.0000';
+            foreach ($filters['traceability_allocations'] as $allocation) {
+                if (! is_array($allocation)) {
+                    throw ValidationException::withMessages([
+                        'reservation' => 'ساختار تخصیص بچ/سریال معتبر نیست.',
+                    ]);
+                }
+
+                $unitId = filter_var($allocation['unit_id'] ?? null, FILTER_VALIDATE_INT);
+                $rawQuantity = is_string($allocation['quantity'] ?? null)
+                    || is_numeric($allocation['quantity'] ?? null)
+                    ? trim((string) $allocation['quantity'])
+                    : '';
+
+                if ($unitId === false || $unitId < 1
+                    || isset($requestedAllocations[$unitId])
+                    || preg_match('/^\d+(?:\.\d{1,4})?$/D', $rawQuantity) !== 1) {
+                    throw ValidationException::withMessages([
+                        'reservation' => 'شناسه یا مقدار یکی از تخصیص‌های رهگیری معتبر نیست.',
+                    ]);
+                }
+
+                $allocationQuantity = Decimal::add($rawQuantity, '0');
+                if (Decimal::compare($allocationQuantity, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        'reservation' => 'مقدار تخصیص رهگیری باید بیشتر از صفر باشد.',
+                    ]);
+                }
+
+                $requestedAllocations[$unitId] = $allocationQuantity;
+                $requestedTotal = Decimal::add($requestedTotal, $allocationQuantity);
+            }
+
+            if (Decimal::compare($requestedTotal, $quantity) !== 0) {
+                throw ValidationException::withMessages([
+                    'reservation' => 'مجموع تخصیص‌های رهگیری با مقدار رزرو یکسان نیست.',
+                ]);
+            }
+
+            $storedAllocations = DB::table('operations_stock_reservation_traceability_allocations')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('reservation_id', $reservationId)
+                ->get(['traceability_unit_id', 'quantity'])
+                ->mapWithKeys(static fn (object $row): array => [
+                    (int) $row->traceability_unit_id => (string) $row->quantity,
+                ])
+                ->all();
+
+            if (count($storedAllocations) !== count($requestedAllocations)) {
+                throw ValidationException::withMessages([
+                    'reservation' => 'تخصیص رهگیری با سوابق تغییرناپذیر رزرو تطبیق ندارد.',
+                ]);
+            }
+
+            foreach ($requestedAllocations as $unitId => $allocationQuantity) {
+                if (! isset($storedAllocations[$unitId])
+                    || Decimal::compare($storedAllocations[$unitId], $allocationQuantity) !== 0) {
+                    throw ValidationException::withMessages([
+                        'reservation' => 'مقدار یا شناسه یکی از تخصیص‌های رهگیری با سوابق رزرو تطبیق ندارد.',
+                    ]);
+                }
+            }
+
+            $query->whereIn('id', array_keys($requestedAllocations));
+        } elseif ($reservationId !== null) {
+            throw ValidationException::withMessages([
+                'reservation' => 'شناسه رزرو بدون تخصیص دقیق رهگیری قابل مصرف نیست.',
+            ]);
+        }
+
         $units = $query
             ->orderByRaw('CASE WHEN expires_on IS NULL THEN 1 ELSE 0 END')
             ->orderBy('expires_on')
@@ -554,13 +639,33 @@ final class InventoryTraceabilityService
             ]);
         }
 
+        $unitIds = $units->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        if ($requestedAllocations !== null && count($unitIds) !== count($requestedAllocations)) {
+            throw ValidationException::withMessages([
+                'reservation' => 'یکی از بچ‌ها یا شماره‌سریال‌های رزروشده دیگر برای این انبار در دسترس نیست.',
+            ]);
+        }
+
+        $reservedByUnit = $this->reservedQuantitiesForUnits(
+            $tenantId,
+            $workspaceId,
+            $unitIds,
+            $reservationId,
+        );
+
         $available = '0.0000';
         foreach ($units as $unit) {
-            $available = Decimal::add($available, (string) $unit->remaining_quantity);
+            $free = Decimal::subtract(
+                (string) $unit->remaining_quantity,
+                (string) ($reservedByUnit[(int) $unit->id] ?? '0.0000'),
+            );
+            if (Decimal::compare($free, '0') > 0) {
+                $available = Decimal::add($available, $free);
+            }
         }
         if (Decimal::compare($available, $quantity) < 0) {
             throw ValidationException::withMessages([
-                'quantity' => 'موجودی بچ/سریال‌های قابل استفاده برای این خروج کافی نیست؛ محموله منقضی یا رهگیری‌نشده را نمی‌توان مصرف کرد.',
+                'quantity' => 'موجودی آزاد بچ/سریال‌های قابل استفاده برای این خروج کافی نیست؛ موجودی رزروشده یا منقضی‌شده قابل مصرف نیست.',
             ]);
         }
 
@@ -571,9 +676,29 @@ final class InventoryTraceabilityService
                 break;
             }
 
-            $take = Decimal::compare((string) $unit->remaining_quantity, $remaining) <= 0
-                ? (string) $unit->remaining_quantity
-                : $remaining;
+            $free = Decimal::subtract(
+                (string) $unit->remaining_quantity,
+                (string) ($reservedByUnit[(int) $unit->id] ?? '0.0000'),
+            );
+            if (Decimal::compare($free, '0') <= 0) {
+                continue;
+            }
+
+            if ($requestedAllocations !== null) {
+                $take = $requestedAllocations[(int) $unit->id] ?? '0.0000';
+                if (Decimal::compare($take, '0') <= 0) {
+                    continue;
+                }
+                if (Decimal::compare($take, $free) > 0) {
+                    throw ValidationException::withMessages([
+                        'reservation' => 'موجودی آزاد یکی از بچ‌ها یا شماره‌سریال‌های رزروشده تغییر کرده است.',
+                    ]);
+                }
+            } else {
+                $take = Decimal::compare($free, $remaining) <= 0
+                    ? $free
+                    : $remaining;
+            }
             if ($mode === 'serial' && Decimal::compare($take, '1.0000') !== 0) {
                 throw ValidationException::withMessages([
                     'quantity' => 'خروج سریالی فقط با شماره‌سریال‌های کامل انجام می‌شود.',
@@ -612,6 +737,12 @@ final class InventoryTraceabilityService
                 'expires_on' => $unit->expires_on,
             ];
             $remaining = Decimal::subtract($remaining, $take);
+        }
+
+        if (Decimal::compare($remaining, '0') !== 0) {
+            throw ValidationException::withMessages([
+                'reservation' => 'مصرف دقیق همه تخصیص‌های رهگیری رزرو انجام نشد.',
+            ]);
         }
 
         return $allocations;
