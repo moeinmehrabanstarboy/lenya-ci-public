@@ -5595,3 +5595,128 @@ Continue with Tenant-level membership administration/restoration and a route-to-
 ### Exact next action
 
 Continue the repository-wide route-to-authorization and account-data lifecycle review on `feature/lenya-identity-access-governance`. Do not rebase or merge despite current branch divergence. Preserve `development` and `main`; no PR or merge is authorized.
+
+
+---
+
+## Identity / Access Governance — continuation checkpoint — 2026-12-21 (latest)
+
+- Active branch: `feature/lenya-identity-access-governance`
+- Mission base / merge base: `development` at `abdd55484c8502d63508554e6a93f324cce50d04`
+- Implementation HEAD before this checkpoint update: `bdd3643f36891477033a20ba569b401fc98df154`
+- Latest observed `origin/development`: `abe36ae092abfe1ed17d2bb52b6079ca6cee27e8`
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged by this mission)
+- Current compare: 113 commits ahead, 43 behind, merge-base still `abdd55484c8502d63508554e6a93f324cce50d04`; 68 changed files in the comparison.
+- `development` is advancing independently. No rebase, merge, cherry-pick, reset, PR creation, or retarget was performed. Keep this branch isolated.
+
+### Further implementation delivered
+
+- Tenant membership state changes now lock/reload both user accounts and Tenant membership rows before restoration/suspension. A stale User model cannot reactivate a now-disabled account.
+- Tenant membership audit history now selects a Workspace where the acting Tenant owner has an active Workspace membership, preferring the personal Workspace; it fails closed if no auditable Workspace exists.
+- Workspace membership add/update lock and re-read the target account; disabled accounts and suspended Tenant members cannot be reactivated or granted increased Workspace permissions.
+- Branch membership add/update/transfer lock target users and recheck the current disabled-account state. Disabled users are hidden from branch assignment candidates and cannot receive, reactivate, or be transferred into active Branch membership.
+- Workspace invitation creation rejects existing disabled users and existing suspended Tenant memberships. Invitation acceptance locks/reloads the account before verifying email and accepting.
+- Ownership transfer creation locks/reloads source and target accounts; acceptance locks/reloads the recipient before the ownership state transition.
+- Disabled-account checks were extended to Payroll, Industry Workflow, Loyalty, Rental, Procurement, Store Catalog, Project Accounting, Business Financial Integration and payroll-compensation branch visibility.
+- Existing central Workspace authorization and Financial Account authorization continue to enforce enabled account, active Tenant and Workspace membership, permission and entitlement checks.
+- Added regression tests for the latest stale-account/disabled-user guards.
+
+### Updated regression-test source (still not executed)
+
+- `tests/Feature/Tenancy/TenantMembershipLifecycleTest.php`: Tenant suspend/restore, preserved Workspace membership history, audit record, Tenant-owner-only access, owner/self protections, disabled account restoration denial, stale account model recheck, operational write denial and suspended-owner billing denial.
+- `tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php`: disabled account cannot be added/reactivated in a Workspace; suspended Tenant member cannot be reactivated from Workspace member management.
+- `tests/Feature/Workspaces/BranchMembershipTest.php`: disabled account cannot be added, reactivated, or transferred into Branch membership.
+- `tests/Feature/Invitations/WorkspaceInvitationTest.php`: a Workspace invite cannot implicitly restore a suspended Tenant membership; invitations cannot be created for existing suspended Tenant members or disabled accounts.
+- `tests/Feature/Payroll/WorkspacePayrollAccessTest.php`: disabled main account cannot authorize Payroll access despite existing active membership.
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`: disabled main account cannot open an Industry Workflow despite existing active membership.
+- Existing role-edit, role-audit, API-token, account-deletion, invitation-acceptance and ownership-transfer tests remain in the test source.
+
+### Route review status
+
+- Reviewed the route registration and group boundaries for the web dashboard, settings, public API v1, token administration, AI session API/actions/knowledge/voice, operations, business finance, advanced finance, payroll, data exchange, subscriptions/payments, hospitality, gaming, growth admin, industry workflows, loyalty, manufacturing, projects, rental, restaurant, SMS, store catalog, vertical reports and webhooks.
+- Documented the public API endpoint-to-scope map and the principal Tenant/Workspace member, custom role, invitation, ownership and account lifecycle routes in `docs/security/identity-route-permission-matrix.md`.
+- This is still a source-level route-file audit, not a complete `php artisan route:list` reconciliation. A full route:list report and endpoint-by-endpoint controller/service review remain open.
+
+### Current changed files relative to the mission base (68)
+
+- `app/Http/Controllers/Settings/ProfileController.php`
+- `app/Http/Controllers/Tenancy/TenantMembersController.php`
+- `app/Http/Controllers/Workspaces/WorkspaceMembersController.php`
+- `app/Http/Middleware/AuthenticateApiToken.php`
+- `app/Http/Middleware/HandleInertiaRequests.php`
+- `app/Services/Audit/RecordAuditEvent.php`
+- `app/Services/DataExchange/DataExportService.php`
+- `app/Services/DataExchange/DataImportService.php`
+- `app/Services/Financial/FinancialDocumentService.php`
+- `app/Services/Financial/PersonalFinanceWorkspaceScope.php`
+- `app/Services/Gaming/GamingCenterService.php`
+- `app/Services/Hospitality/HospitalityService.php`
+- `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`
+- `app/Services/Integrations/ApiTokenService.php`
+- `app/Services/Integrations/SmsService.php`
+- `app/Services/Integrations/WebhookService.php`
+- `app/Services/Invitations/AcceptWorkspaceInvitation.php`
+- `app/Services/Invitations/CreateWorkspaceInvitation.php`
+- `app/Services/Loyalty/LoyaltyService.php`
+- `app/Services/Manufacturing/ManufacturingService.php`
+- `app/Services/Operations/BusinessFinancialIntegrationService.php`
+- `app/Services/Operations/SharedOperationsService.php`
+- `app/Services/Operations/StoreCatalogExtensionService.php`
+- `app/Services/Payroll/PayrollAuthorization.php`
+- `app/Services/Procurement/WorkspaceProcurementService.php`
+- `app/Services/Projects/ProjectAccountingService.php`
+- `app/Services/Rental/WorkspaceRentalService.php`
+- `app/Services/Restaurant/RestaurantService.php`
+- `app/Services/Subscriptions/ChangeSubscriptionPlan.php`
+- `app/Services/Subscriptions/EntitlementService.php`
+- `app/Services/Subscriptions/ManageSubscriptionCancellation.php`
+- `app/Services/Tax/ApproveTaxCredential.php`
+- `app/Services/Tax/ApproveTaxFiscalMemory.php`
+- `app/Services/Tax/ApproveTaxInvoiceProviderSchema.php`
+- `app/Services/Tax/AssignTaxInvoiceSubmissionFiscalMemory.php`
+- `app/Services/Tax/CreateSalesTaxInvoiceSnapshot.php`
+- `app/Services/Tax/CreateTaxFiscalMemory.php`
+- `app/Services/Tax/CreateTaxInvoiceLifecycleRevision.php`
+- `app/Services/Tax/DisableTaxCredential.php`
+- `app/Services/Tax/RegisterTaxCredential.php`
+- `app/Services/Tax/SubmitTaxFiscalMemoryForReview.php`
+- `app/Services/Tenancy/ManageTenantMembers.php`
+- `app/Services/Workspaces/ManageBranchMembers.php`
+- `app/Services/Workspaces/ManageWorkspaceMembers.php`
+- `app/Services/Workspaces/ManageWorkspaceRoles.php`
+- `app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php`
+- `app/Services/Workspaces/TransferWorkspaceOwnership.php`
+- `app/Support/Financial/FinancialAccountAuthorization.php`
+- `app/Support/Workspaces/WorkspaceAuthorization.php`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`
+- `docs/security/access-control-matrix.md`
+- `docs/security/identity-route-permission-matrix.md`
+- `resources/js/lib/locale.ts`
+- `resources/js/pages/tenancy/members/index.tsx`
+- `resources/js/pages/workspaces/index.tsx`
+- `resources/js/pages/workspaces/members/index.tsx`
+- `routes/web.php`
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`
+- `tests/Feature/Integrations/PublicApiTokenAccessTest.php`
+- `tests/Feature/Invitations/WorkspaceInvitationTest.php`
+- `tests/Feature/Payroll/WorkspacePayrollAccessTest.php`
+- `tests/Feature/Settings/ProfileUpdateTest.php`
+- `tests/Feature/Tenancy/TenantMembershipLifecycleTest.php`
+- `tests/Feature/Workspaces/BranchMembershipTest.php`
+- `tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php`
+- `tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php`
+- `tests/Feature/Workspaces/WorkspaceRolesTest.php`
+
+### Verification and open work
+
+- No tests were run. PHPUnit, migrations, PHP formatting/static analysis, TypeScript, frontend tests, production build, browser checks and CI remain unverified by this mission. Regression tests above are source additions only.
+- No migration was added or executed.
+- Account export/anonymization/retention is not implemented. Physical deletion remains conservatively blocked while Tenant/Branch history or Tenant ownership remains; no legal retention period or destructive erasure operation was invented.
+- Continue reviewing remaining service/controller paths outside the high-risk modules above, complete the registered route inventory, and review data export/anonymization requirements.
+- Run the comprehensive SQLite/MySQL, concurrency, backend, frontend and security suite only in the final mission stage; document exact command results and fix failures.
+- Do not rebase or merge while the branch is diverged. Preserve `main` and `development`; no PR or merge is authorized.
+
+### Next exact action
+
+Continue a focused authorization review of the remaining Workspace data, financial, integration, AI and platform administration services. Then finish the account data lifecycle design. Keep all changes on `feature/lenya-identity-access-governance` and update this checkpoint before stopping.
