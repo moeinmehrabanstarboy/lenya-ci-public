@@ -5,6 +5,7 @@ import {
     Check,
     CircleUserRound,
     Layers3,
+    Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ type WorkspaceDirectoryPageProps = {
             name: string;
             type: string;
         } | null;
+        isTenantOwner?: boolean;
     };
 };
 
@@ -76,9 +78,23 @@ export default function WorkspaceDirectory() {
                             معتبر آن‌ها برای حساب شما تأیید شده است.
                         </p>
                     </div>
-                    <div className="inline-flex min-h-10 items-center gap-2 self-start rounded-full bg-muted px-3 text-xs font-medium text-muted-foreground sm:self-auto">
-                        <span>{workspaces.length.toLocaleString('fa-IR')}</span>
-                        <span>فضای در دسترس</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="inline-flex min-h-10 items-center gap-2 self-start rounded-full bg-muted px-3 text-xs font-medium text-muted-foreground sm:self-auto">
+                            <span>{workspaces.length.toLocaleString('fa-IR')}</span>
+                            <span>فضای در دسترس</span>
+                        </div>
+                        {props.tenancy?.isTenantOwner && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="min-h-10"
+                                onClick={() => router.visit('/tenant/members')}
+                            >
+                                <Users className="size-4" aria-hidden="true" />
+                                مدیریت اعضای حساب
+                            </Button>
+                        )}
                     </div>
                 </header>
 
