@@ -139,6 +139,9 @@ MySQL 8.4 concurrency coverage starts independent Laravel worker processes and r
 
 - The AI API route group is mounted under Laravel's `web` middleware and also uses `AiApiSessionAuth`; the `/ai` page uses `web + auth`. `EnsureAccountIsActive` therefore invalidates sessions for disabled users before they reach AI routes.
 - `ToolPermissionGuard` rechecks the persisted `users.disabled_at` value and active `tenant_user.status` for both tool visibility filtering and action execution. AI write actions still require the declared Workspace permission and exact active Tenant/Workspace context.
+- `ConversationAccess` denies all conversation history for disabled accounts. Workspace conversations require active Tenant and Workspace membership; when a Tenant is suspended, Workspace conversations disappear while the account's separately scoped private conversations remain available.
+- `AiWorkspaceAccess` requires an enabled account plus active Tenant and Workspace membership before knowledge sources or retrieval can be read or changed. `MemoryService` independently blocks every private and Workspace memory operation for disabled accounts.
+- AI request status polling and cancellation resolve the owning conversation on every request. A previously known request UUID therefore does not bypass a later Tenant suspension or account disable.
 - Manual mission submission rejects disabled accounts. Mission review locks subject and reviewer accounts in deterministic ID order; disabled reviewers cannot decide submissions, and disabled recipients cannot receive approval rewards.
 - Automatic event mission completion rechecks the account under the user-row lock, so late registration/profile/workspace events cannot award points after account disable.
 - Platform reward redemption, Lenya Club game start/submission, XP awards and achievement synchronization all recheck the persisted account state under lock before balance or progress mutation.
