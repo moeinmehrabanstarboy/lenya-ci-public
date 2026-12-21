@@ -6068,3 +6068,37 @@ Six tests were added for:
   - Cheque register filters, status transitions and the full audit of event-history interactions still need attention.
   - The broader comprehensive UX mission remains incomplete.
 - Next action: audit cheque filters and status-transition controls against controller request rules, then continue with other remaining finance/operations forms. Keep all tests for the final consolidated phase.
+
+
+---
+
+## UX continuation checkpoint — cheque register filters and status-transition safeguards — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Development HEAD before this Checkpoint update: `5d244d97ca75869e16da28941554895a70d5fc54`.
+- Previous Checkpoint commit reference: `2a632350e43790e8ac04e80fda36fc8d1b02cecb`.
+- Previous Checkpoint blob: `426f7cff90e952bf84cbaf4a7ca67134d12c8f97`.
+- Main/development comparison:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3583 commits ahead and 0 behind at this review.
+  - No writes were directed to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed in this slice:
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `resources/js/lib/locale.ts`
+- Delivered:
+  - Cheque-register filters now use the shared validator for search (max 100), positive integer branch ID, direction/status strings and page size. Direction/status/branch/page-size controls remain restricted to the server-supported choices. Field errors are connected to each control and invalid filters focus the first invalid field.
+  - Filter submission now uses the existing Inertia form GET against the same cheque-register route, normalizes empty optional filters to null, converts branch/page-size values to numbers, resets page to 1, and preserves state/scroll. Controller validation remains authoritative for status/direction, branch scope, pagination and per-page choices.
+  - Status-transition actions now share a page-level in-flight cheque ID. While one transition request is active, all transition buttons are disabled; the state resets on request finish, preventing accidental duplicate transition submissions. The status route, submitted status value, and server-side allowed transition logic remain unchanged.
+  - Added five-locale labels for search, status and page size (fa/en/zh/fr/ru).
+- Source verification:
+  - Re-read the current cheque register page, cheque aging page, locale dictionary, WorkspaceChequeController and ChequeManagementService.
+  - Confirmed filter validator rules, same GET path, normalized payload shape, transition request guard/onFinish reset, print/reversal/calendar validations from the previous slice, unchanged server reversal/ledger logic and five-locale keys.
+  - Confirmed no duplicate static IDs in the cheque page and no adjacent locale dictionary entries missing commas.
+  - These are source inspections only; they do not prove compilation, browser behavior or backend execution.
+- Test/build status:
+  - No tests, type-check, lint, formatter command, production build, migrations, browser interaction checks, accessibility scan, security audit or CI were run. The consolidated verification phase remains deferred until the final stage as requested.
+- Remaining:
+  - Cheque register's full static UI localization, some other history/print/aging table interactions, and the broader cheque module UX are not complete.
+  - Other workspace finance and operations forms remain to be audited and migrated; the comprehensive UX mission remains incomplete.
+- Next action: continue with high-value financial/operations forms (e.g. financial account and receivable/payable screens), checking exact request rules and preserving ledger, tenant, branch and audit behavior. Keep all tests for the final consolidated phase.
