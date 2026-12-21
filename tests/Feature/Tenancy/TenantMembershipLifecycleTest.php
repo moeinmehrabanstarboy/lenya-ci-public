@@ -179,6 +179,45 @@ class TenantMembershipLifecycleTest extends TestCase
         ]);
     }
 
+
+    public function test_tenant_membership_reactivation_rechecks_the_latest_account_state_under_lock(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createTenantWithWorkspaceMember();
+        $staleMember = User::query()->findOrFail($member->getKey());
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        DB::table('users')
+            ->where('id', $member->getKey())
+            ->update(['disabled_at' => now()]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(\App\Services\Tenancy\ManageTenantMembers::class)->updateStatus(
+                $owner,
+                $staleMember,
+                'active',
+            );
+            $this->fail('A stale User instance must not bypass a newer account-disable state.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'id' => $member->getKey(),
+            'disabled_at' => DB::table('users')->where('id', $member->getKey())->value('disabled_at'),
+        ]);
+    }
+
     /**
      * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: User}
      */
