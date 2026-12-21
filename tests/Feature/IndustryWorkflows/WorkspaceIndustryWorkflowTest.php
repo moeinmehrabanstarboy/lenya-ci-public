@@ -1417,8 +1417,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
         $service = app(WorkspaceIndustryWorkflowService::class);
+        $salesOrderIds = [];
         foreach ([1, 2, 3] as $sequence) {
-            $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-'.$sequence);
+            $salesOrderIds[$sequence] = $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-'.$sequence);
         }
         $run = $service->create($workspace, $branch, $owner, [
             'record_type' => 'delivery_run',
@@ -1450,6 +1451,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $owner,
             $makeStop(1, 'industry-workflow.delivery-lifecycle.stop.0001'),
         );
+        $this->assertSame($salesOrderIds[1], (int) $firstStop->linked_sales_order_id);
         $plannedRun = $service->transition(
             $workspace,
             $branch,
@@ -1533,6 +1535,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.delivery-lifecycle.run-in-transit.0001',
         );
 
+        // Simulate an existing pre-link migration row. Its first successful
+        // transition re-establishes the same branch-scoped relationship.
+        DB::table('industry_workflow_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $firstStop->getKey())
+            ->update(['linked_sales_order_id' => null]);
+
         $arrivedStop = $service->transition(
             $workspace,
             $branch,
@@ -1595,6 +1605,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.delivery-lifecycle.run-delivered.0001',
         );
 
+        $this->assertSame($salesOrderIds[1], (int) $arrivedStop->linked_sales_order_id);
         $this->assertSame('delivered', $deliveredStop->status);
         $this->assertSame('returned', $returnedStop->status);
         $this->assertSame('cancelled', $cancelledStop->status);
