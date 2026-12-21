@@ -871,6 +871,41 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
                 ->count(),
         );
     }
+    public function test_suspended_tenant_owner_cannot_configure_loyalty_program_directly(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Loyalty suspended owner authorization');
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        try {
+            app(LoyaltyService::class)->configureProgram(
+                (int) $workspace->getKey(),
+                $owner,
+                [
+                    'name' => 'Must not be configured',
+                    'points_per_base_amount' => 10,
+                    'base_amount' => '1.0000',
+                    'point_value_amount' => '0.1000',
+                    'currency' => 'USD',
+                    'points_expire_days' => null,
+                    'is_active' => true,
+                ],
+            );
+            $this->fail('A suspended Tenant owner must not configure a Loyalty program.');
+        } catch (AuthorizationException) {
+            // Direct service invocation must revalidate persisted account membership.
+        }
+
+        $this->assertDatabaseMissing('loyalty_programs', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'Must not be configured',
+        ]);
+    }
+
     public function test_inactive_tenant_member_cannot_access_loyalty_with_stale_active_workspace_membership(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Loyalty inactive tenant membership');
