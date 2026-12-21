@@ -1739,3 +1739,20 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No tests, formatter, static analysis, frontend build, database migration/reapply, dependency audit, security audit or browser/WAMP acceptance was run. Consolidated testing remains deferred to final implementation closure as requested.
 - Next implementation: close policy-independent Fixed Asset lifecycle/report gaps and Rental operational reporting gaps; then reconcile specialist import/export contracts and domain analytics. Do not invent depreciation/tax, legal signature/public booking, insurer settlement, alternative valuation or external integration behavior.
 - Exact-head validation remains pending. \`development\` and \`main\` remain untouched; PR #174 remains Draft and unmerged.
+
+
+## Fixed Asset register CSV and private report surface — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before this checkpoint append: \`294016fe4f7412b8dd9ec4ffb68f9e1d94869403\`.
+- Protected refs observed: \`development\` = \`135136507de435b6f05b7deadbf2af6cdb2eaa2f\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was modified. Current comparison: 1,089 ahead / 2,496 behind \`development\`; merge base remains \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains Draft/open/unmerged.
+- Added \`GET /workspaces/{workspace}/fixed-assets/export.csv\`, \`workspaces.fixed-assets.export\`, as a private streamed CSV for the Workspace fixed-asset register.
+- Export reuses active Tenant/Workspace authorization and branch scope; supports current search/category/status/branch and unassigned-branch filters; validates branch IDs against the member's accessible branches; count-checks a 25,000-row limit before streaming.
+- CSV contains asset identity, manufacturer/model/serial, acquisition date (not cost), branch, location, custodian, operational status, disposal date and last physical verification fields. It omits acquisition cost, currency, purchase source reference and free-form notes. Formula-leading text is neutralized; response is private/no-store and sets nosniff.
+- Fixed Asset register page exposes an export link that preserves current filters.
+- Added regression \`test_fixed_asset_register_export_is_branch_filtered_formula_safe_and_excludes_financial_notes\`. It is authored but not run.
+- Documentation updated: \`FIXED-ASSET-DOMAIN-SPEC.md\`, \`ACCEPTANCE-MATRIX.md\`, \`FEATURE-GAP-MATRIX.md\`, \`IMPLEMENTATION-ROADMAP.md\`.
+- Files changed: \`WorkspaceFixedAssetController.php\`, \`routes/advanced-finance.php\`, \`resources/js/pages/workspaces/fixed-assets/index.tsx\`, \`tests/Feature/Finance/WorkspaceFixedAssetTest.php\` plus the documentation above.
+- Fixed Asset accounting remains restricted: no depreciation, revaluation, impairment, tax book, disposal gain/loss or journal bridge was added.
+- Tests, format/static analysis, TypeScript/frontend build, DB migration tests, security/dependency audit and browser/WAMP acceptance remain unexecuted until consolidated final validation.
+- Next: continue specialist reporting/import/export and policy-independent handoff gaps. Keep all changes on this branch; do not merge/rebase or alter \`development\`/\`main\`.
