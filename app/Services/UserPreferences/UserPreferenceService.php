@@ -306,7 +306,10 @@ final class UserPreferenceService
             || strlen($href) > 256
             || ! str_starts_with($href, '/')
             || str_starts_with($href, '//')
-            || strpbrk($href, "?#%\\\\") !== false
+            || str_contains($href, '?')
+            || str_contains($href, '#')
+            || str_contains($href, '%')
+            || str_contains($href, '\\\\')
             || preg_match('~^/(?!/)[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$~D', $href) !== 1
             || preg_match('~(?:^|/)\\.{1,2}(?:/|$)~', $href) === 1
         ) {
