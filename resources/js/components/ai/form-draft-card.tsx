@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Eye, LoaderCircle, Save } from 'lucide-react';
 
@@ -9,6 +10,7 @@ import type {
     AiFormDraft,
     AiFormPreviewResult,
 } from '@/lib/ai/types';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type FormValue = string | number | boolean;
 type UnknownRecord = Record<string, unknown>;
@@ -17,7 +19,7 @@ function isRecord(value: unknown): value is UnknownRecord {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function normalizePreview(value: unknown): AiFormPreviewResult {
+function normalizePreview(value: unknown, locale: string): AiFormPreviewResult {
     const root = isRecord(value) ? value : {};
     const action = isRecord(root.action) ? root.action : null;
     const preview =
@@ -39,7 +41,7 @@ function normalizePreview(value: unknown): AiFormPreviewResult {
                           ? preview.title
                           : typeof preview.summary === 'string'
                             ? preview.summary
-                            : 'پیش‌نمایش عملیات فرم',
+                            : translate(locale, 'ai.previewFallbackTitle'),
                   summary:
                       typeof preview.summary === 'string'
                           ? preview.summary
@@ -98,6 +100,8 @@ function normalizePreview(value: unknown): AiFormPreviewResult {
 }
 
 export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const initialValues = useMemo(
         () =>
             Object.fromEntries(
@@ -149,6 +153,36 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             return;
         }
 
+        if (showPreview && missingFields.length > 0) {
+            const requiredErrors = Object.fromEntries(
+                missingFields.map((field) => [
+                    field.key,
+                    translate(locale, 'ai.requiredField'),
+                ]),
+            );
+
+            setValidationErrors((current) => ({
+                ...current,
+                ...requiredErrors,
+            }));
+            setError(
+                translate(locale, 'ai.reviewRequiredFields', {
+                    count: new Intl.NumberFormat(locale).format(
+                        missingFields.length,
+                    ),
+                }),
+            );
+            setNotice(null);
+            setPreview(null);
+            document
+                .getElementById(
+                    `ai-field-${draft.id}-${missingFields[0].key}`,
+                )
+                ?.focus();
+
+            return;
+        }
+
         setBusy(showPreview ? 'preview' : 'save');
         setNotice(null);
         setError(null);
@@ -182,11 +216,11 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 const result = await aiClient.previewFormDraft<unknown>(
                     String(draft.id),
                 );
-                setPreview(normalizePreview(result));
-                setNotice('پیش‌نمایش جدید از سرور دریافت شد؛ آن را بررسی کنید.');
+                setPreview(normalizePreview(result, locale));
+                setNotice(translate(locale, 'ai.previewReceived'));
             } else {
                 setPreview(null);
-                setNotice('پیش‌نویس ذخیره شد؛ هنوز هیچ عملیاتی ثبت نشده است.');
+                setNotice(translate(locale, 'ai.draftSaved'));
             }
         } catch (reason) {
             if (reason instanceof AiApiError) {
@@ -204,12 +238,19 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 }
 
                 setValidationErrors(mappedErrors);
+
+                const firstInvalidField = Object.keys(mappedErrors)[0];
+                if (firstInvalidField) {
+                    document
+                        .getElementById(`ai-field-${draft.id}-${firstInvalidField}`)
+                        ?.focus();
+                }
             }
 
             setError(
                 reason instanceof Error
                     ? reason.message
-                    : 'ذخیره پیش‌نویس انجام نشد.',
+                    : translate(locale, 'ai.saveFailed'),
             );
         } finally {
             setBusy(null);
@@ -236,8 +277,8 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     return (
         <section
             className="mt-4 rounded-xl border bg-card p-4"
-            dir="rtl"
-            aria-label="فرم تعاملی"
+            dir={direction}
+            aria-label={translate(locale, 'ai.formInteractive')}
         >
             <div>
                 <h3 className="font-semibold">{draft.title}</h3>
@@ -276,6 +317,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                     id={fieldId}
                                     aria-invalid={Boolean(fieldError)}
                                     aria-describedby={describedBy}
+                                    aria-required={Boolean(field.required)}
                                     value={String(value)}
                                     onChange={(event) =>
                                         updateValue(
@@ -309,7 +351,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                     }
                                     className="min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm"
                                 >
-                                    <option value="">انتخاب کنید</option>
+                                    <option value="">{translate(locale, 'ai.selectOption')}</option>
                                     {(field.options ?? []).map((option) => (
                                         <option
                                             key={option.value}
@@ -389,13 +431,27 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
 
             {missingFields.length > 0 ? (
                 <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">
-                    {missingFields.length.toLocaleString('fa-IR')} فیلد ضروری
-                    هنوز تکمیل نشده است.
+                    {translate(locale, 'ai.requiredFieldsSummary', {
+                        count: new Intl.NumberFormat(locale).format(
+                            missingFields.length,
+                        ),
+                    })}
                 </p>
             ) : null}
             {draft.missingFields?.length ? (
                 <p className="mt-2 text-xs text-muted-foreground">
-                    موارد ناقص سمت سرور: {draft.missingFields.join('، ')}
+                    {translate(locale, 'ai.serverMissingFields', {
+                        fields: draft.missingFields.join('، '),
+                    })}
+                </p>
+            ) : null}
+            {Object.keys(validationErrors).length > 0 ? (
+                <p
+                    className="mt-3 text-sm text-destructive"
+                    role="alert"
+                    aria-live="assertive"
+                >
+                    {translate(locale, 'ai.reviewRequiredFields')}
                 </p>
             ) : null}
 
@@ -411,7 +467,9 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     ) : (
                         <Save className="size-4" />
                     )}
-                    ذخیره پیش‌نویس
+                    {busy === 'save'
+                        ? translate(locale, 'ai.savingDraft')
+                        : translate(locale, 'ai.saveDraft')}
                 </button>
                 <button
                     type="button"
@@ -419,7 +477,6 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     disabled={
                         Boolean(busy) ||
                         Boolean(preview?.actionPreview) ||
-                        missingFields.length > 0
                     }
                     className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
@@ -428,7 +485,9 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     ) : (
                         <Eye className="size-4" />
                     )}
-                    بررسی و پیش‌نمایش
+                    {busy === 'preview'
+                        ? translate(locale, 'ai.preparingPreview')
+                        : translate(locale, 'ai.preview')}
                 </button>
             </div>
 
@@ -449,10 +508,10 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             {preview ? (
                 <section
                     className="mt-4 rounded-xl border border-primary/20 bg-muted/30 p-3"
-                    aria-label="نتیجه پیش‌نمایش سرور"
+                    aria-label={translate(locale, 'ai.previewResult')}
                 >
                     <h4 className="text-sm font-semibold">
-                        نتیجه پیش‌نمایش سرور
+                        {translate(locale, 'ai.previewResult')}
                     </h4>
                     {preview.summary ? (
                         <p className="mt-2 text-sm leading-6">
@@ -460,13 +519,12 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                         </p>
                     ) : (
                         <p className="mt-2 text-sm text-muted-foreground">
-                            پیش‌نمایش سرور دریافت شد. جزئیات قابل نمایش دیگری در
-                            پاسخ وجود ندارد.
+                            {translate(locale, 'ai.previewFallbackDetails')}
                         </p>
                     )}
                     {preview.status ? (
                         <p className="mt-2 text-xs text-muted-foreground">
-                            وضعیت: {preview.status}
+                            {translate(locale, 'ai.previewStatus')}: {preview.status}
                         </p>
                     ) : null}
                     {preview.impact?.length ? (
@@ -500,7 +558,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             ) : null}
 
             <p className="mt-3 text-xs text-muted-foreground">
-                تکمیل و پیش‌نمایش فرم، ثبت نهایی یا اجرای عملیات محسوب نمی‌شود.
+                {translate(locale, 'ai.previewNotExecution')}
             </p>
         </section>
     );
