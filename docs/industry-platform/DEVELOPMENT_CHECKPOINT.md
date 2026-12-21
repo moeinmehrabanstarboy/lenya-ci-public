@@ -1210,3 +1210,14 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 5. Continue rental customer booking, contract export/print/signature, reporting and branch-safe transfer only with role/tenant/branch authorization and tests.
 6. Refresh the official-source and requirements-to-route/role/report/ledger traceability matrices; keep vendor parity claims limited to documented evidence.
 7. Keep PR #174 Draft. No merge, rebase, cherry-pick or force-push without explicit owner approval.
+
+
+## Rental contract document and reporting increment — 2026-12-21
+
+- Added a branch/tenant/Workspace-scoped, read-only contract document route. It reuses the rental domain authorization context and returns customer contact/notes only when operational rental management is currently allowed; financial values are included only with finance view/manage permission.
+- Added a browser-printable contract snapshot with print/PDF output through the browser, blank customer/representative signature lines, explicit non-electronic-signature wording, and permission-filtered financial/contact sections. This is a printable document only; electronic signing and legal terms have not been implemented.
+- Added a contract CSV export for a bounded date range (maximum 366 days). The query is branch-scoped, streamed rather than loaded into memory, exposes customer contact fields only under rental.manage and monetary fields only under finance.view/manage, and prefixes formula-like text to reduce spreadsheet formula injection risk.
+- Added contract print and trailing-12-month CSV entry points to the Rental contracts screen.
+- No tests were run or test files changed in this implementation stage, per owner instruction to defer all verification/testing work until the final stage.
+- Exact implementation SHA and CI have not been validated; no local WAMP/browser acceptance is claimed.
+- Next implementation focus: customer booking calendar and richer rental operational reporting, followed by verified specialist workflow and settings gaps. All test execution remains deferred until the final stage.

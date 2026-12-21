@@ -110,3 +110,14 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Enforce `finance.manage` at the service boundary for priced asset create/update, booking snapshots, handover, return/settlement, refund and balance receipt.
 - [x] Keep operational asset updates without price changes, booking cancellation and maintenance/inspection under `rental.manage`.
 - [ ] Verify custom-role regression tests, exact-head SQLite/MySQL/Pint/frontend/security CI and owner WAMP browser acceptance.
+
+
+## Rental document and export increment — 2026-12-21
+
+- [x] Add an authorization-scoped printable contract snapshot with print-to-PDF through the browser.
+- [x] Apply operational/contact and finance column-level access rules to the printable contract and CSV export.
+- [x] Add streamed, branch-scoped, bounded (maximum 366 days) contract CSV export with spreadsheet-formula text hardening.
+- [ ] Add customer-facing booking calendar and full-range date navigation.
+- [ ] Add rental reporting for utilization, asset availability, overdue contracts and maintenance windows.
+- [ ] Add contract signature workflow only after an approved electronic-signature provider and legal requirements are documented; the current print form has blank manual signature lines only.
+- [ ] Complete branch-safe cross-branch asset transfer using the existing approved branch-transfer workflow, without bypassing stock/financial authorization.

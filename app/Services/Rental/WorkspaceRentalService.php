@@ -266,6 +266,179 @@ final class WorkspaceRentalService
     }
 
     /** @param array<string, mixed> $data */
+    /**
+     * Return a permission-filtered, branch-scoped contract snapshot for printing.
+     *
+     * @return array{branch:array{id:int,name:string},contract:array<string,mixed>,canManage:bool,canViewFinance:bool}
+     */
+    public function contractDocumentData(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        int $contractId,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, false);
+
+        $contract = RentalContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->whereKey($contractId)
+            ->firstOrFail();
+
+        $canViewFinance = $this->permissions->allows($role, 'finance.view', (int) $lockedWorkspace->getKey())
+            || $this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+
+        $canManage = false;
+        if ($this->permissions->allows($role, 'rental.manage', (int) $lockedWorkspace->getKey())) {
+            try {
+                $this->permissions->assert($role, 'rental.manage', (int) $lockedWorkspace->getKey());
+                $canManage = true;
+            } catch (AuthorizationException) {
+                // A quota-limited workspace remains readable without exposing operational contact data.
+            }
+        }
+
+        return [
+            'branch' => [
+                'id' => (int) $lockedBranch->getKey(),
+                'name' => (string) $lockedBranch->name,
+            ],
+            'canManage' => $canManage,
+            'canViewFinance' => $canViewFinance,
+            'contract' => [
+                'id' => (int) $contract->getKey(),
+                'contractNumber' => (string) $contract->contract_number,
+                'assetCode' => $contract->asset?->asset_code,
+                'assetName' => $contract->asset?->name,
+                'customerName' => $canManage ? (string) $contract->customer_name : 'مشتری (اطلاعات محدود)',
+                'customerPhone' => $canManage ? $contract->customer_phone : null,
+                'customerEmail' => $canManage ? $contract->customer_email : null,
+                'startDate' => $contract->start_date->toDateString(),
+                'expectedReturnDate' => $contract->expected_return_date->toDateString(),
+                'returnedAt' => $contract->returned_at?->toDateString(),
+                'status' => (string) $contract->status,
+                'handoverCondition' => $contract->handover_condition,
+                'handoverNotes' => $canManage ? $contract->handover_notes : null,
+                'returnCondition' => $contract->return_condition,
+                'returnNotes' => $canManage ? $contract->return_notes : null,
+                'rentalDays' => (int) $contract->rental_days,
+                'lateDays' => (int) $contract->late_days,
+                'currency' => (string) $contract->currency,
+                'dailyRate' => $canViewFinance ? (string) $contract->daily_rate_snapshot : null,
+                'lateFeePerDay' => $canViewFinance ? (string) $contract->late_fee_per_day_snapshot : null,
+                'depositReceived' => $canViewFinance ? (string) $contract->deposit_received_amount : null,
+                'depositRefundable' => $canViewFinance ? (string) $contract->deposit_refundable_amount : null,
+                'depositApplied' => $canViewFinance ? (string) $contract->deposit_applied_amount : null,
+                'rentAmount' => $canViewFinance ? (string) $contract->rent_amount : null,
+                'lateFeeAmount' => $canViewFinance ? (string) $contract->late_fee_amount : null,
+                'damageFeeAmount' => $canViewFinance ? (string) $contract->damage_fee_amount : null,
+                'totalCharge' => $canViewFinance ? (string) $contract->total_charge : null,
+                'receivedAmount' => $canViewFinance ? (string) $contract->received_amount : null,
+                'outstandingAmount' => $canViewFinance ? (string) $contract->outstanding_amount : null,
+            ],
+        ];
+    }
+
+    /**
+     * Build a branch-scoped CSV report query with column-level permission filtering.
+     *
+     * @return array{columns:list<array{key:string,label:string}>,query:\Illuminate\Database\Query\Builder}
+     */
+    public function contractReportDefinition(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        string $from,
+        string $to,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, false);
+
+        $canViewFinance = $this->permissions->allows($role, 'finance.view', (int) $lockedWorkspace->getKey())
+            || $this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+        $canManage = false;
+        if ($this->permissions->allows($role, 'rental.manage', (int) $lockedWorkspace->getKey())) {
+            try {
+                $this->permissions->assert($role, 'rental.manage', (int) $lockedWorkspace->getKey());
+                $canManage = true;
+            } catch (AuthorizationException) {
+                // Export follows the same privacy projection as the Workspace rental read model.
+            }
+        }
+
+        $columns = [
+            ['key' => 'contract_number', 'label' => 'شماره قرارداد'],
+            ['key' => 'asset_code', 'label' => 'کد دارایی'],
+            ['key' => 'asset_name', 'label' => 'نام دارایی'],
+        ];
+        $select = [
+            'c.contract_number as contract_number',
+            'a.asset_code as asset_code',
+            'a.name as asset_name',
+            'c.start_date as start_date',
+            'c.expected_return_date as expected_return_date',
+            'c.returned_at as returned_at',
+            'c.status as status',
+            'c.rental_days as rental_days',
+            'c.late_days as late_days',
+            'c.currency as currency',
+        ];
+
+        if ($canManage) {
+            $columns[] = ['key' => 'customer_name', 'label' => 'نام مشتری'];
+            $columns[] = ['key' => 'customer_phone', 'label' => 'تلفن مشتری'];
+            $select[] = 'c.customer_name as customer_name';
+            $select[] = 'c.customer_phone as customer_phone';
+        }
+
+        array_push(
+            $columns,
+            ['key' => 'start_date', 'label' => 'تاریخ شروع'],
+            ['key' => 'expected_return_date', 'label' => 'تاریخ بازگشت برنامه‌ریزی‌شده'],
+            ['key' => 'returned_at', 'label' => 'تاریخ بازگشت واقعی'],
+            ['key' => 'status', 'label' => 'وضعیت'],
+            ['key' => 'rental_days', 'label' => 'روزهای اجاره'],
+            ['key' => 'late_days', 'label' => 'روزهای تأخیر'],
+            ['key' => 'currency', 'label' => 'ارز'],
+        );
+
+        if ($canViewFinance) {
+            foreach ([
+                'daily_rate_snapshot' => 'نرخ روزانه',
+                'security_deposit_amount' => 'سپرده تضمین',
+                'deposit_received_amount' => 'سپرده دریافتی',
+                'deposit_refundable_amount' => 'سپرده قابل استرداد',
+                'rent_amount' => 'هزینه اجاره',
+                'late_fee_amount' => 'هزینه دیرکرد',
+                'damage_fee_amount' => 'هزینه خسارت',
+                'total_charge' => 'جمع هزینه',
+                'received_amount' => 'مبلغ دریافت‌شده',
+                'outstanding_amount' => 'مانده',
+            ] as $key => $label) {
+                $columns[] = ['key' => $key, 'label' => $label];
+                $select[] = 'c.'.$key.' as '.$key;
+            }
+        }
+
+        $query = DB::table('rental_contracts as c')
+            ->leftJoin('rental_assets as a', function ($join): void {
+                $join->on('a.tenant_id', '=', 'c.tenant_id')
+                    ->on('a.workspace_id', '=', 'c.workspace_id')
+                    ->on('a.id', '=', 'c.rental_asset_id');
+            })
+            ->where('c.tenant_id', $tenant->getKey())
+            ->where('c.workspace_id', $lockedWorkspace->getKey())
+            ->where('c.branch_id', $lockedBranch->getKey())
+            ->whereDate('c.start_date', '>=', $from)
+            ->whereDate('c.start_date', '<=', $to)
+            ->orderBy('c.start_date')
+            ->orderBy('c.id')
+            ->select($select);
+
+        return ['columns' => $columns, 'query' => $query];
+    }
+
     public function createAsset(Workspace $workspace, Branch $branch, User $actor, array $data): RentalAsset
     {
         return DB::transaction(function () use ($workspace, $branch, $actor, $data): RentalAsset {

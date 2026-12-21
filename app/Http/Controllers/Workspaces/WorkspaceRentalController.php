@@ -245,6 +245,90 @@ final class WorkspaceRentalController extends Controller
         return back()->with('status', 'rental-balance-received')->with('updated_rental_contract_id', $updated->getKey());
     }
 
+    public function printContract(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        int $contractId,
+        WorkspaceRentalService $rental,
+    ): Response {
+        $data = $rental->contractDocumentData($workspace, $branch, $request->user(), $contractId);
+
+        return Inertia::render('workspaces/rental/contract-print', [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => (string) $workspace->name,
+            ],
+            ...$data,
+        ]);
+    }
+
+    public function exportContracts(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceRentalService $rental,
+    ): \Symfony\Component\HttpFoundation\StreamedResponse {
+        $validated = $request->validate([
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+
+        if (Carbon\CarbonImmutable::parse($validated['from'])
+            ->diffInDays(Carbon\CarbonImmutable::parse($validated['to'])) > 366) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'to' => 'بازه گزارش نمی‌تواند بیشتر از ۳۶۶ روز باشد.',
+            ]);
+        }
+
+        $report = $rental->contractReportDefinition(
+            $workspace,
+            $branch,
+            $request->user(),
+            $validated['from'],
+            $validated['to'],
+        );
+
+        return response()->streamDownload(function () use ($report): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, array_column($report['columns'], 'label'));
+
+            foreach ($report['query']->cursor() as $record) {
+                $values = [];
+                foreach ($report['columns'] as $column) {
+                    $value = $record->{$column['key']} ?? '';
+                    if ($column['key'] === 'status') {
+                        $value = match ($value) {
+                            'active' => 'فعال',
+                            'returned' => 'بازگشت‌شده',
+                            'confirmed' => 'تأییدشده',
+                            'cancelled' => 'لغوشده',
+                            'converted' => 'تبدیل‌شده',
+                            default => (string) $value,
+                        };
+                    }
+
+                    if (is_string($value) && preg_match('/^[\t\r\n ]*[=+\-@]/u', $value) === 1) {
+                        $value = "'".$value;
+                    }
+
+                    $values[] = $value;
+                }
+                fputcsv($stream, $values);
+            }
+
+            fclose($stream);
+        }, 'rental-contracts-'.$validated['from'].'-'.$validated['to'].'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     private function renderPage(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental, string $pageMode): Response
     {
         return Inertia::render('workspaces/rental/index', [
