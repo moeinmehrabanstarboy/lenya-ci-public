@@ -1,8 +1,11 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 import { MessageSquareText, Send, ShieldCheck, Star } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type Option = { value: string; label: string };
@@ -68,12 +71,46 @@ export default function ProductFeedback({
         module: '',
         feature_key: '',
     });
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            rating: {
+                label: translate(locale, 'feedback.rating.label'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+                max: 5,
+            },
+            category: {
+                label: translate(locale, 'feedback.category.label'),
+                required: true,
+            },
+        },
+        locale,
+    );
 
     const successMessage = status === 'feedback-submitted';
 
-    const submit = (event: React.FormEvent) => {
+    const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        form.post('/settings/feedback', { preserveScroll: true });
+        if (form.processing) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#product-feedback-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
+            });
+            return;
+        }
+
+        form.post('/settings/feedback', {
+            preserveScroll: true,
+            onSuccess: () => validation.clearErrors(),
+        });
     };
 
     return (
@@ -102,6 +139,8 @@ export default function ProductFeedback({
                 ) : null}
 
                 <form
+                    id="product-feedback-form"
+                    noValidate
                     onSubmit={submit}
                     className="space-y-6 rounded-2xl border bg-card p-5 sm:p-6"
                 >
@@ -112,6 +151,9 @@ export default function ProductFeedback({
                         <div
                             className="flex flex-wrap gap-2"
                             role="group"
+                            tabIndex={Object.keys(validation.errors).includes('rating') || form.errors.rating ? -1 : undefined}
+                            aria-invalid={Boolean(validation.errors.rating || form.errors.rating)}
+                            aria-describedby="feedback-rating-error"
                             aria-label={translate(
                                 locale,
                                 'feedback.rating.aria',
@@ -127,9 +169,12 @@ export default function ProductFeedback({
                                             : 'outline'
                                     }
                                     aria-pressed={form.data.rating === rating}
-                                    onClick={() =>
-                                        form.setData('rating', rating)
-                                    }
+                                    disabled={form.processing}
+                                    onClick={() => {
+                                        form.setData('rating', rating);
+                                        form.clearErrors('rating');
+                                        validation.clearFieldError('rating');
+                                    }}
                                 >
                                     <Star
                                         className="size-4"
@@ -139,11 +184,13 @@ export default function ProductFeedback({
                                 </Button>
                             ))}
                         </div>
-                        {form.errors.rating ? (
-                            <p className="text-sm text-destructive">
-                                {form.errors.rating}
-                            </p>
-                        ) : null}
+                        <InputError
+                            id="feedback-rating-error"
+                            role="alert"
+                            message={
+                                form.errors.rating ?? validation.errors.rating
+                            }
+                        />
                     </fieldset>
 
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -151,11 +198,17 @@ export default function ProductFeedback({
                             {translate(locale, 'feedback.category.label')}
                             <select
                                 required
+                                aria-invalid={Boolean(form.errors.category ?? validation.errors.category)}
+                                aria-describedby="feedback-category-error"
                                 className="h-11 rounded-xl border bg-background px-3"
                                 value={form.data.category}
-                                onChange={(event) =>
-                                    form.setData('category', event.target.value)
-                                }
+                                disabled={form.processing}
+                                onBlur={() => validation.validateField('category')}
+                                onChange={(event) => {
+                                    form.setData('category', event.target.value);
+                                    form.clearErrors('category');
+                                    validation.clearFieldError('category');
+                                }}
                             >
                                 <option value="">
                                     {translate(
@@ -176,11 +229,14 @@ export default function ProductFeedback({
                                     </option>
                                 ))}
                             </select>
-                            {form.errors.category ? (
-                                <span className="text-destructive">
-                                    {form.errors.category}
-                                </span>
-                            ) : null}
+                            <InputError
+                                id="feedback-category-error"
+                                role="alert"
+                                message={
+                                    form.errors.category ??
+                                    validation.errors.category
+                                }
+                            />
                         </label>
 
                         <label className="grid gap-2 text-sm font-semibold">
@@ -188,6 +244,7 @@ export default function ProductFeedback({
                             <select
                                 className="h-11 rounded-xl border bg-background px-3"
                                 value={form.data.module}
+                                disabled={form.processing}
                                 onChange={(event) =>
                                     form.setData('module', event.target.value)
                                 }
@@ -214,6 +271,7 @@ export default function ProductFeedback({
                         <select
                             className="h-11 rounded-xl border bg-background px-3"
                             value={form.data.feature_key}
+                            disabled={form.processing}
                             onChange={(event) =>
                                 form.setData('feature_key', event.target.value)
                             }
@@ -239,6 +297,13 @@ export default function ProductFeedback({
                         />
                         {translate(locale, 'feedback.privacyNotice')}
                     </div>
+
+                    {(Object.keys(form.errors).length > 0 ||
+                        Object.keys(validation.errors).length > 0) && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {translate(locale, 'forms.validation.summary')}
+                        </p>
+                    )}
 
                     <div className="flex justify-end">
                         <Button
