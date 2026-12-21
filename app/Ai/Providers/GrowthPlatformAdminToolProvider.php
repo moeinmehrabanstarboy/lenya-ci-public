@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Growth\GrowthDashboardMetrics;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
@@ -145,8 +146,14 @@ final class GrowthPlatformAdminToolProvider implements AiToolProvider
         $actor = $trustedContext['user'] ?? null;
         $allowedIds = config('growth.platform_admin_ids', []);
 
+        $accountIsEnabled = $actor instanceof User && DB::table('users')
+            ->where('id', $actor->getAuthIdentifier())
+            ->whereNull('disabled_at')
+            ->exists();
+
         if (($trustedContext['conversation_scope'] ?? null) !== 'private'
             || ! $actor instanceof User
+            || ! $accountIsEnabled
             || ! is_array($allowedIds)
             || ! in_array((int) $actor->getAuthIdentifier(), $allowedIds, true)) {
             return null;
