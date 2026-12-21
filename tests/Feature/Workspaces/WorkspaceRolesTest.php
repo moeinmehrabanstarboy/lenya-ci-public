@@ -11,7 +11,6 @@ use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -668,7 +667,7 @@ class WorkspaceRolesTest extends TestCase
         $this->assertSame(['finance.manage', 'finance.view'], $metadata['permissions_after']);
     }
 
-    public function test_assigned_custom_roles_cannot_be_edited_and_admin_grants_are_bounded_by_the_catalog(): void
+    public function test_assigned_custom_roles_cannot_be_edited_and_reserved_permissions_cannot_be_granted(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
         app(CurrentTenant::class)->set($tenant);
@@ -718,18 +717,18 @@ class WorkspaceRolesTest extends TestCase
                 $workspace,
                 $tenant,
                 $admin,
-                'نقش با مجوز خارج از اختیار مدیر',
-                ['projects.manage'],
+                'نقش با مجوز رزروشده',
+                ['workspace.manage'],
             );
-            $this->fail('An admin must not delegate permissions outside their own effective grant set.');
-        } catch (AuthorizationException $exception) {
-            $this->assertStringContainsString('واگذار', $exception->getMessage());
+            $this->fail('Reserved Workspace administration permissions must not be assignable to custom roles.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('permissions', $exception->errors());
         }
 
         $this->assertDatabaseMissing('workspace_roles', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'name' => 'نقش با مجوز خارج از اختیار مدیر',
+            'name' => 'نقش با مجوز رزروشده',
         ]);
     }
 
