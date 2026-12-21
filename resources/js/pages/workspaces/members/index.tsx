@@ -29,6 +29,7 @@ import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { normalizeLocale } from '@/lib/locale';
 
@@ -253,7 +254,10 @@ export default function WorkspaceMembers({
                     { user_ids: userIds, status },
                     options,
                 ),
-            clearSelectedMembers,
+            () => {
+                recordPlatformFeatureUse('workspace', 'workspace.member.update');
+                clearSelectedMembers();
+            },
         );
     }
 
@@ -332,6 +336,7 @@ export default function WorkspaceMembers({
         form.post('/workspaces/' + workspace.id + '/members', {
             preserveScroll: true,
             onSuccess: () => {
+                recordPlatformFeatureUse('workspace', 'workspace.member.add');
                 form.reset('email');
                 invitationValidation.clearErrors();
             },
@@ -364,6 +369,7 @@ export default function WorkspaceMembers({
         roleForm.post('/workspaces/' + workspace.id + '/roles', {
             preserveScroll: true,
             onSuccess: () => {
+                recordPlatformFeatureUse('workspace', 'workspace.role.create');
                 roleForm.reset();
                 roleValidation.clearErrors();
             },
@@ -441,6 +447,8 @@ export default function WorkspaceMembers({
                     },
                     options,
                 ),
+            () =>
+                recordPlatformFeatureUse('workspace', 'workspace.member.update'),
         );
     }
 
@@ -461,6 +469,8 @@ export default function WorkspaceMembers({
                     '/workspaces/' + workspace.id + '/members/' + member.id,
                     options,
                 ),
+            () =>
+                recordPlatformFeatureUse('workspace', 'workspace.member.remove'),
         );
     }
 
