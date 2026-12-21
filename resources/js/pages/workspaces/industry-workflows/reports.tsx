@@ -5,6 +5,37 @@ import { ArrowRight, CalendarClock, ClipboardList, AlertCircle, TrendingUp } fro
 type Trend = { date: string; count: number };
 type RecordSummary = { key: string; label: string; count: number };
 type QuantitySummary = { recordType: string; recordTypeLabel: string; unit: string; totalQuantity: string; records: number };
+type DistributionRunSummary = {
+    reference: string;
+    status: string;
+    statusLabel: string;
+    routeName: string;
+    expectedStopCount: number;
+    registeredStopCount: number;
+    linkedOrderCount: number;
+    unlinkedStopCount: number | null;
+    openStopCount: number;
+    deliveredStopCount: number;
+    partiallyDeliveredStopCount: number;
+    returnedStopCount: number;
+    stopSetComplete: boolean;
+    manifestConfigured: boolean;
+    manifestValid: boolean | null;
+    manifestOrderCount: number | null;
+    manifestComplete: boolean | null;
+    missingManifestOrders: number | null;
+    snapshotTruncated: boolean;
+    updatedAt: string | null;
+};
+type DistributionFulfilment = {
+    totalRuns: number;
+    totalStops: number;
+    linkedStopCount: number;
+    unlinkedStopCount: number;
+    runCounts: Record<string, number>;
+    stopCounts: Record<string, number>;
+    recentRuns: DistributionRunSummary[];
+};
 type Item = {
     id: number;
     recordType: string;
@@ -28,6 +59,7 @@ type Props = {
         statuses: Record<string, Record<string, number>>;
         quantityTotals: QuantitySummary[];
     };
+    distributionFulfilment: DistributionFulfilment | null;
     statusLabels: Record<string, string>;
     dailyTrend: Trend[];
     trendMaximum: number;
@@ -84,7 +116,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
 
     return (
@@ -112,6 +144,105 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                     <Metric label="سررسیدگذشته و باز" value={summary.overdue} icon={<AlertCircle className="size-4" />} />
                     <Metric label="برنامه‌ریزی‌شده در ۷ روز آینده" value={summary.upcomingScheduled} icon={<CalendarClock className="size-4" />} />
                 </section>
+
+                {distributionFulfilment ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">تطبیق سری‌های ارسال و مانیفست سفارش</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                آمار فقط از توقف‌های همین شعبه و پیوندهای معتبر به سفارش‌های نهایی‌شده محاسبه می‌شود؛ اطلاعات مشتری، شماره سفارش و مبالغ نمایش داده نمی‌شوند.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل سری‌های ارسال" value={distributionFulfilment.totalRuns} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="کل توقف‌ها" value={distributionFulfilment.totalStops} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="توقف‌های متصل به سفارش معتبر" value={distributionFulfilment.linkedStopCount} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="توقف‌های نیازمند تطبیق پیوند" value={distributionFulfilment.unlinkedStopCount} icon={<AlertCircle className="size-4" />} />
+                        </div>
+                        {distributionFulfilment.recentRuns.length === 0 ? (
+                            <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+                                هنوز سری ارسالی در این شعبه ثبت نشده است.
+                            </p>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[58rem] text-sm">
+                                    <thead>
+                                        <tr className="border-b text-right text-muted-foreground">
+                                            <th className="py-2">سری ارسال</th>
+                                            <th className="py-2">توقف‌ها</th>
+                                            <th className="py-2">سفارش‌های مرتبط</th>
+                                            <th className="py-2">وضعیت تحویل</th>
+                                            <th className="py-2">تطبیق</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {distributionFulfilment.recentRuns.map((run) => {
+                                            const manifestLabel = run.snapshotTruncated
+                                                ? 'خلاصه محدود شده'
+                                                : !run.manifestConfigured
+                                                  ? 'بدون مانیفست'
+                                                  : run.manifestValid === false
+                                                    ? 'مانیفست نامعتبر'
+                                                    : run.manifestComplete === true
+                                                      ? 'مانیفست منطبق'
+                                                      : run.manifestComplete === false
+                                                        ? 'مانیفست ناقص'
+                                                        : 'در انتظار تطبیق';
+                                            const stopLabel = run.snapshotTruncated
+                                                ? 'خلاصه توقف‌ها محدود است'
+                                                : run.stopSetComplete
+                                                  ? 'تعداد توقف‌ها کامل'
+                                                  : 'توقف‌ها در حال تکمیل';
+
+                                            return (
+                                                <tr key={run.reference} className="border-b align-top last:border-0">
+                                                    <td className="py-3">
+                                                        <p className="font-medium">{run.routeName}</p>
+                                                        <p className="mt-1 text-xs text-muted-foreground">
+                                                            {run.reference} · {run.statusLabel}
+                                                        </p>
+                                                    </td>
+                                                    <td className="py-3 tabular-nums">
+                                                        {run.registeredStopCount.toLocaleString('fa-IR')} / {run.expectedStopCount.toLocaleString('fa-IR')}
+                                                        <p className="mt-1 text-xs text-muted-foreground">{stopLabel}</p>
+                                                    </td>
+                                                    <td className="py-3 tabular-nums">
+                                                        {run.linkedOrderCount.toLocaleString('fa-IR')}
+                                                        {run.manifestConfigured && run.manifestOrderCount !== null
+                                                            ? ' / ' + run.manifestOrderCount.toLocaleString('fa-IR')
+                                                            : ' مرتبط'}
+                                                        {run.unlinkedStopCount !== null && run.unlinkedStopCount > 0 ? (
+                                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                                {run.unlinkedStopCount.toLocaleString('fa-IR')} توقف بدون پیوند معتبر
+                                                            </p>
+                                                        ) : null}
+                                                        {run.missingManifestOrders !== null && run.missingManifestOrders > 0 ? (
+                                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                                {run.missingManifestOrders.toLocaleString('fa-IR')} سفارش در انتظار توقف
+                                                            </p>
+                                                        ) : null}
+                                                    </td>
+                                                    <td className="py-3">
+                                                        <p>تحویل کامل: {run.deliveredStopCount.toLocaleString('fa-IR')}</p>
+                                                        <p className="mt-1 text-xs text-muted-foreground">
+                                                            جزئی: {run.partiallyDeliveredStopCount.toLocaleString('fa-IR')} · برگشتی: {run.returnedStopCount.toLocaleString('fa-IR')} · باز: {run.openStopCount.toLocaleString('fa-IR')}
+                                                        </p>
+                                                    </td>
+                                                    <td className="py-3">
+                                                        <span className="rounded-lg bg-muted px-2 py-1 text-xs">{manifestLabel}</span>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                                <p className="mt-3 text-xs text-muted-foreground">
+                                    حداکثر ۲۰ سری ارسال اخیر در این جدول نمایش داده می‌شود. برای هر سری، آمار بر اساس توقف‌های ثبت‌شده و پیوند معتبر سفارش محاسبه شده است.
+                                </p>
+                            </div>
+                        )}
+                    </section>
+                ) : null}
 
                 <section className="grid gap-4 xl:grid-cols-2">
                     <div className="rounded-2xl border bg-card p-4 sm:p-5">
