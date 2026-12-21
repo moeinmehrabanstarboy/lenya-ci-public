@@ -87,8 +87,15 @@ final class WorkspaceIndustryWorkflowController extends Controller
         }
 
         $recordTypes = $export['recordTypes'];
+        $detailFieldsByType = [];
+        foreach ($recordTypes as $recordType => $recordDefinition) {
+            $detailFieldsByType[$recordType] = IndustryWorkflowCatalog::reportExportFields(
+                (string) $export['domainKey'],
+                (string) $recordType,
+            );
+        }
 
-        return response()->streamDownload(function () use ($export, $recordTypes): void {
+        return response()->streamDownload(function () use ($export, $recordTypes, $detailFieldsByType): void {
             $stream = fopen('php://output', 'wb');
             if ($stream === false) {
                 return;
@@ -123,10 +130,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
 
                 $details = is_array($item->details) ? $item->details : [];
                 $detailParts = [];
-                foreach (IndustryWorkflowCatalog::reportExportFields(
-                    (string) $export['domainKey'],
-                    (string) $item->record_type,
-                ) as $fieldKey => $fieldLabel) {
+                foreach ($detailFieldsByType[$item->record_type] ?? [] as $fieldKey => $fieldLabel) {
                     $value = $details[$fieldKey] ?? null;
                     if (! is_scalar($value)) {
                         continue;
