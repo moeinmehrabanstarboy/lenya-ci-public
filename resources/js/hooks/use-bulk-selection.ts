@@ -68,7 +68,9 @@ export function useBulkSelection<T extends string | number>(
                     return current.filter((id) => !eligibleSet.has(id));
                 }
 
-                const next = new Set(current);
+                const next = new Set(
+                    current.filter((id) => eligibleSet.has(id)),
+                );
                 for (const id of eligibleIds) {
                     if (next.size >= maxSelection) break;
                     next.add(id);
