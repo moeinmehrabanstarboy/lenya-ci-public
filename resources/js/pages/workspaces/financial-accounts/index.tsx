@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
-import { normalizeLocale } from '@/lib/locale';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type AccountType = 'cash' | 'bank' | 'wallet' | 'other';
@@ -124,36 +124,36 @@ export default function WorkspaceFinancialAccounts({
         form.data,
         {
             name: {
-                label: 'نام حساب',
+                label: translate(locale, 'forms.field.accountName'),
                 required: true,
                 maxLength: 120,
             },
             type: {
-                label: 'نوع حساب',
+                label: translate(locale, 'forms.field.accountType'),
                 required: true,
             },
             currency: {
-                label: 'کد ارز',
+                label: translate(locale, 'forms.field.currency'),
                 required: true,
                 minLength: 3,
                 maxLength: 3,
             },
             institution_name: {
-                label: 'نام بانک یا مؤسسه',
+                label: translate(locale, 'forms.field.bankInstitution'),
                 maxLength: 120,
             },
             reference_hint: {
-                label: 'شناسه نمایشی',
+                label: translate(locale, 'forms.field.referenceHint'),
                 maxLength: 32,
             },
             branch_id: {
-                label: 'شعبه',
+                label: translate(locale, 'forms.field.branch'),
                 type: 'number',
                 integer: true,
                 min: 1,
             },
             shared_account_id: {
-                label: 'حساب شخصی متصل',
+                label: translate(locale, 'forms.field.sharedAccount'),
                 type: 'number',
                 integer: true,
                 min: 1,
