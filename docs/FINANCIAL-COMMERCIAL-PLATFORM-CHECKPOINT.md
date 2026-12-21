@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Last implementation/test commit before this checkpoint update: `e228db2befed0277c771332bda860ed141802341`
-- Current observed `development` HEAD: `a3dab0011520bb971c087a87591a3b5ed4ef7752`
+- Last implementation/test commit before this checkpoint update: `72f9f23373033ce4385a34b44489baad9c010d40`
+- Current observed `development` HEAD: `3de7b7a0db2b9ff52c42d961b1594a646e9c93ea`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 60 / behind 160; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 73 / behind 172; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -20,7 +20,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 |---|---:|---|
 | Financial platform | 22% | Effective-dated Workspace FX policy, AP/AR export adapters, immutable bank period-close snapshots and statement-vs-ledger discrepancy summaries implemented; cheque reversals, AP/AR ageing depth, report completeness and additional reconciliation workflows remain |
 | Commercial operations | 8% | Existing purchase/sales draft, price-list, inventory-reservation, stock and cash-shift workflows reviewed; safe source-referenced purchase/sales draft imports added; discount ceilings, approval policy and broader reconciliation remain |
-| External integrations | 18% | Existing webhook/SMS retry and recovery foundations retained; AP/AR exports and source-referenced purchase/sales draft imports added; warehouse code export and field-mapping contract documented; provider health, operational email readiness and further import resources remain |
+| External integrations | 22% | Workspace integration health dashboard now aggregates webhook/SMS queues and configuration-only SMS/email readiness, while explicitly marking external delivery and live Scheduler/Worker state unverified; source-referenced order imports and warehouse mapping exports are implemented; more import contracts and provider-backed verification remain |
 | Platform management | 15% | Existing subscription/entitlement/storage systems inspected; platform-admin capacity metrics for subscriptions, workspace memberships and tenant storage added; lifecycle and broader reporting remain |
 
 ## Implemented
@@ -72,6 +72,11 @@ Progress percentages are conservative implementation estimates, not test coverag
 - `database/migrations/2026_12_21_135000_add_source_references_to_operations_orders.php`
 - `tests/Feature/DataExchange/OrderDraftImportAdapterTest.php`
 - `docs/integrations/order-draft-import.md`
+- `app/Services/Integrations/WorkspaceIntegrationHealthService.php`
+- `app/Http/Controllers/Workspaces/WorkspaceIntegrationHealthController.php`
+- `routes/integration-health.php`
+- `resources/js/pages/workspaces/integrations/health.tsx`
+- `tests/Feature/Integrations/WorkspaceIntegrationHealthTest.php`
 
 ## Existing files changed
 
@@ -93,6 +98,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 - `app/Services/DataExchange/PurchaseExportAdapter.php`
 - `app/Services/DataExchange/ImportAdapterRegistry.php`
 - `app/Providers/AppServiceProvider.php`
+- `routes/web.php`
+- `resources/js/pages/workspaces/webhooks/index.tsx`
+- `resources/js/pages/workspaces/sms/index.tsx`
 - This checkpoint file.
 
 ## Database and migration status
@@ -111,6 +119,7 @@ Progress percentages are conservative implementation estimates, not test coverag
   - `tests/Feature/DataExchange/FinancialDocumentExportAdapterTest.php`
   - `tests/Feature/PlatformAdmin/PlatformAdminCapacityMetricsTest.php`
   - `tests/Feature/DataExchange/OrderDraftImportAdapterTest.php`
+  - `tests/Feature/Integrations/WorkspaceIntegrationHealthTest.php`
 - No PHP, PHPUnit, Pint, MySQL, SQLite, Node, TypeScript, browser or CI pass is claimed.
 - The user requested broad tests only after all four development domains are implemented; that phase remains deferred.
 - GitHub source/diff inspection only has been performed in this runtime.
@@ -119,7 +128,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 1. Financial: immutable statement/ledger period-close snapshots are now implemented. Continue with cheque clearing/return/partial settlement edge handling, AP/AR ageing/settlement reporting, cross-currency translated views and reversal audit flows.
 2. Commercial: finish source-level audit of order creation, pricing/discount limits, approval policy, inventory reservation/consumption and cash shift close/reconciliation; implement only gaps not already covered by SharedOperationsService and FinancialDocumentService.
-3. Integrations: purchase/sales order draft imports and their mapping/export contracts are now implemented. Continue additional import resources, webhook retry/recovery health visibility, and operational email/SMS readiness without claiming provider connectivity absent real credentials.
+3. Integrations: source-referenced purchase/sales order draft imports and mapping exports are implemented; a Workspace health dashboard now reports webhook/SMS queue states, configuration-only provider checks and recovery cadence declaration. Continue other import resources, deeper email configuration/provider contracts and operational health integration with actual runtime telemetry when available.
 4. Platform: expand plan/subscription lifecycle and organization-account summaries; review tenant/workspace storage quota reporting and retention/archival policies.
 5. Once implementation is complete, execute the consolidated PHPUnit, migration, authorization/isolation, concurrency, API, frontend and defensive security test matrix and record real results.
 6. Keep this checkpoint current after each logical slice and commit.
@@ -127,7 +136,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 ## Known constraints and coordination
 
 - This runtime has GitHub repository file/commit operations but no checked-out project, local PHP/MySQL/Node toolchain or browser; application tests cannot be run here.
-- The latest observed feature HEAD is `e228db2befed0277c771332bda860ed141802341`; comparison with the latest observed `development` (`a3dab0011520bb971c087a87591a3b5ed4ef7752`) is 60 commits ahead / 160 behind. The branch has deliberately **not** been rebased or merged; do not pull those changes into this branch without explicit owner instruction.
+- The latest observed feature HEAD is `72f9f23373033ce4385a34b44489baad9c010d40`; comparison with the latest observed `development` (`3de7b7a0db2b9ff52c42d961b1594a646e9c93ea`) is 73 commits ahead / 172 behind. The branch has deliberately **not** been rebased or merged; do not pull those changes into this branch without explicit owner instruction.
 - `main` remains untouched.
 - No PR exists and no merge has been performed.
 - FX source labels are operator-declared metadata only. No live rate provider is connected.
@@ -162,5 +171,21 @@ Progress percentages are conservative implementation estimates, not test coverag
 - Principal commits: source-reference migration `df4dd040412d10b5b6b734a79a4c032cef6d0d69`; adapter base/concrete adapters `f27596857fa2e4a53545ebc60fcba51622e1f162`, `2d4fed1b439ce1a4d6982d046345a1c1d36a7060`, `98c137a0cf9565aa0f337b571ff6f608f5e5e1d3`; registry/provider `0c112a19041b5501323545dfdf10d18304d00c43`, `e597da3937a6bbfd4d371df7e5a99f1113d61c35`; order persistence/controller `9f85abe4e896a8433952c242127c45c9fc018e1f`, `9d1f160b440ecee99ae024dc1c267d09fa8d63fa`; adapter tests/refinements `bb01d088fa6cebc95f9cdfaa5d24f298ee0ac40b`, `a2fc3088d1b201470fea14f494887b4404f8416b`, `b68fdf195b499056093869567f370d457737e1c4`, `a848a336caaf9a3d0e62cfa222d0c17558dbf951`, `193cc141ccd9001c9d0be3b17c502cd65beaad92`, `5e54b0e801378ee80f07f126a89d4831015686da`; inventory/warehouse exports `a2be250a04c99d28db52ccabc4fc005b507224a1`, `afb1198793bb26b80feb9d50ba49ce2013bb6b35`, `0946f625ae7dee54d73bf9afca6bdc8dd0dec3a1`, `e228db2befed0277c771332bda860ed141802341`; integration contract doc `14136884e9a36abdd36cfc76c7635bd85ddd1fde`.
 - Current feature HEAD: `e228db2befed0277c771332bda860ed141802341`; latest observed development: `a3dab0011520bb971c087a87591a3b5ed4ef7752`; main: `0339f608ea3055254128e7008210a1311838a14d`.
 - Comparison with development: 60 ahead / 160 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick, PR merge or protected-branch changes.
-- PHPUnit, Pint, static analysis, migrations, TypeScript/build, API, concurrency, security and browser/WAMP checks have not been executed; they remain deferred to the final consolidated validation stage.
+- The new integration-health regression is authored, not executed. PHPUnit, Pint, static analysis, migrations, TypeScript/build, API, concurrency, security and browser/WAMP checks have not been executed; they remain deferred to the final consolidated validation stage.
+
+
+
+## Workspace integration health visibility — 2026-12-21
+
+- Added `WorkspaceIntegrationHealthService`, `WorkspaceIntegrationHealthController`, `routes/integration-health.php` and the RTL page `resources/js/pages/workspaces/integrations/health.tsx`. The route is registered through `routes/web.php`; Webhook and SMS management pages link to the dashboard.
+- Uses the existing Workspace-scoped `WebhookService::assistantDeliveryStatusSummary` and `SmsService::assistantDeliveryStatusSummary` methods as authorization and recent-status boundaries. Additional queue queries are explicitly filtered by the current tenant and Workspace.
+- Reports active/inactive Webhook endpoints, the last success among active endpoints, host allowlist presence/count, 30-day delivery counts and queue rows awaiting/requiring retry, queued for more than 15 minutes or stuck in sending for more than 15 minutes.
+- Reports SMS Environment setting presence (enabled state, provider name, API-key presence and exact HTTPS host allowlist validation without exposing values), Workspace enablement, transactional/marketing flags, sender presence, daily quota, 30-day status counts and queue rows stale for the existing 15-minute/80-minute recovery thresholds.
+- Reports email mailer/transport and configuration presence for configured SMTP, Sendmail, SES, Postmark or Resend transports. The default `log`/`array` transports are clearly identified as non-delivery transports. No probe email is sent.
+- Scheduler cadence is shown as declared in Laravel (`integrations:recover-stuck-deliveries`, every 15 minutes); actual Scheduler and Queue Worker runtime remain explicitly unverified.
+- The page and service do not expose provider API keys, Webhook URLs/secrets, message recipients, SMS bodies or raw provider errors. SMS and email delivery verification remain false unless a future real provider test records evidence; current work does not claim live connectivity.
+- Added `tests/Feature/Integrations/WorkspaceIntegrationHealthTest.php` for Workspace-scoped queue counts, stale status handling, configuration checks, and sensitive-field omission. It also distinguishes configured mail/SMS transports from verified delivery. Test remains authored but unexecuted.
+- Implementation commits: service `6ffcdad060ba7e4f5e8d46dca6a5a2cea4a54dec`; controller `092d844a9e5076479b40da6a780509d0d9fdb0ed`; route `cbee928dfee1b6f6d181f1821d49e7cfff78ca20`; route registration `e9dadf59522678435d06b95188aaf26458b31404`; health UI `cee40bd24d6aa294a98d722ff63de2bc6515f981`; active-endpoint status correction `2e6cf03534988e608fc4a8371f95ff103024cce5`; Webhook/SMS navigation links `cda006944e29d62062de05f5783e5ad50e1e8f7d`, `71e3813c2fe7abb72c64940112e35c7abf504a65`; regression test `ddd5c4248dbf50a01074023f342526669e337bcc`; SMS sender/daily-quota UI and test `ce992abfc488b70a125db7003e599ef920a47405`, `2f698da021ce20ed172c54b5eddcd9c02351375a`; mail/SMS verification boundary regression `72f9f23373033ce4385a34b44489baad9c010d40`.
+- Current feature HEAD at this checkpoint update: `72f9f23373033ce4385a34b44489baad9c010d40`; observed `development`: `3de7b7a0db2b9ff52c42d961b1594a646e9c93ea`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Compare: 73 ahead / 172 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick, PR or protected-branch change was performed.
+- No tests, migrations, formatter, static analysis, frontend build, browser check or local deployment were run.
 
