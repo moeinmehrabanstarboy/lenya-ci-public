@@ -5095,8 +5095,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             string $orderNumber,
             string $status,
             string $producedQuantity,
+            string $plannedQuantity = '96.0000',
+            bool $recordInventoryOutput = true,
         ) use ($tenant, $workspace, $owner): void {
-            DB::table('manufacturing_production_orders')->insert([
+            $orderId = (int) DB::table('manufacturing_production_orders')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'branch_id' => $branchId,
@@ -5105,7 +5107,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'warehouse_id' => $warehouseId,
                 'work_center_id' => null,
                 'order_number' => $orderNumber,
-                'planned_quantity' => '96.0000',
+                'planned_quantity' => $plannedQuantity,
                 'allowed_scrap_percent' => '0.0000',
                 'produced_quantity' => $producedQuantity,
                 'status' => $status,
@@ -5121,12 +5123,49 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            if ($status !== 'completed' || ! $recordInventoryOutput) {
+                return;
+            }
+
+            $movementId = (int) DB::table('operations_inventory_movements')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $warehouseId,
+                'product_id' => $orderProductId,
+                'type' => 'manufacturing_output',
+                'reason' => 'Industry Pack manufacturing bridge fixture',
+                'quantity' => $producedQuantity,
+                'reference_type' => 'manufacturing_order',
+                'reference_id' => $orderId,
+                'idempotency_key' => 'mfg-bridge-stock-output-'.$orderNumber,
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('manufacturing_production_outputs')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'production_order_id' => $orderId,
+                'product_id' => $orderProductId,
+                'warehouse_id' => $warehouseId,
+                'quantity' => $producedQuantity,
+                'scrap_quantity' => '0.0000',
+                'inventory_movement_id' => $movementId,
+                'idempotency_key' => 'mfg-bridge-output-'.$orderNumber,
+                'payload_hash' => hash('sha256', $orderNumber.':'.$producedQuantity),
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
         };
 
         $insertOrder((int) $otherBranch->getKey(), $otherWarehouse, $productId, $bomId, 'MFG-BRIDGE-OTHER-BRANCH', 'completed', '96.0000');
         $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-INCOMPLETE', 'in_progress', '96.0000');
         $insertOrder((int) $branch->getKey(), $warehouse, $otherProductId, $otherBomId, 'MFG-BRIDGE-WRONG-PRODUCT', 'completed', '96.0000');
-        $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-WRONG-QUANTITY', 'completed', '95.0000');
+        $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-WRONG-QUANTITY', 'completed', '95.0000', '90.0000');
+        $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-NO-OUTPUT', 'completed', '96.0000', '96.0000', false);
         $insertOrder((int) $branch->getKey(), $warehouse, $productId, $bomId, 'MFG-BRIDGE-COMPLETE', 'completed', '96.0000');
 
         $service = app(WorkspaceIndustryWorkflowService::class);
@@ -5170,6 +5209,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $invalidReferences = [
             ['MFG-BRIDGE-OTHER-BRANCH', 'cross-branch', 'manufacturing_order_reference'],
             ['MFG-BRIDGE-INCOMPLETE', 'incomplete', 'manufacturing_order_reference'],
+            ['MFG-BRIDGE-NO-OUTPUT', 'completed-without-receipt', 'manufacturing_order_reference'],
             ['MFG-BRIDGE-WRONG-PRODUCT', 'wrong-product', 'manufacturing_product_sku'],
             ['MFG-BRIDGE-WRONG-QUANTITY', 'wrong-quantity', 'actual_quantity'],
         ];

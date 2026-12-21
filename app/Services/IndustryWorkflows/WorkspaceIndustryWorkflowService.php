@@ -1911,6 +1911,27 @@ final class WorkspaceIndustryWorkflowService
                     ->where('orders.order_number', $orderReference)
                     ->where('orders.status', 'completed')
                     ->whereNotNull('orders.completed_at')
+                    ->whereRaw('orders.produced_quantity >= orders.planned_quantity')
+                    ->whereExists(function ($outputQuery): void {
+                        $outputQuery->selectRaw('1')
+                            ->from('manufacturing_production_outputs as outputs')
+                            ->join('operations_inventory_movements as movements', function ($join): void {
+                                $join->on('movements.id', '=', 'outputs.inventory_movement_id')
+                                    ->on('movements.tenant_id', '=', 'outputs.tenant_id')
+                                    ->on('movements.workspace_id', '=', 'outputs.workspace_id')
+                                    ->on('movements.product_id', '=', 'outputs.product_id')
+                                    ->on('movements.warehouse_id', '=', 'outputs.warehouse_id');
+                            })
+                            ->whereColumn('outputs.tenant_id', 'orders.tenant_id')
+                            ->whereColumn('outputs.workspace_id', 'orders.workspace_id')
+                            ->whereColumn('outputs.production_order_id', 'orders.id')
+                            ->whereColumn('outputs.product_id', 'orders.product_id')
+                            ->whereColumn('outputs.warehouse_id', 'orders.warehouse_id')
+                            ->whereColumn('movements.quantity', 'outputs.quantity')
+                            ->where('movements.type', 'manufacturing_output')
+                            ->where('movements.reference_type', 'manufacturing_order')
+                            ->whereColumn('movements.reference_id', 'orders.id');
+                    })
                     ->first([
                         'orders.produced_quantity',
                         'products.name as product_name',
