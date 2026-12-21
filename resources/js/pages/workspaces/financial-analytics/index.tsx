@@ -152,6 +152,12 @@ export default function FinancialAnalyticsPage() {
                         {props.policy.timezone} · ارز مبنا{' '}
                         {props.policy.currency}
                     </p>
+                    <Link
+                        href={'/workspaces/' + props.workspace.id + '/exchange-rates'}
+                        className="inline-flex text-sm text-primary hover:underline"
+                    >
+                        مدیریت نرخ‌های تبدیل ارز
+                    </Link>
                 </header>
                 <BusinessTaskSection
                     className="financial-analytics-filter-card"
