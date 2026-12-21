@@ -9,6 +9,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -3621,6 +3622,237 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
+    public function test_food_retail_pack_settings_enforce_expiry_and_quality_policy_before_release(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.produce_market');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_expiry_date' => true,
+            'minimum_remaining_shelf_life_days' => 5,
+            'require_quality_reference_before_release' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $baseDetails = [
+            'product_reference' => 'STORE-FOOD-001',
+            'lot_reference' => 'FOOD-LOT-001',
+            'received_on' => '2027-01-01',
+            'quantity_received' => 25,
+            'unit' => 'kg',
+        ];
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_lot',
+                'title' => 'محموله بدون تاریخ انقضا',
+                'idempotency_key' => 'industry-workflow.food-expiry-required.0001',
+                'details' => $baseDetails,
+            ]);
+            $this->fail('A Workspace policy can require an expiry date at lot intake.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.expires_on', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_lot',
+                'title' => 'محموله با ماندگاری ناکافی',
+                'idempotency_key' => 'industry-workflow.food-expiry-short.0001',
+                'details' => [...$baseDetails, 'expires_on' => '2027-01-04'],
+            ]);
+            $this->fail('The minimum remaining shelf-life setting must be enforced at intake.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.expires_on', $exception->errors());
+        }
+
+        $lot = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'food_lot',
+            'title' => 'محموله قابل بررسی',
+            'idempotency_key' => 'industry-workflow.food-expiry-valid.0001',
+            'details' => [...$baseDetails, 'expires_on' => '2027-01-08'],
+        ]);
+
+        $inspected = $service->transition(
+            $workspace,
+            $branch,
+            $lot,
+            $owner,
+            'inspected',
+            1,
+            'industry-workflow.food-quality-inspected.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $inspected,
+                $owner,
+                'available',
+                2,
+                'industry-workflow.food-quality-release.0001',
+            );
+            $this->fail('Food lots must have a quality reference before release when the Workspace policy requires it.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.quality_reference', $exception->errors());
+        }
+
+        $this->assertSame('inspected', $lot->fresh()->status);
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+    }
+
+    public function test_distribution_pack_settings_gate_partial_delivery_and_proof_of_delivery(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'allow_partial_delivery' => false,
+            'require_proof_of_delivery' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال آزمایشی',
+            'idempotency_key' => 'industry-workflow.distribution-run-policy.0001',
+            'details' => [
+                'route_name' => 'مسیر مرکزی',
+                'driver_name' => 'راننده نمونه',
+                'dispatch_date' => '2027-01-01',
+                'stop_count' => 1,
+            ],
+        ]);
+        $stop = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف تحویل آزمایشی',
+            'idempotency_key' => 'industry-workflow.distribution-stop-policy.0001',
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => 1,
+                'customer_reference' => 'CUSTOMER-POLICY-001',
+                'order_reference' => 'ORDER-POLICY-001',
+            ],
+        ]);
+
+        $planned = $service->transition(
+            $workspace,
+            $branch,
+            $run,
+            $owner,
+            'planned',
+            1,
+            'industry-workflow.distribution-run-plan.0001',
+        );
+        $dispatched = $service->transition(
+            $workspace,
+            $branch,
+            $planned,
+            $owner,
+            'dispatched',
+            2,
+            'industry-workflow.distribution-run-dispatch.0001',
+        );
+        $arrived = $service->transition(
+            $workspace,
+            $branch,
+            $stop,
+            $owner,
+            'arrived',
+            1,
+            'industry-workflow.distribution-stop-arrive.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $arrived,
+                $owner,
+                'partially_delivered',
+                2,
+                'industry-workflow.distribution-stop-partial.0001',
+            );
+            $this->fail('Partial delivery must be blocked when disabled by the pack settings.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $arrived,
+                $owner,
+                'delivered',
+                2,
+                'industry-workflow.distribution-stop-delivered.0001',
+            );
+            $this->fail('Delivery must have a proof reference when the pack setting requires one.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.proof_of_delivery_reference', $exception->errors());
+        }
+
+        $this->assertSame('dispatched', $dispatched->fresh()->status);
+        $this->assertSame('arrived', $stop->fresh()->status);
+        $this->assertDatabaseCount('industry_workflow_events', 5);
+    }
+
+    public function test_bakery_pack_settings_enforce_the_configured_waste_threshold_before_production_close(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.bakery_grains');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'maximum_waste_percentage' => 10,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $batch = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'production_batch',
+            'title' => 'بچ تولید با ضایعات بالاتر از حد',
+            'idempotency_key' => 'industry-workflow.bakery-waste-policy.0001',
+            'details' => [
+                'product_name' => 'محصول نانوایی',
+                'planned_quantity' => 100,
+                'actual_quantity' => 82,
+                'waste_quantity' => 15,
+                'production_lot' => 'BAKERY-LOT-POLICY-001',
+                'production_date' => '2026-12-21',
+                'unit' => 'kg',
+            ],
+        ]);
+
+        $preparing = $service->transition(
+            $workspace,
+            $branch,
+            $batch,
+            $owner,
+            'preparing',
+            1,
+            'industry-workflow.bakery-start.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $preparing,
+                $owner,
+                'produced',
+                2,
+                'industry-workflow.bakery-produced.0001',
+            );
+            $this->fail('The configured waste percentage must be enforced before production is marked complete.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.waste_quantity', $exception->errors());
+        }
+
+        $this->assertSame('preparing', $batch->fresh()->status);
+        $this->assertDatabaseCount('industry_workflow_events', 2);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();

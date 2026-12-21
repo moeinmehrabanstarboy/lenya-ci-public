@@ -3,16 +3,20 @@
 namespace App\Services\IndustryWorkflows;
 
 use App\Models\Branch;
+use App\Models\IndustryPackInstallation;
 use App\Models\IndustryWorkflowEvent;
 use App\Models\IndustryWorkflowItem;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\IndustryPacks\IndustryPackRegistry;
+use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
+use App\Support\Operations\Decimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +31,7 @@ final class WorkspaceIndustryWorkflowService
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
+        private readonly IndustryPackRegistry $packRegistry,
         private readonly WorkspaceProfileAccess $profileAccess,
         private readonly WorkspacePermission $permissions,
         private readonly FinancialAccountAuthorization $financialAuthorization,
@@ -554,6 +559,14 @@ final class WorkspaceIndustryWorkflowService
                 return $existing;
             }
 
+            $packSettings = $this->packSettings($tenant, $lockedWorkspace, $profile);
+            $this->assertConfiguredCreatePolicy(
+                $definition['key'],
+                $recordType,
+                $details,
+                $packSettings,
+            );
+
             $this->assertScheduleAvailability(
                 $tenant,
                 $lockedWorkspace,
@@ -879,6 +892,8 @@ final class WorkspaceIndustryWorkflowService
             }
 
             $this->assertOccupationalTransition($lockedItem, $toStatus);
+            $packSettings = $this->packSettings($tenant, $lockedWorkspace, $profile);
+            $this->assertConfiguredTransitionPolicy($lockedItem, $toStatus, $packSettings);
             $this->assertDeliveryTransition(
                 $tenant,
                 $lockedWorkspace,
@@ -1569,6 +1584,169 @@ final class WorkspaceIndustryWorkflowService
             if (count($stops) !== $expectedStopCount || ! $allStopsClosed) {
                 throw ValidationException::withMessages([
                     'status' => 'بستن سری ارسال منوط به تعیین تکلیف همه توقف‌ها و ثبت تحویل یا مرجوعی هر توقف است.',
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Resolve only the active, server-owned pack settings for this Workspace.
+     * Legacy installations retain common report preferences and receive defaults
+     * for newly introduced profile-specific fields.
+     *
+     * @param  array<string, mixed>  $profile
+     * @return array<string, bool|int|string>
+     */
+    private function packSettings(Tenant $tenant, Workspace $workspace, array $profile): array
+    {
+        $manifest = $this->packRegistry->forProfile((string) $profile['id']);
+        $schemaId = $manifest->toArray()['settings_schema'] ?? null;
+
+        if (! is_string($schemaId)) {
+            return [];
+        }
+
+        $installation = IndustryPackInstallation::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('pack_id', $manifest->id())
+            ->where('status', 'active')
+            ->first(['settings']);
+
+        $stored = is_array($installation?->settings) ? $installation->settings : [];
+
+        try {
+            return IndustryPackSettingsSchemaRegistry::normalize($schemaId, $stored);
+        } catch (InvalidArgumentException) {
+            return IndustryPackSettingsSchemaRegistry::defaults($schemaId);
+        }
+    }
+
+    /**
+     * Enforce profile-specific intake rules after idempotency replay has resolved,
+     * so historical retries are not invalidated by later policy edits.
+     *
+     * @param  array<string, mixed>  $details
+     * @param  array<string, bool|int|string>  $settings
+     */
+    private function assertConfiguredCreatePolicy(
+        string $domain,
+        string $recordType,
+        array $details,
+        array $settings,
+    ): void {
+        if ($domain !== 'food_retail' || $recordType !== 'food_lot') {
+            return;
+        }
+
+        $minimumDays = (int) ($settings['minimum_remaining_shelf_life_days'] ?? 0);
+        $requiresExpiry = ($settings['require_expiry_date'] ?? false) === true;
+        $receivedOn = isset($details['received_on'])
+            ? CarbonImmutable::parse((string) $details['received_on'])->startOfDay()
+            : null;
+        $expiresOn = isset($details['expires_on'])
+            ? CarbonImmutable::parse((string) $details['expires_on'])->startOfDay()
+            : null;
+
+        if (($requiresExpiry || $minimumDays > 0) && $expiresOn === null) {
+            throw ValidationException::withMessages([
+                'details.expires_on' => 'برای دریافت این محموله، ثبت تاریخ انقضا طبق سیاست فضای کاری الزامی است.',
+            ]);
+        }
+
+        if (
+            $expiresOn !== null
+            && $receivedOn !== null
+            && $expiresOn->lt($receivedOn->addDays($minimumDays))
+        ) {
+            throw ValidationException::withMessages([
+                'details.expires_on' => 'ماندگاری محموله از حداقل تعیین‌شده در تنظیمات این فضای کاری کمتر است.',
+            ]);
+        }
+    }
+
+    /**
+     * Enforce operational settings at the state boundary, not just in the UI.
+     *
+     * @param  array<string, bool|int|string>  $settings
+     */
+    private function assertConfiguredTransitionPolicy(
+        IndustryWorkflowItem $item,
+        string $toStatus,
+        array $settings,
+    ): void {
+        $details = is_array($item->details) ? $item->details : [];
+
+        if ($item->domain_key === 'distribution') {
+            $allowPartial = ($settings['allow_partial_delivery'] ?? true) === true;
+            $requiresProof = ($settings['require_proof_of_delivery'] ?? false) === true;
+
+            if (
+                ! $allowPartial
+                && $toStatus === 'partially_delivered'
+                && in_array($item->record_type, ['delivery_stop', 'delivery_run'], true)
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'تحویل جزئی طبق سیاست عملیاتی این بسته غیرفعال است.',
+                ]);
+            }
+
+            if (
+                $requiresProof
+                && $item->record_type === 'delivery_stop'
+                && in_array($toStatus, ['partially_delivered', 'delivered'], true)
+                && trim((string) ($details['proof_of_delivery_reference'] ?? '')) === ''
+            ) {
+                throw ValidationException::withMessages([
+                    'details.proof_of_delivery_reference' => 'برای ثبت تحویل، مرجع رسید تحویل طبق تنظیمات این فضای کاری الزامی است.',
+                ]);
+            }
+        }
+
+        if ($item->domain_key === 'food_retail' && $item->record_type === 'food_lot' && $toStatus === 'available') {
+            $minimumDays = (int) ($settings['minimum_remaining_shelf_life_days'] ?? 0);
+            $requiresExpiry = ($settings['require_expiry_date'] ?? false) === true;
+            $expiresOn = isset($details['expires_on'])
+                ? CarbonImmutable::parse((string) $details['expires_on'])->startOfDay()
+                : null;
+
+            if (($requiresExpiry || $minimumDays > 0) && $expiresOn === null) {
+                throw ValidationException::withMessages([
+                    'details.expires_on' => 'پیش از عرضه، تاریخ انقضا باید ثبت شود.',
+                ]);
+            }
+
+            if ($expiresOn !== null && $expiresOn->lt(CarbonImmutable::today()->addDays($minimumDays))) {
+                throw ValidationException::withMessages([
+                    'details.expires_on' => 'ماندگاری باقی‌مانده این محموله برای عرضه کافی نیست.',
+                ]);
+            }
+
+            if (
+                ($settings['require_quality_reference_before_release'] ?? false) === true
+                && trim((string) ($details['quality_reference'] ?? '')) === ''
+            ) {
+                throw ValidationException::withMessages([
+                    'details.quality_reference' => 'پیش از عرضه، مرجع کنترل کیفیت باید ثبت شود.',
+                ]);
+            }
+        }
+
+        if (
+            $item->domain_key === 'bakery_grains'
+            && $item->record_type === 'production_batch'
+            && $toStatus === 'produced'
+        ) {
+            $maximumWaste = (int) ($settings['maximum_waste_percentage'] ?? 100);
+            $plannedQuantity = (string) ($details['planned_quantity'] ?? '0');
+            $wasteQuantity = (string) ($details['waste_quantity'] ?? '0');
+
+            if (
+                Decimal::compare($plannedQuantity, '0') > 0
+                && Decimal::compare(Decimal::multiplyDivide($wasteQuantity, '100', $plannedQuantity), (string) $maximumWaste) > 0
+            ) {
+                throw ValidationException::withMessages([
+                    'details.waste_quantity' => 'درصد ضایعات از سقف تعیین‌شده در تنظیمات تولید این فضای کاری بیشتر است.',
                 ]);
             }
         }

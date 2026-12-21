@@ -33,6 +33,14 @@ final class IndustryPackRegistry
             $requiredModules = array_values(array_diff($modules, $optionalModules));
             $primaryModule = (string) ($profile['primary_module'] ?? '');
             $contributions = IndustryPackContributionCatalog::forModules($modules);
+            $settingsSchema = match ($profile['workflow_domain'] ?? null) {
+                'distribution' => 'distribution.operations',
+                'food_retail' => 'food_retail.traceability',
+                'bakery_grains' => 'bakery_grains.production',
+                default => in_array('rental', $modules, true)
+                    ? 'rental.operations'
+                    : 'workspace.reporting_preferences',
+            };
 
             $manifest = IndustryPackManifest::fromArray([
                 'id' => $profileId,
@@ -56,9 +64,7 @@ final class IndustryPackRegistry
                 'roles' => $contributions['roles'],
                 'role_permissions' => $contributions['role_permissions'],
                 'reports' => $contributions['reports'],
-                'settings_schema' => in_array('rental', $modules, true)
-                    ? 'rental.operations'
-                    : 'workspace.reporting_preferences',
+                'settings_schema' => $settingsSchema,
                 'onboarding_guide' => 'workspace.setup',
                 'min_platform_version' => $minimumPlatformVersion,
                 'status' => $profileId === 'commercial.legacy' ? 'compatibility' : 'active',

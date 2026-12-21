@@ -28,7 +28,7 @@ final class IndustryPackRegistryTest extends TestCase
         foreach ($manifests as $profileId => $manifest) {
             $this->assertSame($profileId, $manifest->id());
             $this->assertSame($profileId, $manifest->profileId());
-            $this->assertSame('1.0.0', $manifest->version());
+            $this->assertSame((string) config('industry-packs.pack_version'), $manifest->version());
             $this->assertNotSame('', $manifest->hash());
         }
 
@@ -231,8 +231,62 @@ final class IndustryPackRegistryTest extends TestCase
             array_keys($schema['fields']),
         );
         $this->assertSame(
-            ['workspace.reporting_preferences'],
+            [
+                'workspace.reporting_preferences',
+                'rental.operations',
+                'distribution.operations',
+                'food_retail.traceability',
+                'bakery_grains.production',
+            ],
             IndustryPackSettingsSchemaRegistry::ids(),
+        );
+    }
+
+    #[Test]
+    public function specialist_profiles_resolve_their_own_server_owned_settings_schemas(): void
+    {
+        $registry = app(IndustryPackRegistry::class);
+
+        $this->assertSame(
+            'distribution.operations',
+            $registry->forProfile('commercial.distribution')->toArray()['settings_schema'],
+        );
+        $this->assertSame(
+            'food_retail.traceability',
+            $registry->forProfile('commercial.produce_market')->toArray()['settings_schema'],
+        );
+        $this->assertSame(
+            'food_retail.traceability',
+            $registry->forProfile('commercial.confectionery')->toArray()['settings_schema'],
+        );
+        $this->assertSame(
+            'bakery_grains.production',
+            $registry->forProfile('industrial.bakery_grains')->toArray()['settings_schema'],
+        );
+        $this->assertSame(
+            'rental.operations',
+            $registry->forProfile('commercial.rental_goods')->toArray()['settings_schema'],
+        );
+    }
+
+    #[Test]
+    public function specialist_settings_schemas_supply_backward_compatible_defaults_and_reject_out_of_range_values(): void
+    {
+        $distribution = IndustryPackSettingsSchemaRegistry::defaults('distribution.operations');
+        $food = IndustryPackSettingsSchemaRegistry::defaults('food_retail.traceability');
+        $bakery = IndustryPackSettingsSchemaRegistry::defaults('bakery_grains.production');
+
+        $this->assertTrue($distribution['allow_partial_delivery']);
+        $this->assertFalse($distribution['require_proof_of_delivery']);
+        $this->assertFalse($food['require_expiry_date']);
+        $this->assertSame(0, $food['minimum_remaining_shelf_life_days']);
+        $this->assertFalse($food['require_quality_reference_before_release']);
+        $this->assertSame(100, $bakery['maximum_waste_percentage']);
+
+        $this->expectException(InvalidArgumentException::class);
+        IndustryPackSettingsSchemaRegistry::normalize(
+            'bakery_grains.production',
+            ['maximum_waste_percentage' => 101],
         );
     }
 

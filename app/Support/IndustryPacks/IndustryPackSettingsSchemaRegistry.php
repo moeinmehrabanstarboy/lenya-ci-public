@@ -63,6 +63,88 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'distribution.operations' => [
+            'label' => 'تنظیمات عملیاتی پخش و توزیع',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'allow_partial_delivery' => [
+                    'type' => 'boolean',
+                    'label' => 'مجاز بودن تحویل جزئی',
+                    'default' => true,
+                ],
+                'require_proof_of_delivery' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع رسید تحویل',
+                    'default' => false,
+                ],
+            ],
+        ],
+        'food_retail.traceability' => [
+            'label' => 'تنظیمات رهگیری و ماندگاری مواد غذایی',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_expiry_date' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت تاریخ انقضا',
+                    'default' => false,
+                ],
+                'minimum_remaining_shelf_life_days' => [
+                    'type' => 'integer',
+                    'label' => 'حداقل ماندگاری هنگام دریافت (روز)',
+                    'min' => 0,
+                    'max' => 365,
+                    'default' => 0,
+                ],
+                'require_quality_reference_before_release' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام مرجع کنترل کیفیت پیش از عرضه',
+                    'default' => false,
+                ],
+            ],
+        ],
+        'bakery_grains.production' => [
+            'label' => 'تنظیمات کنترل تولید نان و غلات',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'maximum_waste_percentage' => [
+                    'type' => 'integer',
+                    'label' => 'حداکثر درصد مجاز ضایعات نسبت به برنامه',
+                    'min' => 0,
+                    'max' => 100,
+                    'default' => 100,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool
