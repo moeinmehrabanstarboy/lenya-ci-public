@@ -70,10 +70,17 @@ final class WorkspaceIndustryWorkflowService
     /** @return array<string, mixed> */
     public function definition(Workspace $workspace, Branch $branch, User $actor): array
     {
-        [, , , $profile] = $this->context($workspace, $branch, $actor, false);
+        [$tenant, $lockedWorkspace, , $profile] = $this->context($workspace, $branch, $actor, false);
 
         try {
-            return IndustryWorkflowCatalog::forProfile($profile);
+            $definition = IndustryWorkflowCatalog::forProfile($profile);
+            if ($definition['key'] === 'distribution'
+                && ! $this->canViewStoreOrderRecords($tenant, $lockedWorkspace, $actor)) {
+                unset($definition['record_types']['delivery_stop']['fields']['order_reference']);
+                unset($definition['record_types']['delivery_run']['fields']['order_references']);
+            }
+
+            return $definition;
         } catch (InvalidArgumentException $exception) {
             throw new AuthorizationException('برای این پروفایل گردش‌کار تخصصی ثبت نشده است.', previous: $exception);
         }
@@ -88,6 +95,12 @@ final class WorkspaceIndustryWorkflowService
     {
         [$tenant, $lockedWorkspace, $lockedBranch, $profile, $role, $canManage] = $this->context($workspace, $branch, $actor, false);
         $definition = IndustryWorkflowCatalog::forProfile($profile);
+        $canViewStoreOrders = $definition['key'] === 'distribution'
+            && $this->canViewStoreOrderRecords($tenant, $lockedWorkspace, $actor);
+        if ($definition['key'] === 'distribution' && ! $canViewStoreOrders) {
+            unset($definition['record_types']['delivery_stop']['fields']['order_reference']);
+            unset($definition['record_types']['delivery_run']['fields']['order_references']);
+        }
         $baseQuery = IndustryWorkflowItem::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
@@ -140,12 +153,19 @@ final class WorkspaceIndustryWorkflowService
             ->map(static fn ($count): int => (int) $count)
             ->all();
 
-        $itemsPayload = $items->map(function (IndustryWorkflowItem $item) use ($definition, $canManage): array {
+        $itemsPayload = $items->map(function (IndustryWorkflowItem $item) use ($definition, $canManage, $canViewStoreOrders): array {
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $item->record_type);
             $statusLabels = $record['statuses'];
             $details = $item->details ?? [];
+            $restrictedOrderFields = $item->record_type === 'delivery_stop'
+                ? ['order_reference']
+                : ($item->record_type === 'delivery_run' ? ['order_references'] : []);
             $detailRows = [];
             foreach ($details as $key => $value) {
+                if (! $canViewStoreOrders && in_array($key, $restrictedOrderFields, true)) {
+                    continue;
+                }
+
                 $field = $record['fields'][$key] ?? [];
                 $optionLabels = $field['option_labels'] ?? [];
                 $displayValue = is_string($value) && array_key_exists($value, $optionLabels)
@@ -157,6 +177,13 @@ final class WorkspaceIndustryWorkflowService
                     'label' => $field['label'] ?? (string) $key,
                     'value' => $displayValue,
                 ];
+            }
+
+            $editableDetails = $canManage ? ($item->details ?? []) : [];
+            if (! $canViewStoreOrders) {
+                foreach ($restrictedOrderFields as $restrictedField) {
+                    unset($editableDetails[$restrictedField]);
+                }
             }
 
             return [
@@ -176,7 +203,7 @@ final class WorkspaceIndustryWorkflowService
                 'status' => $item->status,
                 'statusLabel' => $statusLabels[$item->status] ?? $item->status,
                 'details' => $detailRows,
-                'editableDetails' => $canManage ? ($item->details ?? []) : [],
+                'editableDetails' => $editableDetails,
                 'revision' => (int) $item->revision,
                 'updatedAt' => $item->updated_at?->toIso8601String(),
                 'transitions' => $canManage
