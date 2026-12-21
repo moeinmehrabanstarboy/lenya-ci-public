@@ -40,6 +40,18 @@ class FinancialDocumentService
      */
     private function financialBranchScope(int $tenantId, int $workspaceId, User $actor): ?array
     {
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+        $tenantMembershipIsActive = DB::table('tenant_user')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        abort_unless($accountIsEnabled && $tenantMembershipIsActive, 403);
+
         $membership = DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
