@@ -273,3 +273,12 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 ### Manufacturing net-output handoff regression
 
 The 1.26.2 handoff regression now includes a completed order with a real inventory output receipt but net produced quantity below its planned quantity. This represents an order after a partial output reversal. The reference must be rejected even though the status and original receipt row still exist. This is an authored regression; execution remains deferred.
+
+
+## Acceptance coverage — generic inventory traceability continuation
+
+- A manual outbound lot adjustment with an unknown lot is rejected without posting a movement; an exact-lot adjustment reduces only that lot's remaining quantity.
+- A serial outbound adjustment with more or fewer serial identities than its base quantity is rejected; an exact serial selection consumes only the listed identity.
+- Inventory page trace balances and immutable trace events are read-only and scoped to the actor's permitted warehouse branches.
+- Quick and staged stocktake deltas for lot/serial products remain blocked pending identity-aware stocktake allocation.
+- Regression methods are authored but intentionally unexecuted until final validation.
