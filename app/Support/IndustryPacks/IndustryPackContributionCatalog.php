@@ -144,6 +144,7 @@ final class IndustryPackContributionCatalog
                 'workspaces.rental.assets.store',
                 'workspaces.rental.assets.update',
                 'workspaces.rental.assets.status',
+                'workspaces.rental.assets.transfer',
                 'workspaces.rental.bookings.store',
                 'workspaces.rental.bookings.cancel',
                 'workspaces.rental.bookings.handover',

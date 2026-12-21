@@ -32,6 +32,8 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,rental
             ->middleware('throttle:hospitality-write')->name('workspaces.rental.assets.update');
         Route::patch('/assets/{asset}/status', [WorkspaceRentalController::class, 'transitionAsset'])
             ->middleware('throttle:hospitality-critical')->name('workspaces.rental.assets.status');
+        Route::post('/assets/{asset}/transfer', [WorkspaceRentalController::class, 'transferAsset'])
+            ->middleware('throttle:hospitality-write')->name('workspaces.rental.assets.transfer');
 
         Route::post('/bookings', [WorkspaceRentalController::class, 'storeBooking'])
             ->middleware('throttle:hospitality-write')->name('workspaces.rental.bookings.store');

@@ -168,6 +168,25 @@ final class WorkspaceRentalController extends Controller
         return back()->with('status', 'rental-asset-status-updated')->with('updated_rental_asset_id', $updated->getKey());
     }
 
+    public function transferAsset(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        RentalAsset $asset,
+        WorkspaceRentalService $rental,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'destination_branch_id' => ['required', 'integer', 'min:1'],
+            'reason' => ['required', 'string', 'min:2', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $rental->transferAsset($workspace, $branch, $asset, $request->user(), $validated);
+
+        return back()->with('status', 'rental-asset-transferred');
+    }
+
     public function storeBooking(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): RedirectResponse
     {
         $data = $request->validate([

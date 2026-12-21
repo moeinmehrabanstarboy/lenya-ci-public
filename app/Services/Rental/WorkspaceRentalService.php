@@ -145,6 +145,32 @@ final class WorkspaceRentalService
         }
 
         $branchScope = $this->financialAuthorization->branchScope($lockedWorkspace, $tenant, $actor);
+        $transferBranches = [];
+        if ($canManage) {
+            $transferBranches = Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('status', 'active')
+                ->where('id', '!=', $branchId)
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
+                ->whereNotExists(function ($query) use ($tenant, $lockedWorkspace, $actor): void {
+                    $query->selectRaw('1')
+                        ->from('branch_memberships')
+                        ->whereColumn('branch_memberships.tenant_id', 'branches.tenant_id')
+                        ->whereColumn('branch_memberships.workspace_id', 'branches.workspace_id')
+                        ->whereColumn('branch_memberships.branch_id', 'branches.id')
+                        ->where('branch_memberships.user_id', $actor->getKey())
+                        ->where('branch_memberships.role', 'viewer')
+                        ->where('branch_memberships.status', 'active');
+                })
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(static fn (Branch $candidate): array => [
+                    'id' => (int) $candidate->getKey(),
+                    'name' => (string) $candidate->name,
+                ])
+                ->all();
+        }
         $accounts = [];
 
         if ($canManageFinance) {
@@ -248,6 +274,7 @@ final class WorkspaceRentalService
             'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
             'rentalPreferences' => $this->rentalPreferences($tenant, $lockedWorkspace),
+            'transferBranches' => $transferBranches,
             'assets' => $assets->map(fn (RentalAsset $asset): array => $this->assetResource($asset, $canViewFinance, $canManage))->all(),
             'bookings' => $bookings->map(fn (RentalBooking $booking): array => $this->bookingResource($booking, $canViewFinance, $canManage))->all(),
             'contracts' => $contracts->map(fn (RentalContract $contract): array => $this->contractResource($contract, $canViewFinance, $canManage))->all(),
@@ -986,6 +1013,157 @@ final class WorkspaceRentalService
     }
 
     /** @param array<string, mixed> $data */
+    /**
+     * Transfer an available rental asset between two active branches of the same
+     * Workspace. Existing operational commitments prevent a transfer.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    public function transferAsset(
+        Workspace $workspace,
+        Branch $branch,
+        RentalAsset $asset,
+        User $actor,
+        array $data,
+    ): RentalAsset {
+        return DB::transaction(function () use ($workspace, $branch, $asset, $actor, $data): RentalAsset {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+
+            $destinationId = filter_var($data['destination_branch_id'] ?? null, FILTER_VALIDATE_INT);
+            if ($destinationId === false || $destinationId < 1 || $destinationId === (int) $lockedBranch->getKey()) {
+                throw ValidationException::withMessages([
+                    'destination_branch_id' => 'شعبه مقصد باید معتبر و متفاوت از مبدأ باشد.',
+                ]);
+            }
+
+            $reason = $this->requiredText($data['reason'] ?? null, 'reason', 500);
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $eventPayload = [
+                'from_branch_id' => (int) $lockedBranch->getKey(),
+                'to_branch_id' => $destinationId,
+                'reason' => $reason,
+            ];
+
+            if ($this->eventReplay(
+                $tenant,
+                $lockedWorkspace,
+                $key,
+                'asset',
+                (int) $asset->getKey(),
+                'asset_transferred',
+                $eventPayload,
+            )) {
+                return RentalAsset::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->whereKey($asset->getKey())
+                    ->firstOrFail();
+            }
+
+            $lockedAsset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($asset->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedAsset->revision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'اطلاعات دارایی هم‌زمان تغییر کرده است؛ صفحه را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $targetBranch = Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('status', 'active')
+                ->whereKey($destinationId)
+                ->firstOrFail();
+
+            $this->financialAuthorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                (int) $targetBranch->getKey(),
+            );
+
+            $targetViewer = DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $targetBranch->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('role', 'viewer')
+                ->where('status', 'active')
+                ->exists();
+
+            if ($targetViewer) {
+                throw new AuthorizationException('نقش مشاهده‌گر شعبه مقصد اجازه انتقال دارایی را ندارد.');
+            }
+
+            if ($lockedAsset->status !== 'available' || $lockedAsset->asset_condition !== 'good') {
+                throw ValidationException::withMessages([
+                    'asset' => 'فقط دارایی آماده و سالم قابل انتقال است.',
+                ]);
+            }
+
+            $hasConfirmedBooking = RentalBooking::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('rental_asset_id', $lockedAsset->getKey())
+                ->where('status', 'confirmed')
+                ->exists();
+            $hasActiveContract = RentalContract::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('rental_asset_id', $lockedAsset->getKey())
+                ->where('status', 'active')
+                ->exists();
+            $hasActiveMaintenance = RentalMaintenanceRecord::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('rental_asset_id', $lockedAsset->getKey())
+                ->whereIn('status', ['scheduled', 'in_progress'])
+                ->exists();
+
+            if ($hasConfirmedBooking || $hasActiveContract || $hasActiveMaintenance) {
+                throw ValidationException::withMessages([
+                    'asset' => 'دارایی دارای رزرو تأییدشده، قرارداد فعال یا تعمیر برنامه‌ریزی‌شده است و تا تعیین تکلیف قابل انتقال نیست.',
+                ]);
+            }
+
+            $fromBranchId = (int) $lockedBranch->getKey();
+            $lockedAsset->forceFill([
+                'branch_id' => $targetBranch->getKey(),
+                'revision' => (int) $lockedAsset->revision + 1,
+            ])->save();
+
+            $this->recordEvent(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $actor,
+                'asset',
+                (int) $lockedAsset->getKey(),
+                (int) $lockedAsset->revision,
+                'asset_transferred',
+                $lockedAsset->status,
+                $lockedAsset->status,
+                [
+                    ...$eventPayload,
+                    'from_branch_name' => (string) $lockedBranch->name,
+                    'to_branch_name' => (string) $targetBranch->name,
+                ],
+                $key,
+                (int) $lockedAsset->getKey(),
+                null,
+                null,
+            );
+
+            return $lockedAsset->refresh();
+        });
+    }
+
     public function createBooking(Workspace $workspace, Branch $branch, User $actor, array $data): RentalBooking
     {
         return DB::transaction(function () use ($workspace, $branch, $actor, $data): RentalBooking {
