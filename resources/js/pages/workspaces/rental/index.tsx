@@ -21,9 +21,9 @@ type RentalAsset = {
     name: string;
     category: string;
     serialNumber: string | null;
-    dailyRate: string;
-    lateFeePerDay: string;
-    securityDepositAmount: string;
+    dailyRate: string | null;
+    lateFeePerDay: string | null;
+    securityDepositAmount: string | null;
     currency: string;
     status: AssetStatus;
     condition: string;
@@ -41,8 +41,9 @@ type RentalBooking = {
     customerPhone: string | null;
     startDate: string;
     expectedReturnDate: string;
-    dailyRate: string;
-    deposit: string;
+    dailyRate: string | null;
+    deposit: string | null;
+    depositRequired: boolean | null;
     currency: string;
     status: BookingStatus;
     notes: string | null;
@@ -62,15 +63,15 @@ type RentalContract = {
     returnedAt: string | null;
     status: ContractStatus;
     currency: string;
-    depositReceived: string;
-    depositRefundable: string;
-    depositApplied: string;
-    rentAmount: string;
-    lateFeeAmount: string;
-    damageFeeAmount: string;
-    totalCharge: string;
-    receivedAmount: string;
-    outstandingAmount: string;
+    depositReceived: string | null;
+    depositRefundable: string | null;
+    depositApplied: string | null;
+    rentAmount: string | null;
+    lateFeeAmount: string | null;
+    damageFeeAmount: string | null;
+    totalCharge: string | null;
+    receivedAmount: string | null;
+    outstandingAmount: string | null;
     lateDays: number;
     rentalDays: number;
     revision: number;
@@ -111,6 +112,7 @@ type Props = {
     currency: string;
     pageMode: PageMode;
     canManage: boolean;
+    canViewFinance: boolean;
     canManageFinance: boolean;
     assets: RentalAsset[];
     bookings: RentalBooking[];
@@ -123,7 +125,7 @@ type Props = {
         confirmedBookings: number;
         activeContracts: number;
         overdueContracts: number;
-        outstandingAmount: string;
+        outstandingAmount: string | null;
         scheduledMaintenance: number;
         inProgressMaintenance: number;
         dueMaintenance: number;
@@ -187,11 +189,15 @@ function AssetCard({
     asset,
     branchBase,
     canManage,
+    canViewFinance,
+    canManageFinance,
     currency,
 }: {
     asset: RentalAsset;
     branchBase: string;
     canManage: boolean;
+    canViewFinance: boolean;
+    canManageFinance: boolean;
     currency: string;
 }) {
     const [expanded, setExpanded] = useState(false);
@@ -200,9 +206,9 @@ function AssetCard({
         name: asset.name,
         category: asset.category,
         serial_number: asset.serialNumber ?? '',
-        daily_rate: asset.dailyRate,
-        late_fee_per_day: asset.lateFeePerDay,
-        security_deposit_amount: asset.securityDepositAmount,
+        daily_rate: asset.dailyRate ?? '',
+        late_fee_per_day: asset.lateFeePerDay ?? '',
+        security_deposit_amount: asset.securityDepositAmount ?? '',
         location: asset.location ?? '',
         notes: asset.notes ?? '',
     });
@@ -216,7 +222,14 @@ function AssetCard({
 
     function submitEdit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        edit.patch(`${branchBase}/assets/${asset.id}`, { preserveScroll: true, onSuccess: () => setExpanded(false) });
+        edit.transform((data) => canManageFinance ? data : {
+            revision: data.revision,
+            name: data.name,
+            category: data.category,
+            serial_number: data.serial_number,
+            location: data.location,
+            notes: data.notes,
+        }).patch(`${branchBase}/assets/${asset.id}`, { preserveScroll: true, onSuccess: () => setExpanded(false) });
     }
 
     function submitTransition(event: FormEvent<HTMLFormElement>) {
@@ -243,20 +256,26 @@ function AssetCard({
                     <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{asset.assetCode}{asset.serialNumber ? ` · ${asset.serialNumber}` : ''}</p>
                     <p className="mt-2 text-sm text-muted-foreground">{asset.category}{asset.location ? ` · ${asset.location}` : ''}</p>
                 </div>
-                <div className="text-left">
-                    <p className="text-xs text-muted-foreground">نرخ روزانه</p>
-                    <p className="font-bold tabular-nums" dir="ltr">{formatCurrencyAmount(asset.dailyRate, currency)}</p>
-                </div>
+                {canViewFinance && (
+                    <div className="text-left">
+                        <p className="text-xs text-muted-foreground">نرخ روزانه</p>
+                        <p className="font-bold tabular-nums" dir="ltr">{formatCurrencyAmount(asset.dailyRate ?? '0', currency)}</p>
+                    </div>
+                )}
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3 text-sm sm:grid-cols-3">
-                <div>
-                    <p className="text-xs text-muted-foreground">سپرده تضمین</p>
-                    <p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(asset.securityDepositAmount, currency)}</p>
-                </div>
-                <div>
-                    <p className="text-xs text-muted-foreground">جریمه هر روز تأخیر</p>
-                    <p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(asset.lateFeePerDay, currency)}</p>
-                </div>
+                {canViewFinance && (
+                    <>
+                        <div>
+                            <p className="text-xs text-muted-foreground">سپرده تضمین</p>
+                            <p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(asset.securityDepositAmount ?? '0', currency)}</p>
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground">جریمه هر روز تأخیر</p>
+                            <p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(asset.lateFeePerDay ?? '0', currency)}</p>
+                        </div>
+                    </>
+                )}
                 <div>
                     <p className="text-xs text-muted-foreground">وضعیت سلامت</p>
                     <p className="mt-1 font-semibold">{asset.condition === 'good' ? 'سالم' : asset.condition === 'damaged' ? 'آسیب‌دیده' : asset.condition === 'maintenance' ? 'نیازمند تعمیر' : 'کارکرده'}</p>
@@ -272,13 +291,14 @@ function AssetCard({
             {expanded && canManage && (
                 <div className="mt-4 grid gap-5 border-t pt-4 xl:grid-cols-2">
                     <form onSubmit={submitEdit} className="grid gap-3 sm:grid-cols-2">
-                        <h4 className="font-semibold sm:col-span-2">ویرایش مشخصات و نرخ</h4>
+                        <h4 className="font-semibold sm:col-span-2">{canManageFinance ? 'ویرایش مشخصات و نرخ' : 'ویرایش مشخصات عملیاتی'}</h4>
                         <Field label="نام کالا" htmlFor={`rental-asset-name-${asset.id}`} error={edit.errors.name}>
                             <Input id={`rental-asset-name-${asset.id}`} value={edit.data.name} onChange={(event) => edit.setData('name', event.target.value)} />
                         </Field>
                         <Field label="دسته‌بندی" htmlFor={`rental-asset-category-${asset.id}`} error={edit.errors.category}>
                             <Input id={`rental-asset-category-${asset.id}`} value={edit.data.category} onChange={(event) => edit.setData('category', event.target.value)} />
                         </Field>
+                        {canManageFinance && (
                         <Field label="نرخ روزانه" htmlFor={`rental-asset-rate-${asset.id}`} error={edit.errors.daily_rate}>
                             <Input id={`rental-asset-rate-${asset.id}`} inputMode="decimal" dir="ltr" value={edit.data.daily_rate} onChange={(event) => edit.setData('daily_rate', event.target.value)} />
                         </Field>
@@ -288,6 +308,7 @@ function AssetCard({
                         <Field label="هزینه تأخیر روزانه" htmlFor={`rental-asset-late-${asset.id}`} error={edit.errors.late_fee_per_day}>
                             <Input id={`rental-asset-late-${asset.id}`} inputMode="decimal" dir="ltr" value={edit.data.late_fee_per_day} onChange={(event) => edit.setData('late_fee_per_day', event.target.value)} />
                         </Field>
+                        )}
                         <Field label="محل نگهداری" htmlFor={`rental-asset-location-${asset.id}`}>
                             <Input id={`rental-asset-location-${asset.id}`} value={edit.data.location} onChange={(event) => edit.setData('location', event.target.value)} />
                         </Field>
@@ -326,11 +347,15 @@ function BookingCard({
     branchBase,
     accounts,
     canManage,
+    canViewFinance,
+    canManageFinance,
 }: {
     booking: RentalBooking;
     branchBase: string;
     accounts: FinancialAccount[];
     canManage: boolean;
+    canViewFinance: boolean;
+    canManageFinance: boolean;
 }) {
     const cancel = useForm({ reason: 'درخواست مشتری', idempotency_key: makeIdempotencyKey('rental.booking.cancel') });
     const handover = useForm({
@@ -339,7 +364,7 @@ function BookingCard({
         deposit_financial_account_id: '',
         idempotency_key: makeIdempotencyKey('rental.booking.handover'),
     });
-    const depositRequired = Number(booking.deposit) > 0;
+    const depositRequired = booking.depositRequired === true;
     const accountAvailable = accounts.some((account) => account.currency === booking.currency);
 
     function submitCancel(event: FormEvent<HTMLFormElement>) {
@@ -370,32 +395,33 @@ function BookingCard({
             <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3 text-sm sm:grid-cols-3">
                 <div><p className="text-xs text-muted-foreground">شروع</p><p className="mt-1 font-semibold" dir="ltr">{booking.startDate}</p></div>
                 <div><p className="text-xs text-muted-foreground">بازگشت برنامه‌ریزی‌شده</p><p className="mt-1 font-semibold" dir="ltr">{booking.expectedReturnDate}</p></div>
-                <div><p className="text-xs text-muted-foreground">نرخ روزانه</p><p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(booking.dailyRate, booking.currency)}</p></div>
+                {canViewFinance && <div><p className="text-xs text-muted-foreground">نرخ روزانه</p><p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(booking.dailyRate ?? '0', booking.currency)}</p></div>}
             </div>
             {canManage && booking.status === 'confirmed' && (
                 <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                    <form onSubmit={submitHandover} className="space-y-3 rounded-xl border p-3">
-                        <h4 className="font-semibold">تحویل کالا و شروع قرارداد</h4>
-                        <Field label="وضعیت هنگام تحویل" htmlFor={`handover-condition-${booking.id}`}>
-                            <select id={`handover-condition-${booking.id}`} className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={handover.data.handover_condition} onChange={(event) => handover.setData('handover_condition', event.target.value)}>
-                                <option value="good">سالم</option><option value="fair">کارکرده</option><option value="damaged">آسیب‌دیده</option>
-                            </select>
-                        </Field>
-                        {depositRequired && (
-                            <Field label="حساب دریافت سپرده" htmlFor={`handover-account-${booking.id}`} error={handover.errors.deposit_financial_account_id}>
-                                <select id={`handover-account-${booking.id}`} className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={handover.data.deposit_financial_account_id} onChange={(event) => handover.setData('deposit_financial_account_id', event.target.value)} required>
-                                    <option value="">انتخاب حساب مالی</option>
-                                    {accounts.filter((account) => account.currency === booking.currency).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+                    {canManageFinance && (
+                        <form onSubmit={submitHandover} className="space-y-3 rounded-xl border p-3">
+                            <h4 className="font-semibold">تحویل کالا و شروع قرارداد</h4>
+                            <Field label="وضعیت هنگام تحویل" htmlFor={`handover-condition-${booking.id}`}>
+                                <select id={`handover-condition-${booking.id}`} className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={handover.data.handover_condition} onChange={(event) => handover.setData('handover_condition', event.target.value)}>
+                                    <option value="good">سالم</option><option value="fair">کارکرده</option><option value="damaged">آسیب‌دیده</option>
                                 </select>
                             </Field>
-                        )}
-                        <Field label="یادداشت تحویل" htmlFor={`handover-notes-${booking.id}`}>
-                            <Input id={`handover-notes-${booking.id}`} value={handover.data.handover_notes} onChange={(event) => handover.setData('handover_notes', event.target.value)} maxLength={2000} />
-                        </Field>
-                        <Button size="sm" type="submit" disabled={handover.processing || (depositRequired && !accountAvailable)}>ثبت تحویل و قرارداد</Button>
-                        {depositRequired && !accountAvailable && <p className="text-xs text-destructive">حساب مالی هم‌ارز در این شعبه در دسترس نیست.</p>}
-                        <ErrorText message={handover.errors.booking} />
-                    </form>
+                            {depositRequired && (
+                                <Field label="حساب دریافت سپرده" htmlFor={`handover-account-${booking.id}`} error={handover.errors.deposit_financial_account_id}>
+                                    <select id={`handover-account-${booking.id}`} className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={handover.data.deposit_financial_account_id} onChange={(event) => handover.setData('deposit_financial_account_id', event.target.value)} required>
+                                        <option value="">انتخاب حساب مالی</option>
+                                        {accounts.filter((account) => account.currency === booking.currency).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+                                    </select>
+                                </Field>
+                            )}
+                            <Field label="یادداشت تحویل" htmlFor={`handover-notes-${booking.id}`}>
+                                <Input id={`handover-notes-${booking.id}`} value={handover.data.handover_notes} onChange={(event) => handover.setData('handover_notes', event.target.value)} maxLength={2000} />
+                            </Field>
+                            <Button size="sm" type="submit" disabled={handover.processing || (depositRequired && !accountAvailable)}>ثبت تحویل و قرارداد</Button>
+                            {depositRequired && !accountAvailable && <p className="text-xs text-destructive">حساب مالی هم‌ارز در این شعبه در دسترس نیست.</p>}
+                        </form>
+                    )}
                     <form onSubmit={submitCancel} className="space-y-3 rounded-xl border p-3">
                         <h4 className="font-semibold">لغو رزرو</h4>
                         <Field label="دلیل لغو" htmlFor={`cancel-reason-${booking.id}`} error={cancel.errors.reason}>
@@ -413,13 +439,13 @@ function ContractCard({
     contract,
     branchBase,
     accounts,
-    canManage,
+    canViewFinance,
     canManageFinance,
 }: {
     contract: RentalContract;
     branchBase: string;
     accounts: FinancialAccount[];
-    canManage: boolean;
+    canViewFinance: boolean;
     canManageFinance: boolean;
 }) {
     const [expanded, setExpanded] = useState(false);
@@ -434,13 +460,13 @@ function ContractCard({
         idempotency_key: makeIdempotencyKey('rental.contract.return'),
     });
     const refundForm = useForm({
-        amount: contract.depositRefundable,
+        amount: contract.depositRefundable ?? '0',
         financial_account_id: '',
         note: '',
         idempotency_key: makeIdempotencyKey('rental.contract.refund'),
     });
     const paymentForm = useForm({
-        amount: contract.outstandingAmount,
+        amount: contract.outstandingAmount ?? '0',
         financial_account_id: '',
         note: '',
         idempotency_key: makeIdempotencyKey('rental.contract.payment'),
@@ -481,13 +507,15 @@ function ContractCard({
                 </div>
                 <StatusBadge variant={returned ? 'default' : 'secondary'}>{contractStatusLabel(contract.status)}</StatusBadge>
             </div>
+            {canViewFinance && (
             <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3 text-sm md:grid-cols-4">
-                <div><p className="text-xs text-muted-foreground">سپرده دریافتی</p><p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(contract.depositReceived, contract.currency)}</p></div>
-                <div><p className="text-xs text-muted-foreground">هزینه اجاره</p><p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(contract.rentAmount, contract.currency)}</p></div>
-                <div><p className="text-xs text-muted-foreground">جریمه و خسارت</p><p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(Number(contract.lateFeeAmount) + Number(contract.damageFeeAmount), contract.currency)}</p></div>
-                <div><p className="text-xs text-muted-foreground">مانده</p><p className="mt-1 font-bold tabular-nums" dir="ltr">{formatCurrencyAmount(contract.outstandingAmount, contract.currency)}</p></div>
+                <div><p className="text-xs text-muted-foreground">سپرده دریافتی</p><p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(contract.depositReceived ?? '0', contract.currency)}</p></div>
+                <div><p className="text-xs text-muted-foreground">هزینه اجاره</p><p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(contract.rentAmount ?? '0', contract.currency)}</p></div>
+                <div><p className="text-xs text-muted-foreground">جریمه و خسارت</p><p className="mt-1 font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(contract.lateFeeAmount ?? '0', contract.currency)} · {formatCurrencyAmount(contract.damageFeeAmount ?? '0', contract.currency)}</p></div>
+                <div><p className="text-xs text-muted-foreground">مانده</p><p className="mt-1 font-bold tabular-nums" dir="ltr">{formatCurrencyAmount(contract.outstandingAmount ?? '0', contract.currency)}</p></div>
             </div>
-            {canManage && (
+            )}
+            {canManageFinance && (
                 <div className="mt-4 flex flex-wrap gap-2">
                     {!returned && (
                         <Button type="button" size="sm" variant="outline" onClick={() => setExpanded((value) => !value)}>ثبت بازگشت کالا</Button>
@@ -500,7 +528,7 @@ function ContractCard({
                     )}
                 </div>
             )}
-            {expanded && canManage && (
+            {expanded && canManageFinance && (
                 <div className="mt-4 grid gap-4 border-t pt-4 lg:grid-cols-2">
                     {!returned && (
                         <form onSubmit={submitReturn} className="space-y-3 rounded-xl bg-muted/30 p-3">
@@ -524,7 +552,6 @@ function ContractCard({
                             </Field>
                             <Button type="submit" size="sm" disabled={returnForm.processing || !canManageFinance}>ثبت بازگشت و سند مالی</Button>
                             {!canManageFinance && <p className="text-xs text-destructive">برای ثبت سند تسویه، مجوز مدیریت مالی لازم است.</p>}
-                            <ErrorText message={returnForm.errors.contract} />
                         </form>
                     )}
                     {returned && Number(contract.depositRefundable) > 0 && (
@@ -546,7 +573,7 @@ function ContractCard({
                     {returned && Number(contract.outstandingAmount) > 0 && (
                         <form onSubmit={submitPayment} className="space-y-3 rounded-xl bg-muted/30 p-3">
                             <h4 className="font-semibold">دریافت مانده و تسویه دریافتنی</h4>
-                            <p className="text-sm text-muted-foreground">مانده دریافتنی: {formatCurrencyAmount(contract.outstandingAmount, contract.currency)}</p>
+                            <p className="text-sm text-muted-foreground">مانده دریافتنی: {formatCurrencyAmount(contract.outstandingAmount ?? '0', contract.currency)}</p>
                             <Field label="مبلغ دریافت" htmlFor={`payment-amount-${contract.id}`} error={paymentForm.errors.amount}>
                                 <Input id={`payment-amount-${contract.id}`} inputMode="decimal" dir="ltr" value={paymentForm.data.amount} onChange={(event) => paymentForm.setData('amount', event.target.value)} />
                             </Field>
@@ -707,7 +734,7 @@ function MaintenanceCard({ record, branchBase, canManage }: { record: RentalMain
 
 export default function RentalWorkspacePage(props: Props) {
     const {
-        workspace, branch, currency, pageMode, canManage, canManageFinance,
+        workspace, branch, currency, pageMode, canManage, canViewFinance, canManageFinance,
         assets, bookings, contracts, maintenanceRecords, financialAccounts, summary,
     } = props;
     const branchBase = `/workspaces/${workspace.id}/branches/${branch.id}/rental`;
@@ -791,9 +818,9 @@ export default function RentalWorkspacePage(props: Props) {
                     <h2 className="text-lg font-bold">دارایی‌های قابل اجاره</h2>
                     <p className="mt-1 text-sm text-muted-foreground">هر دارایی فیزیکی جداگانه ثبت می‌شود و نرخ و سپرده هر رزرو از مشخصات زمان ثبت snapshot می‌گیرد.</p>
                 </div>
-                {canManage && <Button onClick={() => setShowAssetForm((value) => !value)} size="sm"><Plus className="ml-1 size-4" />ثبت دارایی</Button>}
+                {canManage && canManageFinance && <Button onClick={() => setShowAssetForm((value) => !value)} size="sm"><Plus className="ml-1 size-4" />ثبت دارایی</Button>}
             </div>
-            {showAssetForm && canManage && (
+            {showAssetForm && canManage && canManageFinance && (
                 <form onSubmit={submitAsset} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2 xl:grid-cols-3">
                     <h3 className="font-semibold md:col-span-2 xl:col-span-3">دارایی جدید</h3>
                     <Field label="کد دارایی" htmlFor="rental-asset-code" error={assetForm.errors.asset_code}>
@@ -831,7 +858,7 @@ export default function RentalWorkspacePage(props: Props) {
             )}
             {visibleAssets.length === 0 ? <EmptyState title="هنوز دارایی اجاره‌ای ثبت نشده است." detail="اولین کالا را با نرخ روزانه و سپرده موردنیاز تعریف کنید." /> : (
                 <div className="grid gap-3 xl:grid-cols-2">
-                    {visibleAssets.map((asset) => <AssetCard key={asset.id} asset={asset} branchBase={branchBase} canManage={canManage} currency={currency} />)}
+                    {visibleAssets.map((asset) => <AssetCard key={asset.id} asset={asset} branchBase={branchBase} canManage={canManage} canViewFinance={canViewFinance} canManageFinance={canManageFinance} currency={currency} />)}
                 </div>
             )}
             {pageMode !== 'assets' && assets.length > visibleAssets.length && <Link className="inline-flex text-sm font-semibold text-primary hover:underline" href={`${branchBase}/assets`}>مشاهده همه دارایی‌ها</Link>}
@@ -844,7 +871,7 @@ export default function RentalWorkspacePage(props: Props) {
                 <h2 className="text-lg font-bold">رزرو و برنامه تحویل</h2>
                 <p className="mt-1 text-sm text-muted-foreground">بازه رزرو نیمه‌باز است؛ رزروهای هم‌پوشان برای یک دارایی رد می‌شوند.</p>
             </div>
-            {canManage && (
+            {canManage && canManageFinance && (
                 <form onSubmit={submitBooking} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2 xl:grid-cols-3">
                     <h3 className="font-semibold md:col-span-2 xl:col-span-3">ثبت رزرو جدید</h3>
                     <Field label="کالای قابل رزرو" htmlFor="rental-booking-asset" error={bookingForm.errors.rental_asset_id}>
@@ -878,7 +905,7 @@ export default function RentalWorkspacePage(props: Props) {
             )}
             {visibleBookings.length === 0 ? <EmptyState title="رزروی ثبت نشده است." detail="پس از تعریف دارایی، بازه اجاره مشتری را رزرو کنید." /> : (
                 <div className="grid gap-3 xl:grid-cols-2">
-                    {visibleBookings.map((booking) => <BookingCard key={booking.id} booking={booking} branchBase={branchBase} accounts={financialAccounts} canManage={canManage} />)}
+                    {visibleBookings.map((booking) => <BookingCard key={booking.id} booking={booking} branchBase={branchBase} accounts={financialAccounts} canManage={canManage} canViewFinance={canViewFinance} canManageFinance={canManageFinance} />)}
                 </div>
             )}
             {pageMode !== 'bookings' && bookings.length > visibleBookings.length && <Link className="inline-flex text-sm font-semibold text-primary hover:underline" href={`${branchBase}/bookings`}>مشاهده همه رزروها</Link>}
@@ -906,7 +933,7 @@ export default function RentalWorkspacePage(props: Props) {
             </div>
             {visibleContracts.length === 0 ? <EmptyState title="قراردادی ثبت نشده است." detail="پس از تأیید رزرو و تحویل کالا، قرارداد در این بخش نمایش داده می‌شود." /> : (
                 <div className="grid gap-3 xl:grid-cols-2">
-                    {visibleContracts.map((contract) => <ContractCard key={contract.id} contract={contract} branchBase={branchBase} accounts={financialAccounts} canManage={canManage} canManageFinance={canManageFinance} />)}
+                    {visibleContracts.map((contract) => <ContractCard key={contract.id} contract={contract} branchBase={branchBase} accounts={financialAccounts} canViewFinance={canViewFinance} canManageFinance={canManageFinance} />)}
                 </div>
             )}
             {pageMode !== 'contracts' && contracts.length > visibleContracts.length && <Link className="inline-flex text-sm font-semibold text-primary hover:underline" href={`${branchBase}/contracts`}>مشاهده همه قراردادها</Link>}
@@ -1014,13 +1041,15 @@ export default function RentalWorkspacePage(props: Props) {
 
             {pageMode === 'overview' && (
                 <div className="grid gap-3 md:grid-cols-2">
-                    <div className="rounded-2xl border bg-card p-4">
-                        <p className="text-sm text-muted-foreground">مانده دریافتنی قراردادهای اجاره</p>
-                        <p className="mt-2 text-2xl font-bold tabular-nums" dir="ltr">{formatCurrencyAmount(summary.outstandingAmount, currency)}</p>
-                    </div>
+                    {canViewFinance && (
+                        <div className="rounded-2xl border bg-card p-4">
+                            <p className="text-sm text-muted-foreground">مانده دریافتنی قراردادهای اجاره</p>
+                            <p className="mt-2 text-2xl font-bold tabular-nums" dir="ltr">{formatCurrencyAmount(summary.outstandingAmount ?? '0', currency)}</p>
+                        </div>
+                    )}
                     <div className="rounded-2xl border bg-card p-4">
                         <div className="flex items-center gap-2 font-semibold"><CreditCard className="size-4 text-muted-foreground" />کنترل مالی</div>
-                        <p className="mt-2 text-sm text-muted-foreground">{canManageFinance ? 'دسترسی ثبت دریافت سپرده، سند درآمد، استرداد و دریافت مانده فعال است.' : 'برای ثبت اسناد سپرده و تسویه، مجوز مدیریت مالی لازم است.'}</p>
+                        <p className="mt-2 text-sm text-muted-foreground">{canManageFinance ? 'دسترسی ثبت دریافت سپرده، سند درآمد، استرداد و دریافت مانده فعال است.' : 'برای مشاهده مبالغ و ثبت اسناد سپرده و تسویه، مجوز مالی لازم است.'}</p>
                     </div>
                 </div>
             )}

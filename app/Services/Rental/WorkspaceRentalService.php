@@ -129,6 +129,9 @@ final class WorkspaceRentalService
                 // A subscription-quota read-only workspace remains visible but cannot mutate rental data.
             }
         }
+        $canViewFinance = $this->permissions->allows($role, 'finance.view', (int) $lockedWorkspace->getKey())
+            || $this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+
         $canManageFinance = false;
         if ($this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey())) {
             try {
@@ -216,15 +219,18 @@ final class WorkspaceRentalService
             ->whereDate('completed_on', '>=', CarbonImmutable::now((string) $organization->timezone)->subDays(30)->toDateString())
             ->count();
 
-        $outstandingAmount = '0.0000';
-        foreach (DB::table('rental_contracts')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $lockedWorkspace->getKey())
-            ->where('branch_id', $branchId)
-            ->where('outstanding_amount', '>', 0)
-            ->orderBy('id')
-            ->cursor() as $contractBalance) {
-            $outstandingAmount = Decimal::add($outstandingAmount, (string) $contractBalance->outstanding_amount);
+        $outstandingAmount = null;
+        if ($canViewFinance) {
+            $outstandingAmount = '0.0000';
+            foreach (DB::table('rental_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $branchId)
+                ->where('outstanding_amount', '>', 0)
+                ->orderBy('id')
+                ->cursor() as $contractBalance) {
+                $outstandingAmount = Decimal::add($outstandingAmount, (string) $contractBalance->outstanding_amount);
+            }
         }
 
         return [
@@ -237,11 +243,12 @@ final class WorkspaceRentalService
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->value('currency'),
             'canManage' => $canManage,
+            'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
-            'assets' => $assets->map(fn (RentalAsset $asset): array => $this->assetResource($asset))->all(),
-            'bookings' => $bookings->map(fn (RentalBooking $booking): array => $this->bookingResource($booking))->all(),
-            'contracts' => $contracts->map(fn (RentalContract $contract): array => $this->contractResource($contract))->all(),
-            'maintenanceRecords' => $maintenanceRecords->map(fn (RentalMaintenanceRecord $record): array => $this->maintenanceResource($record))->all(),
+            'assets' => $assets->map(fn (RentalAsset $asset): array => $this->assetResource($asset, $canViewFinance, $canManage))->all(),
+            'bookings' => $bookings->map(fn (RentalBooking $booking): array => $this->bookingResource($booking, $canViewFinance, $canManage))->all(),
+            'contracts' => $contracts->map(fn (RentalContract $contract): array => $this->contractResource($contract, $canViewFinance, $canManage))->all(),
+            'maintenanceRecords' => $maintenanceRecords->map(fn (RentalMaintenanceRecord $record): array => $this->maintenanceResource($record, $canManage))->all(),
             'financialAccounts' => $accounts,
             'summary' => [
                 'assets' => $assetCount,
@@ -262,7 +269,8 @@ final class WorkspaceRentalService
     public function createAsset(Workspace $workspace, Branch $branch, User $actor, array $data): RentalAsset
     {
         return DB::transaction(function () use ($workspace, $branch, $actor, $data): RentalAsset {
-            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $code = strtoupper(trim((string) ($data['asset_code'] ?? '')));
             if (preg_match('/^[A-Z0-9][A-Z0-9._\/-]{0,63}$/D', $code) !== 1) {
                 throw ValidationException::withMessages(['asset_code' => 'شناسه کالا فقط می‌تواند شامل حروف لاتین، عدد و . _ / - باشد.']);
@@ -316,7 +324,7 @@ final class WorkspaceRentalService
         array $data,
     ): RentalAsset {
         return DB::transaction(function () use ($workspace, $branch, $asset, $actor, $data): RentalAsset {
-            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, true);
             $lockedAsset = RentalAsset::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -339,6 +347,10 @@ final class WorkspaceRentalService
                         : $this->nullableText($data[$field], $max);
                 }
             }
+            if (array_intersect(['daily_rate', 'late_fee_per_day', 'security_deposit_amount'], array_keys($data)) !== []) {
+                $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+            }
+
             foreach (['daily_rate', 'late_fee_per_day', 'security_deposit_amount'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $changes[$field] = $this->money($data[$field], $tenant, $lockedWorkspace, $field);
@@ -481,7 +493,8 @@ final class WorkspaceRentalService
     public function createBooking(Workspace $workspace, Branch $branch, User $actor, array $data): RentalBooking
     {
         return DB::transaction(function () use ($workspace, $branch, $actor, $data): RentalBooking {
-            [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role, $organization] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $assetId = (int) ($data['rental_asset_id'] ?? 0);
             $start = $this->date($data['start_date'] ?? null, 'start_date');
             $end = $this->date($data['expected_return_date'] ?? null, 'expected_return_date');
@@ -679,7 +692,8 @@ final class WorkspaceRentalService
         array $data,
     ): RentalContract {
         return DB::transaction(function () use ($workspace, $branch, $booking, $actor, $data): RentalContract {
-            [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role, $organization] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $lockedBooking = RentalBooking::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -852,7 +866,8 @@ final class WorkspaceRentalService
         array $data,
     ): RentalContract {
         return DB::transaction(function () use ($workspace, $branch, $contract, $actor, $data): RentalContract {
-            [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role, $organization] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $lockedContract = RentalContract::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -997,7 +1012,8 @@ final class WorkspaceRentalService
         array $data,
     ): RentalContract {
         return DB::transaction(function () use ($workspace, $branch, $contract, $actor, $data): RentalContract {
-            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $lockedContract = RentalContract::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -1083,7 +1099,8 @@ final class WorkspaceRentalService
         array $data,
     ): RentalContract {
         return DB::transaction(function () use ($workspace, $branch, $contract, $actor, $data): RentalContract {
-            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $lockedContract = RentalContract::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -1793,7 +1810,7 @@ final class WorkspaceRentalService
         ];
     }
 
-    private function assetResource(RentalAsset $asset): array
+    private function assetResource(RentalAsset $asset, bool $canViewFinance, bool $canManage): array
     {
         return [
             'id' => (int) $asset->getKey(),
@@ -1801,39 +1818,40 @@ final class WorkspaceRentalService
             'name' => $asset->name,
             'category' => $asset->category,
             'serialNumber' => $asset->serial_number,
-            'dailyRate' => (string) $asset->daily_rate,
-            'lateFeePerDay' => (string) $asset->late_fee_per_day,
-            'securityDepositAmount' => (string) $asset->security_deposit_amount,
+            'dailyRate' => $canViewFinance ? (string) $asset->daily_rate : null,
+            'lateFeePerDay' => $canViewFinance ? (string) $asset->late_fee_per_day : null,
+            'securityDepositAmount' => $canViewFinance ? (string) $asset->security_deposit_amount : null,
             'currency' => $asset->currency,
             'status' => $asset->status,
             'condition' => $asset->asset_condition,
             'location' => $asset->location,
-            'notes' => $asset->notes,
+            'notes' => $canManage ? $asset->notes : null,
             'revision' => (int) $asset->revision,
         ];
     }
 
-    private function bookingResource(RentalBooking $booking): array
+    private function bookingResource(RentalBooking $booking, bool $canViewFinance, bool $canManage): array
     {
         return [
             'id' => (int) $booking->getKey(),
             'assetId' => (int) $booking->rental_asset_id,
             'assetCode' => $booking->asset?->asset_code,
             'assetName' => $booking->asset?->name,
-            'customerName' => $booking->customer_name,
-            'customerPhone' => $booking->customer_phone,
+            'customerName' => $canManage ? $booking->customer_name : 'مشتری (اطلاعات محدود)',
+            'customerPhone' => $canManage ? $booking->customer_phone : null,
             'startDate' => $booking->start_date->toDateString(),
             'expectedReturnDate' => $booking->expected_return_date->toDateString(),
-            'dailyRate' => (string) $booking->daily_rate_snapshot,
-            'deposit' => (string) $booking->security_deposit_snapshot,
+            'dailyRate' => $canViewFinance ? (string) $booking->daily_rate_snapshot : null,
+            'deposit' => $canViewFinance ? (string) $booking->security_deposit_snapshot : null,
+            'depositRequired' => $canViewFinance ? Decimal::compare((string) $booking->security_deposit_snapshot, '0') > 0 : null,
             'currency' => $booking->currency,
             'status' => $booking->status,
-            'notes' => $booking->notes,
+            'notes' => $canManage ? $booking->notes : null,
             'revision' => (int) $booking->revision,
         ];
     }
 
-    private function contractResource(RentalContract $contract): array
+    private function contractResource(RentalContract $contract, bool $canViewFinance, bool $canManage): array
     {
         return [
             'id' => (int) $contract->getKey(),
@@ -1841,25 +1859,47 @@ final class WorkspaceRentalService
             'assetId' => (int) $contract->rental_asset_id,
             'assetCode' => $contract->asset?->asset_code,
             'assetName' => $contract->asset?->name,
-            'customerName' => $contract->customer_name,
-            'customerPhone' => $contract->customer_phone,
+            'customerName' => $canManage ? $contract->customer_name : 'مشتری (اطلاعات محدود)',
+            'customerPhone' => $canManage ? $contract->customer_phone : null,
             'startDate' => $contract->start_date->toDateString(),
             'expectedReturnDate' => $contract->expected_return_date->toDateString(),
             'returnedAt' => $contract->returned_at?->toDateString(),
             'status' => $contract->status,
             'currency' => $contract->currency,
-            'depositReceived' => (string) $contract->deposit_received_amount,
-            'depositRefundable' => (string) $contract->deposit_refundable_amount,
-            'depositApplied' => (string) $contract->deposit_applied_amount,
-            'rentAmount' => (string) $contract->rent_amount,
-            'lateFeeAmount' => (string) $contract->late_fee_amount,
-            'damageFeeAmount' => (string) $contract->damage_fee_amount,
-            'totalCharge' => (string) $contract->total_charge,
-            'receivedAmount' => (string) $contract->received_amount,
-            'outstandingAmount' => (string) $contract->outstanding_amount,
+            'depositReceived' => $canViewFinance ? (string) $contract->deposit_received_amount : null,
+            'depositRefundable' => $canViewFinance ? (string) $contract->deposit_refundable_amount : null,
+            'depositApplied' => $canViewFinance ? (string) $contract->deposit_applied_amount : null,
+            'rentAmount' => $canViewFinance ? (string) $contract->rent_amount : null,
+            'lateFeeAmount' => $canViewFinance ? (string) $contract->late_fee_amount : null,
+            'damageFeeAmount' => $canViewFinance ? (string) $contract->damage_fee_amount : null,
+            'totalCharge' => $canViewFinance ? (string) $contract->total_charge : null,
+            'receivedAmount' => $canViewFinance ? (string) $contract->received_amount : null,
+            'outstandingAmount' => $canViewFinance ? (string) $contract->outstanding_amount : null,
             'lateDays' => (int) $contract->late_days,
             'rentalDays' => (int) $contract->rental_days,
             'revision' => (int) $contract->revision,
+        ];
+    }
+
+    private function maintenanceResource(RentalMaintenanceRecord $record, bool $canManage): array
+    {
+        return [
+            'id' => (int) $record->getKey(),
+            'assetId' => (int) $record->rental_asset_id,
+            'assetCode' => $record->asset?->asset_code,
+            'assetName' => $record->asset?->name,
+            'maintenanceType' => $record->maintenance_type,
+            'title' => $record->title,
+            'status' => $record->status,
+            'priority' => $record->priority,
+            'startsOn' => $record->starts_on->toDateString(),
+            'endsOn' => $record->ends_on->toDateString(),
+            'conditionBefore' => $record->condition_before,
+            'conditionAfter' => $record->condition_after,
+            'externalReference' => $canManage ? $record->external_reference : null,
+            'notes' => $canManage ? $record->notes : null,
+            'completedOn' => $record->completed_on?->toDateString(),
+            'revision' => (int) $record->revision,
         ];
     }
 }

@@ -101,3 +101,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [ ] Validate the exact implementation SHA on SQLite/PHPUnit, MySQL 8.4, static quality, frontend contracts/build and dependency audit.
 - [ ] Complete owner WAMP/browser RTL, responsive, keyboard and accessibility acceptance.
 - [ ] Continue with customer-facing booking calendar, contract print/export/signature, full reports/export and branch-safe cross-branch asset transfer.
+
+
+## Rental privacy and financial permission hardening — 2026-12-21
+
+- [x] Restrict rates, late fees, deposits, contract totals and balances to `finance.view`/`finance.manage`.
+- [x] Restrict customer phone/contact, notes and maintenance references to `rental.manage`.
+- [x] Enforce `finance.manage` at the service boundary for priced asset create/update, booking snapshots, handover, return/settlement, refund and balance receipt.
+- [x] Keep operational asset updates without price changes, booking cancellation and maintenance/inspection under `rental.manage`.
+- [ ] Verify custom-role regression tests, exact-head SQLite/MySQL/Pint/frontend/security CI and owner WAMP browser acceptance.

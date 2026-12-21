@@ -187,3 +187,12 @@ The Rental workspace includes a branch-scoped maintenance/inspection register fo
 - This module records operational history only. It does not create maintenance costs, invoices, journal entries or third-party service integrations.
 
 Acceptance coverage: create/replay/mismatched-idempotency rejection, overlapping reservation denial, versioned edit, status lifecycle, protection against manual early reactivation, terminal record protection and the Inertia read model. Exact-head CI and owner WAMP/browser acceptance remain required.
+
+
+## 11. Financial and customer-data permission boundary — 2026-12-21
+
+- Rates, late fees, deposits, contract totals and outstanding balances are included in the Rental read model only when the Workspace role grants `finance.view` or `finance.manage`.
+- Customer names/phone details, operational free-text notes and maintenance external references are returned only when the role has `rental.manage`; view-only users receive a generic customer label and null private fields.
+- Financial writes require `finance.manage` at the service boundary: priced asset creation, financial asset-term changes, booking snapshots, handover, contract return/settlement, deposit refunds and outstanding-balance receipts.
+- Operational asset-field edits without price changes, booking cancellation and maintenance/inspection remain governed by `rental.manage`.
+- UI gates mirror the server authorization, while the domain service and response serializers remain authoritative.

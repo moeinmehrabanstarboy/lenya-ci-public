@@ -15,6 +15,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\Carbon;
@@ -895,6 +896,131 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'branch_id' => $branch->getKey(),
         ]);
         $this->assertDatabaseCount('rental_maintenance_records', 2);
+    }
+
+    public function test_rental_view_only_member_does_not_receive_financial_or_customer_private_fields(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('مشاهده محدود اجاره');
+        $service = app(WorkspaceRentalService::class);
+        $asset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-PRIVACY-001', '125.0000', '0.0000', '0.0000'));
+        $booking = $service->createBooking($workspace, $branch, $owner, $this->bookingData($asset, 'rental.privacy.booking.0001'));
+        $service->handover($workspace, $branch, $booking, $owner, [
+            'handover_condition' => 'good',
+            'handover_notes' => 'INTERNAL-RENTAL-HANDOVER-NOTE',
+            'idempotency_key' => 'rental.privacy.contract.0001',
+        ]);
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => 'member']);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/rental/index')
+                ->where('canManage', false)
+                ->where('canViewFinance', false)
+                ->where('canManageFinance', false)
+                ->where('summary.outstandingAmount', null)
+                ->where('assets.0.dailyRate', null)
+                ->where('assets.0.lateFeePerDay', null)
+                ->where('assets.0.securityDepositAmount', null)
+                ->where('assets.0.notes', null)
+                ->where('bookings.0.customerName', 'مشتری (اطلاعات محدود)')
+                ->where('bookings.0.customerPhone', null)
+                ->where('bookings.0.dailyRate', null)
+                ->where('bookings.0.deposit', null)
+                ->where('bookings.0.depositRequired', null)
+                ->where('bookings.0.notes', null)
+                ->where('contracts.0.customerName', 'مشتری (اطلاعات محدود)')
+                ->where('contracts.0.customerPhone', null)
+                ->where('contracts.0.totalCharge', null)
+                ->where('contracts.0.outstandingAmount', null)
+                ->where('financialAccounts', [])
+            );
+    }
+
+    public function test_custom_rental_manager_without_finance_permission_cannot_write_financial_values(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('مدیر عملیاتی اجاره');
+        $service = app(WorkspaceRentalService::class);
+        $asset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-OPS-001'));
+        $secondAsset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-OPS-002'));
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'مدیر عملیات اجاره',
+            ['rental.view', 'rental.manage'],
+        );
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'مدیر عملیات اجاره')
+            ->firstOrFail();
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $role->role_key]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/rental/index')
+                ->where('canManage', true)
+                ->where('canViewFinance', false)
+                ->where('canManageFinance', false)
+                ->where('assets.0.dailyRate', null)
+                ->where('assets.0.notes', 'دارایی آزمایشی اجاره')
+                ->where('bookings', [])
+                ->where('financialAccounts', [])
+            );
+
+        app(CurrentTenant::class)->set($tenant);
+        $updated = $service->updateAsset($workspace, $branch, $asset, $owner, [
+            'revision' => 1,
+            'name' => 'دارایی عملیاتی با نام اصلاح‌شده',
+        ]);
+        $this->assertSame('دارایی عملیاتی با نام اصلاح‌شده', $updated->name);
+
+        try {
+            $service->updateAsset($workspace, $branch, $asset, $owner, [
+                'revision' => 2,
+                'daily_rate' => '999.0000',
+            ]);
+            $this->fail('A rental operations role without finance.manage must not change asset pricing.');
+        } catch (AuthorizationException $exception) {
+            $this->assertInstanceOf(AuthorizationException::class, $exception);
+        }
+
+        try {
+            $service->createBooking($workspace, $branch, $owner, $this->bookingData($secondAsset, 'rental.ops.booking.0001'));
+            $this->fail('Creating a booking with financial snapshots must require finance.manage.');
+        } catch (AuthorizationException $exception) {
+            $this->assertInstanceOf(AuthorizationException::class, $exception);
+        }
+
+        try {
+            $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-OPS-003'));
+            $this->fail('Creating a priced rental asset must require finance.manage.');
+        } catch (AuthorizationException $exception) {
+            $this->assertInstanceOf(AuthorizationException::class, $exception);
+        }
     }
 
     private function freezeAt(string $datetime): void

@@ -91,3 +91,8 @@ These implementations establish Lenya-side V1 category support, not full vendor 
 ## Rental maintenance/inspection increment — 2026-12-20
 
 The branch adds a non-financial maintenance/inspection register for Rental Goods. It supports scheduled inspections, preventive work and repair records; branch/tenant isolation; revisioned edits; idempotent status changes; append-only event history; terminal-state protection; bounded summary counters; and reservation denial for overlapping active maintenance windows. Starting work moves an available asset into maintenance; completion records its condition and restores availability only where the prior status and resulting condition permit it. This does not create repair costs or ledger postings. Remaining rental gaps are customer-facing booking, contract print/export/signature, expanded reporting/export and cross-branch transfer. Exact-head CI and browser acceptance are pending.
+
+
+## Rental financial and customer-data authorization — 2026-12-21
+
+The Rental read model omits money fields without `finance.view`/`finance.manage` and omits customer contact/notes without `rental.manage`. All financial write operations require `finance.manage` in the domain service; non-financial asset and maintenance operations remain available to operational managers. Exact new-HEAD tests and browser acceptance remain pending.

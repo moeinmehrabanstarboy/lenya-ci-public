@@ -1123,3 +1123,16 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Pint reported formatting only in `WorkspaceRentalService.php` (maintenance update one-line conditionals, blank lines before returns, return annotation) and `WorkspaceIndustryWorkflowTest.php` (import order and return annotation). No functional test failure was reported by that SQLite run.
 - Applied only those formatting fixes. Exact new-SHA full SQLite, MySQL, frontend, static-quality and audit checks are pending.
 - No edits to `development` or `main`; no PR merge.
+
+
+## Rental privacy and financial permission hardening — 2026-12-21
+
+- Working branch: `feature/lenya-industry-pack-platform`; base HEAD `fe344975fc3bf61338c24b31338009fe922a30b6`.
+- The Rental read model now derives `canViewFinance` from `finance.view` or `finance.manage`; without either grant, rates, deposits, late fees, contract totals and outstanding balances are omitted/null and the aggregate outstanding balance is not calculated.
+- Customer contact fields, asset/booking/contract notes and maintenance external references/notes are serialized only for `rental.manage`; view-only users receive a generic customer label and no phone number.
+- Service-level `finance.manage` checks protect priced asset creation and price changes, booking financial snapshots, handover, contract settlement, deposit refund and balance receipt. Operational-only edits, cancellation and maintenance remain under `rental.manage`.
+- UI now reflects these read/write boundaries and excludes hidden price fields from operations-only asset update payloads.
+- Added regression coverage for built-in member data minimization and a custom operational role with `rental.manage` but no finance permission.
+- Exact predecessor `fe344975fc3bf61338c24b31338009fe922a30b6`: PHPUnit reported 1,572 tests / 18,502 assertions / 13 skipped, MySQL 8.4 passed and dependency audit passed. The test workflow later failed its TypeScript check on three errors in the pre-change Rental UI; the new UI removes those invalid error-field references and passes money values as strings. Exact new-SHA validation is pending.
+- No local WAMP/browser acceptance is claimed. `development` and `main` were not modified; PR #174 remains open Draft and unmerged.
+- Next: verify PHP formatting, PHPUnit/SQLite, TypeScript/frontend build, MySQL 8.4 and security audit on the exact new SHA.
