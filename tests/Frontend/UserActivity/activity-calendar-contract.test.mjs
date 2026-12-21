@@ -236,3 +236,17 @@ void test('activity calendar removes hard-coded Persian user-facing copy', () =>
         /persianDateLabel|new Intl\.NumberFormat\('fa-IR'\)/,
     );
 });
+
+
+void test('legacy date formatters follow the application lang attribute globally', () => {
+    const calendar = read('resources/js/lib/persian-calendar.js');
+    const declarations = read('resources/js/lib/persian-calendar.d.ts');
+    const blade = read('resources/views/app.blade.php');
+
+    assert.match(calendar, /document\\.documentElement\\?\\.lang/);
+    assert.match(calendar, /language === 'fa' \\? 'persian' : 'gregory'/);
+    assert.match(calendar, /export function formatPersianDate\\(value, timeZone = 'Asia\\/Tehran', locale\\)/);
+    assert.match(calendar, /export function formatPersianDateTime\\([\\s\\S]*locale,/);
+    assert.match(declarations, /locale\\?: string/);
+    assert.match(blade, /app\\(\\)->getLocale\\(\\) === 'fa' \\? 'rtl' : 'ltr'/);
+});

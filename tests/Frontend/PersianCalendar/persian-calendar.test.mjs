@@ -101,3 +101,70 @@ await test('Persian date-time formatting is explicit and timezone aware', () => 
     assert.doesNotMatch(formatted, /2025/);
     assert.equal(formatPersianDateTime('invalid-date'), '—');
 });
+
+
+await test('date display follows the active Lenya locale calendar across all five languages', () => {
+    const previousDocument = globalThis.document;
+    globalThis.document = { documentElement: { lang: 'fa-IR' } };
+
+    try {
+        const solar = formatPersianDate('2025-03-21');
+        assert.match(solar, /۱۴۰۴/);
+        assert.match(solar, /فروردین/);
+
+        for (const [language, tag] of [
+            ['en', 'en-GB'],
+            ['zh', 'zh-CN'],
+            ['fr', 'fr-FR'],
+            ['ru', 'ru-RU'],
+        ]) {
+            globalThis.document.documentElement.lang = language;
+            const formatted = formatPersianDate('2025-03-21');
+            const expected = new Intl.DateTimeFormat(
+                tag + '-u-ca-gregory',
+                { dateStyle: 'medium', timeZone: 'Asia/Tehran' },
+            ).format(new Date('2025-03-21T12:00:00Z'));
+
+            assert.equal(formatted, expected, language + ' must use Gregorian calendar');
+            assert.doesNotMatch(formatted, /۱۴۰۴|فروردین/);
+        }
+
+        globalThis.document.documentElement.lang = 'en-GB';
+        const explicitSolar = formatPersianDate('2025-03-21', 'Asia/Tehran', 'fa');
+        assert.match(explicitSolar, /۱۴۰۴/);
+        assert.match(explicitSolar, /فروردین/);
+    } finally {
+        if (previousDocument === undefined) {
+            delete globalThis.document;
+        } else {
+            globalThis.document = previousDocument;
+        }
+    }
+});
+
+await test('date-time display follows the active locale calendar and keeps timezone conversion', () => {
+    const previousDocument = globalThis.document;
+    globalThis.document = { documentElement: { lang: 'fa-IR' } };
+
+    try {
+        const solar = formatPersianDateTime(
+            '2025-03-20T21:30:00.000Z',
+            'Asia/Tehran',
+        );
+        assert.match(solar, /۱۴۰۴/);
+
+        globalThis.document.documentElement.lang = 'fr-FR';
+        const gregorian = formatPersianDateTime(
+            '2025-03-20T21:30:00.000Z',
+            'Asia/Tehran',
+        );
+        assert.match(gregorian, /2025/);
+        assert.doesNotMatch(gregorian, /۱۴۰۴/);
+    } finally {
+        if (previousDocument === undefined) {
+            delete globalThis.document;
+        } else {
+            globalThis.document = previousDocument;
+        }
+    }
+});

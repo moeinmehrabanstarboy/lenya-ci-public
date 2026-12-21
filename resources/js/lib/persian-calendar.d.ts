@@ -25,8 +25,10 @@ export function formatPersianTimeInput(value: string): string;
 export function formatPersianDate(
     value: string | Date | null | undefined,
     timeZone?: string,
+    locale?: string,
 ): string;
 export function formatPersianDateTime(
     value: string | Date | null | undefined,
     timeZone?: string,
+    locale?: string,
 ): string;

@@ -10,6 +10,8 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\UserActivity\RecordUserActivityEvent;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\UserPreferences\UserPreferenceService;
+use App\Support\Calendar\LocaleCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -345,6 +347,63 @@ class UserActivityCalendarTest extends TestCase
                 ->getJson('/dashboard/activity/day?date=2026-12-18')
                 ->assertOk()
                 ->assertJsonCount(1, 'events');
+        } finally {
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_current_month_activity_summary_uses_the_users_selected_calendar(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $owner->forceFill(['activity_timezone' => 'Asia/Tehran'])->save();
+        $this->clearActivity($owner);
+
+        $reference = CarbonImmutable::parse('2026-03-22 12:00:00', 'Asia/Tehran');
+        $solarMonth = app(LocaleCalendar::class)->monthBounds(
+            $reference,
+            'Asia/Tehran',
+            'fa',
+        );
+        $previousMonthDay = $solarMonth['start']->subDay()->setTime(12, 0);
+        $currentMonthDay = $solarMonth['start']->addHours(12);
+
+        foreach ([$previousMonthDay, $currentMonthDay] as $instant) {
+            Carbon::setTestNow($instant);
+            CarbonImmutable::setTestNow($instant);
+
+            try {
+                app(RecordAuditEvent::class)->execute(
+                    $tenant,
+                    $workspace,
+                    $owner,
+                    'workspace.updated',
+                    (int) $workspace->getKey(),
+                    ['changed_fields' => ['name']],
+                );
+            } finally {
+                Carbon::setTestNow();
+                CarbonImmutable::setTestNow();
+            }
+        }
+
+        Carbon::setTestNow($reference);
+        CarbonImmutable::setTestNow($reference);
+
+        try {
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->getJson('/dashboard/activity')
+                ->assertOk()
+                ->assertJsonPath('summary.currentMonthActivities', 1);
+
+            app(UserPreferenceService::class)->update($owner, ['locale' => 'en']);
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->getJson('/dashboard/activity')
+                ->assertOk()
+                ->assertJsonPath('summary.currentMonthActivities', 2);
         } finally {
             Carbon::setTestNow();
             CarbonImmutable::setTestNow();

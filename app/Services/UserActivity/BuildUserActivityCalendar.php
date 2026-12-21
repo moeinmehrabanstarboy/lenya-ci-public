@@ -3,6 +3,7 @@
 namespace App\Services\UserActivity;
 
 use App\Models\User;
+use App\Support\Calendar\LocaleCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -10,6 +11,7 @@ final class BuildUserActivityCalendar
 {
     public function __construct(
         private readonly ActivityStreakCalculator $streaks,
+        private readonly LocaleCalendar $calendar,
     ) {}
 
     /**
@@ -28,7 +30,8 @@ final class BuildUserActivityCalendar
         $userId = (int) $user->getKey();
         $fromDate = $from->toDateString();
         $toDate = $to->toDateString();
-        $today = CarbonImmutable::now($timezone)->toDateString();
+        $now = CarbonImmutable::now($timezone);
+        $today = $now->toDateString();
 
         $dailyRows = DB::table('user_activity_events')
             ->where('user_id', $userId)
@@ -68,7 +71,12 @@ final class BuildUserActivityCalendar
             ->all();
 
         $streaks = $this->streaks->calculate($allActivityDates, $today);
-        $monthStart = CarbonImmutable::now($timezone)->startOfMonth()->toDateString();
+        $currentMonth = $this->calendar->monthBounds(
+            $now,
+            $timezone,
+            app()->getLocale(),
+        );
+        $monthStart = $currentMonth['start']->toDateString();
         $currentMonthActivities = (int) DB::table('user_activity_events')
             ->where('user_id', $userId)
             ->where('tenant_id', $tenantId)
