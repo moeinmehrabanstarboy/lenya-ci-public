@@ -170,6 +170,65 @@ class MissionSubmissionServiceTest extends TestCase
         $service->submit($user, $mission, 'ارسال دوم', null, true);
     }
 
+
+    public function test_disabled_account_cannot_submit_a_platform_mission(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(MissionSubmissionService::class)->submit(
+            $user,
+            $this->mission(),
+            'توضیح',
+            null,
+            true,
+        );
+    }
+
+
+    public function test_disabled_mission_subject_cannot_receive_approval_rewards(): void
+    {
+        $user = User::factory()->create();
+        $reviewer = User::factory()->create();
+        $mission = $this->mission();
+        $service = app(MissionSubmissionService::class);
+        $submission = $service->submit($user, $mission, 'ارسال پیش از غیرفعال‌سازی', null, true);
+
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            $service->review($submission, $reviewer, 'approve');
+            $this->fail('Approval must not credit mission rewards to a disabled account.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('submission', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('user_mission_progress', [
+            'id' => $submission->getKey(),
+            'status' => 'submitted',
+        ]);
+        $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
+    }
+
+
+    public function test_disabled_reviewer_cannot_decide_a_pending_mission_submission(): void
+    {
+        $user = User::factory()->create();
+        $reviewer = User::factory()->create();
+        $submission = app(MissionSubmissionService::class)->submit(
+            $user,
+            $this->mission(),
+            'مدرک',
+            null,
+            true,
+        );
+        $reviewer->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(MissionSubmissionService::class)->review($submission, $reviewer, 'approve');
+    }
+
     private function mission(array $overrides = []): PlatformMission
     {
         return PlatformMission::query()->create([
