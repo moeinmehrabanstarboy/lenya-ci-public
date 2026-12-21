@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,9 @@ import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSectio
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 
 type Resource = {
@@ -92,11 +95,22 @@ export default function DataExchangeIndex({
     flash,
     errors = {},
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const form = useForm({
         resource_key: 'parties',
         file: null as File | null,
         idempotency_key: '',
     });
+    const importValidation = useSmartFormValidation(
+        { resource_key: form.data.resource_key },
+        {
+            resource_key: {
+                label: translate(locale, 'dataExchange.field.resource'),
+                required: true,
+            },
+        },
+        locale,
+    );
     const initialExportResource =
         exportResources.parties ?? Object.values(exportResources)[0];
     const exportForm = useForm({
@@ -114,10 +128,90 @@ export default function DataExchangeIndex({
         search: '',
         idempotency_key: '',
     });
+    const exportValidation = useSmartFormValidation(
+        exportForm.data,
+        {
+            resource_key: {
+                label: translate(locale, 'dataExchange.field.resource'),
+                required: true,
+            },
+            format: {
+                label: translate(locale, 'dataExchange.field.format'),
+                required: true,
+                maxLength: 4,
+            },
+            from: {
+                label: translate(locale, 'dataExchange.field.from'),
+                type: 'date',
+            },
+            to: {
+                label: translate(locale, 'dataExchange.field.to'),
+                type: 'date',
+                afterOrEqual: 'from',
+            },
+            status: {
+                label: translate(locale, 'dataExchange.field.status'),
+                maxLength: 32,
+            },
+            branch_id: {
+                label: translate(locale, 'dataExchange.field.branch'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            search: {
+                label: translate(locale, 'dataExchange.field.search'),
+                maxLength: 120,
+            },
+            columns: {
+                label: translate(locale, 'dataExchange.field.columns'),
+                maxItems: 40,
+            },
+        },
+        locale,
+    );
     const selectedExport = exportResources[exportForm.data.resource_key];
+
+    function getImportFileError(file: File | null): string | null {
+        if (!file || file.size < 1) {
+            return translate(locale, 'dataExchange.upload.required');
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+            return translate(locale, 'dataExchange.upload.size');
+        }
+
+        const extension = file.name.split('.').pop()?.toLowerCase();
+        if (!extension || !['csv', 'txt', 'xlsx'].includes(extension)) {
+            return translate(locale, 'dataExchange.upload.format');
+        }
+
+        return null;
+    }
+
+    function focusFirstInvalid(formId: string): void {
+        window.requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(
+                    `#${formId} [aria-invalid="true"]`,
+                )
+                ?.focus();
+        });
+    }
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (form.processing) return;
+
+        const resourceValid = importValidation.validate();
+        const fileError = getImportFileError(form.data.file);
+        if (!resourceValid || fileError) {
+            if (fileError) form.setError('file', fileError);
+            focusFirstInvalid('data-import-upload-form');
+            return;
+        }
+
+        form.clearErrors('file');
         form.transform((data) => ({
             ...data,
             idempotency_key:
@@ -127,11 +221,20 @@ export default function DataExchangeIndex({
         form.post('/workspaces/' + workspace.id + '/data-exchange/imports', {
             forceFormData: true,
             preserveScroll: true,
+            onSuccess: () => importValidation.clearErrors(),
+            onError: () => focusFirstInvalid('data-import-upload-form'),
         });
     }
 
     function submitExport(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (exportForm.processing) return;
+
+        if (!exportValidation.validate()) {
+            focusFirstInvalid('data-exchange-export-form');
+            return;
+        }
+
         exportForm.transform((data) => ({
             ...data,
             branch_id: data.branch_id ? Number(data.branch_id) : null,
@@ -147,6 +250,8 @@ export default function DataExchangeIndex({
             '/workspaces/' + workspace.id + '/data-exchange/exports',
             {
                 preserveScroll: true,
+                onSuccess: () => exportValidation.clearErrors(),
+                onError: () => focusFirstInvalid('data-exchange-export-form'),
             },
         );
     }
@@ -194,6 +299,8 @@ export default function DataExchangeIndex({
                     description="فایل CSV یا XLSX را بارگذاری کنید؛ پیش‌نمایش و اعتبارسنجی پیش از ثبت نهایی انجام می‌شود."
                 >
                     <form
+                        id="data-import-upload-form"
+                        noValidate
                         onSubmit={submit}
                         className="mt-4 grid gap-4 md:grid-cols-3"
                     >
@@ -201,9 +308,23 @@ export default function DataExchangeIndex({
                             <Label htmlFor="import-resource">نوع اطلاعات</Label>
                             <select
                                 id="import-resource"
+                                required
                                 value={form.data.resource_key}
-                                onChange={(e) =>
-                                    form.setData('resource_key', e.target.value)
+                                onChange={(event) => {
+                                    form.setData('resource_key', event.target.value);
+                                    form.clearErrors('resource_key');
+                                    importValidation.clearFieldError('resource_key');
+                                }}
+                                onBlur={() => importValidation.validateField('resource_key')}
+                                aria-invalid={Boolean(
+                                    form.errors.resource_key ??
+                                        importValidation.errors.resource_key,
+                                )}
+                                aria-describedby={
+                                    form.errors.resource_key ||
+                                    importValidation.errors.resource_key
+                                        ? 'import-resource-error'
+                                        : undefined
                                 }
                                 className="h-10 w-full rounded-md border bg-background px-3"
                             >
@@ -215,6 +336,14 @@ export default function DataExchangeIndex({
                                     ),
                                 )}
                             </select>
+                            <InputError
+                                id="import-resource-error"
+                                role="alert"
+                                message={
+                                    form.errors.resource_key ??
+                                    importValidation.errors.resource_key
+                                }
+                            />
                         </div>
                         <div>
                             <Label htmlFor="import-file">
@@ -224,13 +353,21 @@ export default function DataExchangeIndex({
                                 id="import-file"
                                 type="file"
                                 accept=".csv,.txt,.xlsx"
-                                onChange={(e) =>
-                                    form.setData(
-                                        'file',
-                                        e.target.files?.[0] ?? null,
-                                    )
-                                }
                                 required
+                                onChange={(event) => {
+                                    const selectedFile =
+                                        event.target.files?.[0] ?? null;
+                                    form.setData('file', selectedFile);
+                                    form.clearErrors('file');
+                                    const fileError = selectedFile
+                                        ? getImportFileError(selectedFile)
+                                        : null;
+                                    if (fileError) form.setError('file', fileError);
+                                }}
+                                aria-invalid={Boolean(form.errors.file)}
+                                aria-describedby={
+                                    form.errors.file ? 'import-file-error' : undefined
+                                }
                             />
                             <p className="mt-1 text-xs text-muted-foreground">
                                 حداکثر ۱۰ مگابایت؛ فقط یک برگه در XLSX مجاز است
@@ -264,7 +401,12 @@ export default function DataExchangeIndex({
                     title="ساخت خروجی Excel / CSV"
                     description="خروجی در صف ساخته می‌شود و دانلود آن تا ۲۴ ساعت و با مجوز فعال امکان‌پذیر است."
                 >
-                    <form onSubmit={submitExport} className="mt-4 space-y-4">
+                    <form
+                        id="data-exchange-export-form"
+                        noValidate
+                        onSubmit={submitExport}
+                        className="mt-4 space-y-4"
+                    >
                         <div className="grid gap-3 md:grid-cols-3">
                             <label className="grid gap-1 text-sm">
                                 <span>نوع اطلاعات</span>
