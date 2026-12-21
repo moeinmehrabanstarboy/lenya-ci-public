@@ -10,6 +10,7 @@ use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
 use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -37,9 +38,24 @@ final class WorkspaceIndustryWorkflowController extends Controller
         Branch $branch,
         WorkspaceIndustryWorkflowService $service,
     ): InertiaResponse {
+        $definition = $service->definition($workspace, $branch, $request->user());
+        $recordTypes = array_keys($definition['record_types']);
+        $statuses = array_values(array_unique(array_merge(
+            ...array_map(
+                static fn (array $record): array => array_keys($record['statuses']),
+                array_values($definition['record_types']),
+            ),
+        )));
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'record_type' => ['nullable', 'string', Rule::in($recordTypes)],
+            'status' => ['nullable', 'string', Rule::in($statuses)],
+            'page' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+        ]);
+
         return Inertia::render(
             'workspaces/industry-workflows/index',
-            $service->pageData($workspace, $branch, $request->user()),
+            $service->pageData($workspace, $branch, $request->user(), $filters),
         );
     }
 
