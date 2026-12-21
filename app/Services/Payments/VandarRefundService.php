@@ -4,13 +4,14 @@ namespace App\Services\Payments;
 
 use App\Models\Payment;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 class VandarRefundService
 {
-    public function requestFullRefund(Payment $payment): array
+    public function requestFullRefund(Payment $payment, int $actorId): array
     {
         $token = (string) config('services.vandar.subscription_token');
         $business = (string) config('services.vandar.business');
@@ -24,7 +25,38 @@ class VandarRefundService
         // Lock and transition before making the external request. Parallel requests
         // cannot submit the same refund twice.
         $lockedPayment = DB::transaction(function () use ($payment): Payment {
+            $tenantId = (int) DB::table('payments')
+                ->where('id', $payment->getKey())
+                ->value('tenant_id');
+
+            if ($tenantId < 1) {
+                throw new AuthorizationException('پرداخت در فضای کاری معتبر یافت نشد.');
+            }
+
+            $account = DB::table('users')
+                ->where('id', $actorId)
+                ->lockForUpdate()
+                ->first(['disabled_at']);
+
+            if (! $account || $account->disabled_at !== null) {
+                throw new AuthorizationException('حساب فعال برای درخواست بازپرداخت لازم است.');
+            }
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenantId)
+                ->where('user_id', $actorId)
+                ->where('role', 'owner')
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['user_id']);
+
+            if (! $tenantMembership) {
+                throw new AuthorizationException('مالک فعال مستأجر برای درخواست بازپرداخت لازم است.');
+            }
+
+
             $locked = Payment::query()
+                ->where('tenant_id', $tenantId)
                 ->whereKey($payment->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
