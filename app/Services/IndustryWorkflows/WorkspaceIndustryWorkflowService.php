@@ -75,7 +75,11 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /** @return array<string, mixed> */
-    public function pageData(Workspace $workspace, Branch $branch, User $actor): array
+    /**
+     * @param  array{q?: string|null, record_type?: string|null, status?: string|null, page?: int|string|null}  $filters
+     * @return array<string, mixed>
+     */
+    public function pageData(Workspace $workspace, Branch $branch, User $actor, array $filters = []): array
     {
         [$tenant, $lockedWorkspace, $lockedBranch, $profile, $role, $canManage] = $this->context($workspace, $branch, $actor, false);
         $definition = IndustryWorkflowCatalog::forProfile($profile);
@@ -84,12 +88,44 @@ final class WorkspaceIndustryWorkflowService
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('branch_id', $lockedBranch->getKey())
             ->where('domain_key', $definition['key']);
+        $filteredQuery = clone $baseQuery;
+        $search = trim((string) ($filters['q'] ?? ''));
+        $recordTypeFilter = trim((string) ($filters['record_type'] ?? ''));
+        $statusFilter = trim((string) ($filters['status'] ?? ''));
 
-        $items = (clone $baseQuery)
+        if ($search !== '') {
+            $filteredQuery->where(static function ($query) use ($search): void {
+                $query->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('reference', 'like', '%'.$search.'%');
+            });
+        }
+
+        if ($recordTypeFilter !== '') {
+            $filteredQuery->where('record_type', $recordTypeFilter);
+        }
+
+        if ($statusFilter !== '') {
+            $filteredQuery->where('status', $statusFilter);
+        }
+
+        $perPage = 25;
+        $filteredTotal = (clone $filteredQuery)->count();
+        $lastPage = max(1, (int) ceil($filteredTotal / $perPage));
+        $currentPage = min(max(1, (int) ($filters['page'] ?? 1)), $lastPage);
+        $items = (clone $filteredQuery)
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
-            ->limit(100)
+            ->offset(($currentPage - 1) * $perPage)
+            ->limit($perPage)
             ->get();
+        $pagination = [
+            'currentPage' => $currentPage,
+            'lastPage' => $lastPage,
+            'perPage' => $perPage,
+            'total' => $filteredTotal,
+            'from' => $filteredTotal === 0 ? 0 : (($currentPage - 1) * $perPage) + 1,
+            'to' => min($currentPage * $perPage, $filteredTotal),
+        ];
 
         $statusCounts = (clone $baseQuery)
             ->select('status')
@@ -239,6 +275,12 @@ final class WorkspaceIndustryWorkflowService
             ],
             'items' => $itemsPayload,
             'events' => $events,
+            'filters' => [
+                'q' => $search,
+                'record_type' => $recordTypeFilter,
+                'status' => $statusFilter,
+            ],
+            'pagination' => $pagination,
             'canManage' => $canManage,
         ];
     }
