@@ -666,7 +666,10 @@ final class WorkspaceIndustryWorkflowService
                 $item->status,
                 'create-'.hash('sha256', (string) $data['idempotency_key']),
                 $payloadHash,
-                ['record_type' => $item->record_type],
+                [
+                    'record_type' => $item->record_type,
+                    'linked_sales_order_id' => $item->linked_sales_order_id === null ? null : (int) $item->linked_sales_order_id,
+                ],
             );
 
             return $item;
@@ -849,7 +852,10 @@ final class WorkspaceIndustryWorkflowService
                 $lockedItem->status,
                 $eventKey,
                 $payloadHash,
-                ['changed_fields' => $changedFields],
+                [
+                    'changed_fields' => $changedFields,
+                    'linked_sales_order_id' => $lockedItem->linked_sales_order_id === null ? null : (int) $lockedItem->linked_sales_order_id,
+                ],
             );
 
             return $lockedItem->refresh();
