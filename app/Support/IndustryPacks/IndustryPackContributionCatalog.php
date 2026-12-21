@@ -203,6 +203,7 @@ final class IndustryPackContributionCatalog
                 'workspaces.fixed-assets.stocktakes.show',
                 'workspaces.fixed-assets.stocktakes.export',
                 'workspaces.fixed-assets.stocktakes.items.update',
+                'workspaces.fixed-assets.stocktakes.items.resolution',
                 'workspaces.fixed-assets.stocktakes.complete',
                 'workspaces.fixed-assets.stocktakes.cancel',
                 'workspaces.cheques.aging',

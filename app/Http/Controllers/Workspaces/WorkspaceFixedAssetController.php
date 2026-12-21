@@ -619,7 +619,7 @@ final class WorkspaceFixedAssetController extends Controller
             ]);
 
             foreach (FixedAssetStocktakeItem::query()
-                ->with(['counter:id,name', 'observedCustodian:id,name'])
+                ->with(['counter:id,name', 'observedCustodian:id,name', 'resolver:id,name'])
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('stocktake_id', $session->getKey())
