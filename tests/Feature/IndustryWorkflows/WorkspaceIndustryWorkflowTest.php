@@ -1348,6 +1348,65 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'record_type' => 'delivery_stop',
             ]);
         }
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => 'owner', 'updated_at' => now()]);
+
+        $stop = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف معتبر برای آزمون اعزام',
+            'idempotency_key' => 'industry-workflow.distribution-store-permission.stop-valid.0001',
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => 1,
+                'customer_reference' => 'CUSTOMER-STORE-PERMISSION-VALID',
+                'order_reference' => 'ORDER-STORE-PERMISSION-001',
+            ],
+        ]);
+        $planned = $service->transition(
+            $workspace,
+            $branch,
+            $run,
+            $owner,
+            'planned',
+            1,
+            'industry-workflow.distribution-store-permission.run-planned.0001',
+        );
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $roleKey, 'updated_at' => now()]);
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $planned,
+                $owner,
+                'dispatched',
+                2,
+                'industry-workflow.distribution-store-permission.dispatch-denied.0001',
+            );
+            $this->fail('Dispatch must recheck Store order visibility before reconciling its manifest.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $run->getKey(),
+                'status' => 'planned',
+            ]);
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $stop->getKey(),
+                'linked_sales_order_id' => DB::table('operations_sales_orders')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('number', 'ORDER-STORE-PERMISSION-001')
+                    ->value('id'),
+            ]);
+        }
     }
 
     public function test_distribution_run_manifest_accepts_only_its_posted_branch_orders_before_dispatch(): void
