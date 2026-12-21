@@ -1,7 +1,8 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import {
     ArrowLeft,
+    ArrowRight,
     Building2,
     CircleUserRound,
     ClipboardList,
@@ -33,10 +34,14 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import type { WorkspaceSummary } from '@/types';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type Props = { workspace: WorkspaceSummary };
 
 export default function WorkspaceCard({ workspace }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
+    const DirectionArrow = direction === 'rtl' ? ArrowLeft : ArrowRight;
     const [restoring, setRestoring] = useState(false);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
@@ -60,13 +65,13 @@ export default function WorkspaceCard({ workspace }: Props) {
     const roleLabel = (() => {
         switch (workspace.role) {
             case 'owner':
-                return 'مالک';
+                return translate(locale, 'workspace.card.role.owner');
             case 'admin':
-                return 'مدیر ارشد';
+                return translate(locale, 'workspace.card.role.admin');
             case 'manager':
-                return 'مدیر';
+                return translate(locale, 'workspace.card.role.manager');
             case 'member':
-                return 'همکار';
+                return translate(locale, 'workspace.card.role.member');
             default:
                 return workspace.role;
         }
@@ -105,11 +110,11 @@ export default function WorkspaceCard({ workspace }: Props) {
                 href: '/workspaces/' + workspace.id + '/branches',
                 label: workspace.canManageBranches
                     ? workspace.branches_count === 0
-                        ? 'ایجاد شعبه اول'
-                        : 'فعال‌سازی شعب'
-                    : 'آماده‌سازی شعب',
+                        ? translate(locale, 'workspace.card.branch.first')
+                        : translate(locale, 'workspace.card.branch.activate')
+                    : translate(locale, 'workspace.card.branch.prepare'),
                 requiresBranchSetup: true,
-                icon: <Building2 aria-hidden="true" className="ml-2 size-4" />,
+                icon: <Building2 aria-hidden="true" className="me-2 size-4" />,
             };
         }
 
@@ -118,9 +123,9 @@ export default function WorkspaceCard({ workspace }: Props) {
                 ? {
                       href: '/workspaces/' + workspace.id + '/manufacturing',
                       requiresBranchSetup: false,
-                      label: 'ورود به پنل مدیریت تولید',
+                      label: translate(locale, 'workspace.card.open.manufacturing'),
                       icon: (
-                          <Factory aria-hidden="true" className="ml-2 size-4" />
+                          <Factory aria-hidden="true" className="me-2 size-4" />
                       ),
                   }
                 : null;
@@ -131,11 +136,11 @@ export default function WorkspaceCard({ workspace }: Props) {
                 ? {
                       href: '/workspaces/' + workspace.id + '/projects',
                       requiresBranchSetup: false,
-                      label: 'ورود به مدیریت پروژه‌ها',
+                      label: translate(locale, 'workspace.card.open.projects'),
                       icon: (
                           <FolderKanban
                               aria-hidden="true"
-                              className="ml-2 size-4"
+                              className="me-2 size-4"
                           />
                       ),
                   }
@@ -147,11 +152,11 @@ export default function WorkspaceCard({ workspace }: Props) {
                 ? {
                       href: '/workspaces/' + workspace.id + '/store',
                       requiresBranchSetup: false,
-                      label: 'ورود به داشبورد فروشگاه',
+                      label: translate(locale, 'workspace.card.open.store'),
                       icon: (
                           <ShoppingBag
                               aria-hidden="true"
-                              className="ml-2 size-4"
+                              className="me-2 size-4"
                           />
                       ),
                   }
@@ -165,12 +170,12 @@ export default function WorkspaceCard({ workspace }: Props) {
                       requiresBranchSetup: false,
                       label:
                           businessType === 'cafe'
-                              ? 'ورود به داشبورد کافه'
-                              : 'ورود به داشبورد رستوران',
+                              ? translate(locale, 'workspace.card.open.cafe')
+                              : translate(locale, 'workspace.card.open.restaurant'),
                       icon: (
                           <Utensils
                               aria-hidden="true"
-                              className="ml-2 size-4"
+                              className="me-2 size-4"
                           />
                       ),
                   }
@@ -191,11 +196,11 @@ export default function WorkspaceCard({ workspace }: Props) {
                 ? {
                       href: '/workspaces/' + workspace.id + '/gaming',
                       requiresBranchSetup: false,
-                      label: 'ورود به داشبورد گیم‌نت',
+                      label: translate(locale, 'workspace.card.open.gaming'),
                       icon: (
                           <Gamepad2
                               aria-hidden="true"
-                              className="ml-2 size-4"
+                              className="me-2 size-4"
                           />
                       ),
                   }
@@ -228,10 +233,10 @@ export default function WorkspaceCard({ workspace }: Props) {
                       href: '/workspaces/' + workspace.id + '/hospitality',
                       requiresBranchSetup: false,
                       label: isGuestHouse
-                          ? 'ورود به داشبورد اقامتگاه'
-                          : 'ورود به داشبورد هتل',
+                          ? translate(locale, 'workspace.card.open.hospitality')
+                          : translate(locale, 'workspace.card.open.hotel'),
                       icon: (
-                          <Hotel aria-hidden="true" className="ml-2 size-4" />
+                          <Hotel aria-hidden="true" className="me-2 size-4" />
                       ),
                   }
                 : null;
@@ -240,7 +245,7 @@ export default function WorkspaceCard({ workspace }: Props) {
         return null;
     })();
     return (
-        <Card className="dashboard-workspace-item flex h-full flex-col">
+        <Card dir={direction} className="dashboard-workspace-item flex h-full flex-col">
             <CardHeader className="gap-3 p-5">
                 <div className="flex items-start justify-between gap-3">
                     <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -263,18 +268,18 @@ export default function WorkspaceCard({ workspace }: Props) {
                     <div className="flex flex-wrap justify-end gap-2">
                         <span className="rounded-full bg-muted px-3 py-1 text-xs text-foreground">
                             {isPersonal
-                                ? 'شخصی · رایگان و دائمی'
+                                ? translate(locale, 'workspace.card.badge.personal')
                                 : (workspace.workspaceProfile?.name ??
-                                  'کسب‌وکار')}
+                                  translate(locale, 'workspace.card.badge.business'))}
                         </span>
                         {!isPersonal && workspace.isArchived && (
                             <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
-                                بایگانی‌شده
+                                {translate(locale, 'workspace.card.badge.archived')}
                             </span>
                         )}
                         {!isPersonal && !workspace.isArchived && isViewOnly && (
                             <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
-                                فقط مشاهده
+                                {translate(locale, 'workspace.card.badge.readOnly')}
                             </span>
                         )}
                     </div>
@@ -284,22 +289,22 @@ export default function WorkspaceCard({ workspace }: Props) {
                 </CardTitle>
                 <CardDescription>
                     {isPersonal
-                        ? 'فضای مدیریت امور شخصی'
+                        ? translate(locale, 'workspace.card.description.personal')
                         : (workspace.organization?.name ??
-                          'فضای مدیریت کسب‌وکار')}
+                          translate(locale, 'workspace.card.description.business'))}
                 </CardDescription>
                 {!isPersonal && (
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span className="rounded-full border px-2.5 py-1">
                             {workspace.isCollaborative
-                                ? 'فضای مشارکتی'
-                                : 'فضای متعلق به شما'}
+                                ? translate(locale, 'workspace.card.badge.collaborative')
+                                : translate(locale, 'workspace.card.badge.owned')}
                         </span>
                         {workspace.isCollaborative && (
                             <>
-                                <span>نقش شما: {roleLabel}</span>
+                                <span>{translate(locale, 'workspace.card.role.label', { role: roleLabel })}</span>
                                 {workspace.ownerName && (
-                                    <span>مالک: {workspace.ownerName}</span>
+                                    <span>{translate(locale, 'workspace.card.owner.label', { owner: workspace.ownerName })}</span>
                                 )}
                             </>
                         )}
@@ -313,9 +318,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                             role="note"
                             className="text-xs leading-5 text-muted-foreground"
                         >
-                            این فضای کاری بایگانی شده است. اطلاعات سازمانی و مالی
-                            حذف نشده‌اند و تا زمان بازیابی، عملیات آن غیرفعال
-                            است.
+                            {translate(locale, 'workspace.card.archived.note')}
                         </p>
                         {workspace.canRestore ? (
                             <Button
@@ -324,13 +327,12 @@ export default function WorkspaceCard({ workspace }: Props) {
                                 onClick={() => setRestoreDialogOpen(true)}
                             >
                                 {restoring
-                                    ? 'در حال بازیابی...'
-                                    : 'بازیابی فضای کاری'}
+                                    ? translate(locale, 'workspace.card.restoring')
+                                     : translate(locale, 'workspace.card.restore')}
                             </Button>
                         ) : (
                             <p className="text-xs leading-5 text-muted-foreground">
-                                برای بازیابی، مالک فضای کاری باید اقدام کند و
-                                پلن فعلی باید سهمیه لازم را داشته باشد.
+                                {translate(locale, 'workspace.card.restoreOwnerOnly')}
                             </p>
                         )}
                     </div>
@@ -341,18 +343,18 @@ export default function WorkspaceCard({ workspace }: Props) {
                         className="rounded-lg border border-dashed bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground"
                     >
                         {workspace.isReadOnly
-                            ? 'این فضا به‌دلیل محدودیت اشتراک در حالت فقط مشاهده است. اطلاعات قبلی حفظ شده‌اند و عملیات جدید پس از فعال‌شدن دسترسی نوشتن ممکن می‌شود.'
-                            : 'دسترسی شما به این فضا فقط برای مشاهده است. برای ثبت یا تغییر اطلاعات با مالک یا مدیر فضا تماس بگیرید.'}
+                            ? translate(locale, 'workspace.card.readOnly.subscription')
+                            : translate(locale, 'workspace.card.readOnly.access')}
                     </p>
                 )}
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <span className="inline-flex items-center gap-2">
                         <Building2 aria-hidden="true" className="size-4" />
-                        {isPersonal ? 'فضای شخصی' : 'شعب'}
+                        {isPersonal ? translate(locale, 'workspace.card.personal') : translate(locale, 'workspace.card.branches')}
                     </span>
                     {!isPersonal && (
                         <span className="font-medium text-foreground">
-                            {workspace.branches_count.toLocaleString('fa-IR')}
+                            {workspace.branches_count.toLocaleString(locale === 'fa' ? 'fa-IR' : locale)}
                         </span>
                     )}
                 </div>
@@ -362,12 +364,12 @@ export default function WorkspaceCard({ workspace }: Props) {
                             <Link href="/personal-finance">
                                 <Wallet
                                     aria-hidden="true"
-                                    className="ml-2 size-4"
+                                    className="me-2 size-4"
                                 />
-                                ورود به امور مالی شخصی
-                                <ArrowLeft
+                                {translate(locale, 'workspace.card.open.personalFinance')}
+                                <DirectionArrow
                                     aria-hidden="true"
-                                    className="mr-auto size-4"
+                                    className="ms-auto size-4"
                                 />
                             </Link>
                         </Button>
@@ -376,7 +378,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                             role="status"
                             className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground"
                         >
-                            امور مالی شخصی در پلن فعلی فعال نیست.
+                            {translate(locale, 'workspace.card.personalFinanceUnavailable')}
                         </p>
                     )
                 ) : workspace.canViewFinancialAccounts ? (
@@ -390,12 +392,12 @@ export default function WorkspaceCard({ workspace }: Props) {
                         >
                             <Wallet
                                 aria-hidden="true"
-                                className="ml-2 size-4"
+                                className="me-2 size-4"
                             />
-                            حساب‌های مالی
-                            <ArrowLeft
+                            {translate(locale, 'workspace.card.open.financialAccounts')}
+                            <DirectionArrow
                                 aria-hidden="true"
-                                className="mr-auto size-4"
+                                className="ms-auto size-4"
                             />
                         </Link>
                     </Button>
@@ -413,9 +415,9 @@ export default function WorkspaceCard({ workspace }: Props) {
                         >
                             {businessDashboard.icon}
                             {businessDashboard.label}
-                            <ArrowLeft
+                            <DirectionArrow
                                 aria-hidden="true"
-                                className="mr-auto size-4"
+                                className="ms-auto size-4"
                             />
                         </Link>
                     </Button>
@@ -433,12 +435,12 @@ export default function WorkspaceCard({ workspace }: Props) {
                         >
                             <ClipboardList
                                 aria-hidden="true"
-                                className="ml-2 size-4"
+                                className="me-2 size-4"
                             />
-                            داشبورد عملیات
-                            <ArrowLeft
+                            {translate(locale, 'workspace.card.open.operations')}
+                            <DirectionArrow
                                 aria-hidden="true"
-                                className="mr-auto size-4"
+                                className="ms-auto size-4"
                             />
                         </Link>
                     </Button>
@@ -456,12 +458,12 @@ export default function WorkspaceCard({ workspace }: Props) {
                             >
                                 <Factory
                                     aria-hidden="true"
-                                    className="ml-2 size-4"
+                                    className="me-2 size-4"
                                 />
-                                تولید و مدیریت کارخانه
-                                <ArrowLeft
+                                {translate(locale, 'workspace.card.open.manufacturingModule')}
+                                <DirectionArrow
                                     aria-hidden="true"
-                                    className="mr-auto size-4"
+                                    className="ms-auto size-4"
                                 />
                             </Link>
                         </Button>
@@ -477,12 +479,12 @@ export default function WorkspaceCard({ workspace }: Props) {
                             >
                                 <FolderKanban
                                     aria-hidden="true"
-                                    className="ml-2 size-4"
+                                    className="me-2 size-4"
                                 />
-                                پروژه و پیمانکاری
-                                <ArrowLeft
+                                {translate(locale, 'workspace.card.open.projectsModule')}
+                                <DirectionArrow
                                     aria-hidden="true"
-                                    className="mr-auto size-4"
+                                    className="ms-auto size-4"
                                 />
                             </Link>
                         </Button>
@@ -498,12 +500,12 @@ export default function WorkspaceCard({ workspace }: Props) {
                         >
                             <ClipboardList
                                 aria-hidden="true"
-                                className="ml-2 size-4"
+                                className="me-2 size-4"
                             />
-                            گزارش‌های مالی
-                            <ArrowLeft
+                            {translate(locale, 'workspace.card.open.financialReports')}
+                            <DirectionArrow
                                 aria-hidden="true"
-                                className="mr-auto size-4"
+                                className="ms-auto size-4"
                             />
                         </Link>
                     </Button>
@@ -525,9 +527,9 @@ export default function WorkspaceCard({ workspace }: Props) {
                                 >
                                     <Settings
                                         aria-hidden="true"
-                                        className="ml-2 size-4"
+                                        className="me-2 size-4"
                                     />
-                                    تنظیمات فضای کاری
+                                    {translate(locale, 'workspace.card.manage.workspaceSettings')}
                                 </Link>
                             </Button>
                         )}
@@ -544,7 +546,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                                         '/organization'
                                     }
                                 >
-                                    تنظیمات سازمان
+                                    {translate(locale, 'workspace.card.manage.organizationSettings')}
                                 </Link>
                             </Button>
                         )}
@@ -561,7 +563,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                                         '/branches'
                                     }
                                 >
-                                    مدیریت شعب
+                                    {translate(locale, 'workspace.card.manage.branches')}
                                 </Link>
                             </Button>
                         )}
@@ -578,7 +580,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                                         '/members'
                                     }
                                 >
-                                    مدیریت اعضا
+                                    {translate(locale, 'workspace.card.manage.members')}
                                 </Link>
                             </Button>
                         )}
@@ -594,12 +596,11 @@ export default function WorkspaceCard({ workspace }: Props) {
                 open={restoreDialogOpen}
                 onOpenChange={setRestoreDialogOpen}
             >
-                <DialogContent dir="rtl" className="sm:max-w-md">
-                    <DialogHeader className="text-right">
-                        <DialogTitle>بازیابی فضای کاری؟</DialogTitle>
+                <DialogContent dir={direction} className="sm:max-w-md">
+                    <DialogHeader className={direction === 'rtl' ? 'text-right' : 'text-left'}>
+                        <DialogTitle>{translate(locale, 'workspace.card.restoreDialog.title')}</DialogTitle>
                         <DialogDescription className="leading-7">
-                            فضای کاری «{workspace.name}» دوباره فعال شود؟
-                            داده‌های قبلی حفظ شده‌اند و حذف نخواهند شد.
+                            {translate(locale, 'workspace.card.restoreDialog.description', { name: workspace.name })}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="gap-2 sm:gap-2">
@@ -609,7 +610,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                             disabled={restoring}
                             onClick={() => setRestoreDialogOpen(false)}
                         >
-                            انصراف
+                            {translate(locale, 'workspace.card.restoreDialog.cancel')}
                         </Button>
                         <Button
                             type="button"

@@ -1,8 +1,9 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ArrowLeftRight, ChevronDown } from 'lucide-react';
 
 import type { TenantSummary } from '@/types';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type Props = {
     currentTenant: TenantSummary | null;
@@ -13,6 +14,8 @@ export default function WorkspaceTenantSwitcher({
     currentTenant,
     tenants,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const [switching, setSwitching] = useState(false);
     const currentId = currentTenant ? String(currentTenant.id) : '';
 
@@ -36,7 +39,7 @@ export default function WorkspaceTenantSwitcher({
                 htmlFor="active-tenant"
                 className="block text-xs text-muted-foreground"
             >
-                فضای حساب فعال
+                {translate(locale, 'workspace.switcher.label')}
             </label>
             <div className="relative">
                 <select
@@ -49,10 +52,10 @@ export default function WorkspaceTenantSwitcher({
                     }
                     onChange={(event) => switchTenant(event.target.value)}
                     aria-describedby="tenant-switch-help"
-                    className="dashboard-tenant-select h-11 w-full appearance-none rounded-lg border bg-background px-3 pl-9 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70"
+                    dir={direction} className="dashboard-tenant-select h-11 w-full appearance-none rounded-lg border bg-background px-3 ps-9 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70"
                 >
                     {currentTenant ? null : (
-                        <option value="">فضای حسابی انتخاب نشده است</option>
+                        <option value="">{translate(locale, 'workspace.switcher.unselected')}</option>
                     )}
                     {tenants.map((tenant) => (
                         <option key={tenant.id} value={String(tenant.id)}>
@@ -62,7 +65,7 @@ export default function WorkspaceTenantSwitcher({
                 </select>
                 <ChevronDown
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute top-1/2 end-3 size-4 -translate-y-1/2 text-muted-foreground"
                 />
             </div>
             <p
@@ -71,18 +74,18 @@ export default function WorkspaceTenantSwitcher({
                 aria-live="polite"
             >
                 {switching ? (
-                    'در حال جابه‌جایی فضای حساب...'
+                    translate(locale, 'workspace.switcher.switching')
                 ) : tenants.length > 1 ? (
                     <>
                         <ArrowLeftRight aria-hidden="true" className="size-3" />{' '}
-                        تغییر فضای حساب از مسیر امن فعلی انجام می‌شود.
+                        {translate(locale, 'workspace.switcher.secure')}
                     </>
                 ) : !currentTenant && tenants.length === 1 ? (
-                    'یک فضای حساب موجود است؛ آن را برای فعال‌سازی انتخاب کنید.'
+                    translate(locale, 'workspace.switcher.singleUnselected')
                 ) : tenants.length === 1 ? (
-                    'در حال حاضر فقط یک فضای حساب در دسترس است.'
+                    translate(locale, 'workspace.switcher.single')
                 ) : (
-                    'فضای حسابی برای انتخاب وجود ندارد.'
+                    translate(locale, 'workspace.switcher.none')
                 )}
             </p>
         </div>
