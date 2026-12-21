@@ -4,7 +4,9 @@ namespace App\Services\DataExchange;
 
 use App\Models\User;
 use App\Services\Operations\SharedOperationsService;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 abstract class OrderDraftImportAdapter implements ImportAdapter
 {
@@ -16,10 +18,10 @@ abstract class OrderDraftImportAdapter implements ImportAdapter
     {
         return [
             'source_reference' => 'شناسه یکتای سند در سامانه مبدأ',
-            'party_id' => 'شناسه مشتری یا تأمین‌کننده',
-            'warehouse_id' => 'شناسه انبار',
+            'party_code' => 'کد مشتری یا تأمین‌کننده (اختیاری)',
+            'warehouse_code' => 'کد انبار',
             'currency' => 'کد ارز سه‌حرفی',
-            'product_id' => 'شناسه کالا یا خدمت',
+            'product_sku' => 'SKU کالا یا خدمت',
             'quantity' => 'مقدار',
             'unit_price' => 'قیمت واحد',
         ];
@@ -29,9 +31,9 @@ abstract class OrderDraftImportAdapter implements ImportAdapter
     {
         return [
             'source_reference',
-            'warehouse_id',
+            'warehouse_code',
             'currency',
-            'product_id',
+            'product_sku',
             'quantity',
             'unit_price',
         ];
@@ -46,36 +48,36 @@ abstract class OrderDraftImportAdapter implements ImportAdapter
             $errors['source_reference'][] = 'شناسه سند مبدأ الزامی است و باید حداکثر ۱۰۰ نویسه باشد.';
         }
 
-        $warehouseId = filter_var($mapped['warehouse_id'] ?? null, FILTER_VALIDATE_INT);
-        $warehouse = $warehouseId === false || $warehouseId < 1
+        $warehouseCode = trim((string) ($mapped['warehouse_code'] ?? ''));
+        $warehouse = $warehouseCode === '' || mb_strlen($warehouseCode) > 64
             ? null
             : DB::table('operations_warehouses')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
-                ->where('id', $warehouseId)
+                ->where('code', $warehouseCode)
                 ->where('status', 'active')
                 ->first(['id']);
 
         if (! $warehouse) {
-            $errors['warehouse_id'][] = 'انبار فعال و متعلق به همین Workspace انتخاب نشده است.';
+            $errors['warehouse_code'][] = 'کد انبار فعال و متعلق به همین Workspace نیست.';
         }
 
-        $productId = filter_var($mapped['product_id'] ?? null, FILTER_VALIDATE_INT);
-        $product = $productId === false || $productId < 1
+        $productSku = trim((string) ($mapped['product_sku'] ?? ''));
+        $product = $productSku === '' || mb_strlen($productSku) > 80
             ? null
             : DB::table('operations_products')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
-                ->where('id', $productId)
+                ->where('sku', $productSku)
                 ->where('status', 'active')
                 ->first(['id', 'type', 'track_inventory']);
 
         if (! $product) {
-            $errors['product_id'][] = 'کالا یا خدمت فعال و متعلق به همین Workspace نیست.';
+            $errors['product_sku'][] = 'SKU کالا یا خدمت فعال و متعلق به همین Workspace نیست.';
         } elseif ($this->kind() === 'sale'
             && $product->type === 'service'
             && (bool) $product->track_inventory) {
-            $errors['product_id'][] = 'خدمت فروش نباید کنترل موجودی داشته باشد.';
+            $errors['product_sku'][] = 'خدمت فروش نباید کنترل موجودی داشته باشد.';
         }
 
         $currency = strtoupper(trim((string) ($mapped['currency'] ?? '')));
@@ -94,25 +96,25 @@ abstract class OrderDraftImportAdapter implements ImportAdapter
             $errors['unit_price'][] = 'قیمت واحد باید صفر یا مثبت و حداکثر با چهار رقم اعشار باشد.';
         }
 
-        if (filled($mapped['party_id'] ?? null)) {
-            $partyId = filter_var($mapped['party_id'], FILTER_VALIDATE_INT);
+        if (filled($mapped['party_code'] ?? null)) {
+            $partyCode = trim((string) $mapped['party_code']);
             $allowedPartyTypes = $this->kind() === 'sale'
                 ? ['customer', 'both']
                 : ['supplier', 'both'];
-            $partyExists = $partyId !== false
-                && $partyId > 0
+            $partyExists = $partyCode !== ''
+                && mb_strlen($partyCode) <= 64
                 && DB::table('operations_parties')
                     ->where('tenant_id', $tenantId)
                     ->where('workspace_id', $workspaceId)
-                    ->where('id', $partyId)
+                    ->where('code', $partyCode)
                     ->where('status', 'active')
                     ->whereIn('type', $allowedPartyTypes)
                     ->exists();
 
             if (! $partyExists) {
-                $errors['party_id'][] = $this->kind() === 'sale'
-                    ? 'مشتری فعال و متعلق به همین Workspace انتخاب نشده است.'
-                    : 'تأمین‌کننده فعال و متعلق به همین Workspace انتخاب نشده است.';
+                $errors['party_code'][] = $this->kind() === 'sale'
+                    ? 'کد مشتری فعال و متعلق به همین Workspace نیست.'
+                    : 'کد تأمین‌کننده فعال و متعلق به همین Workspace نیست.';
             }
         }
 
@@ -162,14 +164,57 @@ abstract class OrderDraftImportAdapter implements ImportAdapter
             ];
         }
 
+        $tenant = app(CurrentTenant::class)->require();
+        $warehouseCode = trim((string) $mapped['warehouse_code']);
+        $productSku = trim((string) $mapped['product_sku']);
+
+        $warehouseId = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('code', $warehouseCode)
+            ->where('status', 'active')
+            ->value('id');
+        $productId = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('sku', $productSku)
+            ->where('status', 'active')
+            ->value('id');
+
+        if ($warehouseId === null || $productId === null) {
+            throw ValidationException::withMessages([
+                'source_reference' => 'کد انبار یا SKU در زمان پردازش تغییر کرده است؛ Dry Run را دوباره اجرا کنید.',
+            ]);
+        }
+
+        $partyId = null;
+        if (filled($mapped['party_code'] ?? null)) {
+            $allowedPartyTypes = $this->kind() === 'sale'
+                ? ['customer', 'both']
+                : ['supplier', 'both'];
+            $partyId = DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('code', trim((string) $mapped['party_code']))
+                ->where('status', 'active')
+                ->whereIn('type', $allowedPartyTypes)
+                ->value('id');
+
+            if ($partyId === null) {
+                throw ValidationException::withMessages([
+                    'party_code' => 'طرف تجاری در زمان پردازش تغییر کرده است؛ Dry Run را دوباره اجرا کنید.',
+                ]);
+            }
+        }
+
         $data = [
-            'party_id' => filled($mapped['party_id'] ?? null) ? (int) $mapped['party_id'] : null,
-            'warehouse_id' => (int) $mapped['warehouse_id'],
+            'party_id' => $partyId === null ? null : (int) $partyId,
+            'warehouse_id' => (int) $warehouseId,
             'currency' => strtoupper(trim((string) $mapped['currency'])),
             'source_reference' => trim((string) $mapped['source_reference']),
             'idempotency_key' => $idempotencyKey,
             'items' => [[
-                'product_id' => (int) $mapped['product_id'],
+                'product_id' => (int) $productId,
                 'quantity' => trim((string) $mapped['quantity']),
                 'unit_price' => trim((string) $mapped['unit_price']),
             ]],
