@@ -3127,3 +3127,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added unexecuted Feature regressions for duplicate policy create/edit, mixed-case policy linkage and duplicate claim identifiers. Consolidated tests remain deferred.
 - Implementation commits: `8390b85f4dc2f9f8c6450e8dbb30dbb519050885`, `663d4d565ede3a80a6359106038e1d80fdb6b51a`; test commits: `a74cb6c949163841eab9cc2c3f51d760c6b845cf`, `8222b148a87cdd01cbdefd51e3081c05facfa5bd`; documentation commits: `a54654aa7d1cf7fd84d52aff3d9a9341f52df5b0`, `0e7fc40343aff26f22a472808802e202764bde95`.
 - No tests/formatter/static/frontend/database/security/browser/WAMP validation was run. `development` and `main` remain untouched; no merge/rebase/PR merge.
+
+
+## Industry Pack — all-domain operational report coverage — 2026-12-21
+
+- On `feature/lenya-industry-pack-platform`, expanded reviewed CSV allowlists to all 23 registered Industry Workflow domains and their reportable record types.
+- Added structured operational fields for 12 previously uncovered specialist domains while excluding free-form/file fields and avoiding customer/patient identity, employee names and financial amounts.
+- Added unexecuted schema regression coverage for every newly included record type. Static source inspection confirms added keys exist and are not textarea/richtext/file fields; no tests were run.
+- Implementation commits: `779c465d47e13a9d9406bedbd54d87db0ee83107`, `f7ec76e88670de9a74320af6754d05928637825c`, `59cc8ea6c78eed55bf382cd220b16497edd25e4e`; test commits: `38d96ea036cba5858de796aec07de0e35d699ebd`, `552dd06100cc4522b739264003bd24d7a92e5477`, `a805b8c086eb0e35520fc88fa4a41905dcea3520`.
+- `development` and `main` remain untouched; no merge/rebase/PR merge. Consolidated validation remains deferred.
