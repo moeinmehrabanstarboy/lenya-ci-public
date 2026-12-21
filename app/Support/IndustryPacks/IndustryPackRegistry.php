@@ -51,6 +51,7 @@ final class IndustryPackRegistry
                 'print_service' => 'print_service.operations',
                 'hvac_service' => 'hvac_service.operations',
                 'catering_service' => 'catering_service.operations',
+                'general_manufacturing' => 'general_manufacturing.production',
                 default => in_array('rental', $modules, true)
                     ? 'rental.operations'
                     : 'workspace.reporting_preferences',

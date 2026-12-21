@@ -1793,6 +1793,26 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($item->domain_key === 'general_manufacturing' && $item->record_type === 'production_job' && $toStatus === 'released') {
+            if (
+                ($settings['require_actual_quantity_before_release'] ?? false) === true
+                && (! is_numeric($details['actual_quantity'] ?? null) || (float) $details['actual_quantity'] < 0)
+            ) {
+                throw ValidationException::withMessages([
+                    'details.actual_quantity' => 'طبق تنظیمات تولید، ثبت مقدار واقعی (حتی صفر) پیش از آزادسازی الزامی است.',
+                ]);
+            }
+
+            if (
+                ($settings['require_quality_reference_before_release'] ?? false) === true
+                && trim((string) ($details['quality_check_reference'] ?? '')) === ''
+            ) {
+                throw ValidationException::withMessages([
+                    'details.quality_check_reference' => 'طبق تنظیمات تولید، مرجع کنترل کیفیت پیش از آزادسازی الزامی است.',
+                ]);
+            }
+        }
+
         if ($item->domain_key === 'catering_service' && $item->record_type === 'catering_order') {
             $requiredFields = match ($toStatus) {
                 'confirmed' => [

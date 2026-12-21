@@ -544,6 +544,32 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'general_manufacturing.production' => [
+            'label' => 'تنظیمات کنترل سفارش تولید',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_actual_quantity_before_release' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مقدار واقعی پیش از آزادسازی تولید',
+                    'default' => false,
+                ],
+                'require_quality_reference_before_release' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع کنترل کیفیت پیش از آزادسازی',
+                    'default' => false,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool

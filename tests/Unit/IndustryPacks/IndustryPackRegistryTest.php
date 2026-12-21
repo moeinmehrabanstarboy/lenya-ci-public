@@ -717,4 +717,21 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_food_safety_reference_before_ready']);
     }
 
+
+    #[Test]
+    public function general_manufacturing_profiles_resolve_to_quality_release_settings(): void
+    {
+        $registry = app(IndustryPackRegistry::class);
+        $workshop = $registry->forProfile('industrial.workshop');
+        $productionUnit = $registry->forProfile('industrial.production_unit');
+
+        $this->assertSame('1.21.0', $workshop->version());
+        $this->assertSame('general_manufacturing.production', $workshop->toArray()['settings_schema']);
+        $this->assertSame('general_manufacturing.production', $productionUnit->toArray()['settings_schema']);
+
+        $defaults = IndustryPackSettingsSchemaRegistry::defaults('general_manufacturing.production');
+        $this->assertFalse($defaults['require_actual_quantity_before_release']);
+        $this->assertFalse($defaults['require_quality_reference_before_release']);
+    }
+
 }

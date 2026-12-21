@@ -4949,6 +4949,76 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('ready', $ready->status);
     }
 
+
+    public function test_general_manufacturing_settings_require_actual_output_and_quality_reference_before_release(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.workshop');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_actual_quantity_before_release' => true,
+            'require_quality_reference_before_release' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $job = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'production_job',
+            'title' => 'سفارش تولید کارگاه',
+            'idempotency_key' => 'industry-workflow.generic-production-settings.job.0001',
+            'details' => [
+                'product_name' => 'محصول نمونه',
+                'planned_quantity' => 100,
+                'unit' => 'عدد',
+            ],
+        ]);
+        $inProgress = $service->transition(
+            $workspace, $branch, $job, $owner, 'in_progress', 1,
+            'industry-workflow.generic-production-settings.in-progress.0001',
+        );
+        $qualityHold = $service->transition(
+            $workspace, $branch, $inProgress, $owner, 'quality_hold', 2,
+            'industry-workflow.generic-production-settings.quality-hold.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $qualityHold, $owner, 'released', 3,
+                'industry-workflow.generic-production-settings.missing-actual.0001',
+            );
+            $this->fail('The configured actual output requirement must block release.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.actual_quantity', $exception->errors());
+        }
+
+        $withActual = $service->updateDetails(
+            $workspace, $branch, $qualityHold, $owner,
+            ['actual_quantity' => 96],
+            3, 'industry-workflow.generic-production-settings.actual.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $withActual, $owner, 'released', 4,
+                'industry-workflow.generic-production-settings.missing-quality.0001',
+            );
+            $this->fail('The configured quality reference must block release.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.quality_check_reference', $exception->errors());
+        }
+
+        $withQuality = $service->updateDetails(
+            $workspace, $branch, $withActual, $owner,
+            ['quality_check_reference' => 'WORKSHOP-QA-001'],
+            4, 'industry-workflow.generic-production-settings.quality.0001',
+        );
+        $released = $service->transition(
+            $workspace, $branch, $withQuality, $owner, 'released', 5,
+            'industry-workflow.generic-production-settings.released.0001',
+        );
+
+        $this->assertSame('released', $released->status);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();

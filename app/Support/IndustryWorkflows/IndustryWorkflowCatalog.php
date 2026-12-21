@@ -789,6 +789,7 @@ final class IndustryWorkflowCatalog
                             'planned_quantity' => ['label' => 'مقدار برنامه‌ریزی‌شده', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100000000']],
                             'actual_quantity' => ['label' => 'مقدار تولید واقعی', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
                             'waste_quantity' => ['label' => 'مقدار ضایعات', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000']],
+                            'quality_check_reference' => ['label' => 'مرجع کنترل کیفیت', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'unit' => ['label' => 'واحد سنجش', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:24']],
                         ],
                     ],
