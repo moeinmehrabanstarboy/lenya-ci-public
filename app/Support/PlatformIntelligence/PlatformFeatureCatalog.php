@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Support\PlatformIntelligence;
+
+final class PlatformFeatureCatalog
+{
+    /**
+     * Only actions that emit a structured feature.used event belong here.
+     *
+     * @var list<array{key: string, module: string, label: string}>
+     */
+    private const FEATURES = [
+        ['key' => 'workspace.personal.provision', 'module' => 'workspace', 'label' => 'راه‌اندازی فضای شخصی'],
+        ['key' => 'workspace.business.create', 'module' => 'workspace', 'label' => 'ایجاد فضای کسب‌وکار'],
+        ['key' => 'workspace.branch.create', 'module' => 'workspace', 'label' => 'ایجاد شعبه'],
+        ['key' => 'workspace.member.add', 'module' => 'workspace', 'label' => 'افزودن عضو فضای کاری'],
+        ['key' => 'workspace.member.update', 'module' => 'workspace', 'label' => 'مدیریت نقش و وضعیت عضو'],
+        ['key' => 'workspace.member.remove', 'module' => 'workspace', 'label' => 'حذف دسترسی عضو'],
+        ['key' => 'financial.account.create', 'module' => 'workspace', 'label' => 'ایجاد حساب مالی'],
+        ['key' => 'financial.category.create', 'module' => 'workspace', 'label' => 'ایجاد دسته‌بندی مالی'],
+        ['key' => 'financial.budget.create', 'module' => 'workspace', 'label' => 'ایجاد بودجه'],
+        ['key' => 'financial.transaction.record', 'module' => 'workspace', 'label' => 'ثبت تراکنش مالی'],
+        ['key' => 'personal-finance.saving-goal.create', 'module' => 'personal-finance', 'label' => 'ایجاد هدف پس‌انداز'],
+        ['key' => 'gaming.payment.receive', 'module' => 'gaming', 'label' => 'ثبت دریافت وجه نشست گیمینگ'],
+    ];
+
+    /**
+     * @return list<array{key: string, module: string, label: string}>
+     */
+    public static function all(): array
+    {
+        return self::FEATURES;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function keys(): array
+    {
+        return array_column(self::FEATURES, 'key');
+    }
+}
