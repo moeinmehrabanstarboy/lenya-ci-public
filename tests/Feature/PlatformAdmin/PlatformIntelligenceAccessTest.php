@@ -344,6 +344,96 @@ final class PlatformIntelligenceAccessTest extends TestCase
         ]);
     }
 
+    public function test_customer_360_reports_consent_gated_feature_adoption_counts_and_unknown_keys(): void
+    {
+        $admin = User::factory()->create();
+        $customer = User::factory()->create();
+        $otherCustomer = User::factory()->create();
+        $unconsentedCustomer = User::factory()->create();
+
+        $customer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
+        $otherCustomer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
+
+        $recorder = app(RecordPlatformIntelligenceEvent::class);
+
+        foreach (['workspace.branch.create', 'workspace.branch.create'] as $featureKey) {
+            $this->assertTrue($recorder->record(
+                eventName: 'feature.used',
+                userId: (int) $customer->getKey(),
+                tenantId: null,
+                workspaceId: null,
+                module: 'workspace',
+                properties: ['feature_key' => $featureKey],
+            ));
+        }
+
+        $this->assertTrue($recorder->record(
+            eventName: 'feature.used',
+            userId: (int) $customer->getKey(),
+            tenantId: null,
+            workspaceId: null,
+            module: 'personal-finance',
+            properties: ['feature_key' => 'financial.transaction.record'],
+        ));
+        $this->assertTrue($recorder->record(
+            eventName: 'feature.used',
+            userId: (int) $customer->getKey(),
+            tenantId: null,
+            workspaceId: null,
+            module: 'workspace',
+            properties: ['feature_key' => 'workspace.experimental.unlisted'],
+        ));
+
+        $this->assertTrue($recorder->record(
+            eventName: 'feature.used',
+            userId: (int) $otherCustomer->getKey(),
+            tenantId: null,
+            workspaceId: null,
+            module: 'workspace',
+            properties: ['feature_key' => 'workspace.branch.create'],
+        ));
+
+        $this->assertFalse($recorder->record(
+            eventName: 'feature.used',
+            userId: (int) $unconsentedCustomer->getKey(),
+            tenantId: null,
+            workspaceId: null,
+            module: 'workspace',
+            properties: ['feature_key' => 'workspace.branch.create'],
+        ));
+
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/customers/'.$customer->getKey())
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/customer')
+                ->where('data.analytics_consent', true)
+                ->where('data.feature_usage_status', 'partial')
+                ->where('data.feature_usage_summary.total_recorded_uses', 4)
+                ->where('data.feature_usage_summary.known_feature_uses', 3)
+                ->where('data.feature_usage_summary.observed_features', 2)
+                ->where('data.feature_usage_summary.unregistered_features', 1)
+                ->where('data.feature_usage.2.feature_key', 'workspace.branch.create')
+                ->where('data.feature_usage.2.uses', 2)
+                ->where('data.feature_usage.9.feature_key', 'financial.transaction.record')
+                ->where('data.feature_usage.9.uses', 1)
+                ->where('data.unknown_features.0.feature_key', 'workspace.experimental.unlisted')
+                ->where('data.unknown_features.0.uses', 1));
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/customers/'.$unconsentedCustomer->getKey())
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/customer')
+                ->where('data.analytics_consent', false)
+                ->where('data.feature_usage_status', 'consent_required')
+                ->has('data.feature_usage', 0)
+                ->has('data.unknown_features', 0)
+                ->where('data.feature_usage_summary.total_recorded_uses', 0));
+    }
+
     public function test_customer_health_needs_and_personalization_use_only_consented_telemetry(): void
     {
         $admin = User::factory()->create();
