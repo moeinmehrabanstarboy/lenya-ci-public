@@ -61,13 +61,8 @@ class PersonalFinanceCalendarController extends Controller
                 'date' => $entry->occurred_at->setTimezone($timezone)->toDateString(),
                 'kind' => 'transaction',
                 'type' => $entry->type,
-                'title' => $entry->description ?: match ($entry->type) {
-                    'income' => 'دریافت درآمد',
-                    'expense' => 'ثبت هزینه',
-                    'transfer' => 'انتقال وجه',
-                    'reversal' => 'برگشت تراکنش',
-                    default => 'تراکنش مالی',
-                },
+                'title' => $entry->description,
+                'labelKey' => $entry->description ? null : 'personalFinance.calendar.event.transaction.'.$entry->type,
                 'amount' => (string) $entry->amount,
                 'currency' => $entry->currency,
             ]);
@@ -85,7 +80,8 @@ class PersonalFinanceCalendarController extends Controller
                 'date' => $goal->target_date->toDateString(),
                 'kind' => 'goal',
                 'type' => 'goal',
-                'title' => 'مهلت هدف: '.$goal->name,
+                'title' => $goal->name,
+                'labelKey' => 'personalFinance.calendar.event.goalDeadline',
                 'amount' => (string) $goal->target_amount,
                 'currency' => $goal->account?->currency,
             ]);
@@ -108,7 +104,8 @@ class PersonalFinanceCalendarController extends Controller
                         'date' => $budget->starts_on->toDateString(),
                         'kind' => 'budget',
                         'type' => 'budget',
-                        'title' => 'شروع بودجه: '.$budget->name,
+                        'title' => $budget->name,
+                        'labelKey' => 'personalFinance.calendar.event.budgetStart',
                         'amount' => (string) $budget->target_amount,
                         'currency' => $budget->currency,
                     ];
@@ -121,7 +118,8 @@ class PersonalFinanceCalendarController extends Controller
                         'date' => $budget->ends_on->toDateString(),
                         'kind' => 'budget',
                         'type' => 'budget',
-                        'title' => 'پایان بودجه: '.$budget->name,
+                        'title' => $budget->name,
+                        'labelKey' => 'personalFinance.calendar.event.budgetEnd',
                         'amount' => (string) $budget->target_amount,
                         'currency' => $budget->currency,
                     ];
