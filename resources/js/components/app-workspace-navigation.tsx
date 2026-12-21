@@ -46,7 +46,11 @@ type Props = {
 };
 
 const PLATFORM_ADMIN_LINKS = [
-    { href: '/admin', title: 'navigation.adminOverview', icon: LayoutDashboard },
+    {
+        href: '/admin',
+        title: 'navigation.adminOverview',
+        icon: LayoutDashboard,
+    },
     { href: '/admin/growth', title: 'navigation.adminGrowth', icon: Activity },
     {
         href: '/admin/growth/missions',
@@ -58,7 +62,11 @@ const PLATFORM_ADMIN_LINKS = [
         title: 'navigation.activeUsersAndPoints',
         icon: Users,
     },
-    { href: '/admin/growth/articles', title: 'navigation.adminArticles', icon: BookOpen },
+    {
+        href: '/admin/growth/articles',
+        title: 'navigation.adminArticles',
+        icon: BookOpen,
+    },
     {
         href: '/admin/growth/announcements',
         title: 'navigation.manageAnnouncements',
@@ -69,10 +77,26 @@ const PLATFORM_ADMIN_LINKS = [
         title: 'navigation.adminContent',
         icon: FileText,
     },
-    { href: '/admin/growth/media', title: 'navigation.adminMedia', icon: Image },
-    { href: '/admin/growth/plans', title: 'navigation.adminPlans', icon: Layers3 },
-    { href: '/admin/growth/leads', title: 'navigation.adminLeads', icon: Users },
-    { href: '/admin/growth/campaigns', title: 'navigation.adminCampaigns', icon: TrendingUp },
+    {
+        href: '/admin/growth/media',
+        title: 'navigation.adminMedia',
+        icon: Image,
+    },
+    {
+        href: '/admin/growth/plans',
+        title: 'navigation.adminPlans',
+        icon: Layers3,
+    },
+    {
+        href: '/admin/growth/leads',
+        title: 'navigation.adminLeads',
+        icon: Users,
+    },
+    {
+        href: '/admin/growth/campaigns',
+        title: 'navigation.adminCampaigns',
+        icon: TrendingUp,
+    },
     {
         href: '/admin/growth/experiments',
         title: 'navigation.adminExperiments',
@@ -83,7 +107,11 @@ const PLATFORM_ADMIN_LINKS = [
         title: 'navigation.adminDemos',
         icon: CirclePlay,
     },
-    { href: '/admin/growth/agent', title: 'navigation.adminMarketingAssistant', icon: Bot },
+    {
+        href: '/admin/growth/agent',
+        title: 'navigation.adminMarketingAssistant',
+        icon: Bot,
+    },
     {
         href: '/admin/growth/industries',
         title: 'navigation.adminIndustries',
@@ -511,12 +539,13 @@ export function AppWorkspaceNavigation({
                                             aria-hidden="true"
                                             className="lenya-workspace-nav-item-icon"
                                         />
-                                        {!collapsed && (
-                                            <span>{title}</span>
-                                        )}
+                                        {!collapsed && <span>{title}</span>}
                                         {!collapsed && active && (
                                             <span className="lenya-workspace-admin-current">
-                                                {translate(locale, 'navigation.current')}
+                                                {translate(
+                                                    locale,
+                                                    'navigation.current',
+                                                )}
                                             </span>
                                         )}
                                     </Link>
@@ -637,7 +666,10 @@ export function AppWorkspaceNavigation({
                                                 )}
                                                 {!collapsed && active && (
                                                     <span className="lenya-workspace-nav-item-current">
-                                                        {translate(locale, 'navigation.currentLocation')}
+                                                        {translate(
+                                                            locale,
+                                                            'navigation.currentLocation',
+                                                        )}
                                                     </span>
                                                 )}
                                             </Link>

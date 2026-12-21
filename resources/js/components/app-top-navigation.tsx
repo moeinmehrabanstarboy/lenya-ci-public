@@ -123,15 +123,22 @@ export function buildShortcutGroups(
         {
             id: 'core',
             title: translate(locale, 'workspace.group.01.title'),
-            description: normalizeLocale(locale) === 'fa' ? 'دسترسی‌های عمومی حساب و فضای کاری' : '',
+            description:
+                normalizeLocale(locale) === 'fa'
+                    ? 'دسترسی‌های عمومی حساب و فضای کاری'
+                    : '',
             items: [
-                shortcut(locale, 'workspace.item.001.title',
+                shortcut(
+                    locale,
+                    'workspace.item.001.title',
                     'نمای کلی فضاها، اشتراک و وضعیت حساب',
                     '/dashboard',
                     LayoutDashboard,
                     'خانه نمای اصلی',
                 ),
-                shortcut(locale, 'workspace.item.002.title',
+                shortcut(
+                    locale,
+                    'workspace.item.002.title',
                     'گفت‌وگو، تحلیل و اجرای کارهای هوشمند لنیا',
                     '/ai',
                     Flame,
@@ -139,7 +146,9 @@ export function buildShortcutGroups(
                 ),
                 ...(canCreateWorkspace
                     ? [
-                          shortcut(locale, 'workspace.item.003.title',
+                          shortcut(
+                              locale,
+                              'workspace.item.003.title',
                               'افزودن یک محیط کاری جدید به حساب',
                               '/workspaces/business',
                               Plus,
@@ -147,25 +156,33 @@ export function buildShortcutGroups(
                           ),
                       ]
                     : []),
-                shortcut(locale, 'workspace.item.004.title',
+                shortcut(
+                    locale,
+                    'workspace.item.004.title',
                     'مشاهده سطح اشتراک و قابلیت‌های فعال',
                     '/plans',
                     CreditCard,
                     'اشتراک تعرفه پرداخت',
                 ),
-                shortcut(locale, 'workspace.item.005.title',
+                shortcut(
+                    locale,
+                    'workspace.item.005.title',
                     'مقایسه امکانات، ظرفیت‌ها و قیمت اشتراک‌ها',
                     '/pricing',
                     PieChart,
                     'قیمت تعرفه مقایسه اشتراک',
                 ),
-                shortcut(locale, 'workspace.item.006.title',
+                shortcut(
+                    locale,
+                    'workspace.item.006.title',
                     'اطلاعیه‌ها و پیام‌های مهم حساب',
                     '/announcements',
                     FileText,
                     'اعلان خبر پیام',
                 ),
-                shortcut(locale, 'workspace.item.007.title',
+                shortcut(
+                    locale,
+                    'workspace.item.007.title',
                     'ماموریت‌های فعال و پیشرفت امتیازها',
                     '/missions',
                     Target,
@@ -178,19 +195,28 @@ export function buildShortcutGroups(
     groups.push({
         id: 'account',
         title: translate(locale, 'workspace.group.02.title'),
-        description: normalizeLocale(locale) === 'fa' ? 'مدیریت پروفایل، امنیت و ظاهر برنامه' : '',
+        description:
+            normalizeLocale(locale) === 'fa'
+                ? 'مدیریت پروفایل، امنیت و ظاهر برنامه'
+                : '',
         items: [
-            shortcut(locale, 'workspace.item.008.title',
+            shortcut(
+                locale,
+                'workspace.item.008.title',
                 'ویرایش مشخصات و اطلاعات حساب',
                 '/settings/profile',
                 UserRound,
             ),
-            shortcut(locale, 'workspace.item.009.title',
+            shortcut(
+                locale,
+                'workspace.item.009.title',
                 'رمز عبور، نشست‌ها و روش‌های ورود',
                 '/settings/security',
                 ShieldCheck,
             ),
-            shortcut(locale, 'workspace.item.010.title',
+            shortcut(
+                locale,
+                'workspace.item.010.title',
                 'تنظیمات نمایش و پوسته لنیا',
                 '/settings/appearance',
                 Monitor,
@@ -215,44 +241,63 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'personal-finance',
                 title: translate(locale, 'workspace.group.03.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'مدیریت مالی روزمره، برنامه‌ریزی و گزارش‌ها' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'مدیریت مالی روزمره، برنامه‌ریزی و گزارش‌ها'
+                        : '',
                 items: [
-                    shortcut(locale, 'workspace.item.011.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.011.title',
                         'نمای اصلی درآمدها، هزینه‌ها و وضعیت مالی',
                         '/personal-finance',
                         Wallet,
                     ),
-                    shortcut(locale, 'workspace.item.012.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.012.title',
                         'حساب‌ها و محل نگهداری موجودی',
                         '/personal-finance/accounts',
                         CreditCard,
                     ),
-                    shortcut(locale, 'workspace.item.013.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.013.title',
                         'ثبت و مرور درآمدها و هزینه‌ها',
                         '/personal-finance/transactions',
                         Activity,
                     ),
-                    shortcut(locale, 'workspace.item.014.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.014.title',
                         'کنترل بودجه‌ها و سقف هزینه‌ها',
                         '/personal-finance/budgets',
                         PieChart,
                     ),
-                    shortcut(locale, 'workspace.item.015.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.015.title',
                         'تعریف و پیگیری هدف‌های مالی',
                         '/personal-finance/goals',
                         Target,
                     ),
-                    shortcut(locale, 'workspace.item.016.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.016.title',
                         'مدیریت پرداخت‌ها و دریافت‌های تکرارشونده',
                         '/personal-finance/recurring',
                         Repeat,
                     ),
-                    shortcut(locale, 'workspace.item.017.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.017.title',
                         'رویدادها و سررسیدهای مالی',
                         '/personal-finance/calendar',
                         CalendarDays,
                     ),
-                    shortcut(locale, 'workspace.item.018.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.018.title',
                         'تحلیل و خروجی گزارش‌های مالی',
                         '/personal-finance/reports',
                         BarChart3,
@@ -265,44 +310,63 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'operations',
                 title: translate(locale, 'workspace.group.04.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'گردش‌کارهای فروش، خرید، انبار و صندوق' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'گردش‌کارهای فروش، خرید، انبار و صندوق'
+                        : '',
                 items: [
-                    shortcut(locale, 'workspace.item.019.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.019.title',
                         'نمای زنده فعالیت‌های فضای کاری',
                         workspaceBase + '/operations',
                         Activity,
                     ),
-                    shortcut(locale, 'workspace.item.020.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.020.title',
                         'کاتالوگ کالاها، خدمات و واحدها',
                         workspaceBase + '/operations/catalog',
                         Package,
                     ),
-                    shortcut(locale, 'workspace.item.021.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.021.title',
                         'موجودی، گردش کالا و انتقال‌ها',
                         workspaceBase + '/operations/inventory',
                         Boxes,
                     ),
-                    shortcut(locale, 'workspace.item.022.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.022.title',
                         'سفارش‌های فروش و برگشت از فروش',
                         workspaceBase + '/operations/sales',
                         ShoppingBag,
                     ),
-                    shortcut(locale, 'workspace.item.023.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.023.title',
                         'سفارش‌های خرید و دریافت کالا',
                         workspaceBase + '/operations/purchasing',
                         ShoppingCart,
                     ),
-                    shortcut(locale, 'workspace.item.024.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.024.title',
                         'صندوق فروش و ثبت سریع سفارش',
                         workspaceBase + '/operations/pos',
                         CreditCard,
                     ),
-                    shortcut(locale, 'workspace.item.025.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.025.title',
                         'مشتریان و تأمین‌کنندگان',
                         workspaceBase + '/operations/parties',
                         Users,
                     ),
-                    shortcut(locale, 'workspace.item.026.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.026.title',
                         'شیفت‌های صندوق و ثبت دریافت یا پرداخت',
                         workspaceBase + '/operations/cash-register',
                         Wallet,
@@ -315,27 +379,38 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'integrations',
                 title: translate(locale, 'workspace.group.05.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'تبادل امن داده و ارتباط با مخاطبان' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'تبادل امن داده و ارتباط با مخاطبان'
+                        : '',
                 items: [
-                    shortcut(locale, 'workspace.item.027.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.027.title',
                         'مدیریت دسترسی برنامه‌ها و اتصال‌های خارجی',
                         workspaceBase + '/api-tokens',
                         KeyRound,
                         'API token کلید اتصال',
                     ),
-                    shortcut(locale, 'workspace.item.028.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.028.title',
                         'مدیریت رویدادها و تحویل‌های خودکار',
                         workspaceBase + '/webhooks',
                         Zap,
                         'Webhook رویداد اتصال خودکار',
                     ),
-                    shortcut(locale, 'workspace.item.029.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.029.title',
                         'ورود و خروج کنترل‌شده اطلاعات فضای کاری',
                         workspaceBase + '/data-exchange',
                         Database,
                         'درون‌ریزی برون‌ریزی فایل اکسل CSV',
                     ),
-                    shortcut(locale, 'workspace.item.030.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.030.title',
                         'مدیریت پیامک‌ها، قالب‌ها و رضایت مخاطبان',
                         workspaceBase + '/sms',
                         MessageSquare,
@@ -349,61 +424,86 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'store',
                 title: translate(locale, 'workspace.group.06.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'ابزارهای اختصاصی فروش و مدیریت خرده‌فروشی' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'ابزارهای اختصاصی فروش و مدیریت خرده‌فروشی'
+                        : '',
                 items: [
-                    shortcut(locale, 'workspace.item.031.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.031.title',
                         'ورود به محیط اصلی فروشگاه',
                         workspaceBase + '/store',
                         Store,
                     ),
-                    shortcut(locale, 'workspace.item.032.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.032.title',
                         'کاتالوگ و اطلاعات محصولات',
                         workspaceBase + '/store/products',
                         Package,
                     ),
-                    shortcut(locale, 'workspace.item.033.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.033.title',
                         'کنترل موجودی کالاها',
                         workspaceBase + '/store/inventory',
                         Boxes,
                     ),
-                    shortcut(locale, 'workspace.item.034.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.034.title',
                         'تأمین و سفارش‌های خرید',
                         workspaceBase + '/store/purchases',
                         ShoppingCart,
                     ),
-                    shortcut(locale, 'workspace.item.035.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.035.title',
                         'سفارش‌ها و عملیات فروش',
                         workspaceBase + '/store/sales',
                         ShoppingBag,
                     ),
-                    shortcut(locale, 'workspace.item.036.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.036.title',
                         'پیگیری سفارش‌های ثبت‌شده',
                         workspaceBase + '/store/orders',
                         ClipboardList,
                     ),
-                    shortcut(locale, 'workspace.item.037.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.037.title',
                         'پرونده و فهرست مشتریان',
                         workspaceBase + '/store/customers',
                         Users,
                     ),
-                    shortcut(locale, 'workspace.item.038.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.038.title',
                         'مدیریت فهرست تأمین‌کنندگان',
                         workspaceBase + '/store/suppliers',
                         Building2,
                     ),
-                    shortcut(locale, 'workspace.item.039.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.039.title',
                         'تنوع کالا، فهرست قیمت و رزرو موجودی',
                         workspaceBase + '/store-catalog',
                         ClipboardList,
                     ),
-                    shortcut(locale, 'workspace.item.040.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.040.title',
                         'ثبت و پیگیری پرداخت سفارش‌های خرید',
                         workspaceBase + '/store/purchase-payments',
                         CreditCard,
                     ),
                     ...(workspace.canViewReports
                         ? [
-                              shortcut(locale, 'workspace.item.041.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.041.title',
                                   'گزارش‌های تحلیلی فروش و موجودی',
                                   workspaceBase + '/store/reports',
                                   BarChart3,
@@ -418,9 +518,14 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'manufacturing',
                 title: translate(locale, 'workspace.group.07.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'برنامه‌ریزی تولید، سفارش‌ها و بهای تمام‌شده' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'برنامه‌ریزی تولید، سفارش‌ها و بهای تمام‌شده'
+                        : '',
                 items: [
-                    shortcut(locale, 'workspace.item.042.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.042.title',
                         'ورود به محیط مدیریت تولید و کارخانه',
                         workspaceBase + '/manufacturing',
                         Factory,
@@ -433,14 +538,21 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'projects',
                 title: translate(locale, 'workspace.group.08.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'مدیریت پروژه‌ها، قراردادها و گزارش دوره‌ای' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'مدیریت پروژه‌ها، قراردادها و گزارش دوره‌ای'
+                        : '',
                 items: [
-                    shortcut(locale, 'workspace.item.043.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.043.title',
                         'پروژه‌ها و وضعیت اجرایی',
                         workspaceBase + '/projects',
                         FolderKanban,
                     ),
-                    shortcut(locale, 'workspace.item.044.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.044.title',
                         'مرور عملکرد و پیشرفت دوره‌ای',
                         workspaceBase + '/projects/reports/period',
                         BarChart3,
@@ -451,72 +563,100 @@ export function buildShortcutGroups(
 
         if (workspace.canViewFinancialAccounts) {
             const financeItems = [
-                shortcut(locale, 'workspace.item.045.title',
+                shortcut(
+                    locale,
+                    'workspace.item.045.title',
                     'حساب‌ها، صندوق‌ها و موجودی مالی',
                     workspaceBase + '/financial-accounts',
                     Wallet,
                 ),
-                shortcut(locale, 'workspace.item.046.title',
+                shortcut(
+                    locale,
+                    'workspace.item.046.title',
                     'ثبت و مرور رویدادهای مالی',
                     workspaceBase + '/ledger',
                     FileText,
                 ),
-                shortcut(locale, 'workspace.item.047.title',
+                shortcut(
+                    locale,
+                    'workspace.item.047.title',
                     'برنامه‌ریزی و کنترل بودجه',
                     workspaceBase + '/budgets',
                     PieChart,
                 ),
-                shortcut(locale, 'workspace.item.048.title',
+                shortcut(
+                    locale,
+                    'workspace.item.048.title',
                     'ثبت، پیگیری و تسویه چک‌های دریافتی و پرداختی',
                     workspaceBase + '/cheques',
                     CreditCard,
                 ),
-                shortcut(locale, 'workspace.item.049.title',
+                shortcut(
+                    locale,
+                    'workspace.item.049.title',
                     'نمای سنی و سررسید تعهدات چکی',
                     workspaceBase + '/cheques/aging',
                     CalendarDays,
                 ),
-                shortcut(locale, 'workspace.item.050.title',
+                shortcut(
+                    locale,
+                    'workspace.item.050.title',
                     'یادآوری سررسیدها و پیگیری تعهدات',
                     workspaceBase + '/cheque-reminders',
                     Activity,
                 ),
-                shortcut(locale, 'workspace.item.051.title',
+                shortcut(
+                    locale,
+                    'workspace.item.051.title',
                     'مدیریت صورتحساب‌های الکترونیکی',
                     workspaceBase + '/tax-invoices',
                     FileText,
                 ),
-                shortcut(locale, 'workspace.item.052.title',
+                shortcut(
+                    locale,
+                    'workspace.item.052.title',
                     'مدیریت اطلاعات و ثبت‌های مالیاتی',
                     workspaceBase + '/tax-invoices/registry',
                     Building2,
                 ),
-                shortcut(locale, 'workspace.item.053.title',
+                shortcut(
+                    locale,
+                    'workspace.item.053.title',
                     'مشاهده حافظه و وضعیت ثبت صورتحساب‌ها',
                     workspaceBase + '/tax-invoices/fiscal-memories',
                     FileText,
                 ),
-                shortcut(locale, 'workspace.item.054.title',
+                shortcut(
+                    locale,
+                    'workspace.item.054.title',
                     'تعهدات، بدهی‌ها و پرداخت به طرف حساب‌ها',
                     workspaceBase + '/financial-payables',
                     ShoppingCart,
                 ),
-                shortcut(locale, 'workspace.item.055.title',
+                shortcut(
+                    locale,
+                    'workspace.item.055.title',
                     'مطالبات و دریافت از طرف حساب‌ها',
                     workspaceBase + '/financial-receivables',
                     Wallet,
                 ),
-                shortcut(locale, 'workspace.item.056.title',
+                shortcut(
+                    locale,
+                    'workspace.item.056.title',
                     'تطبیق تراکنش‌های بانکی با اسناد مالی',
                     workspaceBase + '/bank-reconciliation',
                     GitBranch,
                 ),
-                shortcut(locale, 'workspace.item.057.title',
+                shortcut(
+                    locale,
+                    'workspace.item.057.title',
                     'مرور مانده حساب‌ها و وضعیت مالی',
                     workspaceBase + '/financial-balances',
                     BarChart3,
                 ),
-                shortcut(locale, 'workspace.item.058.title',
+                shortcut(
+                    locale,
+                    'workspace.item.058.title',
                     'تحلیل روندها و جریان نقدی',
                     workspaceBase + '/financial-analytics',
                     PieChart,
@@ -525,7 +665,9 @@ export function buildShortcutGroups(
 
             if (workspace.canViewReports) {
                 financeItems.push(
-                    shortcut(locale, 'workspace.item.059.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.059.title',
                         'گزارش‌های تجمیعی و تحلیلی',
                         workspaceBase + '/financial-reports',
                         BarChart3,
@@ -536,7 +678,10 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'business-finance',
                 title: translate(locale, 'workspace.group.09.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'حساب‌ها، دفتر کل، بودجه و گزارش‌های مالی' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'حساب‌ها، دفتر کل، بودجه و گزارش‌های مالی'
+                        : '',
                 items: financeItems,
             });
         }
@@ -547,9 +692,14 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'loyalty',
                 title: translate(locale, 'workspace.group.10.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'وفادارسازی مشتریان، امتیازها و پاداش‌ها' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'وفادارسازی مشتریان، امتیازها و پاداش‌ها'
+                        : '',
                 items: [
-                    shortcut(locale, 'workspace.item.060.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.060.title',
                         'مدیریت برنامه وفاداری، اعضا، سطوح و کمپین‌ها',
                         workspaceBase + '/loyalty',
                         Users,
@@ -560,17 +710,23 @@ export function buildShortcutGroups(
 
         if (workspace.canReadPayroll) {
             const payrollItems = [
-                shortcut(locale, 'workspace.item.061.title',
+                shortcut(
+                    locale,
+                    'workspace.item.061.title',
                     'پرسنل، قراردادها و چرخه حقوق',
                     workspaceBase + '/payroll',
                     Wallet,
                 ),
-                shortcut(locale, 'workspace.item.062.title',
+                shortcut(
+                    locale,
+                    'workspace.item.062.title',
                     'اقلام پایه، مزایا و کسورات حقوق',
                     workspaceBase + '/payroll/components',
                     ClipboardList,
                 ),
-                shortcut(locale, 'workspace.item.063.title',
+                shortcut(
+                    locale,
+                    'workspace.item.063.title',
                     'ورود و مرور کارکرد و حضور پرسنل',
                     workspaceBase + '/payroll/time-entries',
                     CalendarDays,
@@ -579,12 +735,16 @@ export function buildShortcutGroups(
 
             if (workspace.canViewPayrollCompensation) {
                 payrollItems.push(
-                    shortcut(locale, 'workspace.item.064.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.064.title',
                         'گزارش محاسبات و مبالغ حقوق',
                         workspaceBase + '/payroll/reports',
                         BarChart3,
                     ),
-                    shortcut(locale, 'workspace.item.065.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.065.title',
                         'بازبینی اصلاحات و تعدیلات حقوق',
                         workspaceBase + '/payroll/corrections',
                         Activity,
@@ -597,7 +757,9 @@ export function buildShortcutGroups(
                 workspace.canViewPayrollCompensation
             ) {
                 payrollItems.push(
-                    shortcut(locale, 'workspace.item.066.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.066.title',
                         'سوابق و تغییرات قراردادهای پرسنل',
                         workspaceBase + '/payroll/contract-revisions',
                         FileText,
@@ -608,7 +770,10 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'payroll',
                 title: translate(locale, 'workspace.group.11.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'پرونده پرسنل، قرارداد، کارکرد و پرداخت' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'پرونده پرسنل، قرارداد، کارکرد و پرداخت'
+                        : '',
                 items: payrollItems,
             });
         }
@@ -631,37 +796,51 @@ export function buildShortcutGroups(
                     ),
                     ...(branchBase
                         ? [
-                              shortcut(locale, 'workspace.item.067.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.067.title',
                                   'مدیریت دسته‌ها و آیتم‌های منو',
                                   branchBase + '/restaurant/menu',
                                   ClipboardList,
                               ),
-                              shortcut(locale, 'workspace.item.068.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.068.title',
                                   'نمای سالن، میزها و وضعیت سرویس',
                                   branchBase + '/restaurant/floor',
                                   Utensils,
                               ),
-                              shortcut(locale, 'workspace.item.069.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.069.title',
                                   'صورتحساب میزها و تسویه سفارش‌ها',
                                   branchBase + '/restaurant/billing',
                                   CreditCard,
                               ),
-                              shortcut(locale, 'workspace.item.070.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.070.title',
                                   'سفارش‌های در حال آماده‌سازی',
                                   branchBase + '/restaurant/kitchen/queue',
                                   Activity,
                               ),
-                              shortcut(locale, 'workspace.item.071.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.071.title',
                                   'پیگیری سفارش‌های ثبت‌شده',
                                   branchBase + '/restaurant/orders',
                                   ShoppingBag,
                               ),
-                              shortcut(locale, 'workspace.item.072.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.072.title',
                                   'مدیریت رزروها و درخواست‌های مشتریان',
                                   branchBase + '/restaurant/reservations',
                                   CalendarDays,
                               ),
-                              shortcut(locale, 'workspace.item.073.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.073.title',
                                   'عملکرد فروش و عملیات رستوران',
                                   branchBase + '/restaurant/reports',
                                   BarChart3,
@@ -676,41 +855,58 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'gaming',
                 title: translate(locale, 'workspace.group.12.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'ایستگاه‌ها، نشست‌ها، تعرفه و رزرو' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'ایستگاه‌ها، نشست‌ها، تعرفه و رزرو'
+                        : '',
                 items: [
-                    shortcut(locale, 'workspace.item.074.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.074.title',
                         'ورود به محیط تخصصی مدیریت گیم‌سنتر',
                         workspaceBase + '/gaming',
                         Gamepad2,
                     ),
                     ...(branchBase
                         ? [
-                              shortcut(locale, 'workspace.item.075.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.075.title',
                                   'مدیریت نشست‌های فعال و پایان‌یافته',
                                   branchBase + '/gaming/sessions',
                                   Gamepad2,
                               ),
-                              shortcut(locale, 'workspace.item.076.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.076.title',
                                   'وضعیت و مدیریت ایستگاه‌های بازی',
                                   branchBase + '/gaming/stations',
                                   Boxes,
                               ),
-                              shortcut(locale, 'workspace.item.077.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.077.title',
                                   'تنظیم تعرفه و بسته‌های زمانی',
                                   branchBase + '/gaming/tariffs',
                                   CreditCard,
                               ),
-                              shortcut(locale, 'workspace.item.078.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.078.title',
                                   'مدیریت رزرو ایستگاه‌ها',
                                   branchBase + '/gaming/reservations',
                                   CalendarDays,
                               ),
-                              shortcut(locale, 'workspace.item.079.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.079.title',
                                   'مدیریت مشتریان در صف',
                                   branchBase + '/gaming/waitlist',
                                   Users,
                               ),
-                              shortcut(locale, 'workspace.item.080.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.080.title',
                                   'تحلیل نشست‌ها و عملکرد ایستگاه‌ها',
                                   branchBase + '/gaming/reports',
                                   BarChart3,
@@ -728,67 +924,94 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'hospitality',
                 title: translate(locale, 'workspace.group.13.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'اتاق‌ها، پذیرش، رزرو و خانه‌داری' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'اتاق‌ها، پذیرش، رزرو و خانه‌داری'
+                        : '',
                 items: [
-                    shortcut(locale, 'workspace.item.081.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.081.title',
                         'ورود به محیط تخصصی هتل و اقامتگاه',
                         workspaceBase + '/hospitality',
                         BedDouble,
                     ),
                     ...(branchBase
                         ? [
-                              shortcut(locale, 'workspace.item.082.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.082.title',
                                   'بررسی اتاق‌های آزاد و ظرفیت',
                                   branchBase + '/hospitality/availability',
                                   CalendarDays,
                               ),
-                              shortcut(locale, 'workspace.item.083.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.083.title',
                                   'نمای تقویمی رزرو و ظرفیت',
                                   branchBase +
                                       '/hospitality/availability/calendar',
                                   CalendarDays,
                               ),
-                              shortcut(locale, 'workspace.item.084.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.084.title',
                                   'مدیریت رزروهای اقامتگاه',
                                   branchBase + '/hospitality/reservations',
                                   ClipboardList,
                               ),
-                              shortcut(locale, 'workspace.item.085.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.085.title',
                                   'ایجاد رزرو برای مهمان',
                                   branchBase + '/hospitality/reservations/new',
                                   Plus,
                               ),
-                              shortcut(locale, 'workspace.item.086.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.086.title',
                                   'فهرست و وضعیت اتاق‌ها',
                                   branchBase + '/hospitality/rooms',
                                   BedDouble,
                               ),
-                              shortcut(locale, 'workspace.item.087.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.087.title',
                                   'مدیریت دسته‌بندی اتاق‌ها',
                                   branchBase + '/hospitality/room-types',
                                   Boxes,
                               ),
-                              shortcut(locale, 'workspace.item.088.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.088.title',
                                   'مدیریت نرخ‌های اقامت',
                                   branchBase + '/hospitality/rates',
                                   CreditCard,
                               ),
-                              shortcut(locale, 'workspace.item.089.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.089.title',
                                   'فرایند پذیرش و ورود مهمان',
                                   branchBase + '/hospitality/check-in',
                                   Users,
                               ),
-                              shortcut(locale, 'workspace.item.090.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.090.title',
                                   'صورتحساب و خدمات مهمان',
                                   branchBase + '/hospitality/folio',
                                   FileText,
                               ),
-                              shortcut(locale, 'workspace.item.091.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.091.title',
                                   'کارها و وضعیت آماده‌سازی اتاق‌ها',
                                   branchBase + '/hospitality/housekeeping',
                                   ClipboardList,
                               ),
-                              shortcut(locale, 'workspace.item.092.title',
+                              shortcut(
+                                  locale,
+                                  'workspace.item.092.title',
                                   'تحلیل رزرو، اشغال و درآمد',
                                   branchBase + '/hospitality/reports',
                                   BarChart3,
@@ -803,12 +1026,16 @@ export function buildShortcutGroups(
 
         if (workspace.canViewWorkspaceSettings) {
             administration.push(
-                shortcut(locale, 'workspace.item.093.title',
+                shortcut(
+                    locale,
+                    'workspace.item.093.title',
                     'مشخصات و پیکربندی محیط کاری',
                     workspaceBase + '/settings',
                     Settings,
                 ),
-                shortcut(locale, 'workspace.item.094.title',
+                shortcut(
+                    locale,
+                    'workspace.item.094.title',
                     'اطلاعات هویتی و مشخصات کسب‌وکار',
                     workspaceBase + '/organization',
                     Building2,
@@ -818,7 +1045,9 @@ export function buildShortcutGroups(
 
         if (workspace.canViewBranches) {
             administration.push(
-                shortcut(locale, 'workspace.item.095.title',
+                shortcut(
+                    locale,
+                    'workspace.item.095.title',
                     'شعب، موقعیت‌ها و اطلاعات عملیاتی',
                     workspaceBase + '/branches',
                     GitBranch,
@@ -828,7 +1057,9 @@ export function buildShortcutGroups(
 
         if (workspace.canViewMembers) {
             administration.push(
-                shortcut(locale, 'workspace.item.096.title',
+                shortcut(
+                    locale,
+                    'workspace.item.096.title',
                     'اعضای فضا، دعوت‌ها و نقش‌ها',
                     workspaceBase + '/members',
                     Users,
@@ -837,7 +1068,9 @@ export function buildShortcutGroups(
 
             if (branchManagementBase) {
                 administration.push(
-                    shortcut(locale, 'workspace.item.097.title',
+                    shortcut(
+                        locale,
+                        'workspace.item.097.title',
                         'مدیریت کارمندان و دسترسی همان شعبه',
                         branchManagementBase + '/members',
                         Users,
@@ -848,7 +1081,9 @@ export function buildShortcutGroups(
 
         if (workspace.canReadOperations && branchManagementBase) {
             administration.push(
-                shortcut(locale, 'workspace.item.098.title',
+                shortcut(
+                    locale,
+                    'workspace.item.098.title',
                     'مشاهده و پیگیری انتقال کالا میان شعب',
                     branchManagementBase + '/transfers',
                     Boxes,
@@ -858,7 +1093,9 @@ export function buildShortcutGroups(
 
         if (workspace.canViewReports && workspace.canViewBranches) {
             administration.push(
-                shortcut(locale, 'workspace.item.099.title',
+                shortcut(
+                    locale,
+                    'workspace.item.099.title',
                     'مرور عملکرد و وضعیت شعب',
                     workspaceBase + '/branch-reports',
                     BarChart3,
@@ -870,7 +1107,10 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'administration',
                 title: translate(locale, 'workspace.group.14.title'),
-                description: normalizeLocale(locale) === 'fa' ? 'پیکربندی، شعب، اعضا و گزارش‌های سازمانی' : '',
+                description:
+                    normalizeLocale(locale) === 'fa'
+                        ? 'پیکربندی، شعب، اعضا و گزارش‌های سازمانی'
+                        : '',
                 items: administration,
             });
         }
@@ -999,7 +1239,10 @@ export function AppTopNavigation({
     }
 
     return (
-        <header dir={direction} className="lenya-app-nav sticky top-0 z-40 w-full">
+        <header
+            dir={direction}
+            className="lenya-app-nav sticky top-0 z-40 w-full"
+        >
             <a className="lenya-app-skip-link" href="#main-content">
                 رفتن به محتوای اصلی
             </a>
