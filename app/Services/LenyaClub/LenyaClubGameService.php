@@ -5,6 +5,7 @@ namespace App\Services\LenyaClub;
 use App\Models\LenyaClubGameAttempt;
 use App\Models\LenyaClubGameScenario;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -92,6 +93,10 @@ final class LenyaClubGameService
         return DB::transaction(function () use ($user, $gameKey): LenyaClubGameAttempt {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
 
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot start Lenya Club games.');
+            }
+
             $active = $this->activeAttempt($lockedUser, $gameKey);
 
             if ($active) {
@@ -148,6 +153,11 @@ final class LenyaClubGameService
     {
         return DB::transaction(function () use ($user, $attempt, $answerCode): LenyaClubGameAttempt {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot submit Lenya Club game attempts.');
+            }
+
             $lockedAttempt = LenyaClubGameAttempt::query()
                 ->with('scenario')
                 ->whereKey($attempt->getKey())
