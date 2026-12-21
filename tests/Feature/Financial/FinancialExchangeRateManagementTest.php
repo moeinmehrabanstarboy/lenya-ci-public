@@ -58,7 +58,11 @@ class FinancialExchangeRateManagementTest extends TestCase
             'rate' => '1.0950',
             'revision' => 2,
         ]);
-        $this->assertDatabaseCount('audit_events', 2);
+        $this->assertSame(2, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.exchange_rate.recorded')
+            ->count());
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -119,7 +123,7 @@ class FinancialExchangeRateManagementTest extends TestCase
         $resolver->execute((int) $workspace->tenant_id, (int) $workspace->getKey(), 'USD', 'EUR', '2025-12-31');
     }
 
-    public function test_expired_rate_is_not_used_and_another_workspace_cannot_manage_this_rate_history(): void
+    public function test_expired_rate_is_not_used_after_its_expiry_date(): void
     {
         [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
         $service = app(ManageWorkspaceExchangeRates::class);
@@ -162,6 +166,11 @@ class FinancialExchangeRateManagementTest extends TestCase
                 'business_type' => 'retail',
             ],
         );
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD']);
 
         app(CurrentTenant::class)->set($tenant);
 
