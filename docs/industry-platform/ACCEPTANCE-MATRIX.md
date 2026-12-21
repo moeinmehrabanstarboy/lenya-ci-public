@@ -210,3 +210,17 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - The workspace-configured duration ceiling (5–480 minutes) is checked by the server before an administrative appointment is confirmed.
 - The default is the existing domain maximum. Only the appointment duration is affected; no clinical content or direct identity/contact fields are introduced.
 - The authored feature regression checks rejection above the setting and a successful correction/confirmation within the limit; it has not been executed.
+
+
+## Industry Pack 1.16.0–1.25.0 — added acceptance
+
+- Car wash: optional bay assignment, wash-staff and service-price evidence are checked at their respective workflow boundaries.
+- After-sales: warranty, inspection and resolution references can be required before the relevant support-case stages.
+- Stone processing: dimensions or recorded area can be required before quotation, and a quality-check reference before ready status; no machine settings are collected.
+- Print/HVAC: print file and promised delivery references before approval, finishing selection before finishing; HVAC site, equipment and technician references at scheduling/inspection/service stages.
+- Catering: menu, preparation and food-safety references can be required before confirmation/preparation/ready.
+- General manufacturing: actual quantity (including zero) and quality reference can be required before release.
+- Contracting: due date, valuation and approval references can be required before approval/certification/completion.
+- Insurance: one administrative schema supports policy/claim document gates and issuance quote/commission/installment references. Claims remain administratively linked to a same-branch policy.
+- All toggles default off. They are server-enforced. Automated underwriting, coverage calculations and financial execution are not part of acceptance.
+- Corresponding regression tests are authored and remain unexecuted pending the final validation stage.

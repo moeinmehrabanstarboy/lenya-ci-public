@@ -137,3 +137,10 @@ Hair-salon workspaces can limit appointment duration and optionally require sche
 ### Administrative medical appointment setting in 1.15.0
 
 Medical-practice workspaces can configure the maximum duration of an administrative appointment within the domain's existing 5–480 minute range. The server checks the limit before confirmation. No patient identity, clinical notes, diagnoses, prescriptions or contact details are added.
+
+
+### Operational settings expanded in 1.16.0–1.25.0
+
+The Industry Pack now includes further optional, server-enforced controls for car washes, after-sales support, stone work, print/copy shops, HVAC service, catering, general manufacturing, contracting and insurance administration. Evidence references are checked at workflow transitions; default settings preserve existing behavior.
+
+Insurance settings remain administrative: they can require references to insurer quotes, commission policies, policy documents, installment plans, claim documentation and insurer decisions. Lenya does not calculate underwriting, coverage, payouts or external settlements through this workflow.

@@ -1417,3 +1417,16 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Unit tests cover profile mapping, schema IDs/defaults and range limits; workflow feature tests cover the new lifecycle gates. No tests were executed.
 - No new DB migration was required. No changes to `development` or `main`; PR remains Draft/open/unmerged.
 - Next: review additional domain gaps and integrations without running the final verification matrix yet.
+
+
+## Industry Pack operational evidence and insurance consolidation — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`; source HEAD before this documentation update: `88e4133a694cf1682953259f7cb732f74412d213`; trusted manifest version: `1.25.0`.
+- Added settings and workflow gates for car wash, after-sales, stone processing, print/copy, HVAC, catering, general manufacturing and contracting; see `IMPLEMENTATION-ROADMAP.md` and `TRACEABILITY-MATRIX.md`.
+- Insurance work is unified under `insurance_agency.administration`. The schema contains six optional evidence controls: policy reference before activation; documentation before claim submission; insurer decision before claim closure; insurer quote and commission-policy references before issuance; installment-plan reference before activation.
+- Added `insurer_quote_reference` to the server-owned policy record schema. No underwriting, coverage calculation, premium calculation, payout execution or GL posting is introduced.
+- Removed the temporary duplicate `insurance_agency.policies` schema and match entry; there is one insurance settings schema ID and one registry mapping.
+- Updated manifest version expectations to use the trusted configured value. Updated the schema-ID unit expectation against all registered schema IDs.
+- Unit/Feature regression coverage has been authored for the new controls but remains unexecuted. Format/static/frontend/SQLite/MySQL/security/browser acceptance all remain deferred.
+- Observed protected refs: `development=abdd55484c8502d63508554e6a93f324cce50d04`; `main=0339f608ea3055254128e7008210a1311838a14d`. No modification or integration was attempted. PR #174 remains Draft/open/unmerged.
+- Next: continue rental, fixed-asset, procurement and inventory/ledger handoff work; final validation remains a single later phase.

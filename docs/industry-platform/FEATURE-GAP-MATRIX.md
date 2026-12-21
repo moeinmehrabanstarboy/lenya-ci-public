@@ -125,3 +125,10 @@ The Rental read model omits money fields without `finance.view`/`finance.manage`
 - `commercial.medical_practice` maps to `medical_practice.administrative_appointments`.
 - The Workspace maximum appointment duration is bounded to the existing catalog range of 5–480 minutes and enforced before `confirmed`.
 - `privacy_mode=administrative_only` remains unchanged; no clinical data, diagnosis, prescription or direct patient identity/contact data is collected by the new setting.
+
+
+## Expanded operational controls — Industry Pack 1.16.0–1.25.0
+
+The branch now has additional server-owned settings schemas for car wash, after-sales, stone processing, print/copy, HVAC, catering, general manufacturing and contracting, plus one consolidated insurance-administration schema. These apply optional reference/evidence gates at the relevant lifecycle transitions. Defaults preserve earlier workflows.
+
+Insurance controls cover policy issuance evidence (insurer quote and commission-policy references), policy activation (policy and optional installment-plan reference), and claim submission/closure (documentation and insurer decision references). The work does not calculate premiums, coverage, underwriting or payouts.

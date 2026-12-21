@@ -255,3 +255,19 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 2. Enforce the configured limit when an administrative appointment is confirmed; default behavior matches the existing catalog maximum.
 3. Keep medical data boundaries unchanged: no diagnosis, prescription, clinical notes, patient identity, or contact details were added. The workflow remains administrative-only.
 4. Add profile mapping, default/range unit coverage and a revision-aware feature regression. Tests remain unexecuted.
+
+
+## Delivered increments — Industry Pack 1.16.0–1.25.0
+
+- **1.16.0 — Car wash:** optional bay assignment before `assigned`, wash-staff reference and service-price reference before `in_service`.
+- **1.17.0 — After-sales:** optional warranty reference before triage, inspection summary before service, and resolution type before `ready`.
+- **1.18.0 — Stone processing:** optional measurement basis before quotation and quality-check reference before `ready`; no machine/toolpath controls.
+- **1.19.0 — Print and HVAC:** print file/promised-date evidence before approval and finishing type before finishing; HVAC site location before scheduling, equipment reference before inspection and technician before service.
+- **1.20.0 — Catering:** menu reference before confirmation, preparation reference before preparation and food-safety check reference before `ready`.
+- **1.21.0 — General manufacturing:** optionally require actual output (including an explicit zero) and a quality-check reference before release.
+- **1.22.0 — Contracting:** optionally require due date before approval, valuation reference before certification and approval reference before completion.
+- **1.23.0 — Insurance administration:** a single `insurance_agency.administration` schema can require policy reference before activation, claim documentation before submission and insurer decision before claim closure.
+- **1.24.0–1.25.0 — Insurance issuance:** add insurer quote reference and commission-policy reference gates before issuance, plus an installment-plan reference gate before activation. Consolidate these into the existing insurance administration schema (no duplicate profile mapping/schema).
+- All controls are data-only, server-owned and optional by default. No automated underwriting, coverage calculation, accounting settlement, machine control or hazardous-material handling is introduced.
+- Registry schema-ID expectations now enumerate every registered schema. Manifest version assertions compare with the trusted configured version instead of pinning old release literals.
+- New Unit/Feature regressions are authored but not executed. The consolidated final validation matrix remains open.

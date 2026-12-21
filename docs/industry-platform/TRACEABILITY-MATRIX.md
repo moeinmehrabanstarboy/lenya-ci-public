@@ -91,3 +91,20 @@ The recycling setting is limited to the catalog's allow-listed non-hazardous mat
 | `commercial.medical_practice` | `medical_practice.administrative_appointments` | maximum duration before administrative appointment `confirmed` |
 
 The medical-practice feature remains administrative-only; this schema does not add patient identity, clinical notes, diagnoses or prescriptions.
+
+
+## Profile settings traceability — 1.16.0–1.25.0
+
+| Workspace profile / family | Settings schema | Server-enforced boundary |
+|---|---|---|
+| `commercial.car_wash` | `car_wash.operations` | optional bay before assignment; staff and service-price references before service |
+| `commercial.after_sales` | `after_sales.operations` | warranty before triage; inspection before service; resolution before ready |
+| `industrial.stone_processing` | `stone_processing.operations` | dimension/area basis before quotation; quality reference before ready |
+| `commercial.print_copy_center` | `print_service.operations` | file and promised date before approval; finishing type before finishing |
+| `commercial.heating_cooling` | `hvac_service.operations` | site before scheduling; equipment before inspection; technician before service |
+| `commercial.catering` | `catering_service.operations` | menu before confirmation; prep reference before preparation; food-safety check before ready |
+| `industrial.workshop`, `industrial.production_unit` | `general_manufacturing.production` | actual output and quality reference before release |
+| `contracting.independent`, `contracting.company` | `contracting_projects.workflow` | due date before approval; valuation before certification; approval evidence before completion |
+| `commercial.insurance_agency` | `insurance_agency.administration` | quote/commission references before issuance; policy/installment references before activation; documentation before claim submission; insurer decision before closure |
+
+All settings are data-only, bounded and optional by default. Insurance records are administrative evidence only and do not implement underwriting or payout calculations.
