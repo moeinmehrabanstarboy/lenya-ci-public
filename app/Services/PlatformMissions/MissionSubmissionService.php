@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UserMissionProgress;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\Storage\TenantStorageQuotaService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -44,6 +45,11 @@ final class MissionSubmissionService
             &$previousEvidencePath,
         ): UserMissionProgress {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot submit platform missions.');
+            }
+
             $lockedMission = PlatformMission::query()->whereKey($mission->getKey())->lockForUpdate()->firstOrFail();
 
             if (! $lockedMission->isAvailableAt() || $lockedMission->mission_type === 'event'
@@ -207,14 +213,33 @@ final class MissionSubmissionService
             ->firstOrFail();
 
         return DB::transaction(function () use ($candidate, $reviewer, $decision, $reason): UserMissionProgress {
-            // Keep the same lock order as submission/evaluation: user, mission, progress.
-            $lockedUser = User::query()->whereKey($candidate->user_id)->lockForUpdate()->firstOrFail();
+            // Lock the subject and reviewer accounts in deterministic ID order before
+            // locking the mission/progress rows, preventing stale disabled-state checks.
+            $accounts = User::query()
+                ->whereIn('id', [$candidate->user_id, $reviewer->getKey()])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+            $lockedUser = $accounts->get($candidate->user_id);
+            $lockedReviewer = $accounts->get($reviewer->getKey());
+
+            if (! $lockedUser || ! $lockedReviewer || $lockedReviewer->disabled_at !== null) {
+                throw new AuthorizationException('An enabled reviewer account is required to review platform missions.');
+            }
+
             $mission = PlatformMission::query()->whereKey($candidate->platform_mission_id)->lockForUpdate()->firstOrFail();
             $lockedProgress = UserMissionProgress::query()
                 ->whereKey($candidate->getKey())
                 ->where('user_id', $lockedUser->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($decision === 'approve' && $lockedUser->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'submission' => 'حساب کاربر غیرفعال است؛ تا فعال‌سازی دوباره، پاداش مأموریت قابل تأیید نیست.',
+                ]);
+            }
 
             if ($lockedProgress->status !== 'submitted') {
                 throw ValidationException::withMessages(['submission' => 'این درخواست قبلاً بررسی شده یا قابل بررسی نیست.']);
