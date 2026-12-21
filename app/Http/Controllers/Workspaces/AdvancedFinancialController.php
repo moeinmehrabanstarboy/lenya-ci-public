@@ -132,6 +132,30 @@ class AdvancedFinancialController extends Controller
         );
     }
 
+    public function closeBankReconciliationRun(
+        Workspace $workspace,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'period_start' => ['required', 'date_format:Y-m-d'],
+            'period_end' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_start'],
+            'opening_statement_balance' => ['required', 'numeric', 'decimal:0,4'],
+            'closing_statement_balance' => ['required', 'numeric', 'decimal:0,4'],
+            'discrepancy_reason' => ['nullable', 'string', 'min:10', 'max:1000'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $runId = $documents->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'دوره تطبیق بانکی ثبت شد. شناسه گزارش: '.$runId);
+    }
+
     public function importBankTransactions(Workspace $workspace, Request $request, FinancialDocumentService $documents): RedirectResponse
     {
         $data = $request->validate([
