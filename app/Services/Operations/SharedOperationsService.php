@@ -2610,6 +2610,8 @@ class SharedOperationsService
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
                 || DB::table('operations_stocktake_items')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
+                || DB::table('operations_stocktake_session_items')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
                 || DB::table('branch_operation_transfer_items')->where('tenant_id', $tenant->id)
                     ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
                 || DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)
@@ -5224,21 +5226,31 @@ class SharedOperationsService
                     && in_array((int) $session->branch_id, array_map('intval', $page['inventoryManageBranchIds'] ?? []), true)));
 
         $scan = trim((string) $scan);
-        $itemsQuery = DB::table('operations_stocktake_session_items')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspaceId)
-            ->where('session_id', $sessionId);
+        $itemsQuery = DB::table('operations_stocktake_session_items as items')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'items.product_id')
+                    ->on('products.tenant_id', '=', 'items.tenant_id')
+                    ->on('products.workspace_id', '=', 'items.workspace_id');
+            })
+            ->where('items.tenant_id', $tenant->getKey())
+            ->where('items.workspace_id', $workspaceId)
+            ->where('items.session_id', $sessionId)
+            ->select([
+                'items.*',
+                'products.tracking_mode as product_tracking_mode',
+                'products.requires_expiry_date as product_requires_expiry_date',
+            ]);
 
         if ($scan !== '') {
             $barcodeExists = (clone $itemsQuery)
-                ->where('barcode_snapshot', $scan)
+                ->where('items.barcode_snapshot', $scan)
                 ->exists();
-            $itemsQuery->where($barcodeExists ? 'barcode_snapshot' : 'sku_snapshot', $scan);
+            $itemsQuery->where($barcodeExists ? 'items.barcode_snapshot' : 'items.sku_snapshot', $scan);
         }
 
         $items = $itemsQuery
-            ->orderBy('product_name_snapshot')
-            ->orderBy('id')
+            ->orderBy('items.product_name_snapshot')
+            ->orderBy('items.id')
             ->paginate(50)
             ->withQueryString();
 
@@ -5320,6 +5332,8 @@ class SharedOperationsService
                 'name' => (string) $item->product_name_snapshot,
                 'sku' => $item->sku_snapshot,
                 'barcode' => $item->barcode_snapshot,
+                'trackingMode' => (string) ($item->product_tracking_mode ?? 'none'),
+                'requiresExpiryDate' => (bool) ($item->product_requires_expiry_date ?? false),
                 'unitId' => $item->unit_id_snapshot === null ? null : (int) $item->unit_id_snapshot,
                 'unitName' => $item->unit_name_snapshot,
                 'unitSymbol' => $item->unit_symbol_snapshot,

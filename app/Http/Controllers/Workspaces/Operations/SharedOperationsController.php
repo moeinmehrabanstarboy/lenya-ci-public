@@ -564,6 +564,10 @@ class SharedOperationsController extends Controller
             'revision' => ['required', 'integer', 'min:1'],
             'final_quantity' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
             'final_note' => ['required', 'string', 'min:3', 'max:500'],
+            'lot_number' => ['nullable', 'string', 'max:100'],
+            'serial_numbers' => ['nullable', 'array', 'max:1000'],
+            'serial_numbers.*' => ['required', 'string', 'min:1', 'max:100', 'distinct'],
+            'expires_on' => ['nullable', 'date_format:Y-m-d'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
@@ -599,6 +603,10 @@ class SharedOperationsController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer', 'distinct'],
             'items.*.counted_quantity' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            'items.*.lot_number' => ['nullable', 'string', 'max:100'],
+            'items.*.serial_numbers' => ['nullable', 'array', 'max:1000'],
+            'items.*.serial_numbers.*' => ['required', 'string', 'min:1', 'max:100', 'distinct'],
+            'items.*.expires_on' => ['nullable', 'date_format:Y-m-d'],
             'items.*.note' => ['nullable', 'string', 'max:255'],
         ]);
         $this->operations->recordStocktake($workspace, $request->user(), $data);
