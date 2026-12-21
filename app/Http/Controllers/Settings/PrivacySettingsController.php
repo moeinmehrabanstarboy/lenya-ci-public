@@ -54,6 +54,13 @@ final class PrivacySettingsController extends Controller
             ->map(static fn (object $row): array => (array) $row)
             ->all();
 
+        $personalTenantOwnerships = DB::table('tenants')
+            ->where('personal_owner_id', $userId)
+            ->orderBy('id')
+            ->get(['id', 'name', 'personal_owner_id', 'created_at'])
+            ->map(static fn (object $row): array => (array) $row)
+            ->all();
+
         $workspaceMemberships = DB::table('workspace_user as memberships')
             ->join('workspaces', function ($join): void {
                 $join->on('workspaces.id', '=', 'memberships.workspace_id')
@@ -166,6 +173,7 @@ final class PrivacySettingsController extends Controller
             ],
             'tenant_memberships' => $tenantMemberships,
             'created_tenants' => $createdTenants,
+            'personal_tenant_ownerships' => $personalTenantOwnerships,
             'workspace_memberships' => $workspaceMemberships,
             'branch_memberships' => $branchMemberships,
             'usage_analytics' => [
