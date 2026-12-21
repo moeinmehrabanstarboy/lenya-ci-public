@@ -7,6 +7,10 @@ export type OnboardingStep =
 const inFlightSteps = new Set<OnboardingStep>();
 const completedStepsThisSession = new Set<OnboardingStep>();
 
+export function forgetOnboardingStepCompletion(step: OnboardingStep): void {
+    completedStepsThisSession.delete(step);
+}
+
 /**
  * Mark an onboarding step complete only after the product action or page visit
  * that fulfills it has actually succeeded. Server preferences remain the
