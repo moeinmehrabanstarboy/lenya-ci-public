@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Operations\SharedOperationsService;
+use App\Support\Operations\Decimal;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -148,7 +149,9 @@ class StagedStocktakeTest extends TestCase
         $review = $service->stagedStocktakeShowData($workspace->getKey(), $sessionId, $owner);
         $reviewItem = $review['items']->items()[0];
         $this->assertSame('5.0000', $reviewItem['systemQuantity']);
-        $this->assertSame(['7.0000', '8.0000'], array_column($reviewItem['roundCounts'], 'quantity'));
+        $this->assertCount(2, $reviewItem['roundCounts']);
+        $this->assertSame(0, Decimal::compare('7.0000', $reviewItem['roundCounts'][0]['quantity']));
+        $this->assertSame(0, Decimal::compare('8.0000', $reviewItem['roundCounts'][1]['quantity']));
         $this->assertSame('review', $review['session']['status']);
 
         $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, (int) $item->id, $owner, [
@@ -310,6 +313,103 @@ class StagedStocktakeTest extends TestCase
             'status' => 'counting',
             'active_round' => 2,
         ]);
+    }
+
+    public function test_staged_stocktake_rolls_back_every_delta_when_one_item_hits_reserved_stock(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اتمی بودن نهایی‌سازی موجودی');
+        $service = app(SharedOperationsService::class);
+        $firstProduct = $this->product($owner, $workspace, 'STAGED-ATOMIC-A');
+        $secondProduct = $this->product($owner, $workspace, 'STAGED-ATOMIC-B');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STAGED-ATOMIC-WH');
+        $this->receiveOpeningStock($service, $workspace, $owner, $firstProduct, $warehouseId, '3.0000');
+        $this->receiveOpeningStock($service, $workspace, $owner, $secondProduct, $warehouseId, '3.0000');
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'آزمون rollback اتمیک',
+            'rounds_required' => 1,
+            'idempotency_key' => 'staged-session-atomic-rollback',
+        ]);
+        $items = DB::table('operations_stocktake_session_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->orderBy('product_id')
+            ->get()
+            ->keyBy('product_id');
+
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, (int) $items[$firstProduct]->id, $owner, [
+            'counted_quantity' => '4.0000',
+            'idempotency_key' => 'staged-atomic-count-first',
+        ]);
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, (int) $items[$secondProduct]->id, $owner, [
+            'counted_quantity' => '0.0000',
+            'idempotency_key' => 'staged-atomic-count-second',
+        ]);
+
+        $session = DB::table('operations_stocktake_sessions')->where('id', $sessionId)->first();
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, (int) $session->revision);
+
+        $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, (int) $items[$firstProduct]->id, $owner, [
+            'revision' => 1,
+            'final_quantity' => '4.0000',
+            'final_note' => 'افزایش موجودی پس از شمارش تأیید شد',
+            'idempotency_key' => 'staged-atomic-approve-first',
+        ]);
+        $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, (int) $items[$secondProduct]->id, $owner, [
+            'revision' => 1,
+            'final_quantity' => '0.0000',
+            'final_note' => 'کاهش کامل موجودی فیزیکی تأیید شد',
+            'idempotency_key' => 'staged-atomic-approve-second',
+        ]);
+
+        // Simulate a reservation arriving after review but before final posting.
+        DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $secondProduct)
+            ->update(['reserved_quantity' => '1.0000']);
+
+        $movementCountBefore = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        try {
+            $service->completeStagedStocktake($workspace->getKey(), $sessionId, $owner);
+            $this->fail('A reserved-stock conflict on one item must roll back every stocktake delta.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_stocktake_sessions', [
+            'id' => $sessionId,
+            'status' => 'review',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $firstProduct,
+            'quantity' => '3.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $secondProduct,
+            'quantity' => '3.0000',
+            'reserved_quantity' => '1.0000',
+        ]);
+        $this->assertSame(
+            $movementCountBefore,
+            DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+        );
     }
 
     public function test_staged_stocktake_count_and_event_history_reject_direct_mutation(): void
