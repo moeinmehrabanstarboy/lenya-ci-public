@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import InputError from '@/components/input-error';
@@ -142,6 +142,9 @@ export default function WorkspaceChequesPage() {
         branch_id: props.filters.branch_id?.toString() ?? '',
         per_page: props.pagination.perPage.toString(),
     });
+    const [transitioningChequeId, setTransitioningChequeId] = useState<
+        number | null
+    >(null);
     const chequeFilterValidation = useSmartFormValidation(
         filterForm.data,
         {
@@ -594,6 +597,9 @@ export default function WorkspaceChequesPage() {
     }
 
     function transition(item: Cheque, status: string) {
+        if (!props.canManage || transitioningChequeId !== null) return;
+
+        setTransitioningChequeId(item.id);
         router.post(
             '/workspaces/' +
                 props.workspace.id +
@@ -601,7 +607,10 @@ export default function WorkspaceChequesPage() {
                 item.id +
                 '/transition',
             { status },
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onFinish: () => setTransitioningChequeId(null),
+            },
         );
     }
     const errorList = [
@@ -2696,10 +2705,13 @@ export default function WorkspaceChequesPage() {
                                     ).map((status) => (
                                         <button
                                             key={status}
+                                            type="button"
+                                            disabled={transitioningChequeId !== null}
+                                            aria-busy={transitioningChequeId === item.id}
                                             onClick={() =>
                                                 transition(item, status)
                                             }
-                                            className="rounded-md border px-3 py-2 text-sm"
+                                            className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
                                         >
                                             {statusLabels[status]}
                                         </button>
