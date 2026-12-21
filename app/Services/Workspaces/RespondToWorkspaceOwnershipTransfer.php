@@ -47,6 +47,11 @@ class RespondToWorkspaceOwnershipTransfer
                 throw new AuthorizationException('Only the intended recipient can respond to this ownership transfer.');
             }
 
+            $recipient = User::query()
+                ->whereKey($recipient->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             if ($lockedTransfer->status !== 'pending') {
                 throw ValidationException::withMessages([
                     'ownership' => 'این درخواست دیگر در انتظار پاسخ نیست.',
