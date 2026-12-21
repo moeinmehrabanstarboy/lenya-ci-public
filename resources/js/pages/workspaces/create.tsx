@@ -52,6 +52,12 @@ type IndustryPackOption = {
     description: string;
     required_modules: string[];
     optional_modules: string[];
+    dependencies: {
+        id: string;
+        version?: string;
+        minimum_version?: string;
+        maximum_version?: string;
+    }[];
     capabilities: string[];
     routes: string[];
     navigation: string[];
@@ -182,6 +188,7 @@ export default function CreateBusinessWorkspace() {
             profile.id !== 'commercial.legacy',
     );
     const [activeStep, setActiveStep] = useState(0);
+    const [quotaAcknowledged, setQuotaAcknowledged] = useState(false);
     const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
 
     function goToStep(targetStep: number) {
@@ -232,6 +239,7 @@ export default function CreateBusinessWorkspace() {
 
         const pack = industryPacks.find((item) => item.profile_id === profile.id);
 
+        setQuotaAcknowledged(false);
         setData({
             ...data,
             workspace_profile: profile.id,
@@ -263,7 +271,12 @@ export default function CreateBusinessWorkspace() {
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!processing && canCreate && selectedPack?.platform_compatible) {
+        if (
+            !processing
+            && canCreate
+            && selectedPack?.platform_compatible
+            && quotaAcknowledged
+        ) {
             post('/workspaces/business', {
                 preserveScroll: true,
                 onError: (serverErrors) => {
@@ -983,6 +996,156 @@ export default function CreateBusinessWorkspace() {
                                         </div>
                                     ))}
                                 </dl>
+                                {selectedPack && (
+                                    <section
+                                        aria-label="بازبینی بسته صنفی و وابستگی‌ها"
+                                        className="space-y-3 rounded-xl border p-4"
+                                    >
+                                        <header>
+                                            <h3 className="font-semibold">
+                                                خلاصه بسته و امکانات فعال
+                                            </h3>
+                                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                                این خلاصه بر اساس مانیفست معتبر سمت سرور تهیه شده است.
+                                            </p>
+                                        </header>
+                                        <dl className="grid gap-3 sm:grid-cols-2">
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <dt className="text-xs text-muted-foreground">
+                                                    بسته و نسخه
+                                                </dt>
+                                                <dd className="mt-1 text-sm font-medium">
+                                                    {selectedPack.name} · {selectedPack.version}
+                                                </dd>
+                                            </div>
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <dt className="text-xs text-muted-foreground">
+                                                    حداقل نسخه پلتفرم
+                                                </dt>
+                                                <dd className="mt-1 text-sm font-medium">
+                                                    {selectedPack.min_platform_version}
+                                                    {selectedPack.platform_compatible
+                                                        ? ' · سازگار'
+                                                        : ' · نیازمند ارتقا'}
+                                                </dd>
+                                            </div>
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <dt className="text-xs text-muted-foreground">
+                                                    ماژول‌های الزامی
+                                                </dt>
+                                                <dd className="mt-1 text-sm">
+                                                    {selectedPack.required_modules.length > 0
+                                                        ? selectedPack.required_modules.map((module) => moduleLabels.get(module) ?? module).join('، ')
+                                                        : 'موردی ثبت نشده است'}
+                                                </dd>
+                                            </div>
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <dt className="text-xs text-muted-foreground">
+                                                    ماژول‌های اختیاری انتخاب‌شده
+                                                </dt>
+                                                <dd className="mt-1 text-sm">
+                                                    {data.optional_modules.length > 0
+                                                        ? data.optional_modules.map((module) => moduleLabels.get(module) ?? module).join('، ')
+                                                        : 'هیچ‌کدام'}
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                        <div className="rounded-lg bg-muted/40 p-3">
+                                            <p className="text-xs font-semibold">
+                                                وابستگی‌های بین‌بسته‌ای
+                                            </p>
+                                            {selectedPack.dependencies.length > 0 ? (
+                                                <ul className="mt-2 space-y-2">
+                                                    {selectedPack.dependencies.map((dependency) => {
+                                                        const dependencyPack = industryPacks.find(
+                                                            (pack) => pack.id === dependency.id,
+                                                        );
+                                                        const constraint = dependency.version
+                                                            ? `نسخه دقیق ${dependency.version}`
+                                                            : `از ${dependency.minimum_version} تا پیش از ${dependency.maximum_version}`;
+
+                                                        return (
+                                                            <li key={dependency.id} className="text-sm">
+                                                                <span className="font-medium">
+                                                                    {dependencyPack?.name ?? dependency.id}
+                                                                </span>
+                                                                <span className="text-muted-foreground">
+                                                                    {' '}· {constraint}
+                                                                    {dependencyPack
+                                                                        ? ` · نسخه ثبت‌شده ${dependencyPack.version}`
+                                                                        : ' · وابستگی خارج از فهرست قابل انتخاب'}
+                                                                </span>
+                                                            </li>
+                                                        );
+                                                    })}
+                                                </ul>
+                                            ) : (
+                                                <p className="mt-1 text-sm text-muted-foreground">
+                                                    برای این بسته وابستگی به بسته صنفی دیگری در مانیفست ثبت نشده است.
+                                                </p>
+                                            )}
+                                        </div>
+                                    </section>
+                                )}
+                                <section
+                                    aria-label="تأیید سهمیه پلن"
+                                    className="space-y-3 rounded-xl border p-4"
+                                >
+                                    <header>
+                                        <h3 className="font-semibold">
+                                            وضعیت پلن و ظرفیت ایجاد فضای کسب‌وکار
+                                        </h3>
+                                        <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                            این وضعیت پیش‌نمایش فعلی اشتراک است؛ سهمیه و اعتبار اشتراک هنگام ثبت نیز در سمت سرور و داخل تراکنش دوباره بررسی می‌شود.
+                                        </p>
+                                    </header>
+                                    <WorkspaceQuotaNotice
+                                        planName={subscription?.plan.name}
+                                        used={quota?.used ?? 0}
+                                        limit={quota?.limit ?? null}
+                                        canCreate={canCreate}
+                                        mode={quota?.mode ?? 'none'}
+                                    />
+                                    <dl className="grid gap-3 sm:grid-cols-2">
+                                        <div className="rounded-lg bg-muted/40 p-3">
+                                            <dt className="text-xs text-muted-foreground">
+                                                پلن فعال
+                                            </dt>
+                                            <dd className="mt-1 text-sm font-medium">
+                                                {subscription?.plan.name ?? 'اشتراک فعال پیدا نشد'}
+                                            </dd>
+                                        </div>
+                                        <div className="rounded-lg bg-muted/40 p-3">
+                                            <dt className="text-xs text-muted-foreground">
+                                                ظرفیت فعلی
+                                            </dt>
+                                            <dd className="mt-1 text-sm font-medium">
+                                                {quota?.mode === 'multi'
+                                                    ? `${(quota?.used ?? 0).toLocaleString('fa-IR')} فضای ساخته‌شده · بدون سقف عددی`
+                                                    : quota?.limit === null || quota?.limit === undefined
+                                                      ? 'سقف عددی در اطلاعات پلن مشخص نشده است'
+                                                      : `${(quota?.used ?? 0).toLocaleString('fa-IR')} از ${quota.limit.toLocaleString('fa-IR')} فضای مجاز`}
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    <label className="flex items-start gap-3 rounded-lg border p-3 text-sm">
+                                        <input
+                                            type="checkbox"
+                                            checked={quotaAcknowledged}
+                                            onChange={(event) => setQuotaAcknowledged(event.target.checked)}
+                                            className="mt-1 size-4 shrink-0 rounded border-input"
+                                            required
+                                        />
+                                        <span className="leading-6">
+                                            وضعیت پلن و ظرفیت نمایش‌داده‌شده را بررسی کردم و تأیید می‌کنم. می‌دانم که هنگام ثبت، اعتبار اشتراک و سهمیه جاری دوباره در سرور کنترل می‌شود.
+                                        </span>
+                                    </label>
+                                    {!quotaAcknowledged && (
+                                        <p className="text-xs text-muted-foreground">
+                                            برای فعال‌شدن ثبت نهایی، تأیید این بخش لازم است.
+                                        </p>
+                                    )}
+                                </section>
                                 {Object.keys(errors).length > 0 && (
                                     <p
                                         role="alert"
@@ -1030,8 +1193,10 @@ export default function CreateBusinessWorkspace() {
                                 <Button
                                     type="submit"
                                     disabled={
-                                        processing ||
-                                        !selectedPack?.platform_compatible
+                                        processing
+                                        || !selectedPack?.platform_compatible
+                                        || !canCreate
+                                        || !quotaAcknowledged
                                     }
                                 >
                                     {processing
