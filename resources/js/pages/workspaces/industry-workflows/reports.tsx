@@ -4,6 +4,7 @@ import { ArrowRight, CalendarClock, ClipboardList, AlertCircle, TrendingUp } fro
 
 type Trend = { date: string; count: number };
 type RecordSummary = { key: string; label: string; count: number };
+type QuantitySummary = { recordType: string; recordTypeLabel: string; unit: string; totalQuantity: string; records: number };
 type Item = {
     id: number;
     recordType: string;
@@ -25,6 +26,7 @@ type Props = {
         upcomingScheduled: number;
         recordTypes: RecordSummary[];
         statuses: Record<string, Record<string, number>>;
+        quantityTotals: QuantitySummary[];
     };
     statusLabels: Record<string, string>;
     dailyTrend: Trend[];
@@ -32,6 +34,17 @@ type Props = {
     overdueItems: Item[];
     upcomingItems: Item[];
 };
+
+function formatExactQuantity(value: string): string {
+    const [rawInteger = '0', rawFraction = ''] = String(value).split('.');
+    const negative = rawInteger.startsWith('-');
+    const digits = negative ? rawInteger.slice(1) : rawInteger;
+    const grouped = digits.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '٬');
+    const fraction = rawFraction.replace(/0+$/, '');
+    const formatted = (negative ? '−' : '') + grouped + (fraction ? '٫' + fraction : '');
+
+    return formatted.replace(/\\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
+}
 
 function Metric({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
     return (
@@ -176,6 +189,37 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         </div>
                     )}
                 </section>
+
+                {summary.quantityTotals.length > 0 ? (
+                    <section className="rounded-2xl border bg-card p-4 sm:p-5">
+                        <h2 className="font-semibold">جمع مقادیر عملیاتی به تفکیک نوع و واحد</h2>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            این جمع فقط از فیلدهای صریح مقدار و واحد محاسبه می‌شود؛ مبالغ مالی و جزئیات آزاد در آن دخالت ندارند.
+                        </p>
+                        <div className="mt-3 overflow-x-auto">
+                            <table className="w-full min-w-[32rem] text-sm">
+                                <thead>
+                                    <tr className="border-b text-right text-muted-foreground">
+                                        <th className="py-2">نوع پرونده</th>
+                                        <th className="py-2">مجموع مقدار</th>
+                                        <th className="py-2">واحد</th>
+                                        <th className="py-2">تعداد پرونده</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {summary.quantityTotals.map((row) => (
+                                        <tr key={row.recordType + ':' + row.unit} className="border-b last:border-0">
+                                            <td className="py-3 font-medium">{row.recordTypeLabel}</td>
+                                            <td className="py-3 tabular-nums">{formatExactQuantity(row.totalQuantity)}</td>
+                                            <td className="py-3">{row.unit}</td>
+                                            <td className="py-3 tabular-nums">{row.records.toLocaleString('fa-IR')}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                ) : null}
 
                 <section className="grid gap-4 xl:grid-cols-2">
                     <ItemList title="سررسیدهای گذشته" items={overdueItems} dateKey="dueOn" />
