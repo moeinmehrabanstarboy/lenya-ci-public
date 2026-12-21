@@ -286,6 +286,15 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Regression methods are authored but intentionally unexecuted until final validation.
 
 
+## Multi-stage inter-branch traceability acceptance
+
+- A branch transfer can include lot-tracked and serial-tracked products across distinct source and destination branch warehouses.
+- Shipping moves exact trace units to the generated in-transit warehouse; receiving moves those same identities to the selected destination warehouse.
+- Lot allocation follows FEFO order; lot number and expiry date are preserved. Serial numbers are preserved as individual unit identities.
+- Transfer-out and transfer-in trace events carry the transfer source reference and both warehouse endpoints.
+- Completion is allowed only after the in-transit stock balance is empty; the temporary warehouse is then deactivated.
+- Regression coverage has been authored and remains unexecuted pending final validation.
+
 ## Standalone inventory reservation acceptance
 
 - A standalone reservation may target only an active stock-controlled product with tracking mode `none`, in an active warehouse the actor may manage.
