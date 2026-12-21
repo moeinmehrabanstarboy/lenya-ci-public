@@ -31,6 +31,11 @@ type InertiaPageSnapshot = {
 };
 
 const MODULE_PREFIXES: ReadonlyArray<readonly [string, PlatformModule]> = [
+    ['verticals/personal-finance/', 'personal-finance'],
+    ['verticals/gaming/', 'gaming'],
+    ['verticals/hospitality/', 'hospitality'],
+    ['verticals/restaurant/', 'restaurant'],
+    ['verticals/store/', 'store'],
     ['personal-finance/', 'personal-finance'],
     ['workspaces/manufacturing/', 'manufacturing'],
     ['workspaces/restaurant/', 'restaurant'],
