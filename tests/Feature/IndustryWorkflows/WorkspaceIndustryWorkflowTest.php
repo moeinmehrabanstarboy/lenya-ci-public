@@ -1530,6 +1530,102 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_distribution_stop_quantities_use_exact_precision_and_return_cannot_exceed_delivery(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-QTY-001');
+        $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-QTY-002');
+        $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-QTY-003');
+
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال آزمون دقت مقادیر',
+            'idempotency_key' => 'industry-workflow.distribution-quantity.run.0001',
+            'details' => [
+                'route_name' => 'مسیر آزمون دقت',
+                'driver_name' => 'راننده نمونه',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 3,
+            ],
+        ]);
+
+        $baseStop = [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف آزمون دقت',
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => 1,
+                'customer_reference' => 'CUSTOMER-QTY-001',
+                'order_reference' => 'ORDER-QTY-001',
+                'quantity_delivered' => '0.0001',
+            ],
+        ];
+
+        $stop = $service->create($workspace, $branch, $owner, [
+            ...$baseStop,
+            'idempotency_key' => 'industry-workflow.distribution-quantity.stop.0001',
+        ]);
+        $this->assertSame('0.0001', $stop->details['quantity_delivered']);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $stop,
+                $owner,
+                ['quantity_returned' => '0.0002'],
+                1,
+                'industry-workflow.distribution-quantity.update-over-return.0001',
+            );
+            $this->fail('Returned quantity must not exceed the delivered quantity.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.quantity_returned', $exception->errors());
+        }
+
+        $this->assertSame(1, (int) $stop->fresh()->revision);
+        $this->assertSame('0.0001', $stop->fresh()->details['quantity_delivered']);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                ...$baseStop,
+                'idempotency_key' => 'industry-workflow.distribution-quantity.precision.0001',
+                'details' => [
+                    ...$baseStop['details'],
+                    'stop_sequence' => 2,
+                    'customer_reference' => 'CUSTOMER-QTY-002',
+                    'order_reference' => 'ORDER-QTY-002',
+                    'quantity_delivered' => '0.00001',
+                ],
+            ]);
+            $this->fail('Delivery quantities with more than four decimal places must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.quantity_delivered', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                ...$baseStop,
+                'idempotency_key' => 'industry-workflow.distribution-quantity.return-only.0001',
+                'details' => [
+                    ...$baseStop['details'],
+                    'stop_sequence' => 2,
+                    'customer_reference' => 'CUSTOMER-QTY-003',
+                    'order_reference' => 'ORDER-QTY-003',
+                    'quantity_delivered' => null,
+                    'quantity_returned' => '0.0001',
+                ],
+            ]);
+            $this->fail('A positive return quantity cannot be recorded without a delivered quantity.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.quantity_delivered', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertSame(1, (int) $stop->fresh()->revision);
+    }
+
     public function test_distribution_stops_require_an_open_run_and_unique_in_range_sequences(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
