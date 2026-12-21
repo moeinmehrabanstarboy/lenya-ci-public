@@ -1,0 +1,286 @@
+<?php
+
+namespace Tests\Feature\DataExchange;
+
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\DataExchange\PurchaseOrderDraftImportAdapter;
+use App\Services\DataExchange\SalesOrderDraftImportAdapter;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+final class OrderDraftImportAdapterTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_sales_and_purchase_adapters_create_unposted_single_line_drafts(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $operations = app(SharedOperationsService::class);
+
+        $customer = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'عميل استيراد سفارش فروش',
+            'type' => 'customer',
+        ]);
+        $supplier = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده استيراد سفارش خرید',
+            'type' => 'supplier',
+        ]);
+        $product = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'order-draft-import-product-0001',
+            'sku' => 'ORDER-DRAFT-01',
+            'name' => 'کالای پیش‌نویس',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار سفارش‌های واردشده',
+        ]);
+
+        $sales = new SalesOrderDraftImportAdapter();
+        $salesRow = [
+            'source_reference' => 'ERP-SALE-2026-001',
+            'party_id' => (string) $customer,
+            'warehouse_id' => (string) $warehouse,
+            'currency' => 'USD',
+            'product_id' => (string) $product,
+            'quantity' => '2.0000',
+            'unit_price' => '12.5000',
+        ];
+
+        $this->assertSame([], $sales->validateRow($salesRow, (int) $tenant->getKey(), (int) $workspace->getKey()));
+        $saleResult = $sales->importRow(
+            $operations,
+            (int) $workspace->getKey(),
+            $owner,
+            $salesRow,
+            null,
+            'reject',
+            'data-import-sales-draft-row-001',
+        );
+
+        $this->assertSame('imported', $saleResult['status']);
+        $this->assertDatabaseHas('operations_sales_orders', [
+            'id' => $saleResult['resource_id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'party_id' => $customer,
+            'warehouse_id' => $warehouse,
+            'source_reference' => 'ERP-SALE-2026-001',
+            'status' => 'draft',
+            'currency' => 'USD',
+            'total_amount' => '25.0000',
+            'ledger_entry_id' => null,
+        ]);
+        $this->assertDatabaseHas('operations_sales_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sale_order_id' => $saleResult['resource_id'],
+            'product_id' => $product,
+            'quantity' => '2.0000',
+            'unit_price' => '12.5000',
+        ]);
+
+        $duplicateSale = $sales->findDuplicate(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $salesRow,
+        );
+        $this->assertNotNull($duplicateSale);
+        $skipped = $sales->importRow(
+            $operations,
+            (int) $workspace->getKey(),
+            $owner,
+            $salesRow,
+            $duplicateSale,
+            'skip',
+            'data-import-sales-draft-row-002',
+        );
+        $this->assertSame('skipped', $skipped['status']);
+        $this->assertSame((int) $saleResult['resource_id'], (int) $skipped['resource_id']);
+
+        $purchase = new PurchaseOrderDraftImportAdapter();
+        $purchaseRow = [
+            'source_reference' => 'ERP-PURCHASE-2026-001',
+            'party_id' => (string) $supplier,
+            'warehouse_id' => (string) $warehouse,
+            'currency' => 'EUR',
+            'product_id' => (string) $product,
+            'quantity' => '4.0000',
+            'unit_price' => '8.2500',
+        ];
+
+        $this->assertSame([], $purchase->validateRow($purchaseRow, (int) $tenant->getKey(), (int) $workspace->getKey()));
+        $purchaseResult = $purchase->importRow(
+            $operations,
+            (int) $workspace->getKey(),
+            $owner,
+            $purchaseRow,
+            null,
+            'reject',
+            'data-import-purchase-draft-row-001',
+        );
+
+        $this->assertSame('imported', $purchaseResult['status']);
+        $this->assertDatabaseHas('operations_purchase_orders', [
+            'id' => $purchaseResult['resource_id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'party_id' => $supplier,
+            'warehouse_id' => $warehouse,
+            'source_reference' => 'ERP-PURCHASE-2026-001',
+            'status' => 'draft',
+            'currency' => 'EUR',
+            'total_amount' => '33.0000',
+        ]);
+        $this->assertDatabaseHas('operations_purchase_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'purchase_order_id' => $purchaseResult['resource_id'],
+            'product_id' => $product,
+            'quantity' => '4.0000',
+            'unit_price' => '8.2500',
+        ]);
+
+        $this->assertSame(1, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame(1, DB::table('operations_purchase_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
+    public function test_order_import_rejects_cross_workspace_references_and_does_not_update_existing_orders(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فضای کاری اول');
+        [, $otherTenant, $otherWorkspace] = $this->business('فضای کاری دوم');
+        $operations = app(SharedOperationsService::class);
+
+        $otherProduct = $operations->storeProduct($otherWorkspace->getKey(), $owner, [
+            'idempotency_key' => 'other-workspace-order-product-0001',
+            'sku' => 'OTHER-ORDER-01',
+            'name' => 'کالای فضای دیگر',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $otherWarehouse = $operations->storeWarehouse($otherWorkspace->getKey(), $owner, [
+            'name' => 'انبار فضای دیگر',
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $adapter = new SalesOrderDraftImportAdapter();
+        $foreignRow = [
+            'source_reference' => 'FOREIGN-ERP-SALE-001',
+            'party_id' => '',
+            'warehouse_id' => (string) $otherWarehouse,
+            'currency' => 'USD',
+            'product_id' => (string) $otherProduct,
+            'quantity' => '1.0000',
+            'unit_price' => '2.0000',
+        ];
+
+        $errors = $adapter->validateRow(
+            $foreignRow,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        );
+        $this->assertArrayHasKey('warehouse_id', $errors);
+        $this->assertArrayHasKey('product_id', $errors);
+
+        $customer = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری فضای اول',
+            'type' => 'customer',
+        ]);
+        $product = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'local-order-product-0001',
+            'sku' => 'LOCAL-ORDER-01',
+            'name' => 'کالای فضای اول',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'name' => 'انبار فضای اول',
+        ]);
+
+        $row = [
+            'source_reference' => 'ERP-SALE-REPEAT-001',
+            'party_id' => (string) $customer,
+            'warehouse_id' => (string) $warehouse,
+            'currency' => 'USD',
+            'product_id' => (string) $product,
+            'quantity' => '1.0000',
+            'unit_price' => '5.0000',
+        ];
+        $result = $adapter->importRow(
+            $operations,
+            (int) $workspace->getKey(),
+            $owner,
+            $row,
+            null,
+            'reject',
+            'data-import-order-repeat-001',
+        );
+        $existing = $adapter->findDuplicate(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $row,
+        );
+
+        $updateResult = $adapter->importRow(
+            $operations,
+            (int) $workspace->getKey(),
+            $owner,
+            $row,
+            $existing,
+            'update',
+            'data-import-order-repeat-002',
+        );
+
+        $this->assertSame('imported', $result['status']);
+        $this->assertSame('rejected', $updateResult['status']);
+        $this->assertArrayHasKey('source_reference', $updateResult['errors']);
+        $this->assertDatabaseHas('operations_sales_orders', [
+            'id' => $result['resource_id'],
+            'status' => 'draft',
+            'source_reference' => 'ERP-SALE-REPEAT-001',
+        ]);
+        $this->assertSame(1, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertNotSame((int) $tenant->getKey(), (int) $otherTenant->getKey());
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function business(string $name = 'سفارش‌های واردشده'): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => $name],
+            ['name' => $name.' سازمان', 'business_type' => 'retail'],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+
+        return [$owner, $tenant, $workspace];
+    }
+}
