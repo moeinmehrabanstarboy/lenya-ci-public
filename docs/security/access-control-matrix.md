@@ -101,7 +101,8 @@ Supported Branch membership role keys are `organization_manager`, `branch_manage
 An inactive `tenant_user` row is not treated as sufficient authority merely because the row or a Workspace membership remains present. The following user-facing service boundaries also re-check active Tenant membership or use the central `WorkspaceAuthorization` guard:
 
 - Financial account operations and personal-finance workspace aggregation.
-- Shared operations, gaming, hospitality, restaurant and manufacturing operations.
+- Shared operations, gaming, hospitality, restaurant, manufacturing, procurement, store catalog, projects, rental, loyalty, payroll and industry-workflow operations.
+- Business financial integrations and payroll-compensation visibility scopes.
 - Webhook and SMS administration.
 - Data import/export requests and background job owner revalidation.
 - API token creation/administration and public API token authentication.
