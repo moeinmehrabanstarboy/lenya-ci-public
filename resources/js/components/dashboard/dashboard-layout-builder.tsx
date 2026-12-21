@@ -276,7 +276,6 @@ export default function DashboardLayoutBuilder({
                                 type="button"
                                 size="sm"
                                 disabled={!hasChanges || saving}
-                                loading={saving}
                                 onClick={saveLayout}
                             >
                                 <Save aria-hidden="true" className="size-4" />
@@ -313,7 +312,7 @@ export default function DashboardLayoutBuilder({
                                         <Button
                                             type="button"
                                             variant="ghost"
-                                            size="icon-sm"
+                                            size="icon"
                                             disabled={index === 0}
                                             aria-label={translate(
                                                 locale,
@@ -327,7 +326,7 @@ export default function DashboardLayoutBuilder({
                                         <Button
                                             type="button"
                                             variant="ghost"
-                                            size="icon-sm"
+                                            size="icon"
                                             disabled={index === layout.order.length - 1}
                                             aria-label={translate(
                                                 locale,
