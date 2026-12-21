@@ -50,6 +50,16 @@ class BusinessFinancialIntegrationService
 
         abort_unless($organization, 404);
 
+        $tenantMembership = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
+
         $membership = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -57,8 +67,8 @@ class BusinessFinancialIntegrationService
             ->where('status', 'active')
             ->first();
 
-        if (! $membership) {
-            throw new AuthorizationException('عضویت فعال در فضای کاری لازم است.');
+        if (! $tenantMembership || ! $membership) {
+            throw new AuthorizationException('عضویت فعال در Tenant و فضای کاری لازم است.');
         }
 
         $hasBranchMembership = DB::table('branch_memberships')
