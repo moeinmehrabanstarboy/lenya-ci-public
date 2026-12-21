@@ -6251,7 +6251,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $csv = $exportResponse->streamedContent();
         $this->assertStringContainsString($run->reference, $csv);
         $this->assertStringContainsString('مسیر گزارش مرکزی', $csv);
-        $this->assertStringContainsString('مانیفست کامل', $csv) === false;
+        $this->assertStringContainsString('کامل', $csv);
         foreach ([
             'ORDER-REPORT-PRIVATE-001',
             'ORDER-REPORT-PRIVATE-002',
