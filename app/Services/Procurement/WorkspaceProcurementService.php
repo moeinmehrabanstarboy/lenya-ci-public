@@ -94,6 +94,137 @@ final class WorkspaceProcurementService
                 'requests.purchase_order_id',
             ]);
 
+        $writeBranchScope = $this->branchScope($tenant, $workspace, $actor, $role, true);
+        $canManageReceiptInspections = $canWriteWorkspace
+            && $this->permissions->allows($role, 'procurement.manage', (int) $workspace->getKey());
+        $receiptRows = DB::table('operations_purchase_receipts as receipts')
+            ->join('operations_purchase_orders as orders', function ($join): void {
+                $join->on('orders.tenant_id', '=', 'receipts.tenant_id')
+                    ->on('orders.workspace_id', '=', 'receipts.workspace_id')
+                    ->on('orders.id', '=', 'receipts.purchase_order_id');
+            })
+            ->join('procurement_requests as requests', function ($join): void {
+                $join->on('requests.tenant_id', '=', 'orders.tenant_id')
+                    ->on('requests.workspace_id', '=', 'orders.workspace_id')
+                    ->on('requests.purchase_order_id', '=', 'orders.id');
+            })
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.tenant_id', '=', 'receipts.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'receipts.workspace_id')
+                    ->on('warehouses.id', '=', 'receipts.warehouse_id');
+            })
+            ->leftJoin('branches', function ($join): void {
+                $join->on('branches.tenant_id', '=', 'warehouses.tenant_id')
+                    ->on('branches.workspace_id', '=', 'warehouses.workspace_id')
+                    ->on('branches.id', '=', 'warehouses.branch_id');
+            })
+            ->leftJoin('operations_parties as suppliers', function ($join): void {
+                $join->on('suppliers.tenant_id', '=', 'orders.tenant_id')
+                    ->on('suppliers.workspace_id', '=', 'orders.workspace_id')
+                    ->on('suppliers.id', '=', 'orders.party_id');
+            })
+            ->where('receipts.tenant_id', $tenant->getKey())
+            ->where('receipts.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('warehouses.branch_id', $branchScope))
+            ->orderByDesc('receipts.received_at')
+            ->orderByDesc('receipts.id')
+            ->limit(40)
+            ->get([
+                'receipts.id',
+                'receipts.purchase_order_id',
+                'receipts.warehouse_id',
+                'receipts.received_at',
+                'orders.number as order_number',
+                'orders.status as order_status',
+                'warehouses.name as warehouse_name',
+                'warehouses.branch_id',
+                'branches.name as branch_name',
+                'suppliers.name as supplier_name',
+            ]);
+        $receiptIds = $receiptRows->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $receiptLines = $receiptIds === []
+            ? collect()
+            : DB::table('operations_purchase_receipt_items as receipt_items')
+                ->join('operations_purchase_order_items as order_items', function ($join): void {
+                    $join->on('order_items.tenant_id', '=', 'receipt_items.tenant_id')
+                        ->on('order_items.workspace_id', '=', 'receipt_items.workspace_id')
+                        ->on('order_items.id', '=', 'receipt_items.purchase_order_item_id');
+                })
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.tenant_id', '=', 'order_items.tenant_id')
+                        ->on('products.workspace_id', '=', 'order_items.workspace_id')
+                        ->on('products.id', '=', 'order_items.product_id');
+                })
+                ->leftJoin('procurement_receipt_inspections as inspections', function ($join): void {
+                    $join->on('inspections.tenant_id', '=', 'receipt_items.tenant_id')
+                        ->on('inspections.workspace_id', '=', 'receipt_items.workspace_id')
+                        ->on('inspections.receipt_item_id', '=', 'receipt_items.id');
+                })
+                ->leftJoin('users as inspectors', 'inspectors.id', '=', 'inspections.inspected_by')
+                ->leftJoin('users as changers', 'changers.id', '=', 'inspections.last_changed_by')
+                ->where('receipt_items.tenant_id', $tenant->getKey())
+                ->where('receipt_items.workspace_id', $workspace->getKey())
+                ->whereIn('receipt_items.receipt_id', $receiptIds)
+                ->orderBy('receipt_items.receipt_id')
+                ->orderBy('receipt_items.id')
+                ->get([
+                    'receipt_items.id',
+                    'receipt_items.receipt_id',
+                    'receipt_items.quantity',
+                    'products.name as product_name',
+                    'products.sku',
+                    'inspections.id as inspection_id',
+                    'inspections.inspection_status',
+                    'inspections.discrepancy_type',
+                    'inspections.discrepancy_quantity',
+                    'inspections.reason as inspection_reason',
+                    'inspections.resolution_status',
+                    'inspections.resolution_reference',
+                    'inspections.resolution_note',
+                    'inspections.revision as inspection_revision',
+                    'inspections.inspected_at',
+                    'inspectors.name as inspector_name',
+                    'changers.name as last_changed_by_name',
+                ])
+                ->groupBy('receipt_id');
+        $receiptInspections = $receiptRows->map(function ($receipt) use ($receiptLines, $canManageReceiptInspections, $writeBranchScope): array {
+            $branchId = $receipt->branch_id === null ? null : (int) $receipt->branch_id;
+            $canInspect = $canManageReceiptInspections
+                && ($writeBranchScope === null || ($branchId !== null && in_array($branchId, $writeBranchScope, true)));
+
+            return [
+                'id' => (int) $receipt->id,
+                'purchaseOrderId' => (int) $receipt->purchase_order_id,
+                'purchaseOrderNumber' => (string) $receipt->order_number,
+                'purchaseOrderStatus' => (string) $receipt->order_status,
+                'supplierName' => $receipt->supplier_name ?: 'تأمین‌کننده ثبت‌نشده',
+                'warehouseName' => (string) $receipt->warehouse_name,
+                'branchName' => $receipt->branch_name,
+                'receivedAt' => (string) $receipt->received_at,
+                'canInspect' => $canInspect,
+                'items' => ($receiptLines->get($receipt->id) ?? collect())->map(static fn ($line): array => [
+                    'id' => (int) $line->id,
+                    'productName' => (string) $line->product_name,
+                    'sku' => $line->sku,
+                    'receivedQuantity' => (string) $line->quantity,
+                    'inspection' => $line->inspection_id === null ? null : [
+                        'id' => (int) $line->inspection_id,
+                        'status' => (string) $line->inspection_status,
+                        'discrepancyType' => $line->discrepancy_type,
+                        'discrepancyQuantity' => (string) $line->discrepancy_quantity,
+                        'reason' => $line->inspection_reason,
+                        'resolutionStatus' => (string) $line->resolution_status,
+                        'resolutionReference' => $line->resolution_reference,
+                        'resolutionNote' => $line->resolution_note,
+                        'revision' => (int) $line->inspection_revision,
+                        'inspectedAt' => $line->inspected_at,
+                        'inspectorName' => $line->inspector_name,
+                        'lastChangedByName' => $line->last_changed_by_name,
+                    ],
+                ])->values()->all(),
+            ];
+        })->values()->all();
+
         $requestIds = $requests->pluck('id')->all();
         $items = $requestIds === []
             ? collect()
@@ -414,6 +545,8 @@ final class WorkspaceProcurementService
                     ->value('currency')),
             ],
             'requests' => $requests,
+            'receiptInspections' => $receiptInspections,
+            'canManageReceiptInspections' => $canManageReceiptInspections,
             'warehouses' => $warehouses,
             'products' => $products,
             'suppliers' => $suppliers,
@@ -1237,6 +1370,372 @@ final class WorkspaceProcurementService
                 'supplier_party_id' => (int) $quote->supplier_party_id,
                 'reason' => trim($reason),
                 'total_amount' => (string) $quote->total_amount,
+            ]);
+        });
+    }
+
+    /**
+     * Record a non-financial quality inspection of a receipt line that belongs to
+     * an approved procurement request. Existing receipt items and stock movements
+     * are immutable; this layer records evidence only and never posts or reverses stock.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    public function inspectReceiptItem(
+        Workspace $workspace,
+        int $receiptId,
+        int $receiptItemId,
+        User $actor,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspace, $receiptId, $receiptItemId, $actor, $data): void {
+            [$tenant, $lockedWorkspace, $role] = $this->context($workspace, $actor, 'procurement.manage');
+            $receiptItem = DB::table('operations_purchase_receipt_items as receipt_items')
+                ->join('operations_purchase_receipts as receipts', function ($join): void {
+                    $join->on('receipts.tenant_id', '=', 'receipt_items.tenant_id')
+                        ->on('receipts.workspace_id', '=', 'receipt_items.workspace_id')
+                        ->on('receipts.id', '=', 'receipt_items.receipt_id');
+                })
+                ->join('operations_purchase_orders as orders', function ($join): void {
+                    $join->on('orders.tenant_id', '=', 'receipts.tenant_id')
+                        ->on('orders.workspace_id', '=', 'receipts.workspace_id')
+                        ->on('orders.id', '=', 'receipts.purchase_order_id');
+                })
+                ->join('procurement_requests as requests', function ($join): void {
+                    $join->on('requests.tenant_id', '=', 'orders.tenant_id')
+                        ->on('requests.workspace_id', '=', 'orders.workspace_id')
+                        ->on('requests.purchase_order_id', '=', 'orders.id');
+                })
+                ->join('operations_warehouses as warehouses', function ($join): void {
+                    $join->on('warehouses.tenant_id', '=', 'receipts.tenant_id')
+                        ->on('warehouses.workspace_id', '=', 'receipts.workspace_id')
+                        ->on('warehouses.id', '=', 'receipts.warehouse_id');
+                })
+                ->where('receipt_items.tenant_id', $tenant->getKey())
+                ->where('receipt_items.workspace_id', $lockedWorkspace->getKey())
+                ->where('receipt_items.receipt_id', $receiptId)
+                ->where('receipt_items.id', $receiptItemId)
+                ->lockForUpdate()
+                ->first([
+                    'receipt_items.id',
+                    'receipt_items.quantity',
+                    'receipts.id as receipt_id',
+                    'warehouses.branch_id',
+                    'requests.id as procurement_request_id',
+                    'orders.id as purchase_order_id',
+                ]);
+
+            if (! $receiptItem) {
+                throw ValidationException::withMessages([
+                    'receipt_item' => 'قلم رسید به درخواست تدارکات این فضای کاری تعلق ندارد.',
+                ]);
+            }
+
+            $this->assertBranchAccess(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                $role,
+                $receiptItem->branch_id === null ? null : (int) $receiptItem->branch_id,
+                true,
+            );
+
+            $status = (string) ($data['inspection_status'] ?? '');
+            $allowedStatuses = ['accepted', 'accepted_with_discrepancy', 'rejected_for_followup'];
+            if (! in_array($status, $allowedStatuses, true)) {
+                throw ValidationException::withMessages([
+                    'inspection_status' => 'نتیجه بازرسی معتبر نیست.',
+                ]);
+            }
+
+            $discrepancyType = $data['discrepancy_type'] ?? null;
+            $discrepancyQuantity = (string) ($data['discrepancy_quantity'] ?? '0');
+            $reason = trim((string) ($data['reason'] ?? ''));
+            if ($status === 'accepted') {
+                $discrepancyType = null;
+                $discrepancyQuantity = '0';
+                $reason = '';
+            } else {
+                if (! in_array($discrepancyType, [
+                    'quantity_shortage', 'damage', 'quality', 'wrong_item', 'documentation', 'other',
+                ], true) || $reason === '') {
+                    throw ValidationException::withMessages([
+                        'reason' => 'برای ثبت مغایرت، نوع و شرح آن الزامی است.',
+                    ]);
+                }
+                if (Decimal::compare($discrepancyQuantity, '0') < 0
+                    || Decimal::compare($discrepancyQuantity, (string) $receiptItem->quantity) > 0) {
+                    throw ValidationException::withMessages([
+                        'discrepancy_quantity' => 'مقدار مغایرت باید بین صفر و مقدار دریافت‌شده باشد.',
+                    ]);
+                }
+            }
+
+            $clientKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $clientKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'کلید تکرار درخواست معتبر نیست.']);
+            }
+
+            $payload = [
+                'receipt_item_id' => $receiptItemId,
+                'inspection_status' => $status,
+                'discrepancy_type' => $discrepancyType,
+                'discrepancy_quantity' => $discrepancyQuantity,
+                'reason' => $reason === '' ? null : $reason,
+            ];
+            $requestHash = hash('sha256', json_encode(
+                $payload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+            ));
+            $idempotencyKey = hash('sha256', implode('|', [
+                $tenant->getKey(),
+                $lockedWorkspace->getKey(),
+                $receiptId,
+                $receiptItemId,
+                $clientKey,
+            ]));
+
+            $existingEvent = DB::table('procurement_receipt_inspection_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                $existingPayload = json_decode((string) $existingEvent->payload, true) ?: [];
+                if (! hash_equals((string) ($existingPayload['request_hash'] ?? ''), $requestHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً با محتوای دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            $inspection = DB::table('procurement_receipt_inspections')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('receipt_item_id', $receiptItemId)
+                ->lockForUpdate()
+                ->first();
+
+            $expectedRevision = (int) ($data['revision'] ?? 0);
+            if ($inspection === null && $expectedRevision !== 0) {
+                throw ValidationException::withMessages([
+                    'revision' => 'اطلاعات بازرسی تغییر کرده است؛ صفحه را تازه‌سازی کنید.',
+                ]);
+            }
+            if ($inspection !== null && (int) $inspection->revision !== $expectedRevision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'اطلاعات بازرسی هم‌زمان تغییر کرده است؛ صفحه را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $nextRevision = $inspection ? (int) $inspection->revision + 1 : 1;
+            $now = now();
+            $values = [
+                'inspection_status' => $status,
+                'discrepancy_type' => $discrepancyType,
+                'discrepancy_quantity' => $discrepancyQuantity,
+                'reason' => $reason === '' ? null : $reason,
+                'resolution_status' => $status === 'accepted' ? 'closed' : 'open',
+                'resolution_reference' => null,
+                'resolution_note' => null,
+                'revision' => $nextRevision,
+                'inspected_by' => $actor->getKey(),
+                'inspected_at' => $now,
+                'last_changed_by' => $actor->getKey(),
+                'updated_at' => $now,
+            ];
+
+            if ($inspection === null) {
+                DB::table('procurement_receipt_inspections')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'receipt_id' => $receiptId,
+                    'receipt_item_id' => $receiptItemId,
+                    ...$values,
+                    'created_at' => $now,
+                ]);
+            } else {
+                DB::table('procurement_receipt_inspections')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('receipt_item_id', $receiptItemId)
+                    ->update($values);
+            }
+
+            DB::table('procurement_receipt_inspection_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'receipt_id' => $receiptId,
+                'receipt_item_id' => $receiptItemId,
+                'revision' => $nextRevision,
+                'event_type' => 'inspection_recorded',
+                'payload' => json_encode(
+                    [...$payload, 'request_hash' => $requestHash],
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+                ),
+                'idempotency_key' => $idempotencyKey,
+                'actor_id' => $actor->getKey(),
+                'created_at' => $now,
+            ]);
+        });
+    }
+
+    /**
+     * Record the documented follow-up for a supplier discrepancy. This updates
+     * the audit trail only; a physical return or supplier credit must still use
+     * the existing purchase-return and financial-document workflows.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    public function resolveReceiptInspection(
+        Workspace $workspace,
+        int $receiptId,
+        int $receiptItemId,
+        User $actor,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspace, $receiptId, $receiptItemId, $actor, $data): void {
+            [$tenant, $lockedWorkspace, $role] = $this->context($workspace, $actor, 'procurement.manage');
+            $record = DB::table('procurement_receipt_inspections as inspections')
+                ->join('operations_purchase_receipts as receipts', function ($join): void {
+                    $join->on('receipts.tenant_id', '=', 'inspections.tenant_id')
+                        ->on('receipts.workspace_id', '=', 'inspections.workspace_id')
+                        ->on('receipts.id', '=', 'inspections.receipt_id');
+                })
+                ->join('operations_warehouses as warehouses', function ($join): void {
+                    $join->on('warehouses.tenant_id', '=', 'receipts.tenant_id')
+                        ->on('warehouses.workspace_id', '=', 'receipts.workspace_id')
+                        ->on('warehouses.id', '=', 'receipts.warehouse_id');
+                })
+                ->join('operations_purchase_orders as orders', function ($join): void {
+                    $join->on('orders.tenant_id', '=', 'receipts.tenant_id')
+                        ->on('orders.workspace_id', '=', 'receipts.workspace_id')
+                        ->on('orders.id', '=', 'receipts.purchase_order_id');
+                })
+                ->join('procurement_requests as requests', function ($join): void {
+                    $join->on('requests.tenant_id', '=', 'orders.tenant_id')
+                        ->on('requests.workspace_id', '=', 'orders.workspace_id')
+                        ->on('requests.purchase_order_id', '=', 'orders.id');
+                })
+                ->where('inspections.tenant_id', $tenant->getKey())
+                ->where('inspections.workspace_id', $lockedWorkspace->getKey())
+                ->where('inspections.receipt_id', $receiptId)
+                ->where('inspections.receipt_item_id', $receiptItemId)
+                ->lockForUpdate()
+                ->first([
+                    'inspections.*',
+                    'warehouses.branch_id',
+                ]);
+
+            if (! $record) {
+                throw ValidationException::withMessages(['inspection' => 'برای این قلم هنوز بازرسی ثبت نشده است.']);
+            }
+
+            $this->assertBranchAccess(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                $role,
+                $record->branch_id === null ? null : (int) $record->branch_id,
+                true,
+            );
+
+            if ($record->inspection_status === 'accepted') {
+                throw ValidationException::withMessages(['inspection' => 'قلم پذیرفته‌شده نیازی به پیگیری مغایرت ندارد.']);
+            }
+
+            $resolution = (string) ($data['resolution_status'] ?? '');
+            if (! in_array($resolution, ['supplier_contacted', 'return_recorded', 'credit_recorded', 'closed'], true)) {
+                throw ValidationException::withMessages(['resolution_status' => 'وضعیت پیگیری معتبر نیست.']);
+            }
+
+            $reference = trim((string) ($data['resolution_reference'] ?? ''));
+            $note = trim((string) ($data['resolution_note'] ?? ''));
+            if ($note === '' || (in_array($resolution, ['return_recorded', 'credit_recorded'], true) && $reference === '')) {
+                throw ValidationException::withMessages([
+                    'resolution_note' => 'شرح پیگیری و در صورت ثبت برگشت یا اعتبار، مرجع مستند الزامی است.',
+                ]);
+            }
+
+            $clientKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $clientKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'کلید تکرار درخواست معتبر نیست.']);
+            }
+
+            $payload = [
+                'receipt_item_id' => $receiptItemId,
+                'resolution_status' => $resolution,
+                'resolution_reference' => $reference === '' ? null : $reference,
+                'resolution_note' => $note,
+            ];
+            $requestHash = hash('sha256', json_encode(
+                $payload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+            ));
+            $idempotencyKey = hash('sha256', implode('|', [
+                $tenant->getKey(),
+                $lockedWorkspace->getKey(),
+                $receiptId,
+                $receiptItemId,
+                'resolution',
+                $clientKey,
+            ]));
+
+            $existingEvent = DB::table('procurement_receipt_inspection_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                $existingPayload = json_decode((string) $existingEvent->payload, true) ?: [];
+                if (! hash_equals((string) ($existingPayload['request_hash'] ?? ''), $requestHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای محتوای متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            if ((int) ($data['revision'] ?? 0) !== (int) $record->revision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'پیگیری این مغایرت هم‌زمان تغییر کرده است؛ صفحه را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $nextRevision = (int) $record->revision + 1;
+            $now = now();
+            DB::table('procurement_receipt_inspections')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('receipt_item_id', $receiptItemId)
+                ->update([
+                    'resolution_status' => $resolution,
+                    'resolution_reference' => $reference === '' ? null : $reference,
+                    'resolution_note' => $note,
+                    'revision' => $nextRevision,
+                    'last_changed_by' => $actor->getKey(),
+                    'updated_at' => $now,
+                ]);
+
+            DB::table('procurement_receipt_inspection_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'receipt_id' => $receiptId,
+                'receipt_item_id' => $receiptItemId,
+                'revision' => $nextRevision,
+                'event_type' => 'resolution_updated',
+                'payload' => json_encode(
+                    [...$payload, 'request_hash' => $requestHash],
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+                ),
+                'idempotency_key' => $idempotencyKey,
+                'actor_id' => $actor->getKey(),
+                'created_at' => $now,
             ]);
         });
     }
