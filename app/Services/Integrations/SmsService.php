@@ -51,42 +51,60 @@ final class SmsService
     private function context(int $workspaceId, ?User $actor, bool $write = true, bool $trustedOperation = false): array
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
+        $shouldLock = $write && DB::transactionLevel() > 0;
 
+        if ($actor === null && ! $trustedOperation) {
+            throw new AuthorizationException('برای عملیات کاربرمحور، Actor معتبر لازم است.');
+        }
+
+        if ($actor !== null) {
+            $accountQuery = DB::table('users')->where('id', $actor->getKey());
+            if ($shouldLock) {
+                $accountQuery->lockForUpdate();
+            }
+
+            $account = $accountQuery->first(['disabled_at']);
+            if (! $account || $account->disabled_at !== null) {
+                throw new AuthorizationException('حساب فعال برای این عملیات لازم است.');
+            }
+
+            $tenantMembershipQuery = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active');
+            if ($shouldLock) {
+                $tenantMembershipQuery->lockForUpdate();
+            }
+
+            if (! $tenantMembershipQuery->exists()) {
+                throw new AuthorizationException('عضویت فعال در Tenant برای این عملیات لازم است.');
+            }
+        }
+
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+
+        $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
         if ($actor === null) {
-            if (! $trustedOperation) {
-                throw new AuthorizationException('برای عملیات کاربرمحور، Actor معتبر لازم است.');
-            }
-
             return [$tenant, $workspace];
         }
 
-        $accountQuery = DB::table('users')->where('id', $actor->getKey());
-        if ($write && DB::transactionLevel() > 0) {
-            $accountQuery->lockForUpdate();
-        }
-        $account = $accountQuery->first(['disabled_at']);
-        $accountIsEnabled = $account !== null && $account->disabled_at === null;
-        $tenantMember = $accountIsEnabled && DB::table('tenant_user')
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
 
-        $membership = $tenantMember
-            ? DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->first()
-            : null;
-
+        $membership = $membershipQuery->first(['role']);
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
         }
