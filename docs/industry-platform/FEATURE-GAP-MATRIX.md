@@ -159,4 +159,4 @@ The insurance profile no longer exposes redundant switches for policy reference,
 - Inventory page exposes a branch-scoped, read-only current trace balance table and immutable trace-event history.
 - Manual serial outbound requires exactly one unique serial per normalized base unit. Manual lot outbound can select a lot; without an explicit lot, the service retains FEFO order.
 - Quick and staged stocktake still reject non-zero quantity deltas on traceable products until the counting workflow can capture exact lot/serial allocation. This deliberate guard prevents trace quantities from diverging from canonical WAC balances.
-- Remaining inventory work includes identity-aware stocktake, standalone reservations and multi-stage inter-branch transfer.
+- Standalone reservations are implemented for non-lot/non-serial products with atomic free-stock checks, idempotent reserve/release/consume, immutable events and branch-scoped reads. Remaining inventory work includes identity-aware stocktake and multi-stage inter-branch transfer.
