@@ -201,6 +201,31 @@ class WorkspaceArchiveLifecycleTest extends TestCase
         ]);
     }
 
+    public function test_disabled_account_cannot_restore_workspace_through_direct_service_invocation(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(\\App\\Services\\Workspaces\\ArchiveBusinessWorkspace::class)->execute($workspace, $owner);
+
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\\Illuminate\\Auth\\Access\\AuthorizationException::class);
+        app(\\App\\Services\\Workspaces\\RestoreBusinessWorkspace::class)->execute($workspace, $owner);
+    }
+
+    public function test_suspended_tenant_member_cannot_restore_workspace_through_direct_service_invocation(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(\\App\\Services\\Workspaces\\ArchiveBusinessWorkspace::class)->execute($workspace, $owner);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(\\Illuminate\\Auth\\Access\\AuthorizationException::class);
+        app(\\App\\Services\\Workspaces\\RestoreBusinessWorkspace::class)->execute($workspace, $owner);
+    }
+
     private function createBusinessWorkspaceWithAdmin(): array
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
