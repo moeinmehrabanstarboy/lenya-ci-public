@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     Activity,
     ArrowUpLeft,
+    ArrowUpRight,
     BarChart3,
     BedDouble,
     Boxes,
@@ -785,11 +786,15 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'restaurant',
                 title:
-                    businessType === 'cafe' ? 'مدیریت کافه' : 'مدیریت رستوران',
-                description: 'عملیات شعبه، میزها، سفارش و آشپزخانه',
+                    businessType === 'cafe'
+                        ? translate(locale, 'workspace.group.cafe.title')
+                        : translate(locale, 'workspace.group.restaurant.title'),
+                description: translate(locale, 'workspace.group.restaurant.description'),
                 items: [
                     shortcut(
-                        businessType === 'cafe' ? 'مرکز کافه' : 'مرکز رستوران',
+                        businessType === 'cafe'
+                            ? translate(locale, 'workspace.group.cafe.title')
+                            : translate(locale, 'workspace.group.restaurant.title'),
                         'ورود به محیط تخصصی این کسب‌وکار',
                         workspaceBase + '/restaurant',
                         Utensils,
@@ -857,7 +862,7 @@ export function buildShortcutGroups(
                 title: translate(locale, 'workspace.group.12.title'),
                 description:
                     normalizeLocale(locale) === 'fa'
-                        ? 'ایستگاه‌ها، نشست‌ها، تعرفه و رزرو'
+                        ? translate(locale, 'workspace.group.gaming.description')
                         : '',
                 items: [
                     shortcut(
@@ -926,7 +931,7 @@ export function buildShortcutGroups(
                 title: translate(locale, 'workspace.group.13.title'),
                 description:
                     normalizeLocale(locale) === 'fa'
-                        ? 'اتاق‌ها، پذیرش، رزرو و خانه‌داری'
+                        ? translate(locale, 'workspace.group.hospitality.description')
                         : '',
                 items: [
                     shortcut(
@@ -1187,7 +1192,7 @@ export function AppTopNavigation({
                         group.title,
                     ]
                         .join(' ')
-                        .toLocaleLowerCase('fa-IR')
+                        .toLocaleLowerCase(locale)
                         .includes(query),
                 ),
             }))
@@ -1244,19 +1249,19 @@ export function AppTopNavigation({
             className="lenya-app-nav sticky top-0 z-40 w-full"
         >
             <a className="lenya-app-skip-link" href="#main-content">
-                رفتن به محتوای اصلی
+                {translate(locale, 'navigation.skipToMain')}
             </a>
             <div className="lenya-app-nav-main mx-auto flex min-h-[4.5rem] w-full max-w-[1680px] items-center gap-3 px-3 sm:px-6 xl:px-8">
                 <Link
                     href="/dashboard"
                     prefetch
-                    aria-label="رفتن به داشبورد لنیا"
+                    aria-label={translate(locale, 'navigation.goDashboard')}
                     className="lenya-app-nav-brand flex shrink-0 items-center gap-2"
                 >
                     <AppLogo />
                 </Link>
 
-                <div className="mr-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+                <div className="ms-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
                     <Button
                         type="button"
                         variant="outline"
@@ -1267,7 +1272,7 @@ export function AppTopNavigation({
                     >
                         <Search className="size-4" />
                         <span className="hidden text-sm font-semibold sm:inline">
-                            مرکز فرمان
+                            {translate(locale, 'navigation.commandCenter')}
                         </span>
                         <kbd className="lenya-command-kbd hidden md:inline-flex">
                             <Command className="size-3" /> K
@@ -1282,15 +1287,14 @@ export function AppTopNavigation({
                                 <Button
                                     variant="outline"
                                     aria-label={
-                                        'تغییر فضای حساب؛ فضای فعلی ' +
-                                        currentTenant.name
+                                        translate(locale, 'navigation.switchTenant', { tenant: currentTenant.name })
                                     }
                                     className="lenya-nav-tenant h-11 max-w-12 gap-2 rounded-xl px-2 sm:max-w-56 sm:px-3"
                                 >
                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                         <Building2 className="size-4" />
                                     </span>
-                                    <span className="hidden min-w-0 flex-1 truncate text-right text-xs font-semibold sm:block sm:text-sm">
+                                    <span className="hidden min-w-0 flex-1 truncate text-start text-xs font-semibold sm:block sm:text-sm">
                                         {currentTenant.name}
                                     </span>
                                     <ChevronsUpDown className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" />
@@ -1298,7 +1302,7 @@ export function AppTopNavigation({
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64">
                                 <DropdownMenuLabel>
-                                    انتخاب فضای حساب
+                                    {translate(locale, 'navigation.selectTenant')}
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 {tenancy.tenants.map((tenant) => (
@@ -1344,7 +1348,7 @@ export function AppTopNavigation({
                     <div className="min-w-0">
                         <Breadcrumbs breadcrumbs={breadcrumbs} />
                     </div>
-                    <div className="mr-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
+                    <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
                         {activeWorkspace && (
                             <span
                                 className="lenya-nav-active-workspace hidden items-center gap-2 lg:inline-flex"
@@ -1372,26 +1376,23 @@ export function AppTopNavigation({
                 }}
             >
                 <SheetContent
-                    side="right"
+                    side={direction === 'rtl' ? 'right' : 'left'}
                     className="lenya-command-sheet gap-0 overflow-y-auto p-0"
                 >
-                    <SheetHeader className="lenya-command-hero border-b border-white/10 px-6 pt-10 pb-6 text-right sm:px-8">
+                    <SheetHeader className="lenya-command-hero border-b border-white/10 px-6 pt-10 pb-6 text-start sm:px-8">
                         <span className="lenya-command-eyebrow">
                             <Command className="size-3.5" />
-                            مرکز فرمان لنیا
+                            {translate(locale, 'navigation.commandCenterEyebrow')}
                         </span>
-                        <SheetTitle className="mt-3 text-right text-2xl font-black tracking-tight text-white sm:text-3xl">
-                            همه ابزارها، یک دسترسی
+                        <SheetTitle className="mt-3 text-start text-2xl font-black tracking-tight text-white sm:text-3xl">
+                            {translate(locale, 'navigation.commandCenterTitle')}
                         </SheetTitle>
-                        <SheetDescription className="max-w-xl text-right text-sm leading-7 text-white/70">
-                            قابلیت‌های فعال فضای کاری را جست‌وجو کن و مستقیم وارد
-                            همان بخش شو. فقط مسیرهای مجاز فضای انتخاب‌شده نمایش
-                            داده می‌شوند.
+                        <SheetDescription className="max-w-xl text-start text-sm leading-7 text-white/70">
+                            {translate(locale, 'navigation.commandCenterDescription')}
                         </SheetDescription>
                         <div className="mt-4 flex flex-wrap items-center gap-2">
                             <Badge className="border-white/15 bg-white/10 text-white hover:bg-white/10">
-                                {shortcutCount.toLocaleString('fa-IR')} میانبر
-                                فعال
+                                {translate(locale, 'navigation.shortcutsActive', { count: new Intl.NumberFormat(locale).format(shortcutCount) })}
                             </Badge>
                             {activeWorkspace && (
                                 <Badge className="border-white/15 bg-white/10 text-white hover:bg-white/10">
@@ -1410,8 +1411,8 @@ export function AppTopNavigation({
                                 onChange={(event) =>
                                     setSearch(event.target.value)
                                 }
-                                placeholder="جست‌وجوی قابلیت، بخش یا عملیات..."
-                                aria-label="جست‌وجو در میانبرهای لنیا"
+                                placeholder={translate(locale, 'navigation.searchPlaceholder')}
+                                aria-label={translate(locale, 'navigation.searchShortcuts')}
                                 className="h-12 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
                             />
                             <kbd className="lenya-command-kbd">ESC</kbd>
@@ -1438,9 +1439,11 @@ export function AppTopNavigation({
                                                 >
                                                     {group.title}
                                                 </h3>
-                                                <p className="mt-1 text-xs text-muted-foreground">
-                                                    {group.description}
-                                                </p>
+                                                {group.description ? (
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        {group.description}
+                                                    </p>
+                                                ) : null}
                                             </div>
                                             <span className="text-xs text-muted-foreground tabular-nums">
                                                 {group.items.length.toLocaleString(
@@ -1480,7 +1483,7 @@ export function AppTopNavigation({
                                                                 )
                                                             }
                                                             className={
-                                                                'lenya-command-card group flex min-w-0 items-center gap-3 rounded-2xl border p-3.5 text-right ' +
+                                                                'lenya-command-card group flex min-w-0 items-center gap-3 rounded-2xl border p-3.5 text-start ' +
                                                                 (active
                                                                     ? 'is-active'
                                                                     : '')
@@ -1493,13 +1496,17 @@ export function AppTopNavigation({
                                                                 <span className="block truncate text-sm font-bold">
                                                                     {item.title}
                                                                 </span>
-                                                                <span className="mt-1 line-clamp-2 block text-xs leading-5 text-muted-foreground">
-                                                                    {
-                                                                        item.description
-                                                                    }
-                                                                </span>
+                                                                {item.description ? (
+                                                                    <span className="mt-1 line-clamp-2 block text-xs leading-5 text-muted-foreground">
+                                                                        {item.description}
+                                                                    </span>
+                                                                ) : null}
                                                             </span>
-                                                            <ArrowUpLeft className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
+                                                            {direction === 'rtl' ? (
+                                                                <ArrowUpLeft className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
+                                                            ) : (
+                                                                <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                                            )}
                                                         </Link>
                                                     </SheetClose>
                                                 );
@@ -1512,29 +1519,28 @@ export function AppTopNavigation({
                             <div className="lenya-command-empty rounded-2xl border border-dashed px-5 py-12 text-center">
                                 <Search className="mx-auto size-8 text-muted-foreground/60" />
                                 <p className="mt-3 font-bold">
-                                    نتیجه‌ای پیدا نشد
+                                    {translate(locale, 'navigation.emptySearchTitle')}
                                 </p>
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    عبارت دیگری جست‌وجو کن یا نام بخش موردنظر را
-                                    کوتاه‌تر بنویس.
+                                    {translate(locale, 'navigation.emptySearchDescription')}
                                 </p>
                                 <Button
                                     variant="outline"
                                     className="mt-4"
                                     onClick={() => setSearch('')}
                                 >
-                                    پاک‌کردن جست‌وجو
+                                    {translate(locale, 'navigation.clearSearch')}
                                 </Button>
                             </div>
                         )}
 
                         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-muted-foreground">
                             <span>
-                                دسترسی‌ها بر اساس فضای کاری فعال تنظیم می‌شوند.
+                                {translate(locale, 'navigation.permissionScope')}
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                                 <Zap className="size-3.5 text-primary" />
-                                میانبر صفحه‌کلید: Ctrl / ⌘ + K
+                                {translate(locale, 'navigation.keyboardShortcut')}
                             </span>
                         </div>
                     </div>
