@@ -6,6 +6,7 @@ use App\Ai\Memory\Models\AiPrivateMemory;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\UserPreferences\UserPreferenceService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -258,6 +259,10 @@ final class PrivacySettingsController extends Controller
 
         DB::transaction(function () use ($userId, $enabled): void {
             $user = User::query()->lockForUpdate()->findOrFail($userId);
+
+            if ($user->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot change analytics consent.');
+            }
 
             if ($enabled) {
                 $user->forceFill([
