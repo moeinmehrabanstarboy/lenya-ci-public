@@ -295,6 +295,8 @@ Counts are unique identifiers from the server-owned module contribution catalogu
 - The generic workflow layer creates no journal postings. Store/Inventory/Finance/Project Accounting remain authoritative for sales, stock, payables, receivables and ledgers.
 - `commercial.legacy` is present for old Workspace compatibility only, and is excluded from new Workspace onboarding.
 
+- Shared specialist workflow routes are `GET /workspaces/{workspace}/branches/{branch}/industry-workflows`, `POST .../items`, `PATCH .../items/{item}/details` and `POST .../items/{item}/transition`. The PATCH route requires `industry_workflows.manage`, active tenant/Workspace/branch scope, a current revision and payload-bound idempotency; detail fields are revalidated against the selected record type and audited without copying raw field values.
+
 ## Verification boundaries
 
 - Registry Unit tests verify 73 profile definitions, selectable/compatibility split, all 72 organization-type mappings, route-name resolution and assignable permission mapping.
