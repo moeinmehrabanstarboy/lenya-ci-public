@@ -5762,3 +5762,12 @@ Continue a focused authorization review of the remaining Workspace data, financi
 - Regression tests were added/extended, but **no tests have been run**. All test, concurrency, static-analysis, frontend, CI and production-build checks remain deferred until the final validation stage.
 - Next: finish queued/scheduled operation actor checks and reconcile every registered non-public route to middleware/controller/service authorization. See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` for the working details.
 - Protected branches remain untouched; integration requires explicit authorization.
+
+## Identity governance — queued operation continuation (2026-12-21)
+
+- Active branch: `feature/lenya-identity-access-governance`; latest head before this checkpoint update: `77b83a2fe2b74544e497e96f8474ec877d331bad`.
+- Latest observed `development=135136507de435b6f05b7deadbf2af6cdb2eaa2f`; `main=0339f608ea3055254128e7008210a1311838a14d`. Branch is diverged: 320 ahead / 185 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick, PR merge or edits to protected branches were made.
+- Queued Import workers now revalidate creator account, Tenant/Workspace membership and current write permission during preparation and every row transaction. Queued Export workers revalidate creator identity, memberships, permission and branch scope at heartbeat and finalization; an incomplete export is removed if authorization changes.
+- Regression tests have been added for mid-job account disable in queued Import and Export. **No tests have been run**; all validation remains reserved for the final stage.
+- Remaining: inspect system queue/scheduled lifecycle and tenant/workspace validity boundaries, finish route inventory reconciliation, then run the complete validation suite. See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` for details.
+- `main` and `development` remain untouched by this mission; integration requires explicit authorization.
