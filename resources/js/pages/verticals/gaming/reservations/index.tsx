@@ -7,7 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
 import { Input } from '@/components/ui/input';
-import { getTehranTodayGregorianDate } from '@/lib/persian-calendar';
+import {
+    formatPersianDateTime,
+    getTehranTodayGregorianDate,
+} from '@/lib/persian-calendar';
 import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
     CardContent,
@@ -99,11 +102,7 @@ const formatTime = (value: string, timezone: string) => {
     const date = instant(value);
     return Number.isNaN(date.getTime())
         ? value
-        : new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-              timeZone: timezone,
-              dateStyle: 'medium',
-              timeStyle: 'short',
-          }).format(date);
+        : formatPersianDateTime(date.toISOString(), timezone);
 };
 
 export default function GamingReservations() {
