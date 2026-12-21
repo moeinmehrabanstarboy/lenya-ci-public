@@ -423,6 +423,46 @@ class WorkspaceFixedAssetTest extends TestCase
             );
     }
 
+    public function test_fixed_asset_register_export_is_branch_filtered_formula_safe_and_excludes_financial_notes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $branchOne = $this->branch($workspace, $owner, 'شعبه خروجی یک', 'ASSET-EXPORT-1', true);
+        $branchTwo = $this->branch($workspace, $owner, 'شعبه خروجی دو', 'ASSET-EXPORT-2', false);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $firstData = $this->assetData($branchOne);
+        $firstData['asset_code'] = 'ASSET-EXPORT-001';
+        $firstData['location'] = '=1+1';
+        $firstData['notes'] = 'یادداشت خصوصی آزمایشی';
+        $service->create($workspace, $owner, $firstData);
+
+        $secondData = $this->assetData($branchTwo);
+        $secondData['asset_code'] = 'ASSET-EXPORT-002';
+        $secondData['name'] = 'دارایی شعبه دوم';
+        $secondData['serial_number'] = 'SERIAL-EXPORT-002';
+        $service->create($workspace, $owner, $secondData);
+
+        $export = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.fixed-assets.export', [
+                'workspace' => $workspace->getKey(),
+                'branch_id' => (string) $branchOne->getKey(),
+                'category' => 'تجهیزات فناوری اطلاعات',
+            ]));
+
+        $export->assertOk();
+        $this->assertSame('private, no-store', $export->headers->get('Cache-Control'));
+        $this->assertStringContainsString('text/csv', (string) $export->headers->get('Content-Type'));
+        $csv = $export->streamedContent();
+
+        $this->assertStringContainsString('ASSET-EXPORT-001', $csv);
+        $this->assertStringNotContainsString('ASSET-EXPORT-002', $csv);
+        $this->assertStringContainsString("'=1+1", $csv);
+        $this->assertStringNotContainsString('یادداشت خصوصی آزمایشی', $csv);
+        $this->assertStringNotContainsString('2500.0000', $csv);
+        $this->assertStringNotContainsString('source_reference', $csv);
+    }
+
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
