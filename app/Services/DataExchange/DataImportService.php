@@ -430,6 +430,8 @@ final class DataImportService
                     throw new AuthorizationException('فضای کاری برای بارگذاری Import دیگر معتبر نیست.');
                 }
 
+                $this->assertImportActorCanContinue($tenant, $workspace, $actor);
+
                 app(EntitlementService::class)
                     ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
@@ -746,7 +748,9 @@ final class DataImportService
             throw ValidationException::withMessages(['duplicate_policy' => 'سیاست داده تکراری معتبر نیست.']);
         }
 
-        DB::transaction(function () use ($tenant, $workspace, $importId, $mapping, $duplicatePolicy): void {
+        DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $mapping, $duplicatePolicy): void {
+            $this->assertImportActorCanContinue($tenant, $workspace, $actor);
+
             app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
@@ -1096,6 +1100,8 @@ final class DataImportService
         }
 
         DB::transaction(function () use ($importId, $tenant, $workspace, $actor): void {
+            $this->assertImportActorCanContinue($tenant, $workspace, $actor);
+
             app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
@@ -1159,6 +1165,8 @@ final class DataImportService
                 ->chunkById(250, function ($rows) use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $processingToken, &$leaseLost): bool {
                     foreach ($rows as $item) {
                         $owned = DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $item, $processingToken): bool {
+                            $this->assertImportActorCanContinue($tenant, $workspace, $actor);
+
                             app(EntitlementService::class)
                                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
@@ -1484,6 +1492,55 @@ final class DataImportService
                 $importId,
             );
         });
+    }
+
+    private function assertImportActorCanContinue(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+    ): void {
+        $account = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->lockForUpdate()
+            ->first(['disabled_at']);
+
+        $tenantMembershipIsActive = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        $workspaceMembership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first();
+
+        $workspaceIsAvailable = DB::table('workspaces')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('id', $workspace->getKey())
+            ->whereNull('archived_at')
+            ->exists();
+
+        if (
+            $account === null
+            || $account->disabled_at !== null
+            || ! $tenantMembershipIsActive
+            || ! $workspaceMembership
+            || ! $workspaceIsAvailable
+        ) {
+            throw new AuthorizationException('The Import actor must remain an enabled active Tenant and Workspace member throughout processing.');
+        }
+
+        $role = (string) $workspaceMembership->role;
+        $this->permissions->assert($role, 'operations.manage', (int) $workspace->getKey());
+        $this->workspaceWideAccess->assert(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $actor->getKey(),
+            $role,
+        );
     }
 
     private function jobContext(object $import): array
