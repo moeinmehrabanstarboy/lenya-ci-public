@@ -9,11 +9,13 @@ use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class BranchMembersController extends Controller
 {
@@ -174,7 +176,7 @@ class BranchMembersController extends Controller
 
                 // The service resolves the role again after locking the branch
                 // context and membership, avoiding stale role writes.
-                $members->update(
+                $changed = $members->update(
                     $branch,
                     $actor,
                     $member,
@@ -185,8 +187,10 @@ class BranchMembersController extends Controller
                 $results[] = [
                     'userId' => (int) $userId,
                     'name' => $memberName,
-                    'outcome' => 'updated',
-                    'message' => 'وضعیت عضویت به‌روزرسانی شد.',
+                    'outcome' => $changed ? 'updated' : 'unchanged',
+                    'message' => $changed
+                        ? 'وضعیت عضویت به‌روزرسانی شد.'
+                        : 'وضعیت عضویت هم‌زمان تغییر کرده و اکنون همین مقدار است.',
                 ];
             } catch (AuthorizationException) {
                 $results[] = [
@@ -205,6 +209,24 @@ class BranchMembersController extends Controller
                     'message' => is_string($message)
                         ? $message
                         : 'تغییر وضعیت این عضو مجاز نیست.',
+                ];
+            } catch (ModelNotFoundException) {
+                $results[] = [
+                    'userId' => (int) $userId,
+                    'name' => $memberName,
+                    'outcome' => 'failed',
+                    'message' => 'عضویت در حین عملیات تغییر کرده یا حذف شده است.',
+                ];
+            } catch (HttpExceptionInterface $exception) {
+                if ($exception->getStatusCode() !== 404) {
+                    throw $exception;
+                }
+
+                $results[] = [
+                    'userId' => (int) $userId,
+                    'name' => $memberName,
+                    'outcome' => 'failed',
+                    'message' => 'عضویت در حین عملیات تغییر کرده یا حذف شده است.',
                 ];
             }
         }
