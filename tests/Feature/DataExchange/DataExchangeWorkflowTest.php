@@ -182,6 +182,55 @@ final class DataExchangeWorkflowTest extends TestCase
     }
 
 
+    public function test_queued_import_stops_when_tenant_membership_is_suspended_after_claim(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Import suspended Tenant membership');
+        $workspaceId = (int) $workspace->getKey();
+        $imports = app(DataImportService::class);
+        $importId = $this->uploadPartyImport(
+            $owner,
+            $workspaceId,
+            'party-import-suspended-tenant-0001',
+        );
+
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+        $imports->prepare($importId);
+        $imports->confirm($workspaceId, $importId, $owner);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        try {
+            $imports->process($importId);
+            $this->fail('The import worker must stop after its creator loses active Tenant membership.');
+        } catch (AuthorizationException) {
+            // The queued worker must revalidate the actual Tenant membership before row writes.
+        }
+
+        $imports->markFailed($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'failed',
+        ]);
+        $this->assertDatabaseMissing('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'name' => 'Ada Customer',
+        ]);
+    }
+
     public function test_queued_import_rechecks_creator_account_before_each_row_write(): void
     {
         Storage::fake('local');
