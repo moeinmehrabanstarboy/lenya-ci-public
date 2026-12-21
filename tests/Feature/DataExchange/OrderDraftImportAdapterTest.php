@@ -23,6 +23,9 @@ final class OrderDraftImportAdapterTest extends TestCase
     public function test_sales_and_purchase_adapters_create_unposted_single_line_drafts(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
+        $catalog = app(\App\Services\DataExchange\ImportAdapterRegistry::class)->catalog();
+        $this->assertArrayHasKey('sales_order_drafts', $catalog);
+        $this->assertArrayHasKey('purchase_order_drafts', $catalog);
         $operations = app(SharedOperationsService::class);
 
         $customer = $operations->storeParty($workspace->getKey(), $owner, [
