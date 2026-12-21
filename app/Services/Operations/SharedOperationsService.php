@@ -1014,7 +1014,6 @@ class SharedOperationsService
                     '=',
                     'trace_units.id',
                 )
-                ->selectRaw('COALESCE(reserved_traceability.reserved_quantity, 0) AS reserved_quantity')
                 ->select([
                     'trace_units.id',
                     'trace_units.product_id',
@@ -1031,6 +1030,7 @@ class SharedOperationsService
                     'trace_stock_units.name as unit_name',
                     'trace_stock_units.symbol as unit_symbol',
                 ])
+                ->selectRaw('COALESCE(reserved_traceability.reserved_quantity, 0) AS reserved_quantity')
                 ->selectRaw(
                     "CASE WHEN trace_units.expires_on IS NULL THEN 'no_expiry' WHEN trace_units.expires_on < ? THEN 'expired' WHEN trace_units.expires_on <= ? THEN 'expiring' ELSE 'valid' END AS expiry_status",
                     [now()->toDateString(), now()->addDays(30)->toDateString()],
