@@ -1953,3 +1953,16 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Validation remains deferred: no PHPUnit, Pint/static, frontend, DB parity, security audit, browser or WAMP tests were run.
 - Next: continue remaining policy-independent specialist reporting/handoff work; keep line-level Distribution fulfilment gated by authoritative Store/Sales contracts.
 - No changes to `development` or `main`; no merge/rebase/cherry-pick/force update or PR merge.
+
+
+## Complete specialist workflow report coverage — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Expanded the server-owned operational CSV allowlists to cover all 23 registered Industry Workflow domains and their reportable record types, including previously uncovered Beauty, Print, HVAC, Catering, General Manufacturing, Car Wash, After-sales, Contracting, Food Retail, General Service, Hair Salon and Retail Trade.
+- New allowlists contain structured operational fields only; free-form/file fields and personal/financial amount fields are excluded. Central catalog validation still rejects textarea, richtext and file fields.
+- Added report schema regression entries for the newly covered record types. Tests are authored but not run.
+- Implementation commits: `779c465d47e13a9d9406bedbd54d87db0ee83107`, `f7ec76e88670de9a74320af6754d05928637825c`, `59cc8ea6c78eed55bf382cd220b16497edd25e4e`; regression commits: `38d96ea036cba5858de796aec07de0e35d699ebd`, `552dd06100cc4522b739264003bd24d7a92e5477`, `a805b8c086eb0e35520fc88fa4a41905dcea3520`.
+- Updated `FEATURE-GAP-MATRIX.md` and `IMPLEMENTATION-ROADMAP.md`. Static source inspection confirmed the newly listed keys exist in their domain schemas and use non-free-text/non-file field types; no test suite was executed.
+- Validation remains deferred: no PHPUnit/Pint/static/frontend/DB parity/security/browser/WAMP checks were run.
+- Next: continue remaining safe specialist handoffs and operational analytics; do not fabricate external integrations or add unapproved financial/legal policy.
+- No changes to `development` or `main`; no merge/rebase/cherry-pick/force update or PR merge.
