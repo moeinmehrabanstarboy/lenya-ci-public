@@ -118,6 +118,105 @@ final class WorkspaceProcurementController extends Controller
         ]);
     }
 
+    public function exportReceiptInspections(
+        Workspace $workspace,
+        Request $request,
+        WorkspaceProcurementService $procurement,
+    ): StreamedResponse {
+        $export = $procurement->receiptInspectionExportData($workspace, $request->user());
+
+        if ($export['count'] > 5000) {
+            throw ValidationException::withMessages([
+                'export' => 'تعداد ردیف‌های بازرسی از سقف ۵۰۰۰ مورد بیشتر است؛ گزارش را در محدوده شعبه‌ای کوچک‌تر دریافت کنید.',
+            ]);
+        }
+
+        return response()->streamDownload(function () use ($export): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string {
+                $text = (string) ($value ?? '');
+
+                return preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1
+                    ? "'".$text
+                    : $text;
+            };
+            $inspectionLabel = static fn (string $status): string => match ($status) {
+                'accepted' => 'پذیرفته‌شده',
+                'accepted_with_discrepancy' => 'پذیرفته‌شده با مغایرت',
+                'rejected_for_followup' => 'نیازمند پیگیری تأمین‌کننده',
+                default => $status,
+            };
+            $discrepancyLabel = static fn (?string $type): string => match ($type) {
+                'quantity_shortage' => 'کسری مقدار',
+                'damage' => 'آسیب فیزیکی',
+                'quality' => 'عدم انطباق کیفیت',
+                'wrong_item' => 'کالای اشتباه',
+                'documentation' => 'مغایرت مستندات',
+                'other' => 'سایر',
+                default => 'بدون مغایرت',
+            };
+            $resolutionLabel = static fn (string $status): string => match ($status) {
+                'open' => 'باز',
+                'supplier_contacted' => 'تأمین‌کننده مطلع شده',
+                'return_recorded' => 'برگشت ثبت شده',
+                'credit_recorded' => 'اصلاحیه ثبت شده',
+                'closed' => 'بسته‌شده',
+                default => $status,
+            };
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, [
+                'شماره درخواست',
+                'شماره سفارش خرید',
+                'شناسه رسید',
+                'تاریخ دریافت',
+                'شعبه',
+                'انبار',
+                'کالا',
+                'شناسه کالا',
+                'مقدار دریافت‌شده',
+                'نتیجه بازرسی',
+                'نوع مغایرت',
+                'مقدار مغایرت',
+                'وضعیت پیگیری',
+                'نسخه بازرسی',
+                'زمان بازرسی',
+                'آخرین تغییر',
+            ]);
+
+            foreach ($export['query']->cursor() as $row) {
+                fputcsv($stream, [
+                    $safe($row->request_number),
+                    $safe($row->purchase_order_number),
+                    (int) $row->receipt_id,
+                    $safe($row->received_at),
+                    $safe($row->branch_name),
+                    $safe($row->warehouse_name),
+                    $safe($row->product_name),
+                    $safe($row->sku),
+                    $safe($row->received_quantity),
+                    $safe($inspectionLabel((string) $row->inspection_status)),
+                    $safe($discrepancyLabel($row->discrepancy_type === null ? null : (string) $row->discrepancy_type)),
+                    $safe($row->discrepancy_quantity),
+                    $safe($resolutionLabel((string) $row->resolution_status)),
+                    (int) $row->revision,
+                    $safe($row->inspected_at),
+                    $safe($row->updated_at),
+                ]);
+            }
+
+            fclose($stream);
+        }, 'procurement-receipt-inspections.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function configurePolicy(
         Workspace $workspace,
         Request $request,
