@@ -122,3 +122,8 @@ Eight additional selectable categories have been added using shared, profile-sco
 ### Operational settings added in 1.12.0
 
 Workspace owners can configure data-only policies for automotive service orders, sports-facility bookings and beauty-clinic appointments. Policies are validated against server-owned schemas and enforced by the backend when records change state. Defaults preserve the prior workflow behavior.
+
+
+### Operational settings expanded in 1.13.0
+
+Wood/MDF workspaces can configure a maximum estimated-waste percentage before production planning. Recycling workspaces can require source-reference evidence before weighing allow-listed non-hazardous recyclable material lots. Both policies are enforced server-side and preserve existing behavior by default.

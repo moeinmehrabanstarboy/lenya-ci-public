@@ -171,8 +171,11 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - If any product is inactive, any balance row is missing/changed or any movement would violate reserved-stock constraints, the entire finalization rolls back and the session remains in review.
 - Successful deltas use the existing inventory movement/idempotency service; no direct balance rewrite is allowed.
 - Count rows and session events reject UPDATE/DELETE in SQLite/MySQL. Cancellation records a reason and does not change stock.
-- Excel import, configurable count basis, staged barcode scanning and variance thresholds remain gaps.
-- Final exact-head tests and browser/WAMP review are pending.
+- CSV/XLSX count import performs read-only preview, strict snapshot SKU/unit reconciliation and explicit confirmation before persisting counts.
+- Count basis can be all tracked products or only non-zero stock. An optional variance threshold is calculated from the round average and requires a documented manager explanation for over-threshold approval.
+- Barcode/SKU scanning resolves only against the immutable session snapshot; keyboard-wedge scanners can populate the scan field. Camera-based scanning is not claimed.
+- Focused tests cover import preview non-mutation, scope, variance approval and barcode/SKU lookup; they are authored but not executed.
+- Final exact-head tests, browser/WAMP and physical scanner acceptance remain pending.
 
 
 - A quantity change followed by a restoring movement must still block finalization even when on-hand quantity returns to the snapshot value.
@@ -185,3 +188,11 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - Sports facility: instructor requirement and maximum booking duration are checked before confirmation.
 - Beauty clinic: appointment duration and room/commission-policy requirements are checked before starting service.
 - Each scenario includes a successful transition after the configured evidence is supplied. These regressions are authored but not yet executed.
+
+
+## Industry Pack 1.13.0 — additional operational acceptance
+
+- Wood/MDF production jobs exceeding the Workspace maximum estimated-waste percentage cannot move to `planned`.
+- Recycling source traceability can be required before allowed non-hazardous material lots move to `weighed`.
+- Both policies are validated and enforced by the server-side workflow service; schema defaults preserve existing workflows.
+- No machine-control, hazardous-material handling, external settlement or accounting posting is added.

@@ -215,9 +215,10 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Delay every stock movement until all items are approved; reconcile all item deltas atomically through the existing stock movement service.
 - [x] Reject finalization if a balance row, quantity, last-updated timestamp or maximum immutable movement ID differs from the initial snapshot (including change-and-restore).
 - [x] Preserve immutable count/event histories and reasoned cancellation.
-- [ ] Add Excel count import, preview and strict SKU/unit reconciliation.
-- [ ] Add configurable count basis, variance thresholds and a formally approved discrepancy workflow.
-- [ ] Add barcode-led entry to the staged blind-count form.
+- [x] Add CSV/XLSX count import with read-only preview, strict SKU/unit snapshot reconciliation and explicit confirmation before count records are stored.
+- [x] Add configurable count basis (all tracked / non-zero stock) and an optional variance threshold with a documented manager-justification gate.
+- [x] Add barcode/SKU scanner input against the immutable session barcode/SKU snapshots; keyboard-wedge barcode scanners are supported.
+
 - [x] Add five focused staged-stocktake feature tests covering blind rounds, idempotent retry, snapshot drift, incomplete rounds, immutable history and atomic rollback (written, not executed).
 - [ ] Run exact-head SQLite/MySQL migrations, full tests, static/frontend/security checks and browser/WAMP acceptance in the final validation stage.
 
@@ -228,3 +229,13 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 3. Preserve existing behavior by default; optional gates remain disabled and duration ceilings default to each domain's existing maximum.
 4. Add schema mapping/default/bounds unit coverage and workflow transition feature regressions.
 5. Final-stage validation remains: exact-head SQLite/PHPUnit, PHP formatting/static analysis, TypeScript/frontend contracts/build, MySQL 8.4 migration/full-suite/rollback-reapply, dependency/security audit and owner WAMP/browser acceptance.
+
+
+## Delivered increment — Industry Pack 1.13.0
+
+1. Add a bounded server-owned estimated-waste ceiling to the wood/MDF profile and enforce it before a production job enters planning.
+2. Add an optional source-reference requirement to non-hazardous recycling lots before they are marked weighed.
+3. Preserve backward compatibility: the MDF ceiling defaults to 100%, and recycling source-reference enforcement is off unless enabled by the Workspace owner.
+4. Add registry/profile/default/range unit coverage and feature regressions for both workflow gates. Tests are authored but unexecuted.
+5. Inventory staged stocktake now has CSV/XLSX preview-and-confirm import, configurable all-tracked/non-zero-stock scope, variance threshold with documented manager justification, and barcode/SKU scanner input. The new barcode regression is authored; the full suite remains deferred.
+6. Final validation still includes exact-head SQLite/PHPUnit, formatting/static/frontend checks, MySQL 8.4 migration/full-suite/rollback-reapply, dependency/security audit and owner WAMP/browser acceptance.

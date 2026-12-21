@@ -2726,3 +2726,20 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Commits used `[skip ci]` to avoid premature automated validation before the agreed final phase.
 - Previous open gates remain: rental customer-facing booking and legal/document options, fixed-asset accounting lifecycle under approved policy, procurement and specialist inventory/ledger handoffs, staged-count Excel/barcode/count-basis enhancements, verified vendor manuals/edition/kit eligibility, and role-by-route/browser acceptance.
 - Next development focus: continue closing non-policy-dependent domain workflow gaps and the remaining profile-specific settings, then refresh acceptance/checkpoint evidence. Run the complete validation matrix only when development is complete.
+
+
+## Industry Pack operational policy and staged stocktake continuation — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform` only. Feature HEAD at this checkpoint: `7b35b9a5c78dbe9dc3e93a9449700cedfc90d84c`; observed `development` HEAD: `abdd55484c8502d63508554e6a93f324cce50d04`; observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`. This work did not modify `development` or `main`.
+- Delivered Industry Pack version `1.13.0` in commit `7b35b9a5c78dbe9dc3e93a9449700cedfc90d84c`: added bounded `wood_mdf.production` and `recycling.traceability` schemas, profile mappings, server-side policy enforcement, and unit/feature regression coverage.
+- MDF: the Workspace maximum estimated-waste setting (0–100%, default 100%) is enforced before a `production_job` transitions to `planned`.
+- Recycling: Workspace owners can require a source reference before an allow-listed non-hazardous `material_lot` transitions to `weighed`; default remains off.
+- The staged stocktake line now includes CSV/XLSX preview followed by explicit import, all-tracked/non-zero stock scope, variance threshold with documented manager justification, and barcode/SKU scanner input against session snapshots. Barcode snapshot migration and regression coverage were added by the preceding inventory commits `99b12ff` and `9b47228`.
+- Latest implementation/test commits observed: `99b12ff22198140a7acf5c0a42b023a958d10a1b` (barcode snapshot/search) and `9b4722836ebb4df1e9a8d7810a7c35a216d32401` (barcode regression), followed by the Industry Pack 1.13.0 implementation above.
+- Code files in this increment: `app/Support/IndustryPacks/IndustryPackSettingsSchemaRegistry.php`, `app/Support/IndustryPacks/IndustryPackRegistry.php`, `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`, `config/industry-packs.php`.
+- Tests added/updated: `tests/Unit/IndustryPacks/IndustryPackRegistryTest.php`, `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`; staged stocktake barcode test is in `tests/Feature/Operations/StagedStocktakeTest.php`.
+- Industry docs updated in this checkpoint commit: `IMPLEMENTATION-ROADMAP.md`, `ACCEPTANCE-MATRIX.md`, `FEATURE-GAP-MATRIX.md`, `TRACEABILITY-MATRIX.md`, `README.md`.
+- These tests are authored but have **not** been executed. No PHP formatter, static checks, frontend build, SQLite/MySQL test suite, migration rollback/reapply, dependency/security audit, WAMP/browser or physical scanner acceptance has been run; all are deferred to final validation.
+- No new DB migration was added for the 1.13.0 settings. Barcode snapshots use the separately added additive migration; its migration/rollback remains unverified.
+- PR #174 remains Draft/open/unmerged. Feature branch is divergent from `development`; no merge, rebase, cherry-pick, force-push or PR state change was attempted.
+- Remaining: complete remaining business-specific operational/reporting and inventory/ledger handoffs; vendor product/manual/edition/kit verification; route/role acceptance; physical barcode-device review; final exact-HEAD validation. Next action is to continue closing domain-specific handoffs and evidence without running tests prematurely.

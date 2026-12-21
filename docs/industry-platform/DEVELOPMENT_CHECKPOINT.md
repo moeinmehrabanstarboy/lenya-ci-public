@@ -1391,3 +1391,18 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Commits used `[skip ci]` to avoid premature automated validation before the agreed final phase.
 - Previous open gates remain: rental customer-facing booking and legal/document options, fixed-asset accounting lifecycle under approved policy, procurement and specialist inventory/ledger handoffs, staged-count Excel/barcode/count-basis enhancements, verified vendor manuals/edition/kit eligibility, and role-by-route/browser acceptance.
 - Next development focus: continue closing non-policy-dependent domain workflow gaps and the remaining profile-specific settings, then refresh acceptance/checkpoint evidence. Run the complete validation matrix only when development is complete.
+
+
+## Industry Pack operational policy and staged stocktake continuation — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`; starting HEAD for this checkpoint update: `7b35b9a5c78dbe9dc3e93a9449700cedfc90d84c`; trusted manifest version: `1.13.0`.
+- Added `wood_mdf.production`: bounded maximum estimated waste percentage (0–100, default 100), mapped to `industrial.wood_mdf`; backend rejects planning when the record's `waste_percent` exceeds the Workspace ceiling.
+- Added `recycling.traceability`: optional `require_source_reference_before_weighing` (default false), mapped to `industrial.recycling`; backend requires the source reference before weighing allow-listed non-hazardous lots when enabled.
+- Added unit assertions for profile mapping, IDs, defaults and rejected out-of-range/unknown settings; added feature regressions for the MDF planning and recycling weighing boundaries. These tests are not executed.
+- Inventory staged stocktake now includes CSV/XLSX preview-and-confirm import, strict snapshot SKU/unit reconciliation, all-tracked/non-zero-stock scope, an optional variance threshold with documented manager justification, and barcode/SKU snapshot scanning. Barcode scan has a focused service-level regression. Keyboard-wedge scanner input is supported; camera scanning is not claimed.
+- No migration was added for the two new data-only settings. The barcode feature includes its own additive snapshot migration, which remains untested pending final validation.
+- Changed application/configuration files: settings schema registry, pack registry, workflow service, and `config/industry-packs.php`. Changed tests: Industry Pack registry and workflow feature tests; staged-stocktake barcode coverage lives in `tests/Feature/Operations/StagedStocktakeTest.php`.
+- Updated docs: implementation roadmap, acceptance matrix, feature-gap matrix, traceability matrix and README.
+- No tests, formatter/static checks, frontend build, SQLite/MySQL migration tests, security/dependency audit, WAMP/browser or physical scanner validation were run.
+- No changes to `development` or `main`; PR #174 remains open/Draft/unmerged. No merge/rebase/cherry-pick/force push.
+- Next: review remaining procurement/rental/fixed-asset/industry workflow handoffs and vendor evidence; execute the consolidated validation matrix only after development is complete.

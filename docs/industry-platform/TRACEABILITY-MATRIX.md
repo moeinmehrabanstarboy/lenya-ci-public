@@ -64,3 +64,13 @@ The current Rental dashboard summary fix and expanded 201-asset / 101-booking / 
 | `commercial.beauty_clinic` | `beauty_clinic.appointments` | maximum appointment duration before confirmation; room and commission-policy reference before service |
 
 Only ordinary operational fields and opaque evidence references are used. No clinical notes, treatment records or uploaded executable settings are introduced.
+
+
+## Profile settings traceability — 1.13.0
+
+| Workspace profile | Settings schema | Server-enforced state boundary |
+|---|---|---|
+| `industrial.wood_mdf` | `wood_mdf.production` | estimated waste ceiling before `planned` |
+| `industrial.recycling` | `recycling.traceability` | optional source reference before `weighed` |
+
+The recycling setting is limited to the catalog's allow-listed non-hazardous material groups. No external settlement or hazardous-material workflow is represented.

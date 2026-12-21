@@ -104,3 +104,10 @@ The Rental read model omits money fields without `finance.view`/`finance.manage`
 - `commercial.beauty_clinic` now supports configurable room and commission-policy references before service, plus a maximum appointment duration.
 - All settings are server-owned, allow-listed and enforced at the workflow transition boundary. Existing behavior is preserved by default settings.
 - Automated unit and feature regressions have been authored but intentionally not executed before the final validation stage.
+
+
+## Industry Pack 1.13.0 — wood/MDF and recycling
+
+- `industrial.wood_mdf` maps to `wood_mdf.production`; the configured estimated `waste_percent` ceiling is enforced before transition to `planned`.
+- `industrial.recycling` maps to `recycling.traceability`; when enabled, a source reference is required before a non-hazardous material lot transitions to `weighed`.
+- Both schemas are server-owned, bounded and backward-compatible by default. They do not introduce machine-control, hazardous handling, settlement execution or ledger postings.
