@@ -24,6 +24,21 @@ return new class extends Migration
                 'fixed_asset_stocktake_resolution_index',
             );
         });
+
+        $activeSessions = DB::table('fixed_asset_stocktakes')
+            ->where('status', 'in_progress')
+            ->pluck('id');
+
+        if ($activeSessions->isNotEmpty()) {
+            DB::table('fixed_asset_stocktake_items')
+                ->whereIn('stocktake_id', $activeSessions)
+                ->where('result', '!=', 'pending')
+                ->where(function ($query): void {
+                    $query->where('result', 'missing')
+                        ->orWhereIn('observed_condition', ['damaged', 'maintenance']);
+                })
+                ->update(['resolution_status' => 'open']);
+        }
     }
 
     public function down(): void

@@ -642,6 +642,12 @@ final class WorkspaceFixedAssetService
      *
      * @param  array<string,mixed>  $data
      */
+    /**
+     * Resolve a counted discrepancy as an auditable management decision only.
+     * This never changes the underlying fixed-asset status or accounting balances.
+     *
+     * @param  array<string,mixed>  $data
+     */
     public function resolveStocktakeItem(
         Workspace $workspace,
         FixedAssetStocktake $stocktake,
@@ -676,17 +682,6 @@ final class WorkspaceFixedAssetService
             if ($lockedItem->result === 'pending') {
                 throw ValidationException::withMessages([
                     'item' => 'ابتدا باید نتیجه شمارش این قلم ثبت شود.',
-                ]);
-            }
-            if ($lockedItem->resolution_status !== 'open') {
-                throw ValidationException::withMessages([
-                    'resolution' => 'این مغایرت در وضعیت قابل تعیین تکلیف نیست.',
-                ]);
-            }
-
-            if ((int) ($data['revision'] ?? 0) !== (int) $lockedItem->resolution_revision) {
-                throw ValidationException::withMessages([
-                    'revision' => 'اطلاعات تعیین تکلیف هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
                 ]);
             }
 
@@ -746,6 +741,8 @@ final class WorkspaceFixedAssetService
                 $clientKey,
             ]));
 
+            // Check idempotency before checking the post-update state/revision.
+            // A retry after a successful response must return the original result.
             $existingEvent = FixedAssetStocktakeEvent::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -761,6 +758,17 @@ final class WorkspaceFixedAssetService
                 }
 
                 return $lockedItem->refresh();
+            }
+
+            if ($lockedItem->resolution_status !== 'open') {
+                throw ValidationException::withMessages([
+                    'resolution' => 'این مغایرت در وضعیت قابل تعیین تکلیف نیست.',
+                ]);
+            }
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedItem->resolution_revision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'اطلاعات تعیین تکلیف هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
+                ]);
             }
 
             $resolvedAt = now();
