@@ -57,6 +57,7 @@ class RecordAuditEvent
         'branch.operation_transfer.cancelled' => 'branch_operation_transfer',
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
+        'financial.exchange_rate.recorded' => 'financial_exchange_rate',
         'payroll.employee.created' => 'payroll_employee',
         'payroll.employee.terminated' => 'payroll_employee',
         'payroll.employee.reactivated' => 'payroll_employee',
@@ -238,6 +239,7 @@ class RecordAuditEvent
         'branch.operation_transfer.cancelled' => ['has_reason'],
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
+        'financial.exchange_rate.recorded' => ['base_currency', 'quote_currency', 'rate', 'effective_on', 'revision', 'source', 'has_source_reference'],
         'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
         'payroll.employee.terminated' => ['employee_code', 'last_working_day', 'termination_id'],
         'payroll.employee.reactivated' => ['employee_code', 'contract_id', 'starts_on'],
@@ -527,6 +529,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'payroll_rule_set' => DB::table('payroll_rule_sets')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'financial_exchange_rate' => DB::table('financial_exchange_rates')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1495,6 +1502,31 @@ class RecordAuditEvent
                 'run_count' => $this->boundedCount($metadata['run_count'] ?? null, 1, 100000),
                 'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
                 'payable_count' => $this->boundedCount($metadata['payable_count'] ?? null, 0, 100000),
+            ];
+        }
+
+        if ($eventKey === 'financial.exchange_rate.recorded') {
+            $baseCurrency = $this->currency($metadata['base_currency'] ?? null);
+            $quoteCurrency = $this->currency($metadata['quote_currency'] ?? null);
+            $rate = $this->auditDecimal($metadata['rate'] ?? null, 16);
+            $source = $metadata['source'] ?? null;
+
+            if ($baseCurrency === $quoteCurrency
+                || $rate === null
+                || Decimal::compare($rate, '0') <= 0
+                || ! is_string($source)
+                || ! in_array($source, ['manual', 'central_bank_reference', 'licensed_provider_reference', 'contractual_reference'], true)) {
+                throw new InvalidArgumentException('Invalid financial exchange-rate audit metadata.');
+            }
+
+            return [
+                'base_currency' => $baseCurrency,
+                'quote_currency' => $quoteCurrency,
+                'rate' => $rate,
+                'effective_on' => $this->date($metadata['effective_on'] ?? null),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 1000000),
+                'source' => $source,
+                'has_source_reference' => $this->boolean($metadata['has_source_reference'] ?? null),
             ];
         }
 
