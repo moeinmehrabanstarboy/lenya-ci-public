@@ -100,7 +100,7 @@ class StripeRefundTest extends TestCase
         });
 
         try {
-            app(StripeRefundService::class)->requestFullRefund($payment);
+            app(StripeRefundService::class)->requestFullRefund($payment, (int) $user->getKey());
             $this->fail('A provider 500 response must remain ambiguous.');
         } catch (ValidationException) {
             $this->assertSame('refund_pending', $payment->fresh()->status);
