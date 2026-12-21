@@ -200,6 +200,18 @@ class RewardRedemptionServiceTest extends TestCase
     /**
      * @return array{User, Tenant, PlatformReward}
      */
+
+    public function test_disabled_account_cannot_redeem_rewards_or_spend_points(): void
+    {
+        [$user, , $reward] = $this->fixture();
+        $points = app(PointsLedgerService::class);
+        $points->credit($user, 1500, 'اعتبار آزمایشی', 'test:reward:disabled-credit', 'test');
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(RewardRedemptionService::class)->redeem($user, $reward, 'test:redemption:disabled-user');
+    }
+
     private function fixture(): array
     {
         $user = User::factory()->create();
