@@ -73,6 +73,25 @@ class StagedStocktakeTest extends TestCase
         ]);
     }
 
+    /**
+     * @param  list<list<string|int>>  $rows
+     */
+    private function csvFile(array $rows): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'lenya-stocktake-');
+        $this->assertIsString($path);
+        $stream = fopen($path, 'wb');
+        $this->assertNotFalse($stream);
+
+        foreach ($rows as $row) {
+            fputcsv($stream, $row, ',', '"', '');
+        }
+
+        fclose($stream);
+
+        return $path;
+    }
+
     public function test_staged_stocktake_keeps_stock_unchanged_until_all_rounds_and_approvals_complete(): void
     {
         [$owner, $tenant, $workspace] = $this->business('شمارش کور دومرحله‌ای');
@@ -197,6 +216,134 @@ class StagedStocktakeTest extends TestCase
             'type' => 'stocktake_adjustment',
             'quantity' => '2.5000',
         ]);
+    }
+
+    public function test_staged_stocktake_imports_all_pending_counts_atomically_and_replays_the_same_file(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ورود فایل شمارش کور');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'STAGED-IMPORT-001');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STAGED-IMPORT-WH');
+        $this->receiveOpeningStock($service, $workspace, $owner, $productId, $warehouseId, '5.0000');
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'ورود گروهی دور اول',
+            'rounds_required' => 2,
+            'idempotency_key' => 'staged-session-import-0001',
+        ]);
+        $item = DB::table('operations_stocktake_session_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->first();
+
+        $template = $service->stagedStocktakeTemplateData($workspace->getKey(), $sessionId, $owner);
+        $this->assertSame(1, count($template['items']));
+        $this->assertArrayNotHasKey('systemQuantity', $template['items'][0]);
+
+        $path = $this->csvFile([
+            ['product_id', 'sku', 'product_name', 'unit_name', 'unit_symbol', 'counted_quantity', 'note'],
+            [$productId, $item->sku_snapshot, $item->product_name_snapshot, $item->unit_name_snapshot, $item->unit_symbol_snapshot, '6.2500', 'شمارش واردشده'],
+        ]);
+
+        try {
+            $count = $service->importStagedStocktakeCounts(
+                $workspace->getKey(),
+                $sessionId,
+                $owner,
+                $path,
+                'csv',
+                'staged-import-file-0001',
+            );
+            $this->assertSame(1, $count);
+
+            // Import records evidence only; it does not post stock movements.
+            $this->assertDatabaseHas('operations_stock_balances', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $warehouseId,
+                'product_id' => $productId,
+                'quantity' => '5.0000',
+            ]);
+            $this->assertDatabaseHas('operations_stocktake_session_counts', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'session_id' => $sessionId,
+                'session_item_id' => $item->id,
+                'round_number' => 1,
+                'counted_quantity' => '6.2500',
+            ]);
+
+            $this->assertSame(1, $service->importStagedStocktakeCounts(
+                $workspace->getKey(),
+                $sessionId,
+                $owner,
+                $path,
+                'csv',
+                'staged-import-file-0001',
+            ));
+            $this->assertDatabaseCount('operations_stocktake_session_counts', 1);
+            $this->assertDatabaseHas('operations_stocktake_session_events', [
+                'session_id' => $sessionId,
+                'event_type' => 'counts_imported',
+            ]);
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_staged_stocktake_rejects_incomplete_or_reused_csv_rows_without_partial_counts(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی فایل شمارش');
+        $service = app(SharedOperationsService::class);
+        $firstProduct = $this->product($owner, $workspace, 'STAGED-IMPORT-A');
+        $secondProduct = $this->product($owner, $workspace, 'STAGED-IMPORT-B');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STAGED-IMPORT-GUARD-WH');
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'فایل ناقص نباید ثبت شود',
+            'rounds_required' => 1,
+            'idempotency_key' => 'staged-session-import-guard',
+        ]);
+        $items = DB::table('operations_stocktake_session_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->orderBy('product_id')
+            ->get()
+            ->keyBy('product_id');
+
+        $path = $this->csvFile([
+            ['product_id', 'sku', 'product_name', 'unit_name', 'unit_symbol', 'counted_quantity', 'note'],
+            [$firstProduct, $items[$firstProduct]->sku_snapshot, $items[$firstProduct]->product_name_snapshot, $items[$firstProduct]->unit_name_snapshot, $items[$firstProduct]->unit_symbol_snapshot, '1.0000', 'ردیف اول'],
+        ]);
+
+        try {
+            try {
+                $service->importStagedStocktakeCounts(
+                    $workspace->getKey(),
+                    $sessionId,
+                    $owner,
+                    $path,
+                    'csv',
+                    'staged-import-incomplete-0001',
+                );
+                $this->fail('A partial file must not create partial count rows.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('file', $exception->errors());
+            }
+
+            $this->assertDatabaseCount('operations_stocktake_session_counts', 0);
+            $this->assertDatabaseHas('operations_stocktake_sessions', [
+                'id' => $sessionId,
+                'status' => 'counting',
+                'active_round' => 1,
+            ]);
+        } finally {
+            @unlink($path);
+        }
     }
 
     public function test_staged_stocktake_rejects_a_changed_balance_snapshot_without_partial_adjustment(): void
