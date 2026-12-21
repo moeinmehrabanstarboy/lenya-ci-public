@@ -193,4 +193,58 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_inactive_tenant_membership_history_still_blocks_physical_account_deletion(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
+
+        \Illuminate\Support\Facades\DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->delete(route('profile.destroy'), [
+                'password' => 'password',
+            ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('account');
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $user->getKey(),
+            'status' => 'inactive',
+        ]);
+    }
+
+    public function test_personal_tenant_owner_reference_blocks_deletion_when_another_user_created_the_tenant(): void
+    {
+        $creator = User::factory()->create();
+        $personalOwner = User::factory()->create();
+        $tenant = \App\Models\Tenant::query()->create([
+            'name' => 'Personally owned Tenant retained for export subject',
+            'created_by' => $creator->getKey(),
+            'personal_owner_id' => $personalOwner->getKey(),
+        ]);
+
+        $this->actingAs($personalOwner)
+            ->from(route('profile.edit'))
+            ->delete(route('profile.destroy'), [
+                'password' => 'password',
+            ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('account');
+
+        $this->assertAuthenticatedAs($personalOwner);
+        $this->assertDatabaseHas('tenants', [
+            'id' => $tenant->getKey(),
+            'personal_owner_id' => $personalOwner->getKey(),
+        ]);
+        $this->assertDatabaseHas('users', ['id' => $personalOwner->getKey()]);
+    }
+
+
 }
