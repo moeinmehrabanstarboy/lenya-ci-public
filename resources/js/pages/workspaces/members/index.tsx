@@ -27,6 +27,7 @@ import { Label } from '@/components/ui/label';
 import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useBulkSelection } from '@/hooks/use-bulk-selection';
 
 type Member = {
     id: number;
@@ -139,7 +140,6 @@ export default function WorkspaceMembers({
     const [ownershipPasswordError, setOwnershipPasswordError] = useState<
         string | null
     >(null);
-    const [selectedMemberIds, setSelectedMemberIds] = useState<number[]>([]);
     const selectableMembers = members.filter(
         (member) =>
             member.canBulkManage &&
@@ -147,51 +147,18 @@ export default function WorkspaceMembers({
             !member.isCurrentUser,
     );
     const selectableMemberIds = selectableMembers.map((member) => member.id);
-    const allSelectableSelected =
-        selectableMemberIds.length > 0 &&
-        selectableMemberIds.every((id) => selectedMemberIds.includes(id));
-
-    useEffect(() => {
-        setSelectedMemberIds([]);
-    }, [workspace.id]);
-
-    useEffect(() => {
-        const availableIds = new Set(
-            members
-                .filter(
-                    (member) =>
-                        member.canBulkManage &&
-                        member.role !== 'owner' &&
-                        !member.isCurrentUser,
-                )
-                .map((member) => member.id),
-        );
-
-        setSelectedMemberIds((current) =>
-            current.filter((id) => availableIds.has(id)),
-        );
-    }, [members]);
-
-    function toggleMemberSelection(id: number, selected: boolean) {
-        setSelectedMemberIds((current) =>
-            selected
-                ? [...new Set([...current, id])]
-                : current.filter((item) => item !== id),
-        );
-    }
-
-    function toggleAllSelectableMembers(selected: boolean) {
-        setSelectedMemberIds((current) =>
-            selected
-                ? [...new Set([...current, ...selectableMemberIds])]
-                : current.filter((id) => !selectableMemberIds.includes(id)),
-        );
-    }
+    const {
+        selectedIds: selectedMemberIds,
+        validSelectedIds,
+        selectedCount,
+        allSelected: allSelectableSelected,
+        toggle: toggleMemberSelection,
+        toggleAll: toggleAllSelectableMembers,
+        clear: clearSelectedMembers,
+    } = useBulkSelection(selectableMemberIds, workspace.id);
 
     function bulkUpdateStatus(status: 'active' | 'inactive') {
-        const userIds = selectableMemberIds.filter((id) =>
-            selectedMemberIds.includes(id),
-        );
+        const userIds = validSelectedIds;
 
         if (userIds.length === 0 || pendingMutation !== null) return;
 
@@ -215,7 +182,7 @@ export default function WorkspaceMembers({
                     { user_ids: userIds, status },
                     options,
                 ),
-            () => setSelectedMemberIds([]),
+            clearSelectedMembers,
         );
     }
 
@@ -926,17 +893,13 @@ export default function WorkspaceMembers({
 
                     {canManageMembers ? (
                         <BulkActionToolbar
-                            selectedCount={selectedMemberIds.filter((id) =>
-                                selectableMemberIds.includes(id),
-                            ).length}
+                            selectedCount={selectedCount}
                             totalCount={selectableMemberIds.length}
                             allSelected={allSelectableSelected}
                             onToggleAll={toggleAllSelectableMembers}
-                            onClear={() => setSelectedMemberIds([])}
+                            onClear={clearSelectedMembers}
                             selectionLabel={
-                                selectedMemberIds.filter((id) =>
-                                    selectableMemberIds.includes(id),
-                                ).length.toLocaleString('fa-IR') +
+                                selectedCount.toLocaleString('fa-IR') +
                                 ' عضو انتخاب شده'
                             }
                             totalLabel={
