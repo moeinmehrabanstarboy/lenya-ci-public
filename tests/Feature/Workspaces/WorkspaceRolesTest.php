@@ -715,4 +715,49 @@ class WorkspaceRolesTest extends TestCase
         $this->assertSame([], array_values(array_diff($catalog->assignableKeys(), $adminPermissions)));
     }
 
+
+    public function test_workspace_owner_can_update_an_unused_custom_role_through_the_authorized_route(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش اولیه',
+            ['reports.view'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش اولیه')
+            ->first();
+
+        $this->assertNotNull($role);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.roles.update', [$workspace, $role->role_key]), [
+                'name' => 'نقش ویرایش‌شده',
+                'permissions' => ['branches.manage'],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $updated = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('role_key', $role->role_key)
+            ->first();
+
+        $this->assertSame('نقش ویرایش‌شده', $updated->name);
+        $this->assertSame(
+            ['branches.manage', 'branches.view'],
+            json_decode((string) $updated->permissions, true, 512, JSON_THROW_ON_ERROR),
+        );
+    }
+
+
 }
