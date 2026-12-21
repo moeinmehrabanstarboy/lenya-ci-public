@@ -14,6 +14,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -142,7 +143,11 @@ class ProfileController extends Controller
 
     private function canDeleteAccount(User $user): bool
     {
-        return ! $user->tenants()->exists()
+        // Check persisted memberships regardless of pivot status. The
+        // User::tenants() relation intentionally hides inactive memberships,
+        // but the tenant_user foreign key still prevents physical user deletion.
+        return ! DB::table('tenant_user')->where('user_id', $user->getKey())->exists()
+            && ! DB::table('branch_memberships')->where('user_id', $user->getKey())->exists()
             && ! $user->createdTenants()->exists();
     }
 }
