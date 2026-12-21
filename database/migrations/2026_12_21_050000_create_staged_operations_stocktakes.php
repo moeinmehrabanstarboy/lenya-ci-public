@@ -69,8 +69,8 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_stocktake_sessions')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'product_id'], 'ops_staged_items_product_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_products')->restrictOnDelete();
-            $table->foreign('unit_id_snapshot', 'ops_staged_items_unit_fk')
-                ->references('id')->on('operations_units')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'workspace_id', 'unit_id_snapshot'], 'ops_staged_items_unit_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_units')->restrictOnDelete();
             $table->foreign('approved_by', 'ops_staged_items_approver_fk')
                 ->references('id')->on('users')->restrictOnDelete();
 
@@ -101,8 +101,8 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_stocktake_sessions')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'session_item_id'], 'ops_staged_counts_item_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_stocktake_session_items')->restrictOnDelete();
-            $table->foreign('entered_unit_id', 'ops_staged_counts_unit_fk')
-                ->references('id')->on('operations_units')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'workspace_id', 'entered_unit_id'], 'ops_staged_counts_unit_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_units')->restrictOnDelete();
             $table->foreign('counted_by', 'ops_staged_counts_counter_fk')
                 ->references('id')->on('users')->restrictOnDelete();
 

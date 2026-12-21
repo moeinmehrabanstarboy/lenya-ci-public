@@ -4602,6 +4602,12 @@ class SharedOperationsService
                 'reason' => (string) $session->reason,
                 'roundsRequired' => (int) $session->rounds_required,
                 'activeRound' => (int) $session->active_round,
+                'activeRoundCount' => DB::table('operations_stocktake_session_counts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspaceId)
+                    ->where('session_id', $sessionId)
+                    ->where('round_number', (int) $session->active_round)
+                    ->count(),
                 'status' => (string) $session->status,
                 'itemCount' => (int) $session->item_count,
                 'approvedCount' => (int) $session->approved_count,
@@ -4716,6 +4722,20 @@ class SharedOperationsService
                     ->whereIn('id', $unitIds)
                     ->get(['id', 'name', 'symbol'])
                     ->keyBy('id');
+
+            $zeroBalanceRows = $products->map(static fn ($product): array => [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $warehouseId,
+                'product_id' => $product->id,
+                'quantity' => '0.0000',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])->all();
+
+            foreach (array_chunk($zeroBalanceRows, 500) as $chunk) {
+                DB::table('operations_stock_balances')->insertOrIgnore($chunk);
+            }
 
             $balances = DB::table('operations_stock_balances')
                 ->where('tenant_id', $tenant->getKey())

@@ -50,6 +50,7 @@ type Props = {
         reason: string;
         roundsRequired: number;
         activeRound: number;
+        activeRoundCount: number;
         status: 'counting' | 'review' | 'completed' | 'cancelled';
         itemCount: number;
         approvedCount: number;
@@ -257,7 +258,7 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
     }, [session.revision]);
 
     const pendingApproval = Math.max(0, session.itemCount - session.approvedCount);
-    const pendingCounts = items.data.filter((item) => !item.countedInActiveRound).length;
+    const pendingCounts = Math.max(0, session.itemCount - session.activeRoundCount);
 
     function completeRound() {
         if (!canManage || session.status !== 'counting' || pendingCounts > 0) return;
@@ -332,7 +333,7 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
                     )}
                     {canManage && session.status === 'counting' && (
                         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                            <p className="text-sm text-muted-foreground">تعداد اقلام ثبت‌شده در این صفحه: {items.data.filter((item) => item.countedInActiveRound).length} از {items.data.length}</p>
+                            <p className="text-sm text-muted-foreground">شمارش ثبت‌شده در دور فعال: {session.activeRoundCount.toLocaleString('fa-IR')} از {session.itemCount.toLocaleString('fa-IR')}</p>
                             <Button onClick={completeRound} disabled={pendingCounts > 0 || roundForm.processing}>
                                 بستن دور {session.activeRound} و ادامه
                             </Button>
