@@ -253,6 +253,8 @@ class WorkspaceOwnershipTransferTest extends TestCase
             ]);
         }
 
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+
         $transfer = app(\App\Services\Workspaces\TransferWorkspaceOwnership::class)->execute(
             $workspace,
             $tenant,
