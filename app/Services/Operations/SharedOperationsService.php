@@ -5605,9 +5605,11 @@ class SharedOperationsService
         }
 
         $allowedHeaders = ['product_id', 'round_number', 'sku', 'product_name', 'unit_name', 'unit_symbol', 'counted_quantity', 'note'];
-        if (array_diff($headers, $allowedHeaders) !== []
-            || ! in_array('product_id', $headers, true)
-            || ! in_array('counted_quantity', $headers, true)) {
+        $requiredHeaders = ['product_id', 'round_number', 'sku', 'product_name', 'unit_name', 'unit_symbol', 'counted_quantity'];
+        if (
+            array_diff($headers, $allowedHeaders) !== []
+            || array_diff($requiredHeaders, $headers) !== []
+        ) {
             throw ValidationException::withMessages([
                 'file' => 'ستون‌های لازم product_id و counted_quantity هستند؛ ستون‌های اضافی پشتیبانی نمی‌شوند.',
             ]);
@@ -5822,10 +5824,11 @@ class SharedOperationsService
                 ];
 
                 foreach ($checks as $field => $check) {
-                    if ($field !== 'sku' && $field !== 'product_name' && $field !== 'unit_name' && $field !== 'unit_symbol') {
-                        continue;
+                    $expected = $check['expected'];
+                    if (preg_match('/^[\t\r\n ]*[=+\-@]/u', $expected) === 1) {
+                        $expected = "'".$expected;
                     }
-                    if (isset($headerIndex[$field]) && $check['actual'] !== $check['expected']) {
+                    if ($check['actual'] !== $expected) {
                         throw ValidationException::withMessages([
                             'file' => 'اطلاعات شناسه کالا در ردیف '.$row['row_number'].' با snapshot جلسه مطابقت ندارد.',
                         ]);

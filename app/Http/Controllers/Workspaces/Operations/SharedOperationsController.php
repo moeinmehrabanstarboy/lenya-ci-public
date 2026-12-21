@@ -443,7 +443,7 @@ class SharedOperationsController extends Controller
         $filePath = $file?->getRealPath();
 
         if (! is_string($filePath) || $filePath === '') {
-            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+            throw \Illuminate\Validation\ValidationException::withMessages([
                 'file' => 'مسیر موقت فایل شمارش در دسترس نیست.',
             ]);
         }
@@ -460,7 +460,7 @@ class SharedOperationsController extends Controller
         );
 
         if (! is_array($preview)) {
-            throw new \\LogicException('Stocktake preview did not return a preview result.');
+            throw new \LogicException('Stocktake preview did not return a preview result.');
         }
 
         return back()->with('staged_stocktake_import_preview', $preview);
