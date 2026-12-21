@@ -4831,3 +4831,31 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
   - Earlier full MySQL run 50715443854 on ba11da44... succeeded; earlier full SQLite PHP/migration suite on the same SHA succeeded, but frontend contracts failed as stated above.
 - Source branch feature/lenya-comprehensive-ux-experience remains unchanged/read-only at ed56c82064201c54685eb77673d851bdc564baf7. Protected main remains 0339f608ea3055254128e7008210a1311838a14d; no PR or merge has been created.
 - Next: finish and inspect the SQLite and MySQL workflows on the exact code/test SHA a498e634...; fix evidence-backed frontend failures and rerun formatter/CI as needed. Then complete full Personal Finance Goals/Reports localization and locale-aware Gregorian month grouping for en/zh/fr/ru, followed by Calendar, Transactions and Recurring localization. Continue the 38-point UX roadmap and record browser/WAMP evidence; no merge without explicit owner approval.
+
+
+## UX continuation checkpoint — final seven frontend contract assertions — 2026-12-21
+
+- Active branch: development. Current HEAD before this checkpoint-only commit: 2640c20378c19b86129dcc97121aa71d8118c23e. Protected main remains 0339f608ea3055254128e7008210a1311838a14 and has not been changed.
+- Production changes are unchanged from 1aae49d7d30a33ce9103f6a3450c7cc7e7aa9d0c; commits 7bf5c46767ef1ebe28ec93cccb69e9e5cc2cb5b0 and 2640c20378c19b86129dcc97121aa71d8118c23e update frontend contract tests only (the latter is repository Oxfmt output).
+- Exact backend/quality verification on a498e6349548900a2ee2842739fee25ce2ec7214:
+  - Full SQLite PHPUnit, purchase receipt integrity, workflow regression and migration rollback/reapply: success.
+  - SQLite frontend dependencies and Wayfinder generation: success.
+  - Static quality and public OpenAPI lint: success.
+  - MySQL 8.4 full Laravel suite and migration rollback/reapply: success (run 50716864928).
+  - Security audit: success (run 50716866990).
+  - Frontend contract test: 562/569 pass, 7 fail; build and loyalty regression were skipped because the frontend contract step failed.
+- The seven remaining failed assertions were diagnosed against the actual current components and are formatting/whitespace-sensitive only; the rendered/source behavior already exists. They are:
+  1. Announcement page direction/lang attributes are on separate JSX lines.
+  2. Notification center wrapper attributes span multiple JSX lines.
+  3. Command center keyboard shortcut label uses a multiline translate call.
+  4. Goals progress label and its interpolation object are multiline.
+  5. Goals Inertia import has no trailing comma after usePage.
+  6. Avatar description dictionary key is split across lines inside the index access.
+  7. Activity calendar aria-pressed expression is split across lines.
+- The above test-only corrections are committed in 7bf5c46767ef1ebe28ec93cccb69e9e5cc2cb5b0; repository formatter produced 2640c20378c19b86129dcc97121aa71d8118c23e.
+- CI state when this checkpoint was written:
+  - Run 50718027176 (tests on 7bf5c467...) remained in progress at the full SQLite PHPUnit suite; no failure step had been reported.
+  - Run 50718120127 (tests on formatted HEAD 2640c203...) was pending.
+  - Run 50718123026 (MySQL on formatted HEAD) was in progress at MySQL migration setup.
+  - Run 50718125903 (security audit on formatted HEAD) succeeded.
+- Next: let the active exact-HEAD validation finish; verify the seven updated assertions, ensure frontend contracts reach 569/569, then verify Vite build and the remaining loyalty regression. Fix any genuine failures and rerun formatter plus CI. Continue full Personal Finance localization (Goals/Reports, Gregorian periods for en/zh/fr/ru, Calendar, Transactions, Recurring) only after the current CI baseline is stable. No merge or PR without explicit permission.
