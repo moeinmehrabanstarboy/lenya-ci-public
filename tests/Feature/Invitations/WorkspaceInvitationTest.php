@@ -392,6 +392,74 @@ class WorkspaceInvitationTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
+
+    public function test_owner_cannot_invite_an_existing_suspended_tenant_member_to_bypass_tenant_restoration(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $invitee = User::factory()->create(['email' => 'suspended.before.invite@example.com']);
+
+        $tenant->users()->attach($invitee->getKey(), [
+            'role' => 'member',
+            'status' => 'inactive',
+        ]);
+
+        try {
+            app(CreateWorkspaceInvitation::class)->execute(
+                $workspace,
+                $tenant,
+                $owner,
+                $invitee->email,
+                'member',
+            );
+            $this->fail('A Workspace invitation must not bypass a suspended Tenant membership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('email', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $invitee->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseMissing('workspace_invitations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => $invitee->email,
+        ]);
+        Notification::assertNothingSent();
+    }
+
+    public function test_owner_cannot_invite_an_existing_disabled_account(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $invitee = User::factory()->create([
+            'email' => 'disabled.before.invite@example.com',
+            'disabled_at' => now(),
+        ]);
+
+        try {
+            app(CreateWorkspaceInvitation::class)->execute(
+                $workspace,
+                $tenant,
+                $owner,
+                $invitee->email,
+                'member',
+            );
+            $this->fail('A disabled main account must not receive a new Workspace invitation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('email', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('workspace_invitations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'email' => $invitee->email,
+        ]);
+        Notification::assertNothingSent();
+    }
+
     private function createWorkspace(): array
     {
         $owner = User::factory()->create();
