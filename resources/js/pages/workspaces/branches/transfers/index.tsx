@@ -274,7 +274,7 @@ export default function BranchTransfersPage({
                 current === index ? { ...item, ...patch } : item,
             ),
         );
-        form.clearErrors();
+        form.clearErrors('items');
         Object.keys(patch).forEach((field) => {
             validation.clearFieldError(
                 `items.${index}.${field}` as keyof typeof validationValues,
@@ -751,6 +751,15 @@ export default function BranchTransfersPage({
                                     return (
                                         <div
                                             key={index}
+                                            role="group"
+                                            aria-label={`قلم انتقال ${index + 1}`}
+                                            tabIndex={itemServerError ? -1 : undefined}
+                                            aria-invalid={Boolean(itemServerError)}
+                                            aria-describedby={
+                                                itemServerError
+                                                    ? `transfer-item-error-${index}`
+                                                    : undefined
+                                            }
                                             className="workspace-branch-transfer-item rounded-lg border p-3"
                                         >
                                             <div className="mb-3 flex items-center justify-between">
@@ -1079,8 +1088,7 @@ export default function BranchTransfersPage({
                                     role="alert"
                                     className="text-sm text-destructive"
                                 >
-                                    اطلاعات انتقال معتبر نیست؛ فیلدهای فرم را
-                                    بررسی کنید.
+                                    {translate(locale, 'forms.validation.summary')}
                                 </p>
                             )}
                             <div className="flex flex-wrap gap-2">
