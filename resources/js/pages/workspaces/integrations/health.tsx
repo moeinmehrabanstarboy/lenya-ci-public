@@ -227,6 +227,9 @@ export default function IntegrationHealth({ workspace, webhooks, sms, email, rec
                                 Workspace: {sms.workspace_enabled ? 'فعال' : 'غیرفعال'} · تراکنشی: {sms.transactional_enabled ? 'فعال' : 'غیرفعال'} · بازاریابی: {sms.marketing_enabled ? 'فعال' : 'غیرفعال'}
                             </p>
                             <p className="text-xs text-muted-foreground">
+                                شناسه ارسال‌کننده: {sms.sender_configured ? 'تنظیم شده' : 'تنظیم نشده'} · سقف روزانه: {sms.daily_message_limit.toLocaleString('fa-IR')} پیام
+                            </p>
+                            <p className="text-xs text-muted-foreground">
                                 {smsIssueLabels[sms.configuration_issue ?? ''] ?? (sms.environment_configured ? 'اطلاعات پیکربندی وجود دارد؛ اتصال واقعی آزمایش نشده است.' : 'تنظیمات Provider را بررسی کنید.')}
                             </p>
                             <Status
