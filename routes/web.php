@@ -279,12 +279,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/workspaces/{workspace}/roles', [WorkspaceMembersController::class, 'storeRole'])
         ->middleware('throttle:10,1')
         ->name('workspaces.roles.store');
-    Route::delete('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'destroyRole'])
+    Route::patch('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'updateRole'])
         ->middleware('throttle:10,1')
-        ->name('workspaces.roles.destroy');
-    Route::post('/workspaces/{workspace}/roles', [WorkspaceMembersController::class, 'storeRole'])
-        ->middleware('throttle:10,1')
-        ->name('workspaces.roles.store');
+        ->name('workspaces.roles.update');
     Route::delete('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'destroyRole'])
         ->middleware('throttle:10,1')
         ->name('workspaces.roles.destroy');
