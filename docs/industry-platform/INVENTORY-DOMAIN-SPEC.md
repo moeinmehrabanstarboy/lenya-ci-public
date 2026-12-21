@@ -26,8 +26,8 @@ Lenya retains two separate stocktaking workflows. The original immediate stockta
 - Each product requires manager approval of a final quantity and a non-empty explanatory note.
 - Finalization is blocked until every product has an approved final quantity.
 - No stock movement is posted during round entry, round closure or item approval.
-- At finalization the service locks products, the warehouse and all balance rows, verifies every product remains active and checks both live quantity and `updated_at` against the opening snapshot.
-- A missing/changed balance or any drift rejects the entire operation. The session remains in review and no partial adjustment is committed.
+- At finalization the service locks products, the warehouse and all balance rows, verifies every product remains active and checks live quantity, `updated_at`, and the maximum immutable inventory-movement ID per product/warehouse against the opening snapshot. A change followed by a restoration to the same quantity is therefore still detected.
+- A missing/changed balance, changed movement watermark or any timestamp/quantity drift rejects the entire operation. The session remains in review and no partial adjustment is committed.
 - If every row matches, the service computes each final-minus-system delta and posts it through the existing stock movement service, inside one database transaction. Reserved quantity rules and the current WAC valuation policy remain authoritative.
 
 ## Idempotency, privacy and authorization

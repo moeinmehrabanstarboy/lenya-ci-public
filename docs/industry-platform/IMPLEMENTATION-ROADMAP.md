@@ -213,9 +213,10 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Store one immutable, idempotent count per item per round with unit conversion, actor, timestamp and note.
 - [x] Require complete rounds before advancing and require manager approval plus a reason for every final quantity.
 - [x] Delay every stock movement until all items are approved; reconcile all item deltas atomically through the existing stock movement service.
-- [x] Reject finalization if a balance row, quantity or last-updated timestamp differs from the initial snapshot.
+- [x] Reject finalization if a balance row, quantity, last-updated timestamp or maximum immutable movement ID differs from the initial snapshot (including change-and-restore).
 - [x] Preserve immutable count/event histories and reasoned cancellation.
 - [ ] Add Excel count import, preview and strict SKU/unit reconciliation.
 - [ ] Add configurable count basis, variance thresholds and a formally approved discrepancy workflow.
 - [ ] Add barcode-led entry to the staged blind-count form.
+- [x] Add five focused staged-stocktake feature tests covering blind rounds, idempotent retry, snapshot drift, incomplete rounds, immutable history and atomic rollback (written, not executed).
 - [ ] Run exact-head SQLite/MySQL migrations, full tests, static/frontend/security checks and browser/WAMP acceptance in the final validation stage.

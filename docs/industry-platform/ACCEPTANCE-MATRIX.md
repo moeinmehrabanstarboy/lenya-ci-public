@@ -167,9 +167,14 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - Count values, system balance and all previous round values remain hidden during counting, including in event payloads/read models.
 - Same-key/same-payload count retries are no-ops even after the active round advances; reusing the key for different quantity/unit/note/actor is rejected.
 - After all rounds, only an authorized inventory manager may see all round values and the start snapshot and approve one final quantity plus a note per item.
-- Finalization requires every item approved and is atomic. Before any delta is applied, all product, warehouse and balance rows are locked and each balance must still match both its snapshot quantity and snapshot timestamp.
+- Finalization requires every item approved and is atomic. Before any delta is applied, all product, warehouse and balance rows are locked and each balance must still match its snapshot quantity, snapshot timestamp and maximum immutable inventory-movement ID.
 - If any product is inactive, any balance row is missing/changed or any movement would violate reserved-stock constraints, the entire finalization rolls back and the session remains in review.
 - Successful deltas use the existing inventory movement/idempotency service; no direct balance rewrite is allowed.
 - Count rows and session events reject UPDATE/DELETE in SQLite/MySQL. Cancellation records a reason and does not change stock.
 - Excel import, configurable count basis, staged barcode scanning and variance thresholds remain gaps.
 - Final exact-head tests and browser/WAMP review are pending.
+
+
+- A quantity change followed by a restoring movement must still block finalization even when on-hand quantity returns to the snapshot value.
+- A failure on any single item's reserved-stock floor must roll back every other item adjustment in the same session.
+- Five staged stocktake feature tests have been added but remain unexecuted pending final validation.

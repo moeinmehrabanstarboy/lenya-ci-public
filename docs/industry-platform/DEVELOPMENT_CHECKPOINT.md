@@ -1346,3 +1346,19 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No local tests, formatter, static analysis, dependency audit or migration rollback/reapply were run manually. WAMP/browser acceptance remains outstanding.
 - Next: add focused automated tests for the staged stocktake flow (without executing them until final validation), then continue remaining high-priority inventory gaps.
 - No edits to `development` or `main`; no merge, rebase, cherry-pick or PR merge.
+
+
+## Staged stocktake movement-watermark and test increment — 2026-12-20
+
+- Implementation base before this increment: `60fbbec0c08e202a271fcfdfe7104da466a65429`.
+- Added `system_last_movement_id_snapshot` to each staged item and captured the maximum immutable movement ID for its product/warehouse alongside the starting quantity and balance timestamp.
+- Final reconciliation now checks: product remains active, balance row exists, quantity matches, last-updated timestamp matches, and the maximum inventory movement ID matches. A change-and-restore that returns on-hand to the original quantity is rejected.
+- The movement watermark is read under tenant/Workspace/warehouse/product scope and is safe because inventory movements are append-only.
+- Added a fifth feature test for all-or-nothing rollback when one item violates the reserved-stock floor; updated snapshot-drift test to use real out-and-back inventory movements; converted decimal quantity assertions to Decimal comparisons for SQLite/MySQL portability.
+- Test file: `tests/Feature/Operations/StagedStocktakeTest.php` (5 tests). None were manually executed.
+- Current code SHA: `0a91b7b19cf7cb11762408a0e19364963decd498`.
+- Current automatic CI for this exact code SHA: full tests run `50733999455` pending; operations-MySQL run `50733999440` in progress; security-audit run `50733999453` in progress. These statuses are point-in-time and are not a pass claim.
+- Test coverage now includes blind counts/no premature posting, idempotent retry after round transition, quantity-restored movement drift, incomplete-round guard, direct count/event mutation rejection, and transactional rollback after a reserved-stock conflict.
+- Remaining inventory gaps: Excel count import, configurable count basis/tolerance workflow, barcode-led staged entry and serial/lot/expiry. Alternative valuation is explicitly not claimed; current moving weighted-average policy remains.
+- Next: use current CI results to guide targeted fixes, close non-policy-dependent inventory gaps, then run all full validation only at the final stage. No local tests or manual migration rollback/reapply yet.
+- Only `feature/lenya-industry-pack-platform` is modified; `development` and `main` were not targeted. PR #174 remains draft/open/unmerged.

@@ -2686,3 +2686,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Automated CI for code SHA `09e0957a6cd5da3a9b3cc5b8cb9fe857f988548b`: security-audit success (`50732886685`); full tests pending (`50732886674`); MySQL operations run in progress (`50732886693`). No manual/local test or browser pass is claimed.
 - Next: add automated test coverage without running it until final validation; continue remaining domain gaps.
 - No changes to `development` or `main`; no merge/rebase/cherry-pick.
+
+
+## Staged inventory movement watermark and focused test coverage — 2026-12-20
+
+- Feature branch code SHA at this update: `0a91b7b19cf7cb11762408a0e19364963decd498`; branch remains `feature/lenya-industry-pack-platform`; manifest `1.9.0`.
+- Added per-item maximum immutable inventory movement ID to the staged stocktake opening snapshot. Reconciliation checks the movement watermark as well as quantity and `updated_at`, rejecting an inventory change that is later restored to the same quantity.
+- Added fifth staged stocktake feature test; the suite now covers blind 1–3 round workflow, no movement before final confirmation, idempotent retry after round transition, changed-and-restored snapshot drift, incomplete round protection, count/event trigger immutability and reserved-stock rollback across multiple items.
+- Tests were added but not run manually. Current automatic CI for exact code SHA: tests run `50733999455` pending; operations-MySQL run `50733999440` in progress; security-audit run `50733999453` in progress. No test pass is claimed.
+- Remaining gaps: Excel count import, configurable count basis/tolerance, barcode-led staged entry and serial/lot/expiry; no FIFO/LIFO/specific-identification parity claimed.
+- No local tests, formatter, static checks or migration rollback/reapply yet. WAMP/browser acceptance remains outstanding.
+- Work remains only on `feature/lenya-industry-pack-platform`; no edits to `development`/`main`, no merge/rebase/cherry-pick.
