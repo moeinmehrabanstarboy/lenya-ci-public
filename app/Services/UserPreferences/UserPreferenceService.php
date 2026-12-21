@@ -3,6 +3,7 @@
 namespace App\Services\UserPreferences;
 
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
@@ -95,6 +96,8 @@ final class UserPreferenceService
      */
     public function forUser(User $user): array
     {
+        $this->assertAccountEnabled($user);
+
         $preferences = self::DEFAULTS;
 
         if (! Schema::hasTable('user_preferences')) {
@@ -179,30 +182,35 @@ final class UserPreferenceService
             return $this->forUser($user);
         }
 
-        $now = now();
-        $rows = [];
-
         foreach ($updates as $key => $value) {
             if (! $this->isValidPreference($key, $value)) {
                 throw new InvalidArgumentException('Unsupported user preference.');
             }
-
-            $rows[] = [
-                'user_id' => $user->getKey(),
-                'preference_key' => $key,
-                'value' => json_encode($value, JSON_THROW_ON_ERROR),
-                'created_at' => $now,
-                'updated_at' => $now,
-            ];
         }
 
-        DB::table('user_preferences')->upsert(
-            $rows,
-            ['user_id', 'preference_key'],
-            ['value', 'updated_at'],
-        );
+        return DB::transaction(function () use ($user, $updates): array {
+            $this->assertAccountEnabled($user, true);
+            $now = now();
+            $rows = [];
 
-        return $this->forUser($user);
+            foreach ($updates as $key => $value) {
+                $rows[] = [
+                    'user_id' => $user->getKey(),
+                    'preference_key' => $key,
+                    'value' => json_encode($value, JSON_THROW_ON_ERROR),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            DB::table('user_preferences')->upsert(
+                $rows,
+                ['user_id', 'preference_key'],
+                ['value', 'updated_at'],
+            );
+
+            return $this->forUser($user);
+        }, 3);
     }
 
     /**
@@ -220,30 +228,33 @@ final class UserPreferenceService
             throw new InvalidArgumentException('Unsupported contextual help guide.');
         }
 
-        $preferenceKey = 'contextual_help_dismissed.'.$guideId;
+        return DB::transaction(function () use ($user, $guideId, $dismissed): array {
+            $this->assertAccountEnabled($user, true);
+            $preferenceKey = 'contextual_help_dismissed.'.$guideId;
 
-        if ($dismissed) {
-            $now = now();
+            if ($dismissed) {
+                $now = now();
 
-            DB::table('user_preferences')->upsert(
-                [[
-                    'user_id' => $user->getKey(),
-                    'preference_key' => $preferenceKey,
-                    'value' => json_encode(true, JSON_THROW_ON_ERROR),
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]],
-                ['user_id', 'preference_key'],
-                ['value', 'updated_at'],
-            );
-        } else {
-            DB::table('user_preferences')
-                ->where('user_id', $user->getKey())
-                ->where('preference_key', $preferenceKey)
-                ->delete();
-        }
+                DB::table('user_preferences')->upsert(
+                    [[
+                        'user_id' => $user->getKey(),
+                        'preference_key' => $preferenceKey,
+                        'value' => json_encode(true, JSON_THROW_ON_ERROR),
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]],
+                    ['user_id', 'preference_key'],
+                    ['value', 'updated_at'],
+                );
+            } else {
+                DB::table('user_preferences')
+                    ->where('user_id', $user->getKey())
+                    ->where('preference_key', $preferenceKey)
+                    ->delete();
+            }
 
-        return $this->forUser($user);
+            return $this->forUser($user);
+        }, 3);
     }
 
     /**
@@ -265,32 +276,35 @@ final class UserPreferenceService
             throw new InvalidArgumentException('Unsupported onboarding state.');
         }
 
-        $preferenceKey = 'onboarding_checklist.'.$stepId;
+        return DB::transaction(function () use ($user, $stepId, $state): array {
+            $this->assertAccountEnabled($user, true);
+            $preferenceKey = 'onboarding_checklist.'.$stepId;
 
-        if ($state === 'pending') {
-            DB::table('user_preferences')
-                ->where('user_id', $user->getKey())
-                ->where('preference_key', $preferenceKey)
-                ->delete();
+            if ($state === 'pending') {
+                DB::table('user_preferences')
+                    ->where('user_id', $user->getKey())
+                    ->where('preference_key', $preferenceKey)
+                    ->delete();
+
+                return $this->forUser($user);
+            }
+
+            $now = now();
+
+            DB::table('user_preferences')->upsert(
+                [[
+                    'user_id' => $user->getKey(),
+                    'preference_key' => $preferenceKey,
+                    'value' => json_encode($state, JSON_THROW_ON_ERROR),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]],
+                ['user_id', 'preference_key'],
+                ['value', 'updated_at'],
+            );
 
             return $this->forUser($user);
-        }
-
-        $now = now();
-
-        DB::table('user_preferences')->upsert(
-            [[
-                'user_id' => $user->getKey(),
-                'preference_key' => $preferenceKey,
-                'value' => json_encode($state, JSON_THROW_ON_ERROR),
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]],
-            ['user_id', 'preference_key'],
-            ['value', 'updated_at'],
-        );
-
-        return $this->forUser($user);
+        }, 3);
     }
 
 
@@ -403,10 +417,7 @@ final class UserPreferenceService
     private function mutateNavigationPreference(User $user, callable $mutator): array
     {
         return DB::transaction(function () use ($user, $mutator): array {
-            DB::table('users')
-                ->where('id', $user->getKey())
-                ->lockForUpdate()
-                ->first(['id']);
+            $this->assertAccountEnabled($user, true);
 
             $navigation = $this->forUser($user)['navigation'];
             $next = $mutator($navigation);
@@ -417,6 +428,22 @@ final class UserPreferenceService
 
             return $this->update($user, ['navigation' => $next]);
         });
+    }
+
+    private function assertAccountEnabled(User $user, bool $forWrite = false): void
+    {
+        $accountQuery = DB::table('users')
+            ->where('id', $user->getKey());
+
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+
+        if ($account === null || $account->disabled_at !== null) {
+            throw new AuthorizationException('Disabled accounts cannot read or change personal preferences.');
+        }
     }
 
     private function isValidNavigationPreference(mixed $value): bool
