@@ -287,6 +287,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::delete('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'destroyRole'])
         ->middleware('throttle:10,1')
         ->name('workspaces.roles.destroy');
+    Route::post('/workspaces/{workspace}/invitations/bulk-revoke', [WorkspaceMembersController::class, 'bulkRevokeInvitations'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.invitations.bulk-revoke');
     Route::delete('/workspaces/{workspace}/invitations/{invitation}', [WorkspaceMembersController::class, 'revokeInvitation'])
         ->middleware('throttle:10,1')
         ->name('workspaces.invitations.destroy');
