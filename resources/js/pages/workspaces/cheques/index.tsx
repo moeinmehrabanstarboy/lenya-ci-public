@@ -643,7 +643,7 @@ export default function WorkspaceChequesPage() {
                                 <div className="grid gap-3 md:grid-cols-3">
                                     <label className="space-y-1">
                                         <span className="text-xs text-muted-foreground">
-                                            نام قالب
+                                            {translate(locale, 'cheques.field.printTemplate')}
                                         </span>
                                         <input
                                             id="cheque-print-template-name"
@@ -699,7 +699,7 @@ export default function WorkspaceChequesPage() {
                                     </label>
                                     <label className="space-y-1">
                                         <span className="text-xs text-muted-foreground">
-                                            اندازه کاغذ
+                                            {translate(locale, 'cheques.field.paperSize')}
                                         </span>
                                         <select
                                             id="cheque-print-paper-size"
@@ -760,7 +760,7 @@ export default function WorkspaceChequesPage() {
                                     </label>
                                     <label className="space-y-1">
                                         <span className="text-xs text-muted-foreground">
-                                            عنوان سربرگ
+                                            {translate(locale, 'cheques.field.headerText')}
                                         </span>
                                         <input
                                             id="cheque-print-header-text"
@@ -816,7 +816,7 @@ export default function WorkspaceChequesPage() {
                                 </div>
                                 <label className="block space-y-1">
                                     <span className="text-xs text-muted-foreground">
-                                        متن پابرگ
+                                        {translate(locale, 'cheques.field.footerText')}
                                     </span>
                                     <textarea
                                         id="cheque-print-footer-text"
