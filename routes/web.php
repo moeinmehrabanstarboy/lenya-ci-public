@@ -25,6 +25,7 @@ use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\OpenPersonalAccountPageController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
+use App\Http\Controllers\Tenancy\TenantMembersController;
 use App\Http\Controllers\UserActivity\UpdateUserActivityTimezoneController;
 use App\Http\Controllers\UserActivity\UserActivityController;
 use App\Http\Controllers\Workspaces\BranchMembersController;
@@ -160,6 +161,12 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/tenant/switch', SwitchCurrentTenantController::class)
         ->middleware('throttle:10,1')
         ->name('tenant.switch');
+    Route::get('/tenant/members', [TenantMembersController::class, 'index'])
+        ->name('tenant.members.index');
+    Route::patch('/tenant/members/{member}/status', [TenantMembersController::class, 'updateStatus'])
+        ->whereNumber('member')
+        ->middleware('throttle:15,1')
+        ->name('tenant.members.status');
     Route::post('/workspace/switch', SwitchCurrentWorkspaceController::class)
         ->middleware('throttle:20,1')
         ->name('workspace.switch');
