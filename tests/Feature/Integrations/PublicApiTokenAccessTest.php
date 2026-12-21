@@ -520,4 +520,45 @@ final class PublicApiTokenAccessTest extends TestCase
             'status' => 'completed',
         ]);
     }
+
+    public function test_api_tokens_reject_disabled_accounts_and_inactive_tenant_memberships(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Identity status API workspace'],
+            ['name' => 'Identity status API organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Identity status check',
+            ['parties:read'],
+            null,
+        );
+        $headers = ['Authorization' => 'Bearer '.$token['token']];
+        $url = '/api/v1/workspaces/'.$workspace->getKey().'/parties';
+
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->getJson($url, $headers)
+            ->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        $owner->forceFill(['disabled_at' => null])->save();
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->getJson($url, $headers)
+            ->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+    }
+
 }
