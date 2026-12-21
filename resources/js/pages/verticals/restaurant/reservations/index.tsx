@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
 
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { useMemo, useState, type FormEvent } from 'react';
 import {
     CalendarClock,
@@ -124,11 +125,7 @@ function formatDateTime(value: string, timezone: string): string {
         normalized.endsWith('Z') ? normalized : normalized + 'Z',
     );
     if (Number.isNaN(date.getTime())) return value;
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-        timeZone: timezone,
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(date);
+    return formatPersianDateTime(date.toISOString(), timezone);
 }
 
 function isPast(value: string): boolean {
