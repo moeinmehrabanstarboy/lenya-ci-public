@@ -12,6 +12,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -159,4 +160,30 @@ final class PersonalMemorySearchToolTest extends TestCase
             'user_message' => 'Find the private memory that matches my query.',
         ];
     }
+
+    public function test_private_memory_search_rejects_a_disabled_account_with_a_stale_user_context(): void
+    {
+        $owner = User::factory()->create();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+        app(MemoryService::class)->create($owner, 'private', [
+            'title' => 'Sensitive private note',
+            'content' => 'A private memory that must not be returned after account disable.',
+            'source_type' => 'manual',
+            'sensitivity' => 'normal',
+            'consent' => true,
+        ]);
+
+        $context = $this->privateContext($staleOwner);
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $provider = app(PersonalMemorySearchToolProvider::class);
+        $this->assertSame([], $provider->definitions($context));
+
+        $this->expectException(AuthorizationException::class);
+        $provider->preview('personal.memory.search', ['query' => 'private memory'], $context);
+    }
+
+
 }
