@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
+const component = readFileSync(fromRoot('../../../resources/js/components/notification-center.tsx'), 'utf8');
+const locale = readFileSync(fromRoot('../../../resources/js/lib/locale.ts'), 'utf8');
+
+void test('notification center uses locale-aware numbers, dates, labels and direction', () => {
+    assert.match(component, /normalizeLocale\(localePreference\)/);
+    assert.match(component, /localeDirection\(locale\)/);
+    assert.match(component, /new Intl\.NumberFormat\(locale === 'fa' \? 'fa-IR' : locale\)/);
+    assert.match(component, /formatLocaleDateTime\(item\.created_at, locale\)/);
+    assert.match(component, /<DropdownMenuContent\s+dir=\{direction\}/);
+    assert.doesNotMatch(component, /[\u0600-\u06FF]/);
+    assert.doesNotMatch(component, /toLocaleString\('fa-IR'\)/);
+});
+
+void test('notification polling and read-all action remain connected', () => {
+    assert.match(component, /router\.reload\(\{ only: \['announcements'\] \}\)/);
+    assert.match(component, /}, 30000\)/);
+    assert.match(component, /router\.patch\('\/announcements\/read-all'/);
+    assert.match(component, /href="\/announcements"/);
+});
+
+void test('notification center copy exists in every supported locale', () => {
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`    ${language}: {`);
+        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
+            .map((candidate) => locale.indexOf(`    ${candidate}: {`, start + 1))
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+        for (const key of ["notifications.aria.unread","notifications.aria.default","notifications.summary.unread","notifications.summary.allRead","notifications.counter.overflow","notifications.title","notifications.action.markAllRead","notifications.empty.title","notifications.empty.description","notifications.action.viewAll"]) {
+            assert.ok(dictionary.includes(`'${key}':`), `${language} is missing ${key}`);
+        }
+    }
+});
