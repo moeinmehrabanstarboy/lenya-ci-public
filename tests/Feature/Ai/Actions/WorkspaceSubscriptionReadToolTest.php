@@ -13,6 +13,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -138,6 +139,39 @@ final class WorkspaceSubscriptionReadToolTest extends TestCase
             'status' => 'active',
         ]);
         $context = $this->trustedContext($workspaceOnlyOwner, $tenant, $workspace);
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+
+        $this->assertNotContains('subscription.current.summary.read', $keys);
+        $this->assertNotContains('subscription.plans.catalog.read', $keys);
+    }
+
+
+    public function test_suspended_tenant_owner_no_longer_sees_subscription_tools(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $context = $this->trustedContext($owner, $tenant, $workspace);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+
+        $this->assertNotContains('subscription.current.summary.read', $keys);
+        $this->assertNotContains('subscription.plans.catalog.read', $keys);
+    }
+
+    public function test_disabled_allowlisted_tenant_owner_no_longer_sees_subscription_tools_with_stale_context(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+        $context = $this->trustedContext($staleOwner, $tenant, $workspace);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
 
         $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
 
