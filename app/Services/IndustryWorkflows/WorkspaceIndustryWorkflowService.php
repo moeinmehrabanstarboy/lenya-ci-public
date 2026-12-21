@@ -385,6 +385,41 @@ final class WorkspaceIndustryWorkflowService
             $statusLabels += $record['statuses'];
         }
 
+        // Summarize only the explicit generic quantity/unit columns. Monetary
+        // amount/currency and specialist detail JSON are deliberately excluded.
+        // Decimal addition keeps totals exact and the cursor avoids loading all rows.
+        $quantityTotals = [];
+        $quantityRows = (clone $baseQuery)
+            ->whereNotNull('quantity')
+            ->whereNotNull('unit')
+            ->where('unit', '<>', '')
+            ->orderBy('record_type')
+            ->orderBy('unit')
+            ->orderBy('id')
+            ->cursor(['record_type', 'quantity', 'unit']);
+
+        foreach ($quantityRows as $quantityRow) {
+            $recordType = (string) $quantityRow->record_type;
+            $unit = (string) $quantityRow->unit;
+            $key = $recordType."\\0".$unit;
+
+            if (! isset($quantityTotals[$key])) {
+                $quantityTotals[$key] = [
+                    'recordType' => $recordType,
+                    'recordTypeLabel' => $recordTypeLabels[$recordType] ?? $recordType,
+                    'unit' => $unit,
+                    'totalQuantity' => '0.0000',
+                    'records' => 0,
+                ];
+            }
+
+            $quantityTotals[$key]['totalQuantity'] = Decimal::add(
+                $quantityTotals[$key]['totalQuantity'],
+                (string) $quantityRow->quantity,
+            );
+            $quantityTotals[$key]['records']++;
+        }
+
         $overdueItems = (clone $overdueQuery)
             ->orderBy('due_on')
             ->orderBy('id')
@@ -446,6 +481,7 @@ final class WorkspaceIndustryWorkflowService
                     array_values($typeCounts),
                 ),
                 'statuses' => $statusCounts,
+                'quantityTotals' => array_values($quantityTotals),
             ],
             'statusLabels' => $statusLabels,
             'dailyTrend' => $dailyTrend,
