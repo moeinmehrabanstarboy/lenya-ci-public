@@ -5259,3 +5259,67 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Review contextual help, progressive onboarding, and Feature Discovery Hub gaps without duplicating existing infrastructure.
 - Keep automated tests and final build/type-check/lint in the final phase.
 - Preserve `main`; no merge is authorized.
+
+
+---
+
+# Checkpoint — Onboarding automation and intelligence attribution continuation
+
+- Date: 2026-12-21
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Active branch: `development`
+- Implementation HEAD before this checkpoint update: `76ab20061a19771af525ba89fafc0d0b87f5ef66`
+- `main` observed: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- No merge, pull request integration, rebase, or release action was performed.
+
+## Delivered since the previous checkpoint
+
+### Success-based progressive onboarding
+- Added `resources/js/lib/onboarding-progress.ts` with a same-origin CSRF-protected server update for the existing four onboarding steps, in-flight/session deduplication, and a custom event for live checklist synchronization.
+- Automatically completes the profile step after a successful profile update.
+- Automatically completes the appearance step after a theme selection or successful palette sync.
+- Automatically completes the workspace step after successful business workspace creation.
+- Automatically completes the learning step on entry to the documentation center.
+- `resources/js/components/progressive-onboarding-checklist.tsx` now reflects automatic completion without a full page reload.
+- Added cache invalidation when a user manually resets/skips a step, so a later real action can complete it again.
+- Existing server-side `UpdateOnboardingStepRequest` remains the authority for allowed step IDs and states.
+
+### Intelligence tracking correctness
+- Removed the duplicate `module.viewed` tracker from `resources/js/layouts/app/app-sidebar-layout.tsx`; the app-wide consent-aware tracker initialized in `resources/js/app.tsx` remains the single source of module view tracking.
+- Added Inertia component-name prefixes for the actual vertical page namespaces: personal finance, gaming, hospitality, restaurant, and store. This fixes module attribution for those vertical page visits.
+- The previously added success-only feature events remain connected to workspace, member/role, branch, finance, project, personal finance, and gaming payment actions.
+
+### UX coverage audit — existing infrastructure reused
+- Verified that `PersonalProfileCard` (`profile-card`) and `UserActivityCalendar` (`uac-card`) are both rendered as items in the shared `DashboardLayoutBuilder`.
+- The shared builder already handles drag/drop, accessible move-up/down controls, and per-widget layout state for both cards.
+- Both cards use `data-dashboard-reveal`; the dashboard observer adds `is-dashboard-visible` when they enter view, with reduced-motion/fallback behavior. No duplicate drag/drop implementation was added.
+- Verified that contextual help is mounted globally through `AppShell`, and the current guide resolver already covers dashboard, appearance, assistant, personal finance, admin, and workspace routes.
+- Verified that the Command Center already provides the permission-aware grouped/searchable feature catalogue plus pinned, recent, and frequently used shortcuts. The workspace sidebar reuses only currently available pinned shortcuts.
+- Existing per-account admin customer intelligence UI already reports consent state, catalog feature usage, observed/unknown features; no duplicate reporting UI was created.
+
+## Additional files changed in this continuation
+
+- `resources/js/lib/onboarding-progress.ts`
+- `resources/js/pages/settings/profile.tsx`
+- `resources/js/components/appearance-tabs.tsx`
+- `resources/js/components/appearance-palette.tsx`
+- `resources/js/pages/workspaces/create.tsx`
+- `resources/js/pages/docs/index.tsx`
+- `resources/js/components/progressive-onboarding-checklist.tsx`
+- `resources/js/layouts/app/app-sidebar-layout.tsx`
+- `resources/js/lib/platform-intelligence.ts`
+
+## Verification status
+
+- Tests, type-check, lint and production build remain intentionally deferred to the final phase.
+- No test or build success is claimed.
+- GitHub file updates and commits were observed; local runtime/CI verification was not available.
+- `main` remains untouched; active work remains on `development`.
+
+## Next actions
+
+- Continue the UX audit against actual Laravel route paths and actual Inertia page component namespaces; do not infer route paths from component folder names.
+- Extend feature telemetry only for stable, catalogued actions emitted after successful mutations and only when the existing analytics consent is enabled.
+- Review contextual help coverage for any real route that still resolves to the generic guide; expand server allowlists and translations only when adding a new guide ID.
+- Keep all automated tests and final type-check/build/lint in the final phase.
+- Preserve `main`; no merge is authorized.
