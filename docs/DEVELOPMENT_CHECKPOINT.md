@@ -2420,3 +2420,71 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 3. Complete role-by-route, MySQL/high-contention and browser/WAMP acceptance.
 4. Keep PR #174 Draft. No rebase or merge until explicit owner authorization.
 
+
+
+### Resume checkpoint — 2026-12-20 (occupational lifecycle completion pass)
+
+### Resume checkpoint — 2026-12-20 (occupational lifecycle completion pass)
+
+#### Repository snapshot
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Source HEAD immediately before these checkpoint appends: `578ec30b1c7d941d5ce739871b4d0bdf21f79c6b`.
+- Latest observed `development`: `1ad096ae308a9abff9dfa52cce1d4aa802003432`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`; `main` was not modified.
+- Feature comparison to `development`: **787 ahead / 1,972 behind**, diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- PR #174: open, Draft, unmerged, `mergeable=false`; URL: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/174. PR base SHA remains `4abfec3d804688cd7e00721346ae2904976e0114`, older than the currently observed `development` tip. Do not treat it as an integration candidate without a fresh comparison and explicit plan.
+- No rebase or merge was performed.
+
+#### Work completed in this continuation
+- Added revisioned `PATCH .../items/{item}/details` workflow endpoint with domain-schema validation, tenant/Workspace/branch scoping, permission checks, optimistic revisions, payload-bound Workspace-wide idempotency, linked-record and schedule revalidation, and immutable `details_updated` audit events.
+- Audit event payload records only changed field keys; the UI presents localized labels. Read-only members and branch viewers do not receive raw `editableDetails` payloads and cannot PATCH records.
+- Terminal detail edits are rejected generically wherever the server-owned transition graph has no outgoing state.
+- Schedule updates are collision-checked; same-value updates are rejected as no-op; cancelling a booking releases the slot for rebooking; adjacent bookings remain valid.
+- Auto-service stages require inspection/estimate, customer approval, technician/labour, final QC and delivery receipt/date evidence.
+- Sports membership/facility-booking stages require member, booking and attendance references. Medical appointments remain administrative-only and require confirmation/attendance references; no patient contact or clinical data is stored. Beauty-clinic service start/completion requires consent and completion references only, never consent text or clinical notes.
+- Bakery production/release/sale requires actual/waste/lot/date, QC and Store sales references. Non-hazardous recycling requires weigh ticket, grade, agreed rate and external settlement reference/date; no Lenya ledger posting is made by this workflow.
+- Insurance policy/claim flow requires same-branch active policy at claim creation, policy-valid report date, unique branch policy/claim identifiers, insurer documentation before submission, insurer case reference before review, decision reference before closure. Claim identity and linked policy identity cannot be swapped after creation; administrative edits remain possible after the original policy expires, provided the original loss date remains within policy validity.
+- MDF job flow requires work order, formula/waste estimate, quote, customer approval, Inventory material-issue reference, assembly/QC and delivery handover evidence; no machine-control or cutting-program data is exposed.
+- Distribution run/stop lifecycle checks remain: complete contiguous child stop set before dispatch, stop progress only after dispatch, child-first pre-dispatch cancellation, terminal child resolution before parent close, and closed-run child rejection.
+- Official source-to-code comparison was refreshed in `HOLoo-SOURCE-CATALOG.md` and `OCCUPATIONAL-DOMAIN-MATRIX.md`. Manufacturer evidence, reseller evidence and Lenya V1 coverage remain separate; no full vendor parity or kit eligibility is claimed.
+- PR #174 body now reflects the latest scope, current SHA/topology and validation limitations.
+
+#### Current profile/test inventory
+- Workspace profiles: **73 definitions**, **72 selectable**, one compatibility-only legacy profile.
+- Workflow bindings: **65 selectable profiles** across **23 server-owned domains**; 27 visible official Holoo APEX menu categories mapped separately from standalone product listings.
+- Authored tests on source HEAD: Industry Pack Registry Unit **22**, Industry Workflow Catalog Unit **17**, Industry Workflow Feature **33**. A previous 34-method doc count was corrected against the current test source, which contains 33 methods.
+- These are authored test method counts only, not passing test results.
+
+#### Files changed in the continuation
+- `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`
+- `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`
+- `app/Http/Controllers/Workspaces/WorkspaceIndustryWorkflowController.php`
+- `routes/industry-workflows.php`
+- `resources/js/pages/workspaces/industry-workflows/index.tsx`
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`
+- `docs/industry-platform/README.md`
+- `docs/industry-platform/ACCEPTANCE-MATRIX.md`
+- `docs/industry-platform/TRACEABILITY-MATRIX.md`
+- `docs/industry-platform/LENYA-CURRENT-COVERAGE.md`
+- `docs/industry-platform/FEATURE-GAP-MATRIX.md`
+- `docs/industry-platform/IMPLEMENTATION-ROADMAP.md`
+- `docs/industry-platform/PROFILE-ROUTE-PERMISSION-MATRIX.md`
+- `docs/industry-platform/HOLoo-SOURCE-CATALOG.md`
+- `docs/industry-platform/OCCUPATIONAL-DOMAIN-MATRIX.md`
+- PR #174 description.
+
+#### Verification status
+- Latest exact-SHA GitHub Actions lookups for both `push` and `pull_request` returned no workflow runs; combined status returned no commit statuses.
+- No local repository checkout is available in this runtime. No PHPUnit, Pint/static analysis, TypeScript/Vite, Composer/npm audit, MySQL 8.4, WAMP, browser, RTL or accessibility test was run on this source HEAD.
+- Earlier successful SQLite/MySQL/security CI results belong to predecessor commits and do not validate this latest work.
+- The tests above are authored regressions only. The new policy-expiry edit regression, MDF full lifecycle, sports/medical/beauty reference-gate regression, schedule edit/cancel/rebook regression and all current source modifications remain unexecuted.
+- Full official manuals, exact product edition/kit eligibility, approved inventory/ledger integration and owner browser/WAMP acceptance remain open.
+
+#### Next actions
+1. Re-fetch the latest branch, `development`, PR #174 and checkpoint state before any further edits.
+2. Run exact-head SQLite/PHPUnit, Pint/static checks, frontend contracts, TypeScript/Vite build and Composer/npm audits in a connected repository checkout; resolve failures based on logs.
+3. Run MySQL 8.4 full suite, migration rollback/reapply and high-contention/idempotency tests.
+4. Review every write route for deny-by-default role/branch enforcement and carry out WAMP/browser RTL, responsive, keyboard and accessibility acceptance.
+5. Continue source/kit research and specify inventory/ledger/provider handoffs; do not claim integrations until implemented and tested.
+6. Keep PR #174 Draft. No rebase or merge until an explicit, reviewed integration decision is authorized by the owner.
