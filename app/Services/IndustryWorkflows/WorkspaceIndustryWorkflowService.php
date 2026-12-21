@@ -454,6 +454,10 @@ final class WorkspaceIndustryWorkflowService
 
         $distributionFulfilment = null;
         if ($definition['key'] === 'distribution') {
+            // Distribution reports inspect linked Store orders; keep the same
+            // Store visibility boundary used by stop creation and dispatch.
+            $this->assertStoreOrderReadPermission($tenant, $lockedWorkspace, $actor);
+
             $runStatusCounts = $statusCounts['delivery_run'] ?? [];
             $stopStatusCounts = $statusCounts['delivery_stop'] ?? [];
             $totalStops = (int) ($typeCounts['delivery_stop'] ?? 0);
