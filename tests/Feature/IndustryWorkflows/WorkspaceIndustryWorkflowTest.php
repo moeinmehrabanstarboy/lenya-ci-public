@@ -1729,6 +1729,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/industry-workflows/index')
                 ->where('canManage', false)
+                ->where('items.0.editableDetails', [])
             );
 
         $this->actingAs($member)
