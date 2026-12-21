@@ -765,7 +765,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('details.policy_reference', $exception->errors());
         }
 
-        $service->create($workspace, $branch, $owner, [
+        $policy = $service->create($workspace, $branch, $owner, [
             'record_type' => 'policy_record',
             'title' => 'بیمه‌نامه مرجع',
             'idempotency_key' => 'industry-workflow.claim-policy.0001',
@@ -777,6 +777,45 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'expires_on' => '2027-12-31',
             ],
         ]);
+
+        $inactivePolicyClaim = $claim;
+        $inactivePolicyClaim['idempotency_key'] = 'industry-workflow.claim-inactive-policy.0001';
+        $inactivePolicyClaim['details']['policy_reference'] = 'POLICY-VALID-001';
+
+        try {
+            $service->create($workspace, $branch, $owner, $inactivePolicyClaim);
+            $this->fail('A claim cannot be attached to a policy that has not been issued and activated.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.policy_reference', $exception->errors());
+        }
+
+        $quotedPolicy = $service->transition(
+            $workspace,
+            $branch,
+            $policy,
+            $owner,
+            'quoted',
+            1,
+            'industry-workflow.claim-policy-quoted.0001',
+        );
+        $issuedPolicy = $service->transition(
+            $workspace,
+            $branch,
+            $quotedPolicy,
+            $owner,
+            'issued',
+            2,
+            'industry-workflow.claim-policy-issued.0001',
+        );
+        $activePolicy = $service->transition(
+            $workspace,
+            $branch,
+            $issuedPolicy,
+            $owner,
+            'active',
+            3,
+            'industry-workflow.claim-policy-active.0001',
+        );
 
         try {
             $service->create($workspace, $branch, $owner, [
@@ -832,7 +871,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $this->assertDatabaseCount('industry_workflow_items', 2);
-        $this->assertDatabaseCount('industry_workflow_events', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 5);
     }
 
     public function test_distribution_stops_require_an_open_run_and_unique_in_range_sequences(): void
