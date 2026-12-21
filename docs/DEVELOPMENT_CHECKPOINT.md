@@ -4959,3 +4959,24 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; comparison reports main is an ancestor of development with zero commits behind development. Keep main untouched.
 - Next: collect terminal results of runs `50723506643`, `50723506641`, and `50723506765`; fix only evidence-backed failures on development; update this checkpoint with final exact-SHA results. Preserve original feature branch and do not claim that PR #175 itself was merged.
 
+
+
+## Global locale-aware calendar policy — 2026-12-21
+
+- Confirmed product rule: when the active interface language is Persian (fa), calendar presentation, date fields, date-time presentation, month labels and current-month summaries use the Solar Hijri calendar throughout the application. For English, Chinese, French and Russian, presentation uses the Gregorian calendar.
+- API and database date values remain canonical Gregorian ISO (YYYY-MM-DD / ISO-8601 instants). The calendar system changes presentation and month-boundary interpretation, not stored values or integration payloads.
+- Shared date controls already route date, datetime-local and time through PersianDateInput: fa gets the custom Solar Hijri picker, while non-Persian locales get native locale-aware Gregorian controls.
+- Legacy date-display helpers in resources/js/lib/persian-calendar.js now read the active HTML lang attribute (with optional explicit locale override) and choose Persian calendar only for fa. This updates existing screens that still call formatPersianDate / formatPersianDateTime.
+- BuildUserActivityCalendar now uses LocaleCalendar for currentMonthActivities, instead of assuming the Gregorian month start. A feature regression was added comparing the same activity events under Persian and English preferences.
+- Files changed in implementation commit 6c84d0b0155084f800f7d87380836d0c44b03fd9:
+  - resources/js/lib/persian-calendar.js
+  - resources/js/lib/persian-calendar.d.ts
+  - tests/Frontend/PersianCalendar/persian-calendar.test.mjs
+  - app/Services/UserActivity/BuildUserActivityCalendar.php
+  - tests/Feature/UserActivity/UserActivityCalendarTest.php
+  - tests/Frontend/UserActivity/activity-calendar-contract.test.mjs
+  - tests/Frontend/PersianCalendar/component-contract.test.mjs
+- Follow-up: corrected the new frontend contract assertions to avoid over-escaped regular expressions. The code commit's CI runs were started: frontend format 50725358306, tests 50725358260, security 50725358259, operations MySQL 50725358314, and ColorTown Android 50725358288. These results must be checked on the exact final commit before declaring this work validated.
+- Known remaining work: conduct a complete repository-wide sweep for direct Intl.DateTimeFormat('fa-IR'), toLocaleDateString('fa-IR'), and other hard-coded Persian-only date displays that bypass the shared date formatter. Replace only date/date-time display sites (not Persian number formatting or Tehran business-day calculations). Add focused coverage where these direct call sites remain. Also review monthly reports and dashboard summaries beyond User Activity for locale-aware month boundaries.
+- No local WAMP/browser visual acceptance has been run. main remains unchanged at 0339f608ea3055254128e7008210a1311838a14d. Do not merge any branch or pull request without explicit permission.
+- Exact next action: finish the hard-coded display sweep and monthly backend aggregation review, run exact-head frontend contracts/build, PHP formatting, SQLite/MySQL tests, security audit and then update this checkpoint with actual outcomes.

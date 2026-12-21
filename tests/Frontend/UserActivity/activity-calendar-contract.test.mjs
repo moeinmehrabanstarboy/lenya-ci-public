@@ -243,10 +243,11 @@ void test('legacy date formatters follow the application lang attribute globally
     const declarations = read('resources/js/lib/persian-calendar.d.ts');
     const blade = read('resources/views/app.blade.php');
 
-    assert.match(calendar, /document\\.documentElement\\?\\.lang/);
-    assert.match(calendar, /language === 'fa' \\? 'persian' : 'gregory'/);
-    assert.match(calendar, /export function formatPersianDate\\(value, timeZone = 'Asia\\/Tehran', locale\\)/);
-    assert.match(calendar, /export function formatPersianDateTime\\([\\s\\S]*locale,/);
-    assert.match(declarations, /locale\\?: string/);
-    assert.match(blade, /app\\(\\)->getLocale\\(\\) === 'fa' \\? 'rtl' : 'ltr'/);
+    assert.ok(calendar.includes('document.documentElement?.lang'));
+    assert.ok(calendar.includes("language === 'fa' ? 'persian' : 'gregory'"));
+    assert.ok(calendar.includes("export function formatPersianDate(value, timeZone = 'Asia/Tehran', locale)"));
+    assert.ok(calendar.includes('export function formatPersianDateTime('));
+    assert.ok(calendar.includes('locale,'));
+    assert.ok(declarations.includes('locale?: string'));
+    assert.ok(blade.includes("app()->getLocale() === 'fa' ? 'rtl' : 'ltr'"));
 });
