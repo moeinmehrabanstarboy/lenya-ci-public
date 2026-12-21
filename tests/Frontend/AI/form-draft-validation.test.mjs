@@ -23,7 +23,10 @@ void test('required AI form fields are validated before a preview request', () =
     assert.match(form, /document[\s\S]*?getElementById\([\s\S]*?missingFields\[0\]\.key[\s\S]*?\.focus\(\)/);
     assert.match(form, /aria-invalid=\{Boolean\(fieldError\)\}/);
     assert.match(form, /aria-describedby=\{describedBy\}/);
-    assert.match(form, /aria-required=\{Boolean\(field\.required\)\}/);
+    assert.equal(
+        (form.match(/aria-required=\{Boolean\(field\.required\)\}/g) ?? []).length,
+        4,
+    );
 });
 
 void test('preview remains actionable so client validation can focus the first missing field', () => {
@@ -31,7 +34,8 @@ void test('preview remains actionable so client validation can focus the first m
     const end = form.indexOf('</button>', start);
     assert.ok(start >= 0 && end > start, 'preview button should exist');
     const previewButton = form.slice(start, end);
-    assert.doesNotMatch(previewButton, /missingFields\.length/);
+    assert.doesNotMatch(previewButton, /missingFields\\.length/);
+    assert.doesNotMatch(previewButton, /\\|\\|\\s*\\}/);
     assert.match(form, /role="alert"[\s\S]*?aria-live="assertive"/);
 });
 

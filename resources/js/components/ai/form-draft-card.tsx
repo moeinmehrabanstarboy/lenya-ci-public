@@ -338,6 +338,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                     id={fieldId}
                                     aria-invalid={Boolean(fieldError)}
                                     aria-describedby={describedBy}
+                                    aria-required={Boolean(field.required)}
                                     value={String(value)}
                                     onChange={(event) =>
                                         updateValue(
@@ -367,6 +368,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                         id={fieldId}
                                         aria-invalid={Boolean(fieldError)}
                                         aria-describedby={describedBy}
+                                    aria-required={Boolean(field.required)}
                                         type="checkbox"
                                         checked={Boolean(value)}
                                         onChange={(event) =>
@@ -390,6 +392,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                     id={fieldId}
                                     aria-invalid={Boolean(fieldError)}
                                     aria-describedby={describedBy}
+                                    aria-required={Boolean(field.required)}
                                     type={
                                         field.type === 'number' ||
                                         field.type === 'date'
@@ -476,7 +479,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     onClick={() => void saveDraft(true)}
                     disabled={
                         Boolean(busy) ||
-                        Boolean(preview?.actionPreview) ||
+                        Boolean(preview?.actionPreview)
                     }
                     className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
