@@ -5771,3 +5771,17 @@ Continue a focused authorization review of the remaining Workspace data, financi
 - Regression tests have been added for mid-job account disable in queued Import and Export. **No tests have been run**; all validation remains reserved for the final stage.
 - Remaining: inspect system queue/scheduled lifecycle and tenant/workspace validity boundaries, finish route inventory reconciliation, then run the complete validation suite. See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` for details.
 - `main` and `development` remain untouched by this mission; integration requires explicit authorization.
+
+
+## Identity/access governance — owner-authorized continuation and scheduled recipient hardening (2026-12-21)
+
+- Active workstream: `feature/lenya-identity-access-governance`; checkpoint commit before this root update: `01ce89d1e26042d39076fa4c1c4e21ed8f4358be`.
+- Latest observed protected refs: `development=ebba2e586178403a533cd96456caae472c204807`; `main=0339f608ea3055254128e7008210a1311838a14d`. Comparison is `diverged`: 347 commits ahead / 194 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changes, rebase, merge, cherry-pick, PR creation or PR merge occurred.
+- The project owner reaffirmed the exact identity/access branch as this assistant's personal active branch. Its narrow authorization is now recorded in `AGENTS.md` and `docs/coordination/branch-governance.md` on the workstream branch.
+- Scheduled cheque reminders now lock and revalidate enabled account state, Tenant membership, Workspace membership/role and Branch membership before writing each recipient's inbox item. Workspace archival/business state is rechecked under lock.
+- Hospitality due-stay notifications now lock and revalidate the recipient account and all relevant membership scopes at notification time. Added regression cases for suspended Tenant members and inactive Workspace/Branch membership.
+- The identity route matrix now includes the concrete settings/preference/privacy/profile/security/session endpoints and records their authentication, conditional verification, password confirmation, throttle and account-ownership controls. Full registered `route:list` reconciliation is still pending.
+- Changed files in this continuation: `AGENTS.md`, `docs/coordination/branch-governance.md`, `app/Console/Commands/DeliverChequeReminders.php`, `routes/console.php`, `tests/Feature/Financial/ChequeManagementTest.php`, `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php`, `docs/security/identity-route-permission-matrix.md`, and the dedicated identity checkpoint.
+- Commits: `c29c52426b7190873d2bbad4c437ac4df8d86312`, `2a142c1f87922e212a76f7666d6d8d7eb6d1a903`, `e4b18b8d312b861336bd3776e1cda8647c2041e5`, `d9104cc7bdf84c8dbba6ab7738494701a7b82583`, `4b7cb273b68785221dc9fd1c7b800f36005b2237`, `67af21e7d92ff89e6d482947ffd239060f136b7c`, `dda3bb30eb910aef2442f8218212fd94cd06e6d3`, and dedicated checkpoint `01ce89d1e26042d39076fa4c1c4e21ed8f4358be`.
+- No tests or other validation commands were executed; all PHPUnit/SQLite/MySQL concurrency, formatting/static analysis, frontend/browser, security, CI and production-build checks remain deferred to the final stage.
+- Next: continue source-level route and scheduled/queued actor reconciliation; maintain both checkpoints. Keep `development` and `main` untouched; do not open/merge PR or rebase/cherry-pick without separate authorization.
