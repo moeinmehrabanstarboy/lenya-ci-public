@@ -22,6 +22,8 @@ final class IndustryPackContributionCatalog
                 'workspaces.operations.inventory.stocktakes.staged.index',
                 'workspaces.operations.inventory.stocktakes.staged.store',
                 'workspaces.operations.inventory.stocktakes.staged.show',
+                'workspaces.operations.inventory.stocktakes.staged.template',
+                'workspaces.operations.inventory.stocktakes.staged.import',
                 'workspaces.operations.inventory.stocktakes.staged.items.count',
                 'workspaces.operations.inventory.stocktakes.staged.rounds.complete',
                 'workspaces.operations.inventory.stocktakes.staged.items.approval',

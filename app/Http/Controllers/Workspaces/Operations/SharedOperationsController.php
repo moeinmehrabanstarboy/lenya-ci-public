@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SharedOperationsController extends Controller
 {
@@ -349,6 +350,85 @@ class SharedOperationsController extends Controller
         $this->operations->transferInventory($workspace, $request->user(), $data);
 
         return back()->with('success', 'انتقال موجودی ثبت شد.');
+    }
+
+    public function exportStagedStocktakeTemplate(
+        Request $request,
+        int $workspace,
+        int $session,
+    ): StreamedResponse {
+        $template = $this->operations->stagedStocktakeTemplateData($workspace, $session, $request->user());
+
+        return response()->streamDownload(function () use ($template): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string {
+                $text = (string) ($value ?? '');
+
+                return preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1
+                    ? "'".$text
+                    : $text;
+            };
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, [
+                'product_id',
+                'sku',
+                'product_name',
+                'unit_name',
+                'unit_symbol',
+                'counted_quantity',
+                'note',
+            ]);
+
+            foreach ($template['items'] as $item) {
+                fputcsv($stream, [
+                    (int) $item['productId'],
+                    $safe($item['sku']),
+                    $safe($item['productName']),
+                    $safe($item['unitName']),
+                    $safe($item['unitSymbol']),
+                    '',
+                    '',
+                ]);
+            }
+
+            fclose($stream);
+        }, 'stocktake-'.$session.'-round-'.$template['session']['activeRound'].'-template.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function importStagedStocktakeCounts(Request $request, int $workspace, int $session): RedirectResponse
+    {
+        $data = $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:10240'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $file = $request->file('file');
+        $filePath = $file?->getRealPath();
+
+        if (! is_string($filePath) || $filePath === '') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'file' => 'مسیر موقت فایل شمارش در دسترس نیست.',
+            ]);
+        }
+
+        $format = strtolower((string) $file->getClientOriginalExtension()) === 'xlsx' ? 'xlsx' : 'csv';
+        $count = $this->operations->importStagedStocktakeCounts(
+            $workspace,
+            $session,
+            $request->user(),
+            $filePath,
+            $format,
+            $data['idempotency_key'],
+        );
+
+        return back()->with('success', $count.' قلم در دور فعال وارد شد؛ موجودی تا نهایی‌سازی مدیر تغییر نمی‌کند.');
     }
 
     public function stagedStocktakes(Request $request, int $workspace): Response

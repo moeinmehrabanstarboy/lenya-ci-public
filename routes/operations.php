@@ -52,6 +52,13 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
         Route::get('/inventory/stocktakes/staged/{session}', [SharedOperationsController::class, 'showStagedStocktake'])
             ->whereNumber('session')
             ->name('workspaces.operations.inventory.stocktakes.staged.show');
+        Route::get('/inventory/stocktakes/staged/{session}/template.csv', [SharedOperationsController::class, 'exportStagedStocktakeTemplate'])
+            ->whereNumber('session')
+            ->name('workspaces.operations.inventory.stocktakes.staged.template');
+        Route::post('/inventory/stocktakes/staged/{session}/counts/import', [SharedOperationsController::class, 'importStagedStocktakeCounts'])
+            ->whereNumber('session')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.operations.inventory.stocktakes.staged.import');
         Route::post('/inventory/stocktakes/staged/{session}/items/{item}/counts', [SharedOperationsController::class, 'recordStagedStocktakeCount'])
             ->whereNumber('session')->whereNumber('item')
             ->middleware('throttle:30,1')
