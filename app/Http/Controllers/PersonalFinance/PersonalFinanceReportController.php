@@ -147,9 +147,15 @@ class PersonalFinanceReportController extends Controller
         ];
 
         if ($filters['from'] > $filters['to']) {
-            throw ValidationException::withMessages([
-                'to' => 'تاریخ پایان باید بعد از تاریخ شروع باشد.',
-            ]);
+            $message = match (app()->getLocale()) {
+                'en' => 'The end date must be on or after the start date.',
+                'zh' => '结束日期必须晚于或等于开始日期。',
+                'fr' => 'La date de fin doit être postérieure ou égale à la date de début.',
+                'ru' => 'Дата окончания должна быть не раньше даты начала.',
+                default => 'تاریخ پایان باید بعد از تاریخ شروع باشد.',
+            };
+
+            throw ValidationException::withMessages(['to' => $message]);
         }
 
         return [$tenant, $workspace, $filters];

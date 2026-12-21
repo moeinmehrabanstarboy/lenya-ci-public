@@ -250,3 +250,53 @@ void test('Personal Finance budgets page is localized and retains exact ledger-b
         }
     }
 });
+
+
+void test('Personal Finance goals and reports pages are localized in all five locales', () => {
+    const goalsPage = read(
+        '../../../resources/js/pages/verticals/personal-finance/goals/index.tsx',
+    );
+    const reportsPage = read(
+        '../../../resources/js/pages/verticals/personal-finance/reports/index.tsx',
+    );
+    assert.doesNotMatch(goalsPage, /[\u0600-\u06FF]/);
+    assert.doesNotMatch(reportsPage, /[\u0600-\u06FF]/);
+    assert.match(goalsPage, /formatCurrencyAmountInLocale/);
+    assert.match(goalsPage, /formatLocaleDate\(value, locale\)/);
+    assert.match(reportsPage, /formatCurrencyAmountInLocale/);
+    assert.match(reportsPage, /calendar: 'gregory'/);
+    assert.match(reportsPage, /locale === 'fa'/);
+
+    const requiredKeys = [
+        'personalFinance.goals.title',
+        'personalFinance.goals.subtitle',
+        'personalFinance.goals.form.title',
+        'personalFinance.goals.form.description',
+        'personalFinance.goals.card.percentComplete',
+        'personalFinance.goals.empty.title',
+        'personalFinance.reports.title',
+        'personalFinance.reports.subtitle',
+        'personalFinance.reports.summary.income',
+        'personalFinance.reports.trend.title',
+        'personalFinance.reports.chart.incomeAria',
+        'personalFinance.reports.categories.title',
+        'moneyInput.placeholder',
+        'moneyInput.helper',
+        'moneyInput.toman.title',
+        'moneyInput.error.invalid',
+        'moneyInput.error.minimum',
+        'moneyInput.error.maximum',
+    ];
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(\`    \${language}: {\`);
+        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
+            .map((candidate) => locale.indexOf(\`    \${candidate}: {\`, start + 1))
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+        for (const key of requiredKeys) {
+            assert.ok(dictionary.includes(\`'\${key}':\`), \`\${language} is missing \${key}\`);
+        }
+    }
+});
