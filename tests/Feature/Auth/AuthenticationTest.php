@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
@@ -111,6 +112,22 @@ class AuthenticationTest extends TestCase
             'email' => $user->email,
             'password' => 'wrong-password',
         ]);
+
+        $this->assertGuest();
+    }
+
+
+    public function test_persistently_disabled_account_is_logged_out_even_when_the_session_user_model_is_stale(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->get(route('dashboard'))
+            ->assertRedirect(route('login'));
 
         $this->assertGuest();
     }
