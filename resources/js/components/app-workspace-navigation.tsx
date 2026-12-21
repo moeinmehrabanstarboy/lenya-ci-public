@@ -19,6 +19,7 @@ import {
     Megaphone,
     PanelRightClose,
     PanelRightOpen,
+    Pin,
     Search,
     ShieldCheck,
     Target,
@@ -35,6 +36,11 @@ import {
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { Tenancy } from '@/types';
 import { normalizeLocale, translate } from '@/lib/locale';
+import {
+    DEFAULT_NAVIGATION_PREFERENCES,
+    recordNavigationShortcutUse,
+    type NavigationShortcutPreferences,
+} from '@/lib/navigation-preferences';
 
 import '../../css/app-navigation.css';
 import '../../css/app-workspace-sidebar.css';
@@ -131,11 +137,15 @@ export function AppWorkspaceNavigation({
         growth,
         locale: localePreference,
         workspaceBrand,
+        uxPreferences,
     } = usePage<{
         tenancy?: Tenancy | null;
         announcements: { unreadCount: number };
         growth: { isPlatformAdmin: boolean };
         locale?: string;
+        uxPreferences?: {
+            navigation?: NavigationShortcutPreferences;
+        };
         workspaceBrand?: {
             displayName: string;
             logoUrl: string | null;
@@ -165,6 +175,22 @@ export function AppWorkspaceNavigation({
         () => buildShortcutGroups(activeWorkspace, canCreateWorkspace, locale),
         [activeWorkspace, canCreateWorkspace, locale],
     );
+    const navigationPreferences =
+        uxPreferences?.navigation ?? DEFAULT_NAVIGATION_PREFERENCES;
+    const availableShortcutItems = useMemo(
+        () => groups.flatMap((group) => group.items),
+        [groups],
+    );
+    const availableShortcutsByHref = useMemo(
+        () =>
+            new Map(
+                availableShortcutItems.map((item) => [item.href, item] as const),
+            ),
+        [availableShortcutItems],
+    );
+    const pinnedShortcuts = navigationPreferences.pinned
+        .map((href) => availableShortcutsByHref.get(href))
+        .filter((item): item is ShortcutItem => item !== undefined);
 
     const activeGroupId =
         groups.find((group) => group.items.some((item) => isActive(item.href)))
@@ -200,6 +226,19 @@ export function AppWorkspaceNavigation({
             activeWorkspace !== null &&
             activeWorkspace.active_branches_count === 0
         );
+    }
+
+    function handlePinnedShortcutClick(
+        event: React.MouseEvent<HTMLAnchorElement>,
+        item: ShortcutItem,
+    ) {
+        if (needsBranchSetup(item)) {
+            event.preventDefault();
+            setBranchGuideOpen(true);
+            return;
+        }
+
+        recordNavigationShortcutUse(item.href);
     }
 
     function toggleGroup(groupId: string) {
@@ -462,6 +501,65 @@ export function AppWorkspaceNavigation({
                         </span>
                     )}
                 </Link>
+
+                {pinnedShortcuts.length > 0 ? (
+                    <section
+                        className="lenya-workspace-pinned-section"
+                        aria-label={translate(locale, 'navigation.pinnedShortcuts')}
+                    >
+                        {!collapsed ? (
+                            <div className="lenya-workspace-pinned-heading">
+                                <strong>
+                                    {translate(locale, 'navigation.pinnedShortcuts')}
+                                </strong>
+                                <span>
+                                    {pinnedShortcuts.length.toLocaleString(locale)}
+                                </span>
+                            </div>
+                        ) : null}
+                        <div className="lenya-workspace-pinned-items">
+                            {pinnedShortcuts.map((item) => {
+                                const Icon = item.icon;
+                                const active = isActive(item.href);
+
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        aria-current={active ? 'page' : undefined}
+                                        aria-label={item.title}
+                                        title={collapsed ? item.title : undefined}
+                                        className={
+                                            'lenya-workspace-nav-item lenya-workspace-pinned-item' +
+                                            (active ? ' is-active' : '')
+                                        }
+                                        onClick={(event) =>
+                                            handlePinnedShortcutClick(event, item)
+                                        }
+                                    >
+                                        <Icon
+                                            aria-hidden="true"
+                                            className="lenya-workspace-nav-item-icon"
+                                        />
+                                        {!collapsed ? (
+                                            <span className="lenya-workspace-nav-item-label">
+                                                {item.title}
+                                            </span>
+                                        ) : null}
+                                        {!collapsed && active ? (
+                                            <span className="lenya-workspace-nav-item-current">
+                                                {translate(
+                                                    locale,
+                                                    'navigation.currentLocation',
+                                                )}
+                                            </span>
+                                        ) : null}
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </section>
+                ) : null}
 
                 {availableWorkspaces.length > 0 && (
                     <section
@@ -726,6 +824,9 @@ export function AppWorkspaceNavigation({
                                                 className={
                                                     'lenya-workspace-nav-item' +
                                                     (active ? ' is-active' : '')
+                                                }
+                                                onClick={() =>
+                                                    recordNavigationShortcutUse(item.href)
                                                 }
                                             >
                                                 <Icon
