@@ -1915,6 +1915,12 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             return null;
         }
 
+        $workspaceIsAvailable = DB::table('workspaces')
+            ->where('id', $workspaceId)
+            ->where('tenant_id', $tenantId)
+            ->where('type', 'business')
+            ->whereNull('archived_at')
+            ->exists();
         $accountIsEnabled = DB::table('users')
             ->where('id', $actor->getKey())
             ->whereNull('disabled_at')
@@ -1931,7 +1937,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ->where('status', 'active')
             ->exists();
 
-        if (! $accountIsEnabled || ! $tenantMembershipIsActive || ! $workspaceMembershipIsActive) {
+        if (! $workspaceIsAvailable || ! $accountIsEnabled || ! $tenantMembershipIsActive || ! $workspaceMembershipIsActive) {
             return null;
         }
 
