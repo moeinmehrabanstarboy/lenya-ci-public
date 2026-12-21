@@ -441,6 +441,61 @@ final class WorkspaceRentalController extends Controller
         ]);
     }
 
+    public function exportOverdueContracts(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceRentalService $rental,
+    ): \Symfony\Component\HttpFoundation\StreamedResponse {
+        $report = $rental->overdueContractsReportDefinition(
+            $workspace,
+            $branch,
+            $request->user(),
+        );
+
+        return response()->streamDownload(function () use ($report): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, array_column($report['columns'], 'label'));
+
+            $asOf = Carbon\CarbonImmutable::parse($report['asOf']);
+
+            foreach ($report['query']->cursor() as $record) {
+                $values = [];
+                foreach ($report['columns'] as $column) {
+                    $value = match ($column['key']) {
+                        'days_overdue' => (int) Carbon\CarbonImmutable::parse(
+                            (string) $record->expected_return_date,
+                        )->diffInDays($asOf),
+                        'status' => match ((string) $record->status) {
+                            'active' => 'فعال',
+                            default => (string) $record->status,
+                        },
+                        default => $record->{$column['key']} ?? '',
+                    };
+
+                    if (is_string($value) && preg_match('/^[\t\r\n ]*[=+\-@]/u', $value) === 1) {
+                        $value = "'".$value;
+                    }
+
+                    $values[] = $value;
+                }
+
+                fputcsv($stream, $values);
+            }
+
+            fclose($stream);
+        }, 'rental-overdue-contracts-'.$report['asOf'].'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function exportContracts(
         Request $request,
         Workspace $workspace,
