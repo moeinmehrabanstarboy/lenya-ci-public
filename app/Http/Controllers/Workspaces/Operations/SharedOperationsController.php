@@ -351,6 +351,109 @@ class SharedOperationsController extends Controller
         return back()->with('success', 'انتقال موجودی ثبت شد.');
     }
 
+    public function stagedStocktakes(Request $request, int $workspace): Response
+    {
+        return Inertia::render(
+            'workspaces/operations/stocktakes/index',
+            $this->operations->stagedStocktakeIndexData($workspace, $request->user()),
+        );
+    }
+
+    public function showStagedStocktake(Request $request, int $workspace, int $session): Response
+    {
+        return Inertia::render(
+            'workspaces/operations/stocktakes/show',
+            $this->operations->stagedStocktakeShowData($workspace, $session, $request->user()),
+        );
+    }
+
+    public function storeStagedStocktake(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'warehouse_id' => ['required', 'integer', 'min:1'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+            'rounds_required' => ['required', 'integer', Rule::in([1, 2, 3])],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $sessionId = $this->operations->createStagedStocktake($workspace, $request->user(), $data);
+
+        return redirect()->route('workspaces.operations.inventory.stocktakes.staged.show', [
+            'workspace' => $workspace,
+            'session' => $sessionId,
+        ])->with('success', 'جلسه شمارش مرحله‌ای ایجاد شد؛ موجودی هنوز تغییری نکرده است.');
+    }
+
+    public function recordStagedStocktakeCount(
+        Request $request,
+        int $workspace,
+        int $session,
+        int $item,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'counted_quantity' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            'unit_id' => ['nullable', 'integer', 'min:1'],
+            'note' => ['nullable', 'string', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $this->operations->recordStagedStocktakeCount($workspace, $session, $item, $request->user(), $data);
+
+        return back()->with('success', 'شمارش این قلم ثبت شد؛ مقادیر دورهای دیگر پنهان می‌مانند.');
+    }
+
+    public function completeStagedStocktakeRound(Request $request, int $workspace, int $session): RedirectResponse
+    {
+        $data = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $this->operations->completeStagedStocktakeRound(
+            $workspace,
+            $session,
+            $request->user(),
+            (int) $data['revision'],
+        );
+
+        return back()->with('success', 'دور شمارش بسته شد.');
+    }
+
+    public function approveStagedStocktakeItem(
+        Request $request,
+        int $workspace,
+        int $session,
+        int $item,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'final_quantity' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            'final_note' => ['required', 'string', 'min:3', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $this->operations->approveStagedStocktakeItem($workspace, $session, $item, $request->user(), $data);
+
+        return back()->with('success', 'نتیجه شمارش این قلم بازبینی و تأیید شد؛ هنوز تعدیل موجودی انجام نشده است.');
+    }
+
+    public function completeStagedStocktake(Request $request, int $workspace, int $session): RedirectResponse
+    {
+        $this->operations->completeStagedStocktake($workspace, $session, $request->user());
+
+        return back()->with('success', 'تمام اختلاف‌ها در یک تراکنش نهایی و در دفتر گردش ثبت شدند.');
+    }
+
+    public function cancelStagedStocktake(Request $request, int $workspace, int $session): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        $this->operations->cancelStagedStocktake($workspace, $session, $request->user(), $data['reason']);
+
+        return back()->with('success', 'جلسه لغو شد؛ موجودی و سوابق شمارش حفظ شدند.');
+    }
+
     public function recordStocktake(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([

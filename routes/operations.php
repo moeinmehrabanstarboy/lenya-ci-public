@@ -44,6 +44,34 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
         Route::patch('/inventory/warehouses/{warehouse}/status', [SharedOperationsController::class, 'warehouseStatus'])->middleware('throttle:20,1')->name('workspaces.operations.warehouses.status');
         Route::post('/inventory/adjustments', [SharedOperationsController::class, 'adjustInventory'])->middleware('throttle:30,1')->name('workspaces.operations.inventory.adjust');
         Route::post('/inventory/transfers', [SharedOperationsController::class, 'transferInventory'])->middleware('throttle:30,1')->name('workspaces.operations.inventory.transfer');
+        Route::get('/inventory/stocktakes/staged', [SharedOperationsController::class, 'stagedStocktakes'])
+            ->name('workspaces.operations.inventory.stocktakes.staged.index');
+        Route::post('/inventory/stocktakes/staged', [SharedOperationsController::class, 'storeStagedStocktake'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.operations.inventory.stocktakes.staged.store');
+        Route::get('/inventory/stocktakes/staged/{session}', [SharedOperationsController::class, 'showStagedStocktake'])
+            ->whereNumber('session')
+            ->name('workspaces.operations.inventory.stocktakes.staged.show');
+        Route::post('/inventory/stocktakes/staged/{session}/items/{item}/counts', [SharedOperationsController::class, 'recordStagedStocktakeCount'])
+            ->whereNumber('session')->whereNumber('item')
+            ->middleware('throttle:30,1')
+            ->name('workspaces.operations.inventory.stocktakes.staged.items.count');
+        Route::post('/inventory/stocktakes/staged/{session}/rounds/complete', [SharedOperationsController::class, 'completeStagedStocktakeRound'])
+            ->whereNumber('session')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.operations.inventory.stocktakes.staged.rounds.complete');
+        Route::post('/inventory/stocktakes/staged/{session}/items/{item}/approval', [SharedOperationsController::class, 'approveStagedStocktakeItem'])
+            ->whereNumber('session')->whereNumber('item')
+            ->middleware('throttle:30,1')
+            ->name('workspaces.operations.inventory.stocktakes.staged.items.approval');
+        Route::post('/inventory/stocktakes/staged/{session}/complete', [SharedOperationsController::class, 'completeStagedStocktake'])
+            ->whereNumber('session')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.operations.inventory.stocktakes.staged.complete');
+        Route::post('/inventory/stocktakes/staged/{session}/cancel', [SharedOperationsController::class, 'cancelStagedStocktake'])
+            ->whereNumber('session')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.operations.inventory.stocktakes.staged.cancel');
         Route::post('/inventory/stocktakes', [SharedOperationsController::class, 'recordStocktake'])->middleware('throttle:10,1')->name('workspaces.operations.inventory.stocktakes');
 
         Route::post('/purchasing', [SharedOperationsController::class, 'createPurchase'])->middleware('throttle:20,1')->name('workspaces.operations.purchases.store');
