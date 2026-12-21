@@ -1826,3 +1826,42 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No tests, formatting/static analysis, frontend build, DB migration tests, security/dependency audit, browser or WAMP acceptance were executed. All regressions remain authored but unexecuted; broad validation remains deferred until implementation closure.
 - Next: continue remaining policy-independent inventory/import-export and procurement/Rental reporting gaps. For Distribution per-line fulfilment, first verify the precise sales-order item and return contracts; keep Store/Sales as sole owner of stock, cash, receivables and ledger.
 - No changes to \`development\` or \`main\`; no merge, rebase, cherry-pick, force update or PR merge.
+
+
+## Branch-scoped inventory exports and procurement inspection reports — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before this checkpoint append: \`d61fdfb4e0d03f3d5871aefa7e729d6e16e87e85\`.
+- Protected refs observed: \`development\` = \`1bf47ed35098e6361acd1a46f3ec1bd0ae12201f\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was modified.
+- Comparison at checkpoint: 1,180 commits ahead / 2,523 behind \`development\`; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. This divergence remains deliberate. No merge, rebase, cherry-pick or force update was performed.
+- PR #174 is open, Draft, targets \`development\` and is not merged.
+
+### Data Exchange inventory exports
+
+- Added and registered \`inventory_traceability\`: exports current positive lot/serial trace units with product/SKU, batch or serial identity, expiry, warehouse/branch, received and physical remaining quantities, active reservation allocation and available quantity.
+- Reserved quantity is aggregated from immutable allocation rows only where the parent reservation is currently \`reserved\`; decimal output is normalized to four places and free stock is calculated with the existing exact Decimal helper.
+- Added and registered \`inventory_movements\`: exports movement type, signed quantity, product, warehouse/branch, source document type and timestamp.
+- Movement export intentionally excludes unit cost, total cost, valuation currency, free-form movement reason, source document ID and actor identity. Both adapters require \`operations.view\`, filter by current allowed branch IDs in the query, support explicit branch filtering, stream through the existing formula-safe CSV/XLSX writer and retain the established worker-time permission, private storage and expiring download behavior.
+- Added \`test_branch_scoped_inventory_traceability_and_movement_exports_preserve_privacy\`, which covers a lot with an active partial reservation, a serial, a foreign-branch lot, branch-filtered movement history and exclusion of costs, currency and free text. Authored, not executed.
+
+### Procurement operational exports present at this HEAD
+
+- The bounded procurement request register CSV is available to \`procurement.view\` users within their current branch scope. It includes workflow/approval/quote/commitment counts and status but excludes requester identity, purpose/justification, item notes, supplier quote values and all monetary amounts.
+- The receipt-inspection CSV joins inspection records to their procurement request, purchase order, receipt line, product and warehouse inside the same tenant/Workspace/branch scope. It is capped at 5,000 rows and excludes inspection reason/free text and financial amounts; response headers are private/no-store and nosniff. The procurement page links to the report.
+- These are reporting-only projections. Supplier return, stock reversal, payable/credit and ledger ownership remain in the existing purchase-return and financial-document services.
+
+### Documentation and validation
+
+- Updated \`INVENTORY-DOMAIN-SPEC.md\`, \`FEATURE-GAP-MATRIX.md\`, \`IMPLEMENTATION-ROADMAP.md\` and \`ACCEPTANCE-MATRIX.md\` for the two inventory export resources.
+- New regression coverage is authored but **not executed**. No PHPUnit, Pint, static analysis, frontend build, MySQL migration/reapply, security/dependency audit, browser or WAMP acceptance was run. Consolidated exact-head testing remains deferred until implementation closure.
+- Files added/changed for the inventory export increment:
+  - \`app/Services/DataExchange/InventoryTraceabilityExportAdapter.php\`
+  - \`app/Services/DataExchange/InventoryMovementExportAdapter.php\`
+  - \`app/Providers/AppServiceProvider.php\`
+  - \`tests/Feature/DataExchange/DataExchangeWorkflowTest.php\`
+  - \`docs/industry-platform/INVENTORY-DOMAIN-SPEC.md\`
+  - \`docs/industry-platform/FEATURE-GAP-MATRIX.md\`
+  - \`docs/industry-platform/IMPLEMENTATION-ROADMAP.md\`
+  - \`docs/industry-platform/ACCEPTANCE-MATRIX.md\`
+- Next: continue policy-independent inventory/import-export and reporting gaps. Before Distribution per-order-line fulfillment, verify the authoritative sales order item, unit conversion, partial return and posted-order contracts; never duplicate Store/Sales stock, cash or ledger writes.
+- No change to \`development\` or \`main\`; no PR merge, rebase, cherry-pick or force update.
