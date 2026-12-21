@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import {
     Activity,
     ArrowLeft,
@@ -63,14 +64,7 @@ type MetricCardProps = {
 };
 
 const number = (value: number) => value.toLocaleString('fa-IR');
-const dateLabel = (value: string | null) =>
-    value
-        ? new Date(value).toLocaleDateString('fa-IR', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-          })
-        : '—';
+const dateLabel = (value: string | null) => formatPersianDate(value);
 
 function MetricCard({ label, value, detail, icon, tone }: MetricCardProps) {
     return (

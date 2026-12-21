@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
 import { useMemo, type ReactNode } from 'react';
 import {
     Activity,
@@ -74,14 +75,7 @@ type Props = {
 };
 
 const number = (value: number) => value.toLocaleString('fa-IR');
-const date = (value: string | null) =>
-    value
-        ? new Date(value).toLocaleDateString('fa-IR', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-          })
-        : '—';
+const date = (value: string | null) => formatPersianDate(value);
 
 const eventLabels: Record<string, string> = {
     'user.registered': 'ثبت‌نام حساب',
@@ -186,7 +180,7 @@ export default function IntelligenceCustomerProfile({
         () =>
             data.recent_activity.map((event) => ({
                 ...event,
-                date: new Date(event.occurred_at).toLocaleString('fa-IR'),
+                date: formatPersianDateTime(event.occurred_at),
             })),
         [data.recent_activity],
     );

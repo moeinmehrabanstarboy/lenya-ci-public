@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { formatPersianDate } from '@/lib/persian-calendar';
 
 type MediaAsset = {
     id: number;
@@ -309,9 +310,7 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                                     <p>
                                         نگهداری تا:{' '}
                                         {asset.retention_until
-                                            ? new Date(
-                                                  asset.retention_until,
-                                              ).toLocaleDateString('fa-IR')
+                                            ? formatPersianDate(asset.retention_until)
                                             : 'بدون مهلت'}
                                     </p>
                                     <p>ثبت‌کننده: {asset.creator || '—'}</p>

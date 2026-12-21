@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { formatPersianDate, formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     Activity,
     ArrowDownLeft,
@@ -264,21 +265,8 @@ const eventLabels: Record<string, string> = {
 
 const formatNumber = (value: number | undefined) =>
     (value ?? 0).toLocaleString('fa-IR');
-const formatDate = (value: string | null | undefined) =>
-    value
-        ? new Date(value).toLocaleDateString('fa-IR', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-          })
-        : '—';
-const formatDateTime = (value: string) =>
-    new Date(value).toLocaleString('fa-IR', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+const formatDate = (value: string | null | undefined) => formatPersianDate(value);
+const formatDateTime = (value: string) => formatPersianDateTime(value);
 
 function Metric({
     title,

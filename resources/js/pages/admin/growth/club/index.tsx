@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     Award,
     BadgeCheck,
@@ -103,13 +104,7 @@ type Props = {
     recentEvents: AuditEvent[];
 };
 const number = (value: number) => value.toLocaleString('fa-IR');
-const dateTime = (value: string | null) =>
-    value
-        ? new Intl.DateTimeFormat('fa-IR', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-          }).format(new Date(value))
-        : '—';
+const dateTime = (value: string | null) => formatPersianDateTime(value);
 const eventLabels: Record<string, string> = {
     'club.settings.updated': 'تنظیمات باشگاه تغییر کرد',
     'club.level.created': 'سطح جدید ساخته شد',
