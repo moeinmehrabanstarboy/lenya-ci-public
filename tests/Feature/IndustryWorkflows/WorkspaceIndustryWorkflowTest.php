@@ -5556,6 +5556,48 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(7, (int) $active->revision);
     }
 
+    public function test_industry_workflow_csv_exports_domain_allowlisted_details_without_personal_or_free_text_fields(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $data = $this->autoServiceCaseData('industry-workflow.report.safe-fields.0001');
+        $data['details']['estimate_reference'] = 'ESTIMATE-REPORT-001';
+        $data['details']['customer_approval_reference'] = 'APPROVAL-REPORT-001';
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.store', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]), $data)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $response = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.reports.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+
+        $response->assertOk();
+        $response->assertHeader('Cache-Control', 'private, no-store');
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString('خودروی نمونه', $csv);
+        $this->assertStringContainsString('45000', $csv);
+        $this->assertStringContainsString('ESTIMATE-REPORT-001', $csv);
+        $this->assertStringContainsString('APPROVAL-REPORT-001', $csv);
+        $this->assertStringNotContainsString('HH-AB-1234', $csv);
+        $this->assertStringNotContainsString('+491234567', $csv);
+        $this->assertStringNotContainsString('بررسی عمومی و سرویس دوره‌ای', $csv);
+        $this->assertStringNotContainsString('مشتری آزمون', $csv);
+
+        $medicalFields = IndustryWorkflowCatalog::reportExportFields('medical_practice', 'appointment');
+        $this->assertArrayHasKey('appointment_type', $medicalFields);
+        $this->assertArrayNotHasKey('patient_reference', $medicalFields);
+        $this->assertArrayNotHasKey('practitioner', $medicalFields);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();
