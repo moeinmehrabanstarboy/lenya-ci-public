@@ -150,6 +150,7 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Require all snapshotted items to be counted before session completion; cancellation preserves the session and its findings.
 - [x] Add management review and separately authorized discrepancy-resolution workflow; never auto-write off missing assets.
 - [x] Add private branch-scoped CSV report/export for stocktake variances, reconciliation status and evidence.
+- [x] Add a private, streamed fixed-asset register CSV with combined branch/category/status/search filters, a 25,000-row bound, formula-injection hardening and exclusion of financial values/free-form notes.
 - [ ] Run exact-head validation only in the final quality stage.
 
 
