@@ -14,6 +14,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -116,24 +117,32 @@ class ProfileController extends Controller
 
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
-        $user = $request->user();
+        $userId = (int) $request->user()->getKey();
 
-        // Tenant memberships and tenant ownership are retained through
-        // restrictive foreign keys. Do not log out or attempt a doomed delete.
-        if (! $this->canDeleteAccount($user)) {
-            throw ValidationException::withMessages([
-                'account' => 'برای حفظ اطلاعات فضاهای کاری، ابتدا مالکیت و عضویت‌های حساب باید تعیین تکلیف شوند. حذف فیزیکی حساب در حالی که به Tenant متصل است امکان‌پذیر نیست.',
-            ]);
-        }
+        // Serialize physical deletion with identity and membership changes. The
+        // restricted pivots/history must be checked while the account row is locked.
+        DB::transaction(function () use ($userId): void {
+            $user = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $this->canDeleteAccount($user)) {
+                throw ValidationException::withMessages([
+                    'account' => 'برای حفظ تاریخچه مالکیت و عضویت‌های حساب، ابتدا Tenant، فضای کاری و سوابق شعب باید تعیین تکلیف شوند. حذف فیزیکی این حساب در وضعیت فعلی امکان‌پذیر نیست.',
+                ]);
+            }
+
+            Auth::logout();
+            $user->delete();
+        }, 3);
 
         Log::notice('security.identity.account_deleted', [
-            'user_id' => (string) $user->getKey(),
+            'user_id' => (string) $userId,
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent() ? Str::limit((string) $request->userAgent(), 240) : null,
         ]);
 
-        Auth::logout();
-        $user->delete();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
@@ -142,7 +151,27 @@ class ProfileController extends Controller
 
     private function canDeleteAccount(User $user): bool
     {
-        return ! $user->tenants()->exists()
-            && ! $user->createdTenants()->exists();
+        $userId = (int) $user->getKey();
+
+        $hasTenantMembershipHistory = DB::table('tenant_user')
+            ->where('user_id', $userId)
+            ->exists();
+        $hasWorkspaceMembershipHistory = DB::table('workspace_user')
+            ->where('user_id', $userId)
+            ->exists();
+        $hasBranchMembershipHistory = DB::table('branch_memberships')
+            ->where('user_id', $userId)
+            ->exists();
+        $ownsOrCreatedTenant = DB::table('tenants')
+            ->where(static function ($query) use ($userId): void {
+                $query->where('created_by', $userId)
+                    ->orWhere('personal_owner_id', $userId);
+            })
+            ->exists();
+
+        return ! $hasTenantMembershipHistory
+            && ! $hasWorkspaceMembershipHistory
+            && ! $hasBranchMembershipHistory
+            && ! $ownsOrCreatedTenant;
     }
 }
