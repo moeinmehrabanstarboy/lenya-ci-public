@@ -2555,6 +2555,20 @@ class FinancialDocumentService
                 return (int) $existing->id;
             }
 
+            $overlappingRun = DB::table('financial_bank_reconciliation_runs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('financial_account_id', $accountId)
+                ->whereDate('period_start', '<=', $periodEnd)
+                ->whereDate('period_end', '>=', $periodStart)
+                ->exists();
+
+            if ($overlappingRun) {
+                throw ValidationException::withMessages([
+                    'period_start' => 'این بازه با یک دوره تطبیق بسته‌شده هم‌پوشانی دارد؛ برای جلوگیری از دو بار شمردن گردش بانکی، بازه بدون هم‌پوشانی انتخاب کنید.',
+                ]);
+            }
+
             $transactionRows = DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
