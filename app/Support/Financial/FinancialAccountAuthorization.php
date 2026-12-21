@@ -137,7 +137,7 @@ class FinancialAccountAuthorization
         User $user,
         int $branchId,
     ): void {
-        $role = $this->membershipRole($workspace, $tenant, $user);
+        $role = $this->membershipRole($workspace, $tenant, $user, true);
 
         if (! $workspace->isBusiness()
             || ! $this->permissions->allows($role, 'gaming.manage', (int) $workspace->getKey())
@@ -157,7 +157,7 @@ class FinancialAccountAuthorization
         User $user,
         bool $forWrite = false,
     ): void {
-        $role = $this->membershipRole($workspace, $tenant, $user);
+        $role = $this->membershipRole($workspace, $tenant, $user, $forWrite);
 
         if (! $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey())) {
             throw new AuthorizationException(
@@ -181,7 +181,12 @@ class FinancialAccountAuthorization
         }
     }
 
-    private function membershipRole(Workspace $workspace, Tenant $tenant, User $user): string
+    private function membershipRole(
+        Workspace $workspace,
+        Tenant $tenant,
+        User $user,
+        bool $forWrite = false,
+    ): string
     {
         if ($this->currentTenant->id() !== (int) $tenant->getKey()) {
             throw new AuthorizationException(
@@ -201,10 +206,15 @@ class FinancialAccountAuthorization
             ->where('status', 'active')
             ->exists();
 
-        $accountIsEnabled = DB::table('users')
-            ->where('id', $user->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
+        $accountQuery = DB::table('users')
+            ->where('id', $user->getKey());
+
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
 
         if (! $tenantMembershipIsActive || ! $accountIsEnabled) {
             throw new AuthorizationException(
