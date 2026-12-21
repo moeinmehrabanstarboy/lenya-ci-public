@@ -1075,22 +1075,7 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
-        $terminalByRecordType = match ([$item->domain_key, $item->record_type]) {
-            ['auto_service', 'service_order'] => ['delivered', 'cancelled'],
-            ['sports_facility', 'facility_booking'] => ['completed', 'cancelled'],
-            ['medical_practice', 'appointment'] => ['completed', 'no_show', 'cancelled'],
-            ['beauty_clinic', 'appointment'] => ['completed', 'cancelled'],
-            ['hair_salon', 'appointment'] => ['completed', 'cancelled'],
-            ['car_wash', 'service_order'] => ['delivered', 'cancelled'],
-            ['car_wash', 'wash_membership'] => ['exhausted', 'expired', 'cancelled'],
-            ['bakery_grains', 'production_batch'] => ['sold', 'cancelled'],
-            ['recycling', 'material_lot'] => ['settled', 'rejected'],
-            ['insurance_agency', 'claim_case'] => ['closed', 'withdrawn'],
-            ['insurance_agency', 'policy_record'] => ['cancelled'],
-            default => [],
-        };
-
-        if (in_array($item->status, $terminalByRecordType, true)) {
+        if (IndustryWorkflowCatalog::allowedTransitions($item->domain_key, $item->record_type, $item->status) === []) {
             throw ValidationException::withMessages([
                 'details' => 'پرونده پس از رسیدن به وضعیت نهایی قابل ویرایش نیست.',
             ]);
