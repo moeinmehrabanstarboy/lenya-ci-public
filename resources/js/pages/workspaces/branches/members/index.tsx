@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
     ArrowRight,
@@ -8,11 +8,14 @@ import {
     Users,
     ArrowLeftRight,
     UserX,
+    UserCheck,
     Star,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -52,6 +55,20 @@ type Props = {
     availableBranches: { id: number; name: string }[];
     canManage: boolean;
     canAssignElevatedRoles: boolean;
+    currentUserId: number;
+    bulkResult?: {
+        requested: number;
+        updated: number;
+        unchanged: number;
+        failed: number;
+        status: 'active' | 'inactive';
+        items: {
+            userId: number;
+            name: string;
+            outcome: 'updated' | 'unchanged' | 'failed';
+            message: string;
+        }[];
+    } | null;
     filters: { search: string; status: 'active' | 'inactive' | 'all' };
 };
 
@@ -70,12 +87,16 @@ export default function BranchMembersPage({
     availableBranches,
     canManage,
     canAssignElevatedRoles,
+    currentUserId,
+    bulkResult,
     filters,
 }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState(filters.status);
     const [notice, setNotice] = useState('');
     const [destinationBranchId, setDestinationBranchId] = useState('');
+    const [selectedMemberIds, setSelectedMemberIds] = useState<number[]>([]);
+    const [bulkProcessing, setBulkProcessing] = useState(false);
     const addForm = useForm({ user_id: 0, role: 'employee' as Role });
     const assignableRoles = canAssignElevatedRoles
         ? roles
@@ -89,6 +110,85 @@ export default function BranchMembersPage({
         canManage &&
         (canAssignElevatedRoles ||
             !['organization_manager', 'branch_manager'].includes(member.role));
+    const selectableMembers = members.data.filter(
+        (member) =>
+            canManageMember(member) &&
+            member.user_id !== currentUserId,
+    );
+    const selectableMemberIds = selectableMembers.map(
+        (member) => member.user_id,
+    );
+    const allSelectableSelected =
+        selectableMemberIds.length > 0 &&
+        selectableMemberIds.every((id) => selectedMemberIds.includes(id));
+
+    useEffect(() => {
+        setSelectedMemberIds([]);
+    }, [branch.id, members.data, currentUserId]);
+
+    function toggleMemberSelection(userId: number, selected: boolean) {
+        setSelectedMemberIds((current) =>
+            selected
+                ? [...new Set([...current, userId])]
+                : current.filter((id) => id !== userId),
+        );
+    }
+
+    function toggleAllMembers(selected: boolean) {
+        setSelectedMemberIds((current) =>
+            selected
+                ? [...new Set([...current, ...selectableMemberIds])]
+                : current.filter((id) => !selectableMemberIds.includes(id)),
+        );
+    }
+
+    function bulkUpdateStatus(nextStatus: 'active' | 'inactive') {
+        const userIds = selectableMemberIds.filter((id) =>
+            selectedMemberIds.includes(id),
+        );
+
+        if (userIds.length === 0 || bulkProcessing) return;
+
+        const statusLabel =
+            nextStatus === 'active' ? 'فعال' : 'غیرفعال';
+        const extraWarning =
+            nextStatus === 'inactive'
+                ? ' اگر عضویت شعبه پیش‌فرض باشد، در صورت وجود عضویت فعال دیگر، پیش‌فرض به آن منتقل می‌شود.'
+                : ' فعال‌سازی به فعال بودن عضویت Workspace، سازمان و شعبه وابسته است.';
+        if (
+            !window.confirm(
+                'وضعیت ' +
+                    userIds.length.toLocaleString('fa-IR') +
+                    ' عضو انتخاب‌شده به «' +
+                    statusLabel +
+                    '» تغییر کند؟' +
+                    extraWarning,
+            )
+        ) {
+            return;
+        }
+
+        setBulkProcessing(true);
+        setNotice('');
+        router.post(
+            '/branches/' + branch.id + '/members/bulk-status',
+            { user_ids: userIds, status: nextStatus },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSelectedMemberIds([]);
+                    setNotice(
+                        'عملیات گروهی انجام شد؛ نتیجه هر عضو در گزارش زیر آمده است.',
+                    );
+                },
+                onError: () =>
+                    setNotice(
+                        'ثبت عملیات گروهی انجام نشد؛ انتخاب‌ها و مجوزها را بررسی کنید.',
+                    ),
+                onFinish: () => setBulkProcessing(false),
+            },
+        );
+    }
 
     function applyFilters() {
         router.get(
@@ -445,6 +545,105 @@ export default function BranchMembersPage({
                         </div>
                     )}
 
+                    {canManage && selectableMemberIds.length > 0 ? (
+                        <BulkActionToolbar
+                            selectedCount={selectedMemberIds.filter((id) =>
+                                selectableMemberIds.includes(id),
+                            ).length}
+                            totalCount={selectableMemberIds.length}
+                            allSelected={allSelectableSelected}
+                            onToggleAll={toggleAllMembers}
+                            onClear={() => setSelectedMemberIds([])}
+                            selectionLabel={
+                                selectedMemberIds.filter((id) =>
+                                    selectableMemberIds.includes(id),
+                                ).length.toLocaleString('fa-IR') +
+                                ' عضو انتخاب شده'
+                            }
+                            totalLabel={
+                                selectableMemberIds.length.toLocaleString(
+                                    'fa-IR',
+                                ) +
+                                ' عضو قابل مدیریت در این صفحه'
+                            }
+                            clearLabel="پاک‌کردن انتخاب"
+                        >
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    selectedMemberIds.length === 0 ||
+                                    bulkProcessing
+                                }
+                                onClick={() => bulkUpdateStatus('active')}
+                            >
+                                <UserCheck
+                                    aria-hidden="true"
+                                    className="ml-1 size-4"
+                                />
+                                فعال‌سازی
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    selectedMemberIds.length === 0 ||
+                                    bulkProcessing
+                                }
+                                onClick={() => bulkUpdateStatus('inactive')}
+                            >
+                                <UserX
+                                    aria-hidden="true"
+                                    className="ml-1 size-4"
+                                />
+                                غیرفعال‌سازی
+                            </Button>
+                        </BulkActionToolbar>
+                    ) : null}
+
+                    {bulkResult ? (
+                        <div
+                            role={bulkResult.failed > 0 ? 'alert' : 'status'}
+                            className={
+                                'workspace-members-bulk-result rounded-xl border p-4 ' +
+                                (bulkResult.failed > 0
+                                    ? 'border-amber-500/40 bg-amber-500/5'
+                                    : 'border-emerald-500/30 bg-emerald-500/5')
+                            }
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-semibold">
+                                    نتیجه عملیات گروهی
+                                </p>
+                                <span className="text-xs text-muted-foreground">
+                                    {bulkResult.requested.toLocaleString('fa-IR')} مورد بررسی شد
+                                </span>
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-3 text-sm">
+                                <span>موفق: {bulkResult.updated.toLocaleString('fa-IR')}</span>
+                                <span>بدون تغییر: {bulkResult.unchanged.toLocaleString('fa-IR')}</span>
+                                <span>ناموفق: {bulkResult.failed.toLocaleString('fa-IR')}</span>
+                            </div>
+                            <ul className="mt-3 grid gap-2 text-sm">
+                                {bulkResult.items.map((item) => (
+                                    <li
+                                        key={item.userId}
+                                        className="flex flex-wrap justify-between gap-2 border-t border-border/70 pt-2"
+                                    >
+                                        <span className="font-medium">
+                                            {item.name}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            {item.message}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ) : null}
+
                     {members.data.length === 0 ? (
                         <div className="workspace-branch-members-empty rounded-xl border border-dashed p-8 text-center">
                             <Users
@@ -467,7 +666,24 @@ export default function BranchMembersPage({
                                     className="workspace-branch-member-card rounded-xl border bg-card p-4"
                                 >
                                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                                        <div className="min-w-0">
+                                        <div className="flex min-w-0 items-start gap-3">
+                                            <Checkbox
+                                                checked={selectedMemberIds.includes(member.user_id)}
+                                                disabled={
+                                                    !canManageMember(member) ||
+                                                    member.user_id === currentUserId ||
+                                                    bulkProcessing
+                                                }
+                                                onCheckedChange={(checked) =>
+                                                    toggleMemberSelection(
+                                                        member.user_id,
+                                                        checked === true,
+                                                    )
+                                                }
+                                                aria-label={'انتخاب ' + member.name}
+                                                className="mt-1"
+                                            />
+                                            <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <h3 className="font-semibold">
                                                     {member.name}
@@ -489,6 +705,7 @@ export default function BranchMembersPage({
                                             >
                                                 {member.email}
                                             </p>
+                                            </div>
                                         </div>
                                         <div className="flex flex-wrap items-end gap-2">
                                             {canManageMember(member) ? (
