@@ -5918,3 +5918,41 @@ Six tests were added for:
   - Full five-locale translation of all transfer/cheque screen static content remains open; the new field labels and validation messages are localized.
   - The wider UX mission remains incomplete, including remaining unconverted forms, collaboration, unified search/navigation, adaptive experience, accessibility audit, product-wide localization and performance UX.
 - Next action: continue auditing remaining small and high-impact workspace workflows, especially cheque entry and bank reconciliation, and migrate forms only where client rules can safely mirror server constraints. Keep tests for the final consolidated phase.
+
+
+---
+
+## UX continuation checkpoint — bank reconciliation upload and multi-allocation validation — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Implementation HEAD before this Checkpoint update: `a79ada3be38c2dad1188678d9db3d4573133d0e5`.
+- Previous Checkpoint blob: `cd5e003410432600aa86e53ed22f170bc434ea95`.
+- Main/development comparison at review:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3557 commits ahead and 0 behind that main checkpoint.
+  - No writes were directed to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed:
+  - `resources/js/pages/workspaces/bank-reconciliation/index.tsx`
+  - `resources/js/lib/locale.ts`
+- Delivered:
+  - Bank statement upload now uses the shared validator for the active bank account ID and immediately validates presence, non-zero file size, CSV/TXT extension and 5 MiB maximum size. The authoritative server request remains unchanged (`file|max:5120|mimes:csv,txt`); CSV headers, UTF-8, row-count ceiling, duplicate fingerprints and all transaction parsing remain server-side.
+  - Account and file errors are connected to the actual controls with ARIA descriptions. The upload action remains clickable while invalid so a user can see the relevant field message; it is disabled only during submission. On success, the file form state and native file input are reset.
+  - Manual ledger-entry matching rejects a non-positive/non-integer ID before sending; the backend remains authoritative for entry ownership, exact account, amount, currency, date, direction and branch permissions.
+  - Ignore-reason validation now renders beside each transaction and enforces the existing 5–500 character rule before the POST. The server validation and audit path are unchanged.
+  - Multi-document allocation now validates each dynamic ledger-entry ID as a positive integer and each amount as positive, up to 16 integer digits and four decimal places. Per-field server/client errors are linked with unique IDs containing the transaction and row IDs.
+  - Existing exact-allocation behavior remains: duplicate ledger entry IDs are disallowed, 2–20 rows are required, the sum is calculated using integer BigInt units at the account currency precision and must equal the absolute bank transaction amount exactly before submission. Backend validation and reconciliation checks remain authoritative.
+  - The original upload, allocation and ignore endpoints were not changed. Bank service/controller authorization, tenant/branch scoping, account status, ledger matching and exact reconciliation logic were not altered.
+  - New bank-reconciliation labels and upload/validation messages were added in Persian, English, Chinese, French and Russian. Five missing commas in adjacent cheque locale entries were also repaired.
+- Source verification:
+  - Re-read the bank reconciliation page, locale dictionary, shared smart-form validator, AdvancedFinancialController and FinancialDocumentService from GitHub.
+  - Confirmed the 5 MiB client/server match, CSV/TXT format, upload field linkage, positive ledger ID guard, ignore-reason bounds, 2–20 allocation range, 16/4 amount limits, unique allocation IDs, BigInt exact sum, unchanged endpoints and server checks.
+  - Confirmed allocation error IDs are unique across multiple transaction cards and no adjacent locale dictionary entries remain missing commas.
+  - Verification was source inspection only; compilation and runtime behavior are not claimed.
+- Test/build status:
+  - No tests, type-check, lint, formatter, production build, migrations, browser interaction checks, accessibility scan, security audit or CI were run in this slice. The complete test/build stage remains deferred as requested.
+- Remaining:
+  - The bank reconciliation page still contains older Persian fixed UI copy outside the new validation labels.
+  - The complete cheque-entry form and other finance/operations forms remain unaudited or not yet migrated to shared validation.
+  - The broader comprehensive UX mission remains incomplete.
+- Next action: continue on the cheque register's new-cheque and cheque-book forms, matching every client rule against `WorkspaceChequeController` and `ChequeManagementService`, without changing existing ledger or settlement behavior. Keep the full test/build pass for the final consolidated phase.
