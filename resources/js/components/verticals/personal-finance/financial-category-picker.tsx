@@ -191,7 +191,8 @@ export function FinancialCategoryPicker({
         >
             <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">
-                    {label ?? (type === 'expense' ? 'دسته هزینه' : 'دسته درآمد')}
+                    {label ??
+                        (type === 'expense' ? 'دسته هزینه' : 'دسته درآمد')}
                 </span>
                 {canCreate && createUrl && (
                     <Button
@@ -252,7 +253,10 @@ export function FinancialCategoryPicker({
                                     setCreateError(
                                         errors.name ||
                                             errors.type ||
-                                            translate(locale, 'forms.validation.summary'),
+                                            translate(
+                                                locale,
+                                                'forms.validation.summary',
+                                            ),
                                     );
                                 },
                                 onFinish: () => setCreating(false),
@@ -273,10 +277,18 @@ export function FinancialCategoryPicker({
                             maxLength={120}
                             required
                             disabled={disabled || creating}
-                            aria-label={translate(locale, 'forms.field.categoryName')}
-                            aria-invalid={Boolean(validation.errors.name || createError)}
+                            aria-label={translate(
+                                locale,
+                                'forms.field.categoryName',
+                            )}
+                            aria-invalid={Boolean(
+                                validation.errors.name || createError,
+                            )}
                             aria-describedby={createNameErrorId}
-                            placeholder={translate(locale, 'forms.field.categoryName')}
+                            placeholder={translate(
+                                locale,
+                                'forms.field.categoryName',
+                            )}
                         />
                         <Button
                             type="submit"
@@ -345,10 +357,7 @@ export function FinancialCategoryPicker({
                         id={createNameErrorId}
                         role="alert"
                         className="text-xs"
-                        message={
-                            validation.errors.name ??
-                            createError
-                        }
+                        message={validation.errors.name ?? createError}
                     />
                 </form>
             )}
