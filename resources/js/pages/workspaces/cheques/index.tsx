@@ -291,6 +291,7 @@ export default function WorkspaceChequesPage() {
                 label: translate(locale, 'cheques.field.dueDate'),
                 type: 'date',
                 required: true,
+                afterOrEqual: 'issue_date',
             },
             payable_id: {
                 label: translate(locale, 'cheques.field.payable'),
@@ -366,10 +367,29 @@ export default function WorkspaceChequesPage() {
             focusInvalid('cheque-book-create-form');
             return;
         }
-        if (Number(book.data.last_number) < Number(book.data.first_number)) {
+        const firstNumber = Number(book.data.first_number);
+        const lastNumber = Number(book.data.last_number);
+        if (lastNumber < firstNumber) {
             book.setError(
                 'last_number',
                 translate(locale, 'cheques.validation.numberOrder'),
+            );
+            focusInvalid('cheque-book-create-form');
+            return;
+        }
+        if (lastNumber - firstNumber > 9999) {
+            book.setError(
+                'last_number',
+                translate(locale, 'cheques.validation.bookRange'),
+            );
+            focusInvalid('cheque-book-create-form');
+            return;
+        }
+        const accountDigits = (book.data.account_reference.match(/[0-9]/g) ?? []).length;
+        if (accountDigits > 4) {
+            book.setError(
+                'account_reference',
+                translate(locale, 'cheques.validation.accountReferenceDigits'),
             );
             focusInvalid('cheque-book-create-form');
             return;
@@ -840,6 +860,8 @@ export default function WorkspaceChequesPage() {
                         description="حساب بانکی، محدوده شماره‌ها و مشخصات دسته‌چک را ثبت کنید."
                     >
                         <form
+                            id="cheque-book-create-form"
+                            noValidate
                             onSubmit={submitBook}
                             className="grid gap-3 md:grid-cols-3"
                         >
@@ -975,6 +997,8 @@ export default function WorkspaceChequesPage() {
                         description="چک دریافتی یا صادره را به دفتر مالی اضافه کنید."
                     >
                         <form
+                            id="cheque-create-form"
+                            noValidate
                             onSubmit={submitCheque}
                             className="grid gap-3 md:grid-cols-3"
                         >
