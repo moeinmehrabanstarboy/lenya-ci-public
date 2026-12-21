@@ -38,11 +38,35 @@ type Paginator = {
     current_page: number;
     last_page: number;
 };
+type ReconciliationRun = {
+    id: number;
+    financial_account_id: number;
+    account_name: string;
+    period_start: string;
+    period_end: string;
+    currency: string;
+    opening_statement_balance: string;
+    statement_movement: string;
+    calculated_statement_balance: string;
+    closing_statement_balance: string;
+    statement_difference: string;
+    ledger_balance: string;
+    ledger_difference: string;
+    transaction_count: number;
+    matched_count: number;
+    unmatched_count: number;
+    ignored_count: number;
+    status: 'closed_balanced' | 'closed_with_discrepancy';
+    discrepancy_reason: string | null;
+    closed_at: string;
+    created_by_name: string | null;
+};
 type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
     accounts: Account[];
     transactions: Paginator;
+    reconciliationRuns: ReconciliationRun[];
     filters: { account_id: string | number; status: string };
     errors?: Record<string, string>;
     flash?: { success?: string };
@@ -53,6 +77,15 @@ export default function BankReconciliationPage() {
     const upload = useForm<{ financial_account_id: string; file: File | null }>(
         { financial_account_id: '', file: null },
     );
+    const reconciliationForm = useForm({
+        financial_account_id: '',
+        period_start: '',
+        period_end: '',
+        opening_statement_balance: '',
+        closing_statement_balance: '',
+        discrepancy_reason: '',
+        idempotency_key: '',
+    });
     const [entryIds, setEntryIds] = useState<Record<number, string>>({});
     const [ignoreReasons, setIgnoreReasons] = useState<Record<number, string>>(
         {},
@@ -78,6 +111,38 @@ export default function BankReconciliationPage() {
             },
         );
     }
+    function closeReconciliationPeriod(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!reconciliationForm.data.financial_account_id
+            || !reconciliationForm.data.period_start
+            || !reconciliationForm.data.period_end
+            || reconciliationForm.data.opening_statement_balance.trim() === ''
+            || reconciliationForm.data.closing_statement_balance.trim() === '') {
+            setNotice('حساب، بازه و هر دو مانده صورت‌حساب را وارد کنید.');
+            return;
+        }
+
+        reconciliationForm.transform((data) => ({
+            ...data,
+            financial_account_id: Number(data.financial_account_id),
+            idempotency_key:
+                data.idempotency_key ||
+                (globalThis.crypto?.randomUUID?.() ?? 'bank-recon-' + Date.now()),
+        }));
+        reconciliationForm.post(
+            '/workspaces/' + props.workspace.id + '/bank-reconciliation/runs',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setNotice('دوره تطبیق بانکی با ثبت snapshot و نتیجه مغایرت بسته شد.');
+                    reconciliationForm.reset();
+                },
+                onError: () =>
+                    setNotice('تطبیق دوره ثبت نشد؛ مانده‌ها و توضیح مغایرت را بررسی کنید.'),
+            },
+        );
+    }
+
     function match(item: Transaction) {
         const entryId = entryIds[item.id];
         if (!entryId || busy !== null) {
@@ -319,6 +384,150 @@ export default function BankReconciliationPage() {
                         </form>
                     </BusinessTaskSection>
                 )}
+                {props.canManage && props.accounts.some((account) => account.is_active) ? (
+                    <BusinessTaskSection
+                        className="bank-reconciliation-period-card"
+                        title="بستن دوره تطبیق بانکی"
+                        description="مانده اول و آخر صورت‌حساب را ثبت کنید. سامانه گردش واردشده، مانده دفترکل، تراکنش‌های باز و اختلاف‌ها را محاسبه و نتیجه را به‌صورت snapshot تغییرناپذیر نگهداری می‌کند."
+                    >
+                        <form onSubmit={closeReconciliationPeriod} className="space-y-3">
+                            <div className="grid gap-3 md:grid-cols-3">
+                                <label className="space-y-1 text-sm">
+                                    حساب بانکی
+                                    <select
+                                        required
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        value={reconciliationForm.data.financial_account_id}
+                                        onChange={(event) => reconciliationForm.setData('financial_account_id', event.target.value)}
+                                    >
+                                        <option value="">انتخاب حساب</option>
+                                        {props.accounts.filter((account) => account.is_active).map((account) => (
+                                            <option key={account.id} value={account.id}>
+                                                {account.name} · {account.currency}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    شروع دوره
+                                    <input
+                                        required
+                                        type="date"
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        value={reconciliationForm.data.period_start}
+                                        onChange={(event) => reconciliationForm.setData('period_start', event.target.value)}
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    پایان دوره
+                                    <input
+                                        required
+                                        type="date"
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        value={reconciliationForm.data.period_end}
+                                        onChange={(event) => reconciliationForm.setData('period_end', event.target.value)}
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    مانده ابتدای صورت‌حساب
+                                    <input
+                                        required
+                                        inputMode="decimal"
+                                        className="h-10 w-full rounded-md border bg-background px-3 tabular-nums"
+                                        value={reconciliationForm.data.opening_statement_balance}
+                                        onChange={(event) => reconciliationForm.setData('opening_statement_balance', event.target.value)}
+                                        placeholder="0.0000"
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    مانده پایان صورت‌حساب
+                                    <input
+                                        required
+                                        inputMode="decimal"
+                                        className="h-10 w-full rounded-md border bg-background px-3 tabular-nums"
+                                        value={reconciliationForm.data.closing_statement_balance}
+                                        onChange={(event) => reconciliationForm.setData('closing_statement_balance', event.target.value)}
+                                        placeholder="0.0000"
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm md:col-span-3">
+                                    توضیح اختلاف یا موارد باز (در صورت وجود)
+                                    <textarea
+                                        rows={2}
+                                        maxLength={1000}
+                                        className="w-full rounded-md border bg-background px-3 py-2"
+                                        value={reconciliationForm.data.discrepancy_reason}
+                                        onChange={(event) => reconciliationForm.setData('discrepancy_reason', event.target.value)}
+                                        placeholder="توضیح مستند اختلاف مانده، ردیف‌های تطبیق‌نیافته یا نادیده‌گرفته‌شده"
+                                    />
+                                </label>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <p className="text-xs text-muted-foreground">
+                                    دوره حداکثر ۳۶۶ روز است. وجود اختلاف یا تراکنش باز بدون توضیح مستند مانع بستن دوره می‌شود.
+                                </p>
+                                <button
+                                    type="submit"
+                                    disabled={reconciliationForm.processing}
+                                    className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                                >
+                                    {reconciliationForm.processing ? 'در حال محاسبه و ثبت…' : 'محاسبه و بستن دوره'}
+                                </button>
+                            </div>
+                            {Object.entries(reconciliationForm.errors).map(([field, message]) => (
+                                <p key={field} role="alert" className="text-xs text-destructive">{message}</p>
+                            ))}
+                        </form>
+                    </BusinessTaskSection>
+                ) : null}
+                <section className="space-y-3 rounded-xl border p-4">
+                    <h2 className="font-semibold">سوابق دوره‌های بسته‌شده</h2>
+                    {props.reconciliationRuns.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">هنوز دوره‌ای برای این حساب‌ها بسته نشده است.</p>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[980px] text-sm">
+                                <thead>
+                                    <tr className="border-b text-right">
+                                        <th className="p-2">حساب</th>
+                                        <th className="p-2">دوره</th>
+                                        <th className="p-2">مانده صورت‌حساب</th>
+                                        <th className="p-2">مانده دفترکل</th>
+                                        <th className="p-2">اختلاف</th>
+                                        <th className="p-2">تراکنش‌ها</th>
+                                        <th className="p-2">وضعیت</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {props.reconciliationRuns.map((run) => (
+                                        <tr key={run.id} className="border-b align-top">
+                                            <td className="p-2">{run.account_name} · {run.currency}</td>
+                                            <td className="p-2 whitespace-nowrap">{formatPersianDate(run.period_start)} تا {formatPersianDate(run.period_end)}</td>
+                                            <td className="p-2 tabular-nums">{run.closing_statement_balance}</td>
+                                            <td className="p-2 tabular-nums">{run.ledger_balance}</td>
+                                            <td className="p-2 tabular-nums">
+                                                <div>صورت‌حساب: {run.statement_difference}</div>
+                                                <div>دفترکل: {run.ledger_difference}</div>
+                                            </td>
+                                            <td className="p-2">
+                                                <div>{run.transaction_count} کل</div>
+                                                <div className="text-xs text-muted-foreground">{run.matched_count} تطبیق · {run.unmatched_count} باز · {run.ignored_count} نادیده</div>
+                                            </td>
+                                            <td className="p-2">
+                                                <span className={run.status === 'closed_balanced' ? 'font-medium text-emerald-700' : 'font-medium text-amber-700'}>
+                                                    {run.status === 'closed_balanced' ? 'متوازن' : 'بسته‌شده با مغایرت'}
+                                                </span>
+                                                {run.discrepancy_reason ? (
+                                                    <p className="mt-1 max-w-xs whitespace-normal text-xs text-muted-foreground">{run.discrepancy_reason}</p>
+                                                ) : null}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
