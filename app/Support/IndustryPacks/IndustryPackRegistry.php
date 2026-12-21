@@ -48,6 +48,8 @@ final class IndustryPackRegistry
                 'car_wash' => 'car_wash.operations',
                 'after_sales' => 'after_sales.operations',
                 'stone_processing' => 'stone_processing.operations',
+                'print_service' => 'print_service.operations',
+                'hvac_service' => 'hvac_service.operations',
                 default => in_array('rental', $modules, true)
                     ? 'rental.operations'
                     : 'workspace.reporting_preferences',

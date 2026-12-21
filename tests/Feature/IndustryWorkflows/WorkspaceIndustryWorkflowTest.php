@@ -4671,6 +4671,189 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('ready', $ready->status);
     }
 
+
+    public function test_print_service_settings_gate_file_date_and_finishing_evidence(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.print_copy_center');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_file_reference_before_approval' => true,
+            'require_promised_date_before_approval' => true,
+            'require_finishing_type_before_finishing' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $job = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'print_job',
+            'title' => 'سفارش چاپ',
+            'idempotency_key' => 'industry-workflow.print-settings.job.0001',
+            'details' => [
+                'print_product' => 'چاپ بروشور',
+                'copy_count' => 500,
+            ],
+        ]);
+        $quoted = $service->transition(
+            $workspace, $branch, $job, $owner, 'quoted', 1,
+            'industry-workflow.print-settings.quoted.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $quoted, $owner, 'approved', 2,
+                'industry-workflow.print-settings.missing-file.0001',
+            );
+            $this->fail('The configured file reference must block approval.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.file_reference', $exception->errors());
+        }
+
+        $withFile = $service->updateDetails(
+            $workspace, $branch, $quoted, $owner,
+            ['file_reference' => 'PRINT-FILE-001'],
+            2, 'industry-workflow.print-settings.file.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $withFile, $owner, 'approved', 3,
+                'industry-workflow.print-settings.missing-date.0001',
+            );
+            $this->fail('The configured promised date must block approval.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.promised_date', $exception->errors());
+        }
+
+        $withDate = $service->updateDetails(
+            $workspace, $branch, $withFile, $owner,
+            ['promised_date' => '2027-01-30'],
+            3, 'industry-workflow.print-settings.date.0001',
+        );
+        $approved = $service->transition(
+            $workspace, $branch, $withDate, $owner, 'approved', 4,
+            'industry-workflow.print-settings.approved.0001',
+        );
+        $inProduction = $service->transition(
+            $workspace, $branch, $approved, $owner, 'in_production', 5,
+            'industry-workflow.print-settings.in-production.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $inProduction, $owner, 'finishing', 6,
+                'industry-workflow.print-settings.missing-finishing.0001',
+            );
+            $this->fail('The configured finishing type must block finishing.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.finishing_type', $exception->errors());
+        }
+
+        $withFinishing = $service->updateDetails(
+            $workspace, $branch, $inProduction, $owner,
+            ['finishing_type' => 'صحافی نمونه'],
+            6, 'industry-workflow.print-settings.finishing-type.0001',
+        );
+        $finishing = $service->transition(
+            $workspace, $branch, $withFinishing, $owner, 'finishing', 7,
+            'industry-workflow.print-settings.finishing.0001',
+        );
+
+        $this->assertSame('finishing', $finishing->status);
+    }
+
+    public function test_hvac_settings_gate_location_equipment_and_technician_evidence(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.heating_cooling');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_site_location_before_scheduling' => true,
+            'require_equipment_reference_before_inspection' => true,
+            'require_technician_before_service' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $order = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'service_order',
+            'title' => 'درخواست خدمات تأسیسات',
+            'idempotency_key' => 'industry-workflow.hvac-settings.order.0001',
+            'details' => [
+                'equipment_category' => 'تجهیز تهویه',
+                'service_summary' => 'درخواست بازدید و خدمات دوره‌ای',
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $workspace, $branch, $order, $owner, 'scheduled', 1,
+                'industry-workflow.hvac-settings.missing-location.0001',
+            );
+            $this->fail('The configured site location must block scheduling.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.site_location', $exception->errors());
+        }
+
+        $withLocation = $service->updateDetails(
+            $workspace, $branch, $order, $owner,
+            ['site_location' => 'ساختمان مرکزی، طبقه دوم'],
+            1, 'industry-workflow.hvac-settings.location.0001',
+        );
+        $scheduled = $service->transition(
+            $workspace, $branch, $withLocation, $owner, 'scheduled', 2,
+            'industry-workflow.hvac-settings.scheduled.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $scheduled, $owner, 'inspected', 3,
+                'industry-workflow.hvac-settings.missing-equipment.0001',
+            );
+            $this->fail('The configured equipment reference must block inspection completion.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.equipment_reference', $exception->errors());
+        }
+
+        $withEquipment = $service->updateDetails(
+            $workspace, $branch, $scheduled, $owner,
+            ['equipment_reference' => 'HVAC-EQUIP-001'],
+            3, 'industry-workflow.hvac-settings.equipment.0001',
+        );
+        $inspected = $service->transition(
+            $workspace, $branch, $withEquipment, $owner, 'inspected', 4,
+            'industry-workflow.hvac-settings.inspected.0001',
+        );
+        $quoted = $service->transition(
+            $workspace, $branch, $inspected, $owner, 'quoted', 5,
+            'industry-workflow.hvac-settings.quoted.0001',
+        );
+        $approved = $service->transition(
+            $workspace, $branch, $quoted, $owner, 'approved', 6,
+            'industry-workflow.hvac-settings.approved.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $approved, $owner, 'in_service', 7,
+                'industry-workflow.hvac-settings.missing-technician.0001',
+            );
+            $this->fail('The configured technician reference must block service start.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.technician_name', $exception->errors());
+        }
+
+        $withTechnician = $service->updateDetails(
+            $workspace, $branch, $approved, $owner,
+            ['technician_name' => 'مسئول نمونه'],
+            7, 'industry-workflow.hvac-settings.technician.0001',
+        );
+        $inService = $service->transition(
+            $workspace, $branch, $withTechnician, $owner, 'in_service', 8,
+            'industry-workflow.hvac-settings.in-service.0001',
+        );
+
+        $this->assertSame('in_service', $inService->status);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();

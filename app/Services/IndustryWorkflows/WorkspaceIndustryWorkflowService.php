@@ -1793,6 +1793,66 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($item->domain_key === 'print_service' && $item->record_type === 'print_job') {
+            $requiredFields = match ($toStatus) {
+                'approved' => [
+                    'require_file_reference_before_approval' => 'file_reference',
+                    'require_promised_date_before_approval' => 'promised_date',
+                ],
+                'finishing' => [
+                    'require_finishing_type_before_finishing' => 'finishing_type',
+                ],
+                default => [],
+            };
+
+            foreach ($requiredFields as $setting => $field) {
+                if (
+                    ($settings[$setting] ?? false) === true
+                    && trim((string) ($details[$field] ?? '')) === ''
+                ) {
+                    $labels = [
+                        'file_reference' => 'مرجع فایل سفارش',
+                        'promised_date' => 'تاریخ وعده تحویل',
+                        'finishing_type' => 'نوع تکمیل یا صحافی',
+                    ];
+                    throw ValidationException::withMessages([
+                        'details.'.$field => 'طبق تنظیمات چاپخانه، ثبت '.$labels[$field].' برای عبور از این مرحله الزامی است.',
+                    ]);
+                }
+            }
+        }
+
+        if ($item->domain_key === 'hvac_service' && $item->record_type === 'service_order') {
+            $requiredFields = match ($toStatus) {
+                'scheduled' => [
+                    'require_site_location_before_scheduling' => 'site_location',
+                ],
+                'inspected' => [
+                    'require_equipment_reference_before_inspection' => 'equipment_reference',
+                ],
+                'in_service' => [
+                    'require_technician_before_service' => 'technician_name',
+                ],
+                default => [],
+            };
+
+            foreach ($requiredFields as $setting => $field) {
+                if (
+                    ($settings[$setting] ?? false) === true
+                    && trim((string) ($details[$field] ?? '')) === ''
+                ) {
+                    $labels = [
+                        'site_location' => 'محل ارائه خدمت',
+                        'equipment_reference' => 'شناسه تجهیز',
+                        'technician_name' => 'مسئول خدمات',
+                    ];
+                    throw ValidationException::withMessages([
+                        'details.'.$field => 'طبق تنظیمات خدمات تأسیسات، ثبت '.$labels[$field].' برای عبور از این مرحله الزامی است.',
+                    ]);
+                }
+            }
+        }
+
         if ($item->domain_key === 'stone_processing' && $item->record_type === 'stone_job') {
             if (
                 $toStatus === 'quoted'

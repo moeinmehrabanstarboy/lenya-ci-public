@@ -680,4 +680,26 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_quality_reference_before_ready']);
     }
 
+
+    #[Test]
+    public function print_and_hvac_profiles_resolve_to_bounded_operational_settings(): void
+    {
+        $registry = app(IndustryPackRegistry::class);
+        $print = $registry->forProfile('commercial.print_copy_center');
+        $hvac = $registry->forProfile('commercial.heating_cooling');
+
+        $this->assertSame('1.19.0', $print->version());
+        $this->assertSame('print_service.operations', $print->toArray()['settings_schema']);
+        $this->assertSame('hvac_service.operations', $hvac->toArray()['settings_schema']);
+
+        $printDefaults = IndustryPackSettingsSchemaRegistry::defaults('print_service.operations');
+        $hvacDefaults = IndustryPackSettingsSchemaRegistry::defaults('hvac_service.operations');
+        $this->assertFalse($printDefaults['require_file_reference_before_approval']);
+        $this->assertFalse($printDefaults['require_promised_date_before_approval']);
+        $this->assertFalse($printDefaults['require_finishing_type_before_finishing']);
+        $this->assertFalse($hvacDefaults['require_site_location_before_scheduling']);
+        $this->assertFalse($hvacDefaults['require_equipment_reference_before_inspection']);
+        $this->assertFalse($hvacDefaults['require_technician_before_service']);
+    }
+
 }

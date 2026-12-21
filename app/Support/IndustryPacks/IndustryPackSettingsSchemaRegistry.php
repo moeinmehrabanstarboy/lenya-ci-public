@@ -451,6 +451,68 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'print_service.operations' => [
+            'label' => 'تنظیمات سفارش چاپ و تکثیر',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_file_reference_before_approval' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع فایل پیش از تأیید سفارش',
+                    'default' => false,
+                ],
+                'require_promised_date_before_approval' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت تاریخ وعده تحویل پیش از تأیید سفارش',
+                    'default' => false,
+                ],
+                'require_finishing_type_before_finishing' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام تعیین نوع تکمیل پیش از مرحله تکمیل',
+                    'default' => false,
+                ],
+            ],
+        ],
+        'hvac_service.operations' => [
+            'label' => 'تنظیمات سفارش خدمات تأسیسات',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_site_location_before_scheduling' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت محل خدمت پیش از برنامه‌ریزی بازدید',
+                    'default' => false,
+                ],
+                'require_equipment_reference_before_inspection' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت شناسه تجهیز پیش از ثبت بازدید',
+                    'default' => false,
+                ],
+                'require_technician_before_service' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام تعیین مسئول خدمات پیش از شروع کار',
+                    'default' => false,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool
