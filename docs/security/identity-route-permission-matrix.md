@@ -79,6 +79,23 @@ Tenant-level suspension prevents the account from resolving the Tenant or access
 
 ## 6. Public API v1: token scopes plus Workspace permissions
 
+The API route group in `routes/api.php` applies `api.token`, locale resolution and a global 120/minute throttle. Each resource endpoint also requires the listed scope:
+
+| Method and path | Required token scope |
+|---|---|
+| GET `/api/v1/workspaces/{workspace}/parties` | `parties:read` |
+| POST, PATCH `/api/v1/workspaces/{workspace}/parties`, `/parties/{party}`, `/parties/{party}/status` | `parties:write` |
+| GET `/api/v1/workspaces/{workspace}/products` | `products:read` |
+| POST, PATCH `/api/v1/workspaces/{workspace}/products`, `/products/{product}`, `/products/{product}/status` | `products:write` |
+| GET `/api/v1/workspaces/{workspace}/sales` | `sales:read` |
+| GET, POST, PATCH `/api/v1/workspaces/{workspace}/imports`, `/imports/{import}`, `/imports/{import}/preview`, `/imports/{import}/confirm`, `/imports/{import}/mapping` | `imports:read` for reads; `imports:write` for create/confirm/mapping |
+| POST `/api/v1/workspaces/{workspace}/exports`; GET `/exports/{export}`, `/exports/{export}/download` | `exports:request` to create; `exports:read` to inspect/download |
+| GET, POST `/api/v1/workspaces/{workspace}/loyalty/members`; PATCH `/loyalty/members/{membership}/status`; GET `/loyalty/members/{membership}/ledger` | `loyalty:read` for reads; `loyalty:write` for enroll/status changes |
+| GET, POST `/api/v1/workspaces/{workspace}/webhooks`; POST `/webhooks/{endpoint}/activate`, `/rotate-secret`, `/webhooks/deliveries/{delivery}/retry`; DELETE `/webhooks/{endpoint}` | `webhooks:manage` |
+| POST `/api/v1/sms/delivery-report` | Not a user token route; signed provider callback plus throttle |
+
+The separate dashboard token-management routes are `GET/POST/DELETE /workspaces/{workspace}/api-tokens`. They use the authenticated dashboard middleware and `ApiTokenService` revalidates the active Tenant, active Workspace membership, Workspace role and target Workspace before issuing or revoking a token.
+
 The following authorization mapping is implemented by `RequireApiScope`. A token must carry the requested API scope **and** the token owner's current Workspace role must satisfy the mapped permission.
 
 | API scope | Required Workspace permission |
