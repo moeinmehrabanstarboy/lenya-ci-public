@@ -8,6 +8,7 @@ use App\Services\UserPreferences\UserPreferenceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class UpdateDashboardLayoutPreferenceController extends Controller
 {
@@ -47,7 +48,6 @@ final class UpdateDashboardLayoutPreferenceController extends Controller
             'layout.profiles.*.order.*' => [
                 'required',
                 'string',
-                'distinct',
                 Rule::in(UserPreferenceService::DASHBOARD_LAYOUT_WIDGETS),
             ],
             'layout.profiles.*.hidden' => [
@@ -58,10 +58,27 @@ final class UpdateDashboardLayoutPreferenceController extends Controller
             'layout.profiles.*.hidden.*' => [
                 'required',
                 'string',
-                'distinct',
                 Rule::in(UserPreferenceService::DASHBOARD_LAYOUT_HIDEABLE_WIDGETS),
             ],
         ]);
+
+        foreach ($validated['layout']['profiles'] as $index => $profile) {
+            if (count(array_unique($profile['order'])) !== count($profile['order'])) {
+                throw ValidationException::withMessages([
+                    "layout.profiles.{$index}.order" => __('validation.distinct', [
+                        'attribute' => __('ترتیب کارت‌ها'),
+                    ]),
+                ]);
+            }
+
+            if (count(array_unique($profile['hidden'])) !== count($profile['hidden'])) {
+                throw ValidationException::withMessages([
+                    "layout.profiles.{$index}.hidden" => __('validation.distinct', [
+                        'attribute' => __('کارت‌های پنهان'),
+                    ]),
+                ]);
+            }
+        }
 
         $profiles = collect($validated['layout']['profiles']);
         if (
