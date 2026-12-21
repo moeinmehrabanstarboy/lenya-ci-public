@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -12,6 +12,8 @@ import {
 import { Label } from '@/components/ui/label';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type Cheque = {
     id: number;
@@ -71,17 +73,65 @@ const statusLabels: Record<string, string> = {
 };
 
 export default function WorkspaceChequeRemindersPage(props: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const form = useForm({
         cheque_id: '',
         remind_on: props.today,
         note: '',
     });
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            cheque_id: {
+                label: translate(locale, 'chequeReminders.field.cheque'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            remind_on: {
+                label: translate(locale, 'chequeReminders.field.remindOn'),
+                type: 'date',
+                required: true,
+            },
+            note: {
+                label: translate(locale, 'chequeReminders.field.note'),
+                maxLength: 255,
+            },
+        },
+        locale,
+    );
 
     function createReminder(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (form.processing) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#cheque-reminder-create-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
+            });
+            return;
+        }
+
         form.post('/workspaces/' + props.workspace.id + '/cheque-reminders', {
             preserveScroll: true,
-            onSuccess: () => form.reset('note'),
+            onSuccess: () => {
+                form.reset('note');
+                validation.clearErrors();
+            },
+            onError: () => {
+                window.requestAnimationFrame(() => {
+                    document
+                        .querySelector<HTMLElement>(
+                            '#cheque-reminder-create-form [aria-invalid="true"]',
+                        )
+                        ?.focus();
+                });
+            },
         });
     }
 
@@ -156,20 +206,34 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                         description="یادآوری سررسید چک را در صندوق داخلی کاربران دارای مجوز برنامه‌ریزی کنید."
                     >
                         <form
+                            id="cheque-reminder-create-form"
+                            noValidate
                             onSubmit={createReminder}
                             className="grid gap-4 shadow-sm md:grid-cols-3 dark:border-slate-800 dark:bg-slate-900/70"
                         >
                             <div className="space-y-2 md:col-span-3">
-                                <Label htmlFor="reminder-cheque">چک</Label>
+                                <Label htmlFor="reminder-cheque">
+                                    {translate(locale, 'chequeReminders.field.cheque')}
+                                </Label>
                                 <select
                                     id="reminder-cheque"
                                     required
                                     value={form.data.cheque_id}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'cheque_id',
-                                            event.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        form.setData('cheque_id', event.target.value);
+                                        form.clearErrors('cheque_id');
+                                        validation.clearFieldError('cheque_id');
+                                    }}
+                                    onBlur={() => validation.validateField('cheque_id')}
+                                    aria-invalid={Boolean(
+                                        form.errors.cheque_id ??
+                                            validation.errors.cheque_id,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.cheque_id ||
+                                        validation.errors.cheque_id
+                                            ? 'reminder-cheque-error'
+                                            : undefined
                                     }
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 >
@@ -191,11 +255,18 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                         </option>
                                     ))}
                                 </select>
-                                <InputError message={form.errors.cheque_id} />
+                                <InputError
+                                    id="reminder-cheque-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.cheque_id ??
+                                        validation.errors.cheque_id
+                                    }
+                                />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="reminder-date">
-                                    تاریخ یادآوری
+                                    {translate(locale, 'chequeReminders.field.remindOn')}
                                 </Label>
                                 <PersianDateInput
                                     id="reminder-date"
@@ -203,31 +274,72 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                     required
                                     min={props.today}
                                     value={form.data.remind_on}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'remind_on',
-                                            event.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        form.setData('remind_on', event.target.value);
+                                        form.clearErrors('remind_on');
+                                        validation.clearFieldError('remind_on');
+                                    }}
+                                    onBlur={() => validation.validateField('remind_on')}
+                                    aria-invalid={Boolean(
+                                        form.errors.remind_on ??
+                                            validation.errors.remind_on,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.remind_on ||
+                                        validation.errors.remind_on
+                                            ? 'reminder-date-error'
+                                            : undefined
                                     }
                                 />
-                                <InputError message={form.errors.remind_on} />
+                                <InputError
+                                    id="reminder-date-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.remind_on ??
+                                        validation.errors.remind_on
+                                    }
+                                />
                             </div>
                             <div className="space-y-2 md:col-span-2">
                                 <Label htmlFor="reminder-note">
-                                    یادداشت (اختیاری)
+                                    {translate(locale, 'chequeReminders.field.note')} (اختیاری)
                                 </Label>
                                 <Input
                                     id="reminder-note"
                                     maxLength={255}
                                     value={form.data.note}
-                                    onChange={(event) =>
-                                        form.setData('note', event.target.value)
+                                    onChange={(event) => {
+                                        form.setData('note', event.target.value);
+                                        form.clearErrors('note');
+                                        validation.clearFieldError('note');
+                                    }}
+                                    onBlur={() => validation.validateField('note')}
+                                    aria-invalid={Boolean(
+                                        form.errors.note ??
+                                            validation.errors.note,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.note || validation.errors.note
+                                            ? 'reminder-note-error'
+                                            : undefined
                                     }
                                     placeholder="مثلاً پیگیری با بانک یا طرف حساب"
                                 />
-                                <InputError message={form.errors.note} />
+                                <InputError
+                                    id="reminder-note-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.note ?? validation.errors.note
+                                    }
+                                />
                             </div>
-                            <div>
+                            <div className="md:col-span-3">
+                                {(Object.keys(form.errors).length > 0 ||
+                                    Object.keys(validation.errors).length > 0) && (
+                                    <p role="alert" className="mb-3 text-sm text-destructive">
+                                        {translate(locale, 'forms.validation.summary')}
+                                    </p>
+                                )}
                                 <Button
                                     type="submit"
                                     disabled={
