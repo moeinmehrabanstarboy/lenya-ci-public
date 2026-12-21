@@ -10,6 +10,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionRewardGrant;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -27,6 +28,11 @@ final class RewardRedemptionService
 
         return DB::transaction(function () use ($user, $reward, $idempotencyKey): RewardRedemption {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot redeem platform rewards.');
+            }
+
             $lockedReward = PlatformReward::query()->whereKey($reward->getKey())->lockForUpdate()->firstOrFail();
 
             $existing = RewardRedemption::query()
