@@ -76,7 +76,7 @@ final class SmsService
                 $tenantMembershipQuery->lockForUpdate();
             }
 
-            if (! $tenantMembershipQuery->exists()) {
+            if (! $tenantMembershipQuery->first(['user_id'])) {
                 throw new AuthorizationException('عضویت فعال در Tenant برای این عملیات لازم است.');
             }
         }
