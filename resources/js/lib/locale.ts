@@ -294,7 +294,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.validation.max': 'مقدار {field} نباید بیشتر از {max} باشد.',
         'forms.validation.afterOrEqual': '{field} باید برابر یا بعد از {other} باشد.',
         'forms.validation.matches': 'مقدار {field} با {other} مطابقت ندارد.',
+        'forms.validation.summary': 'اطلاعات فرم کامل یا معتبر نیست؛ فیلدهای مشخص‌شده را اصلاح کنید.'
         'forms.field.projectTitle': 'عنوان پروژه',
+        'forms.field.categoryName': 'نام دسته‌بندی',
+        'forms.field.categoryType': 'نوع دسته‌بندی'
         'branch.field.name': 'نام شعبه',
         'branch.field.phone': 'تلفن',
         'branch.field.email': 'ایمیل',
@@ -1873,7 +1876,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.validation.max': '{field} must be no greater than {max}.',
         'forms.validation.afterOrEqual': '{field} must be on or after {other}.',
         'forms.validation.matches': '{field} does not match {other}.',
+        'forms.validation.summary': 'The form is incomplete or contains invalid values. Review the highlighted fields.'
         'forms.field.projectTitle': 'Project title',
+        'forms.field.categoryName': 'Category name',
+        'forms.field.categoryType': 'Category type'
         'branch.field.name': 'Branch name',
         'branch.field.phone': 'Phone',
         'branch.field.email': 'Email',
@@ -3520,7 +3526,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.validation.max': '{field}不能大于 {max}。',
         'forms.validation.afterOrEqual': '{field}必须等于或晚于{other}。',
         'forms.validation.matches': '{field}与{other}不匹配。',
+        'forms.validation.summary': '表单信息不完整或无效。请检查标记的字段。'
         'forms.field.projectTitle': '项目名称',
+        'forms.field.categoryName': '类别名称',
+        'forms.field.categoryType': '类别类型'
         'branch.field.name': '分支名称',
         'branch.field.phone': '电话',
         'branch.field.email': '电子邮件',
@@ -4982,7 +4991,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.validation.max': '{field} doit être inférieur ou égal à {max}.',
         'forms.validation.afterOrEqual': '{field} doit être égal ou postérieur à {other}.',
         'forms.validation.matches': '{field} ne correspond pas à {other}.',
+        'forms.validation.summary': 'Le formulaire est incomplet ou contient des valeurs invalides. Vérifiez les champs signalés.'
         'forms.field.projectTitle': 'Titre du projet',
+        'forms.field.categoryName': 'Nom de la catégorie',
+        'forms.field.categoryType': 'Type de catégorie'
         'branch.field.name': 'Nom de l’agence',
         'branch.field.phone': 'Téléphone',
         'branch.field.email': 'E-mail',
@@ -6697,7 +6709,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.validation.max': 'Значение поля «{field}» должно быть не больше {max}.',
         'forms.validation.afterOrEqual': 'Поле «{field}» должно быть не раньше поля «{other}».',
         'forms.validation.matches': 'Поле «{field}» не совпадает с полем «{other}».',
+        'forms.validation.summary': 'Форма заполнена не полностью или содержит недопустимые значения. Проверьте отмеченные поля.'
         'forms.field.projectTitle': 'Название проекта',
+        'forms.field.categoryName': 'Название категории',
+        'forms.field.categoryType': 'Тип категории'
         'branch.field.name': 'Название филиала',
         'branch.field.phone': 'Телефон',
         'branch.field.email': 'Электронная почта',
