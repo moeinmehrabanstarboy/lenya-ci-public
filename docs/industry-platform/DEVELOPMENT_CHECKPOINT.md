@@ -1643,3 +1643,55 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No test suite, formatter, static analysis, frontend build, migration rollback/reapply, MySQL, dependency/security audit or browser/WAMP acceptance was run. All final validation remains deferred as requested.
 - No changes to `development` or `main`; no merge/rebase/cherry-pick/force update/PR merge. PR #174 remains open Draft and unmerged; this branch remains a separate future Lenya option.
 - Next: continue implementation from the still-open specialist inventory/accounting handoffs, procurement policy-independent usability, vendor evidence/manuals and operational reporting. Keep fixed-asset depreciation/tax/journals, insurance execution, customer-facing rental/signature and external vendor connections gated by verified contracts and explicit approved policy. Run the full validation matrix only when implementation closure is reached.
+
+
+## Tracked inventory reservation visibility and operational quantity reporting — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before this checkpoint append: \`a8afc9c8b17ca3972e1386756a73f7d3e2900bad\`.
+- Protected refs observed immediately before this append: \`development\` = \`e89cd2a72db1cc98ffbf9013d33badd9c99cfab3\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was modified.
+- Current comparison: 1,042 commits ahead / 2,477 behind development; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. The high divergence is deliberate; no rebase, merge, cherry-pick or force update was performed.
+- PR #174 remains open, Draft, targets \`development\`, and is not merged. This feature branch remains a separate future Lenya option.
+
+### Tracked inventory reservation completion
+
+- Added migration \`2026_12_21_100000_create_manual_inventory_reservation_traceability_allocations.php\` with tenant/Workspace-scoped immutable reservation-to-trace-unit allocation rows and restrictive foreign keys. Rollback refuses to remove the table while allocation evidence exists.
+- Standalone reservations now support untracked, lot-tracked and serial-tracked products. Lot selection can be exact or default to FEFO. Serial selection requires one unique serial per whole reserved unit.
+- Active reservation allocations reduce the free quantity available to other reservations and ordinary inventory exits. Product and trace-unit row locks, plus a current/locking read of active allocation rows, prevent concurrent requests from allocating the same lot/serial against a stale MySQL REPEATABLE READ snapshot.
+- Release retains immutable allocation evidence but removes the hold through the parent reservation status. Consumption verifies the exact allocation sum, writes the canonical inventory movement and matching traceability event in the same transaction, then changes reservation state. No financial journal or new valuation policy is added.
+- Inventory read models now show physical trace quantity, active reserved quantity and free available quantity separately. Reservation rows include branch-scoped held lot/serial labels and lot expiry.
+- Reservation UI captures exact lots or serial lists for tracked products and preserves the FEFO fallback when a lot is not specified.
+- Regression coverage is authored for exact identity allocation, duplicate-hold rejection, release/reallocation, serial consumption, and physical/reserved/free projections. It has **not been executed**.
+
+### Operational quantity reporting
+
+- Added exact-decimal report aggregates by record type and unit using only the generic \`quantity\` and \`unit\` columns. A cursor streams source rows; \`App\\Support\\Operations\\Decimal\` performs exact addition.
+- Report output deliberately excludes monetary amount/currency and arbitrary specialist \`details\` JSON from these totals.
+- The RTL report page displays record type, exact total, unit and source record count. Persian digit/group formatting operates on the decimal string to avoid float rounding.
+- Added a feature test using two unit groups and non-zero monetary values to prove exact addition and monetary-field exclusion. It is authored but **not executed**.
+
+### Additional Rental report present at this source HEAD
+
+- Rental now exposes an active-contract overdue CSV report, scoped to the selected tenant, Workspace and branch and evaluated in the organization timezone.
+- The query is bounded at 25,000 rows and exports only contract/asset identifiers, start/expected-return dates, overdue days, status and revision. It does not expose customer or financial fields. The Rental dashboard links to the report and includes the overdue-contract count.
+
+### Current validation status
+
+- New and extended regressions: \`SharedOperationsServiceTest.php\`, \`WorkspaceIndustryWorkflowTest.php\`, and the existing Rental workflow test suite. All remain authored but unexecuted.
+- No PHPUnit, Pint, static analysis, frontend contract/build, MySQL 8.4 migration rollback/reapply, Composer/npm audit, security audit, WAMP or browser acceptance has been run in this runtime.
+- Consolidated exact-head validation remains deferred until the remaining implementation domains are closed.
+- Files added/changed in the latest increments include:
+  - \`database/migrations/2026_12_21_100000_create_manual_inventory_reservation_traceability_allocations.php\`
+  - \`app/Services/Operations/InventoryTraceabilityService.php\`
+  - \`app/Services/Operations/SharedOperationsService.php\`
+  - \`resources/js/components/workspaces/operations/operations-live-page.tsx\`
+  - \`tests/Feature/Operations/SharedOperationsServiceTest.php\`
+  - \`app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php\`
+  - \`resources/js/pages/workspaces/industry-workflows/reports.tsx\`
+  - \`tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php\`
+  - \`app/Services/Rental/WorkspaceRentalService.php\`, Rental controller/routes and Rental page
+  - \`docs/industry-platform/INVENTORY-DOMAIN-SPEC.md\`
+  - \`docs/industry-platform/FEATURE-GAP-MATRIX.md\`
+  - \`docs/industry-platform/IMPLEMENTATION-ROADMAP.md\`
+- Next: continue safe, policy-independent specialist inventory and operational handoffs, including distribution order/stop reconciliation and existing-sales-order linkage where branch/order contracts can be validated without duplicating stock or ledger ownership. Continue Rental and specialist operational reporting where the read model can remain private, bounded and branch-scoped. Keep depreciation/tax, legal Rental signature/public booking, insurer financial execution, WAC alternatives and external provider connections gated by approved policy/verified contracts.
+- \`development\` and \`main\` remain untouched; no PR merge has been performed.
