@@ -133,9 +133,10 @@ class ProfileController extends Controller
                 ]);
             }
 
-            Auth::logout();
             $user->delete();
         }, 3);
+
+        Auth::logout();
 
         Log::notice('security.identity.account_deleted', [
             'user_id' => (string) $userId,
