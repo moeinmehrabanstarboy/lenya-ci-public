@@ -457,9 +457,25 @@ final class WorkspaceIndustryWorkflowService
             $runStatusCounts = $statusCounts['delivery_run'] ?? [];
             $stopStatusCounts = $statusCounts['delivery_stop'] ?? [];
             $totalStops = (int) ($typeCounts['delivery_stop'] ?? 0);
-            $linkedStopCount = (clone $baseQuery)
-                ->where('record_type', 'delivery_stop')
-                ->whereNotNull('linked_sales_order_id')
+            $linkedStopCount = DB::table('industry_workflow_items as stops')
+                ->join('operations_sales_orders as sales_orders', function ($join): void {
+                    $join->on('sales_orders.id', '=', 'stops.linked_sales_order_id')
+                        ->on('sales_orders.tenant_id', '=', 'stops.tenant_id')
+                        ->on('sales_orders.workspace_id', '=', 'stops.workspace_id');
+                })
+                ->join('operations_warehouses as sales_warehouses', function ($join): void {
+                    $join->on('sales_warehouses.id', '=', 'sales_orders.warehouse_id')
+                        ->on('sales_warehouses.tenant_id', '=', 'sales_orders.tenant_id')
+                        ->on('sales_warehouses.workspace_id', '=', 'sales_orders.workspace_id');
+                })
+                ->where('stops.tenant_id', $tenant->getKey())
+                ->where('stops.workspace_id', $lockedWorkspace->getKey())
+                ->where('stops.branch_id', $lockedBranch->getKey())
+                ->where('stops.domain_key', 'distribution')
+                ->where('stops.record_type', 'delivery_stop')
+                ->where('sales_warehouses.branch_id', $lockedBranch->getKey())
+                ->where('sales_orders.status', 'posted')
+                ->whereNotNull('sales_orders.posted_at')
                 ->count();
 
             $recentRunItems = (clone $baseQuery)
