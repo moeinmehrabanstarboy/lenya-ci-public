@@ -43,13 +43,19 @@ final class ToolPermissionGuard
             throw new AuthorizationException('The active tenant or workspace context is invalid.');
         }
 
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
         $tenantMembershipExists = DB::table('tenant_user')
             ->where('tenant_id', $tenantId)
             ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
             ->exists();
 
-        if (! $tenantMembershipExists) {
-            throw new AuthorizationException('An active tenant membership is required.');
+        if (! $accountIsEnabled || ! $tenantMembershipExists) {
+            throw new AuthorizationException('An enabled account with active Tenant membership is required.');
         }
 
         $membership = $workspace->users()
@@ -116,10 +122,18 @@ final class ToolPermissionGuard
             return [];
         }
 
-        if (! DB::table('tenant_user')
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        $tenantMembershipIsActive = DB::table('tenant_user')
             ->where('tenant_id', $tenantId)
             ->where('user_id', $actor->getKey())
-            ->exists()) {
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $accountIsEnabled || ! $tenantMembershipIsActive) {
             return [];
         }
 
