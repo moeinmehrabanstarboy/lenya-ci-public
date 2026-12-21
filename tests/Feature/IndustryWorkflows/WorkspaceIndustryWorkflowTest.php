@@ -1316,6 +1316,304 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 5);
     }
 
+    public function test_bakery_and_recycling_records_require_operational_evidence_before_release_or_settlement(): void
+    {
+        [$bakeryOwner, $bakeryTenant, $bakeryWorkspace, $bakeryBranch] = $this->industryWorkspace('industrial.bakery_grains');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $batch = $service->create($bakeryWorkspace, $bakeryBranch, $bakeryOwner, [
+            'record_type' => 'production_batch',
+            'title' => 'بچ تولید نان روزانه',
+            'idempotency_key' => 'industry-workflow.bakery-evidence.batch.0001',
+            'details' => [
+                'product_name' => 'نان روزانه',
+                'planned_quantity' => 100,
+                'unit' => 'kg',
+            ],
+        ]);
+        $preparing = $service->transition(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $batch,
+            $bakeryOwner,
+            'preparing',
+            1,
+            'industry-workflow.bakery-evidence.preparing.0001',
+        );
+
+        try {
+            $service->transition(
+                $bakeryWorkspace,
+                $bakeryBranch,
+                $preparing,
+                $bakeryOwner,
+                'produced',
+                2,
+                'industry-workflow.bakery-evidence.produced-missing.0001',
+            );
+            $this->fail('A bakery batch cannot be marked produced without actual output, waste, lot and production date.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $producedDetails = $service->updateDetails(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $batch,
+            $bakeryOwner,
+            [
+                'actual_quantity' => 96,
+                'waste_quantity' => 4,
+                'production_lot' => 'BAKERY-LOT-001',
+                'production_date' => '2027-01-15',
+                'best_before' => '2027-01-17',
+            ],
+            2,
+            'industry-workflow.bakery-evidence.production-details.0001',
+        );
+        $produced = $service->transition(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $producedDetails,
+            $bakeryOwner,
+            'produced',
+            3,
+            'industry-workflow.bakery-evidence.produced.0001',
+        );
+        $qualityHold = $service->transition(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $produced,
+            $bakeryOwner,
+            'quality_hold',
+            4,
+            'industry-workflow.bakery-evidence.quality-hold.0001',
+        );
+
+        try {
+            $service->transition(
+                $bakeryWorkspace,
+                $bakeryBranch,
+                $qualityHold,
+                $bakeryOwner,
+                'released',
+                5,
+                'industry-workflow.bakery-evidence.release-missing-qc.0001',
+            );
+            $this->fail('A bakery batch cannot be released without a quality-check reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $qualityDetails = $service->updateDetails(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $batch,
+            $bakeryOwner,
+            ['quality_check_reference' => 'BAKERY-QC-001'],
+            5,
+            'industry-workflow.bakery-evidence.quality-details.0001',
+        );
+        $released = $service->transition(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $qualityDetails,
+            $bakeryOwner,
+            'released',
+            6,
+            'industry-workflow.bakery-evidence.released.0001',
+        );
+
+        try {
+            $service->transition(
+                $bakeryWorkspace,
+                $bakeryBranch,
+                $released,
+                $bakeryOwner,
+                'sold',
+                7,
+                'industry-workflow.bakery-evidence.sold-missing.0001',
+            );
+            $this->fail('A bakery batch cannot be marked sold without a Store sales reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $saleDetails = $service->updateDetails(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $batch,
+            $bakeryOwner,
+            ['sale_reference' => 'STORE-SALE-BAKERY-001'],
+            7,
+            'industry-workflow.bakery-evidence.sale-details.0001',
+        );
+        $sold = $service->transition(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $saleDetails,
+            $bakeryOwner,
+            'sold',
+            8,
+            'industry-workflow.bakery-evidence.sold.0001',
+        );
+        $this->assertSame('sold', $sold->status);
+
+        [$recyclingOwner, $recyclingTenant, $recyclingWorkspace, $recyclingBranch] = $this->industryWorkspace('industrial.recycling');
+        $lot = $service->create($recyclingWorkspace, $recyclingBranch, $recyclingOwner, [
+            'record_type' => 'material_lot',
+            'title' => 'محموله کاغذ قابل‌بازیافت',
+            'idempotency_key' => 'industry-workflow.recycling-evidence.lot.0001',
+            'details' => [
+                'material_group' => 'paper',
+                'net_weight' => 250,
+                'weight_unit' => 'kg',
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $recyclingWorkspace,
+                $recyclingBranch,
+                $lot,
+                $recyclingOwner,
+                'weighed',
+                1,
+                'industry-workflow.recycling-evidence.weighed-missing.0001',
+            );
+            $this->fail('A recycling lot needs a weigh-ticket reference before weighing can be confirmed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $weighDetails = $service->updateDetails(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $lot,
+            $recyclingOwner,
+            ['weigh_ticket_reference' => 'WEIGH-TICKET-001'],
+            1,
+            'industry-workflow.recycling-evidence.weigh-details.0001',
+        );
+        $weighed = $service->transition(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $weighDetails,
+            $recyclingOwner,
+            'weighed',
+            2,
+            'industry-workflow.recycling-evidence.weighed.0001',
+        );
+
+        try {
+            $service->transition(
+                $recyclingWorkspace,
+                $recyclingBranch,
+                $weighed,
+                $recyclingOwner,
+                'graded',
+                3,
+                'industry-workflow.recycling-evidence.graded-missing.0001',
+            );
+            $this->fail('A recycling lot needs a quality grade before pricing.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $gradeDetails = $service->updateDetails(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $lot,
+            $recyclingOwner,
+            ['quality_grade' => 'A'],
+            3,
+            'industry-workflow.recycling-evidence.grade-details.0001',
+        );
+        $graded = $service->transition(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $gradeDetails,
+            $recyclingOwner,
+            'graded',
+            4,
+            'industry-workflow.recycling-evidence.graded.0001',
+        );
+
+        try {
+            $service->transition(
+                $recyclingWorkspace,
+                $recyclingBranch,
+                $graded,
+                $recyclingOwner,
+                'priced',
+                5,
+                'industry-workflow.recycling-evidence.priced-missing.0001',
+            );
+            $this->fail('A recycling lot needs an agreed rate before pricing is confirmed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $rateDetails = $service->updateDetails(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $lot,
+            $recyclingOwner,
+            ['agreed_rate' => 3.2],
+            5,
+            'industry-workflow.recycling-evidence.rate-details.0001',
+        );
+        $priced = $service->transition(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $rateDetails,
+            $recyclingOwner,
+            'priced',
+            6,
+            'industry-workflow.recycling-evidence.priced.0001',
+        );
+
+        try {
+            $service->transition(
+                $recyclingWorkspace,
+                $recyclingBranch,
+                $priced,
+                $recyclingOwner,
+                'settled',
+                7,
+                'industry-workflow.recycling-evidence.settled-missing.0001',
+            );
+            $this->fail('A recycling lot requires an external settlement reference and date before closure.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $settlementDetails = $service->updateDetails(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $lot,
+            $recyclingOwner,
+            [
+                'settlement_reference' => 'EXTERNAL-SETTLEMENT-001',
+                'settled_on' => '2027-01-20',
+            ],
+            7,
+            'industry-workflow.recycling-evidence.settlement-details.0001',
+        );
+        $settled = $service->transition(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $settlementDetails,
+            $recyclingOwner,
+            'settled',
+            8,
+            'industry-workflow.recycling-evidence.settled.0001',
+        );
+        $this->assertSame('settled', $settled->status);
+
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 19);
+    }
+
     public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
