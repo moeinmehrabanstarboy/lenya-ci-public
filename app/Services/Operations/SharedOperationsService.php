@@ -5588,7 +5588,7 @@ class SharedOperationsService
             throw ValidationException::withMessages(['file' => 'اثر انگشت فایل محاسبه نشد.']);
         }
 
-        $reader = app(\\App\\Services\\DataExchange\\SpreadsheetReader::class);
+        $reader = app(\App\Services\DataExchange\SpreadsheetReader::class);
         $generator = $reader->rows($filePath, $format);
         $headers = $generator->current();
 
@@ -5660,7 +5660,7 @@ class SharedOperationsService
 
             try {
                 $quantity = Decimal::add($value('counted_quantity'), '0');
-            } catch (\\InvalidArgumentException) {
+            } catch (\InvalidArgumentException) {
                 throw ValidationException::withMessages(['file' => 'مقدار شمارش در ردیف '.$rowNumber.' معتبر نیست.']);
             }
             if (Decimal::compare($quantity, '0') < 0) {
@@ -6009,7 +6009,7 @@ class SharedOperationsService
             throw ValidationException::withMessages(['file' => 'اثر انگشت فایل محاسبه نشد.']);
         }
 
-        $generator = app(\\App\\Services\\DataExchange\\SpreadsheetReader::class)->rows($filePath, $format);
+        $generator = app(\App\Services\DataExchange\SpreadsheetReader::class)->rows($filePath, $format);
         $headers = $generator->current();
         if (! is_array($headers) || $headers === []) {
             throw ValidationException::withMessages(['file' => 'سطر عنوان ستون‌ها در فایل پیدا نشد.']);
