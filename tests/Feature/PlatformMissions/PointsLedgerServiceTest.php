@@ -5,6 +5,7 @@ namespace Tests\Feature\PlatformMissions;
 use App\Models\User;
 use App\Models\UserPointsLedger;
 use App\Services\PlatformMissions\PointsLedgerService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -109,4 +110,46 @@ class PointsLedgerServiceTest extends TestCase
         $this->expectException(HttpException::class);
         $service->debit($user, 40, 'مصرف متفاوت', 'test:debit:collision', 'reward', 1);
     }
+
+    public function test_disabled_account_cannot_receive_new_points_but_existing_idempotent_credit_can_be_retried(): void
+    {
+        $user = User::factory()->create();
+        $service = app(PointsLedgerService::class);
+
+        $first = $service->credit(
+            $user,
+            75,
+            'اولین پاداش',
+            'test:disabled-credit:existing',
+            'test',
+        );
+
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $retry = $service->credit(
+            $user,
+            75,
+            'اولین پاداش',
+            'test:disabled-credit:existing',
+            'test',
+        );
+
+        $this->assertSame($first->getKey(), $retry->getKey());
+
+        try {
+            $service->credit(
+                $user,
+                25,
+                'پاداش جدید',
+                'test:disabled-credit:new',
+                'test',
+            );
+            $this->fail('A disabled account must not receive a new platform points credit.');
+        } catch (AuthorizationException) {
+            $this->assertSame(75, $service->balance($user));
+            $this->assertDatabaseCount('user_points_ledger', 1);
+        }
+    }
+
+
 }
