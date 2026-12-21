@@ -22,19 +22,21 @@ void test('dashboard mounts a private activity calendar near its account overvie
     assert.match(component, /router\.patch\('\/dashboard\/activity\/timezone'/);
 });
 
-void test('activity graph renders accessible Persian five-level calendar controls', () => {
+void test('activity graph renders accessible locale-aware five-level calendar controls', () => {
     const component = read('resources/js/components/UserActivityCalendar.tsx');
     const controller = read(
         'app/Http/Controllers/UserActivity/UserActivityController.php',
     );
     const css = read('resources/css/user-activity-calendar.css');
+    const locale = read('resources/js/lib/locale.ts');
 
     for (const level of [0, 1, 2, 3, 4]) {
         assert.match(component, /data-level=\{day\.level\}/);
         assert.match(css, new RegExp("data-level='" + level + "'"));
     }
 
-    assert.match(component, /fa-IR-u-ca-persian/);
+    assert.match(component, /calendarDateLabel/);
+    assert.match(locale, /calendar: normalized === 'fa' \? 'persian' : 'gregory'/);
     assert.match(component, /activityIntensityLabel/);
     assert.match(
         component,
@@ -52,9 +54,11 @@ void test('activity graph renders accessible Persian five-level calendar control
     assert.match(controller, /'timezone' => \$eventTimezone/);
     assert.match(controller, /limit\(100\)/);
     assert.match(controller, /private, no-store/);
-    assert.match(component, /en-u-ca-persian/);
+    assert.match(component, /weekdayLabels\(locale\)/);
+    assert.match(component, /localeDirection\(locale\)/);
     assert.match(component, /title=\{day\.inRange/);
     assert.match(component, /dir="ltr"/);
+    assert.match(component, /dir=\{direction\}/);
     assert.match(component, /aria-pressed=\{selectedDate === day\.date\}/);
     assert.match(component, /onClick=\{\(\) => setSelectedDate\(day\.date\)\}/);
     assert.match(css, /overflow-x: auto/);
@@ -103,4 +107,27 @@ void test('activity details omit audit IDs, metadata and financial fields', () =
     );
     assert.match(timezoneController, /\\DateTimeZone::ALL_WITH_BC/);
     assert.match(streakCalculator, /new \\DateTimeImmutable\(\$today\)/);
+});
+
+
+void test('activity calendar messages and event labels exist in all supported locales', () => {
+    const locale = read('resources/js/lib/locale.ts');
+    const keys = ["activity.title","activity.heading","activity.description","activity.stats.aria","activity.stats.activeDays","activity.stats.totalActivities","activity.stats.currentStreak","activity.stats.longestStreak","activity.stats.currentMonth","activity.stats.activePercentage","activity.unit.days","activity.calendar.title","activity.calendar.totalCount","activity.calendar.range.30","activity.calendar.range.90","activity.calendar.range.365","activity.calendar.range.aria","activity.calendar.aria","activity.calendar.loading","activity.calendar.error","activity.calendar.retry","activity.calendar.setupRequired","activity.calendar.outsideRange","activity.calendar.intensity","activity.calendar.noActivity","activity.calendar.dayDescription","activity.legend.less","activity.legend.more","activity.empty","activity.details.title","activity.details.close","activity.details.loading","activity.details.error","activity.details.none","activity.footnote.validActions","activity.footnote.excludesViews","activity.intensity.none","activity.intensity.low","activity.intensity.medium","activity.intensity.high","activity.intensity.veryHigh","activity.category.finance","activity.category.workspace","activity.category.restaurant","activity.category.gaming","activity.category.manufacturing","activity.category.projects","activity.category.general","activity.event.workspace.updated","activity.event.workspace.archived","activity.event.workspace.restored","activity.event.workspace.organization.updated","activity.event.workspace.role.created","activity.event.workspace.role.deleted","activity.event.workspace.member.added","activity.event.workspace.member.updated","activity.event.workspace.member.reactivated","activity.event.workspace.member.removed","activity.event.workspace.invitation.created","activity.event.workspace.invitation.accepted","activity.event.workspace.invitation.revoked","activity.event.workspace.branch.created","activity.event.workspace.branch.updated","activity.event.workspace.branch.deleted","activity.event.financial.transaction.recorded","activity.event.financial.transaction.reversed","activity.event.financial.account.created","activity.event.financial.account.updated","activity.event.financial.budget.created","activity.event.financial.saving_goal.created","activity.event.payroll.employee.created","activity.event.payroll.contract.created","activity.event.payroll.run.approved","activity.event.tax_invoice.profile.saved","activity.event.restaurant.order.created","activity.event.restaurant.order.status_changed","activity.event.restaurant.reservation.created","activity.event.gaming.session.started","activity.event.gaming.session.ended","activity.event.manufacturing.production_order.created","activity.event.manufacturing.production_order.status_changed","activity.event.projects.project.created","activity.event.projects.progress.submitted","activity.event.projects.valuation.created"];
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`    ${language}: {`);
+        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
+            .map((candidate) => locale.indexOf(`    ${candidate}: {`, start + 1))
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+        for (const key of keys) {
+            assert.ok(dictionary.includes(`'${key}':`), `${language} is missing ${key}`);
+        }
+    }
+});
+
+void test('activity calendar removes hard-coded Persian user-facing copy', () => {
+    const component = read('resources/js/components/UserActivityCalendar.tsx');
+    assert.doesNotMatch(component, /[\u0600-\u06FF]/);
+    assert.doesNotMatch(component, /persianDateLabel|new Intl\.NumberFormat\('fa-IR'\)/);
 });

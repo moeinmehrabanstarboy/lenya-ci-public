@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import {
     Activity,
     CalendarDays,
@@ -11,6 +11,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 
 import '../../css/user-activity-calendar.css';
+import { formatLocaleDate, localeDirection, normalizeLocale, translate, type LenyaLocale } from '@/lib/locale';
 
 type ActivityTypeCount = {
     key: string;
@@ -50,62 +51,34 @@ type DayDetails = {
 
 type CalendarRange = 30 | 90 | 365;
 
-const numberFormatter = new Intl.NumberFormat('fa-IR');
-const weekdayLabels = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
-const eventLabels: Record<string, string> = {
-    'workspace.updated': 'ویرایش فضای کاری',
-    'workspace.archived': 'بایگانی فضای کاری',
-    'workspace.restored': 'بازیابی فضای کاری',
-    'workspace.organization.updated': 'ویرایش اطلاعات سازمان',
-    'workspace.role.created': 'ایجاد نقش جدید',
-    'workspace.role.deleted': 'حذف نقش',
-    'workspace.member.added': 'افزودن عضو',
-    'workspace.member.updated': 'ویرایش دسترسی عضو',
-    'workspace.member.reactivated': 'فعال‌سازی دوباره عضو',
-    'workspace.member.removed': 'حذف عضو',
-    'workspace.invitation.created': 'ارسال دعوت‌نامه',
-    'workspace.invitation.accepted': 'پذیرش دعوت‌نامه',
-    'workspace.invitation.revoked': 'لغو دعوت‌نامه',
-    'workspace.branch.created': 'ایجاد شعبه',
-    'workspace.branch.updated': 'ویرایش شعبه',
-    'workspace.branch.deleted': 'حذف شعبه',
-    'financial.transaction.recorded': 'ثبت تراکنش مالی',
-    'financial.transaction.reversed': 'اصلاح تراکنش مالی',
-    'financial.account.created': 'ایجاد حساب مالی',
-    'financial.account.updated': 'ویرایش حساب مالی',
-    'financial.budget.created': 'ایجاد بودجه',
-    'financial.saving_goal.created': 'ایجاد هدف پس‌انداز',
-    'payroll.employee.created': 'ثبت همکار جدید',
-    'payroll.contract.created': 'ایجاد قرارداد',
-    'payroll.run.approved': 'تأیید محاسبات حقوق',
-    'tax_invoice.profile.saved': 'ذخیره تنظیمات صورتحساب',
-    'restaurant.order.created': 'ثبت سفارش',
-    'restaurant.order.status_changed': 'به‌روزرسانی سفارش',
-    'restaurant.reservation.created': 'ثبت رزرو',
-    'gaming.session.started': 'شروع جلسه',
-    'gaming.session.ended': 'پایان جلسه',
-    'manufacturing.production_order.created': 'ایجاد سفارش تولید',
-    'manufacturing.production_order.status_changed': 'به‌روزرسانی سفارش تولید',
-    'projects.project.created': 'ایجاد پروژه',
-    'projects.progress.submitted': 'ثبت گزارش پیشرفت',
-    'projects.valuation.created': 'ایجاد صورت‌وضعیت',
-};
-
-function eventLabel(key: string): string {
-    if (eventLabels[key]) return eventLabels[key];
-    if (key.startsWith('financial.') || key.startsWith('payroll.') || key.startsWith('tax_invoice.')) {
-        return 'فعالیت مالی و حسابداری';
-    }
-    if (key.startsWith('workspace.') || key.startsWith('branch.')) {
-        return 'مدیریت فضای کاری';
-    }
-    if (key.startsWith('restaurant.')) return 'مدیریت رستوران';
-    if (key.startsWith('gaming.')) return 'مدیریت گیم‌نت';
-    if (key.startsWith('manufacturing.')) return 'مدیریت تولید';
-    if (key.startsWith('projects.')) return 'مدیریت پروژه';
-    return 'فعالیت در لنیا';
+function localeTag(locale: LenyaLocale): string {
+ switch(locale){case 'fa':return 'fa-IR';case 'zh':return 'zh-CN';case 'fr':return 'fr-FR';case 'ru':return 'ru-RU';default:return 'en-GB';}
 }
-
+const activityEventTypes: readonly string[]=["workspace.updated","workspace.archived","workspace.restored","workspace.organization.updated","workspace.role.created","workspace.role.deleted","workspace.member.added","workspace.member.updated","workspace.member.reactivated","workspace.member.removed","workspace.invitation.created","workspace.invitation.accepted","workspace.invitation.revoked","workspace.branch.created","workspace.branch.updated","workspace.branch.deleted","financial.transaction.recorded","financial.transaction.reversed","financial.account.created","financial.account.updated","financial.budget.created","financial.saving_goal.created","payroll.employee.created","payroll.contract.created","payroll.run.approved","tax_invoice.profile.saved","restaurant.order.created","restaurant.order.status_changed","restaurant.reservation.created","gaming.session.started","gaming.session.ended","manufacturing.production_order.created","manufacturing.production_order.status_changed","projects.project.created","projects.progress.submitted","projects.valuation.created"];
+function eventLabel(key:string,locale:LenyaLocale):string{
+ if(activityEventTypes.includes(key))return translate(locale,'activity.event.'+key);
+ if(key.startsWith('financial.')||key.startsWith('payroll.')||key.startsWith('tax_invoice.'))return translate(locale,'activity.category.finance');
+ if(key.startsWith('workspace.')||key.startsWith('branch.'))return translate(locale,'activity.category.workspace');
+ if(key.startsWith('restaurant.'))return translate(locale,'activity.category.restaurant');
+ if(key.startsWith('gaming.'))return translate(locale,'activity.category.gaming');
+ if(key.startsWith('manufacturing.'))return translate(locale,'activity.category.manufacturing');
+ if(key.startsWith('projects.'))return translate(locale,'activity.category.projects');
+ return translate(locale,'activity.category.general');
+}
+function weekdayLabels(locale:LenyaLocale):string[]{
+ const order=locale==='fa'?[6,0,1,2,3,4,5]:[1,2,3,4,5,6,0];
+ const fmt=new Intl.DateTimeFormat(localeTag(locale),{weekday:'narrow',timeZone:'UTC'});
+ return order.map(d=>fmt.format(new Date(Date.UTC(2024,0,7+d,12,0,0))));
+}
+function calendarDateLabel(date:string,locale:LenyaLocale,timezone:string):string{return formatLocaleDate(date,locale,timezone);}
+function calendarMonthKey(date:string,locale:LenyaLocale):string{
+ const [y,m,d]=date.split('-').map(Number),tag=localeTag(locale)+(locale==='fa'?'-u-ca-persian':'-u-ca-gregory');
+ return new Intl.DateTimeFormat(tag,{year:'numeric',month:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,d,12,0,0)));
+}
+function calendarMonthLabel(date:string,locale:LenyaLocale):string{
+ const [y,m,d]=date.split('-').map(Number),tag=localeTag(locale)+(locale==='fa'?'-u-ca-persian':'-u-ca-gregory');
+ return new Intl.DateTimeFormat(tag,{month:'short',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,d,12,0,0)));
+}
 function isoDateInTimezone(timezone: string): string {
     const parts = new Intl.DateTimeFormat('en', {
         timeZone: timezone,
@@ -119,29 +92,17 @@ function isoDateInTimezone(timezone: string): string {
 
 function shiftIsoDate(date: string, days: number): string {
     const [year, month, day] = date.split('-').map(Number);
-    const value = new Date(year, month - 1, day, 12, 0, 0);
-    value.setDate(value.getDate() + days);
+    const value = new Date(Date.UTC(year, month - 1, day + days, 12, 0, 0));
     return [
-        value.getFullYear(),
-        String(value.getMonth() + 1).padStart(2, '0'),
-        String(value.getDate()).padStart(2, '0'),
+        value.getUTCFullYear(),
+        String(value.getUTCMonth() + 1).padStart(2, '0'),
+        String(value.getUTCDate()).padStart(2, '0'),
     ].join('-');
 }
 
-function weekdayRow(date: string): number {
-    const [year, month, day] = date.split('-').map(Number);
-    return (new Date(year, month - 1, day, 12, 0, 0).getDay() + 1) % 7;
-}
-
-function persianDateLabel(date: string, timezone: string, options?: Intl.DateTimeFormatOptions): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        ...options,
-        timeZone: timezone,
-    }).format(new Date(year, month - 1, day, 12, 0, 0));
+function weekdayRow(date:string,locale:LenyaLocale):number{
+ const [y,m,d]=date.split('-').map(Number),w=new Date(Date.UTC(y,m-1,d,12,0,0)).getUTCDay();
+ return locale==='fa'?(w+1)%7:(w+6)%7;
 }
 
 function calendarThresholds(byDate: Map<string, ActivityDay>): [number, number, number] {
@@ -163,13 +124,14 @@ function calendarLevel(count: number, thresholds: [number, number, number]): num
     return 4;
 }
 
-function activityIntensityLabel(level: number): string {
-    return ['بدون فعالیت', 'کم', 'متوسط', 'زیاد', 'بسیار زیاد'][level] ?? 'بدون فعالیت';
+function activityIntensityLabel(level: number, locale: LenyaLocale): string {
+    const keys = ['activity.intensity.none','activity.intensity.low','activity.intensity.medium','activity.intensity.high','activity.intensity.veryHigh'];
+    return translate(locale, keys[level] ?? keys[0]);
 }
 
-function buildWeeks(from: string, to: string, byDate: Map<string, ActivityDay>) {
-    const start = shiftIsoDate(from, -weekdayRow(from));
-    const end = shiftIsoDate(to, 6 - weekdayRow(to));
+function buildWeeks(from: string, to: string, byDate: Map<string, ActivityDay>, locale: LenyaLocale) {
+    const start = shiftIsoDate(from, -weekdayRow(from, locale));
+    const end = shiftIsoDate(to, 6 - weekdayRow(to, locale));
     const thresholds = calendarThresholds(byDate);
     const weeks: Array<Array<{ date: string; inRange: boolean; count: number; level: number; types: ActivityTypeCount[] }>> = [];
 
@@ -193,26 +155,10 @@ function buildWeeks(from: string, to: string, byDate: Map<string, ActivityDay>) 
     return weeks;
 }
 
-function persianDayOfMonth(date: string, timezone: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Intl.DateTimeFormat('en-u-ca-persian', {
-        day: 'numeric',
-        timeZone: timezone,
-    }).format(new Date(year, month - 1, day, 12, 0, 0));
-}
-
-function persianMonthLabel(date: string, timezone: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-        month: 'short',
-        timeZone: timezone,
-    }).format(new Date(year, month - 1, day, 12, 0, 0));
-}
-
-function monthLabel(week: Array<{ date: string }>, index: number, timezone: string): string {
-    const firstOfMonth = week.find((day) => persianDayOfMonth(day.date, timezone) === '1');
-    if (firstOfMonth) return persianMonthLabel(firstOfMonth.date, timezone);
-    return index === 0 ? persianMonthLabel(week[0].date, timezone) : '';
+function monthLabel(week:Array<{date:string}>,index:number,locale:LenyaLocale):string{
+ const first=week.find(d=>calendarMonthKey(d.date,locale)!==calendarMonthKey(shiftIsoDate(d.date,-1),locale));
+ if(first)return calendarMonthLabel(first.date,locale);
+ return index===0?calendarMonthLabel(week[0].date,locale):'';
 }
 
 function useActivityTimezone(initialTimezone: string): { timezone: string; ready: boolean } {
@@ -254,6 +200,11 @@ function useActivityTimezone(initialTimezone: string): { timezone: string; ready
 }
 
 export default function UserActivityCalendar({ initialTimezone }: { initialTimezone: string }) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
+    const numberFormatter = new Intl.NumberFormat(localeTag(locale));
+    const percentFormatter = new Intl.NumberFormat(localeTag(locale), { style:'percent', maximumFractionDigits:0 });
+    const weekdays = weekdayLabels(locale);
     const { timezone, ready } = useActivityTimezone(initialTimezone);
     const [range, setRange] = useState<CalendarRange>(365);
     const [calendar, setCalendar] = useState<CalendarResponse | null>(null);
@@ -336,64 +287,63 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
         [calendar?.days],
     );
     const weeks = useMemo(
-        () => buildWeeks(dates.from, dates.to, byDate),
-        [dates.from, dates.to, byDate],
+        () => buildWeeks(dates.from, dates.to, byDate, locale),
+        [dates.from, dates.to, byDate, locale],
     );
     const summary = calendar?.summary;
     const empty = !loading && !error && !calendar?.setupRequired && (summary?.totalActivities ?? 0) === 0;
 
     return (
-        <section className="uac-card" aria-labelledby="uac-title" aria-busy={loading || !ready} data-dashboard-reveal>
+        <section dir={direction} className="uac-card" aria-labelledby="uac-title" aria-busy={loading || !ready} data-dashboard-reveal>
             <div className="uac-heading">
                 <div className="min-w-0">
                     <div className="uac-kicker">
                         <Activity aria-hidden="true" className="size-4" />
-                        مسیر فعالیت من
+                        {translate(locale, 'activity.title')}
                     </div>
-                    <h2 id="uac-title">ردپای فعالیت شما در لنیا</h2>
-                    <p>کارهای واقعی ثبت‌شده در حساب شما، روزبه‌روز و در یک نگاه.</p>
+                    <h2 id="uac-title">{translate(locale, 'activity.heading')}</h2>
+                    <p>{translate(locale, 'activity.description')}</p>
                 </div>
                 <div className="uac-heading-mark" aria-hidden="true">
                     <CalendarDays className="size-6" />
                 </div>
             </div>
 
-            <div className="uac-stats" aria-label="آمار فعالیت در بازه انتخاب‌شده">
+            <div className="uac-stats" aria-label="{translate(locale, 'activity.stats.aria')}">
                 <div className="uac-stat">
-                    <span>روزهای فعال</span>
+                    <span>{translate(locale, 'activity.stats.activeDays')}</span>
                     <strong>{numberFormatter.format(summary?.activeDays ?? 0)}</strong>
                 </div>
                 <div className="uac-stat">
-                    <span>فعالیت‌های ثبت‌شده</span>
+                    <span>{translate(locale, 'activity.stats.totalActivities')}</span>
                     <strong>{numberFormatter.format(summary?.totalActivities ?? 0)}</strong>
                 </div>
                 <div className="uac-stat">
-                    <span>توالی فعلی</span>
-                    <strong>{numberFormatter.format(summary?.currentStreak ?? 0)} <small>روز</small></strong>
+                    <span>{translate(locale, 'activity.stats.currentStreak')}</span>
+                    <strong>{numberFormatter.format(summary?.currentStreak ?? 0)} <small>{translate(locale, 'activity.unit.days')}</small></strong>
                 </div>
                 <div className="uac-stat">
-                    <span>بهترین توالی</span>
-                    <strong>{numberFormatter.format(summary?.longestStreak ?? 0)} <small>روز</small></strong>
+                    <span>{translate(locale, 'activity.stats.longestStreak')}</span>
+                    <strong>{numberFormatter.format(summary?.longestStreak ?? 0)} <small>{translate(locale, 'activity.unit.days')}</small></strong>
                 </div>
                 <div className="uac-stat">
-                    <span>فعالیت ماه جاری</span>
+                    <span>{translate(locale, 'activity.stats.currentMonth')}</span>
                     <strong>{numberFormatter.format(summary?.currentMonthActivities ?? 0)}</strong>
                 </div>
                 <div className="uac-stat">
-                    <span>روزهای فعال از بازه</span>
-                    <strong>{numberFormatter.format(summary?.activeDayPercentage ?? 0)}<small>٪</small></strong>
+                    <span>{translate(locale, 'activity.stats.activePercentage')}</span>
+                    <strong>{percentFormatter.format((summary?.activeDayPercentage ?? 0) / 100)}</strong>
                 </div>
             </div>
 
             <div className="uac-toolbar">
                 <div>
-                    <h3>تقویم مشارکت</h3>
+                    <h3>{translate(locale, 'activity.calendar.title')}</h3>
                     <p>
-                        {numberFormatter.format(summary?.totalActivities ?? 0)} فعالیت در{' '}
-                        {numberFormatter.format(range)} روز گذشته
+                        {translate(locale, 'activity.calendar.totalCount', { count:numberFormatter.format(summary?.totalActivities ?? 0), range:numberFormatter.format(range) })}
                     </p>
                 </div>
-                <div className="uac-range-picker" role="group" aria-label="بازه زمانی نمودار">
+                <div className="uac-range-picker" role="group" aria-label={translate(locale, 'activity.calendar.range.aria')}>
                     {([30, 90, 365] as const).map((value) => (
                         <button
                             key={value}
@@ -404,14 +354,14 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                                 setSelectedDate(null);
                             }}
                         >
-                            {value === 365 ? '۱۲ ماه' : numberFormatter.format(value) + ' روز'}
+                            {translate(locale, value === 30 ? 'activity.calendar.range.30' : value === 90 ? 'activity.calendar.range.90' : 'activity.calendar.range.365')}
                         </button>
                     ))}
                 </div>
             </div>
 
             {loading && !calendar ? (
-                <div className="uac-skeleton" aria-label="در حال بارگذاری تقویم فعالیت">
+                <div className="uac-skeleton" aria-label={translate(locale, 'activity.calendar.loading')}>
                     <span />
                     <span />
                     <span />
@@ -420,29 +370,29 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                 </div>
             ) : error ? (
                 <div className="uac-state uac-state--error" role="alert">
-                    <p>بارگذاری تاریخچه فعالیت انجام نشد.</p>
+                    <p>{translate(locale, 'activity.calendar.error')}</p>
                     <button type="button" onClick={() => setRetry((value) => value + 1)}>
                         <RefreshCw aria-hidden="true" className="size-4" />
-                        تلاش دوباره
+                        {translate(locale, 'activity.calendar.retry')}
                     </button>
                 </div>
             ) : calendar?.setupRequired ? (
                 <div className="uac-state" role="status">
                     <CalendarRange aria-hidden="true" className="size-6" />
-                    <p>ثبت تاریخچه فعالیت پس از به‌روزرسانی پایگاه داده فعال می‌شود.</p>
+                    <p>{translate(locale, 'activity.calendar.setupRequired')}</p>
                 </div>
             ) : (
                 <>
-                    <div className="uac-calendar-scroll" aria-label="تقویم روزهای فعالیت">
+                    <div className="uac-calendar-scroll" aria-label={translate(locale, 'activity.calendar.aria')}>
                         <div className="uac-calendar-grid" dir="ltr">
                             <div className="uac-weekday-labels" aria-hidden="true">
                                 <span />
-                                {weekdayLabels.map((label) => <span key={label}>{label.slice(0, 1)}</span>)}
+                                {weekdays.map((label, index) => <span key={index}>{label}</span>}
                             </div>
                             <div className="uac-weeks">
                                 {weeks.map((week, index) => (
                                     <div className="uac-week" key={week[0].date}>
-                                        <span className="uac-month-label">{monthLabel(week, index, timezone)}</span>
+                                        <span className="uac-month-label">{monthLabel(week, index, locale)}</span>
                                         <div className="uac-week-days">
                                             {week.map((day) => (
                                                 <button
@@ -454,12 +404,18 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                                                     data-selected={selectedDate === day.date ? 'true' : undefined}
                                                     disabled={!day.inRange || calendar?.setupRequired === true}
                                                     aria-pressed={selectedDate === day.date}
-                                                    aria-label={day.inRange
-                                                        ? persianDateLabel(day.date, timezone) + '، ' + numberFormatter.format(day.count) + ' فعالیت، شدت ' + activityIntensityLabel(day.level) + '، ' + (day.types.map((item) => eventLabel(item.key)).join('، ') || 'بدون فعالیت')
-                                                        : 'خارج از بازه انتخاب‌شده'}
-                                                    title={day.inRange
-                                                        ? persianDateLabel(day.date, timezone) + ' · ' + numberFormatter.format(day.count) + ' فعالیت · شدت ' + activityIntensityLabel(day.level) + ' · ' + (day.types.map((item) => eventLabel(item.key)).join('، ') || 'بدون فعالیت')
-                                                        : undefined}
+                                                    aria-label={day.inRange ? translate(locale, 'activity.calendar.dayDescription', {
+                                                        date: calendarDateLabel(day.date, locale, timezone),
+                                                        count: numberFormatter.format(day.count),
+                                                        level: activityIntensityLabel(day.level, locale),
+                                                        types: day.types.map((item) => eventLabel(item.key, locale)).join(', ') || translate(locale, 'activity.calendar.noActivity'),
+                                                    }) : translate(locale, 'activity.calendar.outsideRange')}
+                                                    title={day.inRange ? translate(locale, 'activity.calendar.dayDescription', {
+                                                        date: calendarDateLabel(day.date, locale, timezone),
+                                                        count: numberFormatter.format(day.count),
+                                                        level: activityIntensityLabel(day.level, locale),
+                                                        types: day.types.map((item) => eventLabel(item.key, locale)).join(', ') || translate(locale, 'activity.calendar.noActivity'),
+                                                    }) : undefined}
                                                     onClick={() => setSelectedDate(day.date)}
                                                 />
                                             ))}
@@ -471,15 +427,15 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                     </div>
 
                     <div className="uac-legend">
-                        <span>کمتر</span>
+                        <span>{translate(locale, 'activity.legend.less')}</span>
                         {[0, 1, 2, 3, 4].map((level) => <span key={level} className="uac-legend-cell" data-level={level} />)}
-                        <span>بیشتر</span>
+                        <span>{translate(locale, 'activity.legend.more')}</span>
                     </div>
 
                     {empty && (
                         <div className="uac-empty-note" role="status">
                             <Flame aria-hidden="true" className="size-5" />
-                            هنوز فعالیت معناداری در این بازه ثبت نشده است. با انجام کارهای واقعی در لنیا، این تقویم به‌روزرسانی می‌شود.
+                            {translate(locale, 'activity.empty')}
                         </div>
                     )}
                 </>
@@ -489,38 +445,38 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                 <div className="uac-detail" aria-live="polite">
                     <div className="uac-detail-heading">
                         <div>
-                            <span>جزئیات روز انتخاب‌شده</span>
-                            <strong>{persianDateLabel(selectedDate, timezone)}</strong>
+                            <span>{translate(locale, 'activity.details.title')}</span>
+                            <strong>{calendarDateLabel(selectedDate, locale, timezone)}</strong>
                         </div>
-                        <button type="button" aria-label="بستن جزئیات روز" onClick={() => setSelectedDate(null)}>
+                        <button type="button" aria-label={translate(locale, 'activity.details.close')} onClick={() => setSelectedDate(null)}>
                             <X aria-hidden="true" className="size-4" />
                         </button>
                     </div>
                     {detailsLoading ? (
-                        <p className="uac-muted">در حال دریافت فعالیت‌های این روز…</p>
+                        <p className="uac-muted">{translate(locale, 'activity.details.loading')}</p>
                     ) : detailsError ? (
-                        <p className="uac-muted" role="alert">دریافت جزئیات این روز ممکن نشد.</p>
+                        <p className="uac-muted" role="alert">{translate(locale, 'activity.details.error')}</p>
                     ) : details && details.events.length > 0 ? (
                         <ul className="uac-event-list">
                             {details.events.map((event, index) => (
                                 <li key={event.type + '-' + event.occurredAt + '-' + index}>
                                     <span className="uac-event-dot" aria-hidden="true" />
-                                    <span>{eventLabel(event.type)}</span>
+                                    <span>{eventLabel(event.type, locale)}</span>
                                     <time dateTime={event.occurredAt}>
-                                        {new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', timeZone: event.timezone }).format(new Date(event.occurredAt))}
+                                        {new Intl.DateTimeFormat(localeTag(locale), { hour:'2-digit', minute:'2-digit', timeZone:event.timezone }).format(new Date(event.occurredAt))}
                                     </time>
                                 </li>
                             ))}
                         </ul>
                     ) : (
-                        <p className="uac-muted">در این روز فعالیت ثبت‌شده‌ای وجود ندارد.</p>
+                        <p className="uac-muted">{translate(locale, 'activity.details.none')}</p>
                     )}
                 </div>
             )}
 
             <div className="uac-footnote">
-                <span><Check aria-hidden="true" className="size-3.5" /> فقط اقدامات واقعی و موفق</span>
-                <span><Activity aria-hidden="true" className="size-3.5" /> بدون احتساب ورود و بازدید صفحه</span>
+                <span><Check aria-hidden="true" className="size-3.5" /> {translate(locale, 'activity.footnote.validActions')}</span>
+                <span><Activity aria-hidden="true" className="size-3.5" /> {translate(locale, 'activity.footnote.excludesViews')}</span>
             </div>
         </section>
     );
