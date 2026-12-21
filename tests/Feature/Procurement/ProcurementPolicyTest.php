@@ -1115,6 +1115,99 @@ class ProcurementPolicyTest extends TestCase
             'status' => 'approved',
             'decided_by' => $administrator->getKey(),
         ]);
+
+        $returnedRequestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'required_by' => now()->addDays(10)->toDateString(),
+            'purpose' => 'بازگشت برای اصلاح و ارسال دوباره',
+            'justification' => 'گردش جدید باید تاریخچه مرحله قبلی را حفظ کند.',
+            'idempotency_key' => 'procurement-return-resubmit-request',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '2.0000',
+                'estimated_unit_price' => '6.0000',
+            ]],
+        ]);
+        $procurement->submit($workspace, $returnedRequestId, $owner);
+        $procurement->decide(
+            $workspace,
+            $returnedRequestId,
+            $manager,
+            'return',
+            'توضیح و تعداد موردنیاز باید بازبینی شود.',
+        );
+
+        $returnedRequest = DB::table('procurement_requests')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $returnedRequestId)
+            ->firstOrFail();
+
+        $this->assertSame('returned', $returnedRequest->status);
+        $this->assertSame(1, (int) $returnedRequest->approval_round);
+        $this->assertDatabaseHas('procurement_approval_steps', [
+            'procurement_request_id' => $returnedRequestId,
+            'approval_round' => 1,
+            'sequence' => 1,
+            'role_key' => 'manager',
+            'status' => 'returned',
+            'decided_by' => $manager->getKey(),
+        ]);
+
+        $procurement->updateDraft($workspace, $returnedRequestId, $owner, [
+            'revision' => (int) $returnedRequest->revision,
+            'warehouse_id' => $warehouseId,
+            'required_by' => now()->addDays(14)->toDateString(),
+            'purpose' => 'درخواست اصلاح‌شده تدارکات',
+            'justification' => 'تعداد و زمان نیاز پس از بازبینی تأیید شد.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '2.0000',
+                'estimated_unit_price' => '6.0000',
+            ]],
+        ]);
+
+        $revisedRequest = DB::table('procurement_requests')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $returnedRequestId)
+            ->firstOrFail();
+
+        $this->assertSame('returned', $revisedRequest->status);
+        $this->assertSame((int) $returnedRequest->revision + 1, (int) $revisedRequest->revision);
+        $procurement->submit($workspace, $returnedRequestId, $owner);
+
+        $resubmittedRequest = DB::table('procurement_requests')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $returnedRequestId)
+            ->firstOrFail();
+
+        $this->assertSame('awaiting_approval', $resubmittedRequest->status);
+        $this->assertSame(2, (int) $resubmittedRequest->approval_round);
+        $this->assertDatabaseHas('procurement_approval_steps', [
+            'procurement_request_id' => $returnedRequestId,
+            'approval_round' => 1,
+            'sequence' => 1,
+            'status' => 'returned',
+            'decided_by' => $manager->getKey(),
+        ]);
+        $this->assertDatabaseHas('procurement_approval_steps', [
+            'procurement_request_id' => $returnedRequestId,
+            'approval_round' => 2,
+            'sequence' => 1,
+            'role_key' => 'manager',
+            'status' => 'pending',
+        ]);
+        $this->assertSame(
+            1,
+            DB::table('procurement_events')
+                ->where('procurement_request_id', $returnedRequestId)
+                ->where('event_type', 'approval_returned')
+                ->count(),
+        );
     }
 
     public function test_request_can_be_approved_sourced_converted_received_and_budget_reconciled(): void
