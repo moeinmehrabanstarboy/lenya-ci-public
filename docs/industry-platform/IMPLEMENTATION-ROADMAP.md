@@ -173,3 +173,15 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Include resolution status/action/reference/note and attribution in the stocktake CSV export.
 - [x] Register the resolution route in Finance pack contributions; bump pack version to 1.6.0.
 - [ ] Execute exact-head tests, schema rollback/reapply and full DB parity in the final validation stage.
+
+
+## Specialist workflow operational report export — 2026-12-21
+
+- [x] Add an authorized branch-scoped CSV export for the profile-bound workflow report.
+- [x] Resolve export labels from the same server-side Workspace profile/domain.
+- [x] Stream and hard-cap the export at 5,000 rows.
+- [x] Exclude contact data, details JSON and monetary amounts; guard spreadsheet formulas.
+- [x] Use UTF-8 BOM and private/no-store response; register the route in the pack contribution catalogue.
+- [x] Advance trusted Industry Pack manifest version to 1.7.0.
+- [ ] Execute exact-head test suites, formatting/static checks, frontend contracts/build, DB rollback/reapply and security audit in final validation.
+- [ ] Complete local WAMP/browser RTL, responsive, keyboard and accessibility acceptance.

@@ -2635,3 +2635,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Extended stocktake CSV with discrepancy resolution data and registered the resolution endpoint in Finance pack contributions. Pack manifest is version 1.6.0.
 - Validation and browser/WAMP acceptance remain deferred to the final phase; no test result is claimed.
 - Only `feature/lenya-industry-pack-platform` is modified. No merge or branch integration.
+
+
+## Specialist operational report export — 2026-12-21
+
+- Added a branch-scoped, private CSV export for Industry Workflow reports, tied to the active Workspace profile and server-owned record/status labels.
+- Export hard-caps at 5,000 rows, streams output and excludes contact data, JSON details and financial amounts. It guards spreadsheet-formula-like cells and uses UTF-8 BOM/private no-store headers.
+- Route is registered in the Industry Pack contribution catalogue; manifest version is 1.7.0.
+- Current feature branch HEAD at checkpoint update: `55ae8a9c31007daeac1df69761bb79f4c36081df`.
+- Tests and all final validation remain outstanding; no passing status is claimed. Only `feature/lenya-industry-pack-platform` is modified. No merge/rebase/cherry-pick.

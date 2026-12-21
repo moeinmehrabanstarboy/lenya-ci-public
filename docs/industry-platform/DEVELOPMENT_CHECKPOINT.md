@@ -1285,3 +1285,15 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Session completion is now blocked until every item is counted and every open discrepancy is resolved. CSV export includes current resolution action/reference/note and attribution.
 - Registered the item-resolution route in the Finance Industry Pack allow-list; trusted manifest version advanced to 1.6.0.
 - No tests, migrations, formatter, static analysis, dependency audit or browser checks were run. All remain deferred until the final phase.
+
+
+## Specialist operational report CSV export — 2026-12-21
+
+- Added `GET /workspaces/{workspace}/branches/{branch}/industry-workflows/reports.csv` and a download link to the specialist workflow report page.
+- Export uses the active Workspace profile's server-owned record-type/status labels and repeats the same tenant/Workspace/branch/domain authorization as the report read model.
+- Export is streamed and capped at exactly 5,000 rows. It includes reference/title/type/status/schedule/due/quantity/unit and timestamps only; contact names/phones, free-form JSON details, monetary amount/currency and ledger data are excluded.
+- Spreadsheet-formula-like text is prefixed, UTF-8 BOM is included and the response is private/no-store. The record-type labels are captured from the same server-side profile resolution as the export query.
+- Route added to the Industry Pack contribution allow-list; trusted manifest version is 1.7.0.
+- Current code commits: `af3e2cd60d9de5eb25430be0fbfde8cb4303eeb9` (export feature) and `55ae8a9c31007daeac1df69761bb79f4c36081df` (hard cap and consistent profile labels).
+- Tests, formatting, static analysis, dependency/security audit, migration rollback and browser/WAMP acceptance remain unrun/deferred to the final validation stage.
+- Next: complete remaining non-policy-dependent vertical gaps and exact-head validation; no merge.

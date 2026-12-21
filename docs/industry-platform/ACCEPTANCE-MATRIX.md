@@ -130,3 +130,14 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - Resolution events are append-only and tied to the correct session/tenant/Workspace.
 - A resolved "disposal documentation" does not dispose the underlying asset or change any ledger.
 - Session completion remains rejected if any item is pending count or has open resolution status.
+
+
+## Specialist report export acceptance
+
+- Export route inherits active Workspace, profile/domain and authorized branch checks from the Industry Workflow service.
+- Record-type and status labels must come from the same resolved server-owned profile as the export query.
+- Export rejects counts above 5,000 before streaming; the underlying query also uses a hard limit of 5,000.
+- Only type, reference, title, status, scheduled/due dates, quantity/unit and timestamps are exported.
+- Contact names/phones, arbitrary details JSON, amount/currency and ledger information are omitted.
+- Spreadsheet-formula-like cells are prefixed; CSV response includes UTF-8 BOM and private/no-store headers.
+- Exact-head tests and browser acceptance remain pending the final validation stage.
