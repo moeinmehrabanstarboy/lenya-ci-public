@@ -169,6 +169,52 @@ export function FinancialCategoryPicker({
     const SelectedIcon = selected
         ? icons[selected.icon || 'shapes'] || Shapes
         : Shapes;
+    const createNameInputId = createFormId + '-name';
+    const createNameErrorId = createFormId + '-name-error';
+
+    function submitCreateCategory(): void {
+        const name = newCategoryName.trim();
+        if (!createUrl || !canCreate || creating) return;
+
+        if (!validation.validate()) {
+            setCreateError(translate(locale, 'forms.validation.summary'));
+            window.requestAnimationFrame(() => {
+                document.getElementById(createNameInputId)?.focus();
+            });
+            return;
+        }
+
+        router.post(
+            createUrl,
+            {
+                type,
+                name,
+                icon: newCategoryIcon,
+                color: newCategoryColor,
+            },
+            {
+                preserveScroll: true,
+                onStart: () => setCreating(true),
+                onSuccess: () => {
+                    setShowCreate(false);
+                    setNewCategoryName('');
+                    setNewCategoryIcon('shapes');
+                    setNewCategoryColor('#64748b');
+                    setCreateError('');
+                    validation.clearErrors();
+                    setSearch('');
+                },
+                onError: (errors) => {
+                    setCreateError(
+                        errors.name ||
+                            errors.type ||
+                            translate(locale, 'forms.validation.summary'),
+                    );
+                },
+                onFinish: () => setCreating(false),
+            },
+        );
+    }
 
     return (
         <div
@@ -214,58 +260,15 @@ export function FinancialCategoryPicker({
                 )}
             </div>
             {showCreate && canCreate && createUrl && (
-                <form
+                <div
                     id={createFormId}
-                    noValidate
+                    role="group"
+                    aria-label={translate(locale, 'forms.field.categoryName')}
                     className="space-y-3 rounded-xl border border-dashed bg-muted/20 p-3"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        const name = newCategoryName.trim();
-                        if (!createUrl || !canCreate || creating) return;
-                        if (!validation.validate()) {
-                            setCreateError(
-                                translate(locale, 'forms.validation.summary'),
-                            );
-                            return;
-                        }
-
-                        router.post(
-                            createUrl,
-                            {
-                                type,
-                                name,
-                                icon: newCategoryIcon,
-                                color: newCategoryColor,
-                            },
-                            {
-                                preserveScroll: true,
-                                onStart: () => setCreating(true),
-                                onSuccess: () => {
-                                    setShowCreate(false);
-                                    setNewCategoryName('');
-                                    setNewCategoryIcon('shapes');
-                                    setNewCategoryColor('#64748b');
-                                    setCreateError('');
-                                    validation.clearErrors();
-                                    setSearch('');
-                                },
-                                onError: (errors) => {
-                                    setCreateError(
-                                        errors.name ||
-                                            errors.type ||
-                                            translate(
-                                                locale,
-                                                'forms.validation.summary',
-                                            ),
-                                    );
-                                },
-                                onFinish: () => setCreating(false),
-                            },
-                        );
-                    }}
                 >
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <Input
+                            id={createNameInputId}
                             autoFocus
                             value={newCategoryName}
                             onChange={(event) => {
@@ -274,25 +277,36 @@ export function FinancialCategoryPicker({
                                 validation.clearFieldError('name');
                             }}
                             onBlur={() => validation.validateField('name')}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    submitCreateCategory();
+                                }
+                            }}
                             maxLength={120}
-                            required
                             disabled={disabled || creating}
                             aria-label={translate(
                                 locale,
                                 'forms.field.categoryName',
                             )}
+                            aria-required="true"
                             aria-invalid={Boolean(
                                 validation.errors.name || createError,
                             )}
-                            aria-describedby={createNameErrorId}
+                            aria-describedby={
+                                validation.errors.name || createError
+                                    ? createNameErrorId
+                                    : undefined
+                            }
                             placeholder={translate(
                                 locale,
                                 'forms.field.categoryName',
                             )}
                         />
                         <Button
-                            type="submit"
+                            type="button"
                             size="sm"
+                            onClick={submitCreateCategory}
                             disabled={disabled || creating}
                         >
                             {creating ? 'در حال ثبت…' : 'ثبت دسته'}
@@ -359,7 +373,7 @@ export function FinancialCategoryPicker({
                         className="text-xs"
                         message={validation.errors.name ?? createError}
                     />
-                </form>
+                </div>
             )}
             <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
