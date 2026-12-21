@@ -7,6 +7,9 @@ use App\Models\UserPointsLedger;
 use App\Services\PlatformMissions\PointsLedgerService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -111,6 +114,43 @@ class PointsLedgerServiceTest extends TestCase
         $service->debit($user, 40, 'مصرف متفاوت', 'test:debit:collision', 'reward', 1);
     }
 
+
+
+    public function test_expiring_points_reminders_skip_disabled_account_recipients(): void
+    {
+        Notification::fake();
+        config([
+            'platform_missions.timezone' => 'Asia/Tehran',
+            'platform_missions.reminder_days' => [7],
+        ]);
+
+        $user = User::factory()->create();
+        $expiresAt = now('Asia/Tehran')
+            ->addDays(7)
+            ->startOfDay()
+            ->addHours(2)
+            ->utc();
+
+        app(PointsLedgerService::class)->credit(
+            $user,
+            40,
+            'Expiring reminder test award',
+            'test:expiring-reminder:disabled',
+            'test',
+            expiresAt: $expiresAt,
+        );
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        Artisan::call('platform-missions:notify-expiring-points', ['--limit' => 50]);
+
+        $this->assertDatabaseMissing('user_points_expiry_reminders', [
+            'user_id' => $user->getKey(),
+        ]);
+        Notification::assertNothingSent();
+    }
 
     public function test_disabled_account_cannot_spend_points_even_with_a_stale_user_model(): void
     {
