@@ -745,6 +745,11 @@ final class WorkspaceIndustryWorkflowService
             $data = ['record_type' => $recordType, ...$validated];
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], (string) $data['record_type']);
             $details = $this->normalizeDetails($definition['key'], (string) $data['record_type'], $data['details'] ?? []);
+            $this->assertDistributionStopQuantities(
+                $definition['key'],
+                (string) $data['record_type'],
+                $details,
+            );
             $normalized = [
                 'tenant_id' => (int) $tenant->getKey(),
                 'workspace_id' => (int) $lockedWorkspace->getKey(),
@@ -923,6 +928,11 @@ final class WorkspaceIndustryWorkflowService
                 $definition['key'],
                 $lockedItem->record_type,
                 $validated['details'] ?? [],
+            );
+            $this->assertDistributionStopQuantities(
+                $definition['key'],
+                $lockedItem->record_type,
+                $normalizedDetails,
             );
 
             $updatedScheduledAt = array_key_exists('scheduled_at', $details)
@@ -1667,6 +1677,42 @@ final class WorkspaceIndustryWorkflowService
         if (count($manifest) !== count($stopReferences) || $manifest !== $stopReferences) {
             throw ValidationException::withMessages([
                 'status' => 'فهرست سفارش‌های سری ارسال باید دقیقاً با سفارش‌های ثبت‌شده در توقف‌ها تطبیق داشته باشد.',
+            ]);
+        }
+    }
+
+    /**
+     * Delivered and returned quantities use the same operational unit. A return
+     * cannot exceed the amount recorded as delivered; order-line fulfilment is
+     * not inferred because a delivery stop does not yet carry product/unit lines.
+     *
+     * @param array<string, mixed> $details
+     */
+    private function assertDistributionStopQuantities(
+        string $domain,
+        string $recordType,
+        array $details,
+    ): void {
+        if ($domain !== 'distribution' || $recordType !== 'delivery_stop') {
+            return;
+        }
+
+        $delivered = $details['quantity_delivered'] ?? null;
+        $returned = $details['quantity_returned'] ?? null;
+
+        if ($returned !== null && Decimal::compare((string) $returned, '0') > 0 && $delivered === null) {
+            throw ValidationException::withMessages([
+                'details.quantity_delivered' => 'ثبت مقدار برگشتی بدون مقدار تحویل‌شده مجاز نیست.',
+            ]);
+        }
+
+        if (
+            $returned !== null
+            && $delivered !== null
+            && Decimal::compare((string) $returned, (string) $delivered) > 0
+        ) {
+            throw ValidationException::withMessages([
+                'details.quantity_returned' => 'مقدار برگشتی نمی‌تواند از مقدار تحویل‌شده بیشتر باشد.',
             ]);
         }
     }
