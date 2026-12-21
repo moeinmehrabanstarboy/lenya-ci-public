@@ -19,26 +19,60 @@ final class UpdateDashboardLayoutPreferenceController extends Controller
         abort_unless($user instanceof User, 403);
 
         $validated = $request->validate([
-            'layout' => ['required', 'array:order,hidden'],
-            'layout.order' => [
+            'layout' => ['required', 'array:activeProfileId,profiles'],
+            'layout.activeProfileId' => [
+                'required',
+                'string',
+                'regex:/^(default|profile-[a-z0-9-]{1,40})$/',
+            ],
+            'layout.profiles' => [
+                'required',
+                'array',
+                'min:1',
+                'max:'.UserPreferenceService::DASHBOARD_LAYOUT_MAX_PROFILES,
+            ],
+            'layout.profiles.*' => ['required', 'array:id,name,order,hidden'],
+            'layout.profiles.*.id' => [
+                'required',
+                'string',
+                'distinct',
+                'regex:/^(default|profile-[a-z0-9-]{1,40})$/',
+            ],
+            'layout.profiles.*.name' => ['required', 'string', 'min:1', 'max:32'],
+            'layout.profiles.*.order' => [
                 'required',
                 'array',
                 'size:'.count(UserPreferenceService::DASHBOARD_LAYOUT_WIDGETS),
             ],
-            'layout.order.*' => [
+            'layout.profiles.*.order.*' => [
                 'required',
                 'string',
                 'distinct',
                 Rule::in(UserPreferenceService::DASHBOARD_LAYOUT_WIDGETS),
             ],
-            'layout.hidden' => ['required', 'array', 'max:'.count(UserPreferenceService::DASHBOARD_LAYOUT_HIDEABLE_WIDGETS)],
-            'layout.hidden.*' => [
+            'layout.profiles.*.hidden' => [
+                'required',
+                'array',
+                'max:'.count(UserPreferenceService::DASHBOARD_LAYOUT_HIDEABLE_WIDGETS),
+            ],
+            'layout.profiles.*.hidden.*' => [
                 'required',
                 'string',
                 'distinct',
                 Rule::in(UserPreferenceService::DASHBOARD_LAYOUT_HIDEABLE_WIDGETS),
             ],
         ]);
+
+        $profiles = collect($validated['layout']['profiles']);
+        if (
+            ! $profiles->contains('id', 'default')
+            || ! $profiles->contains('id', $validated['layout']['activeProfileId'])
+            || $profiles->firstWhere('id', 'default')['name'] !== 'Default'
+        ) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'layout' => 'پروفایل پیش‌فرض و پروفایل فعال باید معتبر باشند.',
+            ]);
+        }
 
         $preferences->update($user, [
             'dashboard_layout' => $validated['layout'],
