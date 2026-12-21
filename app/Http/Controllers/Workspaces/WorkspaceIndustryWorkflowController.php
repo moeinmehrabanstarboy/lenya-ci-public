@@ -86,8 +86,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
             ]);
         }
 
-        $definition = $service->definition($workspace, $branch, $request->user());
-        $recordTypes = $definition['record_types'];
+        $recordTypes = $export['recordTypes'];
 
         return response()->streamDownload(function () use ($export, $recordTypes): void {
             $stream = fopen('php://output', 'wb');

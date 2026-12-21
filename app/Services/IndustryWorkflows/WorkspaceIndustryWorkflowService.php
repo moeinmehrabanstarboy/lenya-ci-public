@@ -470,7 +470,7 @@ final class WorkspaceIndustryWorkflowService
             ->orderBy('record_type')
             ->orderBy('created_at')
             ->orderBy('id')
-            ->limit(5001)
+            ->limit(5000)
             ->select([
                 'record_type',
                 'reference',
@@ -484,7 +484,7 @@ final class WorkspaceIndustryWorkflowService
                 'updated_at',
             ]);
 
-        return ['count' => $count, 'query' => $query];
+        return ['count' => $count, 'query' => $query, 'recordTypes' => $definition['record_types']];
     }
 
     public function create(Workspace $workspace, Branch $branch, User $actor, array $data): IndustryWorkflowItem
