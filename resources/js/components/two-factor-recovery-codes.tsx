@@ -67,7 +67,10 @@ export default function TwoFactorRecoveryCodes({
                     {translate(locale, 'security.twoFactor.recovery.title')}
                 </CardTitle>
                 <CardDescription>
-                    {translate(locale, 'security.twoFactor.recovery.description')}
+                    {translate(
+                        locale,
+                        'security.twoFactor.recovery.description',
+                    )}
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -82,7 +85,16 @@ export default function TwoFactorRecoveryCodes({
                             className="size-4"
                             aria-hidden="true"
                         />
-                        {codesAreVisible ? translate(locale, 'security.twoFactor.recovery.hide') : translate(locale, 'security.twoFactor.recovery.show')} {translate(locale, 'security.twoFactor.recovery.aria')}
+                        {codesAreVisible
+                            ? translate(
+                                  locale,
+                                  'security.twoFactor.recovery.hide',
+                              )
+                            : translate(
+                                  locale,
+                                  'security.twoFactor.recovery.show',
+                              )}{' '}
+                        {translate(locale, 'security.twoFactor.recovery.aria')}
                     </Button>
 
                     {canRegenerateCodes && (
@@ -98,7 +110,11 @@ export default function TwoFactorRecoveryCodes({
                                     disabled={processing}
                                     aria-describedby="regenerate-warning"
                                 >
-                                    <RefreshCw aria-hidden="true" /> {translate(locale, 'security.twoFactor.recovery.regenerate')}
+                                    <RefreshCw aria-hidden="true" />{' '}
+                                    {translate(
+                                        locale,
+                                        'security.twoFactor.recovery.regenerate',
+                                    )}
                                 </Button>
                             )}
                         </Form>
@@ -118,7 +134,10 @@ export default function TwoFactorRecoveryCodes({
                                     ref={codesSectionRef}
                                     className="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
                                     role="list"
-                                    aria-label={translate(locale, 'security.twoFactor.recovery.aria')}
+                                    aria-label={translate(
+                                        locale,
+                                        'security.twoFactor.recovery.aria',
+                                    )}
                                     dir="ltr"
                                 >
                                     {recoveryCodesList.length ? (
@@ -134,7 +153,10 @@ export default function TwoFactorRecoveryCodes({
                                     ) : (
                                         <div
                                             className="space-y-2"
-                                            aria-label={translate(locale, 'security.twoFactor.recovery.loading')}
+                                            aria-label={translate(
+                                                locale,
+                                                'security.twoFactor.recovery.loading',
+                                            )}
                                         >
                                             {Array.from(
                                                 { length: 8 },
@@ -152,7 +174,10 @@ export default function TwoFactorRecoveryCodes({
 
                                 <div className="text-xs text-muted-foreground select-none">
                                     <p id="regenerate-warning">
-                                        {translate(locale, 'security.twoFactor.recovery.warning')}
+                                        {translate(
+                                            locale,
+                                            'security.twoFactor.recovery.warning',
+                                        )}
                                     </p>
                                 </div>
                             </>
