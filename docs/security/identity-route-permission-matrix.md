@@ -107,6 +107,23 @@ The following endpoints are registered in `routes/settings.php`. The `auth` grou
 | GET `/settings/appearance` | `appearance.edit` | Authenticated, enabled account and conditional email verification | Renders the current account's appearance settings. |
 | GET `/.well-known/passkey-endpoints` | `well-known.passkeys` | Public static discovery endpoint | Returns only route URLs for passkey enrollment/management; no user, credential or secret data is returned. |
 
+### Growth acquisition and platform-administration routes
+
+The Growth route module is a mixed public/platform-admin surface and must not be treated as one uniformly authenticated route group.
+
+| Method and path | Route name | Gate | Identity / data boundary |
+|---|---|---|---|
+| GET `/articles`, `/articles/{slug}`, `/articles/{slug}/cover`, `/solutions/{slug}` | `articles.*`, `growth.landing.show` | Public; slug-constrained where applicable; cover endpoint throttled | Only published article/landing content should be exposed by the corresponding public controllers. |
+| GET `/growth/media/{asset}/published-preview` | `growth.media.public` | Public; numeric asset ID and 120/minute throttle | Controller exposes a published-preview asset, not an administrative media source. |
+| POST `/growth/leads` | `growth.leads.store` | Public; 5/minute throttle and server-side validation | Publicly submitted contact details are intentionally stored as a Growth lead; this is separate from pseudonymous telemetry. Honeypot submissions are discarded. |
+| POST `/growth/experiments/{slug}/assign` | `growth.experiments.assign` | Public; slug constraint and 60/minute throttle | Assignment input is a 64-character visitor key; assignment service returns only the selected variant. |
+| POST `/growth/events` | `growth.events.store` | Public; 90/minute throttle | Accepts a closed event allow-list and pseudonymous visitor/session keys. Keys are HMACed with the application key; referrer is reduced to host; contact fields are not accepted; payload size is bounded. |
+| POST `/intelligence/events` | `intelligence.events.store` | Authenticated and enabled web account; 90/minute throttle | User identity, Tenant, Workspace and session fingerprint are derived server-side. Client-supplied identity/scope/session/path/referrer/properties fields are prohibited. |
+| GET `/admin` and `/admin/intelligence/*` | `admin.dashboard`, `admin.intelligence*` | `auth` + `EnsureGrowthPlatformAdmin` + `throttle:growth-admin` | Platform-wide, not selected-Tenant scoped. Middleware requires a persisted enabled account and exact membership in `growth.platform_admin_ids`. |
+| `/admin/growth/*` | `admin.growth.*` | Group middleware: `auth` + `EnsureGrowthPlatformAdmin` + `throttle:growth-admin`; mutating endpoints add action-specific throttles | Covers platform Growth dashboards, content, leads, plans, media, campaigns, experiments, club and missions administration. It is a platform-admin allowlist, not a Workspace role. |
+
+The public routes intentionally distinguish contact-bearing lead submission from pseudonymous analytics. Public telemetry must not be treated as an authenticated account activity record. Authenticated intelligence events obtain the actor and optional Tenant/Workspace from the server session context, and reject client-supplied actor/scope values.
+
 **Lifecycle limitation:** the account export currently covers identity and membership metadata plus consented structured analytics, not a full copy of personal AI content or shared Workspace records. Account anonymization, legal retention policy and erasure workflow are not implemented. Physical deletion remains intentionally blocked while Tenant/Branch history or Tenant ownership references exist; no legal retention period is inferred or hard-coded.
 
 ## 6. Public API v1: token scopes plus Workspace permissions
@@ -148,6 +165,33 @@ A route URL or token scope alone never grants access to another Workspace. The m
 - Tax invoice write entry points use the central Workspace authorization guard even when they retain additional branch and role restrictions.
 - Route-group source files reviewed so far include `routes/web.php`, `routes/settings.php`, `routes/api.php`, `routes/api-tokens.php`, `routes/business-finance.php`, `routes/advanced-finance.php`, `routes/operations.php`, `routes/data-exchange.php`, `routes/payroll.php`, `routes/payments.php`, `routes/ai.php` and its route modules, plus the hospitality, gaming, growth, industry-workflow, loyalty, manufacturing, projects, rental, restaurant, SMS, store-catalog, vertical-report and webhook route files.
 - This is not yet a reconciled `route:list` report. The final audit must produce a complete registered-route inventory and reconcile every non-public route with its middleware, controller and service/policy authorization. The API scope map above covers documented public API scopes, but final endpoint-by-endpoint verification remains outstanding.
+
+
+
+### Additional route-module scope reconciliation
+
+The following source-level route groups have been reviewed. Their group middleware is a request-level boundary; it does not replace each service's current Tenant/Workspace/Branch and permission checks.
+
+| Route module | Route scope | Request-level gate | Additional service expectation |
+|---|---|---|---|
+| `routes/api.php` | `/api/v1/workspaces/{workspace}/*` | `api.token`, locale resolution, 120/minute; endpoint-specific `api.scope:{scope}` | Token owner must remain enabled with active Tenant/Workspace membership; path Workspace must match token Workspace; scope is combined with the current Workspace role permission and Branch scope. |
+| `routes/api-tokens.php` | `/workspaces/{workspace}/api-tokens` | Dashboard middleware; create/delete throttled | `ApiTokenService` rechecks persisted account, Tenant/Workspace membership, role and target Workspace before issuance/revocation. |
+| `routes/business-finance.php` | Store purchase-payments integration | Dashboard middleware + `workspace.profile:commercial,store` | Business financial integration service rechecks actor/Workspace finance authority and links payments to existing purchase records/ledger. |
+| `routes/advanced-finance.php` | Fixed assets, cheques, tax invoices/registry, payables/receivables, bank reconciliation, balances and finance analytics | Dashboard middleware; fixed assets additionally use `workspace.module:finance`; mutation/export operations carry action-specific throttles | Controllers/services enforce the corresponding financial permission, Tenant/Workspace/Branch scope, financial locks and audit requirements. Middleware alone is not treated as the financial authorization decision. |
+| `routes/gaming.php` | Workspace/Branch Gaming operations | Dashboard middleware + `workspace.profile:commercial,gaming` | Gaming services recheck enabled account, active memberships, Branch access and the operation-specific permissions/entitlements. |
+| `routes/hospitality.php` | Hospitality reservations, check-in/stays, folios and housekeeping | Dashboard middleware + `workspace.profile:commercial,hospitality` | Hospitality context checks enabled account, active Tenant/Workspace membership, Workspace state, Branch membership and action-specific finance/operations authority. |
+| `routes/industry-workflows.php` | Industry workflow items | Dashboard middleware + `workspace.module:industry_workflows` | Workflow service must validate the actual Tenant/Workspace, current role permission and item scope on each mutation. |
+| `routes/loyalty.php` | Workspace loyalty program, tiers, memberships, campaigns and redemption | Dashboard middleware | Loyalty services apply enabled-account and current Workspace/Branch scope; points ledger and actor-controlled operations have independent authorization. |
+| `routes/manufacturing.php` | Industrial manufacturing orders, work centers, BOMs and production costing | `auth`, `tenant.current`, `workspace.profile:industrial,manufacturing` | Manufacturing write paths use the current Tenant/Workspace actor authorization and industrial entitlement rules. |
+| `routes/operations.php` | Store and shared operations/procurement/inventory/sales | Dashboard middleware + relevant commercial profile and module gates | Operations services independently recheck account, Tenant/Workspace membership, Branch scope, permissions and writable entitlements. |
+| `routes/personal-finance-recurring.php` | Personal recurring rules and occurrences | Dashboard middleware + `entitlement.personal-finance` | Personal finance services use the authenticated account's own personal-finance scope; no Workspace actor is substituted. |
+| `routes/projects.php` | Contracting project accounting | `auth`, `tenant.current`, `workspace.profile:contracting,projects` | Project/accounting services enforce actor permission and project Tenant/Workspace scope. |
+| `routes/rental.php` | Rental assets, bookings and contracts | Dashboard middleware + `workspace.profile:commercial,rental` | Rental service validates current Workspace actor and resource scope. |
+| `routes/restaurant.php` | Restaurant menu, floor, orders, kitchen, reservations and billing | Dashboard middleware + `workspace.profile:commercial,restaurant` | Restaurant services validate current Workspace/Branch actor and finance/operations privileges. |
+| `routes/sms.php` and `routes/webhooks.php` | Workspace messaging and webhook endpoint management | Dashboard middleware; sensitive mutation/retry operations throttled | SMS/Webhook services enforce active actor, Workspace scope, consent/endpoint policy, URL safety and delivery idempotency. |
+| `routes/store-catalog.php` | Store catalog, variants, price lists and stock reservations | Dashboard middleware + `workspace.profile:commercial,store` | Catalog services enforce Workspace and inventory permissions. |
+| `routes/vertical-reports.php` | Store, Restaurant, Gaming and Hospitality reports | Dashboard middleware plus the corresponding commercial profile | Report services validate report-specific access and Branch scope; report URLs are not treated as standalone authorization. |
+
 
 ## 8. Explicitly reserved or deferred policy
 
