@@ -197,7 +197,7 @@ class ManageWorkspaceRoles
     ): void {
         DB::transaction(function () use ($workspace, $tenant, $actor, $roleKey): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
             $this->assertRoleAdministrator($lockedWorkspace, $tenant, $actor);
 
             $role = DB::table('workspace_roles')
