@@ -3968,7 +3968,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'details' => [
                 'facility_name' => 'سالن اصلی',
                 'scheduled_at' => '2027-01-20 10:00:00',
-                'duration_minutes' => 90,
+                'duration_minutes' => 45,
                 'booking_reference' => 'SPORT-BOOKING-SETTINGS-001',
             ],
         ]);
@@ -3989,9 +3989,15 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             1, 'industry-workflow.sports-settings.instructor.0001',
         );
 
+        $longBooking = $service->updateDetails(
+            $sportWorkspace, $sportBranch, $withInstructor, $sportOwner,
+            ['duration_minutes' => 90],
+            2, 'industry-workflow.sports-settings.duration-long.0001',
+        );
+
         try {
             $service->transition(
-                $sportWorkspace, $sportBranch, $withInstructor, $sportOwner, 'confirmed', 2,
+                $sportWorkspace, $sportBranch, $longBooking, $sportOwner, 'confirmed', 3,
                 'industry-workflow.sports-settings.duration-too-long.0001',
             );
             $this->fail('A booking beyond the configured maximum duration must be rejected.');
@@ -4000,12 +4006,12 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $shortBooking = $service->updateDetails(
-            $sportWorkspace, $sportBranch, $withInstructor, $sportOwner,
+            $sportWorkspace, $sportBranch, $longBooking, $sportOwner,
             ['duration_minutes' => 60],
-            2, 'industry-workflow.sports-settings.duration.0001',
+            3, 'industry-workflow.sports-settings.duration.0001',
         );
         $confirmed = $service->transition(
-            $sportWorkspace, $sportBranch, $shortBooking, $sportOwner, 'confirmed', 3,
+            $sportWorkspace, $sportBranch, $shortBooking, $sportOwner, 'confirmed', 4,
             'industry-workflow.sports-settings.confirmed.0001',
         );
         $this->assertSame('confirmed', $confirmed->status);
