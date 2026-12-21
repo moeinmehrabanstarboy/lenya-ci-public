@@ -4922,7 +4922,7 @@ class SharedOperationsService
 
             $unitId = isset($data['unit_id']) && $data['unit_id'] !== ''
                 ? (int) $data['unit_id']
-                : (int) $product->unit_id;
+                : null;
             $conversion = app(MeasurementUnitConversionService::class)->toStockUnit(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
