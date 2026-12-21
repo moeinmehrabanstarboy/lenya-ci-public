@@ -193,4 +193,41 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_inactive_tenant_membership_still_blocks_physical_account_deletion(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($owner);
+        $formerMember = User::factory()->create();
+
+        $tenant->users()->attach($formerMember->getKey(), [
+            'role' => 'member',
+            'status' => 'inactive',
+        ]);
+
+        $this->actingAs($formerMember)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->where('canDeleteAccount', false),
+            );
+
+        $this->actingAs($formerMember)
+            ->from(route('profile.edit'))
+            ->delete(route('profile.destroy'), [
+                'password' => 'password',
+            ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('account');
+
+        $this->assertAuthenticatedAs($formerMember);
+        $this->assertDatabaseHas('users', ['id' => $formerMember->getKey()]);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $formerMember->getKey(),
+            'status' => 'inactive',
+        ]);
+    }
+
+
 }
