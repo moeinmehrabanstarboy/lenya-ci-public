@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import Heading from '@/components/heading';
@@ -15,32 +15,35 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type Props = {
     canDeleteAccount: boolean;
 };
 
 export default function DeleteUser({ canDeleteAccount }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
-        <div dir="rtl" className="space-y-6">
+        <div dir={direction} className="space-y-6">
             <Heading
                 variant="small"
-                title="حذف حساب کاربری"
+                title={translate(locale, 'security.delete.title')}
                 description={
                     canDeleteAccount
-                        ? 'پس از تأیید رمز عبور، حساب کاربری خود را حذف کنید.'
-                        : 'تا زمانی که حساب شما به یک فضای کاری متصل است، حذف آن در دسترس نیست.'
+                        ? translate(locale, 'security.delete.descriptionAllowed')
+                        : translate(locale, 'security.delete.descriptionBlocked')
                 }
             />
 
             {canDeleteAccount ? (
                 <div className="lenya-account-delete-warning space-y-4 rounded-lg border p-4">
                     <div className="lenya-account-delete-warning-copy relative space-y-0.5">
-                        <p className="font-medium">هشدار</p>
+                        <p className="font-medium">{translate(locale, 'security.delete.warningTitle')}</p>
                         <p className="text-sm">
-                            با احتیاط ادامه دهید؛ این عملیات قابل بازگشت نیست.
+                            {translate(locale, 'security.delete.warningDescription')}
                         </p>
                     </div>
 
@@ -50,17 +53,15 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                 variant="destructive"
                                 data-test="delete-user-button"
                             >
-                                حذف حساب کاربری
+{translate(locale, 'security.delete.action.open')}
                             </Button>
                         </DialogTrigger>
                         <DialogContent>
                             <DialogTitle>
-                                آیا از حذف حساب کاربری خود مطمئن هستید؟
+{translate(locale, 'security.delete.dialog.title')}
                             </DialogTitle>
                             <DialogDescription className="text-foreground">
-                                پس از حذف حساب، اطلاعات و منابع مرتبط با آن برای
-                                همیشه حذف می‌شوند. برای تأیید این عملیات، رمز
-                                عبور خود را وارد کنید.
+{translate(locale, 'security.delete.dialog.description')}
                             </DialogDescription>
 
                             <Form
@@ -81,14 +82,14 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                                 htmlFor="password"
                                                 className="sr-only"
                                             >
-                                                رمز عبور
+{translate(locale, 'security.delete.password')}
                                             </Label>
 
                                             <PasswordInput
                                                 id="password"
                                                 name="password"
                                                 ref={passwordInput}
-                                                placeholder="رمز عبور"
+                                                placeholder={translate(locale, 'security.delete.passwordPlaceholder')}
                                                 autoComplete="current-password"
                                             />
 
@@ -108,7 +109,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                                         resetAndClearErrors()
                                                     }
                                                 >
-                                                    انصراف
+{translate(locale, 'security.delete.cancel')}
                                                 </Button>
                                             </DialogClose>
 
@@ -121,7 +122,7 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                                                     type="submit"
                                                     data-test="confirm-delete-user-button"
                                                 >
-                                                    حذف حساب کاربری
+{translate(locale, 'security.delete.confirm')}
                                                 </button>
                                             </Button>
                                         </DialogFooter>
@@ -134,13 +135,10 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
             ) : (
                 <div className="lenya-account-delete-blocked rounded-lg border p-4">
                     <p className="font-medium">
-                        حذف حساب در حال حاضر امکان‌پذیر نیست
+{translate(locale, 'security.delete.blocked.title')}
                     </p>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                        حساب شما به یک یا چند فضای کاری متصل است. برای محافظت از
-                        سوابق آن‌ها، ابتدا مالکیت‌ها را واگذار کنید و عضویت‌های
-                        فضای کاری را تعیین تکلیف کنید؛ سپس می‌توانید درخواست حذف
-                        حساب را ثبت کنید.
+{translate(locale, 'security.delete.blocked.description')}
                     </p>
                 </div>
             )}
