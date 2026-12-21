@@ -36,11 +36,12 @@ class StagedStocktakeTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
-    private function product(User $owner, Workspace $workspace, string $sku): int
+    private function product(User $owner, Workspace $workspace, string $sku, ?string $barcode = null): int
     {
         return app(SharedOperationsService::class)->storeProduct($workspace->getKey(), $owner, [
             'idempotency_key' => 'staged-stocktake-product-'.$sku,
             'sku' => $sku,
+            'barcode' => $barcode,
             'name' => 'کالای '.$sku,
             'type' => 'product',
             'unit' => 'عدد',
@@ -795,4 +796,60 @@ class StagedStocktakeTest extends TestCase
             'event_type' => 'item_counted',
         ]);
     }
+
+    public function test_staged_stocktake_scans_the_barcode_snapshot_and_falls_back_to_sku(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اسکن بارکد موجودی‌برداری');
+        $service = app(SharedOperationsService::class);
+        $barcodeProduct = $this->product($owner, $workspace, 'STAGED-BARCODE-001', '6291234567890');
+        $skuProduct = $this->product($owner, $workspace, 'STAGED-BARCODE-002');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STAGED-BARCODE-WH');
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'آزمون ورودی بارکد و SKU',
+            'rounds_required' => 1,
+            'count_basis' => 'all_tracked',
+            'variance_threshold_percentage' => null,
+            'idempotency_key' => 'staged-session-barcode-scan-0001',
+        ]);
+
+        $this->assertDatabaseHas('operations_stocktake_session_items', [
+            'session_id' => $sessionId,
+            'product_id' => $barcodeProduct,
+            'barcode_snapshot' => '6291234567890',
+        ]);
+
+        $barcodeResult = $service->stagedStocktakeShowData(
+            $workspace->getKey(),
+            $sessionId,
+            $owner,
+            '6291234567890',
+        );
+        $this->assertTrue($barcodeResult['scanFound']);
+        $this->assertSame(1, $barcodeResult['items']->total());
+        $this->assertSame($barcodeProduct, $barcodeResult['items']->items()[0]['productId']);
+        $this->assertSame('6291234567890', $barcodeResult['items']->items()[0]['barcode']);
+
+        $skuResult = $service->stagedStocktakeShowData(
+            $workspace->getKey(),
+            $sessionId,
+            $owner,
+            'STAGED-BARCODE-002',
+        );
+        $this->assertTrue($skuResult['scanFound']);
+        $this->assertSame(1, $skuResult['items']->total());
+        $this->assertSame($skuProduct, $skuResult['items']->items()[0]['productId']);
+
+        $missingResult = $service->stagedStocktakeShowData(
+            $workspace->getKey(),
+            $sessionId,
+            $owner,
+            '0000000000000',
+        );
+        $this->assertFalse($missingResult['scanFound']);
+        $this->assertSame(0, $missingResult['items']->total());
+    }
+
+
 }
