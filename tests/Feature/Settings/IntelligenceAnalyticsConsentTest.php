@@ -225,7 +225,8 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
-        $payload = json_decode($response->streamedContent(), true, 512, JSON_THROW_ON_ERROR);
+        $encoded = $response->streamedContent();
+        $payload = json_decode($encoded, true, 512, JSON_THROW_ON_ERROR);
 
         $this->assertSame('lenya.account-identity-export', $payload['format']);
         $this->assertSame($user->email, $payload['account']['email']);
@@ -241,7 +242,6 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertArrayNotHasKey('session_fingerprint', $payload['usage_analytics']['events'][0]);
         $this->assertArrayNotHasKey('properties', $payload['usage_analytics']['events'][0]);
 
-        $encoded = $response->streamedContent();
         $this->assertStringNotContainsString('other.person@example.test', $encoded);
         $this->assertStringNotContainsString('other-user-secret', $encoded);
         $this->assertStringNotContainsString('must-not-be-exported', $encoded);
