@@ -419,9 +419,14 @@ class RecordAuditEvent
         }
 
         if ($actor !== null) {
+            $accountIsEnabled = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->whereNull('disabled_at')
+                ->exists();
             $isTenantMember = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
                 ->exists();
 
             // A recipient may decline an invitation before joining the Tenant.
@@ -436,8 +441,8 @@ class RecordAuditEvent
                     ->whereNotNull('declined_at')
                     ->exists();
 
-            if (! $isTenantMember && ! $isDecliningOwnInvitation) {
-                throw new AuthorizationException('The audit actor is not a member of this tenant.');
+            if (! $accountIsEnabled || (! $isTenantMember && ! $isDecliningOwnInvitation)) {
+                throw new AuthorizationException('An enabled account with an active Tenant membership is required to write this audit event.');
             }
         }
 
