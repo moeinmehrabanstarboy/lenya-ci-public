@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 
 type Line = {
     code: string;
@@ -93,16 +94,7 @@ function formatWorkspaceDateTime(
         return '—';
     }
 
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-        return value;
-    }
-
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: timezone,
-    }).format(date);
+    return formatPersianDateTime(value, timezone);
 }
 
 function minutesLabel(minutes: number): string {
