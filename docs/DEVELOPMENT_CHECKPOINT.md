@@ -2564,3 +2564,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Root cause was in the test fixtures: after changing the Workspace role away from owner, the acting user had no active `branch_memberships` row. `FinancialAccountAuthorization::assertCanAccessBranch` correctly denies an unassigned non-owner/non-admin, so the 403s confirmed the branch isolation control was working.
 - Updated the view-only fixture to add a real `viewer` branch membership and the custom operational fixture to add a real `branch_manager` membership through `ManageBranchMembers` before changing Workspace roles. No production authorization code was weakened.
 - Security audit passed on this SHA; MySQL 8.4 run was still in progress when checked. New exact-SHA SQLite/MySQL/static/frontend verification is pending.
+
+
+## JSX static-quality correction — 2026-12-21
+
+- Exact SHA `4c46c03d0a2949be06c506684807f87aa36df027` passed the full SQLite PHPUnit suite: 1,574 tests, 18,574 assertions, 13 skipped; the four SQLite workflow regression tests also passed.
+- MySQL 8.4 full Laravel suite passed on the same SHA; dependency/security audit passed on the same SHA.
+- The tests workflow still ended in failure only at `vp check --no-fmt`: the three finance-only AssetCard price fields were sibling JSX elements inside one conditional without a fragment. Added a JSX fragment around those fields; no authorization or business logic changed.
+- Exact new-SHA static, TypeScript/frontend, SQLite, MySQL and dependency-audit reruns are pending.
+- `development` and `main` remain untouched; PR #174 remains Draft and unmerged.

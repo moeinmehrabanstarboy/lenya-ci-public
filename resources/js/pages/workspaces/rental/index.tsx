@@ -299,15 +299,17 @@ function AssetCard({
                             <Input id={`rental-asset-category-${asset.id}`} value={edit.data.category} onChange={(event) => edit.setData('category', event.target.value)} />
                         </Field>
                         {canManageFinance && (
-                        <Field label="نرخ روزانه" htmlFor={`rental-asset-rate-${asset.id}`} error={edit.errors.daily_rate}>
-                            <Input id={`rental-asset-rate-${asset.id}`} inputMode="decimal" dir="ltr" value={edit.data.daily_rate} onChange={(event) => edit.setData('daily_rate', event.target.value)} />
-                        </Field>
-                        <Field label="سپرده" htmlFor={`rental-asset-deposit-${asset.id}`} error={edit.errors.security_deposit_amount}>
-                            <Input id={`rental-asset-deposit-${asset.id}`} inputMode="decimal" dir="ltr" value={edit.data.security_deposit_amount} onChange={(event) => edit.setData('security_deposit_amount', event.target.value)} />
-                        </Field>
-                        <Field label="هزینه تأخیر روزانه" htmlFor={`rental-asset-late-${asset.id}`} error={edit.errors.late_fee_per_day}>
-                            <Input id={`rental-asset-late-${asset.id}`} inputMode="decimal" dir="ltr" value={edit.data.late_fee_per_day} onChange={(event) => edit.setData('late_fee_per_day', event.target.value)} />
-                        </Field>
+                            <>
+                                <Field label="نرخ روزانه" htmlFor={`rental-asset-rate-${asset.id}`} error={edit.errors.daily_rate}>
+                                    <Input id={`rental-asset-rate-${asset.id}`} inputMode="decimal" dir="ltr" value={edit.data.daily_rate} onChange={(event) => edit.setData('daily_rate', event.target.value)} />
+                                </Field>
+                                <Field label="سپرده" htmlFor={`rental-asset-deposit-${asset.id}`} error={edit.errors.security_deposit_amount}>
+                                    <Input id={`rental-asset-deposit-${asset.id}`} inputMode="decimal" dir="ltr" value={edit.data.security_deposit_amount} onChange={(event) => edit.setData('security_deposit_amount', event.target.value)} />
+                                </Field>
+                                <Field label="هزینه تأخیر روزانه" htmlFor={`rental-asset-late-${asset.id}`} error={edit.errors.late_fee_per_day}>
+                                    <Input id={`rental-asset-late-${asset.id}`} inputMode="decimal" dir="ltr" value={edit.data.late_fee_per_day} onChange={(event) => edit.setData('late_fee_per_day', event.target.value)} />
+                                </Field>
+                            </>
                         )}
                         <Field label="محل نگهداری" htmlFor={`rental-asset-location-${asset.id}`}>
                             <Input id={`rental-asset-location-${asset.id}`} value={edit.data.location} onChange={(event) => edit.setData('location', event.target.value)} />
