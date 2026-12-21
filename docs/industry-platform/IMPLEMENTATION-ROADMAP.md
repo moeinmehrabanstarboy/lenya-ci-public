@@ -125,7 +125,7 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Apply operational/contact and finance column-level access rules to the printable contract and CSV export.
 - [x] Add streamed, branch-scoped, bounded (maximum 366 days) contract CSV export with spreadsheet-formula text hardening.
 - [ ] Add customer-facing booking calendar and full-range date navigation.
-- [ ] Add rental reporting for utilization, asset availability, overdue contracts and maintenance windows.
+- [x] Provide branch-scoped bounded Rental CSV exports for contract snapshots, utilization/asset availability, maintenance windows and overdue active contracts; the overdue export excludes customer identifiers, notes and financial amounts, uses the organization-local report date, formula-safe CSV cells and private/no-store headers.
 - [ ] Add contract signature workflow only after an approved electronic-signature provider and legal requirements are documented; the current print form has blank manual signature lines only.
 - [ ] Complete branch-safe cross-branch asset transfer using the existing approved branch-transfer workflow, without bypassing stock/financial authorization.
 
