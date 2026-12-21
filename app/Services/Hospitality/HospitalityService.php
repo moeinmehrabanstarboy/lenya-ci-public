@@ -59,6 +59,7 @@ class HospitalityService
         bool $write = false,
     ): array {
         $tenant = $this->currentTenant->require();
+        $shouldLock = $write && DB::transactionLevel() > 0;
 
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
         if ($write && DB::transactionLevel() > 0) {
@@ -66,11 +67,15 @@ class HospitalityService
         }
         $account = $accountQuery->first(['disabled_at']);
         $accountIsEnabled = $account !== null && $account->disabled_at === null;
-        $tenantMembershipIsActive = $accountIsEnabled && DB::table('tenant_user')
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembershipIsActive = $accountIsEnabled
+            && $tenantMembershipQuery->first(['user_id']) !== null;
 
         if (! $tenantMembershipIsActive) {
             throw new AuthorizationException('عضویت فعال در Tenant برای عملیات اقامتگاه لازم است.');
@@ -80,58 +85,73 @@ class HospitalityService
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId);
 
-        if ($write) {
+        if ($shouldLock) {
             $workspaceQuery->lockForUpdate();
         }
 
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
-        $organization = DB::table('organizations')
+        $organizationQuery = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('business_type', self::BUSINESS_TYPES)
-            ->where('status', 'active')
-            ->first();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $organizationQuery->lockForUpdate();
+        }
+        $organization = $organizationQuery->first();
 
         abort_unless($organization, 404, 'Hospitality operations are not enabled for this workspace.');
 
-        $branch = DB::table('branches')
+        $branchQuery = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $branchId)
-            ->where('status', 'active')
-            ->first();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $branchQuery->lockForUpdate();
+        }
+        $branch = $branchQuery->first();
 
         abort_unless($branch, 404);
 
-        $membership = DB::table('workspace_user')
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first();
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace برای عملیات اقامتگاه لازم است.');
         }
 
-        $hasAnyBranchMembership = DB::table('branch_memberships')
+        $anyBranchMembershipQuery = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $anyBranchMembershipQuery->lockForUpdate();
+        }
+        $hasAnyBranchMembership = $anyBranchMembershipQuery->first(['id']) !== null;
 
-        $branchMembership = DB::table('branch_memberships')
+        $branchMembershipQuery = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $branchMembershipQuery->lockForUpdate();
+        }
+        $branchMembership = $branchMembershipQuery->first();
 
-        $organizationManager = DB::table('branch_memberships as membership')
+        $organizationManagerQuery = DB::table('branch_memberships as membership')
             ->join('branches', function ($join): void {
                 $join->on('branches.id', '=', 'membership.branch_id')
                     ->on('branches.tenant_id', '=', 'membership.tenant_id')
@@ -142,8 +162,11 @@ class HospitalityService
             ->where('membership.user_id', $actor->getKey())
             ->where('membership.role', 'organization_manager')
             ->where('membership.status', 'active')
-            ->where('branches.organization_id', $organization->id)
-            ->exists();
+            ->where('branches.organization_id', $organization->id);
+        if ($shouldLock) {
+            $organizationManagerQuery->lockForUpdate();
+        }
+        $organizationManager = $organizationManagerQuery->first() !== null;
 
         $role = (string) $membership->role;
         $workspaceWideRole = in_array($role, ['owner', 'admin', 'manager'], true)
