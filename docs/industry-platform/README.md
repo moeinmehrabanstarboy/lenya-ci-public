@@ -160,3 +160,8 @@ Insurance settings remain administrative: they can require references to insurer
 - These are the exact numeric inputs consumed by the shared `Decimal` calculations in bakery waste limits, MDF waste ceilings and stone measurement checks. This prevents exponent notation and excess fractional precision from reaching the decimal parser as apparently valid generic numeric input.
 - The generic manufacturing actual-output gate was separately converted from floating-point comparison to exact `Decimal::compare` in 1.25.1.
 - No valuation policy, stock movement, ledger posting or migration was changed. Regression tests remain deferred to final validation.
+
+
+### Manufacturing module handoff in 1.26.0
+
+General manufacturing workspaces can optionally require a completed order from Lenya's Manufacturing module before releasing a generic production job. The reference must match the same branch, product name, SKU and exact produced quantity. This is a read-only handoff; all stock and accounting effects remain in Manufacturing.

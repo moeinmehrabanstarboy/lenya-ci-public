@@ -124,3 +124,12 @@ All settings are data-only, bounded and optional by default. Insurance records a
 - These are the exact numeric inputs consumed by the shared `Decimal` calculations in bakery waste limits, MDF waste ceilings and stone measurement checks. This prevents exponent notation and excess fractional precision from reaching the decimal parser as apparently valid generic numeric input.
 - The generic manufacturing actual-output gate was separately converted from floating-point comparison to exact `Decimal::compare` in 1.25.1.
 - No valuation policy, stock movement, ledger posting or migration was changed. Regression tests remain deferred to final validation.
+
+
+## Profile handoff traceability — Industry Pack 1.26.0
+
+| Workspace profile | Source/target module | Server-enforced boundary |
+|---|---|---|
+| `industrial.workshop` | `general_manufacturing.production` → Manufacturing orders | optional completed-order reference before release; same tenant/Workspace/branch, product name/SKU and exact produced quantity |
+
+The Industry Workflow reads the Manufacturing order only. Manufacturing retains sole ownership of stock, WIP and accounting effects.

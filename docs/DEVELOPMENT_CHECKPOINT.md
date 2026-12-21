@@ -2814,3 +2814,18 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No tests or validation commands were executed. The relevant Unit/Feature suites remain scheduled for the single final validation phase.
 - No change to `development` or `main`; no integration actions.
 - Next: inspect remaining exact-decimal inputs and their validation contracts, then continue safe operational integration work. Leave all consolidated tests until development is complete.
+
+
+## General manufacturing → Manufacturing module release handoff — Industry Pack 1.26.0
+
+- Active branch: `feature/lenya-industry-pack-platform`. Source HEAD before this checkpoint update: `9617b1a8e49562989ab3c764efc6c8cc617437ca`. The implementation was committed in `c8aa16601d2accdbaffa12aa4bb1bfd86ea71cbd`; the test-method boundary correction is `9617b1a8e49562989ab3c764efc6c8cc617437ca`.
+- Trusted manifest version advanced from `1.25.2` to `1.26.0`.
+- Added `require_completed_manufacturing_order_before_release` to `general_manufacturing.production`; default is false, preserving existing Workspaces.
+- When enabled, a generic production job cannot move to `released` unless its `manufacturing_order_reference` resolves to a completed `manufacturing_production_orders` record in the same tenant, Workspace and branch, with a non-null completion timestamp.
+- The handoff additionally checks the referenced Manufacturing product name and SKU against the Industry Workflow record, and compares the exact completed quantity with `actual_quantity` through the shared `Decimal::compare` helper. It rejects missing, cross-branch, incomplete, wrong-product/SKU and quantity-mismatched references.
+- This is a read-only reference bridge. Manufacturing remains the sole owner of material reservations, material consumption, finished-goods receipts, WIP and ledger effects; the Industry Workflow does not create a second stock movement or financial posting.
+- Added Unit default coverage and a Feature regression fixture covering the invalid reference classes and a successful completed same-branch order. These tests are authored but **not executed**.
+- Application/test files changed: `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`, `app/Support/IndustryPacks/IndustryPackSettingsSchemaRegistry.php`, `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`, `tests/Unit/IndustryPacks/IndustryPackRegistryTest.php`, `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`, `config/industry-packs.php`. No database migration was added.
+- Observed protected refs: `development=abdd55484c8502d63508554e6a93f324cce50d04`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. PR #174 remains open/Draft/unmerged. No merge, rebase, cherry-pick, force-push or PR state change.
+- Consolidated SQLite/PHPUnit, formatter/static, frontend, MySQL 8.4 migration/rollback-reapply, dependency/security and WAMP/browser validation remain deferred to the final stage.
+- Next: continue checking safe serial/lot/product traceability and any industry-specific stock handoffs while preserving the single-owner Operations/Manufacturing posting boundaries.

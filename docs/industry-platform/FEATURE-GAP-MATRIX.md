@@ -132,3 +132,11 @@ The Rental read model omits money fields without `finance.view`/`finance.manage`
 The branch now has additional server-owned settings schemas for car wash, after-sales, stone processing, print/copy, HVAC, catering, general manufacturing and contracting, plus one consolidated insurance-administration schema. These apply optional reference/evidence gates at the relevant lifecycle transitions. Defaults preserve earlier workflows.
 
 Insurance controls cover policy issuance evidence (insurer quote and commission-policy references), policy activation (policy and optional installment-plan reference), and claim submission/closure (documentation and insurer decision references). The work does not calculate premiums, coverage, underwriting or payouts.
+
+
+## Industry Pack 1.26.0 — Manufacturing handoff
+
+- Generic `industrial.workshop` / `industrial.production_unit` production workflows can optionally require a completed order from the existing Manufacturing module before release.
+- The server resolves by order number within the exact tenant, Workspace and branch; checks completion timestamp/state, product name, SKU and exact produced quantity.
+- This connects the workflow lifecycle without duplicating Manufacturing's reservations, material consumption, finished-goods receipt, WIP or ledger postings.
+- The control is off by default. No migration or new inventory/accounting side effect is introduced.

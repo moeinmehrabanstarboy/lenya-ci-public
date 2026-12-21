@@ -240,3 +240,15 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - These are the exact numeric inputs consumed by the shared `Decimal` calculations in bakery waste limits, MDF waste ceilings and stone measurement checks. This prevents exponent notation and excess fractional precision from reaching the decimal parser as apparently valid generic numeric input.
 - The generic manufacturing actual-output gate was separately converted from floating-point comparison to exact `Decimal::compare` in 1.25.1.
 - No valuation policy, stock movement, ledger posting or migration was changed. Regression tests remain deferred to final validation.
+
+
+## Industry Pack 1.26.0 — General Manufacturing handoff acceptance
+
+- When disabled (default), generic production release behavior is unchanged.
+- When enabled, `manufacturing_order_reference` and `manufacturing_product_sku` are required before release.
+- The referenced order must be `completed`, have a non-null `completed_at`, and match the active tenant, Workspace and branch.
+- The Manufacturing product's name and SKU must match the generic production job.
+- The exact `produced_quantity` from Manufacturing must equal the generic production job's `actual_quantity`; decimal comparison is exact and does not use binary floating point.
+- Missing, cross-branch, incomplete, wrong-product/SKU and different-quantity references are rejected. A valid completed same-branch reference permits release.
+- The handoff is read-only: no second stock receipt, material issue, WIP entry or ledger posting is emitted by Industry Workflow.
+- Regression tests are authored but not executed pending the final validation phase.

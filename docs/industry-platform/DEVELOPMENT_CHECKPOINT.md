@@ -1472,3 +1472,15 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No tests or validation commands were executed. The relevant Unit/Feature suites remain scheduled for the single final validation phase.
 - No change to `development` or `main`; no integration actions.
 - Next: inspect remaining exact-decimal inputs and their validation contracts, then continue safe operational integration work. Leave all consolidated tests until development is complete.
+
+
+## General manufacturing → Manufacturing module release handoff — 1.26.0
+
+- Source HEAD before this checkpoint update: `9617b1a8e49562989ab3c764efc6c8cc617437ca`; trusted pack version: `1.26.0`.
+- Added opt-in `require_completed_manufacturing_order_before_release` to the existing `general_manufacturing.production` schema (default false).
+- Generic production records now accept the Manufacturing order number and Manufacturing product SKU as allow-listed references. On release, the server verifies the referenced order is completed, has `completed_at`, belongs to the same tenant/Workspace/branch, matches the workflow's product name and SKU, and has `produced_quantity` exactly equal to `actual_quantity`.
+- Rejected cases are missing reference, other branch, non-completed order, wrong product/SKU and different produced quantity. The positive case requires a completed same-branch Manufacturing order with matching values.
+- The handoff reads Manufacturing data only; it performs no stock, WIP or ledger mutation. ManufacturingService remains the single owner of all manufacturing inventory/accounting effects.
+- Unit and Feature regression tests were authored and **not run**. No schema migration was needed.
+- No merge/rebase/cherry-pick/force-push; `development` and `main` remain untouched; PR #174 remains Draft/open/unmerged.
+- Continue with safe product/lot/serial traceability and other domain-specific stock handoffs; keep final validation for the last phase.

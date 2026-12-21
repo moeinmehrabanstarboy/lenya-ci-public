@@ -287,3 +287,13 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - These are the exact numeric inputs consumed by the shared `Decimal` calculations in bakery waste limits, MDF waste ceilings and stone measurement checks. This prevents exponent notation and excess fractional precision from reaching the decimal parser as apparently valid generic numeric input.
 - The generic manufacturing actual-output gate was separately converted from floating-point comparison to exact `Decimal::compare` in 1.25.1.
 - No valuation policy, stock movement, ledger posting or migration was changed. Regression tests remain deferred to final validation.
+
+
+## Delivered increment — Industry Pack 1.26.0: manufacturing order handoff
+
+1. Add the opt-in setting `require_completed_manufacturing_order_before_release` to generic manufacturing (off by default).
+2. Add allow-listed Manufacturing order number and product SKU reference fields to the general production workflow.
+3. On release, verify tenant/Workspace/branch ownership, completed state and timestamp, product name/SKU identity, and exact equality of Manufacturing `produced_quantity` and generic workflow `actual_quantity`.
+4. Keep the handoff read-only. Inventory receipts, material consumption, WIP and accounting continue to be performed only by the Manufacturing module.
+5. Add Unit/Feature regression coverage for defaults and rejected/accepted reference cases. Tests remain written but unexecuted.
+6. No database migration is required. Final exact-HEAD SQLite/MySQL/PHPUnit, static, frontend, security and browser validation remains open.
