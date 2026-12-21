@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
     Plus,
@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { normalizeLocale, translate } from '@/lib/locale';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
@@ -104,6 +106,9 @@ export default function PersonalFinanceTransactions({
     const [from, setFrom] = useState(filters.from);
     const [to, setTo] = useState(filters.to);
     const [reversingId, setReversingId] = useState<number | null>(null);
+    const locale = normalizeLocale(
+        usePage<{ locale?: string }>().props.locale,
+    );
     const idempotencyKey = useRef('');
     const form = useForm({
         type: 'expense' as 'income' | 'expense' | 'transfer',
@@ -123,6 +128,54 @@ export default function PersonalFinanceTransactions({
         icon: 'shapes',
         color: financialCategoryColors[0],
     });
+    const transactionValidation = useSmartFormValidation(
+        form.data,
+        {
+            amount: {
+                label: translate(locale, 'forms.field.amount'),
+                type: 'number',
+                required: true,
+                min: 0.0001,
+            },
+            financial_account_id: {
+                label: translate(locale, 'forms.field.financialAccount'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            destination_account_id: {
+                label: translate(locale, 'forms.field.destinationAccount'),
+                type: 'number',
+                integer: true,
+                required: form.data.type === 'transfer',
+                min: 1,
+            },
+            category_id: {
+                label: translate(locale, 'forms.field.category'),
+                type: 'number',
+                integer: true,
+                required: form.data.type !== 'transfer',
+                min: 1,
+            },
+            currency: {
+                label: translate(locale, 'forms.field.currency'),
+                required: true,
+                minLength: 3,
+                maxLength: 3,
+            },
+            occurred_at: {
+                label: translate(locale, 'forms.field.occurredAt'),
+                type: 'date',
+                required: true,
+            },
+            description: {
+                label: translate(locale, 'forms.field.description'),
+                maxLength: 255,
+            },
+        },
+        locale,
+    );
 
     const selectedSource = useMemo(
         () =>
@@ -170,6 +223,16 @@ export default function PersonalFinanceTransactions({
 
     const submitTransaction = (event: FormEvent) => {
         event.preventDefault();
+
+        if (!transactionValidation.validate()) {
+            document
+                .querySelector<HTMLElement>(
+                    '[aria-invalid="true"]:not([disabled])',
+                )
+                ?.focus();
+            return;
+        }
+
         if (!idempotencyKey.current) {
             idempotencyKey.current = crypto.randomUUID();
         }
@@ -189,6 +252,7 @@ export default function PersonalFinanceTransactions({
                     'personal-finance',
                     'financial.transaction.record',
                 );
+                transactionValidation.clearErrors();
                 idempotencyKey.current = '';
                 form.reset();
                 setShowForm(false);
@@ -284,6 +348,10 @@ export default function PersonalFinanceTransactions({
             category_id: '',
             destination_account_id: '',
         }));
+        form.clearErrors('category_id');
+        form.clearErrors('destination_account_id');
+        transactionValidation.clearFieldError('category_id');
+        transactionValidation.clearFieldError('destination_account_id');
     };
 
     return (
@@ -472,6 +540,19 @@ export default function PersonalFinanceTransactions({
                         onSubmit={submitTransaction}
                         className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3"
                     >
+                        {Object.keys(transactionValidation.errors).length > 0 ? (
+                            <ul
+                                id="transaction-validation-errors"
+                                role="alert"
+                                className="grid gap-1 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive sm:col-span-2 lg:col-span-3"
+                            >
+                                {Object.values(transactionValidation.errors).map(
+                                    (message, index) => (
+                                        <li key={index}>{message}</li>
+                                    ),
+                                )}
+                            </ul>
+                        ) : null}
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
                             نوع تراکنش
                             <FinanceSelect
@@ -521,11 +602,20 @@ export default function PersonalFinanceTransactions({
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
                             مبلغ
                             <MoneyInput
+                                id="transaction-amount"
                                 className="w-full"
                                 value={form.data.amount}
-                                onValueChange={(value) =>
-                                    form.setData('amount', value)
-                                }
+                                aria-invalid={Boolean(
+                                    transactionValidation.errors.amount ||
+                                    form.errors.amount,
+                                )}
+                                aria-describedby="transaction-validation-errors"
+                                onBlur={() => transactionValidation.validateField('amount')}
+                                onValueChange={(value) => {
+                                    form.setData('amount', value);
+                                    form.clearErrors('amount');
+                                    transactionValidation.clearFieldError('amount');
+                                }}
                                 currency={form.data.currency}
                                 min="0.0001"
                                 required
@@ -545,8 +635,19 @@ export default function PersonalFinanceTransactions({
                                         currency: account?.currency ?? '',
                                         destination_account_id: '',
                                     }));
+                                    form.clearErrors('financial_account_id');
+                                    form.clearErrors('destination_account_id');
+                                    form.clearErrors('currency');
+                                    transactionValidation.clearFieldError('financial_account_id');
+                                    transactionValidation.clearFieldError('destination_account_id');
+                                    transactionValidation.clearFieldError('currency');
                                 }}
                                 ariaLabel="حساب مبدا"
+                                ariaInvalid={Boolean(
+                                    transactionValidation.errors.financial_account_id ||
+                                    form.errors.financial_account_id,
+                                )}
+                                ariaDescribedBy="transaction-validation-errors"
                                 placeholder="انتخاب حساب مبدا"
                                 menuLabel="حساب‌های شما"
                                 emptyLabel="ابتدا یک حساب فعال ایجاد کنید."
@@ -569,13 +670,20 @@ export default function PersonalFinanceTransactions({
                                 حساب مقصد
                                 <FinanceSelect
                                     value={form.data.destination_account_id}
-                                    onValueChange={(value) =>
+                                    onValueChange={(value) => {
                                         form.setData(
                                             'destination_account_id',
                                             value,
-                                        )
-                                    }
+                                        );
+                                        form.clearErrors('destination_account_id');
+                                        transactionValidation.clearFieldError('destination_account_id');
+                                    }}
                                     ariaLabel="حساب مقصد"
+                                    ariaInvalid={Boolean(
+                                        transactionValidation.errors.destination_account_id ||
+                                        form.errors.destination_account_id,
+                                    )}
+                                    ariaDescribedBy="transaction-validation-errors"
                                     placeholder="انتخاب حساب مقصد"
                                     menuLabel="حساب‌های هم‌واحد"
                                     emptyLabel="حسابی با واحد پول مشابه موجود نیست."
@@ -596,14 +704,25 @@ export default function PersonalFinanceTransactions({
                                 />
                             </label>
                         ) : (
-                            <div className="min-w-0 sm:col-span-2 lg:col-span-3">
+                            <div
+                                className="min-w-0 sm:col-span-2 lg:col-span-3"
+                                role="group"
+                                aria-label="دسته‌بندی"
+                                aria-invalid={Boolean(
+                                    transactionValidation.errors.category_id ||
+                                    form.errors.category_id,
+                                )}
+                                aria-describedby="transaction-validation-errors"
+                            >
                                 <FinancialCategoryPicker
                                     categories={categoriesForType}
                                     type={form.data.type}
                                     value={form.data.category_id}
-                                    onChange={(value) =>
-                                        form.setData('category_id', value)
-                                    }
+                                    onChange={(value) => {
+                                        form.setData('category_id', value);
+                                        form.clearErrors('category_id');
+                                        transactionValidation.clearFieldError('category_id');
+                                    }}
                                     disabled={form.processing}
                                 />
                                 {!form.data.category_id && (
@@ -617,8 +736,14 @@ export default function PersonalFinanceTransactions({
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
                             واحد پول
                             <Input
+                                id="transaction-currency"
                                 value={form.data.currency}
                                 readOnly
+                                aria-invalid={Boolean(
+                                    transactionValidation.errors.currency ||
+                                    form.errors.currency,
+                                )}
+                                aria-describedby="transaction-validation-errors"
                                 placeholder="با انتخاب حساب تعیین می‌شود"
                                 required
                             />
@@ -626,27 +751,39 @@ export default function PersonalFinanceTransactions({
                         <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
                             تاریخ و زمان
                             <PersianDateInput
+                                id="transaction-occurred-at"
                                 type="datetime-local"
                                 value={form.data.occurred_at}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'occurred_at',
-                                        event.target.value,
-                                    )
-                                }
+                                aria-invalid={Boolean(
+                                    transactionValidation.errors.occurred_at ||
+                                    form.errors.occurred_at,
+                                )}
+                                aria-describedby="transaction-validation-errors"
+                                onBlur={() => transactionValidation.validateField('occurred_at')}
+                                onChange={(event) => {
+                                    form.setData('occurred_at', event.target.value);
+                                    form.clearErrors('occurred_at');
+                                    transactionValidation.clearFieldError('occurred_at');
+                                }}
                                 required
                             />
                         </label>
                         <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-3">
                             شرح (اختیاری)
                             <Input
+                                id="transaction-description"
                                 value={form.data.description}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'description',
-                                        event.target.value,
-                                    )
-                                }
+                                aria-invalid={Boolean(
+                                    transactionValidation.errors.description ||
+                                    form.errors.description,
+                                )}
+                                aria-describedby="transaction-validation-errors"
+                                onBlur={() => transactionValidation.validateField('description')}
+                                onChange={(event) => {
+                                    form.setData('description', event.target.value);
+                                    form.clearErrors('description');
+                                    transactionValidation.clearFieldError('description');
+                                }}
                                 maxLength={255}
                                 placeholder="شرح کوتاه تراکنش"
                             />
