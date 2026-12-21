@@ -5993,3 +5993,41 @@ Six tests were added for:
   - Print-layout, working-calendar, cheque-holder, cheque-transition, settlement-allocation and reversal forms still need a complete parity/field-feedback audit.
   - The comprehensive UX mission remains incomplete.
 - Next action: inspect cheque settlement allocation and holder-transfer forms, validate their dynamic rows and conditional transfer types against the controller/service, and preserve the existing financial document and audit flows. Keep tests and production build for the final phase.
+
+
+---
+
+## UX continuation checkpoint — cheque holder transfer and multi-document settlement forms — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Development HEAD at final source review: `707831a0f7ce7dd1a9b4f5cba07986f4db568051`.
+- Previous Checkpoint blob: `cd9a232b66f71125c0984e4053239202035756f7`.
+- Main/development comparison:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3572 commits ahead and 0 behind at this review.
+  - The newest commit was the repository Oxfmt formatting commit; it changed formatting in the cheque page only, and the validation logic remained present after re-reading.
+  - No writes were directed to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed in this slice:
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `resources/js/lib/locale.ts`
+- Delivered:
+  - Holder transfer now shows field-level validation for holder name, optional reference, transfer type and optional note. The name must differ from the current holder (or workspace name fallback), compared case-insensitively. The reference may contain at most four ASCII digits, matching the service's privacy rule.
+  - The outgoing-cheque transfer type is still forced to `endorsement`; incoming cheques retain the allowed choice between endorsement and custody. Existing `/cheques/{id}/holder` endpoint and service audit/history update remain unchanged.
+  - Multi-document cheque settlement now uses the shared validator for each dynamic row: document IDs must be positive integers and amounts must be positive numbers within the configured currency precision (up to 16 integer digits and the account's exact decimal scale).
+  - Row-count validation mirrors the controller/service range of 2–20 allocations. Duplicate documents are identified and reported on the corresponding document selector; the server's `distinct` rule remains authoritative.
+  - Every document and amount input has a unique, transaction-scoped ID and accessible field error. Count errors are attached to a focusable group; aggregate allocation errors are programmatically associated with the amount inputs.
+  - Exact sum comparison remains in integer `BigInt` units at the actual currency precision. The submit action still requires the allocation total to equal the cheque amount exactly; no rounding or float-based financial calculation was introduced.
+  - Existing `/cheques/{id}/settle-allocations` endpoint and the server service's document ownership, status, same-branch/same-currency, remaining-balance, payroll access, ledger payment, cheque status and audit checks remain untouched.
+  - Added translated allocation sum and unique-document validation messages for Persian, English, Chinese, French and Russian.
+- Source verification:
+  - Re-read the cheque page, locale dictionary, WorkspaceChequeController and ChequeManagementService from GitHub after the Oxfmt commit.
+  - Confirmed dynamic shared-validation schema, 2–20 row limits, positive IDs, decimal precision parity, unique document detection, exact BigInt sum, row-level ARIA/error wiring, summary linkage, unchanged settlement endpoint and existing server ledger/audit flow.
+  - Static duplicate-ID scan and locale comma scan passed; all new locale message keys are present in five languages.
+  - This was source inspection only; compilation and runtime behavior are not claimed.
+- Test/build status:
+  - No tests, type-check, lint, formatter command, production build, migrations, browser interaction checks, accessibility scan, security audit or CI were run. The consolidated test/build phase remains deferred as requested.
+- Remaining:
+  - Reverse-settlement form, print-layout form, working-calendar settings, cheque transitions and cheque filters still need a complete server-rule and field-feedback audit.
+  - The overall comprehensive UX mission remains incomplete.
+- Next action: inspect the cheque reversal reason and print-layout/working-calendar forms, connect the shared validator and field errors to the existing endpoints, and preserve ledger reversal and audit behavior. Keep all tests for the final consolidated phase.
