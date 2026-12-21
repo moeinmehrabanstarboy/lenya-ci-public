@@ -32,4 +32,8 @@ void test('dashboard uses the selected locale for labels, direction, numbers, se
     assert.match(dashboard, /buildShortcutGroups\(workspace, canCreateWorkspace, locale\)/);
     assert.doesNotMatch(dashboard, /toLocaleLowerCase\('fa-IR'\)/);
     assert.doesNotMatch(dashboard, /dir="rtl"/);
+    assert.match(dashboard, /dashboard\.workspace\.filterAll/);
+    assert.match(dashboard, /dashboard\.workspace\.filterCommercial/);
+    assert.match(dashboard, /dashboard\.profile\.activityAria/);
+    assert.doesNotMatch(dashboard, /label: '[\u0600-\u06FF]/);
 });

@@ -200,7 +200,7 @@ function WorkspaceGroup({
                     </p>
                 </div>
                 <span className="dashboard-count-pill">
-                    {translate(locale, 'dashboard.workspace.groupEmpty', { title: '' }).length === 0 ? '' : `${new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(workspaces.length)} ${translate(locale, 'dashboard.workspace.unit')}`}
+                    `${new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(workspaces.length)} ${translate(locale, 'dashboard.workspace.unit')}`
                 </span>
             </div>
 
@@ -1004,10 +1004,10 @@ export default function Dashboard() {
         label: string;
         count: number;
     }[] = [
-        { value: 'all', label: 'همه فضاهای کسب‌وکاری', count: business.length },
+        { value: 'all', label: translate(locale, 'dashboard.workspace.filterAll'), count: business.length },
         {
             value: 'commercial',
-            label: 'تجاری',
+            label: translate(locale, 'dashboard.workspace.filterCommercial'),
             count: business.filter(
                 (workspace) =>
                     (workspace.workspaceProfileFamily ??
@@ -1017,12 +1017,12 @@ export default function Dashboard() {
         },
         {
             value: 'industrial',
-            label: 'صنعتی',
+            label: translate(locale, 'dashboard.workspace.filterIndustrial'),
             count: familyWorkspaces.industrial.length,
         },
         {
             value: 'contracting',
-            label: 'پیمانکاری',
+            label: translate(locale, 'dashboard.workspace.filterContracting'),
             count: business.filter(
                 (workspace) =>
                     (workspace.workspaceProfileFamily ??
@@ -1031,7 +1031,7 @@ export default function Dashboard() {
         },
         {
             value: 'shared',
-            label: 'مشارکتی',
+            label: translate(locale, 'dashboard.workspace.filterShared'),
             count: collaborativeBusiness.length,
         },
     ];
@@ -1045,7 +1045,7 @@ export default function Dashboard() {
             >
                 <section
                     className="dashboard-profile-activity-grid"
-                    aria-label="پروفایل شخصی و تقویم فعالیت"
+                    aria-label={translate(locale, 'dashboard.profile.activityAria')}
                 >
                     <PersonalProfileCard
                         locale={locale}
@@ -1186,7 +1186,7 @@ export default function Dashboard() {
                                 className="dashboard-results-count"
                                 aria-live="polite"
                             >
-                                {translate(locale, 'dashboard.workspace.resultPrefix', { count: localeNumber.format(visibleWorkspaceCount) })}{' '}
+                                {translate(locale, 'dashboard.workspace.resultPrefix')}{' '}
                                 <strong>
                                     {visibleWorkspaceCount.toLocaleString(locale === 'fa' ? 'fa-IR' : locale)}
                                 </strong>{' '}
