@@ -47,3 +47,27 @@ void test('platform administration and unauthenticated pages are excluded from c
     assert.match(client, /name\.startsWith\('articles\/'\)/);
     assert.match(client, /page\.props\.auth\?\.user/);
 });
+
+
+void test('Customer 360 feature adoption is consent-gated and exposes only structured usage metadata', () => {
+    const customer = read(
+        'resources/js/pages/admin/intelligence/customer.tsx',
+    );
+    const metrics = read(
+        'app/Services/PlatformIntelligence/PlatformIntelligenceMetrics.php',
+    );
+    const catalog = read(
+        'app/Support/PlatformIntelligence/PlatformFeatureCatalog.php',
+    );
+
+    assert.ok(customer.includes('data.analytics_consent'));
+    assert.ok(customer.includes('data.feature_usage_summary'));
+    assert.ok(customer.includes('data.feature_usage.map'));
+    assert.ok(customer.includes('data.unknown_features'));
+    assert.ok(customer.includes('ثبت نشدن» به معنی اثبات'));
+    assert.ok(metrics.includes("->where('event_name', 'feature.used')"));
+    assert.ok(metrics.includes("'feature_usage_status' => $analyticsConsentEnabled ? 'partial' : 'consent_required'"));
+    assert.ok(metrics.includes('PlatformFeatureCatalog::keys()'));
+    assert.ok(catalog.includes("'workspace.branch.create'"));
+    assert.ok(catalog.includes("'financial.transaction.record'"));
+});
