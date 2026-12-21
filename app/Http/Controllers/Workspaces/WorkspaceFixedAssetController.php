@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\FixedAsset;
 use App\Models\FixedAssetEvent;
+use App\Models\FixedAssetStocktake;
+use App\Models\FixedAssetStocktakeEvent;
+use App\Models\FixedAssetStocktakeItem;
 use App\Models\Workspace;
 use App\Services\FixedAssets\WorkspaceFixedAssetService;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -264,6 +267,234 @@ final class WorkspaceFixedAssetController extends Controller
             'canManage' => $canManage,
             'canManageWorkspaceWide' => $branchScope === null && $canManage,
         ]);
+    }
+
+    public function stocktakes(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): Response {
+        $tenant = $currentTenant->require();
+        abort_unless(! $workspace->isArchived(), 404);
+        $authorization->assertCanView($workspace, $tenant, $request->user());
+        $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $viewerBranchIds = $branchScope === null
+            ? []
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $request->user()->getKey())
+                ->where('role', 'viewer')
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+        $manageableBranchScope = $branchScope === null
+            ? null
+            : array_values(array_diff($branchScope, $viewerBranchIds));
+        $canManageFinance = $authorization->canManage($workspace, $tenant, $request->user());
+        $branches = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->when($manageableBranchScope !== null, fn ($query) => $query->whereIn('id', $manageableBranchScope))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $stocktakes = FixedAssetStocktake::query()
+            ->with(['branch:id,name', 'creator:id,name'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->orderByDesc('started_at')
+            ->limit(100)
+            ->get()
+            ->map(static fn (FixedAssetStocktake $stocktake): array => [
+                'id' => (int) $stocktake->getKey(),
+                'title' => $stocktake->title,
+                'branchId' => (int) $stocktake->branch_id,
+                'branchName' => $stocktake->branch?->name,
+                'status' => $stocktake->status,
+                'assetCount' => (int) $stocktake->asset_count,
+                'countedCount' => (int) $stocktake->counted_count,
+                'foundCount' => (int) $stocktake->found_count,
+                'missingCount' => (int) $stocktake->missing_count,
+                'startedAt' => $stocktake->started_at?->toIso8601String(),
+                'completedAt' => $stocktake->completed_at?->toIso8601String(),
+                'createdBy' => $stocktake->creator?->name,
+                'canManage' => $canManageFinance
+                    && ($manageableBranchScope === null
+                        || in_array((int) $stocktake->branch_id, $manageableBranchScope, true)),
+            ])->values();
+
+        return Inertia::render('workspaces/fixed-assets/stocktakes/index', [
+            'workspace' => ['id' => (int) $workspace->getKey(), 'name' => (string) $workspace->name],
+            'branches' => $branches->map(static fn (Branch $branch): array => [
+                'id' => (int) $branch->getKey(),
+                'name' => (string) $branch->name,
+            ])->all(),
+            'stocktakes' => $stocktakes->all(),
+            'canCreate' => $canManageFinance && ($manageableBranchScope === null || $manageableBranchScope !== []),
+        ]);
+    }
+
+    public function showStocktake(
+        Request $request,
+        Workspace $workspace,
+        FixedAssetStocktake $stocktake,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): Response {
+        $tenant = $currentTenant->require();
+        abort_unless(! $workspace->isArchived(), 404);
+        $authorization->assertCanView($workspace, $tenant, $request->user());
+        $session = FixedAssetStocktake::query()
+            ->with(['branch:id,name', 'creator:id,name'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($stocktake->getKey())
+            ->firstOrFail();
+        $authorization->assertCanAccessBranch($workspace, $tenant, $request->user(), (int) $session->branch_id);
+
+        $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $viewer = $branchScope !== null && DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $session->branch_id)
+            ->where('user_id', $request->user()->getKey())
+            ->where('role', 'viewer')
+            ->where('status', 'active')
+            ->exists();
+        $canManage = $authorization->canManage($workspace, $tenant, $request->user()) && ! $viewer;
+
+        $items = FixedAssetStocktakeItem::query()
+            ->with(['counter:id,name', 'observedCustodian:id,name'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('stocktake_id', $session->getKey())
+            ->orderBy('asset_code_snapshot')
+            ->paginate(50)
+            ->withQueryString()
+            ->through(static fn (FixedAssetStocktakeItem $item): array => [
+                'id' => (int) $item->getKey(),
+                'assetId' => (int) $item->fixed_asset_id,
+                'assetCode' => $item->asset_code_snapshot,
+                'assetName' => $item->asset_name_snapshot,
+                'recordedStatus' => $item->recorded_status_snapshot,
+                'result' => $item->result,
+                'observedCondition' => $item->observed_condition,
+                'observedLocation' => $item->observed_location,
+                'observedCustodianName' => $item->observedCustodian?->name,
+                'notes' => $item->notes,
+                'revision' => (int) $item->revision,
+                'countedAt' => $item->counted_at?->toIso8601String(),
+                'counter' => $item->counter?->name,
+            ]);
+
+        $events = FixedAssetStocktakeEvent::query()
+            ->with('actor:id,name')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('stocktake_id', $session->getKey())
+            ->orderByDesc('revision')
+            ->limit(40)
+            ->get()
+            ->map(static fn (FixedAssetStocktakeEvent $event): array => [
+                'id' => (int) $event->getKey(),
+                'revision' => (int) $event->revision,
+                'type' => $event->event_type,
+                'payload' => $event->payload ?? [],
+                'createdAt' => $event->created_at?->toIso8601String(),
+                'actor' => $event->actor?->name ?? 'سامانه',
+            ])->values();
+
+        return Inertia::render('workspaces/fixed-assets/stocktakes/show', [
+            'workspace' => ['id' => (int) $workspace->getKey(), 'name' => (string) $workspace->name],
+            'stocktake' => [
+                'id' => (int) $session->getKey(),
+                'title' => $session->title,
+                'branchId' => (int) $session->branch_id,
+                'branchName' => $session->branch?->name,
+                'status' => $session->status,
+                'assetCount' => (int) $session->asset_count,
+                'countedCount' => (int) $session->counted_count,
+                'foundCount' => (int) $session->found_count,
+                'missingCount' => (int) $session->missing_count,
+                'revision' => (int) $session->revision,
+                'startedAt' => $session->started_at?->toIso8601String(),
+                'completedAt' => $session->completed_at?->toIso8601String(),
+                'createdBy' => $session->creator?->name,
+                'notes' => $session->notes,
+            ],
+            'items' => $items,
+            'events' => $events->all(),
+            'canManage' => $canManage,
+        ]);
+    }
+
+    public function storeStocktake(
+        Request $request,
+        Workspace $workspace,
+        WorkspaceFixedAssetService $assets,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'branch_id' => ['required', 'integer', 'min:1'],
+            'title' => ['required', 'string', 'max:160'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $stocktake = $assets->createStocktake($workspace, $request->user(), $validated);
+
+        return redirect()->route('workspaces.fixed-assets.stocktakes.show', [
+            'workspace' => $workspace->getKey(),
+            'stocktake' => $stocktake->getKey(),
+        ])->with('status', 'fixed-asset-stocktake-created');
+    }
+
+    public function countStocktakeItem(
+        Request $request,
+        Workspace $workspace,
+        FixedAssetStocktake $stocktake,
+        FixedAssetStocktakeItem $item,
+        WorkspaceFixedAssetService $assets,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'result' => ['required', 'in:found,missing'],
+            'observed_condition' => ['required_if:result,found', 'nullable', 'in:good,fair,damaged,maintenance'],
+            'observed_location' => ['nullable', 'string', 'max:160'],
+            'observed_custodian_user_id' => ['nullable', 'integer', 'min:1'],
+            'notes' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $assets->recordStocktakeItem($workspace, $stocktake, $item, $request->user(), $validated);
+
+        return back()->with('status', 'fixed-asset-stocktake-item-counted');
+    }
+
+    public function completeStocktake(
+        Request $request,
+        Workspace $workspace,
+        FixedAssetStocktake $stocktake,
+        WorkspaceFixedAssetService $assets,
+    ): RedirectResponse {
+        $assets->completeStocktake($workspace, $stocktake, $request->user());
+
+        return back()->with('status', 'fixed-asset-stocktake-completed');
+    }
+
+    public function cancelStocktake(
+        Request $request,
+        Workspace $workspace,
+        FixedAssetStocktake $stocktake,
+        WorkspaceFixedAssetService $assets,
+    ): RedirectResponse {
+        $validated = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+        $assets->cancelStocktake($workspace, $stocktake, $request->user(), $validated['reason']);
+
+        return back()->with('status', 'fixed-asset-stocktake-cancelled');
     }
 
     public function store(Request $request, Workspace $workspace, WorkspaceFixedAssetService $assets): RedirectResponse

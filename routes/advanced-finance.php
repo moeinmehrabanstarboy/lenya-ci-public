@@ -34,6 +34,26 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('asset')
             ->middleware(['workspace.module:finance', 'throttle:10,1'])
             ->name('workspaces.fixed-assets.verify');
+        Route::get('/fixed-assets/stocktakes', [WorkspaceFixedAssetController::class, 'stocktakes'])
+            ->name('workspaces.fixed-assets.stocktakes.index');
+        Route::post('/fixed-assets/stocktakes', [WorkspaceFixedAssetController::class, 'storeStocktake'])
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.fixed-assets.stocktakes.store');
+        Route::get('/fixed-assets/stocktakes/{stocktake}', [WorkspaceFixedAssetController::class, 'showStocktake'])
+            ->whereNumber('stocktake')
+            ->name('workspaces.fixed-assets.stocktakes.show');
+        Route::patch('/fixed-assets/stocktakes/{stocktake}/items/{item}', [WorkspaceFixedAssetController::class, 'countStocktakeItem'])
+            ->whereNumber('stocktake')->whereNumber('item')
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.fixed-assets.stocktakes.items.update');
+        Route::post('/fixed-assets/stocktakes/{stocktake}/complete', [WorkspaceFixedAssetController::class, 'completeStocktake'])
+            ->whereNumber('stocktake')
+            ->middleware(['workspace.module:finance', 'throttle:5,1'])
+            ->name('workspaces.fixed-assets.stocktakes.complete');
+        Route::post('/fixed-assets/stocktakes/{stocktake}/cancel', [WorkspaceFixedAssetController::class, 'cancelStocktake'])
+            ->whereNumber('stocktake')
+            ->middleware(['workspace.module:finance', 'throttle:5,1'])
+            ->name('workspaces.fixed-assets.stocktakes.cancel');
 
         Route::get('/cheques', [WorkspaceChequeController::class, 'index'])
             ->name('workspaces.cheques.index');
