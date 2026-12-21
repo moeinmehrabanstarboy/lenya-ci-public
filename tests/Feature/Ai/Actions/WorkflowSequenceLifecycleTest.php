@@ -366,6 +366,41 @@ final class WorkflowSequenceLifecycleTest extends TestCase
         }
     }
 
+
+    public function test_action_workflow_preview_rejects_disabled_account_and_inactive_tenant_membership(): void
+    {
+        [$tenant, $workspace, $context] = $this->createBusinessContext();
+        $staleOwner = User::query()->findOrFail($context['user']->getKey());
+        $context['user'] = $staleOwner;
+
+        DB::table('users')
+            ->where('id', $staleOwner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(AiActionWorkflowService::class)->previewPlan(
+            $this->dependentProjectPlan(),
+            $context,
+        );
+    }
+
+    public function test_action_workflow_preview_rejects_inactive_tenant_membership_even_if_workspace_pivot_is_active(): void
+    {
+        [$tenant, $workspace, $context] = $this->createBusinessContext();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $context['user']->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+        app(AiActionWorkflowService::class)->previewPlan(
+            $this->dependentProjectPlan(),
+            $context,
+        );
+    }
+
+
     /** @return array{steps: list<array<string, mixed>>} */
     private function dependentProjectPlan(): array
     {
