@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -317,11 +317,19 @@ export default function SmsIndex({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--sms mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header>
-                    <h1 className="text-2xl font-bold">پنل پیامک</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name}
-                    </p>
+                <header className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h1 className="text-2xl font-bold">پنل پیامک</h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {workspace.name}
+                        </p>
+                    </div>
+                    <Link
+                        href={'/workspaces/' + workspace.id + '/integrations/health'}
+                        className="inline-flex items-center rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                    >
+                        سلامت یکپارچگی‌ها
+                    </Link>
                 </header>
                 {flash?.success ? (
                     <p
