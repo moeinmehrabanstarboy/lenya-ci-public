@@ -200,42 +200,52 @@ class FinancialAccountAuthorization
 
         abort_unless(! $workspace->isArchived(), 404);
 
-        $tenantMembershipIsActive = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $user->getKey())
-            ->where('status', 'active')
-            ->exists();
+        $shouldLock = DB::transactionLevel() > 0;
 
+        // Keep account and membership authorization stable for the whole
+        // financial transaction. Query concrete rows instead of locking an
+        // EXISTS subquery, because only a row SELECT can hold the membership lock.
         $accountQuery = DB::table('users')
             ->where('id', $user->getKey());
-
-        // Financial mutations and any permission check inside their
-        // transaction must observe a stable account state until commit.
-        if (DB::transactionLevel() > 0) {
+        if ($shouldLock) {
             $accountQuery->lockForUpdate();
         }
-
         $account = $accountQuery->first(['disabled_at']);
-        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+        if (! $account || $account->disabled_at !== null) {
+            throw new AuthorizationException(
+                'An enabled account with an active Tenant membership is required to access financial information.',
+            );
+        }
 
-        if (! $tenantMembershipIsActive || ! $accountIsEnabled) {
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembership = $tenantMembershipQuery->first(['user_id']);
+        if (! $tenantMembership) {
             throw new AuthorizationException(
                 'An active Tenant membership is required to access financial information.',
             );
         }
 
-        $membership = $workspace->users()
-            ->whereKey($user->getKey())
-            ->wherePivot('tenant_id', $tenant->getKey())
-            ->wherePivot('status', 'active')
-            ->first();
-
+        $workspaceMembershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $workspaceMembershipQuery->lockForUpdate();
+        }
+        $membership = $workspaceMembershipQuery->first(['role']);
         if (! $membership) {
             throw new AuthorizationException(
                 'An active Workspace membership is required to access financial information.'
             );
         }
 
-        return (string) $membership->pivot->role;
+        return (string) $membership->role;
     }
 }
