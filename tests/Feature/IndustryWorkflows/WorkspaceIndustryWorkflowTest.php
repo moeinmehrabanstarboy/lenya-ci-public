@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\IndustryWorkflowEvent;
 use App\Models\IndustryWorkflowItem;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
@@ -13,12 +14,16 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
 use Tests\TestCase;
@@ -500,7 +505,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         try {
             $event->forceFill(['to_status' => 'cancelled'])->save();
             $this->fail('Workflow audit events must reject Eloquent updates.');
-        } catch (\LogicException $exception) {
+        } catch (LogicException $exception) {
             $this->assertSame('Industry workflow events are immutable.', $exception->getMessage());
         }
 
@@ -509,7 +514,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         try {
             $event->delete();
             $this->fail('Workflow audit events must reject Eloquent deletion.');
-        } catch (\LogicException $exception) {
+        } catch (LogicException $exception) {
             $this->assertSame('Industry workflow events cannot be deleted.', $exception->getMessage());
         }
 
@@ -542,7 +547,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->where('id', $eventId)
                 ->update(['to_status' => 'cancelled']);
             $this->fail('The database must reject direct workflow-event updates.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->assertDatabaseHas('industry_workflow_events', [
                 'id' => $eventId,
                 'to_status' => 'received',
@@ -554,7 +559,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->where('id', $eventId)
                 ->delete();
             $this->fail('The database must reject direct workflow-event deletion.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->assertDatabaseCount('industry_workflow_events', 1);
         }
     }
@@ -562,14 +567,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     public function test_specialist_workflow_is_available_for_every_profile_with_a_workflow_domain(): void
     {
         $profiles = array_filter(
-            \App\Support\Workspaces\WorkspaceProfileCatalog::selectableProfiles(),
+            WorkspaceProfileCatalog::selectableProfiles(),
             static fn (array $profile): bool => isset($profile['workflow_domain']),
         );
 
         $this->assertGreaterThanOrEqual(15, count($profiles));
 
         foreach ($profiles as $profile) {
-            $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
+            $definition = IndustryWorkflowCatalog::forProfile($profile);
             $this->assertSame($profile['workflow_domain'], $definition['key']);
             $this->assertNotEmpty($definition['record_types']);
         }
@@ -610,7 +615,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
     public function test_every_selectable_specialty_profile_can_create_a_domain_record(): void
     {
-        $profiles = \App\Support\Workspaces\WorkspaceProfileCatalog::selectableProfiles();
+        $profiles = WorkspaceProfileCatalog::selectableProfiles();
         $service = app(WorkspaceIndustryWorkflowService::class);
         $created = 0;
 
@@ -620,7 +625,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             }
 
             [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
-            $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
+            $definition = IndustryWorkflowCatalog::forProfile($profile);
             $recordType = (string) array_key_first($definition['record_types']);
             $record = $definition['record_types'][$recordType];
             $payload = [
@@ -745,8 +750,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         foreach ($cases as [$profileId, $recordType, $key, $details]) {
             [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
-            $profile = \App\Support\Workspaces\WorkspaceProfileCatalog::find($profileId);
-            $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
+            $profile = WorkspaceProfileCatalog::find($profileId);
+            $definition = IndustryWorkflowCatalog::forProfile($profile);
 
             if ($profileId === 'commercial.insurance_agency' && $recordType === 'claim_case') {
                 $policy = $service->create($workspace, $branch, $owner, [
@@ -3335,7 +3340,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertArrayNotHasKey('prescription', $item->details);
         $this->assertSame(
             ['مشاوره', 'پیگیری', 'اداری', 'سایر'],
-            \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forRecordType('medical_practice', 'appointment')['fields']['appointment_type']['options'],
+            IndustryWorkflowCatalog::forRecordType('medical_practice', 'appointment')['fields']['appointment_type']['options'],
         );
 
         $readModel = app(WorkspaceIndustryWorkflowService::class)->pageData($workspace, $branch, $owner);
@@ -3615,7 +3620,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: Branch}
+     * @return  array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
     private function industryWorkspace(string $profileId): array
     {
@@ -3624,7 +3629,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
         $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
 
-        $profile = \App\Support\Workspaces\WorkspaceProfileCatalog::find($profileId);
+        $profile = WorkspaceProfileCatalog::find($profileId);
         if (! $profile) {
             throw new \RuntimeException('Test Workspace profile does not exist: '.$profileId);
         }

@@ -2498,3 +2498,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - CI predecessor failures analyzed: SQLite 5 errors; MySQL 8.4 had 6 failing tests with 1,562 passing and 2 skipped. The new exact-HEAD CI must confirm these fixes.
 - No local test run is claimed because repository checkout failed due unavailable GitHub DNS. `development` and `main` remain untouched; PR #174 is not merged.
 - Next action: inspect all exact-SHA CI jobs, fix evidence-backed failures, then resume safe product backlog.
+
+
+## Industry Pack — rental maintenance/inspection increment (2026-12-20)
+
+- Continue on `feature/lenya-industry-pack-platform`, starting from `989c2acd4f69b11472050352749c72506c208a81`.
+- Added a non-financial rental asset maintenance/inspection register with scheduled, in-progress, completed and cancelled states, revisioned/idempotent writes and append-only history.
+- Planned/active maintenance windows reject overlapping bookings; maintenance create/update also rejects existing bookings and active contracts.
+- Starting work marks an available asset as maintenance; completion records condition and only restores availability for an asset previously available and now good/fair. Damaged and manually-maintained assets remain unavailable; manual reactivation is denied while work is in progress.
+- Added Inertia maintenance page, bounded list and counters, controller/routes, migration/model, regression test and updated domain/gap/roadmap docs.
+- Fixed predecessor Pint findings. Exact predecessor security and MySQL 8.4 passed; its SQLite run stopped at formatting before PHPUnit. Exact new-SHA CI and owner WAMP/browser acceptance remain required.
+- Do not merge PR #174 or modify `development`/`main`.

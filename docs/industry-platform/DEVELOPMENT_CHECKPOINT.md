@@ -1089,3 +1089,17 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No local checkout is available in this runtime (GitHub DNS resolution failed), so no local PHPUnit/formatter/build run is claimed.
 - CI on the newly created commit is required to validate these changes; no result is claimed until the exact SHA runs complete.
 - Next: inspect exact-SHA SQLite, MySQL 8.4, static quality, frontend and security runs; then continue remaining product gaps with policy-sensitive or external integrations fail-closed.
+
+
+## Rental maintenance/inspection increment — implementation checkpoint (2026-12-20)
+
+- Working branch: `feature/lenya-industry-pack-platform`.
+- Starting HEAD: `989c2acd4f69b11472050352749c72506c208a81`.
+- New additive migration: `2026_12_20_180000_create_rental_asset_maintenance_records.php`; model: `RentalMaintenanceRecord`.
+- Added WorkspaceRentalService creation, revisioned update and state-transition operations. All enforce tenant/Workspace/branch context, rental.manage permission, asset row locking, idempotency, append-only RentalEvent history and terminal-state edit denial.
+- Scheduled/in-progress maintenance windows block overlapping confirmed bookings; creation/update is also rejected when a window overlaps an existing confirmed booking or active contract.
+- Starting maintenance moves an available asset to maintenance. Completion records its condition and only restores availability for an asset previously available and now good/fair; damaged or manually maintained assets remain unavailable. Manual reactivation is rejected while a maintenance record is in progress.
+- Added maintenance Inertia page, bounded read model, summary counters, create/edit/transition UI and an authored lifecycle/overlap/idempotency test.
+- Fixed Pint findings from the predecessor commit. The previous SQLite job stopped at changed-file style checks before the full suite; security audit and MySQL 8.4 passed on `989c2acd4f69b11472050352749c72506c208a81`.
+- Exact new-SHA SQLite/PHPUnit, MySQL 8.4, formatter, frontend contracts/build and security audit are pending. No local checkout/test/browser execution is claimed.
+- `development` and `main` remain untouched; PR #174 is not merged.

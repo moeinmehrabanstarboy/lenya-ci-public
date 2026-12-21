@@ -1407,7 +1407,7 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /**
-     * @param array<string, mixed> $payload
+     * @param  array<string, mixed>  $payload
      *
      * @throws JsonException
      */
@@ -1420,7 +1420,7 @@ final class WorkspaceIndustryWorkflowService
      * Canonicalizes object keys before hashing so JSON database engines that
      * reorder object properties still produce the same idempotency digest.
      *
-     * @param array<string|int, mixed> $payload
+     * @param  array<string|int, mixed>  $payload
      */
     private function canonicalPayloadHash(array $payload): string
     {
@@ -1442,7 +1442,7 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /**
-     * @param array<string, mixed> $payload
+     * @param  array<string, mixed>  $payload
      */
     private function appendEvent(
         Tenant $tenant,

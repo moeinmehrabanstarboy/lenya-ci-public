@@ -9,6 +9,7 @@ use App\Models\RentalContract;
 use App\Models\RentalContractDepositRefund;
 use App\Models\RentalContractPayment;
 use App\Models\RentalEvent;
+use App\Models\RentalMaintenanceRecord;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -109,6 +110,16 @@ final class WorkspaceRentalService
             ->limit(100)
             ->get();
 
+        $maintenanceRecords = RentalMaintenanceRecord::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId)
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->orderByDesc('starts_on')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
+
         $canManage = false;
         if ($this->permissions->allows($role, 'rental.manage', (int) $lockedWorkspace->getKey())) {
             try {
@@ -179,6 +190,11 @@ final class WorkspaceRentalService
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('branch_id', $branchId);
 
+        $maintenanceScope = static fn () => RentalMaintenanceRecord::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId);
+
         $assetCount = $assetScope()->count();
         $availableAssetCount = $assetScope()->where('status', 'available')->count();
         $confirmedBookingCount = $bookingScope()->where('status', 'confirmed')->count();
@@ -186,6 +202,18 @@ final class WorkspaceRentalService
         $overdueContractCount = $contractScope()
             ->where('status', 'active')
             ->whereDate('expected_return_date', '<', $today)
+            ->count();
+
+        $scheduledMaintenanceCount = $maintenanceScope()->where('status', 'scheduled')->count();
+        $inProgressMaintenanceCount = $maintenanceScope()->where('status', 'in_progress')->count();
+        $dueMaintenanceCount = $maintenanceScope()
+            ->whereIn('status', ['scheduled', 'in_progress'])
+            ->whereDate('starts_on', '<=', $today)
+            ->whereDate('ends_on', '>=', $today)
+            ->count();
+        $completedMaintenanceCount = $maintenanceScope()
+            ->where('status', 'completed')
+            ->whereDate('completed_on', '>=', CarbonImmutable::now((string) $organization->timezone)->subDays(30)->toDateString())
             ->count();
 
         $outstandingAmount = '0.0000';
@@ -213,6 +241,7 @@ final class WorkspaceRentalService
             'assets' => $assets->map(fn (RentalAsset $asset): array => $this->assetResource($asset))->all(),
             'bookings' => $bookings->map(fn (RentalBooking $booking): array => $this->bookingResource($booking))->all(),
             'contracts' => $contracts->map(fn (RentalContract $contract): array => $this->contractResource($contract))->all(),
+            'maintenanceRecords' => $maintenanceRecords->map(fn (RentalMaintenanceRecord $record): array => $this->maintenanceResource($record))->all(),
             'financialAccounts' => $accounts,
             'summary' => [
                 'assets' => $assetCount,
@@ -220,6 +249,10 @@ final class WorkspaceRentalService
                 'confirmedBookings' => $confirmedBookingCount,
                 'activeContracts' => $activeContractCount,
                 'overdueContracts' => $overdueContractCount,
+                'scheduledMaintenance' => $scheduledMaintenanceCount,
+                'inProgressMaintenance' => $inProgressMaintenanceCount,
+                'dueMaintenance' => $dueMaintenanceCount,
+                'completedMaintenanceLast30Days' => $completedMaintenanceCount,
                 'outstandingAmount' => $outstandingAmount,
             ],
         ];
@@ -391,6 +424,17 @@ final class WorkspaceRentalService
                 throw ValidationException::withMessages(['asset_condition' => 'برای فعال‌کردن دوباره کالا، وضعیت سلامت باید مناسب باشد.']);
             }
 
+            if ($nextStatus === 'available'
+                && RentalMaintenanceRecord::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->where('rental_asset_id', $lockedAsset->getKey())
+                    ->where('status', 'in_progress')
+                    ->exists()) {
+                throw ValidationException::withMessages(['status' => 'تا زمان تکمیل تعمیر فعال، دارایی قابل بازگردانی به وضعیت آماده اجاره نیست.']);
+            }
+
             if (in_array($nextStatus, ['maintenance', 'retired'], true)) {
                 $hasBooking = RentalBooking::query()
                     ->where('tenant_id', $tenant->getKey())
@@ -526,9 +570,18 @@ final class WorkspaceRentalService
                 ->whereDate('start_date', '<', $end)
                 ->whereDate('expected_return_date', '>', $start)
                 ->exists();
+            $overlappingMaintenance = RentalMaintenanceRecord::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('rental_asset_id', $asset->getKey())
+                ->whereIn('status', ['scheduled', 'in_progress'])
+                ->whereDate('starts_on', '<', $end)
+                ->whereDate('ends_on', '>=', $start)
+                ->exists();
 
-            if ($overlappingBooking || $overlappingContract) {
-                throw ValidationException::withMessages(['rental_asset_id' => 'این کالا در بازه انتخاب‌شده قبلاً رزرو یا اجاره شده است.']);
+            if ($overlappingBooking || $overlappingContract || $overlappingMaintenance) {
+                throw ValidationException::withMessages(['rental_asset_id' => 'این کالا در بازه انتخاب‌شده قبلاً رزرو، اجاره یا برای تعمیر/بازرسی برنامه‌ریزی شده است.']);
             }
 
             $booking = RentalBooking::query()->create([
@@ -1109,6 +1162,284 @@ final class WorkspaceRentalService
     }
 
     /** @return array{0: Tenant, 1: Workspace, 2: Branch, 3: string, 4: object} */
+    /** @param  array<string, mixed>  $data */
+    public function createMaintenanceRecord(Workspace $workspace, Branch $branch, User $actor, array $data): RentalMaintenanceRecord
+    {
+        return DB::transaction(function () use ($workspace, $branch, $actor, $data): RentalMaintenanceRecord {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $asset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey((int) ($data['rental_asset_id'] ?? 0))
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($asset->status === 'retired') {
+                throw ValidationException::withMessages(['rental_asset_id' => 'برای دارایی خارج‌شده از چرخه نمی‌توان برنامه تعمیر یا بازرسی ثبت کرد.']);
+            }
+
+            $payload = [
+                'rental_asset_id' => (int) $asset->getKey(),
+                'maintenance_type' => $this->enum($data['maintenance_type'] ?? null, RentalMaintenanceRecord::TYPES, 'maintenance_type'),
+                'title' => $this->requiredText($data['title'] ?? null, 'title', 160),
+                'priority' => $this->enum($data['priority'] ?? 'normal', ['low', 'normal', 'high'], 'priority'),
+                'starts_on' => $this->date($data['starts_on'] ?? null, 'starts_on'),
+                'ends_on' => $this->date($data['ends_on'] ?? null, 'ends_on'),
+                'condition_before' => $this->enum($data['condition_before'] ?? $asset->asset_condition, ['good', 'fair', 'damaged', 'maintenance'], 'condition_before'),
+                'external_reference' => $this->nullableText($data['external_reference'] ?? null, 120),
+                'notes' => $this->nullableText($data['notes'] ?? null, 2000),
+            ];
+            if ($payload['starts_on'] > $payload['ends_on']) {
+                throw ValidationException::withMessages(['ends_on' => 'پایان بازه نمی‌تواند پیش از شروع آن باشد.']);
+            }
+
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $hash = $this->payloadHash($payload);
+            $existing = RentalMaintenanceRecord::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برنامه تعمیر یا بازرسی دیگری استفاده شده است.']);
+                }
+                return $existing->load('asset:id,tenant_id,workspace_id,asset_code,name');
+            }
+
+            $this->assertMaintenanceWindowAvailable($tenant, $lockedWorkspace, $lockedBranch, $asset, $payload['starts_on'], $payload['ends_on']);
+            $record = RentalMaintenanceRecord::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $lockedBranch->getKey(),
+                'created_by' => $actor->getKey(),
+                ...$payload,
+                'status' => 'scheduled',
+                'asset_status_before' => null,
+                'condition_after' => null,
+                'completed_on' => null,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'revision' => 1,
+            ]);
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'maintenance', (int) $record->getKey(), 1,
+                'created', null, 'scheduled', $payload,
+                $key, (int) $asset->getKey(), null, null,
+            );
+            return $record->load('asset:id,tenant_id,workspace_id,asset_code,name');
+        });
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public function updateMaintenanceRecord(Workspace $workspace, Branch $branch, RentalMaintenanceRecord $record, User $actor, array $data): RentalMaintenanceRecord
+    {
+        return DB::transaction(function () use ($workspace, $branch, $record, $actor, $data): RentalMaintenanceRecord {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $lockedRecord = RentalMaintenanceRecord::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($record->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $asset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($lockedRecord->rental_asset_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedRecord->status !== 'scheduled') {
+                throw ValidationException::withMessages(['status' => 'پس از شروع کار، مشخصات برنامه قابل ویرایش نیست؛ فقط وضعیت آن را ثبت کنید.']);
+            }
+            $changes = [];
+            if (array_key_exists('title', $data)) $changes['title'] = $this->requiredText($data['title'], 'title', 160);
+            if (array_key_exists('maintenance_type', $data)) $changes['maintenance_type'] = $this->enum($data['maintenance_type'], RentalMaintenanceRecord::TYPES, 'maintenance_type');
+            if (array_key_exists('priority', $data)) $changes['priority'] = $this->enum($data['priority'], ['low', 'normal', 'high'], 'priority');
+            if (array_key_exists('starts_on', $data)) $changes['starts_on'] = $this->date($data['starts_on'], 'starts_on');
+            if (array_key_exists('ends_on', $data)) $changes['ends_on'] = $this->date($data['ends_on'], 'ends_on');
+            if (array_key_exists('external_reference', $data)) $changes['external_reference'] = $this->nullableText($data['external_reference'], 120);
+            if (array_key_exists('notes', $data)) $changes['notes'] = $this->nullableText($data['notes'], 2000);
+
+            $startsOn = $changes['starts_on'] ?? $lockedRecord->starts_on->toDateString();
+            $endsOn = $changes['ends_on'] ?? $lockedRecord->ends_on->toDateString();
+            if ($startsOn > $endsOn) {
+                throw ValidationException::withMessages(['ends_on' => 'پایان بازه نمی‌تواند پیش از شروع آن باشد.']);
+            }
+
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $payload = ['maintenance_record_id' => (int) $lockedRecord->getKey(), 'revision' => (int) ($data['revision'] ?? 0), 'changes' => $changes];
+            if ($this->eventReplay($tenant, $lockedWorkspace, $key, 'maintenance', (int) $lockedRecord->getKey(), 'details_updated', $payload)) {
+                return $lockedRecord->load('asset:id,tenant_id,workspace_id,asset_code,name');
+            }
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedRecord->revision) {
+                throw ValidationException::withMessages(['revision' => 'برنامه تعمیر یا بازرسی تغییر کرده است؛ صفحه را تازه‌سازی کنید.']);
+            }
+            if ($changes === []) {
+                throw ValidationException::withMessages(['details' => 'هیچ تغییری برای ثبت ارسال نشده است.']);
+            }
+
+            $this->assertMaintenanceWindowAvailable($tenant, $lockedWorkspace, $lockedBranch, $asset, $startsOn, $endsOn, (int) $lockedRecord->getKey());
+            $lockedRecord->forceFill([...$changes, 'revision' => (int) $lockedRecord->revision + 1])->save();
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'maintenance', (int) $lockedRecord->getKey(), (int) $lockedRecord->revision,
+                'details_updated', 'scheduled', 'scheduled', $payload,
+                $key, (int) $asset->getKey(), null, null,
+            );
+            return $lockedRecord->load('asset:id,tenant_id,workspace_id,asset_code,name');
+        });
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public function transitionMaintenanceRecord(Workspace $workspace, Branch $branch, RentalMaintenanceRecord $record, User $actor, array $data): RentalMaintenanceRecord
+    {
+        return DB::transaction(function () use ($workspace, $branch, $record, $actor, $data): RentalMaintenanceRecord {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $lockedRecord = RentalMaintenanceRecord::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($record->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $asset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($lockedRecord->rental_asset_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $nextStatus = $this->enum($data['status'] ?? null, ['in_progress', 'completed', 'cancelled'], 'status');
+            $reason = $this->requiredText($data['reason'] ?? null, 'reason', 500);
+            $conditionAfter = null;
+            if (($data['condition_after'] ?? null) !== null && ($data['condition_after'] ?? '') !== '') {
+                $conditionAfter = $this->enum($data['condition_after'], ['good', 'fair', 'damaged', 'maintenance'], 'condition_after');
+            }
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $payload = ['status' => $nextStatus, 'reason' => $reason, 'condition_after' => $conditionAfter];
+
+            if ($this->eventReplay($tenant, $lockedWorkspace, $key, 'maintenance', (int) $lockedRecord->getKey(), 'status_changed', $payload)) {
+                return $lockedRecord->load('asset:id,tenant_id,workspace_id,asset_code,name');
+            }
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedRecord->revision) {
+                throw ValidationException::withMessages(['revision' => 'وضعیت برنامه تعمیر یا بازرسی تغییر کرده است؛ صفحه را تازه‌سازی کنید.']);
+            }
+            $allowed = ['scheduled' => ['in_progress', 'cancelled'], 'in_progress' => ['completed', 'cancelled']];
+            if (! in_array($nextStatus, $allowed[$lockedRecord->status] ?? [], true)) {
+                throw ValidationException::withMessages(['status' => 'انتقال وضعیت برنامه تعمیر یا بازرسی مجاز نیست.']);
+            }
+            if ($nextStatus === 'completed' && $conditionAfter === null) {
+                throw ValidationException::withMessages(['condition_after' => 'ثبت وضعیت سلامت پس از پایان کار الزامی است.']);
+            }
+
+            if ($nextStatus === 'in_progress') {
+                if (in_array($asset->status, ['rented', 'retired'], true)) {
+                    throw ValidationException::withMessages(['status' => 'تا زمان آزاد شدن دارایی، شروع تعمیر یا بازرسی مجاز نیست.']);
+                }
+                $this->assertMaintenanceWindowAvailable($tenant, $lockedWorkspace, $lockedBranch, $asset, $lockedRecord->starts_on->toDateString(), $lockedRecord->ends_on->toDateString(), (int) $lockedRecord->getKey());
+                $lockedRecord->asset_status_before = $asset->status;
+                if ($asset->status === 'available') {
+                    $oldAssetStatus = $asset->status;
+                    $asset->forceFill(['status' => 'maintenance', 'revision' => (int) $asset->revision + 1])->save();
+                    $this->recordEvent(
+                        $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                        'asset', (int) $asset->getKey(), (int) $asset->revision,
+                        'status_changed', $oldAssetStatus, 'maintenance',
+                        ['reason' => 'maintenance_record_started', 'maintenance_record_id' => (int) $lockedRecord->getKey()],
+                        'rental-maintenance-asset-start.'.substr(hash('sha256', $key), 0, 24),
+                        (int) $asset->getKey(), null, null,
+                    );
+                }
+            }
+
+            if ($nextStatus === 'completed') {
+                $oldCondition = (string) $asset->asset_condition;
+                $oldAssetStatus = (string) $asset->status;
+                $newAssetStatus = $oldAssetStatus;
+                if ($lockedRecord->asset_status_before === 'available'
+                    && $oldAssetStatus === 'maintenance'
+                    && in_array($conditionAfter, ['good', 'fair'], true)) {
+                    $newAssetStatus = 'available';
+                }
+                $asset->forceFill(['asset_condition' => $conditionAfter, 'status' => $newAssetStatus, 'revision' => (int) $asset->revision + 1])->save();
+                $this->recordEvent(
+                    $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                    'asset', (int) $asset->getKey(), (int) $asset->revision,
+                    'maintenance_completed', $oldAssetStatus, $newAssetStatus,
+                    ['maintenance_record_id' => (int) $lockedRecord->getKey(), 'condition_before' => $oldCondition, 'condition_after' => $conditionAfter],
+                    'rental-maintenance-asset-complete.'.substr(hash('sha256', $key), 0, 24),
+                    (int) $asset->getKey(), null, null,
+                );
+                $lockedRecord->completed_on = CarbonImmutable::now()->toDateString();
+            }
+
+            $oldRecordStatus = (string) $lockedRecord->status;
+            $lockedRecord->forceFill([
+                'status' => $nextStatus,
+                'condition_after' => $nextStatus === 'completed' ? $conditionAfter : null,
+                'revision' => (int) $lockedRecord->revision + 1,
+            ])->save();
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'maintenance', (int) $lockedRecord->getKey(), (int) $lockedRecord->revision,
+                'status_changed', $oldRecordStatus, $nextStatus, $payload,
+                $key, (int) $asset->getKey(), null, null,
+            );
+            return $lockedRecord->load('asset:id,tenant_id,workspace_id,asset_code,name');
+        });
+    }
+
+    private function assertMaintenanceWindowAvailable(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        RentalAsset $asset,
+        string $startsOn,
+        string $endsOn,
+        ?int $ignoreRecordId = null,
+    ): void {
+        $exclusiveEnd = CarbonImmutable::parse($endsOn)->addDay()->toDateString();
+        $bookingOverlap = RentalBooking::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('rental_asset_id', $asset->getKey())
+            ->where('status', 'confirmed')
+            ->whereDate('start_date', '<', $exclusiveEnd)
+            ->whereDate('expected_return_date', '>', $startsOn)
+            ->exists();
+        $contractOverlap = RentalContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('rental_asset_id', $asset->getKey())
+            ->where('status', 'active')
+            ->whereDate('start_date', '<', $exclusiveEnd)
+            ->whereDate('expected_return_date', '>', $startsOn)
+            ->exists();
+        $otherMaintenance = RentalMaintenanceRecord::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('rental_asset_id', $asset->getKey())
+            ->whereIn('status', ['scheduled', 'in_progress'])
+            ->when($ignoreRecordId !== null, fn ($query) => $query->where('id', '!=', $ignoreRecordId))
+            ->whereDate('starts_on', '<=', $endsOn)
+            ->whereDate('ends_on', '>=', $startsOn)
+            ->exists();
+
+        if ($bookingOverlap || $contractOverlap || $otherMaintenance) {
+            throw ValidationException::withMessages(['starts_on' => 'بازه تعمیر یا بازرسی با رزرو، قرارداد فعال یا برنامه دیگری هم‌پوشانی دارد.']);
+        }
+    }
+
     private function context(Workspace $workspace, Branch $branch, User $actor, bool $write): array
     {
         $tenant = $this->currentTenant->require();
@@ -1311,8 +1642,8 @@ final class WorkspaceRentalService
      * JSON columns may return object keys in database-specific order.
      * Preserve list order while sorting object keys recursively for replay checks.
      *
-     * @param array<string|int, mixed> $payload
-     * @return array<string|int, mixed>
+     * @param  array<string|int, mixed>  $payload
+     * @return  array<string|int, mixed>
      */
     private function canonicalizePayload(array $payload): array
     {
@@ -1401,6 +1732,28 @@ final class WorkspaceRentalService
             'actor_id' => $actor->getKey(),
             'created_at' => now(),
         ]);
+    }
+
+    private function maintenanceResource(RentalMaintenanceRecord $record): array
+    {
+        return [
+            'id' => (int) $record->getKey(),
+            'assetId' => (int) $record->rental_asset_id,
+            'assetCode' => $record->asset?->asset_code,
+            'assetName' => $record->asset?->name,
+            'maintenanceType' => $record->maintenance_type,
+            'title' => $record->title,
+            'status' => $record->status,
+            'priority' => $record->priority,
+            'startsOn' => $record->starts_on->toDateString(),
+            'endsOn' => $record->ends_on->toDateString(),
+            'conditionBefore' => $record->condition_before,
+            'conditionAfter' => $record->condition_after,
+            'externalReference' => $record->external_reference,
+            'notes' => $record->notes,
+            'completedOn' => $record->completed_on?->toDateString(),
+            'revision' => (int) $record->revision,
+        ];
     }
 
     private function assetResource(RentalAsset $asset): array

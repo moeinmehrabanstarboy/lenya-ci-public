@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\RentalAsset;
 use App\Models\RentalBooking;
 use App\Models\RentalContract;
+use App\Models\RentalMaintenanceRecord;
 use App\Models\Workspace;
 use App\Services\Rental\WorkspaceRentalService;
 use Illuminate\Http\RedirectResponse;
@@ -47,6 +48,59 @@ final class WorkspaceRentalController extends Controller
     public function contracts(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): Response
     {
         return $this->renderPage($request, $workspace, $branch, $rental, 'contracts');
+    }
+
+    public function maintenance(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): Response
+    {
+        return $this->renderPage($request, $workspace, $branch, $rental, 'maintenance');
+    }
+
+    public function storeMaintenance(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'rental_asset_id' => ['required', 'integer', 'min:1'],
+            'maintenance_type' => ['required', 'in:inspection,preventive,repair'],
+            'title' => ['required', 'string', 'max:160'],
+            'priority' => ['required', 'in:low,normal,high'],
+            'starts_on' => ['required', 'date_format:Y-m-d'],
+            'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'condition_before' => ['required', 'in:good,fair,damaged,maintenance'],
+            'external_reference' => ['nullable', 'string', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $record = $rental->createMaintenanceRecord($workspace, $branch, $request->user(), $data);
+        return back()->with('status', 'rental-maintenance-created')->with('created_rental_maintenance_id', $record->getKey());
+    }
+
+    public function updateMaintenance(Request $request, Workspace $workspace, Branch $branch, RentalMaintenanceRecord $maintenanceRecord, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'title' => ['sometimes', 'required', 'string', 'max:160'],
+            'maintenance_type' => ['sometimes', 'required', 'in:inspection,preventive,repair'],
+            'priority' => ['sometimes', 'required', 'in:low,normal,high'],
+            'starts_on' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'ends_on' => ['sometimes', 'required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'external_reference' => ['nullable', 'string', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $updated = $rental->updateMaintenanceRecord($workspace, $branch, $maintenanceRecord, $request->user(), $data);
+        return back()->with('status', 'rental-maintenance-updated')->with('updated_rental_maintenance_id', $updated->getKey());
+    }
+
+    public function transitionMaintenance(Request $request, Workspace $workspace, Branch $branch, RentalMaintenanceRecord $maintenanceRecord, WorkspaceRentalService $rental): RedirectResponse
+    {
+        $data = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'status' => ['required', 'in:in_progress,completed,cancelled'],
+            'condition_after' => ['nullable', 'in:good,fair,damaged,maintenance'],
+            'reason' => ['required', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $updated = $rental->transitionMaintenanceRecord($workspace, $branch, $maintenanceRecord, $request->user(), $data);
+        return back()->with('status', 'rental-maintenance-status-updated')->with('updated_rental_maintenance_id', $updated->getKey());
     }
 
     public function storeAsset(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): RedirectResponse

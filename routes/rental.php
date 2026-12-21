@@ -14,6 +14,10 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,rental
         Route::get('/assets', [WorkspaceRentalController::class, 'assets'])->name('workspaces.rental.assets');
         Route::get('/bookings', [WorkspaceRentalController::class, 'bookings'])->name('workspaces.rental.bookings');
         Route::get('/contracts', [WorkspaceRentalController::class, 'contracts'])->name('workspaces.rental.contracts');
+        Route::get('/maintenance', [WorkspaceRentalController::class, 'maintenance'])->name('workspaces.rental.maintenance');
+        Route::post('/maintenance', [WorkspaceRentalController::class, 'storeMaintenance'])->middleware('throttle:hospitality-write')->name('workspaces.rental.maintenance.store');
+        Route::patch('/maintenance/{maintenanceRecord}', [WorkspaceRentalController::class, 'updateMaintenance'])->middleware('throttle:hospitality-write')->name('workspaces.rental.maintenance.update');
+        Route::patch('/maintenance/{maintenanceRecord}/status', [WorkspaceRentalController::class, 'transitionMaintenance'])->middleware('throttle:hospitality-critical')->name('workspaces.rental.maintenance.status');
 
         Route::post('/assets', [WorkspaceRentalController::class, 'storeAsset'])
             ->middleware('throttle:hospitality-write')->name('workspaces.rental.assets.store');

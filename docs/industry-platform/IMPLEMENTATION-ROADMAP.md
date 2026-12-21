@@ -89,3 +89,15 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [ ] Confirm real-browser RTL, responsive, keyboard and accessibility checks; the Assistant4 browser job was skipped by its workflow gate and GitHub frontend build/contract tests do not replace visual browser acceptance.
 - [ ] Update both checkpoint files after every meaningful stage.
 - [ ] Prepare the branch for local owner testing; request merge authorization only after an evidence-backed final report.
+
+
+## Rental Goods — maintenance/inspection V1 increment (2026-12-20)
+
+- [x] Add branch-scoped rental asset maintenance/inspection records for inspections, preventive service and repair.
+- [x] Add scheduled/in-progress/completed/cancelled lifecycle with optimistic revision, idempotency and immutable event history.
+- [x] Block confirmed bookings that overlap scheduled or in-progress maintenance windows under the same asset row lock.
+- [x] Record before/after asset condition and restore availability only when the asset was available before maintenance and its resulting condition is good/fair; preserve manually maintained and damaged assets as unavailable.
+- [x] Add bounded maintenance read model and branch-level operational summary counters.
+- [ ] Validate the exact implementation SHA on SQLite/PHPUnit, MySQL 8.4, static quality, frontend contracts/build and dependency audit.
+- [ ] Complete owner WAMP/browser RTL, responsive, keyboard and accessibility acceptance.
+- [ ] Continue with customer-facing booking calendar, contract print/export/signature, full reports/export and branch-safe cross-branch asset transfer.

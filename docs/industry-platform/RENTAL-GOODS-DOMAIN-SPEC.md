@@ -173,3 +173,17 @@ These eight methods are authored in `tests/Feature/Rental/WorkspaceRentalWorkflo
 - Owner WAMP/browser checks for RTL, responsive states, keyboard/focus, accessibility, upload/error feedback and all workflow validation states.
 - Contract print/export, customer-facing booking calendar, maintenance/inspection workflow, reporting/export and cross-branch transfer need separate product requirements and acceptance tests before implementation.
 - Complete official product-level software-level/kit eligibility and help/manual review. Do not equate Lenya V1 with full vendor parity.
+
+
+## 10. Maintenance and inspection register — V1
+
+The Rental workspace includes a branch-scoped maintenance/inspection register for rentable assets:
+- Planned inspection, preventive service and repair records with bounded title, priority, date range, before/after condition, external reference and notes.
+- Scheduled → in-progress → completed, with cancellation allowed before completion. Completed and cancelled records are terminal and cannot be edited.
+- Asset, branch, Workspace and tenant ownership are checked at the service boundary; records use optimistic revisions and payload-bound idempotency.
+- Mutations append immutable `rental_events` history with the asset reference. The same asset row is locked during booking and maintenance mutations so a confirmed booking cannot be created inside a scheduled/in-progress maintenance window.
+- Starting work moves an available asset to maintenance; completing work records its after-condition and restores availability only when the asset was available before maintenance and the resulting condition is good/fair. Damaged or still-maintenance assets remain unavailable. A manually-maintained asset is not automatically reactivated.
+- A bounded read model reports scheduled, in-progress, currently due and recently completed maintenance across the full branch scope.
+- This module records operational history only. It does not create maintenance costs, invoices, journal entries or third-party service integrations.
+
+Acceptance coverage: create/replay/mismatched-idempotency rejection, overlapping reservation denial, versioned edit, status lifecycle, protection against manual early reactivation, terminal record protection and the Inertia read model. Exact-head CI and owner WAMP/browser acceptance remain required.

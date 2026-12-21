@@ -701,6 +701,138 @@ class WorkspaceRentalWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_maintenance_records_are_scoped_revisioned_idempotent_and_block_overlapping_reservations(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('کنترل تعمیر و بازرسی دارایی');
+        $service = app(WorkspaceRentalService::class);
+        $asset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-MAINT-001'));
+        $startsOn = CarbonImmutable::now('UTC')->addDays(2)->toDateString();
+        $endsOn = CarbonImmutable::now('UTC')->addDays(3)->toDateString();
+        $data = [
+            'rental_asset_id' => $asset->getKey(),
+            'maintenance_type' => 'inspection',
+            'title' => 'بازرسی ایمنی دوره‌ای',
+            'priority' => 'high',
+            'starts_on' => $startsOn,
+            'ends_on' => $endsOn,
+            'condition_before' => 'good',
+            'external_reference' => 'INSPECT-1001',
+            'notes' => 'کنترل ظاهری و عملکردی',
+            'idempotency_key' => 'rental.maintenance.create.0001',
+        ];
+
+        $record = $service->createMaintenanceRecord($workspace, $branch, $owner, $data);
+        $replayed = $service->createMaintenanceRecord($workspace, $branch, $owner, $data);
+        $this->assertSame((int) $record->getKey(), (int) $replayed->getKey());
+        $this->assertDatabaseCount('rental_maintenance_records', 1);
+        $this->assertDatabaseHas('rental_events', [
+            'aggregate_type' => 'maintenance',
+            'aggregate_id' => $record->getKey(),
+            'event_type' => 'created',
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $mismatched = $data;
+        $mismatched['title'] = 'عنوان متفاوت برای همان کلید';
+        try {
+            $service->createMaintenanceRecord($workspace, $branch, $owner, $mismatched);
+            $this->fail('A maintenance idempotency key cannot be reused for a different payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $booking = $this->bookingData($asset, 'rental.booking.maintenance-overlap.0001');
+        $booking['start_date'] = $startsOn;
+        $booking['expected_return_date'] = CarbonImmutable::parse($endsOn)->addDay()->toDateString();
+        try {
+            $service->createBooking($workspace, $branch, $owner, $booking);
+            $this->fail('Confirmed reservations must not overlap a scheduled maintenance window.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('rental_asset_id', $exception->errors());
+        }
+
+        $editData = [
+            'revision' => 1,
+            'title' => 'بازرسی ایمنی اصلاح‌شده',
+            'external_reference' => 'INSPECT-1001-R1',
+            'idempotency_key' => 'rental.maintenance.update.0001',
+        ];
+        $updated = $service->updateMaintenanceRecord($workspace, $branch, $record, $owner, $editData);
+        $replayedUpdate = $service->updateMaintenanceRecord($workspace, $branch, $record, $owner, $editData);
+        $this->assertSame((int) $updated->getKey(), (int) $replayedUpdate->getKey());
+        $this->assertSame(2, (int) $updated->revision);
+
+        $startData = [
+            'revision' => 2,
+            'status' => 'in_progress',
+            'reason' => 'شروع بازرسی طبق برنامه',
+            'idempotency_key' => 'rental.maintenance.start.0001',
+        ];
+        $started = $service->transitionMaintenanceRecord($workspace, $branch, $updated, $owner, $startData);
+        $replayedStart = $service->transitionMaintenanceRecord($workspace, $branch, $updated, $owner, $startData);
+        $this->assertSame((int) $started->getKey(), (int) $replayedStart->getKey());
+        $this->assertSame('in_progress', $started->status);
+        $this->assertSame('maintenance', $asset->fresh()->status);
+
+        try {
+            $freshAsset = $asset->fresh();
+            $service->transitionAsset($workspace, $branch, $freshAsset, $owner, [
+                'revision' => (int) $freshAsset->revision,
+                'status' => 'available',
+                'asset_condition' => 'good',
+                'reason' => 'تلاش برای فعال‌سازی پیش از پایان تعمیر',
+                'idempotency_key' => 'rental.asset.maintenance-bypass.0001',
+            ]);
+            $this->fail('An in-progress maintenance record must prevent manual asset reactivation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $completeData = [
+            'revision' => 3,
+            'status' => 'completed',
+            'condition_after' => 'fair',
+            'reason' => 'بازرسی تکمیل شد و دارایی قابل استفاده است',
+            'idempotency_key' => 'rental.maintenance.complete.0001',
+        ];
+        $completed = $service->transitionMaintenanceRecord($workspace, $branch, $started, $owner, $completeData);
+        $replayedComplete = $service->transitionMaintenanceRecord($workspace, $branch, $started, $owner, $completeData);
+        $this->assertSame((int) $completed->getKey(), (int) $replayedComplete->getKey());
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('fair', $asset->fresh()->asset_condition);
+        $this->assertSame('available', $asset->fresh()->status);
+        $this->assertSame(4, (int) $completed->revision);
+        $this->assertSame(4, DB::table('rental_events')->where('aggregate_type', 'maintenance')->where('aggregate_id', $record->getKey())->count());
+
+        try {
+            $service->updateMaintenanceRecord($workspace, $branch, $completed, $owner, [
+                'revision' => 4,
+                'title' => 'تغییر پس از تکمیل',
+                'idempotency_key' => 'rental.maintenance.update.terminal.0001',
+            ]);
+            $this->fail('Completed maintenance records must remain immutable.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.maintenance', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/rental/index')
+                ->where('pageMode', 'maintenance')
+                ->where('summary.completedMaintenanceLast30Days', 1)
+                ->has('maintenanceRecords', 1)
+                ->where('maintenanceRecords.0.title', 'بازرسی ایمنی اصلاح‌شده')
+            );
+    }
+
     private function freezeAt(string $datetime): void
     {
         $now = Carbon::parse($datetime, 'UTC');
