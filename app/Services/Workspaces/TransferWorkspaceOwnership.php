@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -36,6 +37,20 @@ class TransferWorkspaceOwnership
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $accounts = User::query()
+                ->whereIn('id', [$actor->getKey(), $newOwner->getKey()])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $actor = $accounts->get($actor->getKey());
+            $newOwner = $accounts->get($newOwner->getKey());
+
+            if (! $actor || ! $newOwner || $actor->disabled_at !== null) {
+                throw new AuthorizationException('An enabled account is required to transfer Workspace ownership.');
+            }
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
