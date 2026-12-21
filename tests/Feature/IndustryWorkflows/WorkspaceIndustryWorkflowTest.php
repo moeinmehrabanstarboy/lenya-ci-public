@@ -936,6 +936,16 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('claim_case', $created->record_type);
         $this->assertSame('reported', $created->status);
 
+        $duplicateClaim = $validClaim;
+        $duplicateClaim['idempotency_key'] = 'industry-workflow.claim-duplicate-reference.0001';
+
+        try {
+            $service->create($workspace, $branch, $owner, $duplicateClaim);
+            $this->fail('A claim reference must be unique within its branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.claim_reference', $exception->errors());
+        }
+
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دوم',
             'code' => 'INSBRANCH02',
