@@ -39,8 +39,12 @@ Lenya retains two separate stocktaking workflows. The original immediate stockta
 
 ## Implemented import/scan extensions and remaining inventory scope
 
-CSV/XLSX count import with read-only preview and explicit confirmation, configurable count basis (all_tracked / non_zero_stock), optional variance thresholds, and exact barcode/SKU-led staged scanning using session-time barcode snapshots are implemented. Remaining inventory gaps are serial/lot/expiry traceability and alternative FIFO/LIFO/specific-identification valuation. Lenya's chosen moving weighted-average costing policy is unchanged.
+CSV/XLSX count import with read-only preview and explicit confirmation, configurable count basis (all_tracked / non_zero_stock), optional variance thresholds, and exact barcode/SKU-led staged scanning using session-time barcode snapshots are implemented. Remaining inventory gaps are standalone manual reservations outside existing order/recipe workflows, identity-aware lot/serial stocktake adjustments, multi-stage inter-branch transfer and selected warehouse controls, plus alternative FIFO/LIFO/specific-identification valuations. Lenya's chosen moving weighted-average costing policy is unchanged.
 
 ## Operations inventory specification refresh — 2026-12-21
 
 The product-facing inventory contract now accurately reflects the implemented staged count tools (CSV/XLSX preview-confirm, selectable count scope, variance review, barcode/SKU snapshot scanning) and the existing measurement-unit conversion service. General serial/lot/expiry traceability remains open and is not implied by food-lot/industry workflow metadata. Moving weighted-average valuation remains the only active costing policy.
+
+## Generic lot/serial/expiry traceability continuation
+
+Generic lot/serial/expiry traceability is connected to purchase receipts, manual inbound adjustments, sales and returns, manufacturing and restaurant consumption, and warehouse/branch transfers. The inventory page exposes current positive trace balances and immutable event history with branch-scoped reads. Manual serial outbound adjustments require exact serial identity; lot outbound adjustments can select a specific lot or use FEFO ordering. Quick and staged stocktakes currently reject count deltas for traceable products because identity-aware count allocation is not yet implemented. Lenya's moving weighted-average costing policy remains unchanged.
