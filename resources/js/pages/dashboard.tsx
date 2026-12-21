@@ -26,6 +26,10 @@ import '../../css/dashboard-profile.css';
 
 import UserActivityCalendar from '@/components/UserActivityCalendar';
 import ProgressiveOnboardingChecklist from '@/components/progressive-onboarding-checklist';
+import DashboardLayoutBuilder, {
+    type DashboardLayoutItem,
+    type DashboardLayoutValue,
+} from '@/components/dashboard/dashboard-layout-builder';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -83,6 +87,9 @@ type DashboardProps = {
     mostActiveWorkspaces: MostActiveWorkspace[];
     dashboardInsights: DashboardInsights;
     locale?: string;
+    uxPreferences?: {
+        dashboardLayout?: DashboardLayoutValue;
+    };
 };
 type WorkspaceFilter =
     | 'all'
@@ -822,6 +829,7 @@ export default function Dashboard() {
         mostActiveWorkspaces,
         dashboardInsights,
         locale: localePreference,
+        uxPreferences,
     } = usePage<DashboardProps>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
@@ -958,6 +966,87 @@ export default function Dashboard() {
         tenancy.workspaces.find(
             (workspace) => workspace.id === tenancy.currentWorkspaceId,
         ) ?? null;
+
+    const dashboardLayoutItems: DashboardLayoutItem[] = [
+        {
+            id: 'profile-card',
+            label: translate(locale, 'dashboard.layout.widget.profile'),
+            content: (
+                <PersonalProfileCard
+                    locale={locale}
+                    user={auth.user}
+                    timezone={userActivityTimezone ?? 'UTC'}
+                    achievements={achievements ?? []}
+                />
+            ),
+            span: 'half',
+            canHide: false,
+        },
+        {
+            id: 'activity-calendar',
+            label: translate(locale, 'dashboard.layout.widget.activity'),
+            content: (
+                <UserActivityCalendar
+                    key={tenancy.currentTenant?.id ?? 'none'}
+                    initialTimezone={userActivityTimezone ?? 'UTC'}
+                />
+            ),
+            span: 'half',
+            canHide: true,
+        },
+        {
+            id: 'onboarding-checklist',
+            label: translate(locale, 'dashboard.layout.widget.onboarding'),
+            content: <ProgressiveOnboardingChecklist />,
+            span: 'full',
+            canHide: true,
+        },
+        {
+            id: 'most-active-workspaces',
+            label: translate(locale, 'dashboard.layout.widget.active'),
+            content: (
+                <MostActiveWorkspaces
+                    locale={locale}
+                    workspaces={mostActiveWorkspaces ?? []}
+                    timezone={userActivityTimezone ?? 'UTC'}
+                />
+            ),
+            span: 'full',
+            canHide: true,
+        },
+        {
+            id: 'dashboard-insights',
+            label: translate(locale, 'dashboard.layout.widget.insights'),
+            content: (
+                <DashboardInsights
+                    locale={locale}
+                    insights={
+                        dashboardInsights ?? {
+                            businessWorkspaces: 0,
+                            recentActivities: 0,
+                            activeDays: 0,
+                            completedMissions: 0,
+                        }
+                    }
+                />
+            ),
+            span: 'full',
+            canHide: true,
+        },
+        {
+            id: 'quick-access',
+            label: translate(locale, 'dashboard.layout.widget.quickAccess'),
+            content: (
+                <QuickAccess
+                    locale={locale}
+                    workspace={activeWorkspace}
+                    canCreateWorkspace={canCreate}
+                />
+            ),
+            span: 'full',
+            canHide: true,
+        },
+    ];
 
     useEffect(() => {
         const root = document.querySelector<HTMLElement>(
@@ -1184,46 +1273,10 @@ export default function Dashboard() {
                 dir={direction}
                 className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"
             >
-                <section
-                    className="dashboard-profile-activity-grid"
-                    aria-label={translate(
-                        locale,
-                        'dashboard.profile.activityAria',
-                    )}
-                >
-                    <PersonalProfileCard
-                        locale={locale}
-                        user={auth.user}
-                        timezone={userActivityTimezone ?? 'UTC'}
-                        achievements={achievements ?? []}
-                    />
-                    <UserActivityCalendar
-                        key={tenancy.currentTenant?.id ?? 'none'}
-                        initialTimezone={userActivityTimezone ?? 'UTC'}
-                    />
-                </section>
-
-                <ProgressiveOnboardingChecklist />
-                <MostActiveWorkspaces
+                <DashboardLayoutBuilder
+                    items={dashboardLayoutItems}
+                    initialLayout={uxPreferences?.dashboardLayout}
                     locale={locale}
-                    workspaces={mostActiveWorkspaces ?? []}
-                    timezone={userActivityTimezone ?? 'UTC'}
-                />
-                <DashboardInsights
-                    locale={locale}
-                    insights={
-                        dashboardInsights ?? {
-                            businessWorkspaces: 0,
-                            recentActivities: 0,
-                            activeDays: 0,
-                            completedMissions: 0,
-                        }
-                    }
-                />
-                <QuickAccess
-                    locale={locale}
-                    workspace={activeWorkspace}
-                    canCreateWorkspace={canCreate}
                 />
                 <section
                     className="dashboard-account-bar"
