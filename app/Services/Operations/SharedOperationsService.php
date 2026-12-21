@@ -4921,7 +4921,45 @@ class SharedOperationsService
                     ->keyBy('product_id');
             }
 
+            $discountPolicy = null;
+            $discountMaximum = '0.00';
+            $approvalLevelOneThreshold = '0.00';
+            $approvalLevelTwoThreshold = '0.00';
+            $discountPolicyRevision = null;
+            $discountReason = null;
+
+            if ($kind === 'sale') {
+                $discountPolicy = DB::table('operations_sales_discount_policies')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($discountPolicy) {
+                    $discountMaximum = (string) $discountPolicy->max_discount_percent;
+                    $approvalLevelOneThreshold = (string) $discountPolicy->approval_level_1_threshold_percent;
+                    $approvalLevelTwoThreshold = (string) $discountPolicy->approval_level_2_threshold_percent;
+                    $discountPolicyRevision = (int) $discountPolicy->revision;
+                }
+
+                $discountReasonInput = $data['discount_reason'] ?? null;
+                if ($discountReasonInput !== null && ! is_string($discountReasonInput)) {
+                    throw ValidationException::withMessages([
+                        'discount_reason' => 'دلیل تخفیف باید متن معتبر باشد.',
+                    ]);
+                }
+                $discountReason = trim((string) ($discountReasonInput ?? ''));
+                if ($discountReason !== '' && mb_strlen($discountReason) > 255) {
+                    throw ValidationException::withMessages([
+                        'discount_reason' => 'دلیل تخفیف نباید بیشتر از ۲۵۵ نویسه باشد.',
+                    ]);
+                }
+            }
+
             $total = '0.0000';
+            $grossTotal = '0.0000';
+            $discountTotal = '0.0000';
+            $maximumAppliedDiscount = '0.00';
             $lines = [];
             foreach ($data['items'] as $line) {
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $line['product_id'])->where('status', 'active')->first();
@@ -4995,11 +5033,50 @@ class SharedOperationsService
                     $lineTotal = Decimal::multiply($enteredQuantity, $enteredUnitPrice);
                 }
 
-                $total = Decimal::add($total, $lineTotal);
+                $discountPercentInput = $line['discount_percent'] ?? '0';
+                if (! is_string($discountPercentInput) && ! is_int($discountPercentInput)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'درصد تخفیف باید عددی معتبر باشد.',
+                    ]);
+                }
+                $discountPercent = trim((string) $discountPercentInput);
+                if (preg_match('/^(?:0|[1-9][0-9]{0,2})(?:\.\d{1,2})?$/D', $discountPercent) !== 1
+                    || Decimal::compare($discountPercent, '100.00') > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'درصد تخفیف هر قلم باید بین صفر تا ۱۰۰ و حداکثر با دو رقم اعشار باشد.',
+                    ]);
+                }
+
+                if ($kind !== 'sale' && Decimal::compare($discountPercent, '0') > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'تخفیف قلم در نسخه فعلی فقط برای سفارش فروش پشتیبانی می‌شود.',
+                    ]);
+                }
+
+                if ($kind === 'sale' && Decimal::compare($discountPercent, $discountMaximum) > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'درصد تخفیف از سقف مجاز سیاست فروش Workspace بیشتر است.',
+                    ]);
+                }
+
+                $discountAmount = $kind === 'sale'
+                    ? Decimal::multiplyDivide($lineTotal, $discountPercent, '100.00')
+                    : '0.0000';
+                $netLineTotal = Decimal::subtract($lineTotal, $discountAmount);
+                $grossTotal = Decimal::add($grossTotal, $lineTotal);
+                $discountTotal = Decimal::add($discountTotal, $discountAmount);
+                $total = Decimal::add($total, $netLineTotal);
+
+                if (Decimal::compare($discountPercent, $maximumAppliedDiscount) > 0) {
+                    $maximumAppliedDiscount = $discountPercent;
+                }
+
                 $lines[] = [
                     'product_id' => $product->id,
                     'quantity' => $quantity,
                     'unit_price' => $price,
+                    'discount_percent' => $discountPercent,
+                    'discount_amount' => $discountAmount,
                     'entered_quantity' => $enteredQuantity,
                     'entered_unit_id' => $enteredUnitId,
                     'unit_conversion_factor' => $conversionFactor,
@@ -5017,6 +5094,29 @@ class SharedOperationsService
             if (filled($data['idempotency_key'] ?? null) && DB::table($table)->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این سفارش قبلاً ثبت شده است.']);
             }
+            $hasDiscount = Decimal::compare($discountTotal, '0') > 0;
+            if ($kind === 'sale' && $hasDiscount && mb_strlen((string) $discountReason) < 5) {
+                throw ValidationException::withMessages([
+                    'discount_reason' => 'برای ثبت تخفیف، دلیل ۵ تا ۲۵۵ نویسه‌ای الزامی است.',
+                ]);
+            }
+
+            $requiredApprovalLevel = 0;
+            if ($kind === 'sale' && $hasDiscount) {
+                if (! $discountPolicy || Decimal::compare($discountMaximum, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        'discount_percent' => 'تا زمان تعریف سیاست تخفیف Workspace، ثبت تخفیف مجاز نیست.',
+                    ]);
+                }
+
+                if (Decimal::compare($maximumAppliedDiscount, $approvalLevelOneThreshold) > 0) {
+                    $requiredApprovalLevel = 1;
+                }
+                if (Decimal::compare($maximumAppliedDiscount, $approvalLevelTwoThreshold) > 0) {
+                    $requiredApprovalLevel = 2;
+                }
+            }
+
             $number = strtoupper($kind).'-'.now()->format('YmdHis').'-'.strtoupper(bin2hex(random_bytes(3)));
             $orderValues = [
                 'tenant_id' => $tenant->id,
@@ -5035,6 +5135,15 @@ class SharedOperationsService
             ];
             if ($kind === 'sale') {
                 $orderValues['price_list_id'] = $priceList?->id;
+                $orderValues['gross_total_amount'] = $grossTotal;
+                $orderValues['discount_total_amount'] = $discountTotal;
+                $orderValues['discount_reason'] = $hasDiscount ? $discountReason : null;
+                $orderValues['discount_policy_revision'] = $hasDiscount ? $discountPolicyRevision : null;
+                $orderValues['discount_approval_required_level'] = $requiredApprovalLevel;
+                $orderValues['discount_approval_completed_level'] = 0;
+                $orderValues['discount_approval_status'] = $requiredApprovalLevel > 0
+                    ? 'pending'
+                    : 'not_required';
             }
             $id = DB::table($table)->insertGetId($orderValues);
             foreach ($lines as $line) {
@@ -5045,6 +5154,12 @@ class SharedOperationsService
             }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.'.$kind.'.draft_created', 'operations_'.$kind.'_order', $id, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $data['warehouse_id']),
+                ...($kind === 'sale' ? [
+                    'gross_total_amount' => $grossTotal,
+                    'discount_total_amount' => $discountTotal,
+                    'discount_policy_revision' => $discountPolicyRevision,
+                    'discount_approval_required_level' => $requiredApprovalLevel,
+                ] : []),
             ]);
 
             return $id;
