@@ -237,7 +237,6 @@ void test('activity calendar removes hard-coded Persian user-facing copy', () =>
     );
 });
 
-
 void test('legacy date formatters follow the application lang attribute globally', () => {
     const calendar = read('resources/js/lib/persian-calendar.js');
     const declarations = read('resources/js/lib/persian-calendar.d.ts');
@@ -245,7 +244,11 @@ void test('legacy date formatters follow the application lang attribute globally
 
     assert.ok(calendar.includes('document.documentElement?.lang'));
     assert.ok(calendar.includes("language === 'fa' ? 'persian' : 'gregory'"));
-    assert.ok(calendar.includes("export function formatPersianDate(value, timeZone = 'Asia/Tehran', locale)"));
+    assert.ok(
+        calendar.includes(
+            "export function formatPersianDate(value, timeZone = 'Asia/Tehran', locale)",
+        ),
+    );
     assert.ok(calendar.includes('export function formatPersianDateTime('));
     assert.ok(calendar.includes('locale,'));
     assert.ok(declarations.includes('locale?: string'));
