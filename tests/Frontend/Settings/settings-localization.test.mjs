@@ -14,6 +14,7 @@ const appearance = read('../../../resources/js/pages/settings/appearance.tsx');
 const appearanceTabs = read(
     '../../../resources/js/components/appearance-tabs.tsx',
 );
+const avatar = read('../../../resources/js/pages/settings/avatar.tsx');
 const locale = read('../../../resources/js/lib/locale.ts');
 
 const settingsShellKeys = ['settings.layout.title', 'settings.layout.description', 'settings.layout.navAria', 'settings.nav.profile', 'settings.nav.avatar', 'settings.nav.security', 'settings.nav.privacy', 'settings.nav.feedback', 'settings.nav.appearance'];
@@ -157,6 +158,72 @@ void test('appearance controls retain accessible selection and locale wiring', (
     );
 });
 
+
+
+void test('avatar gallery uses localized figure names, XP requirements, and save status', () => {
+    assert.match(avatar, /normalizeLocale\(localePreference\)/);
+    assert.match(avatar, /localeDirection\(locale\)/);
+    assert.match(avatar, /dir=\{direction\}/);
+    assert.match(avatar, /new Intl\.NumberFormat\(locale === 'fa' \? 'fa-IR' : locale\)/);
+    assert.match(avatar, /router\.patch\('\/settings\/avatar'/);
+    assert.match(avatar, /flame_avatar_figure: draftAvatar/);
+    assert.match(avatar, /disabled=\{locked\}/);
+    assert.match(avatar, /aria-pressed=\{selected\}/);
+    assert.match(avatar, /avatarNameKeys\[option\.key\]/);
+    assert.match(avatar, /avatarDescriptionKeys\[option\.key\]/);
+    assert.match(avatar, /avatar\.requirement\.locked/);
+    assert.match(avatar, /avatar\.save\.unsaved/);
+    assert.match(avatar, /title: 'avatar\.page\.title'/);
+    assert.doesNotMatch(avatar, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
+});
+
+void test('avatar labels exist in each supported locale', () => {
+    const avatarKeys = [
+        'avatar.page.title',
+        'avatar.heading.description',
+        'avatar.preview.aria',
+        'avatar.selected',
+        'avatar.description',
+        'avatar.xp',
+        'avatar.livePreview',
+        'avatar.gallery.title',
+        'avatar.gallery.description',
+        'avatar.gallery.unlockedCount',
+        'avatar.requirement.locked',
+        'avatar.requirement.base',
+        'avatar.requirement.unlocked',
+        'avatar.save.pending',
+        'avatar.save.action',
+        'avatar.save.error',
+        'avatar.save.unsaved',
+        'avatar.save.saved',
+        'avatar.figure.keeper.name',
+        'avatar.figure.keeper.description',
+        'avatar.figure.visitor.name',
+        'avatar.figure.visitor.description',
+        'avatar.figure.sprout.name',
+        'avatar.figure.sprout.description',
+        'avatar.figure.sentinel.name',
+        'avatar.figure.sentinel.description',
+        'avatar.figure.lantern.name',
+        'avatar.figure.lantern.description',
+        'avatar.figure.flame.name',
+        'avatar.figure.flame.description',
+        'avatar.figure.warden.name',
+        'avatar.figure.warden.description',
+    ];
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf('    ' + language + ': {');
+        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
+            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+        for (const key of avatarKeys) {
+            assert.ok(dictionary.includes("'" + key + "':"), language + ' is missing ' + key);
+        }
+    }
+});
 
 void test('shared settings navigation and breadcrumbs follow the selected locale', () => {
     assert.match(settingsLayout, /normalizeLocale\(localePreference\)/);
