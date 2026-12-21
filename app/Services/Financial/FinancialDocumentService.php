@@ -2413,6 +2413,393 @@ class FinancialDocumentService
         return $value;
     }
 
+    /**
+     * Close a bank reconciliation period using a statement balance and an exact
+     * ledger snapshot. A discrepancy is never silently accepted: it must carry
+     * a retained explanation and the resulting snapshot is immutable.
+     */
+    public function createBankReconciliationRun(
+        int $workspaceId,
+        User $actor,
+        array $data,
+    ): int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+        $organization = $this->organization(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        );
+
+        $accountId = (int) ($data['financial_account_id'] ?? 0);
+        $periodStart = (string) ($data['period_start'] ?? '');
+        $periodEnd = (string) ($data['period_end'] ?? '');
+        $requestKey = trim((string) ($data['idempotency_key'] ?? ''));
+        $reasonInput = $data['discrepancy_reason'] ?? null;
+
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $requestKey) !== 1
+            || ! is_string($reasonInput) && $reasonInput !== null) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'کلید تطبیق دوره معتبر نیست.',
+            ]);
+        }
+
+        try {
+            $start = CarbonImmutable::createFromFormat('!Y-m-d', $periodStart);
+            $end = CarbonImmutable::createFromFormat('!Y-m-d', $periodEnd);
+        } catch (\Throwable) {
+            $start = false;
+            $end = false;
+        }
+
+        if (! $start || ! $end
+            || $start->format('Y-m-d') !== $periodStart
+            || $end->format('Y-m-d') !== $periodEnd
+            || $end->lessThan($start)
+            || $start->diffInDays($end) > 365) {
+            throw ValidationException::withMessages([
+                'period_end' => 'بازه تطبیق باید معتبر، معکوس‌نشده و حداکثر ۳۶۶ روز باشد.',
+            ]);
+        }
+
+        $statementOpeningInput = $data['opening_statement_balance'] ?? null;
+        $statementClosingInput = $data['closing_statement_balance'] ?? null;
+        if ((! is_string($statementOpeningInput) && ! is_int($statementOpeningInput))
+            || (! is_string($statementClosingInput) && ! is_int($statementClosingInput))) {
+            throw ValidationException::withMessages([
+                'opening_statement_balance' => 'مانده‌های صورت‌حساب باید به‌صورت رشته عددی معتبر ارسال شوند.',
+            ]);
+        }
+
+        $openingRaw = trim((string) $statementOpeningInput);
+        $closingRaw = trim((string) $statementClosingInput);
+        if (preg_match('/^-?\d+(?:\.\d{1,4})?$/D', $openingRaw) !== 1
+            || preg_match('/^-?\d+(?:\.\d{1,4})?$/D', $closingRaw) !== 1) {
+            throw ValidationException::withMessages([
+                'opening_statement_balance' => 'مانده‌های صورت‌حساب باید حداکثر چهار رقم اعشار داشته باشند.',
+            ]);
+        }
+
+        $reason = trim((string) ($reasonInput ?? ''));
+        if ($reason !== '' && (mb_strlen($reason) < 10 || mb_strlen($reason) > 1000)) {
+            throw ValidationException::withMessages([
+                'discrepancy_reason' => 'شرح مغایرت باید بین ۱۰ تا ۱۰۰۰ نویسه باشد.',
+            ]);
+        }
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $actor,
+            $branchScope,
+            $organization,
+            $accountId,
+            $periodStart,
+            $periodEnd,
+            $requestKey,
+            $openingRaw,
+            $closingRaw,
+            $reason,
+        ): int {
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $accountId)
+                ->where('type', 'bank')
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first(['id', 'branch_id', 'currency']);
+
+            if (! $account) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب بانکی فعال و متعلق به همین Workspace انتخاب کنید.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
+
+            $currency = strtoupper((string) $account->currency);
+            $openingBalance = $this->normalizeAmount($openingRaw, $currency, $organization);
+            $closingBalance = $this->normalizeAmount($closingRaw, $currency, $organization);
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => (int) $actor->getKey(),
+                'financial_account_id' => $accountId,
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'currency' => $currency,
+                'opening_statement_balance' => $openingBalance,
+                'closing_statement_balance' => $closingBalance,
+                'discrepancy_reason' => $reason !== '' ? $reason : null,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('financial_bank_reconciliation_runs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $requestKey)
+                ->first(['id', 'payload_hash']);
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای دوره یا مانده متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $transactionRows = DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('financial_account_id', $accountId)
+                ->whereBetween('transaction_date', [$periodStart, $periodEnd])
+                ->orderBy('id')
+                ->cursor();
+
+            $statementMovement = '0.0000';
+            $transactionCount = 0;
+            $matchedCount = 0;
+            $unmatchedCount = 0;
+            $ignoredCount = 0;
+
+            foreach ($transactionRows as $transaction) {
+                $statementMovement = Decimal::add($statementMovement, (string) $transaction->amount);
+                $transactionCount++;
+
+                if ($transaction->status === 'matched') {
+                    $matchedCount++;
+                } elseif ($transaction->status === 'ignored') {
+                    $ignoredCount++;
+                } else {
+                    $unmatchedCount++;
+                }
+            }
+
+            $calculatedStatementBalance = Decimal::add($openingBalance, $statementMovement);
+            $statementDifference = $this->signedDecimalDifference(
+                $closingBalance,
+                $calculatedStatementBalance,
+            );
+
+            $ledgerBalance = $this->bankLedgerBalanceAsOf(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $accountId,
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+                $periodEnd,
+                (string) $organization->timezone,
+            );
+            $ledgerDifference = $this->signedDecimalDifference($closingBalance, $ledgerBalance);
+
+            $hasDiscrepancy = Decimal::compare($statementDifference, '0') !== 0
+                || Decimal::compare($ledgerDifference, '0') !== 0
+                || $unmatchedCount > 0
+                || $ignoredCount > 0;
+
+            if ($hasDiscrepancy && mb_strlen($reason) < 10) {
+                throw ValidationException::withMessages([
+                    'discrepancy_reason' => 'برای اختلاف مانده، تراکنش تطبیق‌نیافته یا تراکنش نادیده‌گرفته‌شده، ثبت توضیح ۱۰ تا ۱۰۰۰ نویسه‌ای الزامی است.',
+                ]);
+            }
+
+            $status = $hasDiscrepancy ? 'closed_with_discrepancy' : 'closed_balanced';
+            $runId = (int) DB::table('financial_bank_reconciliation_runs')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'financial_account_id' => $accountId,
+                'branch_id' => $account->branch_id,
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'currency' => $currency,
+                'opening_statement_balance' => $openingBalance,
+                'statement_movement' => $statementMovement,
+                'calculated_statement_balance' => $calculatedStatementBalance,
+                'closing_statement_balance' => $closingBalance,
+                'statement_difference' => $statementDifference,
+                'ledger_balance' => $ledgerBalance,
+                'ledger_difference' => $ledgerDifference,
+                'transaction_count' => $transactionCount,
+                'matched_count' => $matchedCount,
+                'unmatched_count' => $unmatchedCount,
+                'ignored_count' => $ignoredCount,
+                'status' => $status,
+                'discrepancy_reason' => $reason !== '' ? $reason : null,
+                'payload_hash' => $payloadHash,
+                'idempotency_key' => $requestKey,
+                'created_by' => $actor->getKey(),
+                'closed_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.bank.reconciliation_closed',
+                'financial_bank_reconciliation_run',
+                $runId,
+                [
+                    'financial_account_id' => $accountId,
+                    'branch_id' => $account->branch_id === null ? null : (int) $account->branch_id,
+                    'period_start' => $periodStart,
+                    'period_end' => $periodEnd,
+                    'currency' => $currency,
+                    'statement_difference' => $statementDifference,
+                    'ledger_difference' => $ledgerDifference,
+                    'transaction_count' => $transactionCount,
+                    'unmatched_count' => $unmatchedCount,
+                    'ignored_count' => $ignoredCount,
+                    'status' => $status,
+                    'has_discrepancy_reason' => $reason !== '',
+                ],
+            );
+
+            return $runId;
+        });
+    }
+
+    private function signedDecimalDifference(string $left, string $right): string
+    {
+        if (Decimal::compare($left, $right) >= 0) {
+            return Decimal::subtract($left, $right);
+        }
+
+        return '-'.Decimal::subtract($right, $left);
+    }
+
+    /**
+     * Calculate the bank-account ledger balance in the account's own currency.
+     * Advanced AP/AR payment rows retain the actual account-currency amount;
+     * their journal lines are base-currency amounts and must not be substituted
+     * when account and document currencies differ.
+     *
+     * @param  list<int>|null  $branchScope
+     */
+    private function bankLedgerBalanceAsOf(
+        int $tenantId,
+        int $workspaceId,
+        int $accountId,
+        ?int $accountBranchId,
+        ?array $branchScope,
+        string $date,
+        string $timezone,
+    ): string {
+        $cutoff = CarbonImmutable::parse($date, $timezone)
+            ->addDay()
+            ->startOfDay()
+            ->utc()
+            ->toDateTimeString();
+
+        $payableMovementRows = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw(
+                'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
+            )
+            ->unionAll(
+                DB::table('financial_payable_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNotNull('reversal_journal_entry_id')
+                    ->select('tenant_id', 'workspace_id')
+                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('financial_account_id')
+                    ->selectRaw(
+                        'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
+                    ),
+            );
+
+        $payableAccountMovements = DB::query()
+            ->fromSub($payableMovementRows, 'payable_movement_rows')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw('SUM(account_amount) AS account_amount')
+            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
+
+        $receivableMovementRows = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw(
+                'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
+            )
+            ->unionAll(
+                DB::table('financial_receivable_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNotNull('reversal_journal_entry_id')
+                    ->select('tenant_id', 'workspace_id')
+                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('financial_account_id')
+                    ->selectRaw(
+                        'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
+                    ),
+            );
+
+        $receivableAccountMovements = DB::query()
+            ->fromSub($receivableMovementRows, 'receivable_movement_rows')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw('SUM(account_amount) AS account_amount')
+            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
+
+        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, lines.amount)';
+        $query = DB::table('ledger_lines as lines')
+            ->join('ledger_entries as entries', function ($join): void {
+                $join->on('entries.id', '=', 'lines.ledger_entry_id')
+                    ->on('entries.tenant_id', '=', 'lines.tenant_id')
+                    ->on('entries.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->leftJoinSub($payableAccountMovements, 'payable_account_movements', function ($join): void {
+                $join->on('payable_account_movements.tenant_id', '=', 'lines.tenant_id')
+                    ->on('payable_account_movements.workspace_id', '=', 'lines.workspace_id')
+                    ->on('payable_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
+                    ->on('payable_account_movements.financial_account_id', '=', 'lines.financial_account_id');
+            })
+            ->leftJoinSub($receivableAccountMovements, 'receivable_account_movements', function ($join): void {
+                $join->on('receivable_account_movements.tenant_id', '=', 'lines.tenant_id')
+                    ->on('receivable_account_movements.workspace_id', '=', 'lines.workspace_id')
+                    ->on('receivable_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
+                    ->on('receivable_account_movements.financial_account_id', '=', 'lines.financial_account_id');
+            })
+            ->where('lines.tenant_id', $tenantId)
+            ->where('lines.workspace_id', $workspaceId)
+            ->where('lines.financial_account_id', $accountId)
+            ->where('entries.occurred_at', '<', $cutoff)
+            ->when(
+                $branchScope !== null,
+                fn ($builder) => $builder->whereIn('entries.branch_id', $branchScope),
+            )
+            ->when(
+                $accountBranchId !== null,
+                fn ($builder) => $builder->where('entries.branch_id', $accountBranchId),
+            )
+            ->select('lines.id as line_id', 'lines.side')
+            ->selectRaw("{$accountAmount} AS account_amount")
+            ->orderBy('lines.id');
+
+        $balance = '0.0000';
+        $query->chunkById(500, function ($lines) use (&$balance): void {
+            foreach ($lines as $line) {
+                $amount = (string) $line->account_amount;
+                $balance = Decimal::add(
+                    $balance,
+                    $line->side === 'debit' ? $amount : '-'.$amount,
+                );
+            }
+        }, 'lines.id', 'line_id');
+
+        return $balance;
+    }
+
     public function bankPageData(int $workspaceId, User $actor, array $filters = []): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
@@ -2600,11 +2987,48 @@ class FinancialDocumentService
             ];
         });
 
+        $reconciliationRuns = DB::table('financial_bank_reconciliation_runs as runs')
+            ->join('financial_accounts as run_accounts', function ($join): void {
+                $join->on('run_accounts.id', '=', 'runs.financial_account_id')
+                    ->on('run_accounts.tenant_id', '=', 'runs.tenant_id')
+                    ->on('run_accounts.workspace_id', '=', 'runs.workspace_id');
+            })
+            ->leftJoin('users as run_actors', 'run_actors.id', '=', 'runs.created_by')
+            ->where('runs.tenant_id', $tenant->getKey())
+            ->where('runs.workspace_id', $workspace->getKey())
+            ->whereIn('runs.financial_account_id', $accessibleAccountIds)
+            ->orderByDesc('runs.period_end')
+            ->orderByDesc('runs.id')
+            ->limit(20)
+            ->get([
+                'runs.id',
+                'runs.financial_account_id',
+                'run_accounts.name as account_name',
+                'runs.period_start',
+                'runs.period_end',
+                'runs.currency',
+                'runs.opening_statement_balance',
+                'runs.statement_movement',
+                'runs.closing_statement_balance',
+                'runs.statement_difference',
+                'runs.ledger_balance',
+                'runs.ledger_difference',
+                'runs.transaction_count',
+                'runs.matched_count',
+                'runs.unmatched_count',
+                'runs.ignored_count',
+                'runs.status',
+                'runs.discrepancy_reason',
+                'runs.closed_at',
+                'run_actors.name as created_by_name',
+            ]);
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
             'accounts' => $accounts,
             'transactions' => $transactions,
+            'reconciliationRuns' => $reconciliationRuns,
             'filters' => [
                 'account_id' => $filters['account_id'] ?? '',
                 'status' => $filters['status'] ?? '',
