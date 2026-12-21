@@ -127,7 +127,7 @@ void test('profile settings use locale-aware copy and preserve email verificatio
     assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
     assert.match(profile, /id="current_password"[\s\S]{0,100}dir="ltr"/);
     assert.match(profile, /role="status"/);
-    assert.match(profile, /title: 'profile\\.page\\.title'/);
+    assert.match(profile, /translate\(locale,\s*'profile\.page\.title'\)/);
     assert.doesNotMatch(profile, /[\u0600-\u06FF]/);
 });
 
@@ -176,7 +176,7 @@ void test('avatar gallery uses localized figure names, XP requirements, and save
     assert.match(avatar, /dir=\{direction\}/);
     assert.match(
         avatar,
-        /new Intl\.NumberFormat\(locale === 'fa' \? 'fa-IR' : locale\)/,
+        /new Intl\.NumberFormat\(\s*locale === 'fa' \? 'fa-IR' : locale,?\s*\)/,
     );
     assert.match(avatar, /router\.patch\('\/settings\/avatar'/);
     assert.match(avatar, /flame_avatar_figure: draftAvatar/);

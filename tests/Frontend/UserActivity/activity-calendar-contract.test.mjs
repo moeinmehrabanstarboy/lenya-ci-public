@@ -18,7 +18,7 @@ void test('dashboard mounts a private activity calendar near its account overvie
             dashboard.lastIndexOf('<MostActiveWorkspaces'),
     );
     assert.match(component, /fetch\('\/dashboard\/activity\?/);
-    assert.match(component, /fetch\('\/dashboard\/activity\/day\?/);
+    assert.match(component, /fetch\(\s*'\/dashboard\/activity\/day\?/);
     assert.match(component, /router\.patch\('\/dashboard\/activity\/timezone'/);
 });
 
@@ -40,7 +40,7 @@ void test('activity graph renders accessible locale-aware five-level calendar co
     assert.match(component, /activityIntensityLabel/);
     assert.match(
         component,
-        /function calendarLevel\(count: number, thresholds:/,
+        /function calendarLevel\(\s*count:\s*number,\s*thresholds:/,
     );
     assert.ok(
         component.includes('Math.floor((activeCounts.length - 1) * position)'),

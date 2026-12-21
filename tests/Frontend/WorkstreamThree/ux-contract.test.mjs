@@ -170,15 +170,19 @@ void test('Personal Finance shell distinguishes live backend pages from sample p
     const source = read(
         'resources/js/components/verticals/personal-finance/finance-kit.tsx',
     );
-    assert.ok(
-        source.includes("live ? 'اتصال به دفتر مالی' : 'محیط آزمایشی'"),
-        'Live pages need a truthful connection label.',
+    assert.match(
+        source,
+        /translate\(locale, live \? 'personalFinance\.shell\.connectedTitle' : 'personalFinance\.shell\.demoTitle'\)/,
     );
-    assert.ok(
-        source.includes('اطلاعات این بخش از دفتر مالی فضای شخصی دریافت می‌شود'),
-        'Live pages need a data-source explanation.',
+    assert.match(
+        source,
+        /translate\(locale, live \? 'personalFinance\.shell\.connectedDescription' : 'personalFinance\.shell\.demoDescription'\)/,
     );
-    assert.match(source, /اعداد و رویدادهای این بخش نمونه‌اند/);
+    assert.match(source, /!live && \(/);
+    assert.ok(
+        source.includes("translate(locale, 'personalFinance.shell.demoNotice')"),
+        'Sample pages need an explicit, localized demo notice.',
+    );
 });
 
 void test('inventory transfer UX restricts destinations to a different authorized warehouse in the same branch', () => {

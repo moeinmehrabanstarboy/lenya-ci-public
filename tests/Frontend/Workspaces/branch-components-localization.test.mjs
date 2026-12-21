@@ -47,7 +47,7 @@ void test('branch controls and branch cards use all supported locale dictionarie
     assert.match(stepper, /dir=\{direction\}/);
     assert.match(
         branchCard,
-        /translate\(locale, 'branch\.card\.status\.active'\)/,
+        /translate\(\s*locale,\s*branch\.status === 'active'\s*\?\s*'branch\.card\.status\.active'\s*:\s*'branch\.card\.status\.inactive'/,
     );
     assert.match(
         branchCard,
