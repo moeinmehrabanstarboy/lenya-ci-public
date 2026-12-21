@@ -3831,7 +3831,7 @@ export default function OperationsLivePage({
                     )}
                     {panel(
                         'رهگیری بچ، سریال و انقضا',
-                        'مانده آزاد هر بچ یا شماره‌سریال در انبارهای مجاز؛ این نما فقط خواندنی است.',
+                        'مانده فیزیکی، مقدار رزروشده و موجودی آزاد هر بچ یا شماره‌سریال در انبارهای مجاز؛ این نما فقط خواندنی است.',
                         <>
                             <DataTable
                                 data={traceabilityUnits}
@@ -3847,7 +3847,9 @@ export default function OperationsLivePage({
                                     },
                                     { key: 'lot_number', label: 'شماره بچ' },
                                     { key: 'serial_number', label: 'شماره سریال' },
-                                    { key: 'remaining_quantity', label: 'مانده رهگیری' },
+                                    { key: 'remaining_quantity', label: 'مانده فیزیکی' },
+                                    { key: 'reserved_quantity', label: 'رزروشده' },
+                                    { key: 'available_quantity', label: 'موجودی آزاد' },
                                     {
                                         key: 'unit_symbol',
                                         label: 'واحد',
