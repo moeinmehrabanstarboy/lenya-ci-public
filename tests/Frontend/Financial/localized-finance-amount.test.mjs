@@ -7,11 +7,26 @@ import {
 } from '../../../resources/js/lib/finance.js';
 
 void test('formats ledger amounts with locale separators and digits', () => {
-    assert.equal(formatDecimalAmountInLocale('1234567.5000', 'fa'), '۱٬۲۳۴٬۵۶۷٫۵');
-    assert.equal(formatDecimalAmountInLocale('1234567.5000', 'en'), '1,234,567.5');
-    assert.equal(formatDecimalAmountInLocale('1234567.5000', 'zh'), '1,234,567.5');
-    assert.equal(formatDecimalAmountInLocale('1234567.5000', 'fr'), '1\u202f234\u202f567,5');
-    assert.equal(formatDecimalAmountInLocale('1234567.5000', 'ru'), '1\u00a0234\u00a0567,5');
+    assert.equal(
+        formatDecimalAmountInLocale('1234567.5000', 'fa'),
+        '۱٬۲۳۴٬۵۶۷٫۵',
+    );
+    assert.equal(
+        formatDecimalAmountInLocale('1234567.5000', 'en'),
+        '1,234,567.5',
+    );
+    assert.equal(
+        formatDecimalAmountInLocale('1234567.5000', 'zh'),
+        '1,234,567.5',
+    );
+    assert.equal(
+        formatDecimalAmountInLocale('1234567.5000', 'fr'),
+        '1\u202f234\u202f567,5',
+    );
+    assert.equal(
+        formatDecimalAmountInLocale('1234567.5000', 'ru'),
+        '1\u00a0234\u00a0567,5',
+    );
 });
 
 void test('preserves exact precision for large amounts and currency labels', () => {
@@ -26,5 +41,8 @@ void test('preserves exact precision for large amounts and currency labels', () 
 });
 
 void test('returns an invalid decimal payload unchanged instead of coercing it', () => {
-    assert.equal(formatDecimalAmountInLocale('not-an-amount', 'en'), 'not-an-amount');
+    assert.equal(
+        formatDecimalAmountInLocale('not-an-amount', 'en'),
+        'not-an-amount',
+    );
 });

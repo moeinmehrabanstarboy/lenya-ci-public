@@ -143,7 +143,6 @@ export function percentOfMaximum(value: string, maximum: string): number {
     return Number((valueUnits * 10000n) / maximumUnits) / 100;
 }
 
-
 type FinanceLocale = 'fa' | 'en' | 'zh' | 'fr' | 'ru';
 
 function financeLocaleTag(locale: FinanceLocale): string {
@@ -192,9 +191,8 @@ export function formatDecimalAmountInLocale(
         useGrouping: false,
         maximumFractionDigits: 0,
     });
-    const localizedFraction = fraction.replace(
-        /\d/g,
-        (digit) => digitFormatter.format(Number(digit)),
+    const localizedFraction = fraction.replace(/\d/g, (digit) =>
+        digitFormatter.format(Number(digit)),
     );
     const decimalSeparator =
         new Intl.NumberFormat(tag, {
