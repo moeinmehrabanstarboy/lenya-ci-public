@@ -1413,7 +1413,32 @@ final class WorkspaceIndustryWorkflowService
      */
     private function payloadHash(array $payload): string
     {
-        return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        return hash('sha256', json_encode(
+            $this->canonicalizePayload($payload),
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        ));
+    }
+
+    /**
+     * Canonicalizes associative payload keys so MySQL JSON key ordering cannot
+     * make an identical idempotent request appear to have a different payload.
+     *
+     * @param array<mixed> $value
+     * @return array<mixed>
+     */
+    private function canonicalizePayload(array $value): array
+    {
+        foreach ($value as $key => $nested) {
+            if (is_array($nested)) {
+                $value[$key] = $this->canonicalizePayload($nested);
+            }
+        }
+
+        if (! array_is_list($value)) {
+            ksort($value, SORT_STRING);
+        }
+
+        return $value;
     }
 
     /**

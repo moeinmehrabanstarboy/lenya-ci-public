@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Archive,
     CalendarClock,
@@ -21,6 +21,7 @@ import {
     SectionCard,
 } from '@/components/verticals/personal-finance/finance-kit';
 import { formatPersianDate } from '@/lib/persian-calendar';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type Account = { id: number; name: string; currency: string };
 type Goal = {
@@ -99,6 +100,7 @@ export default function PersonalFinanceGoals({
     goals,
     accounts,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const [formOpen, setFormOpen] = useState(false);
     const [updatingId, setUpdatingId] = useState<number | null>(null);
     const statusMutationRef = useRef(false);
@@ -446,7 +448,7 @@ export default function PersonalFinanceGoals({
                                             0,
                                             Math.min(100, progress),
                                         )}
-                                        label={'پیشرفت هدف ' + goal.name}
+                                        label={translate(locale, 'personalFinance.goals.progress', { name: goal.name })}
                                         color={
                                             reached
                                                 ? 'bg-emerald-500'

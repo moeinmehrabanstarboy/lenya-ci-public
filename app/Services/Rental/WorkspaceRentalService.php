@@ -1304,7 +1304,32 @@ final class WorkspaceRentalService
 
     private function payloadHash(array $payload): string
     {
-        return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        return hash('sha256', json_encode(
+            $this->canonicalizePayload($payload),
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        ));
+    }
+
+    /**
+     * Canonicalizes associative payload keys so MySQL JSON key ordering cannot
+     * make an identical idempotent request appear to have a different payload.
+     *
+     * @param array<mixed> $value
+     * @return array<mixed>
+     */
+    private function canonicalizePayload(array $value): array
+    {
+        foreach ($value as $key => $nested) {
+            if (is_array($nested)) {
+                $value[$key] = $this->canonicalizePayload($nested);
+            }
+        }
+
+        if (! array_is_list($value)) {
+            ksort($value, SORT_STRING);
+        }
+
+        return $value;
     }
 
     private function eventReplay(
@@ -1331,7 +1356,7 @@ final class WorkspaceRentalService
         if ($existing->aggregate_type !== $aggregateType
             || (int) $existing->aggregate_id !== $aggregateId
             || $existing->event_type !== $eventType
-            || array_keys($expectedPayload) !== array_keys($payload)
+            || count($expectedPayload) !== count($payload)
             || $this->payloadHash($expectedPayload) !== $this->payloadHash($payload)) {
             throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای عملیات دیگری استفاده شده است.']);
         }

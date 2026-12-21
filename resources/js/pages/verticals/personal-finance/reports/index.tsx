@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import {
     ArrowDownLeft,
     ArrowUpRight,
@@ -18,6 +18,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { toPersianDigits } from '@/lib/persian-calendar';
+import { normalizeLocale, translate } from '@/lib/locale';
 import {
     FinanceShell,
     MetricCard,
@@ -61,6 +62,7 @@ export default function PersonalFinanceReports({
     monthly: Monthly[];
     filters: { from: string; to: string };
 }) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const [from, setFrom] = useState(filters.from);
     const [to, setTo] = useState(filters.to);
     const [errors, setErrors] = useState<string | null>(null);
@@ -409,12 +411,10 @@ export default function PersonalFinanceReports({
                                 </div>
                                 <ProgressLine
                                     value={item.share}
-                                    label={
-                                        'سهم هزینه ' +
-                                        item.name +
-                                        ' ' +
-                                        item.currency
-                                    }
+                                    label={translate(locale, 'personalFinance.reports.expenseShare', {
+                                        name: item.name,
+                                        currency: item.currency,
+                                    })}
                                 />
                                 <p className="text-xs text-muted-foreground">
                                     {new Intl.NumberFormat('fa-IR', {
