@@ -3,6 +3,7 @@
 namespace App\Services\Rental;
 
 use App\Models\Branch;
+use App\Models\IndustryPackInstallation;
 use App\Models\RentalAsset;
 use App\Models\RentalBooking;
 use App\Models\RentalContract;
@@ -14,6 +15,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Financial\CurrencyPolicy;
+use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -245,6 +247,7 @@ final class WorkspaceRentalService
             'canManage' => $canManage,
             'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
+            'rentalPreferences' => $this->rentalPreferences($tenant, $lockedWorkspace),
             'assets' => $assets->map(fn (RentalAsset $asset): array => $this->assetResource($asset, $canViewFinance, $canManage))->all(),
             'bookings' => $bookings->map(fn (RentalBooking $booking): array => $this->bookingResource($booking, $canViewFinance, $canManage))->all(),
             'contracts' => $contracts->map(fn (RentalContract $contract): array => $this->contractResource($contract, $canViewFinance, $canManage))->all(),
@@ -493,6 +496,18 @@ final class WorkspaceRentalService
             ->limit(501)
             ->get();
 
+        $maintenance = RentalMaintenanceRecord::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->whereIn('status', ['scheduled', 'in_progress'])
+            ->whereDate('starts_on', '<=', $to)
+            ->whereDate('ends_on', '>=', $from)
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->orderBy('starts_on')
+            ->limit(501)
+            ->get();
+
         $items = [];
         foreach ($bookings as $booking) {
             $items[] = [
@@ -520,13 +535,58 @@ final class WorkspaceRentalService
                 'contractNumber' => (string) $contract->contract_number,
             ];
         }
+        foreach ($maintenance as $record) {
+            $items[] = [
+                'id' => (int) $record->getKey(),
+                'type' => 'maintenance',
+                'title' => $record->title,
+                'assetName' => $record->asset?->name,
+                'assetCode' => $record->asset?->asset_code,
+                'startDate' => $record->starts_on->toDateString(),
+                'endDate' => $record->ends_on->toDateString(),
+                'status' => (string) $record->status,
+                'contractNumber' => null,
+            ];
+        }
 
         usort($items, static fn (array $left, array $right): int => [$left['startDate'], $left['type'], $left['id']] <=> [$right['startDate'], $right['type'], $right['id']]);
 
         return [
             'month' => $month,
             'items' => array_slice($items, 0, 500),
-            'truncated' => count($items) > 500,
+            'truncated' => count($items) > 500
+                || $bookings->count() > 500
+                || $contracts->count() > 500
+                || $maintenance->count() > 500,
+        ];
+    }
+
+    /**
+     * Resolve the active Rental pack's validated settings, preserving defaults for
+     * pre-upgrade installations and keeping the JSON document non-executable.
+     *
+     * @return array{defaultBookingDurationDays:int,calendarStartDay:string}
+     */
+    private function rentalPreferences(Tenant $tenant, Workspace $workspace): array
+    {
+        $installation = IndustryPackInstallation::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('pack_id', 'commercial.rental_goods')
+            ->where('status', 'active')
+            ->first();
+
+        $stored = is_array($installation?->settings) ? $installation->settings : [];
+
+        try {
+            $settings = IndustryPackSettingsSchemaRegistry::normalize('rental.operations', $stored);
+        } catch (\InvalidArgumentException) {
+            $settings = IndustryPackSettingsSchemaRegistry::defaults('rental.operations');
+        }
+
+        return [
+            'defaultBookingDurationDays' => (int) $settings['default_booking_duration_days'],
+            'calendarStartDay' => (string) $settings['calendar_start_day'],
         ];
     }
 

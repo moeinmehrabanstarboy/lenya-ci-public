@@ -119,11 +119,15 @@ type Props = {
     contracts: RentalContract[];
     maintenanceRecords: RentalMaintenanceRecord[];
     financialAccounts: FinancialAccount[];
+    rentalPreferences: {
+        defaultBookingDurationDays: number;
+        calendarStartDay: 'saturday' | 'sunday' | 'monday';
+    };
     calendar?: {
         month: string;
         items: {
             id: number;
-            type: 'booking' | 'contract';
+            type: 'booking' | 'contract' | 'maintenance';
             title: string;
             assetName: string | null;
             assetCode: string | null;
@@ -762,7 +766,7 @@ function MaintenanceCard({ record, branchBase, canManage }: { record: RentalMain
 export default function RentalWorkspacePage(props: Props) {
     const {
         workspace, branch, currency, pageMode, canManage, canViewFinance, canManageFinance,
-        assets, bookings, contracts, maintenanceRecords, financialAccounts, summary,
+        assets, bookings, contracts, maintenanceRecords, financialAccounts, summary, rentalPreferences,
     } = props;
     const branchBase = `/workspaces/${workspace.id}/branches/${branch.id}/rental`;
     const assetForm = useForm({
@@ -783,7 +787,7 @@ export default function RentalWorkspacePage(props: Props) {
         customer_phone: '',
         customer_email: '',
         start_date: localDate(),
-        expected_return_date: localDate(1),
+        expected_return_date: localDate(rentalPreferences.defaultBookingDurationDays),
         notes: '',
         idempotency_key: makeIdempotencyKey('rental.booking'),
     });
@@ -833,7 +837,7 @@ export default function RentalWorkspacePage(props: Props) {
             onSuccess: () => {
                 bookingForm.reset();
                 bookingForm.setData('start_date', localDate());
-                bookingForm.setData('expected_return_date', localDate(1));
+                bookingForm.setData('expected_return_date', localDate(rentalPreferences.defaultBookingDurationDays));
                 bookingForm.setData('idempotency_key', makeIdempotencyKey('rental.booking'));
             },
         });
@@ -980,9 +984,15 @@ export default function RentalWorkspacePage(props: Props) {
     const calendarItems = props.calendar?.items ?? [];
     const monthDate = new Date(`${calendarMonth}-01T12:00:00`);
     const monthTitle = new Intl.DateTimeFormat('fa-IR', { month: 'long', year: 'numeric' }).format(monthDate);
+    const calendarWeekdays: Record<'saturday' | 'sunday' | 'monday', string[]> = {
+        saturday: ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'],
+        sunday: ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'],
+        monday: ['دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه', 'یکشنبه'],
+    };
+    const startDayIndex = rentalPreferences.calendarStartDay === 'saturday' ? 6 : rentalPreferences.calendarStartDay === 'sunday' ? 0 : 1;
     const monthGrid = useMemo(() => {
         const first = new Date(`${calendarMonth}-01T12:00:00`);
-        const firstOffset = (first.getDay() + 1) % 7;
+        const firstOffset = (first.getDay() - startDayIndex + 7) % 7;
         const gridStart = new Date(first);
         gridStart.setDate(first.getDate() - firstOffset);
 
@@ -996,7 +1006,7 @@ export default function RentalWorkspacePage(props: Props) {
 
             return { key, day: date.getDate(), inMonth: key.startsWith(calendarMonth) };
         });
-    }, [calendarMonth]);
+    }, [calendarMonth, startDayIndex]);
     function shiftCalendarMonth(offset: number): string {
         const [year, month] = calendarMonth.split('-').map(Number);
         const date = new Date(year, month - 1 + offset, 1);
@@ -1016,7 +1026,7 @@ export default function RentalWorkspacePage(props: Props) {
                 </div>
             </div>
             <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border bg-border">
-                {['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'].map((day) => (
+                {calendarWeekdays[rentalPreferences.calendarStartDay].map((day) => (
                     <div key={day} className="bg-muted px-1 py-2 text-center text-[11px] font-semibold sm:text-xs">{day}</div>
                 ))}
                 {monthGrid.map((day) => {
@@ -1026,8 +1036,8 @@ export default function RentalWorkspacePage(props: Props) {
                             <p className="text-xs font-semibold tabular-nums">{day.day.toLocaleString('fa-IR')}</p>
                             <div className="mt-1 space-y-1">
                                 {dayItems.slice(0, 3).map((item) => (
-                                    <div key={`${item.type}-${item.id}`} title={item.assetName ?? ''} className={`rounded-md px-1.5 py-1 text-[10px] leading-4 sm:text-xs ${item.type === 'contract' ? 'bg-primary/10 text-primary' : 'bg-muted text-foreground'}`}>
-                                        <span className="block truncate font-medium">{item.type === 'contract' ? 'قرارداد' : 'رزرو'} · {item.title}</span>
+                                    <div key={`${item.type}-${item.id}`} title={item.assetName ?? ''} className={`rounded-md px-1.5 py-1 text-[10px] leading-4 sm:text-xs ${item.type === 'contract' ? 'bg-primary/10 text-primary' : item.type === 'maintenance' ? 'bg-destructive/10 text-destructive' : 'bg-muted text-foreground'}`}>
+                                        <span className="block truncate font-medium">{item.type === 'contract' ? 'قرارداد' : item.type === 'maintenance' ? 'تعمیر' : 'رزرو'} · {item.title}</span>
                                         <span className="block truncate opacity-75">{item.assetName ?? item.assetCode ?? 'دارایی'}</span>
                                     </div>
                                 ))}
