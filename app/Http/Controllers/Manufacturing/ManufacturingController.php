@@ -303,6 +303,10 @@ final class ManufacturingController extends Controller
         $data = $request->validate([
             'quantity' => ['required', 'numeric', 'gt:0'],
             'scrap_quantity' => ['nullable', 'numeric', 'gte:0'],
+            'lot_number' => ['nullable', 'string', 'max:100'],
+            'serial_numbers' => ['nullable', 'array', 'max:1000'],
+            'serial_numbers.*' => ['required', 'string', 'min:1', 'max:100', 'distinct'],
+            'expires_on' => ['nullable', 'date_format:Y-m-d'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);

@@ -2835,9 +2835,9 @@ class SharedOperationsService
         });
     }
 
-    public function consumeManufacturingStock(int $workspaceId, User $actor, int $productId, int $warehouseId, string $quantity, string $idempotencyKey, int $productionOrderId, string $reason): int
+    public function consumeManufacturingStock(int $workspaceId, User $actor, int $productId, int $warehouseId, string $quantity, string $idempotencyKey, int $productionOrderId, string $reason, ?int $sourceItemId = null): int
     {
-        return DB::transaction(function () use ($workspaceId, $actor, $productId, $warehouseId, $quantity, $idempotencyKey, $productionOrderId, $reason): int {
+        return DB::transaction(function () use ($workspaceId, $actor, $productId, $warehouseId, $quantity, $idempotencyKey, $productionOrderId, $reason, $sourceItemId): int {
             $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId]);
             if ($branchIds === null) {
                 throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار معتبر نیست.']);
@@ -2853,23 +2853,40 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['quantity' => 'بهای مثبت و معتبر موجودی این کالا مشخص نیست؛ پیش از مصرف تولید، ارزش‌گذاری افتتاحیه یا دریافت خرید معتبر ثبت کنید.']);
             }
             DB::table('operations_stock_balances')->where('id', $balance->id)->update(['reserved_quantity' => Decimal::subtract((string) $balance->reserved_quantity, $quantity), 'updated_at' => now()]);
-            $this->applyStock((int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId, '-'.$quantity, $idempotencyKey, (int) $actor->getKey(), 'manufacturing_consumption', 'manufacturing_order', $productionOrderId, $reason);
+            $movementId = $this->applyStock(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId,
+                '-'.$quantity, $idempotencyKey, (int) $actor->getKey(),
+                'manufacturing_consumption', 'manufacturing_order', $productionOrderId, $reason,
+            );
+            $this->inventoryTraceability->consume(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId,
+                $movementId, $quantity, $actor, 'manufacturing_consumption',
+                'manufacturing_order', $productionOrderId, $sourceItemId,
+            );
 
-            return (int) DB::table('operations_inventory_movements')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('idempotency_key', $idempotencyKey)->value('id');
+            return $movementId;
         });
     }
 
-    public function receiveManufacturingStock(int $workspaceId, User $actor, int $productId, int $warehouseId, string $quantity, string $unitCost, string $currency, string $idempotencyKey, int $productionOrderId, string $reason): int
+    public function receiveManufacturingStock(int $workspaceId, User $actor, int $productId, int $warehouseId, string $quantity, string $unitCost, string $currency, string $idempotencyKey, int $productionOrderId, string $reason, array $traceability = []): int
     {
-        return DB::transaction(function () use ($workspaceId, $actor, $productId, $warehouseId, $quantity, $unitCost, $currency, $idempotencyKey, $productionOrderId, $reason): int {
+        return DB::transaction(function () use ($workspaceId, $actor, $productId, $warehouseId, $quantity, $unitCost, $currency, $idempotencyKey, $productionOrderId, $reason, $traceability): int {
             $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId]);
             if ($branchIds === null) {
                 throw ValidationException::withMessages(['warehouse_id' => 'محدوده انبار معتبر نیست.']);
             }
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds, false, true);
-            $this->applyStock((int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId, $quantity, $idempotencyKey, (int) $actor->getKey(), 'manufacturing_output', 'manufacturing_order', $productionOrderId, $reason, $unitCost, $currency);
+            $movementId = $this->applyStock(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId,
+                $quantity, $idempotencyKey, (int) $actor->getKey(), 'manufacturing_output',
+                'manufacturing_order', $productionOrderId, $reason, $unitCost, $currency,
+            );
+            $this->inventoryTraceability->registerInbound(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId, $warehouseId,
+                $movementId, $quantity, $actor, 'manufacturing_output', $productionOrderId, null, $traceability,
+            );
 
-            return (int) DB::table('operations_inventory_movements')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('idempotency_key', $idempotencyKey)->value('id');
+            return $movementId;
         });
     }
 
@@ -3121,7 +3138,7 @@ class SharedOperationsService
                     'updated_at' => now(),
                 ]);
 
-            return (int) DB::table('operations_inventory_movements')->insertGetId([
+            $reversalMovementId = (int) DB::table('operations_inventory_movements')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'warehouse_id' => $output->warehouse_id,
@@ -3139,6 +3156,20 @@ class SharedOperationsService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            $this->inventoryTraceability->consume(
+                (int) $tenant->getKey(), (int) $workspace->getKey(),
+                (int) $output->product_id, (int) $output->warehouse_id,
+                $reversalMovementId, $quantity, $actor,
+                'manufacturing_output_reversal', 'manufacturing_output_reversal',
+                $outputId, null,
+                [
+                    'origin_movement_id' => (int) $movement->id,
+                    'movement_reference_type' => 'manufacturing_output_reversal',
+                    'movement_reference_id' => $outputId,
+                ],
+            );
+
+            return $reversalMovementId;
         });
     }
 
@@ -3405,7 +3436,7 @@ class SharedOperationsService
                     'updated_at' => now(),
                 ]);
 
-            return (int) DB::table('operations_inventory_movements')->insertGetId([
+            $reversalMovementId = (int) DB::table('operations_inventory_movements')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'warehouse_id' => $issue->warehouse_id,
@@ -3423,6 +3454,16 @@ class SharedOperationsService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            $this->inventoryTraceability->restoreMovementConsumption(
+                (int) $tenant->getKey(), (int) $workspace->getKey(),
+                (int) $issue->product_id, (int) $issue->warehouse_id,
+                (int) $issue->inventory_movement_id, $reversalMovementId, $quantity, $actor,
+                'manufacturing_consumption', 'manufacturing_consumption_reversal_in',
+                'manufacturing_material_issue_reversal', $issueId, null,
+                'manufacturing_material_issue_reversal', $issueId,
+            );
+
+            return $reversalMovementId;
         });
     }
 
@@ -3937,7 +3978,7 @@ class SharedOperationsService
 
                 if ($nextStatus === 'consumed') {
                     $movementKey = hash('sha256', 'restaurant-consumption:'.$requestKey.':'.$reservation->id);
-                    $this->applyStock(
+                    $movementId = $this->applyStock(
                         (int) $tenant->getKey(),
                         (int) $workspace->getKey(),
                         (int) $reservation->product_id,
@@ -3949,6 +3990,12 @@ class SharedOperationsService
                         'restaurant_order',
                         $orderId,
                         'مصرف مواد اولیه سفارش رستوران #'.$orderId,
+                    );
+                    $this->inventoryTraceability->consume(
+                        (int) $tenant->getKey(), (int) $workspace->getKey(),
+                        (int) $reservation->product_id, (int) $reservation->warehouse_id,
+                        $movementId, $quantity, $actor, 'restaurant_consumption',
+                        'restaurant_ingredient_reservation', $orderId, (int) $reservation->id,
                     );
                 }
 
@@ -6847,7 +6894,7 @@ class SharedOperationsService
                         ? (string) $sourceBalance->valuation_currency
                         : null;
 
-                    $this->applyStock(
+                    $outMovementId = $this->applyStock(
                         $tenantId,
                         $workspaceId,
                         $productId,
@@ -6860,7 +6907,7 @@ class SharedOperationsService
                         $transferId,
                     );
 
-                    $this->applyStock(
+                    $inMovementId = $this->applyStock(
                         $tenantId,
                         $workspaceId,
                         $productId,
@@ -6875,6 +6922,12 @@ class SharedOperationsService
                         $transferUnitCost,
                         $transferCurrency,
                     );
+                    $this->inventoryTraceability->transfer(
+                        $tenantId, $workspaceId, $productId,
+                        (int) $item['source_warehouse_id'], $transitWarehouseId,
+                        $outMovementId, $inMovementId, $quantity, $actor,
+                        'branch_operation_transfer', $transferId, $itemId,
+                    );
                 } else {
                     $transitBalance = DB::table('operations_stock_balances')
                         ->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)
@@ -6887,7 +6940,7 @@ class SharedOperationsService
                         ? (string) $transitBalance->valuation_currency
                         : null;
 
-                    $this->applyStock(
+                    $outMovementId = $this->applyStock(
                         $tenantId,
                         $workspaceId,
                         $productId,
@@ -6900,7 +6953,7 @@ class SharedOperationsService
                         $transferId,
                     );
 
-                    $this->applyStock(
+                    $inMovementId = $this->applyStock(
                         $tenantId,
                         $workspaceId,
                         $productId,
@@ -6914,6 +6967,12 @@ class SharedOperationsService
                         null,
                         $transferUnitCost,
                         $transferCurrency,
+                    );
+                    $this->inventoryTraceability->transfer(
+                        $tenantId, $workspaceId, $productId,
+                        $transitWarehouseId, (int) $item['destination_warehouse_id'],
+                        $outMovementId, $inMovementId, $quantity, $actor,
+                        'branch_operation_transfer', $transferId, $itemId,
                     );
                 }
             }

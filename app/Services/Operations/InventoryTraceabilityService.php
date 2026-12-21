@@ -248,7 +248,16 @@ final class InventoryTraceabilityService
         }
 
         $this->assertPositiveQuantity($quantity);
-        $this->assertMovement($tenantId, $workspaceId, $productId, $warehouseId, $movementId, '-'.$quantity);
+        $this->assertMovement(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $warehouseId,
+            $movementId,
+            '-'.$quantity,
+            isset($filters['movement_reference_type']) ? (string) $filters['movement_reference_type'] : null,
+            isset($filters['movement_reference_id']) ? (int) $filters['movement_reference_id'] : null,
+        );
         $query = DB::table('operations_inventory_traceability_units')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
@@ -276,6 +285,34 @@ final class InventoryTraceabilityService
             }
             $query->where('source_type', 'purchase_receipt_item')
                 ->whereIn('source_item_id', $receiptItemIds);
+        }
+
+        if (isset($filters['origin_movement_id'])) {
+            $traceUnitIds = DB::table('operations_inventory_traceability_events')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('inventory_movement_id', (int) $filters['origin_movement_id'])
+                ->pluck('traceability_unit_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($traceUnitIds === []) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'بچ/سریال ثبت‌شده در رسید اصلی برای برگشت پیدا نشد.',
+                ]);
+            }
+
+            $query->whereIn('id', $traceUnitIds);
+        }
+
+        if (isset($filters['lot_number'])) {
+            $query->where('lot_number', trim((string) $filters['lot_number']));
+        }
+
+        if (isset($filters['serial_numbers']) && is_array($filters['serial_numbers'])) {
+            $query->whereIn('serial_number', array_values(array_unique($filters['serial_numbers'])));
         }
 
         $units = $query
@@ -628,6 +665,192 @@ final class InventoryTraceabilityService
         if (Decimal::compare($remaining, '0') > 0) {
             throw ValidationException::withMessages([
                 'quantity' => 'تطبیق مقدار بچ/سریال انتقال‌یافته با سند موجودی کامل نشد.',
+            ]);
+        }
+    }
+
+
+    /**
+     * Restore the exact lot/serial allocations from an earlier outbound movement.
+     * Used only when a source manufacturing issue is reversed atomically.
+     */
+    public function restoreMovementConsumption(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $warehouseId,
+        int $originalMovementId,
+        int $reversalMovementId,
+        string $quantity,
+        User $actor,
+        string $originalEventType,
+        string $reversalEventType,
+        string $sourceType,
+        int $sourceId,
+        ?int $sourceItemId,
+        string $reversalReferenceType,
+        int $reversalReferenceId,
+    ): void {
+        $product = $this->product($tenantId, $workspaceId, $productId);
+        $mode = (string) ($product->tracking_mode ?? 'none');
+        if ($mode === 'none') {
+            return;
+        }
+
+        $this->assertPositiveQuantity($quantity);
+        $this->assertMovement(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $warehouseId,
+            $reversalMovementId,
+            $quantity,
+            $reversalReferenceType,
+            $reversalReferenceId,
+        );
+
+        $originalMovement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('id', $originalMovementId)
+            ->lockForUpdate()
+            ->first(['id', 'quantity']);
+
+        if (! $originalMovement || Decimal::compare((string) $originalMovement->quantity, '-'.$quantity) !== 0) {
+            throw ValidationException::withMessages([
+                'inventory_movement_id' => 'حرکت خروج اصلی با مقدار برگشت تطبیق ندارد.',
+            ]);
+        }
+
+        if ($mode === 'serial' && Decimal::compare($quantity, (string) ((int) $quantity)) !== 0) {
+            throw ValidationException::withMessages([
+                'quantity' => 'برگشت مواد سریالی باید شامل تعداد صحیح شماره‌سریال‌ها باشد.',
+            ]);
+        }
+
+        $originalEvents = DB::table('operations_inventory_traceability_events')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('inventory_movement_id', $originalMovementId)
+            ->where('event_type', $originalEventType)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        $remainingToRestore = $quantity;
+        foreach ($originalEvents as $originalEvent) {
+            if (Decimal::compare($remainingToRestore, '0') <= 0) {
+                break;
+            }
+
+            $reversedEvents = DB::table('operations_inventory_traceability_events')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('reverses_event_id', $originalEvent->id)
+                ->where('event_type', $reversalEventType)
+                ->lockForUpdate()
+                ->get(['quantity']);
+
+            $alreadyRestored = '0.0000';
+            foreach ($reversedEvents as $reversedEvent) {
+                $alreadyRestored = Decimal::add($alreadyRestored, (string) $reversedEvent->quantity);
+            }
+
+            $availableFromEvent = Decimal::subtract((string) $originalEvent->quantity, $alreadyRestored);
+            if (Decimal::compare($availableFromEvent, '0') <= 0) {
+                continue;
+            }
+
+            $take = Decimal::compare($availableFromEvent, $remainingToRestore) <= 0
+                ? $availableFromEvent
+                : $remainingToRestore;
+
+            $unit = DB::table('operations_inventory_traceability_units')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('product_id', $productId)
+                ->where('id', $originalEvent->traceability_unit_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $unit) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'شناسه بچ/سریال مصرف‌شده در سند اصلی پیدا نشد.',
+                ]);
+            }
+
+            $targetUnitId = (int) $unit->id;
+            if ($mode === 'serial') {
+                if (Decimal::compare((string) $unit->remaining_quantity, '0') !== 0) {
+                    throw ValidationException::withMessages([
+                        'quantity' => 'شماره‌سریال مصرف‌شده اکنون در موجودی آزاد دیگری قرار دارد و قابل بازگردانی نیست.',
+                    ]);
+                }
+
+                DB::table('operations_inventory_traceability_units')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('id', $unit->id)
+                    ->update([
+                        'warehouse_id' => $warehouseId,
+                        'remaining_quantity' => $take,
+                        'updated_at' => now(),
+                    ]);
+            } elseif ((int) $unit->warehouse_id === $warehouseId) {
+                $nextRemaining = Decimal::add((string) $unit->remaining_quantity, $take);
+                if (Decimal::compare($nextRemaining, (string) $unit->received_quantity) > 0) {
+                    throw ValidationException::withMessages([
+                        'quantity' => 'مقدار برگشت از موجودی اولیه همان بچ بیشتر است.',
+                    ]);
+                }
+
+                DB::table('operations_inventory_traceability_units')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('id', $unit->id)
+                    ->update(['remaining_quantity' => $nextRemaining, 'updated_at' => now()]);
+            } else {
+                $targetUnitId = $this->insertUnit(
+                    $tenantId,
+                    $workspaceId,
+                    $productId,
+                    $warehouseId,
+                    'lot',
+                    $unit->lot_number,
+                    null,
+                    $unit->expires_on,
+                    $take,
+                    (int) $unit->id,
+                    $sourceType,
+                    $sourceId,
+                    $sourceItemId,
+                    $actor,
+                );
+            }
+
+            $this->event(
+                $tenantId,
+                $workspaceId,
+                $targetUnitId,
+                $reversalMovementId,
+                $reversalEventType,
+                $take,
+                null,
+                $warehouseId,
+                $sourceType,
+                $sourceId,
+                $sourceItemId,
+                (int) $originalEvent->id,
+                $actor,
+            );
+            $remainingToRestore = Decimal::subtract($remainingToRestore, $take);
+        }
+
+        if (Decimal::compare($remainingToRestore, '0') > 0) {
+            throw ValidationException::withMessages([
+                'quantity' => 'مقدار برگشت از مقدار رهگیری‌شده در حرکت اصلی بیشتر است.',
             ]);
         }
     }

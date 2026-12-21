@@ -385,6 +385,9 @@ export default function ManufacturingOrderPage() {
     const outputForm = useForm({
         quantity: '',
         scrap_quantity: '0',
+        lot_number: '',
+        serial_numbers_text: '',
+        expires_on: '',
         note: '',
         idempotency_key: key('mfg-output'),
     });
@@ -522,10 +525,17 @@ export default function ManufacturingOrderPage() {
     }
     function recordOutput(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        outputForm.post(orderUrl + '/outputs', {
+        outputForm.transform((data) => ({
+            ...data,
+            lot_number: data.lot_number || null,
+            expires_on: data.expires_on || null,
+            serial_numbers: data.serial_numbers_text.trim()
+                ? data.serial_numbers_text.split(/[\\n,;]+/).map((value) => value.trim()).filter(Boolean)
+                : [],
+        })).post(orderUrl + '/outputs', {
             preserveScroll: true,
             onSuccess: () => {
-                outputForm.reset('quantity', 'note');
+                outputForm.reset('quantity', 'note', 'lot_number', 'serial_numbers_text', 'expires_on');
                 outputForm.setData('scrap_quantity', '0');
                 outputForm.setData('idempotency_key', key('mfg-output'));
             },
@@ -1480,6 +1490,24 @@ export default function ManufacturingOrderPage() {
                                             min="0"
                                             step="0.0001"
                                         />
+                                        <Field
+                                            label="شماره بچ / محموله (در صورت رهگیری بچ)"
+                                            value={outputForm.data.lot_number}
+                                            onChange={(v) => outputForm.setData('lot_number', v)}
+                                        />
+                                        <Field
+                                            label="تاریخ انقضا (در صورت الزام)"
+                                            type="date"
+                                            value={outputForm.data.expires_on}
+                                            onChange={(v) => outputForm.setData('expires_on', v)}
+                                        />
+                                        <div className="sm:col-span-2">
+                                            <Field
+                                                label="شماره‌سریال‌ها (هر شماره در یک خط، فقط برای کالای سریالی)"
+                                                value={outputForm.data.serial_numbers_text}
+                                                onChange={(v) => outputForm.setData('serial_numbers_text', v)}
+                                            />
+                                        </div>
                                         <div className="sm:col-span-2">
                                             <Field
                                                 label="یادداشت"

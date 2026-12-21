@@ -4031,6 +4031,7 @@ final class ManufacturingService
                 $movementKey,
                 $orderId,
                 'مصرف مواد سفارش تولید '.$order->order_number,
+                $materialId,
             );
 
             $movement = DB::table('operations_inventory_movements')
@@ -4166,7 +4167,12 @@ final class ManufacturingService
                 (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(),
                 (string) $membership->role, $order->branch_id !== null ? (int) $order->branch_id : null, true,
             );
-            $hash = hash('sha256', json_encode([$orderId, $quantity, $scrap], JSON_THROW_ON_ERROR));
+            $traceabilityPayload = [
+                'lot_number' => isset($data['lot_number']) ? trim((string) $data['lot_number']) : null,
+                'serial_numbers' => is_array($data['serial_numbers'] ?? null) ? array_values($data['serial_numbers']) : [],
+                'expires_on' => isset($data['expires_on']) ? (string) $data['expires_on'] : null,
+            ];
+            $hash = hash('sha256', json_encode([$orderId, $quantity, $scrap, $traceabilityPayload], JSON_THROW_ON_ERROR));
             $existing = DB::table('manufacturing_production_outputs')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('idempotency_key', $key)->first();
@@ -4237,6 +4243,11 @@ final class ManufacturingService
                 $movementKey,
                 $orderId,
                 'رسید محصول سفارش '.$order->order_number,
+                [
+                    'lot_number' => $data['lot_number'] ?? null,
+                    'serial_numbers' => $data['serial_numbers'] ?? [],
+                    'expires_on' => $data['expires_on'] ?? null,
+                ],
             );
 
             $movement = DB::table('operations_inventory_movements')
