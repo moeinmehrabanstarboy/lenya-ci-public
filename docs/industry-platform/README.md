@@ -169,3 +169,11 @@ General manufacturing workspaces can optionally require a completed order from L
 ### Insurance workflow invariant correction — 1.26.1
 
 The insurance workflow now exposes only genuinely optional Workspace policy settings for insurer quote, commission-policy and installment-plan references. Policy identity/validity, claim documentation, insurer case reference and insurer decision evidence are mandatory server-side lifecycle requirements and cannot be disabled by Workspace configuration. No underwriting, coverage, premium, claim-adjudication or payout calculation is performed.
+
+## Manufacturing handoff strengthened — Industry Pack 1.26.2
+
+- A generic manufacturing release now requires more than a `completed` order flag: the order's net produced quantity must still meet its planned quantity after reversals.
+- The server verifies that a `manufacturing_production_outputs` row exists for that order/product/warehouse and is linked to a corresponding immutable `operations_inventory_movements` entry of type `manufacturing_output`, with matching quantity and the same order reference.
+- The existing same-tenant/Workspace/branch, product name/SKU and exact produced-quantity checks remain in force.
+- The new Feature fixture includes a completed order with no posted output receipt and confirms it is rejected. The positive case includes both the output row and canonical inventory movement. No additional stock movement or ledger post is created by the Industry Workflow.
+- No migration was added; inventory and WIP ownership remain inside Manufacturing. Regression tests are authored but not executed pending final validation.

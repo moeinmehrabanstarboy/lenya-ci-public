@@ -304,3 +304,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Kept optional insurer quote, commission-policy and installment-plan references in the single insurance-administration schema.
 - Generic manufacturing handoff coverage from 1.26.0 now advances the returned item revision across each invalid-reference attempt, preventing stale-revision test requests.
 - Regression code remains authored but unexecuted. All final exact-HEAD validations remain deferred.
+
+## Manufacturing handoff strengthened — Industry Pack 1.26.2
+
+- A generic manufacturing release now requires more than a `completed` order flag: the order's net produced quantity must still meet its planned quantity after reversals.
+- The server verifies that a `manufacturing_production_outputs` row exists for that order/product/warehouse and is linked to a corresponding immutable `operations_inventory_movements` entry of type `manufacturing_output`, with matching quantity and the same order reference.
+- The existing same-tenant/Workspace/branch, product name/SKU and exact produced-quantity checks remain in force.
+- The new Feature fixture includes a completed order with no posted output receipt and confirms it is rejected. The positive case includes both the output row and canonical inventory movement. No additional stock movement or ledger post is created by the Industry Workflow.
+- No migration was added; inventory and WIP ownership remain inside Manufacturing. Regression tests are authored but not executed pending final validation.

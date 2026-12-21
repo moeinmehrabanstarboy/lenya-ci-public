@@ -261,3 +261,11 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - These are always-on workflow invariants, not Workspace switches.
 - Optional settings are limited to insurer quote and commission-policy references before issuance, and installment-plan reference before activation.
 - Unit/Feature regression code is authored but not executed; exact-head acceptance remains pending.
+
+## Manufacturing handoff strengthened — Industry Pack 1.26.2
+
+- A generic manufacturing release now requires more than a `completed` order flag: the order's net produced quantity must still meet its planned quantity after reversals.
+- The server verifies that a `manufacturing_production_outputs` row exists for that order/product/warehouse and is linked to a corresponding immutable `operations_inventory_movements` entry of type `manufacturing_output`, with matching quantity and the same order reference.
+- The existing same-tenant/Workspace/branch, product name/SKU and exact produced-quantity checks remain in force.
+- The new Feature fixture includes a completed order with no posted output receipt and confirms it is rejected. The positive case includes both the output row and canonical inventory movement. No additional stock movement or ledger post is created by the Industry Workflow.
+- No migration was added; inventory and WIP ownership remain inside Manufacturing. Regression tests are authored but not executed pending final validation.

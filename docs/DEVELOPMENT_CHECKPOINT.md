@@ -2840,3 +2840,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Tests remain unexecuted by request; formatter, static analysis, frontend build, SQLite/PHPUnit, MySQL 8.4, migration rollback/reapply, dependency/security audits and browser/WAMP acceptance remain for the final phase.
 - No changes to `development` or `main`; no merge, rebase, cherry-pick, force update or PR merge.
 - Next: continue safe, evidence-backed industry handoffs without activating unapproved legal, tax, accounting or vendor-specific policy.
+
+## Manufacturing output receipt integrity — Industry Pack 1.26.2
+
+- Active branch: `feature/lenya-industry-pack-platform`; source HEAD before this checkpoint update: `f49d75a59df9bd27869381f19cbeaa6dc7f48681`.
+- Pack version: `1.26.2`.
+- Strengthened the opt-in generic-manufacturing handoff: besides same-tenant/Workspace/branch, completed status, product name/SKU and exact produced quantity, the server now requires net production quantity to remain at least the planned quantity and a real `manufacturing_production_outputs` row linked to the corresponding `manufacturing_output` stock movement.
+- The positive Feature fixture now creates the actual output/movement relationship. A completed order without a posted output receipt is included as a rejected reference case. Wrong-quantity, wrong-product, incomplete and cross-branch cases remain covered.
+- The handoff remains read-only. Manufacturing is still the sole owner of output receipt, material consumption, WIP and ledger effects. No database migration was added.
+- Regression tests remain authored but unexecuted. Full SQLite/PHPUnit, format/static, frontend, MySQL 8.4, migration rollback/reapply, dependency/security and browser/WAMP acceptance remain deferred to the final phase.
+- No changes to `development` or `main`; no merge, rebase, cherry-pick, force update or PR merge.
+- Next: continue remaining safe industry handoffs, including traceability boundaries that can be implemented without changing valuation or posting policy.
