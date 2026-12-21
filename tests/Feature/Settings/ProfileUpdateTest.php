@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -226,6 +227,43 @@ class ProfileUpdateTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'user_id' => $formerMember->getKey(),
             'status' => 'inactive',
+        ]);
+    }
+
+
+
+    public function test_personal_tenant_owner_reference_alone_blocks_physical_account_deletion(): void
+    {
+        $creator = User::factory()->create();
+        $personalOwner = User::factory()->create();
+
+        $tenant = Tenant::query()->create([
+            'name' => 'Personal owner reference without creator match',
+            'created_by' => $creator->getKey(),
+            'personal_owner_id' => $personalOwner->getKey(),
+        ]);
+
+        $this->actingAs($personalOwner)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->where('canDeleteAccount', false),
+            );
+
+        $this->actingAs($personalOwner)
+            ->from(route('profile.edit'))
+            ->delete(route('profile.destroy'), [
+                'password' => 'password',
+            ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('account');
+
+        $this->assertAuthenticatedAs($personalOwner);
+        $this->assertDatabaseHas('users', ['id' => $personalOwner->getKey()]);
+        $this->assertDatabaseHas('tenants', [
+            'id' => $tenant->getKey(),
+            'created_by' => $creator->getKey(),
+            'personal_owner_id' => $personalOwner->getKey(),
         ]);
     }
 
