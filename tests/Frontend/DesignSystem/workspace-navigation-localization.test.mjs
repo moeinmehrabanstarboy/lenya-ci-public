@@ -32,10 +32,8 @@ void test('all workspace shortcut and group titles exist in all supported locale
         /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/,
     );
     assert.match(topNav, /title: translate\(locale, titleKey\)/);
-    assert.match(
-        topNav,
-        /description: normalizeLocale\(locale\) === 'fa' \? description : ''/,
-    );
+    assert.match(topNav, /descriptionKey\?: string/);
+    assert.match(topNav, /description: descriptionKey[\\s\\S]*?translate\\(locale, descriptionKey\\)/);
     assert.match(
         topNav,
         /businessType === 'cafe'[\s\S]*?workspace\.group\.cafe\.title/,
@@ -70,6 +68,18 @@ void test('all workspace shortcut and group titles exist in all supported locale
         }
 
         for (const key of [
+            'workspace.group.01.description',
+            'workspace.group.02.description',
+            'workspace.item.001.description',
+            'workspace.item.002.description',
+            'workspace.item.003.description',
+            'workspace.item.004.description',
+            'workspace.item.005.description',
+            'workspace.item.006.description',
+            'workspace.item.007.description',
+            'workspace.item.008.description',
+            'workspace.item.009.description',
+            'workspace.item.010.description',
             'workspace.group.cafe.title',
             'workspace.group.restaurant.title',
             'workspace.group.restaurant.description',

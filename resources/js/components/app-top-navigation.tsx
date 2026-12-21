@@ -105,10 +105,15 @@ function shortcut(
     href: string,
     icon: LucideIcon,
     keywords = '',
+    descriptionKey?: string,
 ): ShortcutItem {
     return {
         title: translate(locale, titleKey),
-        description: normalizeLocale(locale) === 'fa' ? description : '',
+        description: descriptionKey
+            ? translate(locale, descriptionKey)
+            : normalizeLocale(locale) === 'fa'
+              ? description
+              : '',
         href,
         icon,
         keywords,
@@ -124,10 +129,7 @@ export function buildShortcutGroups(
         {
             id: 'core',
             title: translate(locale, 'workspace.group.01.title'),
-            description:
-                normalizeLocale(locale) === 'fa'
-                    ? 'دسترسی‌های عمومی حساب و فضای کاری'
-                    : '',
+            description: translate(locale, 'workspace.group.01.description'),
             items: [
                 shortcut(
                     locale,
@@ -136,6 +138,7 @@ export function buildShortcutGroups(
                     '/dashboard',
                     LayoutDashboard,
                     'خانه نمای اصلی',
+                    'workspace.item.001.description',
                 ),
                 shortcut(
                     locale,
@@ -144,6 +147,7 @@ export function buildShortcutGroups(
                     '/ai',
                     Flame,
                     'هوش مصنوعی شعله دستیار',
+                    'workspace.item.002.description',
                 ),
                 ...(canCreateWorkspace
                     ? [
@@ -154,6 +158,7 @@ export function buildShortcutGroups(
                               '/workspaces/business',
                               Plus,
                               'سازمان جدید ایجاد',
+                              'workspace.item.003.description',
                           ),
                       ]
                     : []),
@@ -164,6 +169,7 @@ export function buildShortcutGroups(
                     '/plans',
                     CreditCard,
                     'اشتراک تعرفه پرداخت',
+                    'workspace.item.004.description',
                 ),
                 shortcut(
                     locale,
@@ -172,6 +178,7 @@ export function buildShortcutGroups(
                     '/pricing',
                     PieChart,
                     'قیمت تعرفه مقایسه اشتراک',
+                    'workspace.item.005.description',
                 ),
                 shortcut(
                     locale,
@@ -180,6 +187,7 @@ export function buildShortcutGroups(
                     '/announcements',
                     FileText,
                     'اعلان خبر پیام',
+                    'workspace.item.006.description',
                 ),
                 shortcut(
                     locale,
@@ -188,6 +196,7 @@ export function buildShortcutGroups(
                     '/missions',
                     Target,
                     'ماموریت جایزه امتیاز',
+                    'workspace.item.007.description',
                 ),
             ],
         },
@@ -196,10 +205,7 @@ export function buildShortcutGroups(
     groups.push({
         id: 'account',
         title: translate(locale, 'workspace.group.02.title'),
-        description:
-            normalizeLocale(locale) === 'fa'
-                ? 'مدیریت پروفایل، امنیت و ظاهر برنامه'
-                : '',
+        description: translate(locale, 'workspace.group.02.description'),
         items: [
             shortcut(
                 locale,
@@ -207,6 +213,8 @@ export function buildShortcutGroups(
                 'ویرایش مشخصات و اطلاعات حساب',
                 '/settings/profile',
                 UserRound,
+                '',
+                'workspace.item.008.description',
             ),
             shortcut(
                 locale,
@@ -214,6 +222,8 @@ export function buildShortcutGroups(
                 'رمز عبور، نشست‌ها و روش‌های ورود',
                 '/settings/security',
                 ShieldCheck,
+                '',
+                'workspace.item.009.description',
             ),
             shortcut(
                 locale,
@@ -221,6 +231,8 @@ export function buildShortcutGroups(
                 'تنظیمات نمایش و پوسته لنیا',
                 '/settings/appearance',
                 Monitor,
+                '',
+                'workspace.item.010.description',
             ),
         ],
     });
