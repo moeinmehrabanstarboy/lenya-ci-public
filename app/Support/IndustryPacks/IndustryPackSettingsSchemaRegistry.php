@@ -130,7 +130,7 @@ final class IndustryPackSettingsSchemaRegistry
     }
 
     /**
-     * @return array<string,bool|string>
+     * @return array<string,bool|int|string>
      */
     public static function defaults(string $schemaId): array
     {

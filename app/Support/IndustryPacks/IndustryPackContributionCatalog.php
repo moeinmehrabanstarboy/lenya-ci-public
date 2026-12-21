@@ -30,6 +30,8 @@ final class IndustryPackContributionCatalog
                 'workspaces.procurement.quotes.store',
                 'workspaces.procurement.quotes.award',
                 'workspaces.procurement.requests.convert',
+                'workspaces.procurement.receipts.items.inspection',
+                'workspaces.procurement.receipts.items.inspection.resolution',
             ],
             'navigation' => ['operations'],
             'permissions' => [
@@ -52,6 +54,8 @@ final class IndustryPackContributionCatalog
                 'workspaces.procurement.quotes.store',
                 'workspaces.procurement.quotes.award',
                 'workspaces.procurement.requests.convert',
+                'workspaces.procurement.receipts.items.inspection',
+                'workspaces.procurement.receipts.items.inspection.resolution',
             ],
             'navigation' => ['operations'],
             'permissions' => [
