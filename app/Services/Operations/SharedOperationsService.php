@@ -4394,7 +4394,7 @@ class SharedOperationsService
                 ]);
             }
 
-            $quantities = [];
+            $itemsByProduct = [];
             foreach ($items as $item) {
                 if (! is_array($item)) {
                     throw ValidationException::withMessages([
@@ -4407,13 +4407,16 @@ class SharedOperationsService
                 $rawQuantity = is_string($quantityInput) || is_numeric($quantityInput)
                     ? trim((string) $quantityInput)
                     : '';
-                if (
-                    $productId < 1
+                $lotInput = $item['lot_number'] ?? null;
+                $serialInput = $item['serial_numbers'] ?? [];
+
+                if ($productId < 1
                     || preg_match('/^\d+(?:\.\d{1,4})?$/D', $rawQuantity) !== 1
-                    || isset($quantities[$productId])
-                ) {
+                    || isset($itemsByProduct[$productId])
+                    || ($lotInput !== null && ! is_string($lotInput))
+                    || ! is_array($serialInput)) {
                     throw ValidationException::withMessages([
-                        'items' => 'کالاهای رزرو باید معتبر و بدون تکرار باشند.',
+                        'items' => 'کالاها، مقدارها و شناسه‌های رهگیری رزرو باید معتبر و بدون تکرار باشند.',
                     ]);
                 }
 
@@ -4431,17 +4434,65 @@ class SharedOperationsService
                     ]);
                 }
 
-                $quantities[$productId] = $quantity;
-            }
-            ksort($quantities);
+                $lotNumber = trim((string) ($lotInput ?? ''));
+                $serialNumbers = [];
+                foreach ($serialInput as $serial) {
+                    if (! is_string($serial)) {
+                        throw ValidationException::withMessages([
+                            'serial_numbers' => 'هر شماره‌سریال باید متن معتبر باشد.',
+                        ]);
+                    }
 
-            $payloadHash = hash('sha256', json_encode([
+                    $serial = trim($serial);
+                    if ($serial !== '') {
+                        $serialNumbers[] = $serial;
+                    }
+                }
+
+                if (mb_strlen($lotNumber) > 100
+                    || count($serialNumbers) > 500
+                    || count(array_unique($serialNumbers)) !== count($serialNumbers)
+                    || collect($serialNumbers)->contains(static fn (string $serial): bool => mb_strlen($serial) > 100)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'شماره بچ یا فهرست شماره‌سریال‌های رزرو معتبر نیست.',
+                    ]);
+                }
+
+                $itemsByProduct[$productId] = [
+                    'quantity' => $quantity,
+                    'lot_number' => $lotNumber,
+                    'serial_numbers' => $serialNumbers,
+                ];
+            }
+            ksort($itemsByProduct);
+
+            $quantities = array_map(
+                static fn (array $item): string => $item['quantity'],
+                $itemsByProduct,
+            );
+            $traceabilitySelections = [];
+            foreach ($itemsByProduct as $productId => $item) {
+                if ($item['lot_number'] !== '' || $item['serial_numbers'] !== []) {
+                    $traceabilitySelections[(int) $productId] = [
+                        'lot_number' => $item['lot_number'] !== '' ? $item['lot_number'] : null,
+                        'serial_numbers' => $item['serial_numbers'],
+                    ];
+                }
+            }
+
+            // Preserve the previous hash for non-tracked reservations so an in-flight
+            // idempotency replay remains valid across this additive schema extension.
+            $payload = [
                 'actor_id' => $actor->getKey(),
                 'warehouse_id' => $warehouseId,
                 'reference' => $reference !== '' ? $reference : null,
                 'reason' => $reason,
                 'quantities' => $quantities,
-            ], JSON_THROW_ON_ERROR));
+            ];
+            if ($traceabilitySelections !== []) {
+                $payload['traceability'] = $traceabilitySelections;
+            }
+            $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
 
             $existing = DB::table('operations_stock_reservations')
                 ->where('tenant_id', $tenant->getKey())
@@ -4486,7 +4537,9 @@ class SharedOperationsService
             }
 
             $records = [];
-            foreach ($quantities as $productId => $quantity) {
+            $traceAllocationCount = 0;
+            foreach ($itemsByProduct as $productId => $item) {
+                $quantity = $item['quantity'];
                 $product = $products->get($productId);
                 if (! $product->track_inventory || $product->status !== 'active') {
                     throw ValidationException::withMessages([
@@ -4494,11 +4547,17 @@ class SharedOperationsService
                     ]);
                 }
 
-                if (($product->tracking_mode ?? 'none') !== 'none') {
-                    throw ValidationException::withMessages([
-                        'items' => 'رزرو مستقل برای کالای بچ/سریالی تا زمان تخصیص هویت رهگیری به رزرو پشتیبانی نمی‌شود.',
-                    ]);
-                }
+                $traceabilityAllocations = $this->inventoryTraceability->resolveReservationAllocations(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $productId,
+                    $warehouseId,
+                    $quantity,
+                    [
+                        'lot_number' => $item['lot_number'],
+                        'serial_numbers' => $item['serial_numbers'],
+                    ],
+                );
 
                 $balance = DB::table('operations_stock_balances')
                     ->where('tenant_id', $tenant->getKey())
@@ -4556,6 +4615,19 @@ class SharedOperationsService
                     'updated_at' => now(),
                 ]);
 
+                foreach ($traceabilityAllocations as $allocation) {
+                    DB::table('operations_stock_reservation_traceability_allocations')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'reservation_id' => $reservationId,
+                        'traceability_unit_id' => $allocation['unit_id'],
+                        'quantity' => $allocation['quantity'],
+                        'created_by' => $actor->getKey(),
+                        'created_at' => now(),
+                    ]);
+                }
+                $traceAllocationCount += count($traceabilityAllocations);
+
                 $eventIdempotencyKey = hash('sha256', 'manual-stock-reservation-created:'.$reservationId);
                 $eventPayloadHash = hash('sha256', json_encode([
                     'actor_id' => $actor->getKey(),
@@ -4564,6 +4636,7 @@ class SharedOperationsService
                     'product_id' => $productId,
                     'quantity' => $quantity,
                     'request_key' => $requestKey,
+                    'traceability_allocations' => $traceabilityAllocations,
                 ], JSON_THROW_ON_ERROR));
 
                 DB::table('operations_stock_reservation_events')->insert([
@@ -4602,6 +4675,7 @@ class SharedOperationsService
                     'branch_id' => $warehouse->branch_id === null ? null : (int) $warehouse->branch_id,
                     'reservation_count' => count($records),
                     'product_ids' => array_map('intval', array_keys($quantities)),
+                    'traceability_allocation_count' => $traceAllocationCount,
                 ],
             );
 
@@ -4715,6 +4789,42 @@ class SharedOperationsService
                 ]);
             }
 
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reservation->product_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $product || ! $product->track_inventory) {
+                throw ValidationException::withMessages([
+                    'product' => 'کالای رزروشده دیگر موجودی‌دار یا معتبر نیست.',
+                ]);
+            }
+
+            $traceabilityAllocations = collect();
+            if ($nextStatus === 'consumed' && ($product->tracking_mode ?? 'none') !== 'none') {
+                $traceabilityAllocations = DB::table('operations_stock_reservation_traceability_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('reservation_id', $reservationId)
+                    ->orderBy('traceability_unit_id')
+                    ->lockForUpdate()
+                    ->get(['traceability_unit_id', 'quantity']);
+
+                $allocatedQuantity = '0.0000';
+                foreach ($traceabilityAllocations as $allocation) {
+                    $allocatedQuantity = Decimal::add($allocatedQuantity, (string) $allocation->quantity);
+                }
+
+                if ($traceabilityAllocations->isEmpty()
+                    || Decimal::compare($allocatedQuantity, (string) $reservation->quantity) !== 0) {
+                    throw ValidationException::withMessages([
+                        'reservation' => 'تخصیص بچ/سریال رزرو با مقدار سند سازگار نیست؛ مصرف تا رفع مغایرت متوقف شد.',
+                    ]);
+                }
+            }
+
             $nextReserved = Decimal::subtract((string) $balance->reserved_quantity, (string) $reservation->quantity);
             DB::table('operations_stock_balances')
                 ->where('tenant_id', $tenant->getKey())
@@ -4725,20 +4835,8 @@ class SharedOperationsService
                     'updated_at' => now(),
                 ]);
 
+            $movementId = null;
             if ($nextStatus === 'consumed') {
-                $product = DB::table('operations_products')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('id', $reservation->product_id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $product || ! $product->track_inventory || ($product->tracking_mode ?? 'none') !== 'none') {
-                    throw ValidationException::withMessages([
-                        'product' => 'مصرف رزرو مستقل فقط برای کالای موجودی‌دار بدون رهگیری بچ/سریال مجاز است.',
-                    ]);
-                }
-
                 $movementIdempotencyKey = hash('sha256', 'manual-stock-reservation-movement:'.$requestKey.':'.$reservationId);
                 $movementId = $this->applyStock(
                     $tenant->getKey(),
@@ -4759,6 +4857,33 @@ class SharedOperationsService
                     '1',
                 );
 
+                if (($product->tracking_mode ?? 'none') !== 'none') {
+                    $this->inventoryTraceability->consume(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $reservation->product_id,
+                        (int) $reservation->warehouse_id,
+                        $movementId,
+                        (string) $reservation->quantity,
+                        $actor,
+                        'adjustment_out',
+                        'manual_stock_reservation',
+                        $reservationId,
+                        null,
+                        [
+                            'reservation_id' => $reservationId,
+                            'movement_reference_type' => 'manual_stock_reservation',
+                            'movement_reference_id' => $reservationId,
+                            'traceability_allocations' => $traceabilityAllocations
+                                ->map(static fn (object $allocation): array => [
+                                    'unit_id' => (int) $allocation->traceability_unit_id,
+                                    'quantity' => (string) $allocation->quantity,
+                                ])
+                                ->all(),
+                        ],
+                    );
+                }
+
                 $this->audit(
                     $tenant->getKey(),
                     $workspace->getKey(),
@@ -4771,6 +4896,7 @@ class SharedOperationsService
                         'movement_id' => $movementId,
                         'product_id' => (int) $reservation->product_id,
                         'quantity' => (string) $reservation->quantity,
+                        'traceability_allocation_count' => $traceabilityAllocations->count(),
                     ],
                 );
             }
