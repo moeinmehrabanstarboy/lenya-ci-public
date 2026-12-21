@@ -156,6 +156,7 @@ class ManageBranchMembers
             ->where('workspace_membership.tenant_id', $tenant->getKey())
             ->where('workspace_membership.workspace_id', $workspace->getKey())
             ->where('workspace_membership.status', 'active')
+            ->whereNull('users.disabled_at')
             ->whereNotExists(function ($query) use ($tenant, $workspace, $targetBranch): void {
                 $query->selectRaw('1')
                     ->from('branch_memberships as existing')
@@ -192,23 +193,12 @@ class ManageBranchMembers
             $actorAuthority = $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
             $this->assertCanAssignRole($role, $actorAuthority);
 
-            $member = User::query()->whereKey($userId)->firstOrFail();
-
-            $tenantMembershipExists = DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $member->getKey())
-                ->where('status', 'active')
-                ->exists();
-
-            $workspaceMembership = DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $member->getKey())
-                ->where('status', 'active')
+            $member = User::query()
+                ->whereKey($userId)
                 ->lockForUpdate()
-                ->first();
+                ->firstOrFail();
 
-            if (! $tenantMembershipExists || ! $workspaceMembership) {
+            if (! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
                 throw ValidationException::withMessages([
                     'user_id' => 'کاربر باید عضو فعال همین Tenant و همین Workspace باشد.',
                 ]);
@@ -290,6 +280,10 @@ class ManageBranchMembers
         return DB::transaction(function () use ($branch, $actor, $member, $role, $status): bool {
             [$tenant, $workspace, $organization, $targetBranch] = $this->context($branch, true);
             $actorAuthority = $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
+            $member = User::query()
+                ->whereKey($member->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
             if ((int) $actor->getKey() === (int) $member->getKey()) {
                 throw new AuthorizationException('تغییر نقش یا وضعیت عضویت شعبه توسط خود کاربر مجاز نیست.');
@@ -314,7 +308,9 @@ class ManageBranchMembers
                 ]);
             }
 
-            if ($status === 'active' && ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
+            if ($status === 'active'
+                && ($member->disabled_at !== null
+                    || ! $this->activeWorkspaceMembership($tenant, $workspace, $member))) {
                 throw ValidationException::withMessages([
                     'status' => 'برای فعال‌سازی عضویت شعبه، عضویت فعال Workspace الزامی است.',
                 ]);
@@ -478,6 +474,17 @@ class ManageBranchMembers
     {
         DB::transaction(function () use ($sourceBranch, $actor, $member, $destinationBranchId): void {
             [$tenant, $workspace, $organization, $source] = $this->context($sourceBranch, true);
+            $member = User::query()
+                ->whereKey($member->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($member->disabled_at !== null
+                || ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {
+                throw ValidationException::withMessages([
+                    'member' => 'حساب اصلی و عضویت Tenant/Workspace کاربر باید فعال باشد.',
+                ]);
+            }
 
             if (! $organization->isActive()) {
                 throw ValidationException::withMessages([
@@ -673,6 +680,15 @@ class ManageBranchMembers
             ->exists();
 
         if (! $hasTenantMembership) {
+            return null;
+        }
+
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $accountIsEnabled) {
             return null;
         }
 
