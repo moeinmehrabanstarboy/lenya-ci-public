@@ -1,7 +1,11 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useMemo, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import type { SmartFormSchema } from '@/lib/smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 
@@ -86,20 +90,95 @@ export default function DataImportReview({
             ),
         [resource.fields, mapping],
     );
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const form = useForm({
         mapping: initialMapping,
         duplicate_policy: options.duplicate_policy ?? 'skip',
     });
+    const mappingSchema = useMemo(
+        () =>
+            Object.fromEntries(
+                Object.entries(resource.fields).map(([field, label]) => [
+                    field,
+                    {
+                        label,
+                        required: resource.required.includes(field),
+                        maxLength: 180,
+                    },
+                ]),
+            ) as SmartFormSchema<Record<string, string>>,
+        [resource.fields, resource.required],
+    );
+    const mappingValidation = useSmartFormValidation(
+        form.data.mapping,
+        mappingSchema,
+        locale,
+    );
+    const duplicatePolicyValidation = useSmartFormValidation(
+        { duplicate_policy: form.data.duplicate_policy },
+        {
+            duplicate_policy: {
+                label: translate(locale, 'dataExchange.field.duplicatePolicy'),
+                required: true,
+                maxLength: 16,
+            },
+        },
+        locale,
+    );
+    const mappingServerErrors = form.errors as Record<
+        string,
+        string | undefined
+    >;
 
     function submitMapping(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (form.processing) return;
+
+        const mappingIsValid = mappingValidation.validate();
+        const policyIsValid = duplicatePolicyValidation.validate();
+        if (!mappingIsValid || !policyIsValid) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#data-import-mapping-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
+            });
+            return;
+        }
+
+        form.transform((data) => ({
+            ...data,
+            // Optional target fields may remain unmapped; required ones
+            // are enforced by the shared schema and again by the server.
+            mapping: Object.fromEntries(
+                Object.entries(data.mapping).filter(
+                    ([, sourceColumn]) => sourceColumn.trim() !== '',
+                ),
+            ),
+        }));
         form.patch(
             '/workspaces/' +
                 workspace.id +
                 '/data-exchange/imports/' +
                 record.id +
                 '/mapping',
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    mappingValidation.clearErrors();
+                    duplicatePolicyValidation.clearErrors();
+                },
+                onError: () => {
+                    window.requestAnimationFrame(() => {
+                        document
+                            .querySelector<HTMLElement>(
+                                '#data-import-mapping-form [aria-invalid="true"]',
+                            )
+                            ?.focus();
+                    });
+                },
+            },
         );
     }
 
@@ -249,6 +328,8 @@ export default function DataImportReview({
                         description="ستون‌های فایل را به فیلدهای سیستم نگاشت کنید؛ ابتدا Dry Run اجرا می‌شود و داده‌ای در جداول اصلی ثبت نخواهد شد."
                     >
                         <form
+                            id="data-import-mapping-form"
+                            noValidate
                             onSubmit={submitMapping}
                             className="mt-4 space-y-4"
                         >
@@ -268,15 +349,32 @@ export default function DataImportReview({
                                                     : ''}
                                             </span>
                                             <select
+                                                id={`mapping-${field}`}
+                                                required={resource.required.includes(field)}
                                                 value={
                                                     form.data.mapping[field] ??
                                                     ''
                                                 }
-                                                onChange={(e) =>
+                                                onChange={(event) => {
                                                     form.setData('mapping', {
                                                         ...form.data.mapping,
-                                                        [field]: e.target.value,
-                                                    })
+                                                        [field]: event.target.value,
+                                                    });
+                                                    form.clearErrors('mapping');
+                                                    mappingValidation.clearFieldError(field);
+                                                }}
+                                                onBlur={() =>
+                                                    mappingValidation.validateField(field)
+                                                }
+                                                aria-invalid={Boolean(
+                                                    mappingServerErrors[`mapping.${field}`] ??
+                                                        mappingValidation.errors[field],
+                                                )}
+                                                aria-describedby={
+                                                    mappingServerErrors[`mapping.${field}`] ||
+                                                    mappingValidation.errors[field]
+                                                        ? `mapping-${field}-error`
+                                                        : undefined
                                                 }
                                                 className="h-10 w-full rounded-md border bg-background px-3"
                                             >
@@ -294,19 +392,46 @@ export default function DataImportReview({
                                                     ),
                                                 )}
                                             </select>
+                                            <InputError
+                                                id={`mapping-${field}-error`}
+                                                role="alert"
+                                                message={
+                                                    mappingServerErrors[`mapping.${field}`] ??
+                                                    mappingValidation.errors[field]
+                                                }
+                                            />
                                         </label>
                                     ),
                                 )}
                             </div>
                             <label className="grid gap-1 text-sm sm:max-w-sm">
-                                <span>سیاست داده تکراری</span>
+                                <span>
+                                    {translate(locale, 'dataExchange.field.duplicatePolicy')}
+                                </span>
                                 <select
+                                    id="duplicate-policy"
+                                    required
                                     value={form.data.duplicate_policy}
-                                    onChange={(e) =>
+                                    onChange={(event) => {
                                         form.setData(
                                             'duplicate_policy',
-                                            e.target.value,
-                                        )
+                                            event.target.value,
+                                        );
+                                        form.clearErrors('duplicate_policy');
+                                        duplicatePolicyValidation.clearFieldError('duplicate_policy');
+                                    }}
+                                    onBlur={() =>
+                                        duplicatePolicyValidation.validateField('duplicate_policy')
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.duplicate_policy ??
+                                            duplicatePolicyValidation.errors.duplicate_policy,
+                                    )}
+                                    aria-describedby={
+                                        form.errors.duplicate_policy ||
+                                        duplicatePolicyValidation.errors.duplicate_policy
+                                            ? 'duplicate-policy-error'
+                                            : undefined
                                     }
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                 >
@@ -320,7 +445,19 @@ export default function DataImportReview({
                                         رد کردن به‌عنوان خطا
                                     </option>
                                 </select>
+                                <InputError
+                                    id="duplicate-policy-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.duplicate_policy ??
+                                        duplicatePolicyValidation.errors.duplicate_policy
+                                    }
+                                />
                             </label>
+                            <InputError
+                                role="alert"
+                                message={form.errors.mapping}
+                            />
                             {Object.entries(errors).map(([field, message]) => (
                                 <p
                                     key={field}
@@ -330,6 +467,13 @@ export default function DataImportReview({
                                     {message}
                                 </p>
                             ))}
+                            {(Object.keys(form.errors).length > 0 ||
+                                Object.keys(mappingValidation.errors).length > 0 ||
+                                Object.keys(duplicatePolicyValidation.errors).length > 0) && (
+                                <p role="alert" className="text-sm text-destructive">
+                                    {translate(locale, 'forms.validation.summary')}
+                                </p>
+                            )}
                             <Button type="submit" disabled={form.processing}>
                                 {form.processing
                                     ? 'در حال ثبت…'
