@@ -7,6 +7,8 @@ use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\UpdateContextualHelpPreferenceController;
 use App\Http\Controllers\Settings\UpdateDashboardLayoutPreferenceController;
 use App\Http\Controllers\Settings\UpdateLocalePreferenceController;
+use App\Http\Controllers\Settings\UpdateNavigationShortcutPinController;
+use App\Http\Controllers\Settings\RecordNavigationShortcutUseController;
 use App\Http\Controllers\Settings\UpdateOnboardingStepController;
 use App\Http\Controllers\Settings\UpdatePalettePreferenceController;
 /* @chisel-password-confirmation */
@@ -31,6 +33,12 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/preferences/dashboard-layout', UpdateDashboardLayoutPreferenceController::class)
         ->middleware('throttle:20,1')
         ->name('settings.preferences.dashboard-layout.update');
+    Route::patch('settings/preferences/navigation-pin', UpdateNavigationShortcutPinController::class)
+        ->middleware('throttle:30,1')
+        ->name('settings.preferences.navigation-pin.update');
+    Route::post('settings/preferences/navigation-use', RecordNavigationShortcutUseController::class)
+        ->middleware('throttle:90,1')
+        ->name('settings.preferences.navigation-use.store');
     Route::get('settings/privacy', [PrivacySettingsController::class, 'edit'])->name('privacy.edit');
     Route::get('settings/feedback', [ProductFeedbackController::class, 'edit'])->name('feedback.edit');
     Route::post('settings/feedback', [ProductFeedbackController::class, 'store'])
