@@ -832,7 +832,6 @@ export default function WorkspaceMembers({
                                     <Input
                                         id="custom-role-name"
                                         value={roleForm.data.name}
-                                        value={roleForm.data.name}
                                         aria-invalid={Boolean(
                                             roleValidation.errors.name ||
                                             roleForm.errors.name,
