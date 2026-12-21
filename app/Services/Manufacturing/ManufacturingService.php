@@ -56,7 +56,12 @@ final class ManufacturingService
             ->where('status', 'active')
             ->first();
 
-        $accountIsEnabled = DB::table('users')->where('id', $actor->getKey())->whereNull('disabled_at')->exists();
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($write && DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
         if (! $accountIsEnabled || ! $membership || ! DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
