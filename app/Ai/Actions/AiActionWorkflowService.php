@@ -887,9 +887,14 @@ final class AiActionWorkflowService
             throw new AuthorizationException('گردش‌کار به زمینه معتبر کاربر، سازمان و فضای کاری نیاز دارد.');
         }
 
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
         $tenantMembershipExists = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
             ->exists();
         $workspaceMembershipExists = $workspace->users()
             ->whereKey($actor->getKey())
@@ -897,7 +902,7 @@ final class AiActionWorkflowService
             ->wherePivot('status', 'active')
             ->exists();
 
-        if (! $tenantMembershipExists || ! $workspaceMembershipExists) {
+        if (! $accountIsEnabled || ! $tenantMembershipExists || ! $workspaceMembershipExists) {
             throw new AuthorizationException('عضویت فعال کاربر در سازمان و فضای کاری برای دسترسی به گردش‌کار الزامی است.');
         }
 
