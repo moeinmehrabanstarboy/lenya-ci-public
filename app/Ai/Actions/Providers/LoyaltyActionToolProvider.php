@@ -227,8 +227,14 @@ final class LoyaltyActionToolProvider implements ExecutableAiToolProvider
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->exists();
+        $workspaceMembershipIsActive = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
 
-        if (! $accountIsEnabled || ! $tenantMembershipIsActive) {
+        if (! $accountIsEnabled || ! $tenantMembershipIsActive || ! $workspaceMembershipIsActive) {
             return null;
         }
 
