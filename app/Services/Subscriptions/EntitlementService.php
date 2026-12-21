@@ -617,10 +617,15 @@ class EntitlementService
         User $actor,
         bool $forWrite = false,
     ): void {
-        $accountIsEnabled = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
+        $accountQuery = DB::table('users')
+            ->where('id', $actor->getKey());
+
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
 
         if (! $accountIsEnabled) {
             throw new AuthorizationException('Disabled accounts cannot use personal finance.');
