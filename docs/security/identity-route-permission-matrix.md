@@ -44,6 +44,15 @@ All routes below are inside the authenticated/conditionally verified dashboard r
 - Assigned role definitions are immutable. To change an in-use role, create a copy, move memberships/invitations to the new role through their own authorized lifecycle, and then delete the unused role.
 - No permission cache is currently used by the resolver; it reads the role definition in the active Workspace scope. Cache invalidation is therefore not required for these resolver calls.
 
+## 3. Tenant membership administration
+
+| Method and route | Route name | Required authority / invariant | Data effect |
+|---|---|---|---|
+| GET `/tenant/members` | `tenant.members.index` | Active member of the selected Tenant with Tenant role `owner` | Lists Tenant membership records, including inactive records, plus bounded Workspace membership counts |
+| PATCH `/tenant/members/{user}/status` | `tenant.members.status` | Active Tenant owner; target must be a member row in the same Tenant; Tenant owner rows and self-management are protected | Changes only `tenant_user.status`; Workspace/Branch membership history remains intact; before/after status is appended to the audit log; a disabled main account cannot be reactivated through Tenant membership |
+
+Tenant-level suspension prevents the account from resolving the Tenant or accessing any Workspace/Branch within it. It does not erase or rewrite independent Workspace/Branch membership states. An explicit Tenant-level restoration can make previously active Workspace memberships available again. The main account's `users.disabled_at` state is a separate gate and must be cleared through the account-security lifecycle before Tenant access can be restored.
+
 ## 3. Ownership, leaving and Workspace lifecycle
 
 | Method and route | Route name | Required authority / invariant | Data effect |
@@ -86,5 +95,5 @@ A route URL or token scope alone never grants access to another Workspace. The m
 
 - Built-in `owner`, `admin`, `manager`, and `member` remain separate from custom role records. Workspace ownership, member administration, audit access and subscription administration are reserved to built-in roles per the current catalog.
 - Workspace plan entitlement is separate from role permission. A valid role cannot bypass member/branch/workspace quotas or a read-only Workspace state.
-- A Workspace invitation does not silently re-enable an inactive Tenant membership. Tenant membership restoration must be an explicit Tenant-level administrative decision; the invitation remains pending until then.
+- A Workspace invitation does not silently re-enable an inactive Tenant membership. Tenant membership restoration is an explicit Tenant-owner action through the Tenant membership screen; the invitation remains pending until then.
 - This matrix does not claim full route coverage or a legal data-erasure certification. The final audit must reconcile every registered Laravel route against middleware/controller/service authorization and execute the final MySQL/SQLite test set.
