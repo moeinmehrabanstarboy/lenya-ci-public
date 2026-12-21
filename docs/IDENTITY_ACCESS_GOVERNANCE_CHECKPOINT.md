@@ -272,3 +272,11 @@ Continue the service-level authorization audit for remaining Workspace, financia
 - Changed files in this continuation: `app/Services/Workspaces/LeaveWorkspace.php`, `tests/Feature/Workspaces/WorkspaceMembershipLifecycleTest.php`, and this checkpoint.
 - Commits: service `87359fd6596c2cea72d9c05ee1f683e8d0a4daa8`; tests `1ae4d410044a13f77ccebeb7c0ea480afc552d04`, corrected test imports `52785e14743393d31da1f6a3062ccc41e14d104e`; service consistency cleanup `e1f6f810f767c8f23632c951597c06f8343fadaf`.
 - Automated tests and formatting remain unexecuted and are deferred to final validation.
+
+
+### Parallel development reference refresh — 2026-12-21
+
+- Latest observed `development`: `914bd083fa761b0b3a73cd7e221ea5b4e1c49d7f`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Mission branch immediately before this checkpoint update: `ba28f3c2ccae1c0b6fe507a8e0845cf0f1d13857`.
+- Compare snapshot: diverged, 309 commits ahead / 171 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. This is expected parallel development drift; no reconciliation was performed. Keep all further work on this branch only.
