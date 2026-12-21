@@ -8,6 +8,7 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Services\Tax\Protocol\TaxIitpV79InvoiceSchemaNormalizer;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,7 @@ final class ApproveTaxInvoiceProviderSchema
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceAuthorization $authorization,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
         private readonly TaxIitpV79InvoiceSchemaNormalizer $normalizer,
@@ -60,6 +62,7 @@ final class ApproveTaxInvoiceProviderSchema
                 ->firstOrFail();
 
             abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'tax_invoices.manage');
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
 
             $membership = DB::table('workspace_user')
