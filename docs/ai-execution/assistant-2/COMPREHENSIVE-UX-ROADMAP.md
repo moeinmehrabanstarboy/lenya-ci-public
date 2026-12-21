@@ -92,3 +92,15 @@
 - وضعیت هر مرحله با کلید مستقل در `user_preferences` ذخیره می‌شود تا به‌روزرسانی هم‌زمان مرحله‌های دیگر را overwrite نکند.
 - Feature test و frontend contract برای ذخیره، رد وضعیت نامعتبر و جداسازی حساب‌ها افزوده شده‌اند.
 - این پیاده‌سازی هنوز هوشمندی بر مبنای تشخیص واقعی تکمیل تسک، تطبیق پلن/نقش و مرورگر acceptance ندارد.
+
+
+## Development continuation — 2026-12-20
+
+This section records work performed after the original isolated-branch implementation was ported to the owner-designated `development` branch. The source branch `feature/lenya-comprehensive-ux-experience` remains read-only; it is diverged from current development and is not the active integration target.
+
+- Current post-format application/test candidate: `9c74c79d1a3f8888f1a50aefe9a73a2105f26612`.
+- Completed this slice: all 13 platform-administration navigation labels, the two current-state indicators, and collapsed/visible admin labels now resolve through the central five-locale dictionary.
+- Updated the frontend contract to require all 15 keys in each of fa/en/zh/fr/ru and to reject legacy hard-coded Persian admin menu labels.
+- The development frontend formatter run `50698242213` succeeded and produced the Oxfmt-only follow-up commit. Tests, MySQL and security checks for the post-format candidate are still pending/queued; no success claim is made.
+- This slice does not complete global internationalization: workspace navigation group labels, product pages, server validation errors, date/time coverage across all forms, and all other page content still require audit and translation.
+- Next: collect exact-head checks, then continue with the remaining Smart Forms/client-server validation and broader locale coverage.

@@ -3884,3 +3884,19 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - Local Windows/WAMP visual acceptance has not been run from this environment. Use the checklist in `docs/checkpoints/LENYA_CLUB_LOCAL_ACCEPTANCE.md`; do not run destructive migrations against the existing local database.
 - Current development head when this checkpoint was prepared: `7530720feffc5fdaf7b443689debd585f1931807`. Main observed: `0339f608ea3055254128e7008210a1311838a14d`; unchanged. No PR, merge commit, rebase or cherry-pick was performed. Keep `main` untouched.
 - Next actions: collect exact-head tests/quality/frontend contracts/build, MySQL 8.4 and security results; repair only proven failures; then perform owner-side WAMP acceptance. Continue development only from the latest `development` tip and keep this checkpoint current.
+
+
+## Comprehensive UX continuation — platform administration navigation localization — 2026-12-20
+
+- Active working branch: `development`. Protected `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- Mission source branch: `feature/lenya-comprehensive-ux-experience`, observed HEAD `ed56c82064201c54685eb77673d851bdc564baf7`. Compared with development at review time it was diverged (25 commits ahead / 36 behind); it was inspected read-only and not used for new commits.
+- Development base before this slice: `01cc427476a79292008443c0eda15f01cb115ef2`.
+- Application change commit: `91bbcf9175d7f6fbbca64814834703dacf5a5b5a`; test corrections: `2827898b2be0fa1ea92db279e6ec7db777f6b495` and `b54726abdffc5f392258c04577cc1d20d33540cc`; repository Oxfmt commit: `9c74c79d1a3f8888f1a50aefe9a73a2105f26612`.
+- Localized all 13 platform-admin menu labels through the central locale dictionary for fa/en/zh/fr/ru. Collapsed title tooltips and visible labels now use translated values. The active marker and current-location marker also use locale keys.
+- Added 15 corresponding keys to each of the five locale dictionaries and extended `tests/Frontend/DesignSystem/ltr-navigation.test.mjs` to assert that every key exists in every locale and that legacy hard-coded Persian admin titles are not retained.
+- Changed files in the application/test slice: `resources/js/components/app-workspace-navigation.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/ltr-navigation.test.mjs`.
+- Formatter workflow for the pre-format candidate succeeded: run `50698242213`; it generated the Oxfmt-only follow-up commit above.
+- Exact post-format candidate: `9c74c79d1a3f8888f1a50aefe9a73a2105f26612`. GitHub Actions at handoff: tests run `50698301247` pending; Operations MySQL run `50698303454` queued; security audit run `50698305830` queued. No pass is claimed until these checks finish on this exact code head.
+- Local Node/PHP/browser execution was not performed in this environment; a public clone attempt could not resolve github.com. No local or WAMP acceptance is claimed.
+- No migration, permission, tenant boundary, AI/Flame behavior, or main-branch change was made. No merge or PR was performed.
+- Next: inspect exact-head CI results and fix only evidence-backed failures; then continue global navigation translation beyond the admin menu and implement the next Smart Forms/client-server validation slice. Broader page-by-page localization, accessibility/responsive acceptance, undo/feedback, analytics, privacy, and remaining UX roadmap are still incomplete.
