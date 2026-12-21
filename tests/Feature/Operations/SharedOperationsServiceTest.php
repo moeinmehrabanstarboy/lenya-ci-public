@@ -152,6 +152,33 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_shared_operations_rejects_suspended_tenant_member_with_active_workspace_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('عضویت معلق عملیات مشترک');
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        try {
+            app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+                'name' => 'نباید در عضویت معلق ثبت شود',
+                'type' => 'customer',
+            ]);
+            $this->fail('Suspending Tenant membership must block direct Workspace service writes.');
+        } catch (AuthorizationException) {
+            // Direct service calls must revalidate the persisted Tenant membership.
+        }
+
+        $this->assertDatabaseMissing('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'نباید در عضویت معلق ثبت شود',
+        ]);
+    }
+
     public function test_member_without_management_role_cannot_write_operations(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
