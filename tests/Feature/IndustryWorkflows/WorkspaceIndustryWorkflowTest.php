@@ -1279,6 +1279,115 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 13);
     }
 
+    public function test_distribution_run_manifest_accepts_only_its_posted_branch_orders_before_dispatch(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $orderOneId = $this->createDistributionSalesOrder(
+            $tenant,
+            $workspace,
+            $branch,
+            $owner,
+            'ORDER-MANIFEST-001',
+        );
+        $orderTwoId = $this->createDistributionSalesOrder(
+            $tenant,
+            $workspace,
+            $branch,
+            $owner,
+            'ORDER-MANIFEST-002',
+        );
+        $this->createDistributionSalesOrder(
+            $tenant,
+            $workspace,
+            $branch,
+            $owner,
+            'ORDER-MANIFEST-003',
+        );
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال با مانیفست سفارش',
+            'idempotency_key' => 'industry-workflow.distribution-manifest.run.0001',
+            'details' => [
+                'route_name' => 'مسیر مانیفست',
+                'driver_name' => 'راننده نمونه',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 2,
+                'order_references' => "ORDER-MANIFEST-001; ORDER-MANIFEST-002",
+            ],
+        ]);
+
+        $makeStop = static fn (int $sequence, string $orderReference, string $key): array => [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف مانیفست '.$sequence,
+            'idempotency_key' => $key,
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => $sequence,
+                'customer_reference' => 'MANIFEST-CUSTOMER-'.$sequence,
+                'order_reference' => $orderReference,
+            ],
+        ];
+
+        $firstStop = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $makeStop(1, 'ORDER-MANIFEST-001', 'industry-workflow.distribution-manifest.stop.0001'),
+        );
+        $this->assertSame($orderOneId, (int) $firstStop->linked_sales_order_id);
+
+        try {
+            $service->create(
+                $workspace,
+                $branch,
+                $owner,
+                $makeStop(2, 'ORDER-MANIFEST-003', 'industry-workflow.distribution-manifest.stop-wrong-order.0001'),
+            );
+            $this->fail('A stop cannot use a same-branch sales order that is absent from the run manifest.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.order_reference', $exception->errors());
+        }
+
+        $secondStop = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $makeStop(2, 'order-manifest-002', 'industry-workflow.distribution-manifest.stop.0002'),
+        );
+        $this->assertSame($orderTwoId, (int) $secondStop->linked_sales_order_id);
+
+        $planned = $service->transition(
+            $workspace,
+            $branch,
+            $run,
+            $owner,
+            'planned',
+            1,
+            'industry-workflow.distribution-manifest.plan.0001',
+        );
+        $dispatched = $service->transition(
+            $workspace,
+            $branch,
+            $planned,
+            $owner,
+            'dispatched',
+            2,
+            'industry-workflow.distribution-manifest.dispatch.0001',
+        );
+
+        $this->assertSame('dispatched', $dispatched->status);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $firstStop->getKey(),
+            'linked_sales_order_id' => $orderOneId,
+        ]);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $secondStop->getKey(),
+            'linked_sales_order_id' => $orderTwoId,
+        ]);
+    }
+
     public function test_distribution_stops_require_an_open_run_and_unique_in_range_sequences(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
