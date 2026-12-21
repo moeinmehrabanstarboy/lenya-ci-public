@@ -91,3 +91,42 @@ void test('all five locale dictionaries include navigation labels and support co
     assert.match(locale, /message\.replace/);
     assert.ok(locale.includes('{count}'));
 });
+
+void test('platform administrator navigation is translated in all supported locales', () => {
+    const adminKeys = [
+        'navigation.adminOverview',
+        'navigation.adminGrowth',
+        'navigation.adminMissions',
+        'navigation.adminArticles',
+        'navigation.adminContent',
+        'navigation.adminMedia',
+        'navigation.adminPlans',
+        'navigation.adminLeads',
+        'navigation.adminCampaigns',
+        'navigation.adminExperiments',
+        'navigation.adminDemos',
+        'navigation.adminMarketingAssistant',
+        'navigation.adminIndustries',
+        'navigation.current',
+        'navigation.currentLocation',
+    ];
+
+    assert.match(workspaceNavigation, /const title = translate\\(locale, item\\.title\\)/);
+    assert.match(workspaceNavigation, /collapsed \\? title : undefined/);
+    assert.match(workspaceNavigation, /translate\\(locale, 'navigation\\.currentLocation'\\)/);
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`${language}: {`);
+        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
+            .map((candidate) => locale.indexOf(`${candidate}: {`, start + 1))
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        for (const key of adminKeys) {
+            assert.match(dictionary, new RegExp(`'${key}':`), `${language} is missing ${key}`);
+        }
+    }
+
+    assert.doesNotMatch(workspaceNavigation, /title: '[^']*[\\u0600-\\u06FF][^']*'/);
+});

@@ -46,11 +46,11 @@ type Props = {
 };
 
 const PLATFORM_ADMIN_LINKS = [
-    { href: '/admin', title: 'نمای کلی مدیریت', icon: LayoutDashboard },
-    { href: '/admin/growth', title: 'مرکز رشد و بازاریابی', icon: Activity },
+    { href: '/admin', title: 'navigation.adminOverview', icon: LayoutDashboard },
+    { href: '/admin/growth', title: 'navigation.adminGrowth', icon: Activity },
     {
         href: '/admin/growth/missions',
-        title: 'مأموریت‌ها و پاداش‌ها',
+        title: 'navigation.adminMissions',
         icon: Target,
     },
     {
@@ -58,7 +58,7 @@ const PLATFORM_ADMIN_LINKS = [
         title: 'navigation.activeUsersAndPoints',
         icon: Users,
     },
-    { href: '/admin/growth/articles', title: 'انتشار مقاله', icon: BookOpen },
+    { href: '/admin/growth/articles', title: 'navigation.adminArticles', icon: BookOpen },
     {
         href: '/admin/growth/announcements',
         title: 'navigation.manageAnnouncements',
@@ -66,27 +66,27 @@ const PLATFORM_ADMIN_LINKS = [
     },
     {
         href: '/admin/growth/content',
-        title: 'محتوای صفحات سایت',
+        title: 'navigation.adminContent',
         icon: FileText,
     },
-    { href: '/admin/growth/media', title: 'کتابخانه رسانه', icon: Image },
-    { href: '/admin/growth/plans', title: 'پلن‌ها و اشتراک‌ها', icon: Layers3 },
-    { href: '/admin/growth/leads', title: 'سرنخ‌های فروش', icon: Users },
-    { href: '/admin/growth/campaigns', title: 'کمپین‌ها', icon: TrendingUp },
+    { href: '/admin/growth/media', title: 'navigation.adminMedia', icon: Image },
+    { href: '/admin/growth/plans', title: 'navigation.adminPlans', icon: Layers3 },
+    { href: '/admin/growth/leads', title: 'navigation.adminLeads', icon: Users },
+    { href: '/admin/growth/campaigns', title: 'navigation.adminCampaigns', icon: TrendingUp },
     {
         href: '/admin/growth/experiments',
-        title: 'آزمایش‌ها',
+        title: 'navigation.adminExperiments',
         icon: FlaskConical,
     },
     {
         href: '/admin/growth/demos',
-        title: 'سناریوهای نمایشی',
+        title: 'navigation.adminDemos',
         icon: CirclePlay,
     },
-    { href: '/admin/growth/agent', title: 'دستیار بازاریابی', icon: Bot },
+    { href: '/admin/growth/agent', title: 'navigation.adminMarketingAssistant', icon: Bot },
     {
         href: '/admin/growth/industries',
-        title: 'صنایع و دسته‌ها',
+        title: 'navigation.adminIndustries',
         icon: Building2,
     },
 ] as const;
@@ -491,6 +491,7 @@ export function AppWorkspaceNavigation({
                         <div className="lenya-workspace-admin-nav-items">
                             {PLATFORM_ADMIN_LINKS.map((item) => {
                                 const Icon = item.icon;
+                                const title = translate(locale, item.title);
                                 const active = activeAdminHref === item.href;
 
                                 return (
@@ -500,9 +501,7 @@ export function AppWorkspaceNavigation({
                                         aria-current={
                                             active ? 'page' : undefined
                                         }
-                                        title={
-                                            collapsed ? item.title : undefined
-                                        }
+                                        title={collapsed ? title : undefined}
                                         className={
                                             'lenya-workspace-admin-nav-item' +
                                             (active ? ' is-active' : '')
@@ -513,11 +512,11 @@ export function AppWorkspaceNavigation({
                                             className="lenya-workspace-nav-item-icon"
                                         />
                                         {!collapsed && (
-                                            <span>{item.title}</span>
+                                            <span>{title}</span>
                                         )}
                                         {!collapsed && active && (
                                             <span className="lenya-workspace-admin-current">
-                                                فعال
+                                                {translate(locale, 'navigation.current')}
                                             </span>
                                         )}
                                     </Link>
@@ -638,7 +637,7 @@ export function AppWorkspaceNavigation({
                                                 )}
                                                 {!collapsed && active && (
                                                     <span className="lenya-workspace-nav-item-current">
-                                                        اینجا هستید
+                                                        {translate(locale, 'navigation.currentLocation')}
                                                     </span>
                                                 )}
                                             </Link>
