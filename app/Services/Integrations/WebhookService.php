@@ -123,6 +123,7 @@ final class WebhookService
                 (int) $workspace->getKey(),
                 (int) $actor->getKey(),
                 $role,
+                $write,
             );
         }
 
