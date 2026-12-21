@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import {
     AlertTriangle,
     Bell,
@@ -8,6 +9,10 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import BulkActionConfirmDialog from '@/components/workspaces/core/BulkActionConfirmDialog';
+import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
+import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import {
     formatLocaleDateTime,
     localeDirection,
@@ -31,14 +36,27 @@ type Props = {
     };
     unreadCount: number;
     setupRequired?: boolean;
+    bulkResult?: {
+        requested: number;
+        updated: number;
+        unchanged: number;
+        failed: number;
+        items: {
+            announcementId: number;
+            title: string;
+            outcome: 'updated' | 'unchanged' | 'failed';
+            message: string;
+        }[];
+    } | null;
 };
 
 export default function AnnouncementsIndex({
     inbox,
     unreadCount,
     setupRequired = false,
+    bulkResult,
 }: Props) {
-    const localePreference = usePage<{ locale?: string }>().props.locale;
+    const localePreference = usePage<Props & { locale?: string }>().props.locale;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
     const numberFormatter = new Intl.NumberFormat(
@@ -53,6 +71,48 @@ export default function AnnouncementsIndex({
         locale,
         'announcements.page.pagination.next',
     ).toLocaleLowerCase(locale);
+
+    const [bulkPreview, setBulkPreview] = useState<number[] | null>(null);
+    const [bulkProcessing, setBulkProcessing] = useState(false);
+    const unreadAnnouncementIds = inbox.data
+        .filter((item) => item.read_at === null)
+        .map((item) => item.id);
+    const {
+        selectedIds,
+        validSelectedIds,
+        selectedCount,
+        selectionLimitReached,
+        allSelected,
+        toggle,
+        toggleAll,
+        clear,
+    } = useBulkSelection(
+        setupRequired ? [] : unreadAnnouncementIds,
+        'announcements-inbox',
+    );
+
+    function prepareBulkMarkRead() {
+        if (validSelectedIds.length === 0 || bulkProcessing) return;
+        setBulkPreview(validSelectedIds);
+    }
+
+    function confirmBulkMarkRead() {
+        if (!bulkPreview || bulkProcessing) return;
+
+        const announcementIds = bulkPreview;
+        setBulkPreview(null);
+        setBulkProcessing(true);
+
+        router.patch(
+            '/announcements/read-selected',
+            { announcement_ids: announcementIds },
+            {
+                preserveScroll: true,
+                onSuccess: () => clear(),
+                onFinish: () => setBulkProcessing(false),
+            },
+        );
+    }
 
     return (
         <>
@@ -132,6 +192,134 @@ export default function AnnouncementsIndex({
                     </div>
                 </section>
 
+
+                {!setupRequired && unreadAnnouncementIds.length > 0 ? (
+                    <BulkActionToolbar
+                        selectedCount={selectedCount}
+                        totalCount={unreadAnnouncementIds.length}
+                        allSelected={allSelected}
+                        onToggleAll={toggleAll}
+                        onClear={clear}
+                        selectionLabel={translate(
+                            locale,
+                            'announcements.page.bulk.selected',
+                            { count: numberFormatter.format(selectedCount) },
+                        )}
+                        totalLabel={translate(
+                            locale,
+                            'announcements.page.bulk.available',
+                            {
+                                count: numberFormatter.format(
+                                    unreadAnnouncementIds.length,
+                                ),
+                            },
+                        )}
+                        clearLabel={translate(
+                            locale,
+                            'announcements.page.bulk.clear',
+                        )}
+                        ariaLabel={translate(
+                            locale,
+                            'announcements.page.bulk.toolbar',
+                        )}
+                        selectAllAriaLabel={translate(
+                            locale,
+                            'announcements.page.bulk.selectAll',
+                        )}
+                    >
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={selectedCount === 0 || bulkProcessing}
+                            onClick={prepareBulkMarkRead}
+                        >
+                            <CheckCheck aria-hidden="true" className="size-4" />
+                            {translate(
+                                locale,
+                                'announcements.page.bulk.markSelectedRead',
+                            )}
+                        </Button>
+                    </BulkActionToolbar>
+                ) : null}
+
+                {bulkResult ? (
+                    <section
+                        role={bulkResult.failed > 0 ? 'alert' : 'status'}
+                        className="announcement-bulk-result rounded-2xl border bg-card p-4"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="font-bold">
+                                {translate(
+                                    locale,
+                                    'announcements.page.bulk.resultTitle',
+                                )}
+                            </h2>
+                            <span className="text-xs text-muted-foreground">
+                                {translate(
+                                    locale,
+                                    'announcements.page.bulk.requested',
+                                    {
+                                        count: numberFormatter.format(
+                                            bulkResult.requested,
+                                        ),
+                                    },
+                                )}
+                            </span>
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-3 text-sm">
+                            <span>
+                                {translate(
+                                    locale,
+                                    'announcements.page.bulk.updated',
+                                    {
+                                        count: numberFormatter.format(
+                                            bulkResult.updated,
+                                        ),
+                                    },
+                                )}
+                            </span>
+                            <span>
+                                {translate(
+                                    locale,
+                                    'announcements.page.bulk.unchanged',
+                                    {
+                                        count: numberFormatter.format(
+                                            bulkResult.unchanged,
+                                        ),
+                                    },
+                                )}
+                            </span>
+                            <span>
+                                {translate(
+                                    locale,
+                                    'announcements.page.bulk.failed',
+                                    {
+                                        count: numberFormatter.format(
+                                            bulkResult.failed,
+                                        ),
+                                    },
+                                )}
+                            </span>
+                        </div>
+                        <ul className="mt-3 grid gap-2 text-sm">
+                            {bulkResult.items.map((item) => (
+                                <li
+                                    key={item.announcementId}
+                                    className="flex flex-wrap justify-between gap-2 border-t border-border/70 pt-2"
+                                >
+                                    <span className="font-medium">
+                                        {item.title}
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                        {item.message}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ) : null}
+
                 {setupRequired && (
                     <section
                         role="status"
@@ -175,6 +363,24 @@ export default function AnnouncementsIndex({
                                     }
                                 >
                                     <div className="flex items-start gap-3">
+                                        <Checkbox
+                                            checked={selectedIds.includes(item.id)}
+                                            disabled={
+                                                !unread ||
+                                                (selectionLimitReached &&
+                                                    !selectedIds.includes(item.id)) ||
+                                                bulkProcessing
+                                            }
+                                            onCheckedChange={(checked) =>
+                                                toggle(item.id, checked === true)
+                                            }
+                                            aria-label={translate(
+                                                locale,
+                                                'announcements.page.bulk.selectItem',
+                                                { title: item.title },
+                                            )}
+                                            className="mt-1"
+                                        />
                                         <span className="lenya-announcement-card-icon">
                                             {unread ? (
                                                 <Bell className="size-5" />
@@ -326,6 +532,53 @@ export default function AnnouncementsIndex({
                     </nav>
                 )}
             </main>
+
+            {!setupRequired ? (
+                <BulkActionConfirmDialog
+                    open={bulkPreview !== null}
+                    onOpenChange={(open) => {
+                        if (!open) setBulkPreview(null);
+                    }}
+                    title={translate(
+                        locale,
+                        'announcements.page.bulk.confirmTitle',
+                    )}
+                    description={translate(
+                        locale,
+                        'announcements.page.bulk.confirmDescription',
+                    )}
+                    confirmLabel={translate(
+                        locale,
+                        'announcements.page.bulk.confirmAction',
+                    )}
+                    cancelLabel={translate(
+                        locale,
+                        'announcements.page.bulk.cancel',
+                    )}
+                    items={
+                        bulkPreview
+                            ? inbox.data
+                                  .filter((item) =>
+                                      bulkPreview.includes(item.id),
+                                  )
+                                  .map((item) => ({
+                                      id: item.id,
+                                      label: item.title,
+                                      description: formatLocaleDateTime(
+                                          item.created_at,
+                                          locale,
+                                      ),
+                                  }))
+                            : []
+                    }
+                    warning={translate(
+                        locale,
+                        'announcements.page.bulk.warning',
+                    )}
+                    pending={bulkProcessing}
+                    onConfirm={confirmBulkMarkRead}
+                />
+            ) : null}
         </>
     );
 }
