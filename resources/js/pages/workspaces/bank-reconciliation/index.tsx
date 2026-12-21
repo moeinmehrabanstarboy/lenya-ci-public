@@ -147,7 +147,12 @@ export default function BankReconciliationPage() {
     function match(item: Transaction) {
         const entryId = entryIds[item.id];
         if (!/^[1-9][0-9]*$/.test((entryId ?? '').trim()) || busy !== null) {
-            setNotice(translate(locale, 'bankReconciliation.validation.positiveLedgerEntryId'));
+            setNotice(
+                translate(
+                    locale,
+                    'bankReconciliation.validation.positiveLedgerEntryId',
+                ),
+            );
             return;
         }
         setBusy(item.id);
@@ -200,7 +205,10 @@ export default function BankReconciliationPage() {
         if (reason.length < 5 || reason.length > 500 || busy !== null) {
             setIgnoreReasonErrors((values) => ({
                 ...values,
-                [item.id]: translate(locale, 'bankReconciliation.validation.ignoreReasonRange'),
+                [item.id]: translate(
+                    locale,
+                    'bankReconciliation.validation.ignoreReasonRange',
+                ),
             }));
             setNotice(
                 'برای نادیده‌گرفتن تراکنش، دلیل ۵ تا ۵۰۰ نویسه‌ای وارد کنید.',
@@ -680,7 +688,10 @@ export default function BankReconciliationPage() {
                                                             (values) => ({
                                                                 ...values,
                                                                 [item.id]:
-                                                                    translate(locale, 'bankReconciliation.validation.ignoreReasonRange'),
+                                                                    translate(
+                                                                        locale,
+                                                                        'bankReconciliation.validation.ignoreReasonRange',
+                                                                    ),
                                                             }),
                                                         );
                                                     }
