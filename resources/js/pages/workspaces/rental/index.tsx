@@ -964,12 +964,20 @@ export default function RentalWorkspacePage(props: Props) {
                     <h2 className="text-lg font-bold">قراردادهای اجاره</h2>
                     <p className="mt-1 text-sm text-muted-foreground">سپرده مشتری بدهی است؛ درآمد اجاره، دیرکرد و خسارت هنگام ثبت بازگشت در دفترکل ثبت می‌شوند.</p>
                 </div>
-                <a
-                    href={`${branchBase}/reports/contracts.csv?from=${localDate(-365)}&to=${localDate()}`}
-                    className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
-                >
-                    خروجی قراردادهای ۱۲ ماه اخیر (CSV)
-                </a>
+                <div className="flex flex-wrap gap-2">
+                    <a
+                        href={`${branchBase}/reports/contracts.csv?from=${localDate(-365)}&to=${localDate()}`}
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                    >
+                        خروجی قراردادهای ۱۲ ماه اخیر
+                    </a>
+                    <a
+                        href={`${branchBase}/reports/utilization.csv?from=${localDate(-365)}&to=${localDate()}`}
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                    >
+                        گزارش بهره‌برداری دارایی‌ها
+                    </a>
+                </div>
             </div>
             {visibleContracts.length === 0 ? <EmptyState title="قراردادی ثبت نشده است." detail="پس از تأیید رزرو و تحویل کالا، قرارداد در این بخش نمایش داده می‌شود." /> : (
                 <div className="grid gap-3 xl:grid-cols-2">

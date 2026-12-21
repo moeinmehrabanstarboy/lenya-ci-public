@@ -18,6 +18,8 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,rental
         Route::get('/maintenance', [WorkspaceRentalController::class, 'maintenance'])->name('workspaces.rental.maintenance');
         Route::get('/reports/contracts.csv', [WorkspaceRentalController::class, 'exportContracts'])
             ->middleware('throttle:10,1')->name('workspaces.rental.reports.contracts.export');
+        Route::get('/reports/utilization.csv', [WorkspaceRentalController::class, 'exportUtilization'])
+            ->middleware('throttle:10,1')->name('workspaces.rental.reports.utilization.export');
         Route::get('/contracts/{contract}/print', [WorkspaceRentalController::class, 'printContract'])
             ->whereNumber('contract')->name('workspaces.rental.contracts.print');
         Route::post('/maintenance', [WorkspaceRentalController::class, 'storeMaintenance'])->middleware('throttle:hospitality-write')->name('workspaces.rental.maintenance.store');

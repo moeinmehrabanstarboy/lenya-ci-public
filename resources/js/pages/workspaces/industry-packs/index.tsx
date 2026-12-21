@@ -164,7 +164,7 @@ export default function WorkspaceIndustryPackIndex({
     }
 
     function enablePack() {
-        if (canEnable) {
+        if (canEnable || canUpgrade) {
             router.post(
                 `/workspaces/${workspace.id}/industry-pack/enable`,
                 {},
