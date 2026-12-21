@@ -134,11 +134,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Add an authorization-scoped printable contract snapshot with print-to-PDF through the browser.
 - [x] Apply operational/contact and finance column-level access rules to the printable contract and CSV export.
 - [x] Add streamed, branch-scoped, bounded (maximum 366 days) contract CSV export with spreadsheet-formula text hardening.
-- [ ] Add customer-facing booking calendar and full-range date navigation.
+- [x] Provide an internal branch-scoped full-month Rental calendar with previous/next-month navigation, overlap-aware reservations/contracts/maintenance, a 500-item display cap and privacy-limited customer labels for read-only users. Full public/customer-facing booking remains gated by the separate identity, consent, payment, cancellation and legal contract.
 - [x] Provide branch-scoped bounded Rental CSV exports for contract snapshots, utilization/asset availability, maintenance windows, overdue active contracts and active returns due in the next seven local calendar days; operational exports exclude customer identifiers, notes and financial amounts, use organization-local dates, formula-safe CSV cells and private/no-store headers.
 - [x] Expose a seven-day upcoming-return count in the Rental dashboard using the same branch and timezone scope as its dedicated report.
 - [ ] Add contract signature workflow only after an approved electronic-signature provider and legal requirements are documented; the current print form has blank manual signature lines only.
-- [ ] Complete branch-safe cross-branch asset transfer using the existing approved branch-transfer workflow, without bypassing stock/financial authorization.
+- [x] Complete idempotent branch-safe Rental asset transfer through the existing authorized branch context; reject viewer-only destinations and assets with confirmed bookings, active contracts or active maintenance. No stock or financial posting is created.
 
 
 ## Rental calendar follow-up — 2026-12-21
@@ -147,7 +147,7 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Support previous/next month navigation and month-overlap filtering in a branch-scoped read model.
 - [x] Bound calendar events at 500 and disclose truncation instead of silently presenting an incomplete month as complete.
 - [ ] Add customer-facing self-service booking only after customer identity, authentication, payment and privacy requirements are approved.
-- [ ] Complete remaining reporting and cross-branch transfer requirements.
+- [x] Complete the core branch-scoped Rental contract, utilization, maintenance, overdue and upcoming-return reports/exports plus idempotent cross-branch asset transfer. Richer analytics remain tracked separately under the approved metric/privacy gate.
 
 
 ## Fixed-asset stocktake — 2026-12-21
