@@ -92,6 +92,7 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [ ] Obtain and approve depreciation, capitalization, tax-book and disposal-journal policy before implementing any calculation or automatic posting.
 - [x] Define the departmental procurement domain, approval, supplier evaluation, budget commitment and purchase-order handoff in `PROCUREMENT-DOMAIN-SPEC.md`.
 - [x] Implement and validate procurement V1: versioned requisition/approval, quote evaluation, budget hold/release, atomic PO conversion, multi-receipt supplier-payable reconciliation, variance capture and post-reconciliation budget-capacity protection. Exact-head SQLite/MySQL/security CI passed on `ce79ce7`.
+- [x] Add a throttled, streamed, 5,000-row branch-scoped CSV requisition register; exclude requester identity, free text, item notes, supplier quote details and all financial amounts; neutralize formulas and return private/no-store/nosniff headers.
 - [ ] Expand abuse/race testing across all future vertical operations and large media uploads.
 - [ ] Confirm real-browser RTL, responsive, keyboard and accessibility checks; the Assistant4 browser job was skipped by its workflow gate and GitHub frontend build/contract tests do not replace visual browser acceptance.
 - [ ] Update both checkpoint files after every meaningful stage.
