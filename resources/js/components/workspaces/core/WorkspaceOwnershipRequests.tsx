@@ -5,7 +5,12 @@ import { useState, type FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
-import { formatLocaleDateTime, localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import {
+    formatLocaleDateTime,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
 import {
     Dialog,
     DialogContent,
@@ -59,8 +64,14 @@ export default function WorkspaceOwnershipRequests({
                     onSuccess: () => {
                         setFeedback(
                             accept
-                                ? translate(locale, 'ownership.success.accepted')
-                                : translate(locale, 'ownership.success.declined'),
+                                ? translate(
+                                      locale,
+                                      'ownership.success.accepted',
+                                  )
+                                : translate(
+                                      locale,
+                                      'ownership.success.declined',
+                                  ),
                         );
                         setResponseTarget(null);
                         setCurrentPassword('');
@@ -117,8 +128,12 @@ export default function WorkspaceOwnershipRequests({
         if (
             !window.confirm(
                 translate(locale, 'ownership.confirm.decline', {
-                    workspace: transfer.workspaceName ?? translate(locale, 'ownership.fallback.workspace'),
-                    sender: transfer.senderName ?? translate(locale, 'ownership.fallback.owner'),
+                    workspace:
+                        transfer.workspaceName ??
+                        translate(locale, 'ownership.fallback.workspace'),
+                    sender:
+                        transfer.senderName ??
+                        translate(locale, 'ownership.fallback.owner'),
                 }),
             )
         )
@@ -180,19 +195,37 @@ export default function WorkspaceOwnershipRequests({
                 >
                     <div className="min-w-0">
                         <p className="font-medium">
-                            {transfer.workspaceName ?? translate(locale, 'ownership.fallback.workspace')}
+                            {transfer.workspaceName ??
+                                translate(
+                                    locale,
+                                    'ownership.fallback.workspace',
+                                )}
                         </p>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {translate(locale, 'ownership.request.from', { sender: transfer.senderName ?? translate(locale, 'ownership.fallback.owner') })}
+                            {translate(locale, 'ownership.request.from', {
+                                sender:
+                                    transfer.senderName ??
+                                    translate(
+                                        locale,
+                                        'ownership.fallback.owner',
+                                    ),
+                            })}
                         </p>
                         {transfer.tenantName && (
                             <p className="mt-1 text-xs text-muted-foreground">
-                                {translate(locale, 'ownership.request.accountSpace', { tenant: transfer.tenantName })}
+                                {translate(
+                                    locale,
+                                    'ownership.request.accountSpace',
+                                    { tenant: transfer.tenantName },
+                                )}
                             </p>
                         )}
                         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                             <Clock3 aria-hidden="true" className="size-3" />
-                            {translate(locale, 'ownership.request.expiresIn')}{' '}
+                            {translate(
+                                locale,
+                                'ownership.request.expiresIn',
+                            )}{' '}
                             {formatLocaleDateTime(transfer.expiresAt, locale)}
                         </p>
                     </div>
@@ -203,7 +236,10 @@ export default function WorkspaceOwnershipRequests({
                             onClick={() => respond(transfer, true)}
                         >
                             {pendingId === transfer.id
-                                ? translate(locale, 'ownership.dialog.submitting')
+                                ? translate(
+                                      locale,
+                                      'ownership.dialog.submitting',
+                                  )
                                 : translate(locale, 'ownership.action.accept')}
                         </Button>
                         <Button
@@ -224,12 +260,28 @@ export default function WorkspaceOwnershipRequests({
             >
                 <DialogContent dir={direction}>
                     <form onSubmit={submitAcceptance} className="space-y-5">
-                        <DialogHeader className={direction === 'rtl' ? 'text-right' : 'text-left'}>
-                            <DialogTitle>{translate(locale, 'ownership.dialog.title')}</DialogTitle>
+                        <DialogHeader
+                            className={
+                                direction === 'rtl' ? 'text-right' : 'text-left'
+                            }
+                        >
+                            <DialogTitle>
+                                {translate(locale, 'ownership.dialog.title')}
+                            </DialogTitle>
                             <DialogDescription>
-                                {translate(locale, 'ownership.dialog.description', {
-                                    workspace: responseTarget?.transfer.workspaceName ?? translate(locale, 'ownership.fallback.workspace'),
-                                })}
+                                {translate(
+                                    locale,
+                                    'ownership.dialog.description',
+                                    {
+                                        workspace:
+                                            responseTarget?.transfer
+                                                .workspaceName ??
+                                            translate(
+                                                locale,
+                                                'ownership.fallback.workspace',
+                                            ),
+                                    },
+                                )}
                             </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-2">
@@ -268,8 +320,14 @@ export default function WorkspaceOwnershipRequests({
                                 }
                             >
                                 {pendingId === responseTarget?.transfer.id
-                                    ? translate(locale, 'ownership.dialog.submitting')
-                                    : translate(locale, 'ownership.dialog.confirm')}
+                                    ? translate(
+                                          locale,
+                                          'ownership.dialog.submitting',
+                                      )
+                                    : translate(
+                                          locale,
+                                          'ownership.dialog.confirm',
+                                      )}
                             </Button>
                         </DialogFooter>
                     </form>
