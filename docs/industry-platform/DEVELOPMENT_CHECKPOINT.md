@@ -1695,3 +1695,47 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
   - \`docs/industry-platform/IMPLEMENTATION-ROADMAP.md\`
 - Next: continue safe, policy-independent specialist inventory and operational handoffs, including distribution order/stop reconciliation and existing-sales-order linkage where branch/order contracts can be validated without duplicating stock or ledger ownership. Continue Rental and specialist operational reporting where the read model can remain private, bounded and branch-scoped. Keep depreciation/tax, legal Rental signature/public booking, insurer financial execution, WAC alternatives and external provider connections gated by approved policy/verified contracts.
 - \`development\` and \`main\` remain untouched; no PR merge has been performed.
+
+
+## Distribution sales-order linkage, manifest reconciliation and role boundary — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before this checkpoint append: \`9528a4eccb289a4ccff2e6b67228e07247c44ff6\`.
+- Observed protected refs: \`development\` = \`040d3cb802198a0cc92bb41ce121f6fc30133b1a\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither branch was changed.
+- Feature branch comparison at this snapshot: 1,079 ahead / 2,490 behind development; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains open Draft, unmerged and targets development. No merge, rebase, cherry-pick, force update or PR merge occurred.
+
+### Distribution fulfilment reference
+
+- Added migration \`2026_12_21_110000_link_industry_delivery_stops_to_sales_orders.php\`: nullable \`industry_workflow_items.linked_sales_order_id\` with tenant/Workspace-scoped restrictive FK to \`operations_sales_orders\` and an index.
+- Each Distribution \`delivery_stop\` must reference an existing \`posted\` sales order with \`posted_at\`, whose warehouse belongs to the same tenant, Workspace and branch. The error response does not reveal whether an inaccessible/other-branch order exists.
+- Creation stores the FK. Detail updates re-resolve and update it. Stop transitions revalidate the same relationship; a pre-migration legacy stop is backfilled on its first valid transition without generating a separate workflow revision.
+- Link creation/update, stop transitions and parent-run dispatch additionally require the actor's \`store.view\` permission alongside \`industry_workflows.manage\`. A role with workflow-management permission alone cannot probe order references.
+- Optional \`delivery_run.details.order_references\` accepts comma, semicolon or newline separated order numbers (maximum 500). Every stop must belong to this manifest when present; before dispatch the normalized manifest must exactly match the registered stop set. Duplicate order references in the manifest and repeated use of one sales order for multiple stops in the same run are rejected.
+- Store/Sales remains authoritative for the underlying order, stock movements, receivables and ledger entry. Delivery Stop does not create inventory, accounting or payment postings.
+- Still intentionally open: sales-order line/product allocation, per-line delivered/returned quantities and collection/settlement reconciliation. The current stop quantity fields do not provide a safe product/unit mapping; do not infer or post stock based on an aggregate quantity.
+
+### Regression coverage authored
+
+- \`test_distribution_stops_require_an_open_run_and_unique_in_range_sequences\`: missing, draft, other-branch and valid posted orders; FK create/relink; branch/run sequence boundaries.
+- \`test_distribution_run_manifest_accepts_only_its_posted_branch_orders_before_dispatch\`: exact manifest, rejected off-manifest order, duplicate order stop prevention and successful dispatch.
+- \`test_distribution_order_link_requires_store_view_permission_in_addition_to_workflow_management\`: deny order-link creation and dispatch when a custom role has industry workflow manage/view but no Store view.
+- \`test_distribution_run_requires_complete_stop_set_before_dispatch_and_resolution_before_close\`: legacy null-link backfill on first valid transition.
+- Existing generic Distribution create/lifecycle/policy tests now create same-branch posted order fixtures.
+- All above tests are authored but **not executed**. No PHPUnit or other test result is claimed.
+
+### Files added/updated in this increment
+
+- \`database/migrations/2026_12_21_110000_link_industry_delivery_stops_to_sales_orders.php\`
+- \`app/Models/IndustryWorkflowItem.php\`
+- \`app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php\`
+- \`tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php\`
+- \`docs/industry-platform/INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md\`
+- \`docs/industry-platform/ACCEPTANCE-MATRIX.md\`
+- \`docs/industry-platform/FEATURE-GAP-MATRIX.md\`
+- \`docs/industry-platform/IMPLEMENTATION-ROADMAP.md\`
+
+### Validation and next development
+
+- No tests, formatter, static analysis, frontend build, database migration/reapply, dependency audit, security audit or browser/WAMP acceptance was run. Consolidated testing remains deferred to final implementation closure as requested.
+- Next implementation: close policy-independent Fixed Asset lifecycle/report gaps and Rental operational reporting gaps; then reconcile specialist import/export contracts and domain analytics. Do not invent depreciation/tax, legal signature/public booking, insurer settlement, alternative valuation or external integration behavior.
+- Exact-head validation remains pending. \`development\` and \`main\` remain untouched; PR #174 remains Draft and unmerged.
