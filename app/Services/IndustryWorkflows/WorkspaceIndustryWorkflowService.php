@@ -1793,6 +1793,37 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($item->domain_key === 'after_sales' && $item->record_type === 'support_case') {
+            $requiredFields = match ($toStatus) {
+                'triaged' => [
+                    'require_warranty_reference_before_triage' => 'warranty_reference',
+                ],
+                'in_service' => [
+                    'require_inspection_summary_before_service' => 'inspection_summary',
+                ],
+                'ready' => [
+                    'require_resolution_type_before_ready' => 'resolution_type',
+                ],
+                default => [],
+            };
+
+            foreach ($requiredFields as $setting => $field) {
+                if (
+                    ($settings[$setting] ?? false) === true
+                    && trim((string) ($details[$field] ?? '')) === ''
+                ) {
+                    $labels = [
+                        'warranty_reference' => 'مرجع ضمانت',
+                        'inspection_summary' => 'خلاصه بررسی فنی',
+                        'resolution_type' => 'نوع نتیجه خدمات',
+                    ];
+                    throw ValidationException::withMessages([
+                        'details.'.$field => 'طبق تنظیمات خدمات پس از فروش، ثبت '.$labels[$field].' برای عبور از این مرحله الزامی است.',
+                    ]);
+                }
+            }
+        }
+
         if ($item->domain_key === 'car_wash' && $item->record_type === 'service_order') {
             if (
                 $toStatus === 'assigned'

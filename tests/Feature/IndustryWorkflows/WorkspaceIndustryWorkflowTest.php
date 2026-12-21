@@ -4503,6 +4503,92 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('in_service', $inService->status);
     }
 
+
+    public function test_after_sales_settings_gate_warranty_inspection_and_resolution_evidence(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.after_sales');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_warranty_reference_before_triage' => true,
+            'require_inspection_summary_before_service' => true,
+            'require_resolution_type_before_ready' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $case = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'support_case',
+            'title' => 'درخواست بررسی خدمات پس از فروش',
+            'idempotency_key' => 'industry-workflow.after-sales-settings.case.0001',
+            'details' => [
+                'product_name' => 'کالای نمونه',
+                'issue_summary' => 'درخواست بررسی عملکرد کالا',
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $workspace, $branch, $case, $owner, 'triaged', 1,
+                'industry-workflow.after-sales-settings.missing-warranty.0001',
+            );
+            $this->fail('The configured warranty reference must block triage.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.warranty_reference', $exception->errors());
+        }
+
+        $withWarranty = $service->updateDetails(
+            $workspace, $branch, $case, $owner,
+            ['warranty_reference' => 'WARRANTY-CASE-001'],
+            1, 'industry-workflow.after-sales-settings.warranty.0001',
+        );
+        $triaged = $service->transition(
+            $workspace, $branch, $withWarranty, $owner, 'triaged', 2,
+            'industry-workflow.after-sales-settings.triaged.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $triaged, $owner, 'in_service', 3,
+                'industry-workflow.after-sales-settings.missing-inspection.0001',
+            );
+            $this->fail('The configured inspection summary must block service start.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.inspection_summary', $exception->errors());
+        }
+
+        $withInspection = $service->updateDetails(
+            $workspace, $branch, $triaged, $owner,
+            ['inspection_summary' => 'بررسی اولیه ثبت شد'],
+            3, 'industry-workflow.after-sales-settings.inspection.0001',
+        );
+        $inService = $service->transition(
+            $workspace, $branch, $withInspection, $owner, 'in_service', 4,
+            'industry-workflow.after-sales-settings.in-service.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $inService, $owner, 'ready', 5,
+                'industry-workflow.after-sales-settings.missing-resolution.0001',
+            );
+            $this->fail('The configured resolution type must block ready status.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.resolution_type', $exception->errors());
+        }
+
+        $withResolution = $service->updateDetails(
+            $workspace, $branch, $inService, $owner,
+            ['resolution_type' => 'repair'],
+            5, 'industry-workflow.after-sales-settings.resolution.0001',
+        );
+        $ready = $service->transition(
+            $workspace, $branch, $withResolution, $owner, 'ready', 6,
+            'industry-workflow.after-sales-settings.ready.0001',
+        );
+
+        $this->assertSame('ready', $ready->status);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();

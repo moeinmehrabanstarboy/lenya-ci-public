@@ -652,4 +652,19 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_service_price_reference_before_service']);
     }
 
+
+    #[Test]
+    public function after_sales_profile_resolves_to_operational_settings_with_safe_defaults(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)->forProfile('commercial.after_sales');
+        $this->assertSame('1.17.0', $manifest->version());
+        $this->assertSame('after_sales.operations', $manifest->toArray()['settings_schema']);
+
+        $defaults = IndustryPackSettingsSchemaRegistry::defaults('after_sales.operations');
+        $this->assertSame('month', $defaults['default_period']);
+        $this->assertFalse($defaults['require_warranty_reference_before_triage']);
+        $this->assertFalse($defaults['require_inspection_summary_before_service']);
+        $this->assertFalse($defaults['require_resolution_type_before_ready']);
+    }
+
 }

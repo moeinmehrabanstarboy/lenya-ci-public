@@ -394,6 +394,37 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'after_sales.operations' => [
+            'label' => 'تنظیمات عملیاتی خدمات پس از فروش',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_warranty_reference_before_triage' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع ضمانت پیش از بررسی درخواست',
+                    'default' => false,
+                ],
+                'require_inspection_summary_before_service' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت خلاصه بررسی پیش از شروع خدمت',
+                    'default' => false,
+                ],
+                'require_resolution_type_before_ready' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت نوع نتیجه پیش از آماده تحویل',
+                    'default' => false,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool

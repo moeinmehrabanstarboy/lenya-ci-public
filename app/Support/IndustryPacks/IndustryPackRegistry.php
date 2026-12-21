@@ -46,6 +46,7 @@ final class IndustryPackRegistry
                 'property_agency' => 'property_agency.pipeline',
                 'medical_practice' => 'medical_practice.administrative_appointments',
                 'car_wash' => 'car_wash.operations',
+                'after_sales' => 'after_sales.operations',
                 default => in_array('rental', $modules, true)
                     ? 'rental.operations'
                     : 'workspace.reporting_preferences',
