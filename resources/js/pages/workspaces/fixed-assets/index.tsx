@@ -1,5 +1,13 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Building2, ClipboardList, Plus, Search, ShieldCheck, Wrench } from 'lucide-react';
+import {
+    ArrowRight,
+    Building2,
+    ClipboardList,
+    Plus,
+    Search,
+    ShieldCheck,
+    Wrench,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -123,7 +131,9 @@ function AssetManagement({
     const transfer = useForm({
         branch_id: asset.branchId ? String(asset.branchId) : '',
         location: asset.location ?? '',
-        custodian_user_id: asset.custodianUserId ? String(asset.custodianUserId) : '',
+        custodian_user_id: asset.custodianUserId
+            ? String(asset.custodianUserId)
+            : '',
         reason: '',
     });
     const transition = useForm({
@@ -135,10 +145,13 @@ function AssetManagement({
 
     function submitUpdate(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        update.patch('/workspaces/' + workspaceId + '/fixed-assets/' + asset.id, {
-            preserveScroll: true,
-            onSuccess: () => setFeedback('اطلاعات دارایی به‌روز شد.'),
-        });
+        update.patch(
+            '/workspaces/' + workspaceId + '/fixed-assets/' + asset.id,
+            {
+                preserveScroll: true,
+                onSuccess: () => setFeedback('اطلاعات دارایی به‌روز شد.'),
+            },
+        );
     }
 
     function submitTransfer(event: FormEvent<HTMLFormElement>) {
@@ -148,105 +161,280 @@ function AssetManagement({
             branch_id: data.branch_id || null,
             custodian_user_id: data.custodian_user_id || null,
         }));
-        transfer.post('/workspaces/' + workspaceId + '/fixed-assets/' + asset.id + '/transfer', {
-            preserveScroll: true,
-            onSuccess: () => {
-                transfer.setData('reason', '');
-                setFeedback('انتقال دارایی ثبت شد.');
+        transfer.post(
+            '/workspaces/' +
+                workspaceId +
+                '/fixed-assets/' +
+                asset.id +
+                '/transfer',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    transfer.setData('reason', '');
+                    setFeedback('انتقال دارایی ثبت شد.');
+                },
             },
-        });
+        );
     }
 
     function submitTransition(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        transition.post('/workspaces/' + workspaceId + '/fixed-assets/' + asset.id + '/transition', {
-            preserveScroll: true,
-            onSuccess: () => {
-                transition.setData('reason', '');
-                transition.setData('disposed_at', '');
-                setFeedback('وضعیت دارایی تغییر کرد.');
+        transition.post(
+            '/workspaces/' +
+                workspaceId +
+                '/fixed-assets/' +
+                asset.id +
+                '/transition',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    transition.setData('reason', '');
+                    transition.setData('disposed_at', '');
+                    setFeedback('وضعیت دارایی تغییر کرد.');
+                },
             },
-        });
+        );
     }
 
     return (
         <details className="mt-4 rounded-xl border bg-muted/20">
-            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 مدیریت، انتقال و سوابق تغییر
             </summary>
             <div className="grid gap-5 border-t p-4 xl:grid-cols-3">
                 <form onSubmit={submitUpdate} className="space-y-3">
                     <h3 className="font-semibold">ویرایش مشخصات</h3>
                     <div className="space-y-1.5">
-                        <Label htmlFor={'asset-name-' + asset.id}>نام دارایی</Label>
-                        <Input id={'asset-name-' + asset.id} value={update.data.name} onChange={(event) => update.setData('name', event.target.value)} maxLength={160} required />
+                        <Label htmlFor={'asset-name-' + asset.id}>
+                            نام دارایی
+                        </Label>
+                        <Input
+                            id={'asset-name-' + asset.id}
+                            value={update.data.name}
+                            onChange={(event) =>
+                                update.setData('name', event.target.value)
+                            }
+                            maxLength={160}
+                            required
+                        />
                         <FieldError message={update.errors.name} />
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor={'asset-category-' + asset.id}>دسته‌بندی</Label>
-                        <Input id={'asset-category-' + asset.id} value={update.data.category} onChange={(event) => update.setData('category', event.target.value)} maxLength={100} required />
+                        <Label htmlFor={'asset-category-' + asset.id}>
+                            دسته‌بندی
+                        </Label>
+                        <Input
+                            id={'asset-category-' + asset.id}
+                            value={update.data.category}
+                            onChange={(event) =>
+                                update.setData('category', event.target.value)
+                            }
+                            maxLength={100}
+                            required
+                        />
                         <FieldError message={update.errors.category} />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                            <Label htmlFor={'asset-maker-' + asset.id}>سازنده</Label>
-                            <Input id={'asset-maker-' + asset.id} value={update.data.manufacturer} onChange={(event) => update.setData('manufacturer', event.target.value)} maxLength={120} />
+                            <Label htmlFor={'asset-maker-' + asset.id}>
+                                سازنده
+                            </Label>
+                            <Input
+                                id={'asset-maker-' + asset.id}
+                                value={update.data.manufacturer}
+                                onChange={(event) =>
+                                    update.setData(
+                                        'manufacturer',
+                                        event.target.value,
+                                    )
+                                }
+                                maxLength={120}
+                            />
                         </div>
                         <div className="space-y-1.5">
-                            <Label htmlFor={'asset-model-' + asset.id}>مدل</Label>
-                            <Input id={'asset-model-' + asset.id} value={update.data.model} onChange={(event) => update.setData('model', event.target.value)} maxLength={120} />
+                            <Label htmlFor={'asset-model-' + asset.id}>
+                                مدل
+                            </Label>
+                            <Input
+                                id={'asset-model-' + asset.id}
+                                value={update.data.model}
+                                onChange={(event) =>
+                                    update.setData('model', event.target.value)
+                                }
+                                maxLength={120}
+                            />
                         </div>
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor={'asset-serial-' + asset.id}>شماره سریال</Label>
-                        <Input id={'asset-serial-' + asset.id} value={update.data.serial_number} onChange={(event) => update.setData('serial_number', event.target.value)} maxLength={120} />
+                        <Label htmlFor={'asset-serial-' + asset.id}>
+                            شماره سریال
+                        </Label>
+                        <Input
+                            id={'asset-serial-' + asset.id}
+                            value={update.data.serial_number}
+                            onChange={(event) =>
+                                update.setData(
+                                    'serial_number',
+                                    event.target.value,
+                                )
+                            }
+                            maxLength={120}
+                        />
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor={'asset-source-' + asset.id}>مرجع خرید / سند منبع</Label>
-                        <Input id={'asset-source-' + asset.id} value={update.data.source_reference} onChange={(event) => update.setData('source_reference', event.target.value)} maxLength={150} />
+                        <Label htmlFor={'asset-source-' + asset.id}>
+                            مرجع خرید / سند منبع
+                        </Label>
+                        <Input
+                            id={'asset-source-' + asset.id}
+                            value={update.data.source_reference}
+                            onChange={(event) =>
+                                update.setData(
+                                    'source_reference',
+                                    event.target.value,
+                                )
+                            }
+                            maxLength={150}
+                        />
                         <FieldError message={update.errors.source_reference} />
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor={'asset-location-' + asset.id}>محل استقرار</Label>
-                        <Input id={'asset-location-' + asset.id} value={update.data.location} onChange={(event) => update.setData('location', event.target.value)} maxLength={160} />
+                        <Label htmlFor={'asset-location-' + asset.id}>
+                            محل استقرار
+                        </Label>
+                        <Input
+                            id={'asset-location-' + asset.id}
+                            value={update.data.location}
+                            onChange={(event) =>
+                                update.setData('location', event.target.value)
+                            }
+                            maxLength={160}
+                        />
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor={'asset-notes-' + asset.id}>یادداشت</Label>
-                        <Input id={'asset-notes-' + asset.id} value={update.data.notes} onChange={(event) => update.setData('notes', event.target.value)} maxLength={2000} />
+                        <Label htmlFor={'asset-notes-' + asset.id}>
+                            یادداشت
+                        </Label>
+                        <Input
+                            id={'asset-notes-' + asset.id}
+                            value={update.data.notes}
+                            onChange={(event) =>
+                                update.setData('notes', event.target.value)
+                            }
+                            maxLength={2000}
+                        />
                         <FieldError message={update.errors.notes} />
                     </div>
-                    <Button type="submit" size="sm" disabled={update.processing}>ذخیره مشخصات</Button>
+                    <Button
+                        type="submit"
+                        size="sm"
+                        disabled={update.processing}
+                    >
+                        ذخیره مشخصات
+                    </Button>
                 </form>
 
                 <form onSubmit={submitTransfer} className="space-y-3">
                     <h3 className="font-semibold">انتقال و تحویل</h3>
                     <div className="space-y-1.5">
-                        <Label htmlFor={'transfer-branch-' + asset.id}>شعبه مقصد</Label>
-                        <select id={'transfer-branch-' + asset.id} className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={transfer.data.branch_id} onChange={(event) => transfer.setData('branch_id', event.target.value)} disabled={asset.status === 'disposed'}>
-                            {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-                            {canManageWorkspaceWide && <option value="">بدون شعبه</option>}
+                        <Label htmlFor={'transfer-branch-' + asset.id}>
+                            شعبه مقصد
+                        </Label>
+                        <select
+                            id={'transfer-branch-' + asset.id}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            value={transfer.data.branch_id}
+                            onChange={(event) =>
+                                transfer.setData(
+                                    'branch_id',
+                                    event.target.value,
+                                )
+                            }
+                            disabled={asset.status === 'disposed'}
+                        >
+                            {branches.map((branch) => (
+                                <option key={branch.id} value={branch.id}>
+                                    {branch.name}
+                                </option>
+                            ))}
+                            {canManageWorkspaceWide && (
+                                <option value="">بدون شعبه</option>
+                            )}
                         </select>
                         <FieldError message={transfer.errors.branch_id} />
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor={'transfer-location-' + asset.id}>محل مقصد</Label>
-                        <Input id={'transfer-location-' + asset.id} value={transfer.data.location} onChange={(event) => transfer.setData('location', event.target.value)} maxLength={160} disabled={asset.status === 'disposed'} />
+                        <Label htmlFor={'transfer-location-' + asset.id}>
+                            محل مقصد
+                        </Label>
+                        <Input
+                            id={'transfer-location-' + asset.id}
+                            value={transfer.data.location}
+                            onChange={(event) =>
+                                transfer.setData('location', event.target.value)
+                            }
+                            maxLength={160}
+                            disabled={asset.status === 'disposed'}
+                        />
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor={'transfer-custodian-' + asset.id}>مسئول تحویل‌گیرنده</Label>
-                        <select id={'transfer-custodian-' + asset.id} className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={transfer.data.custodian_user_id} onChange={(event) => transfer.setData('custodian_user_id', event.target.value)} disabled={asset.status === 'disposed'}>
+                        <Label htmlFor={'transfer-custodian-' + asset.id}>
+                            مسئول تحویل‌گیرنده
+                        </Label>
+                        <select
+                            id={'transfer-custodian-' + asset.id}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            value={transfer.data.custodian_user_id}
+                            onChange={(event) =>
+                                transfer.setData(
+                                    'custodian_user_id',
+                                    event.target.value,
+                                )
+                            }
+                            disabled={asset.status === 'disposed'}
+                        >
                             <option value="">بدون مسئول</option>
-                            {custodians.map((custodian) => <option key={custodian.id} value={custodian.id}>{custodian.name}</option>)}
+                            {custodians.map((custodian) => (
+                                <option key={custodian.id} value={custodian.id}>
+                                    {custodian.name}
+                                </option>
+                            ))}
                         </select>
-                        <FieldError message={transfer.errors.custodian_user_id} />
+                        <FieldError
+                            message={transfer.errors.custodian_user_id}
+                        />
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor={'transfer-reason-' + asset.id}>علت انتقال</Label>
-                        <Input id={'transfer-reason-' + asset.id} value={transfer.data.reason} onChange={(event) => transfer.setData('reason', event.target.value)} maxLength={500} required disabled={asset.status === 'disposed'} />
+                        <Label htmlFor={'transfer-reason-' + asset.id}>
+                            علت انتقال
+                        </Label>
+                        <Input
+                            id={'transfer-reason-' + asset.id}
+                            value={transfer.data.reason}
+                            onChange={(event) =>
+                                transfer.setData('reason', event.target.value)
+                            }
+                            maxLength={500}
+                            required
+                            disabled={asset.status === 'disposed'}
+                        />
                         <FieldError message={transfer.errors.reason} />
                     </div>
-                    <Button type="submit" size="sm" variant="outline" disabled={transfer.processing || asset.status === 'disposed'}>ثبت انتقال</Button>
-                    {asset.status === 'disposed' && <p className="text-xs text-muted-foreground">دارایی اسقاط‌شده قابل انتقال نیست.</p>}
+                    <Button
+                        type="submit"
+                        size="sm"
+                        variant="outline"
+                        disabled={
+                            transfer.processing || asset.status === 'disposed'
+                        }
+                    >
+                        ثبت انتقال
+                    </Button>
+                    {asset.status === 'disposed' && (
+                        <p className="text-xs text-muted-foreground">
+                            دارایی اسقاط‌شده قابل انتقال نیست.
+                        </p>
+                    )}
                 </form>
 
                 <form onSubmit={submitTransition} className="space-y-3">
@@ -254,30 +442,103 @@ function AssetManagement({
                     {allowedTransitions[asset.status].length > 0 ? (
                         <>
                             <div className="space-y-1.5">
-                                <Label htmlFor={'asset-status-' + asset.id}>وضعیت بعدی</Label>
-                                <select id={'asset-status-' + asset.id} className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={transition.data.to_status} onChange={(event) => transition.setData('to_status', event.target.value as Status)}>
-                                    {allowedTransitions[asset.status].map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
+                                <Label htmlFor={'asset-status-' + asset.id}>
+                                    وضعیت بعدی
+                                </Label>
+                                <select
+                                    id={'asset-status-' + asset.id}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={transition.data.to_status}
+                                    onChange={(event) =>
+                                        transition.setData(
+                                            'to_status',
+                                            event.target.value as Status,
+                                        )
+                                    }
+                                >
+                                    {allowedTransitions[asset.status].map(
+                                        (status) => (
+                                            <option key={status} value={status}>
+                                                {statusLabels[status]}
+                                            </option>
+                                        ),
+                                    )}
                                 </select>
-                                <FieldError message={transition.errors.to_status} />
+                                <FieldError
+                                    message={transition.errors.to_status}
+                                />
                             </div>
                             {transition.data.to_status === 'disposed' && (
                                 <div className="space-y-1.5">
-                                    <Label htmlFor={'asset-disposed-' + asset.id}>تاریخ اسقاط</Label>
-                                    <PersianDateInput id={'asset-disposed-' + asset.id} type="date" value={transition.data.disposed_at} onChange={(event) => transition.setData('disposed_at', event.target.value)} required />
-                                    <FieldError message={transition.errors.disposed_at} />
+                                    <Label
+                                        htmlFor={'asset-disposed-' + asset.id}
+                                    >
+                                        تاریخ اسقاط
+                                    </Label>
+                                    <PersianDateInput
+                                        id={'asset-disposed-' + asset.id}
+                                        type="date"
+                                        value={transition.data.disposed_at}
+                                        onChange={(event) =>
+                                            transition.setData(
+                                                'disposed_at',
+                                                event.target.value,
+                                            )
+                                        }
+                                        required
+                                    />
+                                    <FieldError
+                                        message={transition.errors.disposed_at}
+                                    />
                                 </div>
                             )}
                             <div className="space-y-1.5">
-                                <Label htmlFor={'asset-transition-reason-' + asset.id}>علت تغییر وضعیت</Label>
-                                <Input id={'asset-transition-reason-' + asset.id} value={transition.data.reason} onChange={(event) => transition.setData('reason', event.target.value)} maxLength={500} required />
-                                <FieldError message={transition.errors.reason} />
+                                <Label
+                                    htmlFor={
+                                        'asset-transition-reason-' + asset.id
+                                    }
+                                >
+                                    علت تغییر وضعیت
+                                </Label>
+                                <Input
+                                    id={'asset-transition-reason-' + asset.id}
+                                    value={transition.data.reason}
+                                    onChange={(event) =>
+                                        transition.setData(
+                                            'reason',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={500}
+                                    required
+                                />
+                                <FieldError
+                                    message={transition.errors.reason}
+                                />
                             </div>
-                            <Button type="submit" size="sm" variant="outline" disabled={transition.processing}>ثبت وضعیت</Button>
+                            <Button
+                                type="submit"
+                                size="sm"
+                                variant="outline"
+                                disabled={transition.processing}
+                            >
+                                ثبت وضعیت
+                            </Button>
                         </>
                     ) : (
-                        <p className="text-sm text-muted-foreground">دارایی اسقاط‌شده وضعیت نهایی دارد.</p>
+                        <p className="text-sm text-muted-foreground">
+                            دارایی اسقاط‌شده وضعیت نهایی دارد.
+                        </p>
                     )}
-                    {feedback && <p role="status" aria-live="polite" className="text-xs text-muted-foreground">{feedback}</p>}
+                    {feedback && (
+                        <p
+                            role="status"
+                            aria-live="polite"
+                            className="text-xs text-muted-foreground"
+                        >
+                            {feedback}
+                        </p>
+                    )}
                 </form>
             </div>
         </details>
@@ -301,7 +562,9 @@ export default function WorkspaceFixedAssets({
     const [search, setSearch] = useState(initialSearch);
     const [categoryFilter, setCategoryFilter] = useState(filters.category);
     const [branchFilter, setBranchFilter] = useState(filters.branchId);
-    const [statusFilter, setStatusFilter] = useState<Status | ''>(filters.status);
+    const [statusFilter, setStatusFilter] = useState<Status | ''>(
+        filters.status,
+    );
     const form = useForm({
         asset_code: '',
         name: '',
@@ -313,7 +576,10 @@ export default function WorkspaceFixedAssets({
         acquisition_cost: '',
         currency: workspace.defaultCurrency || 'USD',
         source_reference: '',
-        branch_id: manageableBranches.length > 0 ? String(manageableBranches[0].id) : '',
+        branch_id:
+            manageableBranches.length > 0
+                ? String(manageableBranches[0].id)
+                : '',
         location: '',
         custodian_user_id: '',
         notes: '',
@@ -328,25 +594,46 @@ export default function WorkspaceFixedAssets({
         }));
         form.post('/workspaces/' + workspace.id + '/fixed-assets', {
             preserveScroll: true,
-            onSuccess: () => form.reset('asset_code', 'name', 'category', 'manufacturer', 'model', 'serial_number', 'acquisition_cost', 'source_reference', 'location', 'custodian_user_id', 'notes'),
+            onSuccess: () =>
+                form.reset(
+                    'asset_code',
+                    'name',
+                    'category',
+                    'manufacturer',
+                    'model',
+                    'serial_number',
+                    'acquisition_cost',
+                    'source_reference',
+                    'location',
+                    'custodian_user_id',
+                    'notes',
+                ),
         });
     }
 
     function submitSearch(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        router.get('/workspaces/' + workspace.id + '/fixed-assets', {
-            search,
-            category: categoryFilter,
-            branch_id: branchFilter,
-            status: statusFilter,
-        }, {
-            preserveScroll: true,
-            preserveState: true,
-            replace: true,
-        });
+        router.get(
+            '/workspaces/' + workspace.id + '/fixed-assets',
+            {
+                search,
+                category: categoryFilter,
+                branch_id: branchFilter,
+                status: statusFilter,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                replace: true,
+            },
+        );
     }
 
-    const countCards: { key: Status; label: string; icon: typeof ShieldCheck }[] = [
+    const countCards: {
+        key: Status;
+        label: string;
+        icon: typeof ShieldCheck;
+    }[] = [
         { key: 'active', label: 'دارایی فعال', icon: ShieldCheck },
         { key: 'idle', label: 'راکد', icon: ClipboardList },
         { key: 'maintenance', label: 'در تعمیر', icon: Wrench },
@@ -356,225 +643,703 @@ export default function WorkspaceFixedAssets({
     return (
         <>
             <Head title={'دارایی‌های ثابت ـ ' + workspace.name} />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--finance financial-command-page mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--finance financial-command-page mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+            >
                 <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
-                    <Link href={'/workspaces/' + workspace.id + '/financial-reports'} className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+                    <Link
+                        href={
+                            '/workspaces/' + workspace.id + '/financial-reports'
+                        }
+                        className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                    >
                         <ArrowRight className="size-4" />
                         بازگشت به گزارش مالی
                     </Link>
                     <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">مدیریت دارایی‌های ثابت</h1>
+                            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+                                مدیریت دارایی‌های ثابت
+                            </h1>
                             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                                دفتر ثبت تجهیزات و اموال، نگهداری تاریخچه جابه‌جایی، مسئول تحویل و تغییر وضعیت در فضای کاری {workspace.name}.
+                                دفتر ثبت تجهیزات و اموال، نگهداری تاریخچه
+                                جابه‌جایی، مسئول تحویل و تغییر وضعیت در فضای کاری{' '}
+                                {workspace.name}.
                             </p>
                         </div>
-                        <Badge variant="outline" className="rounded-full px-3 py-1">نسخه عملیاتی ۱</Badge>
+                        <Badge
+                            variant="outline"
+                            className="rounded-full px-3 py-1"
+                        >
+                            نسخه عملیاتی ۱
+                        </Badge>
                     </div>
                     <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs leading-6 text-muted-foreground">
-                        این نسخه دفتر ثبت و کنترل عملیاتی دارایی است. محاسبه استهلاک، ارزش‌گذاری مالیاتی و ثبت خودکار سند حسابداری تا زمان تأیید سیاست مالی و مقررات مربوط فعال نیست.
+                        این نسخه دفتر ثبت و کنترل عملیاتی دارایی است. محاسبه
+                        استهلاک، ارزش‌گذاری مالیاتی و ثبت خودکار سند حسابداری تا
+                        زمان تأیید سیاست مالی و مقررات مربوط فعال نیست.
                     </p>
                 </header>
 
-                <section aria-label="خلاصه وضعیت دارایی‌ها" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <section
+                    aria-label="خلاصه وضعیت دارایی‌ها"
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                >
                     {countCards.map(({ key, label, icon: Icon }) => (
-                        <article key={key} className="rounded-2xl border bg-card p-4 shadow-sm">
+                        <article
+                            key={key}
+                            className="rounded-2xl border bg-card p-4 shadow-sm"
+                        >
                             <div className="flex items-center justify-between gap-3">
-                                <span className="text-sm text-muted-foreground">{label}</span>
-                                <span className="rounded-xl bg-muted p-2"><Icon className="size-4 text-muted-foreground" aria-hidden="true" /></span>
+                                <span className="text-sm text-muted-foreground">
+                                    {label}
+                                </span>
+                                <span className="rounded-xl bg-muted p-2">
+                                    <Icon
+                                        className="size-4 text-muted-foreground"
+                                        aria-hidden="true"
+                                    />
+                                </span>
                             </div>
-                            <p className="mt-3 text-2xl font-bold tabular-nums">{statusCounts[key] ?? 0}</p>
+                            <p className="mt-3 text-2xl font-bold tabular-nums">
+                                {statusCounts[key] ?? 0}
+                            </p>
                         </article>
                     ))}
                 </section>
 
                 {canManage && (
-                    <BusinessTaskSection className="fixed-asset-registration-panel" title="ثبت دارایی جدید" description="برای هر دارایی یک شناسه یکتا ثبت می‌شود و رویداد ثبت اولیه در تاریخچه نگهداری خواهد شد.">
-                        <form onSubmit={submitCreate} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <BusinessTaskSection
+                        className="fixed-asset-registration-panel"
+                        title="ثبت دارایی جدید"
+                        description="برای هر دارایی یک شناسه یکتا ثبت می‌شود و رویداد ثبت اولیه در تاریخچه نگهداری خواهد شد."
+                    >
+                        <form
+                            onSubmit={submitCreate}
+                            className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+                        >
                             <div className="space-y-1.5">
                                 <Label htmlFor="asset_code">شناسه دارایی</Label>
-                                <Input id="asset_code" value={form.data.asset_code} onChange={(event) => form.setData('asset_code', event.target.value.toUpperCase())} maxLength={64} required placeholder="مثلاً LAP-001" />
+                                <Input
+                                    id="asset_code"
+                                    value={form.data.asset_code}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'asset_code',
+                                            event.target.value.toUpperCase(),
+                                        )
+                                    }
+                                    maxLength={64}
+                                    required
+                                    placeholder="مثلاً LAP-001"
+                                />
                                 <InputError message={form.errors.asset_code} />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="name">نام دارایی</Label>
-                                <Input id="name" value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} maxLength={160} required />
+                                <Input
+                                    id="name"
+                                    value={form.data.name}
+                                    onChange={(event) =>
+                                        form.setData('name', event.target.value)
+                                    }
+                                    maxLength={160}
+                                    required
+                                />
                                 <InputError message={form.errors.name} />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="category">دسته‌بندی</Label>
-                                <Input id="category" value={form.data.category} onChange={(event) => form.setData('category', event.target.value)} maxLength={100} required placeholder="تجهیزات اداری" />
+                                <Input
+                                    id="category"
+                                    value={form.data.category}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'category',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={100}
+                                    required
+                                    placeholder="تجهیزات اداری"
+                                />
                                 <InputError message={form.errors.category} />
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="serial_number">شماره سریال</Label>
-                                <Input id="serial_number" value={form.data.serial_number} onChange={(event) => form.setData('serial_number', event.target.value)} maxLength={120} />
-                                <InputError message={form.errors.serial_number} />
+                                <Label htmlFor="serial_number">
+                                    شماره سریال
+                                </Label>
+                                <Input
+                                    id="serial_number"
+                                    value={form.data.serial_number}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'serial_number',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={120}
+                                />
+                                <InputError
+                                    message={form.errors.serial_number}
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="manufacturer">سازنده</Label>
-                                <Input id="manufacturer" value={form.data.manufacturer} onChange={(event) => form.setData('manufacturer', event.target.value)} maxLength={120} />
-                                <InputError message={form.errors.manufacturer} />
+                                <Input
+                                    id="manufacturer"
+                                    value={form.data.manufacturer}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'manufacturer',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={120}
+                                />
+                                <InputError
+                                    message={form.errors.manufacturer}
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="model">مدل</Label>
-                                <Input id="model" value={form.data.model} onChange={(event) => form.setData('model', event.target.value)} maxLength={120} />
+                                <Input
+                                    id="model"
+                                    value={form.data.model}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'model',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={120}
+                                />
                                 <InputError message={form.errors.model} />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="acquired_on">تاریخ خرید</Label>
-                                <PersianDateInput id="acquired_on" type="date" value={form.data.acquired_on} onChange={(event) => form.setData('acquired_on', event.target.value)} required />
+                                <PersianDateInput
+                                    id="acquired_on"
+                                    type="date"
+                                    value={form.data.acquired_on}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'acquired_on',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                />
                                 <InputError message={form.errors.acquired_on} />
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="acquisition_cost">بهای خرید</Label>
-                                <MoneyInput id="acquisition_cost" value={form.data.acquisition_cost} onValueChange={(value) => form.setData('acquisition_cost', value)} currency={form.data.currency} min="0" required />
-                                <InputError message={form.errors.acquisition_cost} />
+                                <Label htmlFor="acquisition_cost">
+                                    بهای خرید
+                                </Label>
+                                <MoneyInput
+                                    id="acquisition_cost"
+                                    value={form.data.acquisition_cost}
+                                    onValueChange={(value) =>
+                                        form.setData('acquisition_cost', value)
+                                    }
+                                    currency={form.data.currency}
+                                    min="0"
+                                    required
+                                />
+                                <InputError
+                                    message={form.errors.acquisition_cost}
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="currency">واحد پول</Label>
-                                <Input id="currency" value={form.data.currency} onChange={(event) => form.setData('currency', event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3))} maxLength={3} minLength={3} required />
+                                <Input
+                                    id="currency"
+                                    value={form.data.currency}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'currency',
+                                            event.target.value
+                                                .toUpperCase()
+                                                .replace(/[^A-Z]/g, '')
+                                                .slice(0, 3),
+                                        )
+                                    }
+                                    maxLength={3}
+                                    minLength={3}
+                                    required
+                                />
                                 <InputError message={form.errors.currency} />
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="source_reference">مرجع خرید / سند منبع</Label>
-                                <Input id="source_reference" value={form.data.source_reference} onChange={(event) => form.setData('source_reference', event.target.value)} maxLength={150} placeholder="شماره سفارش خرید یا فاکتور" />
-                                <InputError message={form.errors.source_reference} />
+                                <Label htmlFor="source_reference">
+                                    مرجع خرید / سند منبع
+                                </Label>
+                                <Input
+                                    id="source_reference"
+                                    value={form.data.source_reference}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'source_reference',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={150}
+                                    placeholder="شماره سفارش خرید یا فاکتور"
+                                />
+                                <InputError
+                                    message={form.errors.source_reference}
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="branch_id">شعبه</Label>
-                                <select id="branch_id" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.data.branch_id} onChange={(event) => form.setData('branch_id', event.target.value)}>
-                                    {canManageWorkspaceWide && <option value="">کل فضای کاری / بدون شعبه</option>}
-                                    {manageableBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                                <select
+                                    id="branch_id"
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={form.data.branch_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'branch_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    {canManageWorkspaceWide && (
+                                        <option value="">
+                                            کل فضای کاری / بدون شعبه
+                                        </option>
+                                    )}
+                                    {manageableBranches.map((branch) => (
+                                        <option
+                                            key={branch.id}
+                                            value={branch.id}
+                                        >
+                                            {branch.name}
+                                        </option>
+                                    ))}
                                 </select>
                                 <InputError message={form.errors.branch_id} />
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="custodian_user_id">مسئول دارایی</Label>
-                                <select id="custodian_user_id" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.data.custodian_user_id} onChange={(event) => form.setData('custodian_user_id', event.target.value)}>
+                                <Label htmlFor="custodian_user_id">
+                                    مسئول دارایی
+                                </Label>
+                                <select
+                                    id="custodian_user_id"
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={form.data.custodian_user_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'custodian_user_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
                                     <option value="">تعیین نشده</option>
-                                    {custodians.map((custodian) => <option key={custodian.id} value={custodian.id}>{custodian.name}</option>)}
+                                    {custodians.map((custodian) => (
+                                        <option
+                                            key={custodian.id}
+                                            value={custodian.id}
+                                        >
+                                            {custodian.name}
+                                        </option>
+                                    ))}
                                 </select>
-                                <InputError message={form.errors.custodian_user_id} />
+                                <InputError
+                                    message={form.errors.custodian_user_id}
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="location">محل استقرار</Label>
-                                <Input id="location" value={form.data.location} onChange={(event) => form.setData('location', event.target.value)} maxLength={160} placeholder="طبقه، اتاق یا انبار" />
+                                <Input
+                                    id="location"
+                                    value={form.data.location}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'location',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={160}
+                                    placeholder="طبقه، اتاق یا انبار"
+                                />
                                 <InputError message={form.errors.location} />
                             </div>
                             <div className="space-y-1.5 sm:col-span-2 xl:col-span-3">
                                 <Label htmlFor="notes">یادداشت</Label>
-                                <Input id="notes" value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} maxLength={2000} />
+                                <Input
+                                    id="notes"
+                                    value={form.data.notes}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'notes',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={2000}
+                                />
                                 <InputError message={form.errors.notes} />
                             </div>
                             <div className="flex items-end">
-                                <Button type="submit" disabled={form.processing || (!canManageWorkspaceWide && manageableBranches.length === 0)} className="w-full sm:w-auto">
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        form.processing ||
+                                        (!canManageWorkspaceWide &&
+                                            manageableBranches.length === 0)
+                                    }
+                                    className="w-full sm:w-auto"
+                                >
                                     <Plus className="size-4" />
                                     ثبت در دفتر دارایی
                                 </Button>
                             </div>
                         </form>
-                        {!canManageWorkspaceWide && manageableBranches.length === 0 && (
-                            <p className="mt-3 text-sm text-muted-foreground">برای ثبت دارایی، ابتدا باید دسترسی فعال به یکی از شعب داشته باشید.</p>
-                        )}
+                        {!canManageWorkspaceWide &&
+                            manageableBranches.length === 0 && (
+                                <p className="mt-3 text-sm text-muted-foreground">
+                                    برای ثبت دارایی، ابتدا باید دسترسی فعال به
+                                    یکی از شعب داشته باشید.
+                                </p>
+                            )}
                     </BusinessTaskSection>
                 )}
 
-                <BusinessTaskSection title="فهرست دارایی‌ها" description="جست‌وجو بر اساس شناسه، نام یا شماره سریال.">
-                    <form onSubmit={submitSearch} className="mb-4 grid gap-2 md:grid-cols-2 xl:grid-cols-[minmax(220px,2fr)_1fr_1fr_1fr_auto_auto]">
+                <BusinessTaskSection
+                    title="فهرست دارایی‌ها"
+                    description="جست‌وجو بر اساس شناسه، نام یا شماره سریال."
+                >
+                    <form
+                        onSubmit={submitSearch}
+                        className="mb-4 grid gap-2 md:grid-cols-2 xl:grid-cols-[minmax(220px,2fr)_1fr_1fr_1fr_auto_auto]"
+                    >
                         <div className="min-w-[220px]">
-                            <Label htmlFor="asset-search" className="sr-only">جست‌وجوی دارایی</Label>
-                            <Input id="asset-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="جست‌وجوی شناسه، نام یا سریال..." />
+                            <Label htmlFor="asset-search" className="sr-only">
+                                جست‌وجوی دارایی
+                            </Label>
+                            <Input
+                                id="asset-search"
+                                value={search}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
+                                placeholder="جست‌وجوی شناسه، نام یا سریال..."
+                            />
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor="asset-filter-category" className="sr-only">دسته‌بندی</Label>
-                            <select id="asset-filter-category" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+                            <Label
+                                htmlFor="asset-filter-category"
+                                className="sr-only"
+                            >
+                                دسته‌بندی
+                            </Label>
+                            <select
+                                id="asset-filter-category"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={categoryFilter}
+                                onChange={(event) =>
+                                    setCategoryFilter(event.target.value)
+                                }
+                            >
                                 <option value="">همه دسته‌بندی‌ها</option>
-                                {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                                {categories.map((category) => (
+                                    <option key={category} value={category}>
+                                        {category}
+                                    </option>
+                                ))}
                             </select>
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor="asset-filter-branch" className="sr-only">شعبه</Label>
-                            <select id="asset-filter-branch" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={branchFilter} onChange={(event) => setBranchFilter(event.target.value)}>
+                            <Label
+                                htmlFor="asset-filter-branch"
+                                className="sr-only"
+                            >
+                                شعبه
+                            </Label>
+                            <select
+                                id="asset-filter-branch"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={branchFilter}
+                                onChange={(event) =>
+                                    setBranchFilter(event.target.value)
+                                }
+                            >
                                 <option value="">همه شعب مجاز</option>
-                                {canManageWorkspaceWide && <option value="unassigned">بدون شعبه / کل فضای کاری</option>}
-                                {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                                {canManageWorkspaceWide && (
+                                    <option value="unassigned">
+                                        بدون شعبه / کل فضای کاری
+                                    </option>
+                                )}
+                                {branches.map((branch) => (
+                                    <option key={branch.id} value={branch.id}>
+                                        {branch.name}
+                                    </option>
+                                ))}
                             </select>
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor="asset-filter-status" className="sr-only">وضعیت</Label>
-                            <select id="asset-filter-status" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as Status | '')}>
+                            <Label
+                                htmlFor="asset-filter-status"
+                                className="sr-only"
+                            >
+                                وضعیت
+                            </Label>
+                            <select
+                                id="asset-filter-status"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={statusFilter}
+                                onChange={(event) =>
+                                    setStatusFilter(
+                                        event.target.value as Status | '',
+                                    )
+                                }
+                            >
                                 <option value="">همه وضعیت‌ها</option>
-                                {(Object.keys(statusLabels) as Status[]).map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
+                                {(Object.keys(statusLabels) as Status[]).map(
+                                    (status) => (
+                                        <option key={status} value={status}>
+                                            {statusLabels[status]}
+                                        </option>
+                                    ),
+                                )}
                             </select>
                         </div>
-                        <Button type="submit" variant="outline"><Search className="size-4" /> اعمال فیلتر</Button>
-                        {(search !== '' || categoryFilter !== '' || branchFilter !== '' || statusFilter !== '') && (
-                            <Button type="button" variant="ghost" onClick={() => {
-                                setSearch('');
-                                setCategoryFilter('');
-                                setBranchFilter('');
-                                setStatusFilter('');
-                                router.get('/workspaces/' + workspace.id + '/fixed-assets', {}, { preserveScroll: true, preserveState: true, replace: true });
-                            }}>پاک‌کردن فیلترها</Button>
+                        <Button type="submit" variant="outline">
+                            <Search className="size-4" /> اعمال فیلتر
+                        </Button>
+                        {(search !== '' ||
+                            categoryFilter !== '' ||
+                            branchFilter !== '' ||
+                            statusFilter !== '') && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => {
+                                    setSearch('');
+                                    setCategoryFilter('');
+                                    setBranchFilter('');
+                                    setStatusFilter('');
+                                    router.get(
+                                        '/workspaces/' +
+                                            workspace.id +
+                                            '/fixed-assets',
+                                        {},
+                                        {
+                                            preserveScroll: true,
+                                            preserveState: true,
+                                            replace: true,
+                                        },
+                                    );
+                                }}
+                            >
+                                پاک‌کردن فیلترها
+                            </Button>
                         )}
                     </form>
                     {assets.length === 0 ? (
                         <div className="rounded-2xl border border-dashed p-8 text-center">
-                            <Building2 className="mx-auto mb-3 size-8 text-muted-foreground" aria-hidden="true" />
-                            <p className="font-semibold">{search ? 'دارایی منطبق پیدا نشد.' : 'هنوز دارایی ثابتی ثبت نشده است.'}</p>
-                            <p className="mt-1 text-sm text-muted-foreground">شناسه، نام یا شماره سریال را بررسی کنید؛ یا نخستین دارایی را ثبت کنید.</p>
+                            <Building2
+                                className="mx-auto mb-3 size-8 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                            <p className="font-semibold">
+                                {search
+                                    ? 'دارایی منطبق پیدا نشد.'
+                                    : 'هنوز دارایی ثابتی ثبت نشده است.'}
+                            </p>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                شناسه، نام یا شماره سریال را بررسی کنید؛ یا
+                                نخستین دارایی را ثبت کنید.
+                            </p>
                         </div>
                     ) : (
                         <div className="space-y-3">
                             {assets.map((asset) => (
-                                <article key={asset.id} className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
+                                <article
+                                    key={asset.id}
+                                    className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5"
+                                >
                                     <div className="flex flex-wrap items-start justify-between gap-4">
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <h3 className="font-semibold">{asset.name}</h3>
-                                                <StatusBadge status={asset.status} />
-                                                <Badge variant="outline" className="font-mono">{asset.assetCode}</Badge>
+                                                <h3 className="font-semibold">
+                                                    {asset.name}
+                                                </h3>
+                                                <StatusBadge
+                                                    status={asset.status}
+                                                />
+                                                <Badge
+                                                    variant="outline"
+                                                    className="font-mono"
+                                                >
+                                                    {asset.assetCode}
+                                                </Badge>
                                             </div>
-                                            <p className="mt-1 text-sm text-muted-foreground">{asset.category}{asset.manufacturer ? ' · ' + asset.manufacturer : ''}{asset.model ? ' · ' + asset.model : ''}</p>
+                                            <p className="mt-1 text-sm text-muted-foreground">
+                                                {asset.category}
+                                                {asset.manufacturer
+                                                    ? ' · ' + asset.manufacturer
+                                                    : ''}
+                                                {asset.model
+                                                    ? ' · ' + asset.model
+                                                    : ''}
+                                            </p>
                                         </div>
                                         <div className="text-left" dir="ltr">
-                                            <p className="font-semibold tabular-nums">{formatCurrencyAmount(asset.acquisitionCost, asset.currency)}</p>
-                                            <p className="mt-1 text-xs text-muted-foreground">بهای ثبت‌شده · {asset.acquiredOn}</p>
+                                            <p className="font-semibold tabular-nums">
+                                                {formatCurrencyAmount(
+                                                    asset.acquisitionCost,
+                                                    asset.currency,
+                                                )}
+                                            </p>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                بهای ثبت‌شده · {asset.acquiredOn}
+                                            </p>
                                         </div>
                                     </div>
                                     <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
-                                        <div><dt className="text-xs text-muted-foreground">شعبه</dt><dd className="mt-1 font-medium">{asset.branchName ?? 'کل فضای کاری'}</dd></div>
-                                        <div><dt className="text-xs text-muted-foreground">محل استقرار</dt><dd className="mt-1 font-medium">{asset.location || 'ثبت نشده'}</dd></div>
-                                        <div><dt className="text-xs text-muted-foreground">مسئول</dt><dd className="mt-1 font-medium">{asset.custodianName || 'تعیین نشده'}</dd></div>
-                                        <div><dt className="text-xs text-muted-foreground">شماره سریال</dt><dd className="mt-1 font-medium">{asset.serialNumber || 'ثبت نشده'}</dd></div>
-                                        {asset.sourceReference && <div><dt className="text-xs text-muted-foreground">مرجع خرید / سند منبع</dt><dd className="mt-1 font-medium">{asset.sourceReference}</dd></div>}
+                                        <div>
+                                            <dt className="text-xs text-muted-foreground">
+                                                شعبه
+                                            </dt>
+                                            <dd className="mt-1 font-medium">
+                                                {asset.branchName ??
+                                                    'کل فضای کاری'}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-xs text-muted-foreground">
+                                                محل استقرار
+                                            </dt>
+                                            <dd className="mt-1 font-medium">
+                                                {asset.location || 'ثبت نشده'}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-xs text-muted-foreground">
+                                                مسئول
+                                            </dt>
+                                            <dd className="mt-1 font-medium">
+                                                {asset.custodianName ||
+                                                    'تعیین نشده'}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-xs text-muted-foreground">
+                                                شماره سریال
+                                            </dt>
+                                            <dd className="mt-1 font-medium">
+                                                {asset.serialNumber ||
+                                                    'ثبت نشده'}
+                                            </dd>
+                                        </div>
+                                        {asset.sourceReference && (
+                                            <div>
+                                                <dt className="text-xs text-muted-foreground">
+                                                    مرجع خرید / سند منبع
+                                                </dt>
+                                                <dd className="mt-1 font-medium">
+                                                    {asset.sourceReference}
+                                                </dd>
+                                            </div>
+                                        )}
                                     </dl>
-                                    {asset.status === 'disposed' && <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">اسقاط در {asset.disposedAt ?? 'تاریخ ثبت‌نشده'} · {asset.disposedReason}</p>}
-                                    {asset.canManage && <AssetManagement asset={asset} workspaceId={workspace.id} branches={manageableBranches} custodians={custodians} canManageWorkspaceWide={canManageWorkspaceWide} />}
+                                    {asset.status === 'disposed' && (
+                                        <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+                                            اسقاط در{' '}
+                                            {asset.disposedAt ??
+                                                'تاریخ ثبت‌نشده'}{' '}
+                                            · {asset.disposedReason}
+                                        </p>
+                                    )}
+                                    {asset.canManage && (
+                                        <AssetManagement
+                                            asset={asset}
+                                            workspaceId={workspace.id}
+                                            branches={manageableBranches}
+                                            custodians={custodians}
+                                            canManageWorkspaceWide={
+                                                canManageWorkspaceWide
+                                            }
+                                        />
+                                    )}
                                 </article>
                             ))}
                         </div>
                     )}
-                    {assets.length === 200 && <p className="mt-3 text-xs text-muted-foreground">۲۰۰ مورد اخیر نمایش داده شده‌اند؛ برای یافتن موارد قدیمی‌تر از جست‌وجو استفاده کنید.</p>}
+                    {assets.length === 200 && (
+                        <p className="mt-3 text-xs text-muted-foreground">
+                            ۲۰۰ مورد اخیر نمایش داده شده‌اند؛ برای یافتن موارد
+                            قدیمی‌تر از جست‌وجو استفاده کنید.
+                        </p>
+                    )}
                 </BusinessTaskSection>
 
-                <BusinessTaskSection title="تاریخچه رویدادها" description="ثبت، ویرایش، جابه‌جایی و تغییر وضعیت به‌صورت رویدادهای غیرقابل‌ویرایش نگهداری می‌شوند.">
+                <BusinessTaskSection
+                    title="تاریخچه رویدادها"
+                    description="ثبت، ویرایش، جابه‌جایی و تغییر وضعیت به‌صورت رویدادهای غیرقابل‌ویرایش نگهداری می‌شوند."
+                >
                     {recentEvents.length === 0 ? (
-                        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">رویدادی برای نمایش وجود ندارد.</p>
+                        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                            رویدادی برای نمایش وجود ندارد.
+                        </p>
                     ) : (
                         <ol className="space-y-3">
                             {recentEvents.map((event) => (
-                                <li key={event.id} className="flex gap-3 rounded-xl border p-3">
-                                    <span className="mt-1 size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+                                <li
+                                    key={event.id}
+                                    className="flex gap-3 rounded-xl border p-3"
+                                >
+                                    <span
+                                        className="mt-1 size-2 shrink-0 rounded-full bg-primary"
+                                        aria-hidden="true"
+                                    />
                                     <div className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <p className="text-sm font-semibold">{event.assetName ?? 'دارایی'} <span className="font-mono text-xs text-muted-foreground">{event.assetCode}</span></p>
-                                            <time className="text-xs text-muted-foreground" dateTime={event.createdAt ?? undefined}>{event.createdAt ? new Date(event.createdAt).toLocaleString('fa-IR') : 'زمان نامشخص'}</time>
+                                            <p className="text-sm font-semibold">
+                                                {event.assetName ?? 'دارایی'}{' '}
+                                                <span className="font-mono text-xs text-muted-foreground">
+                                                    {event.assetCode}
+                                                </span>
+                                            </p>
+                                            <time
+                                                className="text-xs text-muted-foreground"
+                                                dateTime={
+                                                    event.createdAt ?? undefined
+                                                }
+                                            >
+                                                {event.createdAt
+                                                    ? new Date(
+                                                          event.createdAt,
+                                                      ).toLocaleString('fa-IR')
+                                                    : 'زمان نامشخص'}
+                                            </time>
                                         </div>
-                                        <p className="mt-1 text-sm text-muted-foreground">{event.type === 'registered' ? 'ثبت اولیه' : event.type === 'updated' ? 'ویرایش مشخصات' : event.type === 'transferred' ? 'انتقال و تحویل' : 'تغییر وضعیت'}{event.fromStatus && event.toStatus ? ' · ' + statusLabels[event.fromStatus] + ' ← ' + statusLabels[event.toStatus] : ''}</p>
-                                        {event.reason && <p className="mt-1 text-xs text-muted-foreground">علت: {event.reason}</p>}
-                                        <p className="mt-1 text-xs text-muted-foreground">ثبت‌کننده: {event.actor ?? 'نامشخص'}</p>
+                                        <p className="mt-1 text-sm text-muted-foreground">
+                                            {event.type === 'registered'
+                                                ? 'ثبت اولیه'
+                                                : event.type === 'updated'
+                                                  ? 'ویرایش مشخصات'
+                                                  : event.type === 'transferred'
+                                                    ? 'انتقال و تحویل'
+                                                    : 'تغییر وضعیت'}
+                                            {event.fromStatus && event.toStatus
+                                                ? ' · ' +
+                                                  statusLabels[
+                                                      event.fromStatus
+                                                  ] +
+                                                  ' ← ' +
+                                                  statusLabels[event.toStatus]
+                                                : ''}
+                                        </p>
+                                        {event.reason && (
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                علت: {event.reason}
+                                            </p>
+                                        )}
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            ثبت‌کننده: {event.actor ?? 'نامشخص'}
+                                        </p>
                                     </div>
                                 </li>
                             ))}

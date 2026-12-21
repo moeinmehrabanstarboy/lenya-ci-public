@@ -103,7 +103,9 @@ export default function WorkspaceFinancialReport({
                             مدیریت بودجه‌ها
                         </Link>
                         <Link
-                            href={'/workspaces/' + workspace.id + '/fixed-assets'}
+                            href={
+                                '/workspaces/' + workspace.id + '/fixed-assets'
+                            }
                             className="inline-flex text-sm text-primary hover:underline"
                         >
                             مدیریت دارایی‌های ثابت

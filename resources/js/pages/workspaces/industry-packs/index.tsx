@@ -110,11 +110,11 @@ export default function WorkspaceIndustryPackIndex({
     });
     const canEnable = canManage && !isActive && pack.platformCompatible;
     const canDisable = canManage && isActive;
-    const settingsForm = useForm<{ settings: Record<string, string | boolean> }>({
+    const settingsForm = useForm<{
+        settings: Record<string, string | boolean>;
+    }>({
         settings,
     });
-
-
 
     function submitSettings(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -241,7 +241,9 @@ export default function WorkspaceIndustryPackIndex({
                                     {pack.description}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
-                                    شناسه: {pack.id} · نسخه منتشرشده: {pack.version} · حداقل نسخه پلتفرم: {pack.minPlatformVersion}
+                                    شناسه: {pack.id} · نسخه منتشرشده:{' '}
+                                    {pack.version} · حداقل نسخه پلتفرم:{' '}
+                                    {pack.minPlatformVersion}
                                 </p>
                             </div>
                         </div>
@@ -259,10 +261,8 @@ export default function WorkspaceIndustryPackIndex({
                                     ) : (
                                         <PauseCircle className="size-4" />
                                     )}
-                                    {
-                                        statusLabel[installation.status] ??
-                                        installation.status
-                                    }
+                                    {statusLabel[installation.status] ??
+                                        installation.status}
                                 </span>
                             ) : (
                                 <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
@@ -271,7 +271,9 @@ export default function WorkspaceIndustryPackIndex({
                             )}
                             {installation && (
                                 <span className="text-xs text-muted-foreground">
-                                    نسخه بسته {installation.version} · نسخه پلتفرم {installation.platformVersion} · بازبینی {installation.revision}
+                                    نسخه بسته {installation.version} · نسخه
+                                    پلتفرم {installation.platformVersion} ·
+                                    بازبینی {installation.revision}
                                 </span>
                             )}
                         </div>
@@ -279,7 +281,8 @@ export default function WorkspaceIndustryPackIndex({
 
                     {pack.compatibility && (
                         <p className="mt-4 rounded-lg border p-3 text-sm text-muted-foreground">
-                            این بسته فقط برای سازگاری با فضای کاری قدیمی نگه‌داری می‌شود.
+                            این بسته فقط برای سازگاری با فضای کاری قدیمی نگه‌داری
+                            می‌شود.
                         </p>
                     )}
                     {!pack.platformCompatible && (
@@ -287,7 +290,10 @@ export default function WorkspaceIndustryPackIndex({
                             role="alert"
                             className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
                         >
-                            این بسته به نسخه {pack.minPlatformVersion} یا بالاتر از پلتفرم نیاز دارد. تا ارتقای Lenya، نصب و فعال‌سازی آن مسدود است؛ امکان مشاهدهٔ وضعیت و غیرفعال‌سازی همچنان برقرار است.
+                            این بسته به نسخه {pack.minPlatformVersion} یا بالاتر
+                            از پلتفرم نیاز دارد. تا ارتقای Lenya، نصب و فعال‌سازی
+                            آن مسدود است؛ امکان مشاهدهٔ وضعیت و غیرفعال‌سازی
+                            همچنان برقرار است.
                         </p>
                     )}
 
@@ -320,11 +326,11 @@ export default function WorkspaceIndustryPackIndex({
 
                     {!canManage && (
                         <p className="mt-4 text-xs text-muted-foreground">
-                            برای تغییر وضعیت بسته، مجوز مدیریت فضای کاری لازم است.
+                            برای تغییر وضعیت بسته، مجوز مدیریت فضای کاری لازم
+                            است.
                         </p>
                     )}
                 </OrganizationSection>
-
 
                 {settingsSchema && (
                     <OrganizationSection
@@ -334,35 +340,86 @@ export default function WorkspaceIndustryPackIndex({
                         <form onSubmit={submitSettings} className="space-y-4">
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {settingsSchema.fields.map((field) => (
-                                    <div key={field.key} className="space-y-2 rounded-xl border p-4">
+                                    <div
+                                        key={field.key}
+                                        className="space-y-2 rounded-xl border p-4"
+                                    >
                                         {field.type === 'boolean' ? (
                                             <label className="flex items-center gap-3">
                                                 <input
                                                     type="checkbox"
-                                                    checked={settingsForm.data.settings[field.key] === true}
-                                                    disabled={!canManage || !isActive || settingsForm.processing}
-                                                    onChange={(event) => updateSetting(field.key, event.target.checked)}
+                                                    checked={
+                                                        settingsForm.data
+                                                            .settings[
+                                                            field.key
+                                                        ] === true
+                                                    }
+                                                    disabled={
+                                                        !canManage ||
+                                                        !isActive ||
+                                                        settingsForm.processing
+                                                    }
+                                                    onChange={(event) =>
+                                                        updateSetting(
+                                                            field.key,
+                                                            event.target
+                                                                .checked,
+                                                        )
+                                                    }
                                                     className="size-4 rounded border-input"
                                                 />
-                                                <span className="text-sm font-medium">{field.label}</span>
+                                                <span className="text-sm font-medium">
+                                                    {field.label}
+                                                </span>
                                             </label>
                                         ) : (
                                             <>
-                                                <label htmlFor={`pack-setting-${field.key}`} className="block text-sm font-medium">
+                                                <label
+                                                    htmlFor={`pack-setting-${field.key}`}
+                                                    className="block text-sm font-medium"
+                                                >
                                                     {field.label}
                                                 </label>
                                                 <select
                                                     id={`pack-setting-${field.key}`}
-                                                    value={String(settingsForm.data.settings[field.key] ?? field.default)}
-                                                    disabled={!canManage || !isActive || settingsForm.processing}
-                                                    onChange={(event) => updateSetting(field.key, event.target.value)}
+                                                    value={String(
+                                                        settingsForm.data
+                                                            .settings[
+                                                            field.key
+                                                        ] ?? field.default,
+                                                    )}
+                                                    disabled={
+                                                        !canManage ||
+                                                        !isActive ||
+                                                        settingsForm.processing
+                                                    }
+                                                    onChange={(event) =>
+                                                        updateSetting(
+                                                            field.key,
+                                                            event.target.value,
+                                                        )
+                                                    }
                                                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                                                 >
-                                                    {(field.values ?? []).map((value) => (
-                                                        <option key={value} value={value}>
-                                                            {value === 'week' ? 'هفتگی' : value === 'month' ? 'ماهانه' : value === 'quarter' ? 'سه‌ماهه' : value}
-                                                        </option>
-                                                    ))}
+                                                    {(field.values ?? []).map(
+                                                        (value) => (
+                                                            <option
+                                                                key={value}
+                                                                value={value}
+                                                            >
+                                                                {value ===
+                                                                'week'
+                                                                    ? 'هفتگی'
+                                                                    : value ===
+                                                                        'month'
+                                                                      ? 'ماهانه'
+                                                                      : value ===
+                                                                          'quarter'
+                                                                        ? 'سه‌ماهه'
+                                                                        : value}
+                                                            </option>
+                                                        ),
+                                                    )}
                                                 </select>
                                             </>
                                         )}
@@ -371,18 +428,27 @@ export default function WorkspaceIndustryPackIndex({
                             </div>
                             {canManage && isActive && (
                                 <div className="flex justify-end">
-                                    <Button type="submit" disabled={settingsForm.processing}>
-                                        {settingsForm.processing ? 'در حال ذخیره...' : 'ذخیره تنظیمات بسته'}
+                                    <Button
+                                        type="submit"
+                                        disabled={settingsForm.processing}
+                                    >
+                                        {settingsForm.processing
+                                            ? 'در حال ذخیره...'
+                                            : 'ذخیره تنظیمات بسته'}
                                     </Button>
                                 </div>
                             )}
                             {!isActive && (
                                 <p className="text-xs text-muted-foreground">
-                                    برای تغییر تنظیمات، ابتدا بسته صنفی را فعال کنید.
+                                    برای تغییر تنظیمات، ابتدا بسته صنفی را فعال
+                                    کنید.
                                 </p>
                             )}
                             {settingsForm.errors.settings && (
-                                <p role="alert" className="text-sm text-destructive">
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive"
+                                >
                                     {settingsForm.errors.settings}
                                 </p>
                             )}
@@ -406,13 +472,15 @@ export default function WorkspaceIndustryPackIndex({
                     </div>
                 </OrganizationSection>
 
-
                 {pack.optionalModules.length > 0 && (
                     <OrganizationSection
                         title="ماژول‌های اختیاری"
                         description="این قابلیت‌ها در صورت نیاز قابل فعال یا غیرفعال‌سازی هستند. ماژول‌های الزامی بسته همیشه فعال می‌مانند."
                     >
-                        <form onSubmit={submitOptionalModules} className="space-y-4">
+                        <form
+                            onSubmit={submitOptionalModules}
+                            className="space-y-4"
+                        >
                             <div className="grid gap-3 sm:grid-cols-2">
                                 {pack.optionalModules.map((module) => (
                                     <label
@@ -421,13 +489,26 @@ export default function WorkspaceIndustryPackIndex({
                                     >
                                         <input
                                             type="checkbox"
-                                            checked={optionalModuleForm.data.optional_modules.includes(module.key)}
-                                            disabled={!canManage || !isActive || optionalModuleForm.processing}
-                                            onChange={(event) => toggleOptionalModule(module.key, event.target.checked)}
+                                            checked={optionalModuleForm.data.optional_modules.includes(
+                                                module.key,
+                                            )}
+                                            disabled={
+                                                !canManage ||
+                                                !isActive ||
+                                                optionalModuleForm.processing
+                                            }
+                                            onChange={(event) =>
+                                                toggleOptionalModule(
+                                                    module.key,
+                                                    event.target.checked,
+                                                )
+                                            }
                                             className="mt-1 size-4 rounded border-input"
                                         />
                                         <span className="min-w-0">
-                                            <span className="block text-sm font-medium">{module.label}</span>
+                                            <span className="block text-sm font-medium">
+                                                {module.label}
+                                            </span>
                                             <span className="mt-1 block text-xs text-muted-foreground">
                                                 {module.key === 'branches'
                                                     ? 'مدیریت چند شعبه و دسترسی‌های وابسته به شعب.'
@@ -439,14 +520,20 @@ export default function WorkspaceIndustryPackIndex({
                             </div>
                             {canManage && isActive && (
                                 <div className="flex justify-end">
-                                    <Button type="submit" disabled={optionalModuleForm.processing}>
-                                        {optionalModuleForm.processing ? 'در حال ذخیره...' : 'ذخیره ماژول‌های انتخاب‌شده'}
+                                    <Button
+                                        type="submit"
+                                        disabled={optionalModuleForm.processing}
+                                    >
+                                        {optionalModuleForm.processing
+                                            ? 'در حال ذخیره...'
+                                            : 'ذخیره ماژول‌های انتخاب‌شده'}
                                     </Button>
                                 </div>
                             )}
                             {!isActive && (
                                 <p className="text-xs text-muted-foreground">
-                                    برای تغییر انتخاب ماژول‌ها، ابتدا بسته صنفی را فعال کنید.
+                                    برای تغییر انتخاب ماژول‌ها، ابتدا بسته صنفی
+                                    را فعال کنید.
                                 </p>
                             )}
                         </form>
@@ -474,18 +561,19 @@ export default function WorkspaceIndustryPackIndex({
                     description="این فهرست از کاتالوگ مجاز سرور ساخته شده و مسیرها، گروه‌های ناوبری، مجوزها، نقش‌ها و گزارش‌های فعلی را مشخص می‌کند."
                 >
                     <div className="grid gap-4 sm:grid-cols-2">
-                        {([
-                            ['مسیرهای ثبت‌شده', pack.routes],
-                            ['گروه‌های ناوبری', pack.navigation],
-                            ['مجوزها', pack.permissions],
-                            ['نقش‌های پشتیبانی‌شده', pack.roles],
-                            ['گزارش‌ها', pack.reports],
-                        ] as [string, string[]][]).map(([label, values]) => (
-                            <div
-                                key={label}
-                                className="rounded-lg border p-3"
-                            >
-                                <h3 className="text-xs font-semibold">{label}</h3>
+                        {(
+                            [
+                                ['مسیرهای ثبت‌شده', pack.routes],
+                                ['گروه‌های ناوبری', pack.navigation],
+                                ['مجوزها', pack.permissions],
+                                ['نقش‌های پشتیبانی‌شده', pack.roles],
+                                ['گزارش‌ها', pack.reports],
+                            ] as [string, string[]][]
+                        ).map(([label, values]) => (
+                            <div key={label} className="rounded-lg border p-3">
+                                <h3 className="text-xs font-semibold">
+                                    {label}
+                                </h3>
                                 {values.length === 0 ? (
                                     <p className="mt-2 text-xs text-muted-foreground">
                                         موردی ثبت نشده است.
@@ -495,7 +583,7 @@ export default function WorkspaceIndustryPackIndex({
                                         {values.map((value) => (
                                             <span
                                                 key={value}
-                                                className="max-w-full break-all rounded-md border bg-muted/30 px-2 py-1 text-xs"
+                                                className="max-w-full rounded-md border bg-muted/30 px-2 py-1 text-xs break-all"
                                             >
                                                 {value}
                                             </span>
@@ -513,10 +601,14 @@ export default function WorkspaceIndustryPackIndex({
                 >
                     <div className="grid gap-3 sm:grid-cols-2">
                         {pack.roles.map((role) => {
-                            const rolePermissions = pack.rolePermissions[role] ?? [];
+                            const rolePermissions =
+                                pack.rolePermissions[role] ?? [];
 
                             return (
-                                <section key={role} className="min-w-0 rounded-lg border p-3">
+                                <section
+                                    key={role}
+                                    className="min-w-0 rounded-lg border p-3"
+                                >
                                     <h3 className="text-sm font-semibold">
                                         {roleLabel[role] ?? role}
                                     </h3>
@@ -526,14 +618,16 @@ export default function WorkspaceIndustryPackIndex({
                                         </p>
                                     ) : (
                                         <div className="mt-2 flex flex-wrap gap-2">
-                                            {rolePermissions.map((permission) => (
-                                                <span
-                                                    key={permission}
-                                                    className="max-w-full break-all rounded-md border bg-muted/30 px-2 py-1 text-xs"
-                                                >
-                                                    {permission}
-                                                </span>
-                                            ))}
+                                            {rolePermissions.map(
+                                                (permission) => (
+                                                    <span
+                                                        key={permission}
+                                                        className="max-w-full rounded-md border bg-muted/30 px-2 py-1 text-xs break-all"
+                                                    >
+                                                        {permission}
+                                                    </span>
+                                                ),
+                                            )}
                                         </div>
                                     )}
                                 </section>
@@ -559,7 +653,8 @@ export default function WorkspaceIndustryPackIndex({
                                 >
                                     <div className="space-y-1">
                                         <p className="text-sm font-medium">
-                                            {eventLabel[event.type] ?? event.type}
+                                            {eventLabel[event.type] ??
+                                                event.type}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
                                             نسخه مقصد {event.toVersion}

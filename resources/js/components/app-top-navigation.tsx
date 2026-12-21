@@ -1044,7 +1044,8 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'rental',
                 title: 'مدیریت اجاره کالا',
-                description: 'دارایی‌های قابل اجاره، رزرو، قرارداد، تحویل و بازگشت',
+                description:
+                    'دارایی‌های قابل اجاره، رزرو، قرارداد، تحویل و بازگشت',
                 items: [
                     shortcut(
                         'مرکز اجاره کالا',

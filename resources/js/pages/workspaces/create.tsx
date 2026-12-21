@@ -170,9 +170,8 @@ export default function CreateBusinessWorkspace() {
         ) ?? null;
     const selectedFamily = selectedProfile?.family ?? 'commercial';
     const selectedPack =
-        industryPacks.find(
-            (pack) => pack.profile_id === selectedProfile?.id,
-        ) ?? null;
+        industryPacks.find((pack) => pack.profile_id === selectedProfile?.id) ??
+        null;
     const moduleLabels = new Map(
         moduleOptions.map((module) => [module.key, module.label]),
     );
@@ -230,7 +229,9 @@ export default function CreateBusinessWorkspace() {
         const profile = workspaceProfiles.find((item) => item.id === profileId);
         if (!profile) return;
 
-        const pack = industryPacks.find((item) => item.profile_id === profile.id);
+        const pack = industryPacks.find(
+            (item) => item.profile_id === profile.id,
+        );
 
         setData({
             ...data,
@@ -483,9 +484,7 @@ export default function CreateBusinessWorkspace() {
                                         aria-label="پیش‌نمایش بسته صنفی"
                                         className="rounded-xl border bg-card p-4 shadow-sm"
                                     >
-                                        <header
-                                            className="flex flex-wrap items-start justify-between gap-3"
-                                        >
+                                        <header className="flex flex-wrap items-start justify-between gap-3">
                                             <div className="min-w-0 space-y-1">
                                                 <p className="text-xs font-medium text-muted-foreground">
                                                     بسته صنفی نسخه‌دار
@@ -494,18 +493,15 @@ export default function CreateBusinessWorkspace() {
                                                     {selectedPack.name}
                                                 </h2>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {selectedPack.name_en} · {selectedPack.id}
+                                                    {selectedPack.name_en} ·{' '}
+                                                    {selectedPack.id}
                                                 </p>
                                             </div>
-                                            <span
-                                                className="shrink-0 rounded-full border px-3 py-1 text-xs font-medium"
-                                            >
+                                            <span className="shrink-0 rounded-full border px-3 py-1 text-xs font-medium">
                                                 نسخه {selectedPack.version}
                                             </span>
                                         </header>
-                                        <p
-                                            className="mt-3 text-sm leading-7 text-muted-foreground"
-                                        >
+                                        <p className="mt-3 text-sm leading-7 text-muted-foreground">
                                             {selectedPack.description}
                                         </p>
                                         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -514,56 +510,83 @@ export default function CreateBusinessWorkspace() {
                                                     ماژول‌های مورد نیاز
                                                 </p>
                                                 <div className="mt-2 flex flex-wrap gap-2">
-                                                    {selectedPack.required_modules.map((module) => (
-                                                        <span
-                                                            key={module}
-                                                            className="rounded-md border bg-background px-2 py-1 text-xs"
-                                                        >
-                                                            {moduleLabels.get(module) ?? module}
-                                                        </span>
-                                                    ))}
+                                                    {selectedPack.required_modules.map(
+                                                        (module) => (
+                                                            <span
+                                                                key={module}
+                                                                className="rounded-md border bg-background px-2 py-1 text-xs"
+                                                            >
+                                                                {moduleLabels.get(
+                                                                    module,
+                                                                ) ?? module}
+                                                            </span>
+                                                        ),
+                                                    )}
                                                 </div>
                                             </div>
                                             <fieldset className="rounded-lg bg-muted/40 p-3">
                                                 <legend className="text-xs font-semibold">
                                                     ماژول‌های اختیاری
                                                 </legend>
-                                                {selectedPack.optional_modules.length > 0 ? (
+                                                {selectedPack.optional_modules
+                                                    .length > 0 ? (
                                                     <div className="mt-2 space-y-3">
-                                                        {selectedPack.optional_modules.map((module) => (
-                                                            <label
-                                                                key={module}
-                                                                className="flex items-start gap-2 text-sm"
-                                                            >
-                                                                <input
-                                                                    type="checkbox"
-                                                                    checked={data.optional_modules.includes(module)}
-                                                                    onChange={(event) => {
-                                                                        setData(
-                                                                            'optional_modules',
-                                                                            event.target.checked
-                                                                                ? [...data.optional_modules, module]
-                                                                                : data.optional_modules.filter((item) => item !== module),
-                                                                        );
-                                                                    }}
-                                                                    className="mt-1 size-4 rounded border-input"
-                                                                />
-                                                                <span className="min-w-0">
-                                                                    <span className="block font-medium">
-                                                                        {moduleLabels.get(module) ?? module}
+                                                        {selectedPack.optional_modules.map(
+                                                            (module) => (
+                                                                <label
+                                                                    key={module}
+                                                                    className="flex items-start gap-2 text-sm"
+                                                                >
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={data.optional_modules.includes(
+                                                                            module,
+                                                                        )}
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) => {
+                                                                            setData(
+                                                                                'optional_modules',
+                                                                                event
+                                                                                    .target
+                                                                                    .checked
+                                                                                    ? [
+                                                                                          ...data.optional_modules,
+                                                                                          module,
+                                                                                      ]
+                                                                                    : data.optional_modules.filter(
+                                                                                          (
+                                                                                              item,
+                                                                                          ) =>
+                                                                                              item !==
+                                                                                              module,
+                                                                                      ),
+                                                                            );
+                                                                        }}
+                                                                        className="mt-1 size-4 rounded border-input"
+                                                                    />
+                                                                    <span className="min-w-0">
+                                                                        <span className="block font-medium">
+                                                                            {moduleLabels.get(
+                                                                                module,
+                                                                            ) ??
+                                                                                module}
+                                                                        </span>
+                                                                        <span className="mt-1 block text-xs text-muted-foreground">
+                                                                            {module ===
+                                                                            'branches'
+                                                                                ? 'مدیریت چند شعبه و دسترسی‌های وابسته به شعب.'
+                                                                                : 'در صورت نیاز در این فضای کاری فعال شود.'}
+                                                                        </span>
                                                                     </span>
-                                                                    <span className="mt-1 block text-xs text-muted-foreground">
-                                                                        {module === 'branches'
-                                                                            ? 'مدیریت چند شعبه و دسترسی‌های وابسته به شعب.'
-                                                                            : 'در صورت نیاز در این فضای کاری فعال شود.'}
-                                                                    </span>
-                                                                </span>
-                                                            </label>
-                                                        ))}
+                                                                </label>
+                                                            ),
+                                                        )}
                                                     </div>
                                                 ) : (
                                                     <p className="mt-2 text-xs text-muted-foreground">
-                                                        برای این بسته ماژول اختیاری ثبت نشده است.
+                                                        برای این بسته ماژول
+                                                        اختیاری ثبت نشده است.
                                                     </p>
                                                 )}
                                             </fieldset>
@@ -572,61 +595,82 @@ export default function CreateBusinessWorkspace() {
                                                     قابلیت‌های اعلام‌شده
                                                 </p>
                                                 <div className="mt-2 flex flex-wrap gap-2">
-                                                    {selectedPack.capabilities.map((capability) => (
-                                                        <span
-                                                            key={capability}
-                                                            className="rounded-md border bg-background px-2 py-1 text-xs"
-                                                        >
-                                                            {capability}
-                                                        </span>
-                                                    ))}
+                                                    {selectedPack.capabilities.map(
+                                                        (capability) => (
+                                                            <span
+                                                                key={capability}
+                                                                className="rounded-md border bg-background px-2 py-1 text-xs"
+                                                            >
+                                                                {capability}
+                                                            </span>
+                                                        ),
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
-                                        <details
-                                            className="mt-3 rounded-lg border px-3 py-2"
-                                        >
-                                            <summary
-                                                className="cursor-pointer text-xs font-semibold"
-                                            >
+                                        <details className="mt-3 rounded-lg border px-3 py-2">
+                                            <summary className="cursor-pointer text-xs font-semibold">
                                                 جزئیات اتصال به امکانات Lenya
                                             </summary>
                                             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                                                {([
-                                                    ['مسیرها', selectedPack.routes],
-                                                    ['ناوبری', selectedPack.navigation],
-                                                    ['مجوزها', selectedPack.permissions],
-                                                    ['نقش‌ها', selectedPack.roles],
-                                                    ['گزارش‌ها', selectedPack.reports],
-                                                ] as [string, string[]][]).map(
-                                                    ([label, values]) => (
+                                                {(
+                                                    [
+                                                        [
+                                                            'مسیرها',
+                                                            selectedPack.routes,
+                                                        ],
+                                                        [
+                                                            'ناوبری',
+                                                            selectedPack.navigation,
+                                                        ],
+                                                        [
+                                                            'مجوزها',
+                                                            selectedPack.permissions,
+                                                        ],
+                                                        [
+                                                            'نقش‌ها',
+                                                            selectedPack.roles,
+                                                        ],
+                                                        [
+                                                            'گزارش‌ها',
+                                                            selectedPack.reports,
+                                                        ],
+                                                    ] as [string, string[]][]
+                                                ).map(([label, values]) => (
                                                     <div key={label}>
                                                         <p className="text-xs font-semibold">
                                                             {label}
                                                         </p>
                                                         <div className="mt-1 flex flex-wrap gap-1">
-                                                            {values.map((value) => (
-                                                                <span
-                                                                    key={value}
-                                                                    className="max-w-full break-all rounded border bg-background px-2 py-1 text-[11px] text-muted-foreground"
-                                                                >
-                                                                    {value}
-                                                                </span>
-                                                            ))}
+                                                            {values.map(
+                                                                (value) => (
+                                                                    <span
+                                                                        key={
+                                                                            value
+                                                                        }
+                                                                        className="max-w-full rounded border bg-background px-2 py-1 text-[11px] break-all text-muted-foreground"
+                                                                    >
+                                                                        {value}
+                                                                    </span>
+                                                                ),
+                                                            )}
                                                         </div>
                                                     </div>
                                                 ))}
                                             </div>
                                         </details>
-                                        <footer
-                                            className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
-                                        >
+                                        <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                                             <span>
-                                                حداقل نسخه پلتفرم: {selectedPack.min_platform_version}
+                                                حداقل نسخه پلتفرم:{' '}
+                                                {
+                                                    selectedPack.min_platform_version
+                                                }
                                             </span>
-                                            {selectedPack.status === 'compatibility' && (
+                                            {selectedPack.status ===
+                                                'compatibility' && (
                                                 <span className="rounded-md border px-2 py-1">
-                                                    بسته سازگاری برای فضای کاری قدیمی
+                                                    بسته سازگاری برای فضای کاری
+                                                    قدیمی
                                                 </span>
                                             )}
                                         </footer>
@@ -635,7 +679,10 @@ export default function CreateBusinessWorkspace() {
                                                 role="alert"
                                                 className="mt-3 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
                                             >
-                                                این بسته به نسخه جدیدتری از Lenya نیاز دارد؛ تا ارتقای پلتفرم امکان ساخت این فضای کاری وجود ندارد.
+                                                این بسته به نسخه جدیدتری از
+                                                Lenya نیاز دارد؛ تا ارتقای
+                                                پلتفرم امکان ساخت این فضای کاری
+                                                وجود ندارد.
                                             </p>
                                         )}
                                     </section>
@@ -932,7 +979,14 @@ export default function CreateBusinessWorkspace() {
                                         [
                                             'ماژول‌های اختیاری',
                                             data.optional_modules.length > 0
-                                                ? data.optional_modules.map((module) => moduleLabels.get(module) ?? module).join('، ')
+                                                ? data.optional_modules
+                                                      .map(
+                                                          (module) =>
+                                                              moduleLabels.get(
+                                                                  module,
+                                                              ) ?? module,
+                                                      )
+                                                      .join('، ')
                                                 : 'هیچ‌کدام',
                                         ],
                                         [
