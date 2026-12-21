@@ -54,6 +54,7 @@ class ProcurementPolicyTest extends TestCase
 
         foreach ([
             'workspaces.procurement.index',
+            'workspaces.procurement.reports.requests.export',
             'workspaces.procurement.policy.update',
             'workspaces.procurement.requests.store',
             'workspaces.procurement.requests.update',
@@ -649,6 +650,19 @@ class ProcurementPolicyTest extends TestCase
                 'unit_id' => $unitId,
                 'quantity' => '1.0000',
                 'estimated_unit_price' => '5.0000',
+                'notes' => 'اطلاعات آزاد این قلم نباید در گزارش عملیاتی صادر شود.',
+            ]],
+        ]);
+        $otherBranchRequestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $deniedWarehouseId,
+            'required_by' => now()->addDays(10)->toDateString(),
+            'purpose' => 'PRIVATE-OTHER-BRANCH-PURPOSE',
+            'justification' => 'PRIVATE-OTHER-BRANCH-JUSTIFICATION',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '2.0000',
+                'estimated_unit_price' => '25.0000',
             ]],
         ]);
 
@@ -676,6 +690,35 @@ class ProcurementPolicyTest extends TestCase
         $this->assertCount(1, $payload['warehouses']);
         $this->assertSame($allowedWarehouseId, (int) $payload['warehouses'][0]->id);
         $this->assertFalse($payload['permissions']['canManagePolicy']);
+
+        $export = $procurement->reportExportData($workspace, $manager);
+        $this->assertSame(1, $export['count']);
+        $exportedRows = $export['query']->get();
+        $this->assertCount(1, $exportedRows);
+        $this->assertSame($requestId, (int) $exportedRows[0]->id);
+        $this->assertSame(1, (int) $exportedRows[0]->item_count);
+
+        $csvResponse = $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.procurement.reports.requests.export', [
+                'workspace' => $workspace->getKey(),
+            ]));
+
+        $csvResponse->assertOk();
+        $this->assertSame('private, no-store', $csvResponse->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $csvResponse->headers->get('X-Content-Type-Options'));
+        $csv = $csvResponse->streamedContent();
+        $allowedRequestNumber = (string) DB::table('procurement_requests')->where('id', $requestId)->value('request_number');
+        $otherRequestNumber = (string) DB::table('procurement_requests')->where('id', $otherBranchRequestId)->value('request_number');
+
+        $this->assertStringContainsString($allowedRequestNumber, $csv);
+        $this->assertStringNotContainsString($otherRequestNumber, $csv);
+        $this->assertStringNotContainsString('PRIVATE-OTHER-BRANCH-PURPOSE', $csv);
+        $this->assertStringNotContainsString('PRIVATE-OTHER-BRANCH-JUSTIFICATION', $csv);
+        $this->assertStringNotContainsString('اطلاعات آزاد این قلم', $csv);
+        $this->assertStringNotContainsString('25.0000', $csv);
+        $this->assertStringContainsString('انبار شعبه مجاز', $csv);
+        $this->assertStringContainsString('شعبه مجاز تدارکات', $csv);
 
         try {
             $procurement->configurePolicy($workspace, $manager, [
