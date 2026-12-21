@@ -372,6 +372,9 @@ class SharedOperationsController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'items.*.lot_number' => ['nullable', 'string', 'max:100'],
+            'items.*.serial_numbers' => ['nullable', 'array', 'max:500'],
+            'items.*.serial_numbers.*' => ['required', 'string', 'min:1', 'max:100', 'distinct'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
