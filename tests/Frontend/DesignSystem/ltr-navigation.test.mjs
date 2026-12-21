@@ -26,6 +26,10 @@ const workspaceNavigation = readFileSync(
     fromRoot('../../../resources/js/components/app-workspace-navigation.tsx'),
     'utf8',
 );
+const topNavigation = readFileSync(
+    fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
+    'utf8',
+);
 const mobileNavigation = readFileSync(
     fromRoot('../../../resources/js/components/app-mobile-navigation.tsx'),
     'utf8',
@@ -90,6 +94,35 @@ void test('all five locale dictionaries include navigation labels and support co
     );
     assert.match(locale, /message\.replace/);
     assert.ok(locale.includes('{count}'));
+});
+
+void test('rental shortcuts use translated labels in every supported locale', () => {
+    const rentalKeys = [
+        'workspace.item.100.title',
+        'workspace.item.101.title',
+        'workspace.item.102.title',
+        'workspace.item.103.title',
+    ];
+
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`${language}: {`);
+        const nextLocale =
+            ['fa', 'en', 'zh', 'fr', 'ru']
+                .map((candidate) =>
+                    locale.indexOf(`${candidate}: {`, start + 1),
+                )
+                .filter((index) => index > start)
+                .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        for (const key of rentalKeys) {
+            assert.ok(
+                dictionary.includes(`'${key}':`),
+                `${language} is missing ${key}`,
+            );
+            assert.ok(topNavigation.includes(`'${key}'`));
+        }
+    }
 });
 
 void test('platform administrator navigation is translated in all supported locales', () => {

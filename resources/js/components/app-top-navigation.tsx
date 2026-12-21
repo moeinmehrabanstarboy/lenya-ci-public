@@ -1048,28 +1048,32 @@ export function buildShortcutGroups(
                     'دارایی‌های قابل اجاره، رزرو، قرارداد، تحویل و بازگشت',
                 items: [
                     shortcut(
+                        locale,
+                        'workspace.item.100.title',
                         'مرکز اجاره کالا',
-                        'نمای کلی دارایی‌ها و قراردادهای اجاره',
                         workspaceBase + '/rental',
                         Package,
                     ),
                     ...(branchBase
                         ? [
                               shortcut(
+                                  locale,
+                                  'workspace.item.101.title',
                                   'دارایی‌های اجاره‌ای',
-                                  'ثبت و مدیریت کالاهای قابل اجاره',
                                   branchBase + '/rental/assets',
                                   Boxes,
                               ),
                               shortcut(
+                                  locale,
+                                  'workspace.item.102.title',
                                   'رزروها',
-                                  'بررسی رزروهای فعال و آینده',
                                   branchBase + '/rental/bookings',
                                   CalendarDays,
                               ),
                               shortcut(
+                                  locale,
+                                  'workspace.item.103.title',
                                   'قراردادها',
-                                  'تحویل، بازگشت و وضعیت قراردادها',
                                   branchBase + '/rental/contracts',
                                   ClipboardList,
                               ),

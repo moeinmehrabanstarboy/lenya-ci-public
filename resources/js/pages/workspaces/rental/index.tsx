@@ -17,7 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatCurrencyAmount } from '@/lib/finance';
+import { formatCurrencyAmount, sumDecimalAmounts } from '@/lib/finance';
 
 type PageMode = 'overview' | 'assets' | 'bookings' | 'contracts';
 type AssetStatus = 'available' | 'rented' | 'maintenance' | 'retired';
@@ -160,6 +160,16 @@ function StatusBadge({
 
 function ErrorText({ message }: { message?: string }) {
     return message ? <InputError message={message} /> : null;
+}
+
+function formErrorMessage(errors: unknown, key: string): string | undefined {
+    if (typeof errors !== 'object' || errors === null) {
+        return undefined;
+    }
+
+    const value = (errors as Record<string, unknown>)[key];
+
+    return typeof value === 'string' ? value : undefined;
 }
 
 function Field({
@@ -714,7 +724,7 @@ function BookingCard({
                                 حساب مالی هم‌ارز در این شعبه در دسترس نیست.
                             </p>
                         )}
-                        <ErrorText message={handover.errors.booking} />
+                        <ErrorText message={formErrorMessage(handover.errors, 'booking')} />
                     </form>
                     <form
                         onSubmit={submitCancel}
@@ -767,6 +777,10 @@ function ContractCard({
     const [expanded, setExpanded] = useState(false);
     const today = localDate();
     const returned = contract.status === 'returned';
+    const lateAndDamageAmount = sumDecimalAmounts([
+        contract.lateFeeAmount,
+        contract.damageFeeAmount,
+    ]);
     const returnForm = useForm({
         actual_return_date: today,
         return_condition: 'good',
@@ -872,11 +886,12 @@ function ContractCard({
                         جریمه و خسارت
                     </p>
                     <p className="mt-1 font-semibold tabular-nums" dir="ltr">
-                        {formatCurrencyAmount(
-                            Number(contract.lateFeeAmount) +
-                                Number(contract.damageFeeAmount),
-                            contract.currency,
-                        )}
+                        {lateAndDamageAmount === null
+                            ? '—'
+                            : formatCurrencyAmount(
+                                  lateAndDamageAmount,
+                                  contract.currency,
+                              )}
                     </p>
                 </div>
                 <div>
@@ -1042,7 +1057,7 @@ function ContractCard({
                                     است.
                                 </p>
                             )}
-                            <ErrorText message={returnForm.errors.contract} />
+                            <ErrorText message={formErrorMessage(returnForm.errors, 'contract')} />
                         </form>
                     )}
                     {returned && Number(contract.depositRefundable) > 0 && (

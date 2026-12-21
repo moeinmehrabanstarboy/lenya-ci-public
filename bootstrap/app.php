@@ -3,8 +3,8 @@
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsurePersonalFinanceEntitlement;
-use App\Http\Middleware\EnsureWorkspaceProfileFamily;
 use App\Http\Middleware\EnsureWorkspaceModuleAccess;
+use App\Http\Middleware\EnsureWorkspaceProfileFamily;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireApiScope;

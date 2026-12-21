@@ -108,3 +108,21 @@ await test('empty receivable and payable queues link to their source workflows',
     assert.match(receivables, /operations\/sales/);
     assert.match(payables, /operations\/purchasing/);
 });
+
+await test('rental fee totals use precise decimal strings and surface server-level validation errors', () => {
+    const rental = read('resources/js/pages/workspaces/rental/index.tsx');
+    const finance = read('resources/js/lib/finance.ts');
+
+    assert.match(
+        finance,
+        /export function sumDecimalAmounts\(values: string\[\]\): string \| null/,
+    );
+    assert.match(rental, /sumDecimalAmounts\(\[/);
+    assert.match(rental, /contract\.lateFeeAmount/);
+    assert.match(rental, /contract\.damageFeeAmount/);
+    assert.match(rental, /lateAndDamageAmount === null/);
+    assert.doesNotMatch(rental, /Number\(contract\.lateFeeAmount\)/);
+    assert.match(rental, /formErrorMessage\(handover\.errors, 'booking'\)/);
+    assert.match(rental, /formErrorMessage\(returnForm\.errors, 'contract'\)/);
+});
+

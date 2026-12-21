@@ -94,10 +94,7 @@ export default function BranchCard({
         .filter(Boolean)
         .join(locale === 'fa' ? '، ' : ', ');
     return (
-        <article
-            dir={direction}
-            className="workspace-branch-card rounded-xl border bg-card p-4 sm:p-5"
-        >
+        <article dir={direction} className="workspace-branch-card rounded-xl border bg-card p-4 sm:p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -110,18 +107,11 @@ export default function BranchCard({
                             </span>
                         )}
                         <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-                            {translate(
-                                locale,
-                                branch.status === 'active'
-                                    ? 'branch.card.status.active'
-                                    : 'branch.card.status.inactive',
-                            )}
+                            {translate(locale, branch.status === 'active' ? 'branch.card.status.active' : 'branch.card.status.inactive')}
                         </span>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        {translate(locale, 'branch.card.code', {
-                            code: branch.code,
-                        })}
+                        {translate(locale, 'branch.card.code', { code: branch.code })}
                     </p>
                     {address && (
                         <p className="flex items-start gap-2 text-sm text-muted-foreground">
@@ -150,9 +140,7 @@ export default function BranchCard({
                     )}
                     {branch.postal_code && (
                         <p className="text-xs text-muted-foreground">
-                            {translate(locale, 'branch.card.postalCode', {
-                                code: branch.postal_code,
-                            })}
+                            {translate(locale, 'branch.card.postalCode', { code: branch.postal_code })}
                         </p>
                     )}
                 </div>
@@ -166,11 +154,7 @@ export default function BranchCard({
                         >
                             <Link
                                 href={'/branches/' + branch.id + '/members'}
-                                aria-label={translate(
-                                    locale,
-                                    'branch.card.staffAria',
-                                    { name: branch.name },
-                                )}
+                                aria-label={translate(locale, 'branch.card.staffAria', { name: branch.name })}
                             >
                                 <Users
                                     aria-hidden="true"
@@ -189,11 +173,7 @@ export default function BranchCard({
                         >
                             <Link
                                 href={'/branches/' + branch.id + '/transfers'}
-                                aria-label={translate(
-                                    locale,
-                                    'branch.card.transfersAria',
-                                    { name: branch.name },
-                                )}
+                                aria-label={translate(locale, 'branch.card.transfersAria', { name: branch.name })}
                             >
                                 <ArrowLeftRight
                                     aria-hidden="true"
@@ -213,10 +193,7 @@ export default function BranchCard({
                                 asChild
                             >
                                 <Link href={operationsBase + '/restaurant'}>
-                                    {translate(
-                                        locale,
-                                        'branch.card.operations.restaurant',
-                                    )}
+                                    {translate(locale, 'branch.card.operations.restaurant')}
                                 </Link>
                             </Button>
                         )}
@@ -230,10 +207,7 @@ export default function BranchCard({
                                 asChild
                             >
                                 <Link href={operationsBase + '/gaming'}>
-                                    {translate(
-                                        locale,
-                                        'branch.card.operations.gaming',
-                                    )}
+                                    {translate(locale, 'branch.card.operations.gaming')}
                                 </Link>
                             </Button>
                         )}
@@ -247,10 +221,7 @@ export default function BranchCard({
                                 asChild
                             >
                                 <Link href={operationsBase + '/hospitality'}>
-                                    {translate(
-                                        locale,
-                                        'branch.card.operations.hospitality',
-                                    )}
+                                    {translate(locale, 'branch.card.operations.hospitality')}
                                 </Link>
                             </Button>
                         )}
@@ -261,11 +232,7 @@ export default function BranchCard({
                                 size="sm"
                                 variant="outline"
                                 onClick={() => onEdit(branch)}
-                                aria-label={translate(
-                                    locale,
-                                    'branch.card.editAria',
-                                    { name: branch.name },
-                                )}
+                                aria-label={translate(locale, 'branch.card.editAria', { name: branch.name })}
                             >
                                 <Pencil
                                     aria-hidden="true"
@@ -278,17 +245,10 @@ export default function BranchCard({
                                 size="sm"
                                 variant="destructive"
                                 onClick={() => onDelete(branch)}
-                                aria-label={translate(
-                                    locale,
-                                    'branch.card.deleteAria',
-                                    { name: branch.name },
-                                )}
+                                aria-label={translate(locale, 'branch.card.deleteAria', { name: branch.name })}
                                 title={
                                     branch.is_main
-                                        ? translate(
-                                              locale,
-                                              'branch.card.deleteMainTitle',
-                                          )
+                                        ? translate(locale, 'branch.card.deleteMainTitle')
                                         : undefined
                                 }
                             >

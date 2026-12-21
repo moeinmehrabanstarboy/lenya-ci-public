@@ -14,9 +14,7 @@ export default function WorkspaceOnboardingStepper({
 }: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
-    const numberFormatter = new Intl.NumberFormat(
-        locale === 'fa' ? 'fa-IR' : locale,
-    );
+    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
 
     return (
         <nav
