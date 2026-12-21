@@ -133,10 +133,10 @@ class ManageWorkspaceMembers
         User $member,
         string $role,
         string $status,
-    ): void {
+    ): bool {
         $this->assertStatus($status);
 
-        DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): void {
+        return DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): bool {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
@@ -168,7 +168,7 @@ class ManageWorkspaceMembers
             ];
 
             if ($before === $after) {
-                return;
+                return false;
             }
 
             $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role, (int) $lockedWorkspace->getKey());
@@ -219,6 +219,8 @@ class ManageWorkspaceMembers
                 module: 'workspace',
                 properties: ['feature_key' => 'workspace.member.update'],
             );
+
+            return true;
         });
     }
 
