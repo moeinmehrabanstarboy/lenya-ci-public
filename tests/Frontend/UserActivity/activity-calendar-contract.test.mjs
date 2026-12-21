@@ -69,7 +69,10 @@ void test('activity graph renders accessible locale-aware five-level calendar co
         component,
         /aria-pressed=\{\s*selectedDate\s*===\s*day\.date\s*\}/,
     );
-    assert.match(component, /onClick=\{\(\)\s*=>\s*setSelectedDate\(\s*day\.date,?\s*\)\s*\}/);
+    assert.match(
+        component,
+        /onClick=\{\(\)\s*=>\s*setSelectedDate\(\s*day\.date,?\s*\)\s*\}/,
+    );
     assert.match(css, /overflow-x: auto/);
     assert.match(css, /prefers-reduced-motion: reduce/);
 });
