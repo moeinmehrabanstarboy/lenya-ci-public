@@ -1,4 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
@@ -127,7 +130,9 @@ const labels: Record<AgingBucket['bucket'], string> = {
 };
 
 export default function ChequeAgingPage() {
-    const props = usePage().props as unknown as Props;
+    const page = usePage<{ locale?: string }>();
+    const props = page.props as unknown as Props;
+    const locale = normalizeLocale(page.props.locale);
     const workingDaysForm = useForm({
         working_days: props.workingCalendar.workingDays.map(String),
     });
@@ -136,6 +141,49 @@ export default function ChequeAgingPage() {
         is_working_day: false,
         label: '',
     });
+    const workingDaysValidation = useSmartFormValidation(
+        workingDaysForm.data,
+        {
+            working_days: {
+                label: translate(locale, 'cheques.field.workingDays'),
+                required: true,
+                minItems: 1,
+                maxItems: 7,
+            },
+        },
+        locale,
+    );
+    const overrideValidation = useSmartFormValidation(
+        overrideForm.data,
+        {
+            calendar_date: {
+                label: translate(locale, 'cheques.field.calendarDate'),
+                type: 'date',
+                required: true,
+            },
+            is_working_day: {
+                label: translate(locale, 'cheques.field.calendarStatus'),
+                required: true,
+            },
+            label: {
+                label: translate(locale, 'cheques.field.calendarLabel'),
+                required: true,
+                minLength: 1,
+                maxLength: 120,
+            },
+        },
+        locale,
+    );
+
+    function focusInvalid(formId: string): void {
+        window.requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(
+                    `#${formId} [aria-invalid="true"]`,
+                )
+                ?.focus();
+        });
+    }
 
     const weekdayLabels: Record<number, string> = {
         1: 'دوشنبه',
@@ -161,21 +209,56 @@ export default function ChequeAgingPage() {
 
     function saveWorkingDays(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (workingDaysForm.processing) return;
+
+        if (!workingDaysValidation.validate()) {
+            focusInvalid('cheque-working-days-form');
+            return;
+        }
+
+        const selectedDays = workingDaysForm.data.working_days.map(Number);
+        if (
+            selectedDays.some((day) => !Number.isInteger(day) || day < 1 || day > 7) ||
+            new Set(selectedDays).size !== selectedDays.length
+        ) {
+            workingDaysForm.setError(
+                'working_days',
+                translate(locale, 'forms.validation.summary'),
+            );
+            focusInvalid('cheque-working-days-form');
+            return;
+        }
+
         workingDaysForm.post(
             '/workspaces/' + props.workspace.id + '/cheques/working-calendar',
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onSuccess: () => workingDaysValidation.clearErrors(),
+                onError: () => focusInvalid('cheque-working-days-form'),
+            },
         );
     }
 
     function saveOverride(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (overrideForm.processing) return;
+
+        if (!overrideValidation.validate()) {
+            focusInvalid('cheque-calendar-override-form');
+            return;
+        }
+
         overrideForm.post(
             '/workspaces/' +
                 props.workspace.id +
                 '/cheques/working-calendar/overrides',
             {
                 preserveScroll: true,
-                onSuccess: () => overrideForm.reset('label'),
+                onSuccess: () => {
+                    overrideForm.reset('label');
+                    overrideValidation.clearErrors();
+                },
+                onError: () => focusInvalid('cheque-calendar-override-form'),
             },
         );
     }
@@ -259,13 +342,34 @@ export default function ChequeAgingPage() {
                     {props.workingCalendar.canManage ? (
                         <>
                             <form
+                                id="cheque-working-days-form"
+                                noValidate
                                 onSubmit={saveWorkingDays}
                                 className="space-y-3"
                             >
                                 <p className="text-sm font-medium">
-                                    روزهای عادی کاری هفته
+                                    {translate(locale, 'cheques.field.workingDays')}
                                 </p>
-                                <div className="flex flex-wrap gap-3">
+                                <fieldset
+                                    id="cheque-working-days-group"
+                                    tabIndex={
+                                        workingDaysForm.errors.working_days ||
+                                        workingDaysValidation.errors.working_days
+                                            ? -1
+                                            : undefined
+                                    }
+                                    aria-invalid={Boolean(
+                                        workingDaysForm.errors.working_days ??
+                                            workingDaysValidation.errors.working_days,
+                                    )}
+                                    aria-describedby={
+                                        workingDaysForm.errors.working_days ||
+                                        workingDaysValidation.errors.working_days
+                                            ? 'cheque-working-days-error'
+                                            : undefined
+                                    }
+                                    className="flex flex-wrap gap-3"
+                                >
                                     {Object.entries(weekdayLabels).map(
                                         ([key, label]) => {
                                             const day = Number(key);
@@ -292,19 +396,18 @@ export default function ChequeAgingPage() {
                                             );
                                         },
                                     )}
-                                </div>
-                                {workingDaysForm.errors.working_days ? (
-                                    <p className="text-xs text-destructive">
-                                        {workingDaysForm.errors.working_days}
-                                    </p>
-                                ) : null}
+                                </fieldset>
+                                <InputError
+                                    id="cheque-working-days-error"
+                                    role="alert"
+                                    message={
+                                        workingDaysForm.errors.working_days ??
+                                        workingDaysValidation.errors.working_days
+                                    }
+                                />
                                 <button
                                     type="submit"
-                                    disabled={
-                                        workingDaysForm.processing ||
-                                        workingDaysForm.data.working_days
-                                            .length === 0
-                                    }
+                                    disabled={workingDaysForm.processing}
                                     className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
                                 >
                                     {workingDaysForm.processing
@@ -314,69 +417,114 @@ export default function ChequeAgingPage() {
                             </form>
 
                             <form
+                                id="cheque-calendar-override-form"
+                                noValidate
                                 onSubmit={saveOverride}
                                 className="grid gap-3 rounded-lg bg-muted/30 p-3 md:grid-cols-[10rem_minmax(12rem,1fr)_12rem_auto]"
                             >
                                 <label className="space-y-1">
                                     <span className="block text-xs text-muted-foreground">
-                                        تاریخ
+                                        {translate(locale, 'cheques.field.calendarDate')}
                                     </span>
                                     <PersianDateInput
+                                        id="cheque-calendar-override-date"
                                         type="date"
                                         required
                                         value={overrideForm.data.calendar_date}
-                                        onChange={(event) =>
-                                            overrideForm.setData(
-                                                'calendar_date',
-                                                event.target.value,
-                                            )
+                                        onChange={(event) => {
+                                            overrideForm.setData('calendar_date', event.target.value);
+                                            overrideForm.clearErrors('calendar_date');
+                                            overrideValidation.clearFieldError('calendar_date');
+                                        }}
+                                        onBlur={() => overrideValidation.validateField('calendar_date')}
+                                        aria-invalid={Boolean(
+                                            overrideForm.errors.calendar_date ??
+                                                overrideValidation.errors.calendar_date,
+                                        )}
+                                        aria-describedby={
+                                            overrideForm.errors.calendar_date ||
+                                            overrideValidation.errors.calendar_date
+                                                ? 'cheque-calendar-override-date-error'
+                                                : undefined
                                         }
                                         className="h-10 w-full rounded-md border bg-background px-2 text-sm"
                                     />
-                                    {overrideForm.errors.calendar_date ? (
-                                        <span className="text-xs text-destructive">
-                                            {overrideForm.errors.calendar_date}
-                                        </span>
-                                    ) : null}
+                                    <InputError
+                                        id="cheque-calendar-override-date-error"
+                                        role="alert"
+                                        message={
+                                            overrideForm.errors.calendar_date ??
+                                            overrideValidation.errors.calendar_date
+                                        }
+                                    />
                                 </label>
                                 <label className="space-y-1">
                                     <span className="block text-xs text-muted-foreground">
-                                        عنوان استثنا
+                                        {translate(locale, 'cheques.field.calendarLabel')}
                                     </span>
                                     <input
+                                        id="cheque-calendar-override-label"
                                         required
                                         maxLength={120}
                                         value={overrideForm.data.label}
-                                        onChange={(event) =>
-                                            overrideForm.setData(
-                                                'label',
-                                                event.target.value,
-                                            )
+                                        onChange={(event) => {
+                                            overrideForm.setData('label', event.target.value);
+                                            overrideForm.clearErrors('label');
+                                            overrideValidation.clearFieldError('label');
+                                        }}
+                                        onBlur={() => overrideValidation.validateField('label')}
+                                        aria-invalid={Boolean(
+                                            overrideForm.errors.label ??
+                                                overrideValidation.errors.label,
+                                        )}
+                                        aria-describedby={
+                                            overrideForm.errors.label ||
+                                            overrideValidation.errors.label
+                                                ? 'cheque-calendar-override-label-error'
+                                                : undefined
                                         }
                                         placeholder="مثلاً تعطیلی اعلام‌شده سازمان"
                                         className="h-10 w-full rounded-md border bg-background px-2 text-sm"
                                     />
-                                    {overrideForm.errors.label ? (
-                                        <span className="text-xs text-destructive">
-                                            {overrideForm.errors.label}
-                                        </span>
-                                    ) : null}
+                                    <InputError
+                                        id="cheque-calendar-override-label-error"
+                                        role="alert"
+                                        message={
+                                            overrideForm.errors.label ??
+                                            overrideValidation.errors.label
+                                        }
+                                    />
                                 </label>
                                 <label className="space-y-1">
                                     <span className="block text-xs text-muted-foreground">
-                                        وضعیت این تاریخ
+                                        {translate(locale, 'cheques.field.calendarStatus')}
                                     </span>
                                     <select
+                                        id="cheque-calendar-override-status"
+                                        required
                                         value={
                                             overrideForm.data.is_working_day
                                                 ? 'true'
                                                 : 'false'
                                         }
-                                        onChange={(event) =>
+                                        onChange={(event) => {
                                             overrideForm.setData(
                                                 'is_working_day',
                                                 event.target.value === 'true',
-                                            )
+                                            );
+                                            overrideForm.clearErrors('is_working_day');
+                                            overrideValidation.clearFieldError('is_working_day');
+                                        }}
+                                        onBlur={() => overrideValidation.validateField('is_working_day')}
+                                        aria-invalid={Boolean(
+                                            overrideForm.errors.is_working_day ??
+                                                overrideValidation.errors.is_working_day,
+                                        )}
+                                        aria-describedby={
+                                            overrideForm.errors.is_working_day ||
+                                            overrideValidation.errors.is_working_day
+                                                ? 'cheque-calendar-override-status-error'
+                                                : undefined
                                         }
                                         className="h-10 w-full rounded-md border bg-background px-2 text-sm"
                                     >
@@ -387,14 +535,24 @@ export default function ChequeAgingPage() {
                                             روز کاری استثنایی
                                         </option>
                                     </select>
+                                    <InputError
+                                        id="cheque-calendar-override-status-error"
+                                        role="alert"
+                                        message={
+                                            overrideForm.errors.is_working_day ??
+                                            overrideValidation.errors.is_working_day
+                                        }
+                                    />
                                 </label>
+                                {(Object.keys(overrideForm.errors).length > 0 ||
+                                    Object.keys(overrideValidation.errors).length > 0) && (
+                                    <p role="alert" className="text-xs text-destructive md:col-span-4">
+                                        {translate(locale, 'forms.validation.summary')}
+                                    </p>
+                                )}
                                 <button
                                     type="submit"
-                                    disabled={
-                                        overrideForm.processing ||
-                                        overrideForm.data.label.trim()
-                                            .length === 0
-                                    }
+                                    disabled={overrideForm.processing}
                                     className="self-end rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
                                 >
                                     {overrideForm.processing
