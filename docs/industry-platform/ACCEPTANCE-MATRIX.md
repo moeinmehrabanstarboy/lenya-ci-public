@@ -224,3 +224,12 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - Insurance: one administrative schema supports policy/claim document gates and issuance quote/commission/installment references. Claims remain administratively linked to a same-branch policy.
 - All toggles default off. They are server-enforced. Automated underwriting, coverage calculations and financial execution are not part of acceptance.
 - Corresponding regression tests are authored and remain unexecuted pending the final validation stage.
+
+
+## Exact-decimal production release guard — Industry Pack 1.25.1
+
+- Generic manufacturing `actual_quantity` now uses a bounded decimal validation rule (up to four fractional places) before it can enter the shared workflow state machine.
+- The configured release gate compares the stored value through `App\\Support\\Operations\\Decimal`; no PHP floating-point comparison is used.
+- Zero remains a valid recorded actual output; missing, non-numeric or negative values remain blocked when the Workspace enables the requirement.
+- Pack patch version updated to `1.25.1`. No schema migration or accounting posting behavior was added.
+- Regression suite remains deferred to the final validation phase.

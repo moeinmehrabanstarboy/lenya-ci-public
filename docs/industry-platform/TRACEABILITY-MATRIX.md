@@ -108,3 +108,12 @@ The medical-practice feature remains administrative-only; this schema does not a
 | `commercial.insurance_agency` | `insurance_agency.administration` | quote/commission references before issuance; policy/installment references before activation; documentation before claim submission; insurer decision before closure |
 
 All settings are data-only, bounded and optional by default. Insurance records are administrative evidence only and do not implement underwriting or payout calculations.
+
+
+## Exact-decimal production release guard — Industry Pack 1.25.1
+
+- Generic manufacturing `actual_quantity` now uses a bounded decimal validation rule (up to four fractional places) before it can enter the shared workflow state machine.
+- The configured release gate compares the stored value through `App\\Support\\Operations\\Decimal`; no PHP floating-point comparison is used.
+- Zero remains a valid recorded actual output; missing, non-numeric or negative values remain blocked when the Workspace enables the requirement.
+- Pack patch version updated to `1.25.1`. No schema migration or accounting posting behavior was added.
+- Regression suite remains deferred to the final validation phase.

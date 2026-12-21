@@ -144,3 +144,12 @@ Medical-practice workspaces can configure the maximum duration of an administrat
 The Industry Pack now includes further optional, server-enforced controls for car washes, after-sales support, stone work, print/copy shops, HVAC service, catering, general manufacturing, contracting and insurance administration. Evidence references are checked at workflow transitions; default settings preserve existing behavior.
 
 Insurance settings remain administrative: they can require references to insurer quotes, commission policies, policy documents, installment plans, claim documentation and insurer decisions. Lenya does not calculate underwriting, coverage, payouts or external settlements through this workflow.
+
+
+## Exact-decimal production release guard — Industry Pack 1.25.1
+
+- Generic manufacturing `actual_quantity` now uses a bounded decimal validation rule (up to four fractional places) before it can enter the shared workflow state machine.
+- The configured release gate compares the stored value through `App\\Support\\Operations\\Decimal`; no PHP floating-point comparison is used.
+- Zero remains a valid recorded actual output; missing, non-numeric or negative values remain blocked when the Workspace enables the requirement.
+- Pack patch version updated to `1.25.1`. No schema migration or accounting posting behavior was added.
+- Regression suite remains deferred to the final validation phase.

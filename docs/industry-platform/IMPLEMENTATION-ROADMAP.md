@@ -271,3 +271,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - All controls are data-only, server-owned and optional by default. No automated underwriting, coverage calculation, accounting settlement, machine control or hazardous-material handling is introduced.
 - Registry schema-ID expectations now enumerate every registered schema. Manifest version assertions compare with the trusted configured version instead of pinning old release literals.
 - New Unit/Feature regressions are authored but not executed. The consolidated final validation matrix remains open.
+
+
+## Exact-decimal production release guard — Industry Pack 1.25.1
+
+- Generic manufacturing `actual_quantity` now uses a bounded decimal validation rule (up to four fractional places) before it can enter the shared workflow state machine.
+- The configured release gate compares the stored value through `App\\Support\\Operations\\Decimal`; no PHP floating-point comparison is used.
+- Zero remains a valid recorded actual output; missing, non-numeric or negative values remain blocked when the Workspace enables the requirement.
+- Pack patch version updated to `1.25.1`. No schema migration or accounting posting behavior was added.
+- Regression suite remains deferred to the final validation phase.

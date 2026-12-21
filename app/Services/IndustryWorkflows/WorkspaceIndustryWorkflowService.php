@@ -1888,7 +1888,10 @@ final class WorkspaceIndustryWorkflowService
         if ($item->domain_key === 'general_manufacturing' && $item->record_type === 'production_job' && $toStatus === 'released') {
             if (
                 ($settings['require_actual_quantity_before_release'] ?? false) === true
-                && (! is_numeric($details['actual_quantity'] ?? null) || (float) $details['actual_quantity'] < 0)
+                && (
+                    ! is_numeric($details['actual_quantity'] ?? null)
+                    || Decimal::compare((string) $details['actual_quantity'], '0') < 0
+                )
             ) {
                 throw ValidationException::withMessages([
                     'details.actual_quantity' => 'طبق تنظیمات تولید، ثبت مقدار واقعی (حتی صفر) پیش از آزادسازی الزامی است.',
