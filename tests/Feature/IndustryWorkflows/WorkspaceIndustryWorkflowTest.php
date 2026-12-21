@@ -643,6 +643,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ];
 
         $expectedRecords = 0;
+        $expectedEvents = 0;
 
         foreach ($cases as [$profileId, $recordType, $key, $details]) {
             [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
@@ -650,7 +651,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
 
             if ($profileId === 'commercial.insurance_agency' && $recordType === 'claim_case') {
-                $service->create($workspace, $branch, $owner, [
+                $policy = $service->create($workspace, $branch, $owner, [
                     'record_type' => 'policy_record',
                     'title' => 'بیمه‌نامه مرجع آزمون',
                     'idempotency_key' => 'industry-workflow.insurance-policy-parent.0001',
@@ -663,6 +664,37 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     ],
                 ]);
                 $expectedRecords++;
+                $expectedEvents++;
+
+                $quotedPolicy = $service->transition(
+                    $workspace,
+                    $branch,
+                    $policy,
+                    $owner,
+                    'quoted',
+                    1,
+                    'industry-workflow.insurance-policy-parent.quoted.0001',
+                );
+                $issuedPolicy = $service->transition(
+                    $workspace,
+                    $branch,
+                    $quotedPolicy,
+                    $owner,
+                    'issued',
+                    2,
+                    'industry-workflow.insurance-policy-parent.issued.0001',
+                );
+                $activePolicy = $service->transition(
+                    $workspace,
+                    $branch,
+                    $issuedPolicy,
+                    $owner,
+                    'active',
+                    3,
+                    'industry-workflow.insurance-policy-parent.active.0001',
+                );
+                $this->assertSame('active', $activePolicy->status);
+                $expectedEvents += 3;
             }
 
             if ($profileId === 'commercial.distribution' && $recordType === 'delivery_stop') {
@@ -679,6 +711,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ]);
                 $details['run_reference'] = $run->reference;
                 $expectedRecords++;
+                $expectedEvents++;
             }
 
             $item = $service->create($workspace, $branch, $owner, [
@@ -688,6 +721,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'details' => $details,
             ]);
             $expectedRecords++;
+            $expectedEvents++;
 
             $this->assertSame($definition['key'], $item->domain_key, $profileId);
             $this->assertSame($recordType, $item->record_type, $profileId);
@@ -698,7 +732,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
 
         $this->assertDatabaseCount('industry_workflow_items', $expectedRecords);
-        $this->assertDatabaseCount('industry_workflow_events', $expectedRecords);
+        $this->assertDatabaseCount('industry_workflow_events', $expectedEvents);
     }
 
     public function test_scheduled_workflows_prevent_resource_conflicts_and_allow_back_to_back_slots(): void
