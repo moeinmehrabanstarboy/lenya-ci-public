@@ -74,6 +74,30 @@ class WorkspaceInvitationDeclineTest extends TestCase
         }
     }
 
+    public function test_disabled_invitee_cannot_decline_workspace_invitation_directly(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace, $invitee] = $this->createWorkspaceAndInvitee();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            $invitee->email,
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+
+        $invitee->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(\App\Services\Invitations\DeclineWorkspaceInvitation::class)->execute($token, $invitee);
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->assertNull($created['invitation']->fresh()->declined_at);
+    }
+
     public function test_non_member_cannot_audit_decline_before_invitation_is_actually_declined(): void
     {
         Notification::fake();
