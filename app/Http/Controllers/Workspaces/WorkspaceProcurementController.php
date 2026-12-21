@@ -164,7 +164,7 @@ final class WorkspaceProcurementController extends Controller
             'revision' => ['required', 'integer', 'min:0'],
             'inspection_status' => ['required', 'in:accepted,accepted_with_discrepancy,rejected_for_followup'],
             'discrepancy_type' => ['required_unless:inspection_status,accepted', 'nullable', 'in:quantity_shortage,damage,quality,wrong_item,documentation,other'],
-            'discrepancy_quantity' => ['nullable', 'numeric', 'gte:0', 'decimal:0,4'],
+            'discrepancy_quantity' => ['required_unless:inspection_status,accepted', 'nullable', 'numeric', 'gte:0', 'decimal:0,4'],
             'reason' => ['required_unless:inspection_status,accepted', 'nullable', 'string', 'min:2', 'max:500'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);

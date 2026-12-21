@@ -187,7 +187,24 @@ final class WorkspaceProcurementService
                     'changers.name as last_changed_by_name',
                 ])
                 ->groupBy('receipt_id');
-        $receiptInspections = $receiptRows->map(function ($receipt) use ($receiptLines, $canManageReceiptInspections, $writeBranchScope): array {
+        $receiptInspectionEvents = $receiptIds === []
+            ? collect()
+            : DB::table('procurement_receipt_inspection_events as events')
+                ->join('users as actors', 'actors.id', '=', 'events.actor_id')
+                ->where('events.tenant_id', $tenant->getKey())
+                ->where('events.workspace_id', $workspace->getKey())
+                ->whereIn('events.receipt_id', $receiptIds)
+                ->orderByDesc('events.id')
+                ->limit(400)
+                ->get([
+                    'events.receipt_item_id',
+                    'events.event_type',
+                    'events.payload',
+                    'events.created_at',
+                    'actors.name as actor_name',
+                ])
+                ->groupBy('receipt_item_id');
+        $receiptInspections = $receiptRows->map(function ($receipt) use ($receiptLines, $receiptInspectionEvents, $canManageReceiptInspections, $writeBranchScope): array {
             $branchId = $receipt->branch_id === null ? null : (int) $receipt->branch_id;
             $canInspect = $canManageReceiptInspections
                 && ($writeBranchScope === null || ($branchId !== null && in_array($branchId, $writeBranchScope, true)));
@@ -220,6 +237,12 @@ final class WorkspaceProcurementService
                         'inspectedAt' => $line->inspected_at,
                         'inspectorName' => $line->inspector_name,
                         'lastChangedByName' => $line->last_changed_by_name,
+                        'events' => ($receiptInspectionEvents->get($line->id) ?? collect())->take(5)->map(static fn ($event): array => [
+                            'type' => (string) $event->event_type,
+                            'payload' => json_decode((string) $event->payload, true) ?: [],
+                            'createdAt' => (string) $event->created_at,
+                            'actorName' => (string) $event->actor_name,
+                        ])->values()->all(),
                     ],
                 ])->values()->all(),
             ];
@@ -1449,7 +1472,7 @@ final class WorkspaceProcurementService
             }
 
             $discrepancyType = $data['discrepancy_type'] ?? null;
-            $discrepancyQuantity = (string) ($data['discrepancy_quantity'] ?? '0');
+            $discrepancyQuantity = trim((string) ($data['discrepancy_quantity'] ?? '0'));
             $reason = trim((string) ($data['reason'] ?? ''));
             if ($status === 'accepted') {
                 $discrepancyType = null;
@@ -1458,7 +1481,8 @@ final class WorkspaceProcurementService
             } else {
                 if (! in_array($discrepancyType, [
                     'quantity_shortage', 'damage', 'quality', 'wrong_item', 'documentation', 'other',
-                ], true) || $reason === '') {
+                ], true) || $reason === ''
+                    || preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/D', $discrepancyQuantity) !== 1) {
                     throw ValidationException::withMessages([
                         'reason' => 'برای ثبت مغایرت، نوع و شرح آن الزامی است.',
                     ]);
@@ -1650,6 +1674,21 @@ final class WorkspaceProcurementService
             $resolution = (string) ($data['resolution_status'] ?? '');
             if (! in_array($resolution, ['supplier_contacted', 'return_recorded', 'credit_recorded', 'closed'], true)) {
                 throw ValidationException::withMessages(['resolution_status' => 'وضعیت پیگیری معتبر نیست.']);
+            }
+
+            $allowedResolutionTransitions = [
+                'open' => ['supplier_contacted', 'return_recorded', 'credit_recorded', 'closed'],
+                'supplier_contacted' => ['return_recorded', 'credit_recorded', 'closed'],
+                'return_recorded' => ['credit_recorded', 'closed'],
+                'credit_recorded' => ['closed'],
+                'closed' => [],
+            ];
+            $currentResolution = (string) $record->resolution_status;
+            if ($resolution !== $currentResolution
+                && ! in_array($resolution, $allowedResolutionTransitions[$currentResolution] ?? [], true)) {
+                throw ValidationException::withMessages([
+                    'resolution_status' => 'تغییر وضعیت پیگیری با چرخه فعلی مغایرت دارد.',
+                ]);
             }
 
             $reference = trim((string) ($data['resolution_reference'] ?? ''));
