@@ -205,6 +205,7 @@ final class IndustryPackContributionCatalog
                 'workspaces.tax-invoices.index',
                 'workspaces.financial-analytics.index',
                 'workspaces.fixed-assets.index',
+                'workspaces.fixed-assets.export',
                 'workspaces.fixed-assets.store',
                 'workspaces.fixed-assets.update',
                 'workspaces.fixed-assets.transfer',
@@ -232,6 +233,7 @@ final class IndustryPackContributionCatalog
             'reports' => [
                 'workspaces.financial-reports.index',
                 'workspaces.financial-analytics.index',
+                'workspaces.fixed-assets.export',
                 'workspaces.cheques.aging',
             ],
         ],
