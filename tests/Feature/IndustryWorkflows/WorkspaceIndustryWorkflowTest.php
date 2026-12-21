@@ -1,0 +1,3636 @@
+<?php
+
+namespace Tests\Feature\IndustryWorkflows;
+
+use App\Models\Branch;
+use App\Models\IndustryWorkflowEvent;
+use App\Models\IndustryWorkflowItem;
+use App\Models\Plan;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
+use LogicException;
+use Tests\TestCase;
+
+final class WorkspaceIndustryWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.entry', $workspace))
+            ->assertRedirect(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-workflows/index')
+                ->where('definition.key', 'auto_service')
+                ->where('canManage', true)
+                ->has('definition.recordTypes', 1)
+            );
+
+        $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.store', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]), $data)
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-workflow-created')
+            ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $item = IndustryWorkflowItem::query()->firstOrFail();
+        $this->assertSame('auto_service', $item->domain_key);
+        $this->assertSame('service_order', $item->record_type);
+        $this->assertSame('received', $item->status);
+        $this->assertSame(1, (int) $item->revision);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $replayed = $service->create($workspace, $branch, $owner, $data);
+        $this->assertSame((int) $item->getKey(), (int) $replayed->getKey());
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+
+        $transitionKey = 'industry-workflow.transition.auto-service.0001';
+        $transitioned = $service->transition(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            'inspection',
+            1,
+            $transitionKey,
+            'بازدید اولیه ثبت شد',
+        );
+
+        $this->assertSame('inspection', $transitioned->status);
+        $this->assertSame(2, (int) $transitioned->revision);
+
+        $replayedTransition = $service->transition(
+            $workspace,
+            $branch,
+            $transitioned,
+            $owner,
+            'inspection',
+            1,
+            $transitionKey,
+            'بازدید اولیه ثبت شد',
+        );
+
+        $this->assertSame('inspection', $replayedTransition->status);
+        $this->assertDatabaseCount('industry_workflow_events', 2);
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $transitioned,
+                $owner,
+                'cancelled',
+                1,
+                $transitionKey,
+                'payload متفاوت',
+            );
+            $this->fail('An idempotency key must not be reused for a different workflow transition.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $transitioned,
+                $owner,
+                'delivered',
+                2,
+                'industry-workflow.transition.auto-service.invalid.0001',
+            );
+            $this->fail('A workflow must reject transitions that are not in its server-owned state graph.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_events', 2);
+
+        $secondItemData = $data;
+        $secondItemData['idempotency_key'] = 'industry-workflow.create.auto-service.0002';
+        $secondItem = $service->create($workspace, $branch, $owner, $secondItemData);
+        $this->assertSame('received', $secondItem->status);
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $secondItem,
+                $owner,
+                'inspection',
+                1,
+                $transitionKey,
+                'بازدید اولیه ثبت شد',
+            );
+            $this->fail('A transition idempotency key must be bound to the exact workflow item.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame('received', $secondItem->fresh()->status);
+        $this->assertDatabaseCount('industry_workflow_events', 3);
+
+        $event = IndustryWorkflowEvent::query()->firstOrFail();
+        try {
+            $event->update(['to_status' => 'cancelled']);
+            $this->fail('Workflow history records must reject model updates.');
+        } catch (LogicException) {
+            $this->assertDatabaseHas('industry_workflow_events', [
+                'id' => $event->getKey(),
+                'to_status' => 'received',
+            ]);
+        }
+
+        try {
+            $event->delete();
+            $this->fail('Workflow history records must reject model deletion.');
+        } catch (LogicException) {
+            $this->assertDatabaseCount('industry_workflow_events', 3);
+        }
+    }
+
+    public function test_specialist_record_details_can_be_updated_through_revisioned_http_route(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $item = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.update.auto-service.create.0001'),
+        );
+        $inspected = $service->transition(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            'inspection',
+            1,
+            'industry-workflow.update.auto-service.inspection.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $inspected,
+                $owner,
+                'estimate_pending',
+                2,
+                'industry-workflow.update.auto-service.estimate-before-data.0001',
+            );
+            $this->fail('An estimate cannot be requested before inspection and estimate references are recorded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $updatePayload = [
+            'revision' => 2,
+            'idempotency_key' => 'industry-workflow.update.auto-service.details.0001',
+            'details' => [
+                'inspection_summary' => 'بازبینی اولیه انجام شد',
+                'estimate_reference' => 'ESTIMATE-AUTO-001',
+            ],
+        ];
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.industry-workflows.items.update-details', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'item' => $item->getKey(),
+            ]), $updatePayload)
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-workflow-updated')
+            ->assertSessionHasNoErrors();
+
+        $updated = $item->fresh();
+        $this->assertSame(3, (int) $updated->revision);
+        $this->assertSame('بازبینی اولیه انجام شد', $updated->details['inspection_summary']);
+        $this->assertSame('ESTIMATE-AUTO-001', $updated->details['estimate_reference']);
+        $this->assertDatabaseCount('industry_workflow_events', 3);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.industry-workflows.items.update-details', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'item' => $item->getKey(),
+            ]), $updatePayload)
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-workflow-updated')
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(3, (int) $item->fresh()->revision);
+        $this->assertDatabaseCount('industry_workflow_events', 3);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            $differentPayload = $updatePayload;
+            $differentPayload['details']['inspection_summary'] = 'محتوای متفاوت';
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $item,
+                $owner,
+                $differentPayload['details'],
+                2,
+                $differentPayload['idempotency_key'],
+            );
+            $this->fail('A detail-update idempotency key cannot be reused for a different payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $item,
+                $owner,
+                ['inspection_summary' => 'تغییر با نسخه قدیمی'],
+                2,
+                'industry-workflow.update.auto-service.stale.0001',
+            );
+            $this->fail('A detail update must reject a stale revision.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('revision', $exception->errors());
+        }
+
+        $estimatePending = $service->transition(
+            $workspace,
+            $branch,
+            $updated,
+            $owner,
+            'estimate_pending',
+            3,
+            'industry-workflow.update.auto-service.estimate-after-data.0001',
+        );
+        $this->assertSame('estimate_pending', $estimatePending->status);
+        $this->assertSame(4, (int) $estimatePending->revision);
+
+        $approvedDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            ['customer_approval_reference' => 'CUSTOMER-APPROVAL-001'],
+            4,
+            'industry-workflow.update.auto-service.approval.0001',
+        );
+        $approved = $service->transition(
+            $workspace,
+            $branch,
+            $approvedDetails,
+            $owner,
+            'approved',
+            5,
+            'industry-workflow.update.auto-service.approved.0001',
+        );
+        $this->assertSame('approved', $approved->status);
+
+        $technicianDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            ['technician' => 'تکنسین مسئول'],
+            6,
+            'industry-workflow.update.auto-service.technician.0001',
+        );
+        $inService = $service->transition(
+            $workspace,
+            $branch,
+            $technicianDetails,
+            $owner,
+            'in_service',
+            7,
+            'industry-workflow.update.auto-service.in-service.0001',
+        );
+        $this->assertSame('in_service', $inService->status);
+
+        $laborDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            ['labor_summary' => 'خدمات تأییدشده اجرا شد'],
+            8,
+            'industry-workflow.update.auto-service.labor.0001',
+        );
+        $qualityCheck = $service->transition(
+            $workspace,
+            $branch,
+            $laborDetails,
+            $owner,
+            'quality_check',
+            9,
+            'industry-workflow.update.auto-service.quality-check.0001',
+        );
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $qualityCheck,
+                $owner,
+                'ready',
+                10,
+                'industry-workflow.update.auto-service.ready-without-qc.0001',
+            );
+            $this->fail('A vehicle cannot be marked ready without a final quality-check reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $qualityEvidence = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            ['quality_check_reference' => 'AUTO-QC-001'],
+            10,
+            'industry-workflow.update.auto-service.quality-evidence.0001',
+        );
+        $ready = $service->transition(
+            $workspace,
+            $branch,
+            $qualityEvidence,
+            $owner,
+            'ready',
+            11,
+            'industry-workflow.update.auto-service.ready.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $ready,
+                $owner,
+                'delivered',
+                12,
+                'industry-workflow.update.auto-service.delivered-without-proof.0001',
+            );
+            $this->fail('Vehicle delivery requires a delivery reference and date.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $deliveryEvidence = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            [
+                'delivery_reference' => 'VEHICLE-HANDOVER-001',
+                'delivered_on' => '2027-01-20',
+            ],
+            12,
+            'industry-workflow.update.auto-service.delivery-evidence.0001',
+        );
+        $delivered = $service->transition(
+            $workspace,
+            $branch,
+            $deliveryEvidence,
+            $owner,
+            'delivered',
+            13,
+            'industry-workflow.update.auto-service.delivered.0001',
+        );
+
+        $this->assertSame('delivered', $delivered->status);
+        $this->assertSame(14, (int) $delivered->revision);
+        $this->assertDatabaseCount('industry_workflow_events', 14);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $item,
+                $owner,
+                ['parts_summary' => 'تغییر پس از تحویل'],
+                14,
+                'industry-workflow.update.auto-service.after-delivery.0001',
+            );
+            $this->fail('A delivered vehicle order is terminal and must not accept detail changes.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $secondItem = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.update.auto-service.second-item.0001'),
+        );
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $secondItem,
+                $owner,
+                $updatePayload['details'],
+                1,
+                $updatePayload['idempotency_key'],
+            );
+            $this->fail('A detail-update idempotency key cannot be reused for a different workflow item.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame(1, (int) $secondItem->fresh()->revision);
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 15);
+    }
+
+    public function test_workflow_events_are_immutable_and_append_only(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.immutable-events.0001'),
+        );
+        $event = IndustryWorkflowEvent::query()->where('item_id', $item->getKey())->firstOrFail();
+
+        try {
+            $event->forceFill(['to_status' => 'cancelled'])->save();
+            $this->fail('Workflow audit events must reject Eloquent updates.');
+        } catch (\LogicException $exception) {
+            $this->assertSame('Industry workflow events are immutable.', $exception->getMessage());
+        }
+
+        $event = IndustryWorkflowEvent::query()->where('item_id', $item->getKey())->firstOrFail();
+
+        try {
+            $event->delete();
+            $this->fail('Workflow audit events must reject Eloquent deletion.');
+        } catch (\LogicException $exception) {
+            $this->assertSame('Industry workflow events cannot be deleted.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+        $this->assertDatabaseHas('industry_workflow_events', [
+            'id' => $event->getKey(),
+            'item_id' => $item->getKey(),
+            'event_type' => 'created',
+            'to_status' => 'received',
+            'revision' => 1,
+        ]);
+    }
+
+    public function test_database_rejects_direct_update_and_delete_of_workflow_events(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.database-immutable.0001'),
+        );
+        $eventId = (int) DB::table('industry_workflow_events')
+            ->where('item_id', $item->getKey())
+            ->value('id');
+
+        try {
+            DB::table('industry_workflow_events')
+                ->where('id', $eventId)
+                ->update(['to_status' => 'cancelled']);
+            $this->fail('The database must reject direct workflow-event updates.');
+        } catch (\Illuminate\Database\QueryException) {
+            $this->assertDatabaseHas('industry_workflow_events', [
+                'id' => $eventId,
+                'to_status' => 'received',
+            ]);
+        }
+
+        try {
+            DB::table('industry_workflow_events')
+                ->where('id', $eventId)
+                ->delete();
+            $this->fail('The database must reject direct workflow-event deletion.');
+        } catch (\Illuminate\Database\QueryException) {
+            $this->assertDatabaseCount('industry_workflow_events', 1);
+        }
+    }
+
+    public function test_specialist_workflow_is_available_for_every_profile_with_a_workflow_domain(): void
+    {
+        $profiles = array_filter(
+            \App\Support\Workspaces\WorkspaceProfileCatalog::selectableProfiles(),
+            static fn (array $profile): bool => isset($profile['workflow_domain']),
+        );
+
+        $this->assertGreaterThanOrEqual(15, count($profiles));
+
+        foreach ($profiles as $profile) {
+            $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
+            $this->assertSame($profile['workflow_domain'], $definition['key']);
+            $this->assertNotEmpty($definition['record_types']);
+        }
+    }
+
+    public function test_specialist_workflow_read_model_localizes_select_values(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.recycling');
+
+        app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            [
+                'record_type' => 'material_lot',
+                'title' => 'محموله کاغذ آزمایشی',
+                'idempotency_key' => 'industry-workflow.recycling-localized-selects.0001',
+                'details' => [
+                    'material_group' => 'paper',
+                    'net_weight' => 250,
+                    'weight_unit' => 'kg',
+                    'quality_grade' => 'A',
+                ],
+            ],
+        );
+
+        $readModel = app(WorkspaceIndustryWorkflowService::class)->pageData($workspace, $branch, $owner);
+        $details = collect($readModel['items'][0]['details'])->keyBy('key');
+
+        $this->assertSame('کاغذ', $details['material_group']['value']);
+        $this->assertSame('کیلوگرم', $details['weight_unit']['value']);
+        $this->assertSame('درجه A', $details['quality_grade']['value']);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'domain_key' => 'recycling',
+            'record_type' => 'material_lot',
+        ]);
+    }
+
+    public function test_every_selectable_specialty_profile_can_create_a_domain_record(): void
+    {
+        $profiles = \App\Support\Workspaces\WorkspaceProfileCatalog::selectableProfiles();
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $created = 0;
+
+        foreach ($profiles as $profileId => $profile) {
+            if (! isset($profile['workflow_domain'])) {
+                continue;
+            }
+
+            [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
+            $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
+            $recordType = (string) array_key_first($definition['record_types']);
+            $record = $definition['record_types'][$recordType];
+            $payload = [
+                'record_type' => $recordType,
+                'idempotency_key' => 'industry-workflow.profile-coverage.'.str_pad((string) $created, 6, '0', STR_PAD_LEFT),
+                'details' => $this->requiredIndustryWorkflowDetails($record),
+            ];
+
+            if ($definition['key'] !== 'medical_practice') {
+                $payload['title'] = 'پرونده آزمون '.$profileId;
+            }
+
+            $item = $service->create($workspace, $branch, $owner, $payload);
+
+            $this->assertSame($definition['key'], $item->domain_key, $profileId);
+            $this->assertSame($recordType, $item->record_type, $profileId);
+            $this->assertSame($record['initial_status'], $item->status, $profileId);
+            $this->assertSame((int) $tenant->getKey(), (int) $item->tenant_id, $profileId);
+            $this->assertSame((int) $workspace->getKey(), (int) $item->workspace_id, $profileId);
+            $this->assertSame((int) $branch->getKey(), (int) $item->branch_id, $profileId);
+
+            $created++;
+        }
+
+        $expectedWorkflowProfiles = count(array_filter($profiles, static fn (array $profile): bool => isset($profile['workflow_domain'])));
+        $this->assertSame(65, $expectedWorkflowProfiles, 'Every new specialist Workspace profile must be workflow-bound.');
+        $this->assertSame($expectedWorkflowProfiles, $created, 'Every selectable workflow-bound Workspace profile must have a successful create path.');
+        $this->assertDatabaseCount('industry_workflow_items', $created);
+        $this->assertDatabaseCount('industry_workflow_events', $created);
+    }
+
+    public function test_confectionery_claims_delivery_stops_salon_packages_and_car_wash_memberships_create_records(): void
+    {
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $cases = [
+            [
+                'commercial.confectionery',
+                'food_batch',
+                'industry-workflow.confectionery-batch.0001',
+                [
+                    'product_reference' => 'STORE-PRODUCT-CAKE-01',
+                    'recipe_reference' => 'RECIPE-REF-01',
+                    'batch_reference' => 'BATCH-CAKE-2027-01',
+                    'planned_quantity' => 80,
+                    'actual_quantity' => 76,
+                    'waste_quantity' => 4,
+                    'unit' => 'piece',
+                    'production_date' => '2027-01-15',
+                    'best_before' => '2027-01-17',
+                    'quality_check_reference' => 'QC-CAKE-01',
+                ],
+            ],
+            [
+                'commercial.insurance_agency',
+                'claim_case',
+                'industry-workflow.insurance-claim.0001',
+                [
+                    'claim_reference' => 'CLAIM-REF-001',
+                    'policy_reference' => 'POLICY-REF-001',
+                    'reported_on' => '2027-01-15',
+                    'claim_category' => 'property',
+                    'insurer_case_reference' => 'INSURER-CASE-001',
+                    'documentation_reference' => 'DOC-REF-001',
+                    'insurer_decision_reference' => 'INSURER-DECISION-REF-001',
+                ],
+            ],
+            [
+                'commercial.distribution',
+                'delivery_stop',
+                'industry-workflow.distribution-stop.0001',
+                [
+                    'run_reference' => 'resolved-after-run-create',
+                    'stop_sequence' => 1,
+                    'customer_reference' => 'CUSTOMER-REF-001',
+                    'order_reference' => 'ORDER-REF-001',
+                    'quantity_delivered' => 8,
+                    'proof_of_delivery_reference' => 'POD-REF-001',
+                ],
+            ],
+            [
+                'commercial.hair_salon',
+                'service_package',
+                'industry-workflow.salon-package.0001',
+                [
+                    'package_name' => 'بسته نمونه خدمات',
+                    'included_sessions' => 6,
+                    'valid_from' => '2027-01-01',
+                    'valid_until' => '2027-06-30',
+                    'membership_reference' => 'SALON-MEMBER-001',
+                ],
+            ],
+            [
+                'commercial.car_wash',
+                'wash_membership',
+                'industry-workflow.car-wash-card.0001',
+                [
+                    'card_reference' => 'WASH-CARD-001',
+                    'vehicle_reference' => 'VEHICLE-REF-001',
+                    'plan_name' => 'بسته شست‌وشوی دوره‌ای',
+                    'visits_included' => 12,
+                    'valid_until' => '2027-12-31',
+                ],
+            ],
+            [
+                'commercial.computer_mobile',
+                'assembly_job',
+                'industry-workflow.device-assembly.0001',
+                [
+                    'device_reference' => 'STORE-DEVICE-REF-001',
+                    'target_model' => 'مدل نمونه دستگاه',
+                    'component_references' => "COMPONENT-01\nCOMPONENT-02\nCOMPONENT-03",
+                    'assembly_reference' => 'ASSEMBLY-WORK-REF-001',
+                    'technician_reference' => 'TECHNICIAN-REF-001',
+                    'quality_check_reference' => 'QC-REF-DEVICE-001',
+                    'warranty_reference' => 'WARRANTY-REF-DEVICE-001',
+                ],
+            ],
+        ];
+
+        $expectedRecords = 0;
+        $expectedEvents = 0;
+
+        foreach ($cases as [$profileId, $recordType, $key, $details]) {
+            [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
+            $profile = \App\Support\Workspaces\WorkspaceProfileCatalog::find($profileId);
+            $definition = \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forProfile($profile);
+
+            if ($profileId === 'commercial.insurance_agency' && $recordType === 'claim_case') {
+                $policy = $service->create($workspace, $branch, $owner, [
+                    'record_type' => 'policy_record',
+                    'title' => 'بیمه‌نامه مرجع آزمون',
+                    'idempotency_key' => 'industry-workflow.insurance-policy-parent.0001',
+                    'details' => [
+                        'insurer_name' => 'بیمه‌گر نمونه',
+                        'policy_type' => 'مسئولیت',
+                        'policy_reference' => 'POLICY-REF-001',
+                        'effective_date' => '2027-01-01',
+                        'expires_on' => '2027-12-31',
+                    ],
+                ]);
+                $expectedRecords++;
+                $expectedEvents++;
+
+                $quotedPolicy = $service->transition(
+                    $workspace,
+                    $branch,
+                    $policy,
+                    $owner,
+                    'quoted',
+                    1,
+                    'industry-workflow.insurance-policy-parent.quoted.0001',
+                );
+                $issuedPolicy = $service->transition(
+                    $workspace,
+                    $branch,
+                    $quotedPolicy,
+                    $owner,
+                    'issued',
+                    2,
+                    'industry-workflow.insurance-policy-parent.issued.0001',
+                );
+                $activePolicy = $service->transition(
+                    $workspace,
+                    $branch,
+                    $issuedPolicy,
+                    $owner,
+                    'active',
+                    3,
+                    'industry-workflow.insurance-policy-parent.active.0001',
+                );
+                $this->assertSame('active', $activePolicy->status);
+                $expectedEvents += 3;
+            }
+
+            if ($profileId === 'commercial.distribution' && $recordType === 'delivery_stop') {
+                $run = $service->create($workspace, $branch, $owner, [
+                    'record_type' => 'delivery_run',
+                    'title' => 'سری ارسال مرجع آزمون',
+                    'idempotency_key' => 'industry-workflow.distribution-run-parent.0001',
+                    'details' => [
+                        'route_name' => 'مسیر شمال',
+                        'driver_name' => 'راننده نمونه',
+                        'dispatch_date' => '2027-01-15',
+                        'stop_count' => 1,
+                    ],
+                ]);
+                $details['run_reference'] = $run->reference;
+                $expectedRecords++;
+                $expectedEvents++;
+            }
+
+            $item = $service->create($workspace, $branch, $owner, [
+                'record_type' => $recordType,
+                'title' => 'پرونده تخصصی '.$profileId,
+                'idempotency_key' => $key,
+                'details' => $details,
+            ]);
+            $expectedRecords++;
+            $expectedEvents++;
+
+            $this->assertSame($definition['key'], $item->domain_key, $profileId);
+            $this->assertSame($recordType, $item->record_type, $profileId);
+            $this->assertSame($definition['record_types'][$recordType]['initial_status'], $item->status, $profileId);
+            $this->assertSame((int) $tenant->getKey(), (int) $item->tenant_id);
+            $this->assertSame((int) $workspace->getKey(), (int) $item->workspace_id);
+            $this->assertSame((int) $branch->getKey(), (int) $item->branch_id);
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', $expectedRecords);
+        $this->assertDatabaseCount('industry_workflow_events', $expectedEvents);
+    }
+
+    public function test_scheduled_workflows_prevent_resource_conflicts_and_allow_back_to_back_slots(): void
+    {
+        $cases = [
+            [
+                'commercial.sports_facility',
+                'facility_booking',
+                [
+                    'facility_name' => 'زمین شماره یک',
+                    'instructor_name' => 'مربی الف',
+                    'service_category' => 'کلاس گروهی',
+                    'scheduled_at' => '2027-01-15 10:00:00',
+                    'duration_minutes' => 60,
+                ],
+                [
+                    'facility_name' => 'زمین شماره یک',
+                    'instructor_name' => 'مربی ب',
+                    'service_category' => 'کلاس گروهی',
+                    'scheduled_at' => '2027-01-15 10:30:00',
+                    'duration_minutes' => 30,
+                ],
+                '2027-01-15 11:00:00',
+            ],
+            [
+                'commercial.medical_practice',
+                'appointment',
+                [
+                    'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
+                    'practitioner' => 'ارائه‌دهنده الف',
+                    'appointment_type' => 'مشاوره',
+                    'scheduled_at' => '2027-01-15 10:00:00',
+                    'duration_minutes' => 20,
+                ],
+                [
+                    'patient_reference' => '4c4a4b18-49b3-4f2d-9e8d-4c48fa11cb4b',
+                    'practitioner' => 'ارائه‌دهنده الف',
+                    'appointment_type' => 'پیگیری',
+                    'scheduled_at' => '2027-01-15 10:10:00',
+                    'duration_minutes' => 10,
+                ],
+                '2027-01-15 10:20:00',
+            ],
+            [
+                'commercial.beauty_clinic',
+                'appointment',
+                [
+                    'service_name' => 'خدمت نمونه',
+                    'specialist_name' => 'کارشناس الف',
+                    'room_name' => 'اتاق شماره یک',
+                    'scheduled_at' => '2027-01-15 10:00:00',
+                    'duration_minutes' => 45,
+                ],
+                [
+                    'service_name' => 'خدمت دیگر',
+                    'specialist_name' => 'کارشناس الف',
+                    'room_name' => 'اتاق شماره دو',
+                    'scheduled_at' => '2027-01-15 10:30:00',
+                    'duration_minutes' => 15,
+                ],
+                '2027-01-15 10:45:00',
+            ],
+            [
+                'commercial.hair_salon',
+                'appointment',
+                [
+                    'service_name' => 'اصلاح',
+                    'staff_name' => 'کارمند الف',
+                    'staff_schedule_reference' => 'STAFF-SCHEDULE-A',
+                    'scheduled_at' => '2027-01-15 10:00:00',
+                    'duration_minutes' => 45,
+                ],
+                [
+                    'service_name' => 'رنگ مو',
+                    'staff_name' => 'کارمند الف',
+                    'staff_schedule_reference' => 'STAFF-SCHEDULE-A',
+                    'scheduled_at' => '2027-01-15 10:30:00',
+                    'duration_minutes' => 15,
+                ],
+                '2027-01-15 10:45:00',
+            ],
+        ];
+
+        $expectedTotal = 0;
+        $expectedEvents = 0;
+
+        foreach ($cases as $index => [$profileId, $recordType, $firstDetails, $overlappingDetails, $backToBackStart]) {
+            [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
+            $service = app(WorkspaceIndustryWorkflowService::class);
+            $first = $service->create($workspace, $branch, $owner, [
+                'record_type' => $recordType,
+                ...($profileId === 'commercial.medical_practice' ? [] : ['title' => 'رزرو نخست']),
+                'idempotency_key' => 'industry-workflow.schedule-first.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'details' => $firstDetails,
+            ]);
+
+            try {
+                $service->create($workspace, $branch, $owner, [
+                    'record_type' => $recordType,
+                    ...($profileId === 'commercial.medical_practice' ? [] : ['title' => 'رزرو هم‌پوشان']),
+                    'idempotency_key' => 'industry-workflow.schedule-overlap.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                    'details' => $overlappingDetails,
+                ]);
+                $this->fail('A shared resource must not be reserved during an existing appointment.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('details.scheduled_at', $exception->errors());
+            }
+
+            $backToBackDetails = $firstDetails;
+            $backToBackDetails['scheduled_at'] = $backToBackStart;
+            $backToBack = $service->create($workspace, $branch, $owner, [
+                'record_type' => $recordType,
+                ...($profileId === 'commercial.medical_practice' ? [] : ['title' => 'رزرو بعدی']),
+                'idempotency_key' => 'industry-workflow.schedule-back-to-back.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'details' => $backToBackDetails,
+            ]);
+
+            $this->assertNotSame((int) $first->getKey(), (int) $backToBack->getKey());
+
+            try {
+                $service->updateDetails(
+                    $workspace,
+                    $branch,
+                    $first,
+                    $owner,
+                    ['scheduled_at' => $firstDetails['scheduled_at']],
+                    1,
+                    'industry-workflow.schedule-noop.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                );
+                $this->fail('A schedule update with no changed details must not increment the revision.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('details', $exception->errors());
+            }
+
+            try {
+                $service->updateDetails(
+                    $workspace,
+                    $branch,
+                    $first,
+                    $owner,
+                    ['scheduled_at' => $overlappingDetails['scheduled_at']],
+                    1,
+                    'industry-workflow.schedule-reschedule-overlap.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                );
+                $this->fail('Editing an appointment must not create a resource collision.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('details.scheduled_at', $exception->errors());
+            }
+
+            $cancelled = $service->transition(
+                $workspace,
+                $branch,
+                $first,
+                $owner,
+                'cancelled',
+                1,
+                'industry-workflow.schedule-cancel.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+            );
+            $this->assertSame('cancelled', $cancelled->status);
+
+            $reusedSlotDetails = $firstDetails;
+            $reusedSlot = $service->create($workspace, $branch, $owner, [
+                'record_type' => $recordType,
+                ...($profileId === 'commercial.medical_practice' ? [] : ['title' => 'رزرو جایگزین']),
+                'idempotency_key' => 'industry-workflow.schedule-reused-slot.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'details' => $reusedSlotDetails,
+            ]);
+            $this->assertSame($firstDetails['scheduled_at'], $reusedSlot->details['scheduled_at']);
+
+            $expectedTotal += 3;
+            $expectedEvents += 4;
+            $this->assertDatabaseCount('industry_workflow_items', $expectedTotal);
+            $this->assertDatabaseCount('industry_workflow_events', $expectedEvents);
+        }
+    }
+
+    public function test_insurance_claim_requires_a_same_branch_policy_and_an_in_period_report_date(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.insurance_agency');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $claim = [
+            'record_type' => 'claim_case',
+            'title' => 'پرونده اداری خسارت',
+            'idempotency_key' => 'industry-workflow.claim-missing-policy.0001',
+            'details' => [
+                'claim_reference' => 'CLAIM-TEST-001',
+                'policy_reference' => 'POLICY-MISSING',
+                'reported_on' => '2027-06-01',
+                'claim_category' => 'property',
+            ],
+        ];
+
+        try {
+            $service->create($workspace, $branch, $owner, $claim);
+            $this->fail('A claim must reference a policy record in the same branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.policy_reference', $exception->errors());
+        }
+
+        $policy = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'policy_record',
+            'title' => 'بیمه‌نامه مرجع',
+            'idempotency_key' => 'industry-workflow.claim-policy.0001',
+            'details' => [
+                'insurer_name' => 'بیمه‌گر نمونه',
+                'policy_type' => 'مسئولیت',
+                'policy_reference' => 'POLICY-VALID-001',
+                'effective_date' => '2027-01-01',
+                'expires_on' => '2027-12-31',
+            ],
+        ]);
+
+        $inactivePolicyClaim = $claim;
+        $inactivePolicyClaim['idempotency_key'] = 'industry-workflow.claim-inactive-policy.0001';
+        $inactivePolicyClaim['details']['policy_reference'] = 'POLICY-VALID-001';
+
+        try {
+            $service->create($workspace, $branch, $owner, $inactivePolicyClaim);
+            $this->fail('A claim cannot be attached to a policy that has not been issued and activated.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.policy_reference', $exception->errors());
+        }
+
+        $quotedPolicy = $service->transition(
+            $workspace,
+            $branch,
+            $policy,
+            $owner,
+            'quoted',
+            1,
+            'industry-workflow.claim-policy-quoted.0001',
+        );
+        $issuedPolicy = $service->transition(
+            $workspace,
+            $branch,
+            $quotedPolicy,
+            $owner,
+            'issued',
+            2,
+            'industry-workflow.claim-policy-issued.0001',
+        );
+        $activePolicy = $service->transition(
+            $workspace,
+            $branch,
+            $issuedPolicy,
+            $owner,
+            'active',
+            3,
+            'industry-workflow.claim-policy-active.0001',
+        );
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'policy_record',
+                'title' => 'بیمه‌نامه تکراری',
+                'idempotency_key' => 'industry-workflow.claim-policy-duplicate.0001',
+                'details' => [
+                    'insurer_name' => 'بیمه‌گر نمونه',
+                    'policy_type' => 'مسئولیت',
+                    'policy_reference' => 'POLICY-VALID-001',
+                    'effective_date' => '2027-01-01',
+                    'expires_on' => '2027-12-31',
+                ],
+            ]);
+            $this->fail('A policy reference must be unique within its branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.policy_reference', $exception->errors());
+        }
+
+        $outOfPeriod = $claim;
+        $outOfPeriod['idempotency_key'] = 'industry-workflow.claim-out-of-period.0001';
+        $outOfPeriod['details']['policy_reference'] = 'POLICY-VALID-001';
+        $outOfPeriod['details']['reported_on'] = '2028-01-01';
+
+        try {
+            $service->create($workspace, $branch, $owner, $outOfPeriod);
+            $this->fail('A claim report date outside policy validity must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.reported_on', $exception->errors());
+        }
+
+        $validClaim = $claim;
+        $validClaim['idempotency_key'] = 'industry-workflow.claim-valid.0001';
+        $validClaim['details']['policy_reference'] = 'POLICY-VALID-001';
+        $validClaim['details']['reported_on'] = '2027-06-01';
+        $created = $service->create($workspace, $branch, $owner, $validClaim);
+
+        $this->assertSame('claim_case', $created->record_type);
+        $this->assertSame('reported', $created->status);
+
+        $expiredPolicy = $service->transition(
+            $workspace,
+            $branch,
+            $activePolicy,
+            $owner,
+            'expired',
+            4,
+            'industry-workflow.claim-policy-expired-after-claim.0001',
+        );
+        $this->assertSame('expired', $expiredPolicy->status);
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $created,
+                $owner,
+                'submitted_to_insurer',
+                1,
+                'industry-workflow.claim-submit-without-docs.0001',
+            );
+            $this->fail('A claim cannot be submitted to the insurer without a documentation reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $documentedClaim = $service->updateDetails(
+            $workspace,
+            $branch,
+            $created,
+            $owner,
+            ['documentation_reference' => 'CLAIM-DOCUMENTS-001'],
+            1,
+            'industry-workflow.claim-documents.0001',
+        );
+        $submittedClaim = $service->transition(
+            $workspace,
+            $branch,
+            $documentedClaim,
+            $owner,
+            'submitted_to_insurer',
+            2,
+            'industry-workflow.claim-submitted.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $submittedClaim,
+                $owner,
+                'under_review',
+                3,
+                'industry-workflow.claim-review-without-reference.0001',
+            );
+            $this->fail('The insurer review stage requires the insurer case reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $referencedClaim = $service->updateDetails(
+            $workspace,
+            $branch,
+            $created,
+            $owner,
+            ['insurer_case_reference' => 'INSURER-CASE-VALID-001'],
+            3,
+            'industry-workflow.claim-insurer-reference.0001',
+        );
+        $underReviewClaim = $service->transition(
+            $workspace,
+            $branch,
+            $referencedClaim,
+            $owner,
+            'under_review',
+            4,
+            'industry-workflow.claim-under-review.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $underReviewClaim,
+                $owner,
+                'decision_recorded',
+                5,
+                'industry-workflow.claim-decision-without-reference.0001',
+            );
+            $this->fail('The insurer decision stage requires an official decision reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $decisionDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $created,
+            $owner,
+            ['insurer_decision_reference' => 'INSURER-DECISION-VALID-001'],
+            5,
+            'industry-workflow.claim-decision-reference.0001',
+        );
+        $decisionRecorded = $service->transition(
+            $workspace,
+            $branch,
+            $decisionDetails,
+            $owner,
+            'decision_recorded',
+            6,
+            'industry-workflow.claim-decision-recorded.0001',
+        );
+        $closedClaim = $service->transition(
+            $workspace,
+            $branch,
+            $decisionRecorded,
+            $owner,
+            'closed',
+            7,
+            'industry-workflow.claim-closed.0001',
+        );
+        $this->assertSame('closed', $closedClaim->status);
+        $this->assertSame(8, (int) $closedClaim->revision);
+
+        $duplicateClaim = $validClaim;
+        $duplicateClaim['idempotency_key'] = 'industry-workflow.claim-duplicate-reference.0001';
+
+        try {
+            $service->create($workspace, $branch, $owner, $duplicateClaim);
+            $this->fail('A claim reference must be unique within its branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.claim_reference', $exception->errors());
+        }
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم',
+            'code' => 'INSBRANCH02',
+        ]);
+        $foreignBranchClaim = $validClaim;
+        $foreignBranchClaim['idempotency_key'] = 'industry-workflow.claim-other-branch.0001';
+
+        try {
+            $service->create($workspace, $otherBranch, $owner, $foreignBranchClaim);
+            $this->fail('A claim must not reference a policy from another branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.policy_reference', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 13);
+    }
+
+    public function test_distribution_stops_require_an_open_run_and_unique_in_range_sequences(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال محدود',
+            'idempotency_key' => 'industry-workflow.delivery-run.0001',
+            'details' => [
+                'route_name' => 'مسیر مرکزی',
+                'driver_name' => 'راننده نمونه',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 1,
+            ],
+        ]);
+        $stop = [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف تحویل',
+            'idempotency_key' => 'industry-workflow.delivery-stop.0001',
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => 1,
+                'customer_reference' => 'CUSTOMER-001',
+                'order_reference' => 'ORDER-001',
+                'quantity_delivered' => 5,
+            ],
+        ];
+
+        $unknownRun = $stop;
+        $unknownRun['idempotency_key'] = 'industry-workflow.delivery-stop-unknown-run.0001';
+        $unknownRun['details']['run_reference'] = 'RUN-DOES-NOT-EXIST';
+
+        try {
+            $service->create($workspace, $branch, $owner, $unknownRun);
+            $this->fail('A delivery stop must reference a registered run in the same branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.run_reference', $exception->errors());
+        }
+
+        $outOfRange = $stop;
+        $outOfRange['idempotency_key'] = 'industry-workflow.delivery-stop-out-of-range.0001';
+        $outOfRange['details']['stop_sequence'] = 2;
+
+        try {
+            $service->create($workspace, $branch, $owner, $outOfRange);
+            $this->fail('A delivery stop sequence cannot exceed the run stop count.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.stop_sequence', $exception->errors());
+        }
+
+        $createdStop = $service->create($workspace, $branch, $owner, $stop);
+        $this->assertSame('pending', $createdStop->status);
+
+        $duplicate = $stop;
+        $duplicate['idempotency_key'] = 'industry-workflow.delivery-stop-duplicate.0001';
+
+        try {
+            $service->create($workspace, $branch, $owner, $duplicate);
+            $this->fail('A delivery run cannot contain two stops with the same sequence.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.stop_sequence', $exception->errors());
+        }
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم',
+            'code' => 'DISTBRANCH02',
+        ]);
+        $foreignRunStop = $stop;
+        $foreignRunStop['idempotency_key'] = 'industry-workflow.delivery-stop-other-branch.0001';
+
+        try {
+            $service->create($workspace, $otherBranch, $owner, $foreignRunStop);
+            $this->fail('A delivery stop cannot reference a run from another branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.run_reference', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 2);
+    }
+
+    public function test_distribution_run_requires_complete_stop_set_before_dispatch_and_resolution_before_close(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال سه توقف',
+            'idempotency_key' => 'industry-workflow.delivery-lifecycle.run.0001',
+            'details' => [
+                'route_name' => 'مسیر جنوب',
+                'driver_name' => 'راننده نمونه',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 3,
+            ],
+        ]);
+
+        $makeStop = static fn (int $sequence, string $key): array => [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف '.$sequence,
+            'idempotency_key' => $key,
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => $sequence,
+                'customer_reference' => 'CUSTOMER-'.$sequence,
+                'order_reference' => 'ORDER-'.$sequence,
+            ],
+        ];
+
+        $firstStop = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $makeStop(1, 'industry-workflow.delivery-lifecycle.stop.0001'),
+        );
+        $plannedRun = $service->transition(
+            $workspace,
+            $branch,
+            $run,
+            $owner,
+            'planned',
+            1,
+            'industry-workflow.delivery-lifecycle.run-planned.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $firstStop,
+                $owner,
+                'arrived',
+                1,
+                'industry-workflow.delivery-lifecycle.stop-early.0001',
+            );
+            $this->fail('A delivery stop cannot progress before its parent run is dispatched.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $plannedRun,
+                $owner,
+                'dispatched',
+                2,
+                'industry-workflow.delivery-lifecycle.run-incomplete.0001',
+            );
+            $this->fail('A delivery run cannot be dispatched before every declared stop is registered.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $secondStop = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $makeStop(2, 'industry-workflow.delivery-lifecycle.stop.0002'),
+        );
+        $thirdStop = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $makeStop(3, 'industry-workflow.delivery-lifecycle.stop.0003'),
+        );
+        $cancelledStop = $service->transition(
+            $workspace,
+            $branch,
+            $thirdStop,
+            $owner,
+            'cancelled',
+            1,
+            'industry-workflow.delivery-lifecycle.stop-cancelled-before-dispatch.0001',
+        );
+        $this->assertSame('cancelled', $cancelledStop->status);
+
+        $dispatchedRun = $service->transition(
+            $workspace,
+            $branch,
+            $plannedRun,
+            $owner,
+            'dispatched',
+            2,
+            'industry-workflow.delivery-lifecycle.run-dispatched.0001',
+        );
+
+        $inTransitRun = $service->transition(
+            $workspace,
+            $branch,
+            $dispatchedRun,
+            $owner,
+            'in_transit',
+            3,
+            'industry-workflow.delivery-lifecycle.run-in-transit.0001',
+        );
+
+        $arrivedStop = $service->transition(
+            $workspace,
+            $branch,
+            $firstStop,
+            $owner,
+            'arrived',
+            1,
+            'industry-workflow.delivery-lifecycle.stop-arrived.0001',
+        );
+        $deliveredStop = $service->transition(
+            $workspace,
+            $branch,
+            $arrivedStop,
+            $owner,
+            'delivered',
+            2,
+            'industry-workflow.delivery-lifecycle.stop-delivered.0001',
+        );
+        $failedStop = $service->transition(
+            $workspace,
+            $branch,
+            $secondStop,
+            $owner,
+            'failed',
+            1,
+            'industry-workflow.delivery-lifecycle.stop-failed.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $inTransitRun,
+                $owner,
+                'delivered',
+                4,
+                'industry-workflow.delivery-lifecycle.run-premature-close.0001',
+            );
+            $this->fail('A delivery run cannot be closed while any stop remains unresolved.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $returnedStop = $service->transition(
+            $workspace,
+            $branch,
+            $failedStop,
+            $owner,
+            'returned',
+            2,
+            'industry-workflow.delivery-lifecycle.stop-returned.0001',
+        );
+        $closedRun = $service->transition(
+            $workspace,
+            $branch,
+            $inTransitRun,
+            $owner,
+            'delivered',
+            4,
+            'industry-workflow.delivery-lifecycle.run-delivered.0001',
+        );
+
+        $this->assertSame('delivered', $deliveredStop->status);
+        $this->assertSame('returned', $returnedStop->status);
+        $this->assertSame('cancelled', $cancelledStop->status);
+        $this->assertSame('delivered', $closedRun->status);
+        $this->assertSame(5, (int) $closedRun->revision);
+
+        $lateStop = $makeStop(1, 'industry-workflow.delivery-lifecycle.stop-after-close.0001');
+
+        try {
+            $service->create($workspace, $branch, $owner, $lateStop);
+            $this->fail('A closed delivery run must not accept new child stops.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.run_reference', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 4);
+        $this->assertDatabaseCount('industry_workflow_events', 13);
+    }
+
+    public function test_delivery_run_cancellation_requires_each_registered_stop_to_be_cancelled_first(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری ارسال لغوشدنی',
+            'idempotency_key' => 'industry-workflow.delivery-cancel.run.0001',
+            'details' => [
+                'route_name' => 'مسیر غرب',
+                'driver_name' => 'راننده نمونه',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 1,
+            ],
+        ]);
+        $stop = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف قابل لغو',
+            'idempotency_key' => 'industry-workflow.delivery-cancel.stop.0001',
+            'details' => [
+                'run_reference' => $run->reference,
+                'stop_sequence' => 1,
+                'customer_reference' => 'CUSTOMER-CANCEL-001',
+                'order_reference' => 'ORDER-CANCEL-001',
+            ],
+        ]);
+        $plannedRun = $service->transition(
+            $workspace,
+            $branch,
+            $run,
+            $owner,
+            'planned',
+            1,
+            'industry-workflow.delivery-cancel.run-planned.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $plannedRun,
+                $owner,
+                'cancelled',
+                2,
+                'industry-workflow.delivery-cancel.run-early-cancel.0001',
+            );
+            $this->fail('A delivery run cannot be cancelled while a registered stop remains active.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $cancelledStop = $service->transition(
+            $workspace,
+            $branch,
+            $stop,
+            $owner,
+            'cancelled',
+            1,
+            'industry-workflow.delivery-cancel.stop-cancelled.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $plannedRun,
+                $owner,
+                'dispatched',
+                2,
+                'industry-workflow.delivery-cancel.run-no-active-stops.0001',
+            );
+            $this->fail('A delivery run with no active pending stops must not be dispatched.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $cancelledRun = $service->transition(
+            $workspace,
+            $branch,
+            $plannedRun,
+            $owner,
+            'cancelled',
+            2,
+            'industry-workflow.delivery-cancel.run-cancelled.0001',
+        );
+
+        $this->assertSame('cancelled', $cancelledStop->status);
+        $this->assertSame('cancelled', $cancelledRun->status);
+        $this->assertSame(3, (int) $cancelledRun->revision);
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 5);
+    }
+
+    public function test_bakery_and_recycling_records_require_operational_evidence_before_release_or_settlement(): void
+    {
+        [$bakeryOwner, $bakeryTenant, $bakeryWorkspace, $bakeryBranch] = $this->industryWorkspace('industrial.bakery_grains');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $batch = $service->create($bakeryWorkspace, $bakeryBranch, $bakeryOwner, [
+            'record_type' => 'production_batch',
+            'title' => 'بچ تولید نان روزانه',
+            'idempotency_key' => 'industry-workflow.bakery-evidence.batch.0001',
+            'details' => [
+                'product_name' => 'نان روزانه',
+                'planned_quantity' => 100,
+                'unit' => 'kg',
+            ],
+        ]);
+        $preparing = $service->transition(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $batch,
+            $bakeryOwner,
+            'preparing',
+            1,
+            'industry-workflow.bakery-evidence.preparing.0001',
+        );
+
+        try {
+            $service->transition(
+                $bakeryWorkspace,
+                $bakeryBranch,
+                $preparing,
+                $bakeryOwner,
+                'produced',
+                2,
+                'industry-workflow.bakery-evidence.produced-missing.0001',
+            );
+            $this->fail('A bakery batch cannot be marked produced without actual output, waste, lot and production date.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $producedDetails = $service->updateDetails(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $batch,
+            $bakeryOwner,
+            [
+                'actual_quantity' => 96,
+                'waste_quantity' => 4,
+                'production_lot' => 'BAKERY-LOT-001',
+                'production_date' => '2027-01-15',
+                'best_before' => '2027-01-17',
+            ],
+            2,
+            'industry-workflow.bakery-evidence.production-details.0001',
+        );
+        $produced = $service->transition(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $producedDetails,
+            $bakeryOwner,
+            'produced',
+            3,
+            'industry-workflow.bakery-evidence.produced.0001',
+        );
+        $qualityHold = $service->transition(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $produced,
+            $bakeryOwner,
+            'quality_hold',
+            4,
+            'industry-workflow.bakery-evidence.quality-hold.0001',
+        );
+
+        try {
+            $service->transition(
+                $bakeryWorkspace,
+                $bakeryBranch,
+                $qualityHold,
+                $bakeryOwner,
+                'released',
+                5,
+                'industry-workflow.bakery-evidence.release-missing-qc.0001',
+            );
+            $this->fail('A bakery batch cannot be released without a quality-check reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $qualityDetails = $service->updateDetails(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $batch,
+            $bakeryOwner,
+            ['quality_check_reference' => 'BAKERY-QC-001'],
+            5,
+            'industry-workflow.bakery-evidence.quality-details.0001',
+        );
+        $released = $service->transition(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $qualityDetails,
+            $bakeryOwner,
+            'released',
+            6,
+            'industry-workflow.bakery-evidence.released.0001',
+        );
+
+        try {
+            $service->transition(
+                $bakeryWorkspace,
+                $bakeryBranch,
+                $released,
+                $bakeryOwner,
+                'sold',
+                7,
+                'industry-workflow.bakery-evidence.sold-missing.0001',
+            );
+            $this->fail('A bakery batch cannot be marked sold without a Store sales reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $saleDetails = $service->updateDetails(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $batch,
+            $bakeryOwner,
+            ['sale_reference' => 'STORE-SALE-BAKERY-001'],
+            7,
+            'industry-workflow.bakery-evidence.sale-details.0001',
+        );
+        $sold = $service->transition(
+            $bakeryWorkspace,
+            $bakeryBranch,
+            $saleDetails,
+            $bakeryOwner,
+            'sold',
+            8,
+            'industry-workflow.bakery-evidence.sold.0001',
+        );
+        $this->assertSame('sold', $sold->status);
+
+        try {
+            $service->updateDetails(
+                $bakeryWorkspace,
+                $bakeryBranch,
+                $batch,
+                $bakeryOwner,
+                ['quality_check_reference' => 'POST-SALE-MUTATION'],
+                9,
+                'industry-workflow.bakery-evidence.after-sale.0001',
+            );
+            $this->fail('A sold production batch is terminal and must not accept detail changes.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        [$recyclingOwner, $recyclingTenant, $recyclingWorkspace, $recyclingBranch] = $this->industryWorkspace('industrial.recycling');
+        $lot = $service->create($recyclingWorkspace, $recyclingBranch, $recyclingOwner, [
+            'record_type' => 'material_lot',
+            'title' => 'محموله کاغذ قابل‌بازیافت',
+            'idempotency_key' => 'industry-workflow.recycling-evidence.lot.0001',
+            'details' => [
+                'material_group' => 'paper',
+                'net_weight' => 250,
+                'weight_unit' => 'kg',
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $recyclingWorkspace,
+                $recyclingBranch,
+                $lot,
+                $recyclingOwner,
+                'weighed',
+                1,
+                'industry-workflow.recycling-evidence.weighed-missing.0001',
+            );
+            $this->fail('A recycling lot needs a weigh-ticket reference before weighing can be confirmed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $weighDetails = $service->updateDetails(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $lot,
+            $recyclingOwner,
+            ['weigh_ticket_reference' => 'WEIGH-TICKET-001'],
+            1,
+            'industry-workflow.recycling-evidence.weigh-details.0001',
+        );
+        $weighed = $service->transition(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $weighDetails,
+            $recyclingOwner,
+            'weighed',
+            2,
+            'industry-workflow.recycling-evidence.weighed.0001',
+        );
+
+        try {
+            $service->transition(
+                $recyclingWorkspace,
+                $recyclingBranch,
+                $weighed,
+                $recyclingOwner,
+                'graded',
+                3,
+                'industry-workflow.recycling-evidence.graded-missing.0001',
+            );
+            $this->fail('A recycling lot needs a quality grade before pricing.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $gradeDetails = $service->updateDetails(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $lot,
+            $recyclingOwner,
+            ['quality_grade' => 'A'],
+            3,
+            'industry-workflow.recycling-evidence.grade-details.0001',
+        );
+        $graded = $service->transition(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $gradeDetails,
+            $recyclingOwner,
+            'graded',
+            4,
+            'industry-workflow.recycling-evidence.graded.0001',
+        );
+
+        try {
+            $service->transition(
+                $recyclingWorkspace,
+                $recyclingBranch,
+                $graded,
+                $recyclingOwner,
+                'priced',
+                5,
+                'industry-workflow.recycling-evidence.priced-missing.0001',
+            );
+            $this->fail('A recycling lot needs an agreed rate before pricing is confirmed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $rateDetails = $service->updateDetails(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $lot,
+            $recyclingOwner,
+            ['agreed_rate' => 3.2],
+            5,
+            'industry-workflow.recycling-evidence.rate-details.0001',
+        );
+        $priced = $service->transition(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $rateDetails,
+            $recyclingOwner,
+            'priced',
+            6,
+            'industry-workflow.recycling-evidence.priced.0001',
+        );
+
+        try {
+            $service->transition(
+                $recyclingWorkspace,
+                $recyclingBranch,
+                $priced,
+                $recyclingOwner,
+                'settled',
+                7,
+                'industry-workflow.recycling-evidence.settled-missing.0001',
+            );
+            $this->fail('A recycling lot requires an external settlement reference and date before closure.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $settlementDetails = $service->updateDetails(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $lot,
+            $recyclingOwner,
+            [
+                'settlement_reference' => 'EXTERNAL-SETTLEMENT-001',
+                'settled_on' => '2027-01-20',
+            ],
+            7,
+            'industry-workflow.recycling-evidence.settlement-details.0001',
+        );
+        $settled = $service->transition(
+            $recyclingWorkspace,
+            $recyclingBranch,
+            $settlementDetails,
+            $recyclingOwner,
+            'settled',
+            8,
+            'industry-workflow.recycling-evidence.settled.0001',
+        );
+        $this->assertSame('settled', $settled->status);
+
+        try {
+            $service->updateDetails(
+                $recyclingWorkspace,
+                $recyclingBranch,
+                $lot,
+                $recyclingOwner,
+                ['agreed_rate' => 4.5],
+                9,
+                'industry-workflow.recycling-evidence.after-settlement.0001',
+            );
+            $this->fail('A settled recycling lot is terminal and must not accept detail changes.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 18);
+    }
+
+    public function test_wood_mdf_job_requires_order_approval_material_and_quality_evidence_through_delivery(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.wood_mdf');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $job = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'production_job',
+            'title' => 'سفارش ساخت کابینت',
+            'idempotency_key' => 'industry-workflow.wood-mdf.lifecycle.create.0001',
+            'details' => [
+                'board_material' => 'MDF',
+                'thickness_mm' => 18,
+                'length_mm' => 2440,
+                'width_mm' => 1220,
+                'sheet_count' => 12,
+                'material_grade' => 'MR',
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $job,
+                $owner,
+                'measured',
+                1,
+                'industry-workflow.wood-mdf.measured-missing.0001',
+            );
+            $this->fail('A measured MDF job requires an external work-order reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $workOrder = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            ['work_order_reference' => 'WOOD-WORK-ORDER-001'],
+            1,
+            'industry-workflow.wood-mdf.work-order.0001',
+        );
+        $measured = $service->transition(
+            $workspace,
+            $branch,
+            $workOrder,
+            $owner,
+            'measured',
+            2,
+            'industry-workflow.wood-mdf.measured.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $measured,
+                $owner,
+                'planned',
+                3,
+                'industry-workflow.wood-mdf.planned-missing.0001',
+            );
+            $this->fail('Production planning requires a formula reference and estimated waste percentage.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $plannedDetails = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            ['formula_reference' => 'WOOD-FORMULA-001', 'waste_percent' => 8],
+            3,
+            'industry-workflow.wood-mdf.planning-evidence.0001',
+        );
+        $planned = $service->transition(
+            $workspace,
+            $branch,
+            $plannedDetails,
+            $owner,
+            'planned',
+            4,
+            'industry-workflow.wood-mdf.planned.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $planned,
+                $owner,
+                'quoted',
+                5,
+                'industry-workflow.wood-mdf.quoted-missing.0001',
+            );
+            $this->fail('A customer quotation must have a traceable reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $quotation = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            ['quotation_reference' => 'WOOD-QUOTE-001'],
+            5,
+            'industry-workflow.wood-mdf.quotation.0001',
+        );
+        $quoted = $service->transition(
+            $workspace,
+            $branch,
+            $quotation,
+            $owner,
+            'quoted',
+            6,
+            'industry-workflow.wood-mdf.quoted.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $quoted,
+                $owner,
+                'approved',
+                7,
+                'industry-workflow.wood-mdf.approved-missing.0001',
+            );
+            $this->fail('Production cannot be approved without customer approval evidence.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $approval = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            ['customer_approval_reference' => 'WOOD-APPROVAL-001'],
+            7,
+            'industry-workflow.wood-mdf.customer-approval.0001',
+        );
+        $approved = $service->transition(
+            $workspace,
+            $branch,
+            $approval,
+            $owner,
+            'approved',
+            8,
+            'industry-workflow.wood-mdf.approved.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $approved,
+                $owner,
+                'in_production',
+                9,
+                'industry-workflow.wood-mdf.production-missing.0001',
+            );
+            $this->fail('Starting production requires a material issue reference from the inventory process.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $materialIssue = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            ['material_issue_reference' => 'INVENTORY-ISSUE-001'],
+            9,
+            'industry-workflow.wood-mdf.material-issue.0001',
+        );
+        $inProduction = $service->transition(
+            $workspace,
+            $branch,
+            $materialIssue,
+            $owner,
+            'in_production',
+            10,
+            'industry-workflow.wood-mdf.in-production.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $inProduction,
+                $owner,
+                'assembled',
+                11,
+                'industry-workflow.wood-mdf.assembled-missing.0001',
+            );
+            $this->fail('Assembly completion requires assembly notes and quality-check evidence.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $assembly = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            [
+                'assembly_notes' => 'مونتاژ مطابق سفارش انجام شد',
+                'quality_check_reference' => 'WOOD-QC-001',
+            ],
+            11,
+            'industry-workflow.wood-mdf.assembly-evidence.0001',
+        );
+        $assembled = $service->transition(
+            $workspace,
+            $branch,
+            $assembly,
+            $owner,
+            'assembled',
+            12,
+            'industry-workflow.wood-mdf.assembled.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $assembled,
+                $owner,
+                'delivered',
+                13,
+                'industry-workflow.wood-mdf.delivered-missing.0001',
+            );
+            $this->fail('Delivery requires a customer handover reference and date.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $handover = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            [
+                'delivery_reference' => 'WOOD-HANDOVER-001',
+                'delivery_date' => '2027-01-22',
+            ],
+            13,
+            'industry-workflow.wood-mdf.delivery-evidence.0001',
+        );
+        $delivered = $service->transition(
+            $workspace,
+            $branch,
+            $handover,
+            $owner,
+            'delivered',
+            14,
+            'industry-workflow.wood-mdf.delivered.0001',
+        );
+
+        $this->assertSame('delivered', $delivered->status);
+        $this->assertSame(15, (int) $delivered->revision);
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 15);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $job,
+                $owner,
+                ['assembly_notes' => 'تغییر پس از تحویل'],
+                15,
+                'industry-workflow.wood-mdf.after-delivery.0001',
+            );
+            $this->fail('A delivered MDF job is terminal and must not accept detail changes.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+    }
+
+    public function test_sports_medical_and_beauty_workflows_require_their_operational_evidence(): void
+    {
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        [$sportOwner, $sportTenant, $sportWorkspace, $sportBranch] = $this->industryWorkspace('commercial.sports_facility');
+        $membership = $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+            'record_type' => 'membership',
+            'title' => 'عضویت فصل جدید',
+            'idempotency_key' => 'industry-workflow.sport-evidence.membership.0001',
+            'details' => [
+                'plan_name' => 'عضویت سالانه',
+                'start_date' => '2027-01-01',
+                'end_date' => '2027-12-31',
+                'sessions_included' => 24,
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $sportWorkspace,
+                $sportBranch,
+                $membership,
+                $sportOwner,
+                'active',
+                1,
+                'industry-workflow.sport-evidence.membership-active-missing.0001',
+            );
+            $this->fail('A sports membership cannot be activated without a member reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $membershipDetails = $service->updateDetails(
+            $sportWorkspace,
+            $sportBranch,
+            $membership,
+            $sportOwner,
+            ['member_reference' => 'SPORT-MEMBER-001'],
+            1,
+            'industry-workflow.sport-evidence.member-reference.0001',
+        );
+        $activeMembership = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $membershipDetails,
+            $sportOwner,
+            'active',
+            2,
+            'industry-workflow.sport-evidence.membership-active.0001',
+        );
+        $this->assertSame('active', $activeMembership->status);
+
+        $booking = $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+            'record_type' => 'facility_booking',
+            'title' => 'رزرو کلاس گروهی',
+            'idempotency_key' => 'industry-workflow.sport-evidence.booking.0001',
+            'details' => [
+                'facility_name' => 'سالن شماره یک',
+                'instructor_name' => 'مربی نمونه',
+                'capacity' => 20,
+                'scheduled_at' => '2027-01-20 10:00:00',
+                'duration_minutes' => 60,
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $sportWorkspace,
+                $sportBranch,
+                $booking,
+                $sportOwner,
+                'confirmed',
+                1,
+                'industry-workflow.sport-evidence.booking-confirm-missing.0001',
+            );
+            $this->fail('A facility booking requires a booking reference before confirmation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $bookingDetails = $service->updateDetails(
+            $sportWorkspace,
+            $sportBranch,
+            $booking,
+            $sportOwner,
+            ['booking_reference' => 'SPORT-BOOKING-001'],
+            1,
+            'industry-workflow.sport-evidence.booking-reference.0001',
+        );
+        $confirmedBooking = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $bookingDetails,
+            $sportOwner,
+            'confirmed',
+            2,
+            'industry-workflow.sport-evidence.booking-confirmed.0001',
+        );
+
+        try {
+            $service->transition(
+                $sportWorkspace,
+                $sportBranch,
+                $confirmedBooking,
+                $sportOwner,
+                'checked_in',
+                3,
+                'industry-workflow.sport-evidence.booking-checkin-missing.0001',
+            );
+            $this->fail('Sports attendance requires an attendance reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $attendance = $service->updateDetails(
+            $sportWorkspace,
+            $sportBranch,
+            $booking,
+            $sportOwner,
+            ['attendance_reference' => 'SPORT-ATTENDANCE-001'],
+            3,
+            'industry-workflow.sport-evidence.attendance-reference.0001',
+        );
+        $checkedInBooking = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $attendance,
+            $sportOwner,
+            'checked_in',
+            4,
+            'industry-workflow.sport-evidence.booking-checked-in.0001',
+        );
+        $completedBooking = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $checkedInBooking,
+            $sportOwner,
+            'completed',
+            5,
+            'industry-workflow.sport-evidence.booking-completed.0001',
+        );
+        $this->assertSame('completed', $completedBooking->status);
+
+        [$medicalOwner, $medicalTenant, $medicalWorkspace, $medicalBranch] = $this->industryWorkspace('commercial.medical_practice');
+        $appointment = $service->create($medicalWorkspace, $medicalBranch, $medicalOwner, [
+            'record_type' => 'appointment',
+            'idempotency_key' => 'industry-workflow.medical-evidence.appointment.0001',
+            'details' => [
+                'patient_reference' => '1f48be8e-6b13-4f90-bd65-bb20750c8f11',
+                'practitioner' => 'ارائه‌دهنده نمونه',
+                'appointment_type' => 'اداری',
+                'scheduled_at' => '2027-01-20 11:00:00',
+                'duration_minutes' => 20,
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $medicalWorkspace,
+                $medicalBranch,
+                $appointment,
+                $medicalOwner,
+                'confirmed',
+                1,
+                'industry-workflow.medical-evidence.confirm-missing.0001',
+            );
+            $this->fail('A medical administrative appointment requires a confirmation reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $medicalConfirmation = $service->updateDetails(
+            $medicalWorkspace,
+            $medicalBranch,
+            $appointment,
+            $medicalOwner,
+            ['confirmation_reference' => 'MEDICAL-CONFIRM-001'],
+            1,
+            'industry-workflow.medical-evidence.confirmation.0001',
+        );
+        $confirmedAppointment = $service->transition(
+            $medicalWorkspace,
+            $medicalBranch,
+            $medicalConfirmation,
+            $medicalOwner,
+            'confirmed',
+            2,
+            'industry-workflow.medical-evidence.confirmed.0001',
+        );
+
+        try {
+            $service->transition(
+                $medicalWorkspace,
+                $medicalBranch,
+                $confirmedAppointment,
+                $medicalOwner,
+                'checked_in',
+                3,
+                'industry-workflow.medical-evidence.checkin-missing.0001',
+            );
+            $this->fail('Medical appointment check-in requires an administrative attendance reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $medicalAttendance = $service->updateDetails(
+            $medicalWorkspace,
+            $medicalBranch,
+            $appointment,
+            $medicalOwner,
+            ['attendance_reference' => 'MEDICAL-ATTENDANCE-001'],
+            3,
+            'industry-workflow.medical-evidence.attendance.0001',
+        );
+        $checkedInAppointment = $service->transition(
+            $medicalWorkspace,
+            $medicalBranch,
+            $medicalAttendance,
+            $medicalOwner,
+            'checked_in',
+            4,
+            'industry-workflow.medical-evidence.checked-in.0001',
+        );
+        $completedAppointment = $service->transition(
+            $medicalWorkspace,
+            $medicalBranch,
+            $checkedInAppointment,
+            $medicalOwner,
+            'completed',
+            5,
+            'industry-workflow.medical-evidence.completed.0001',
+        );
+        $this->assertSame('completed', $completedAppointment->status);
+        $this->assertSame('نوبت اداری', $completedAppointment->title);
+        $this->assertNull($completedAppointment->contact_name);
+        $this->assertNull($completedAppointment->contact_phone);
+
+        [$beautyOwner, $beautyTenant, $beautyWorkspace, $beautyBranch] = $this->industryWorkspace('commercial.beauty_clinic');
+        $beautyAppointment = $service->create($beautyWorkspace, $beautyBranch, $beautyOwner, [
+            'record_type' => 'appointment',
+            'title' => 'رزرو خدمت زیبایی',
+            'idempotency_key' => 'industry-workflow.beauty-evidence.appointment.0001',
+            'details' => [
+                'service_name' => 'خدمت نمونه',
+                'specialist_name' => 'کارشناس نمونه',
+                'room_name' => 'اتاق شماره یک',
+                'scheduled_at' => '2027-01-20 12:00:00',
+                'duration_minutes' => 45,
+            ],
+        ]);
+        $beautyConfirmed = $service->transition(
+            $beautyWorkspace,
+            $beautyBranch,
+            $beautyAppointment,
+            $beautyOwner,
+            'confirmed',
+            1,
+            'industry-workflow.beauty-evidence.confirmed.0001',
+        );
+        $beautyCheckedIn = $service->transition(
+            $beautyWorkspace,
+            $beautyBranch,
+            $beautyConfirmed,
+            $beautyOwner,
+            'checked_in',
+            2,
+            'industry-workflow.beauty-evidence.checked-in.0001',
+        );
+
+        try {
+            $service->transition(
+                $beautyWorkspace,
+                $beautyBranch,
+                $beautyCheckedIn,
+                $beautyOwner,
+                'in_service',
+                3,
+                'industry-workflow.beauty-evidence.in-service-missing.0001',
+            );
+            $this->fail('A beauty-clinic service cannot start without a consent reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $consent = $service->updateDetails(
+            $beautyWorkspace,
+            $beautyBranch,
+            $beautyAppointment,
+            $beautyOwner,
+            ['consent_reference' => 'BEAUTY-CONSENT-001'],
+            3,
+            'industry-workflow.beauty-evidence.consent.0001',
+        );
+        $inService = $service->transition(
+            $beautyWorkspace,
+            $beautyBranch,
+            $consent,
+            $beautyOwner,
+            'in_service',
+            4,
+            'industry-workflow.beauty-evidence.in-service.0001',
+        );
+
+        try {
+            $service->transition(
+                $beautyWorkspace,
+                $beautyBranch,
+                $inService,
+                $beautyOwner,
+                'completed',
+                5,
+                'industry-workflow.beauty-evidence.completed-missing.0001',
+            );
+            $this->fail('A beauty-clinic service requires completion evidence.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $completion = $service->updateDetails(
+            $beautyWorkspace,
+            $beautyBranch,
+            $beautyAppointment,
+            $beautyOwner,
+            ['service_completion_reference' => 'BEAUTY-COMPLETION-001'],
+            5,
+            'industry-workflow.beauty-evidence.completion.0001',
+        );
+        $completedBeauty = $service->transition(
+            $beautyWorkspace,
+            $beautyBranch,
+            $completion,
+            $beautyOwner,
+            'completed',
+            6,
+            'industry-workflow.beauty-evidence.completed.0001',
+        );
+        $this->assertSame('completed', $completedBeauty->status);
+        $this->assertDatabaseCount('industry_workflow_items', 4);
+        $this->assertDatabaseCount('industry_workflow_events', 22);
+    }
+
+    public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم',
+            'code' => 'BRANCH-SECOND',
+            'is_main' => false,
+        ]);
+
+        $data = $this->autoServiceCaseData('industry-workflow.cross-branch-idempotency.0001');
+        $first = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $data,
+        );
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $otherBranch,
+                $owner,
+                $data,
+            );
+            $this->fail('A create idempotency key must be bound to the branch where the first record was created.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $first->getKey(),
+            'branch_id' => $branch->getKey(),
+            'status' => 'received',
+        ]);
+    }
+
+    public function test_transition_idempotency_key_cannot_replay_against_another_item(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $first = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.first-item.0001'),
+        );
+        $secondData = $this->autoServiceCaseData('industry-workflow.second-item.0001');
+        $secondData['title'] = 'سرویس دوم';
+        $second = $service->create($workspace, $branch, $owner, $secondData);
+
+        $key = 'industry-workflow.transition.cross-item.0001';
+        $service->transition($workspace, $branch, $first, $owner, 'inspection', 1, $key, 'بازبینی');
+        try {
+            $service->transition($workspace, $branch, $second, $owner, 'inspection', 1, $key, 'بازبینی');
+            $this->fail('A transition idempotency key must be bound to its workflow item.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $first->getKey(),
+            'status' => 'inspection',
+            'revision' => 2,
+        ]);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $second->getKey(),
+            'status' => 'received',
+            'revision' => 1,
+        ]);
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 3);
+    }
+
+    public function test_workspace_member_can_view_but_cannot_create_specialist_workflow_items(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $member = User::factory()->create();
+
+        $tenant->users()->attach($member->getKey(), ['role' => 'member', 'status' => 'active']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $member->getKey(), 'employee');
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.read-only-owner-item.0001'),
+        );
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-workflows/index')
+                ->where('canManage', false)
+                ->where('items.0.editableDetails', [])
+            );
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.industry-workflows.items.update-details', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'item' => $item->getKey(),
+            ]), [
+                'revision' => 1,
+                'idempotency_key' => 'industry-workflow.read-only-member.update.0001',
+                'details' => ['inspection_summary' => 'تغییر غیرمجاز'],
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.store', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]), $this->autoServiceCaseData('industry-workflow.read-only-member.0001'))
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+    }
+
+    public function test_workspace_member_without_active_branch_membership_cannot_read_workflow(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $unassignedMember = User::factory()->create();
+
+        $tenant->users()->attach($unassignedMember->getKey(), [
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $workspace->users()->attach($unassignedMember->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($unassignedMember)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
+    }
+
+    public function test_branch_viewer_cannot_mutate_even_with_workspace_manager_role(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $viewer = User::factory()->create();
+
+        $tenant->users()->attach($viewer->getKey(), ['role' => 'member', 'status' => 'active']);
+        $workspace->users()->attach($viewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $viewer->getKey(), 'viewer');
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.branch-viewer.owner-item.0001'),
+        );
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-workflows/index')
+                ->where('canManage', false)
+                ->where('items.0.editableDetails', [])
+            );
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->updateDetails(
+                $workspace,
+                $branch,
+                $item,
+                $viewer,
+                ['inspection_summary' => 'تغییر غیرمجاز'],
+                1,
+                'industry-workflow.branch-viewer.update.0001',
+            );
+            $this->fail('A branch viewer must not update workflow details even when its Workspace role is manager.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $item->getKey(),
+                'revision' => 1,
+            ]);
+        }
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $branch,
+                $viewer,
+                $this->autoServiceCaseData('industry-workflow.branch-viewer.0001'),
+            );
+            $this->fail('A branch viewer must not create a workflow item even when its Workspace role is manager.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('industry_workflow_items', 1);
+            $this->assertDatabaseCount('industry_workflow_events', 1);
+        }
+    }
+
+    public function test_retail_profile_rejects_record_types_from_another_trade(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.clothing');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $readModel = $service->pageData($workspace, $branch, $owner);
+
+        $this->assertSame(
+            ['item_specification', 'special_order'],
+            array_column($readModel['definition']['recordTypes'], 'key'),
+        );
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'auto_part',
+                'title' => 'قطعه خودرو خارج از صنف پوشاک',
+                'idempotency_key' => 'industry-workflow.clothing-forbidden-auto-part.0001',
+                'details' => [],
+            ]);
+            $this->fail('A clothing Workspace must not create an automotive-parts workflow record.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('record_type', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
+    }
+
+    public function test_retail_and_contracting_profiles_create_their_specialized_records(): void
+    {
+        [$retailOwner, $retailTenant, $retailWorkspace, $retailBranch] = $this->industryWorkspace('commercial.iron');
+        $retailItem = app(WorkspaceIndustryWorkflowService::class)->create(
+            $retailWorkspace,
+            $retailBranch,
+            $retailOwner,
+            [
+                'record_type' => 'item_specification',
+                'title' => 'مشخصات کالای فروشگاهی',
+                'idempotency_key' => 'industry-workflow.retail-item.0000001',
+                'details' => [
+                    'sku_reference' => 'SKU-CAKE-001',
+                    'brand' => 'برند نمونه',
+                    'variant' => 'بسته‌بندی متوسط',
+                    'unit' => 'بسته',
+                    'expires_on' => '2027-06-30',
+                ],
+            ],
+        );
+
+        $this->assertSame('retail_trade', $retailItem->domain_key);
+        $this->assertSame('item_specification', $retailItem->record_type);
+        $this->assertSame('SKU-CAKE-001', $retailItem->details['sku_reference']);
+
+        [$projectOwner, $projectTenant, $projectWorkspace, $projectBranch] = $this->industryWorkspace('contracting.company');
+        $contract = app(WorkspaceIndustryWorkflowService::class)->create(
+            $projectWorkspace,
+            $projectBranch,
+            $projectOwner,
+            [
+                'record_type' => 'contract_record',
+                'title' => 'پیمان نمونه',
+                'idempotency_key' => 'industry-workflow.contract.0000001',
+                'details' => [
+                    'contract_reference' => 'CTR-2026-001',
+                    'contract_type' => 'پیمان اجرایی',
+                    'progress_percent' => 25,
+                    'valuation_reference' => 'VAL-001',
+                    'approval_reference' => 'APP-001',
+                ],
+            ],
+        );
+
+        $this->assertSame('contracting_projects', $contract->domain_key);
+        $this->assertSame('draft', $contract->status);
+        $this->assertSame('VAL-001', $contract->details['valuation_reference']);
+    }
+
+    public function test_currency_service_rejects_base_amount_currency_and_settlement_fields(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.currency_exchange');
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $branch,
+                $owner,
+                [
+                    'record_type' => 'exchange_service_case',
+                    'title' => 'درخواست بررسی خدمات ارزی',
+                    'amount' => '1000.0000',
+                    'currency' => 'EUR',
+                    'idempotency_key' => 'industry-workflow.currency-prohibited.0001',
+                    'details' => [
+                        'service_reference' => 'FX-CASE-001',
+                        'requested_service' => 'information',
+                        'compliance_reference' => 'COMPLIANCE-REVIEW-001',
+                    ],
+                ],
+            );
+            $this->fail('Currency exchange administrative cases must not accept transaction amounts or currencies.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+            $this->assertArrayHasKey('currency', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
+
+        $record = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            [
+                'record_type' => 'exchange_service_case',
+                'title' => 'پرونده اداری ارجاع به ارائه‌دهنده مجاز',
+                'idempotency_key' => 'industry-workflow.currency-admin-only.0002',
+                'details' => [
+                    'service_reference' => 'FX-CASE-002',
+                    'requested_service' => 'licensed_provider_referral',
+                    'compliance_reference' => 'COMPLIANCE-REVIEW-002',
+                    'provider_reference' => 'LICENSED-PROVIDER-REF-01',
+                ],
+            ],
+        );
+
+        $this->assertNull($record->quantity);
+        $this->assertNull($record->unit);
+        $this->assertNull($record->amount);
+        $this->assertNull($record->currency);
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+    }
+
+    public function test_food_retail_print_hvac_catering_and_tannery_profiles_create_domain_records(): void
+    {
+        [$foodOwner, $foodTenant, $foodWorkspace, $foodBranch] = $this->industryWorkspace('commercial.produce_market');
+        $food = app(WorkspaceIndustryWorkflowService::class)->create(
+            $foodWorkspace,
+            $foodBranch,
+            $foodOwner,
+            [
+                'record_type' => 'food_lot',
+                'title' => 'محموله میوه فصلی',
+                'idempotency_key' => 'industry-workflow.food-lot.0000001',
+                'details' => [
+                    'product_reference' => 'STORE-PRODUCE-001',
+                    'lot_reference' => 'LOT-2026-001',
+                    'received_on' => '2026-12-20',
+                    'expires_on' => '2026-12-28',
+                    'quantity_received' => 80,
+                    'unit' => 'kg',
+                ],
+            ],
+        );
+        $this->assertSame('food_retail', $food->domain_key);
+        $this->assertSame('received', $food->status);
+
+        [$printOwner, $printTenant, $printWorkspace, $printBranch] = $this->industryWorkspace('commercial.print_copy_center');
+        $print = app(WorkspaceIndustryWorkflowService::class)->create(
+            $printWorkspace,
+            $printBranch,
+            $printOwner,
+            [
+                'record_type' => 'print_job',
+                'title' => 'سفارش چاپ بروشور',
+                'idempotency_key' => 'industry-workflow.print-job.0000001',
+                'details' => [
+                    'print_product' => 'بروشور',
+                    'paper_size' => 'A4',
+                    'color_mode' => 'color',
+                    'page_count' => 4,
+                    'copy_count' => 250,
+                ],
+            ],
+        );
+        $this->assertSame('print_service', $print->domain_key);
+
+        [$hvacOwner, $hvacTenant, $hvacWorkspace, $hvacBranch] = $this->industryWorkspace('commercial.heating_cooling');
+        $hvac = app(WorkspaceIndustryWorkflowService::class)->create(
+            $hvacWorkspace,
+            $hvacBranch,
+            $hvacOwner,
+            [
+                'record_type' => 'service_order',
+                'title' => 'بازدید دوره‌ای سامانه تهویه',
+                'idempotency_key' => 'industry-workflow.hvac.0000001',
+                'details' => [
+                    'equipment_category' => 'سامانه تهویه',
+                    'equipment_reference' => 'HVAC-SITE-001',
+                    'service_summary' => 'درخواست بازدید و ثبت گزارش خدمات',
+                ],
+            ],
+        );
+        $this->assertSame('hvac_service', $hvac->domain_key);
+
+        [$cateringOwner, $cateringTenant, $cateringWorkspace, $cateringBranch] = $this->industryWorkspace('commercial.catering');
+        $catering = app(WorkspaceIndustryWorkflowService::class)->create(
+            $cateringWorkspace,
+            $cateringBranch,
+            $cateringOwner,
+            [
+                'record_type' => 'catering_order',
+                'title' => 'سفارش پذیرایی رویداد',
+                'idempotency_key' => 'industry-workflow.catering.0000001',
+                'details' => [
+                    'event_reference' => 'EVENT-2026-001',
+                    'event_date' => '2027-01-15',
+                    'guest_count' => 120,
+                    'menu_reference' => 'MENU-001',
+                ],
+            ],
+        );
+        $this->assertSame('catering_service', $catering->domain_key);
+
+        [$tanneryOwner, $tanneryTenant, $tanneryWorkspace, $tanneryBranch] = $this->industryWorkspace('industrial.tannery');
+        $tannery = app(WorkspaceIndustryWorkflowService::class)->create(
+            $tanneryWorkspace,
+            $tanneryBranch,
+            $tanneryOwner,
+            [
+                'record_type' => 'production_job',
+                'title' => 'سفارش تولید سری چرم',
+                'idempotency_key' => 'industry-workflow.tannery.0000001',
+                'details' => [
+                    'product_name' => 'محصول چرمی',
+                    'planned_quantity' => 300,
+                    'unit' => 'قطعه',
+                ],
+            ],
+        );
+        $this->assertSame('general_manufacturing', $tannery->domain_key);
+    }
+
+    public function test_medical_workflow_exposes_administration_only_without_clinical_data_fields(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
+
+        $payload = app(WorkspaceIndustryWorkflowService::class)->pageData($workspace, $branch, $owner);
+
+        $this->assertSame('medical_practice', $payload['definition']['key']);
+        $this->assertSame('administrative_only', $payload['definition']['privacyMode']);
+        $this->assertSame(['appointment'], array_column($payload['definition']['recordTypes'], 'key'));
+        $fieldKeys = array_column($payload['definition']['recordTypes'][0]['fields'], 'key');
+        $this->assertContains('practitioner', $fieldKeys);
+        $this->assertContains('scheduled_at', $fieldKeys);
+        $this->assertNotContains('diagnosis', $fieldKeys);
+        $this->assertNotContains('prescription', $fieldKeys);
+        $this->assertNotContains('clinical_notes', $fieldKeys);
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $branch,
+                $owner,
+                [
+                    'record_type' => 'appointment',
+                    'title' => 'نوبت اداری',
+                    'contact_name' => 'نام مراجعه‌کننده نباید ذخیره شود',
+                    'contact_phone' => '+491234567',
+                    'idempotency_key' => 'industry-workflow.medical-privacy.0001',
+                    'details' => [
+                        'practitioner' => 'پزشک نمونه',
+                        'appointment_type' => 'پیگیری اداری',
+                        'scheduled_at' => '2027-01-15 10:00:00',
+                        'duration_minutes' => 20,
+                    ],
+                ],
+            );
+            $this->fail('Medical appointment records must not collect direct patient contact fields.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('contact_name', $exception->errors());
+            $this->assertArrayHasKey('contact_phone', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
+    }
+
+    public function test_medical_appointment_can_be_created_through_the_http_route_without_patient_contact_fields(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.store', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]), [
+                'record_type' => 'appointment',
+                'idempotency_key' => 'industry-workflow.medical-http.0001',
+                'details' => [
+                    'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
+                    'practitioner' => 'ارائه‌دهنده نمونه',
+                    'appointment_type' => 'مشاوره',
+                    'scheduled_at' => '2027-01-15 13:30:00',
+                    'duration_minutes' => 20,
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-workflow-created')
+            ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
+        $item = IndustryWorkflowItem::query()->firstOrFail();
+        $this->assertSame('نوبت اداری', $item->title);
+        $this->assertNull($item->contact_name);
+        $this->assertNull($item->contact_phone);
+        $this->assertSame('e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631', $item->details['patient_reference']);
+        $this->assertSame('مشاوره', $item->details['appointment_type']);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+    }
+
+    public function test_medical_appointment_http_route_rejects_unlisted_appointment_types(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.store', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]), [
+                'record_type' => 'appointment',
+                'idempotency_key' => 'industry-workflow.medical-invalid-kind.0001',
+                'details' => [
+                    'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
+                    'practitioner' => 'ارائه‌دهنده نمونه',
+                    'appointment_type' => 'متن آزاد بالینی',
+                    'scheduled_at' => '2027-01-15 14:30:00',
+                    'duration_minutes' => 20,
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('details.appointment_type');
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
+    }
+
+    public function test_medical_appointment_transition_rejects_free_form_notes_at_http_and_service_boundaries(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        $item = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'appointment',
+            'idempotency_key' => 'industry-workflow.medical-transition-note.0001',
+            'details' => [
+                'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
+                'practitioner' => 'ارائه‌دهنده نمونه',
+                'appointment_type' => 'مشاوره',
+                'scheduled_at' => '2027-01-15 10:30:00',
+                'duration_minutes' => 20,
+            ],
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-workflows.items.transition', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'item' => $item->getKey(),
+            ]), [
+                'to_status' => 'confirmed',
+                'revision' => 1,
+                'idempotency_key' => 'industry-workflow.medical-http-note.0001',
+                'reason' => 'free-form clinical notes are not allowed',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('reason');
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $item,
+                $owner,
+                'confirmed',
+                1,
+                'industry-workflow.medical-service-note.0001',
+                'free-form clinical notes are not allowed',
+            );
+            $this->fail('The service boundary must reject medical appointment transition notes.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reason', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $item->getKey(),
+            'status' => 'scheduled',
+            'revision' => 1,
+        ]);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+    }
+
+    public function test_medical_appointment_uses_a_generic_title_and_rejects_personal_contact_fields(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.medical_practice');
+
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            [
+                'record_type' => 'appointment',
+                'idempotency_key' => 'industry-workflow.medical-admin.0001',
+                'details' => [
+                    'patient_reference' => 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631',
+                    'practitioner' => 'ارائه‌دهنده نمونه',
+                    'appointment_type' => 'مشاوره',
+                    'scheduled_at' => '2027-01-15 10:30:00',
+                    'duration_minutes' => 20,
+                ],
+            ],
+        );
+
+        $this->assertSame('نوبت اداری', $item->title);
+        $this->assertNull($item->contact_name);
+        $this->assertNull($item->contact_phone);
+        $this->assertSame('e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631', $item->details['patient_reference']);
+        $this->assertArrayNotHasKey('diagnosis', $item->details);
+        $this->assertArrayNotHasKey('prescription', $item->details);
+        $this->assertSame(
+            ['مشاوره', 'پیگیری', 'اداری', 'سایر'],
+            \App\Support\IndustryWorkflows\IndustryWorkflowCatalog::forRecordType('medical_practice', 'appointment')['fields']['appointment_type']['options'],
+        );
+
+        $readModel = app(WorkspaceIndustryWorkflowService::class)->pageData($workspace, $branch, $owner);
+        $this->assertSame('administrative_only', $readModel['definition']['privacyMode']);
+        $appointmentOptions = collect($readModel['definition']['recordTypes'][0]['fields'])
+            ->firstWhere('key', 'appointment_type')['options'] ?? [];
+        $this->assertSame(
+            [
+                ['value' => 'مشاوره', 'label' => 'مشاوره'],
+                ['value' => 'پیگیری', 'label' => 'پیگیری'],
+                ['value' => 'اداری', 'label' => 'امور اداری'],
+                ['value' => 'سایر', 'label' => 'سایر'],
+            ],
+            $appointmentOptions,
+        );
+        $this->assertSame('نوبت اداری', $readModel['items'][0]['title']);
+        $this->assertNull($readModel['items'][0]['contactName']);
+        $this->assertNull($readModel['items'][0]['contactPhone']);
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->transition(
+                $workspace,
+                $branch,
+                $item,
+                $owner,
+                'confirmed',
+                1,
+                'industry-workflow.medical-free-note.0003',
+                'شرح تشخیص و اطلاعات بالینی',
+            );
+            $this->fail('Free-form transition notes are not allowed in administrative medical workflows.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reason', $exception->errors());
+        }
+
+        $this->assertSame('scheduled', $item->fresh()->status);
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $branch,
+                $owner,
+                [
+                    'record_type' => 'appointment',
+                    'title' => 'تشخیص یا نام مراجعه‌کننده',
+                    'contact_name' => 'نام مراجعه‌کننده',
+                    'contact_phone' => '+491234567',
+                    'idempotency_key' => 'industry-workflow.medical-privacy.0002',
+                    'details' => [
+                        'practitioner' => 'ارائه‌دهنده نمونه',
+                        'appointment_type' => 'مشاوره',
+                        'scheduled_at' => '2027-01-15 11:00:00',
+                        'duration_minutes' => 20,
+                    ],
+                ],
+            );
+            $this->fail('Free-form patient-identifying or clinical titles are prohibited.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('title', $exception->errors());
+            $this->assertArrayHasKey('contact_name', $exception->errors());
+            $this->assertArrayHasKey('contact_phone', $exception->errors());
+        }
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create(
+                $workspace,
+                $branch,
+                $owner,
+                [
+                    'record_type' => 'appointment',
+                    'idempotency_key' => 'industry-workflow.medical-opaque-reference.0004',
+                    'details' => [
+                        'patient_reference' => 'John Smith',
+                        'practitioner' => 'ارائه‌دهنده نمونه',
+                        'appointment_type' => 'مشاوره',
+                        'scheduled_at' => '2027-01-15 12:00:00',
+                        'duration_minutes' => 20,
+                    ],
+                ],
+            );
+            $this->fail('The patient reference must remain a non-identifying opaque reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.patient_reference', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
+    }
+
+    public function test_requested_specialist_domains_accept_their_profile_specific_payloads(): void
+    {
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $cases = [
+            [
+                'commercial.sports_facility',
+                'membership',
+                'عضویت فصل جدید',
+                [
+                    'plan_name' => 'عضویت سالانه',
+                    'start_date' => '2027-01-01',
+                    'end_date' => '2027-12-31',
+                    'sessions_included' => 24,
+                ],
+                'pending',
+            ],
+            [
+                'commercial.beauty_clinic',
+                'appointment',
+                'رزرو خدمت زیبایی',
+                [
+                    'service_name' => 'خدمت نمونه',
+                    'specialist_name' => 'کارشناس نمونه',
+                    'room_name' => 'اتاق یک',
+                    'scheduled_at' => '2027-01-12 10:00:00',
+                    'duration_minutes' => 45,
+                ],
+                'scheduled',
+            ],
+            [
+                'industrial.bakery_grains',
+                'production_batch',
+                'بچ تولید نان',
+                [
+                    'product_name' => 'نان روزانه',
+                    'planned_quantity' => 100,
+                    'actual_quantity' => 96,
+                    'waste_quantity' => 4,
+                    'unit' => 'kg',
+                    'production_date' => '2027-01-12',
+                    'best_before' => '2027-01-14',
+                ],
+                'planned',
+            ],
+            [
+                'industrial.recycling',
+                'material_lot',
+                'محموله کاغذ',
+                [
+                    'material_group' => 'paper',
+                    'source_reference' => 'SUPPLIER-REF-01',
+                    'net_weight' => 250,
+                    'weight_unit' => 'kg',
+                    'quality_grade' => 'A',
+                    'agreed_rate' => 3.2,
+                ],
+                'received',
+            ],
+            [
+                'commercial.insurance_agency',
+                'policy_record',
+                'پرونده اداری بیمه',
+                [
+                    'insurer_name' => 'بیمه نمونه',
+                    'policy_type' => 'مسئولیت',
+                    'policy_reference' => 'POLICY-REF-01',
+                    'effective_date' => '2027-01-01',
+                    'expires_on' => '2027-12-31',
+                    'premium_amount' => 1200,
+                    'commission_amount' => 80,
+                    'renewal_due_on' => '2027-12-01',
+                ],
+                'lead',
+            ],
+            [
+                'industrial.wood_mdf',
+                'production_job',
+                'سفارش ساخت MDF',
+                [
+                    'board_material' => 'MDF',
+                    'thickness_mm' => 18,
+                    'length_mm' => 2440,
+                    'width_mm' => 1220,
+                    'sheet_count' => 12,
+                    'waste_percent' => 8,
+                    'material_grade' => 'MR',
+                ],
+                'draft',
+            ],
+            [
+                'commercial.distribution',
+                'delivery_run',
+                'سری ارسال منطقه یک',
+                [
+                    'route_name' => 'مسیر شمال',
+                    'driver_name' => 'راننده نمونه',
+                    'vehicle_label' => 'VAN-01',
+                    'dispatch_date' => '2027-01-12',
+                    'stop_count' => 8,
+                    'order_references' => 'ORDER-1, ORDER-2',
+                    'dispatch_slip_reference' => 'DISPATCH-01',
+                    'collection_reference' => 'COLLECTION-01',
+                ],
+                'draft',
+            ],
+        ];
+
+        foreach ($cases as $index => [$profileId, $recordType, $title, $details, $initialStatus]) {
+            [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace($profileId);
+
+            $item = $service->create($workspace, $branch, $owner, [
+                'record_type' => $recordType,
+                'title' => $title,
+                'idempotency_key' => 'industry-workflow.vertical-smoke.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'details' => $details,
+            ]);
+
+            $this->assertSame($profileId === 'industrial.bakery_grains' ? 'bakery_grains' : match ($profileId) {
+                'commercial.sports_facility' => 'sports_facility',
+                'commercial.beauty_clinic' => 'beauty_clinic',
+                'industrial.recycling' => 'recycling',
+                'commercial.insurance_agency' => 'insurance_agency',
+                'industrial.wood_mdf' => 'wood_mdf',
+                'commercial.distribution' => 'distribution',
+            }, $item->domain_key, $profileId);
+            $this->assertSame($recordType, $item->record_type, $profileId);
+            $this->assertSame($initialStatus, $item->status, $profileId);
+            $this->assertSame((int) $tenant->getKey(), (int) $item->tenant_id, $profileId);
+            $this->assertSame((int) $workspace->getKey(), (int) $item->workspace_id, $profileId);
+            $this->assertSame((int) $branch->getKey(), (int) $item->branch_id, $profileId);
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', count($cases));
+        $this->assertDatabaseCount('industry_workflow_events', count($cases));
+    }
+
+    public function test_foreign_branch_cannot_read_or_transition_a_workflow_item(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        [$foreignOwner, $foreignTenant, $foreignWorkspace, $foreignBranch] = $this->industryWorkspace('commercial.auto_service');
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.create.auto-service.foreign-branch'),
+        );
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->transition(
+                $workspace,
+                $foreignBranch,
+                $item,
+                $owner,
+                'inspection',
+                1,
+                'industry-workflow.transition.foreign-branch.0001',
+            );
+            $this->fail('A branch from another tenant and Workspace must not access the workflow item.');
+        } catch (ModelNotFoundException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $item->getKey(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'status' => 'received',
+            ]);
+        }
+    }
+
+    public function test_service_rejects_unknown_detail_fields_even_when_called_without_http_validation(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.unknown-field');
+        $data['details']['diagnosis'] = 'این فیلد در الگوی سرویس مجاز نیست';
+
+        try {
+            app(WorkspaceIndustryWorkflowService::class)->create($workspace, $branch, $owner, $data);
+            $this->fail('Domain services must reject detail keys outside the selected server-owned schema.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('industry_workflow_items', 0);
+        $this->assertDatabaseCount('industry_workflow_events', 0);
+    }
+
+    /**
+     * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: Branch}
+     */
+    private function industryWorkspace(string $profileId): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+
+        $profile = \App\Support\Workspaces\WorkspaceProfileCatalog::find($profileId);
+        if (! $profile) {
+            throw new \RuntimeException('Test Workspace profile does not exist: '.$profileId);
+        }
+
+        $organization = ['name' => $profile['name'].' سازمان', 'currency' => 'EUR', 'timezone' => 'UTC'];
+        if ($profile['family'] === 'commercial') {
+            $organization['business_type'] = $profile['business_type'];
+        } elseif ($profile['family'] === 'industrial') {
+            $organization['industry_type'] = $profile['industry_type'];
+        } elseif ($profile['family'] === 'contracting') {
+            $organization['contracting_type'] = $profile['contracting_type'];
+        }
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => $profile['name'].' '.uniqid('', false), 'workspace_profile' => $profileId],
+            $organization,
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی',
+            'code' => strtoupper(substr(str_replace('.', '', $profileId), 0, 10)).'01',
+            'is_main' => true,
+        ]);
+
+        return [$owner, $tenant, $workspace, $branch];
+    }
+
+    /**
+     * @param  array<string, mixed>  $record
+     * @return array<string, mixed>
+     */
+    private function requiredIndustryWorkflowDetails(array $record): array
+    {
+        $details = [];
+        $sampleUuid = 'e2b2f6d2-8d49-43d9-ae80-4d4fdbe2d631';
+
+        foreach ($record['fields'] as $key => $field) {
+            $rules = $field['rules'] ?? [];
+            if (! in_array('required', $rules, true)) {
+                continue;
+            }
+
+            $inRule = collect($rules)->first(
+                static fn (mixed $rule): bool => is_string($rule) && str_starts_with($rule, 'in:'),
+            );
+
+            if (isset($field['options'][0])) {
+                $value = $field['options'][0];
+            } elseif (is_string($inRule)) {
+                $value = explode(',', substr($inRule, 3))[0];
+            } elseif (in_array('uuid', $rules, true)) {
+                $value = $sampleUuid;
+            } elseif ($field['type'] === 'number') {
+                $minimum = 1;
+                foreach ($rules as $rule) {
+                    if (is_string($rule) && preg_match('/^(?:min|gt):([0-9.]+)$/', $rule, $matches)) {
+                        $candidate = (float) $matches[1];
+                        $minimum = max($minimum, str_starts_with($rule, 'gt:') ? $candidate + 1 : $candidate);
+                    }
+                }
+                $value = in_array('integer', $rules, true) ? (int) ceil($minimum) : $minimum;
+            } elseif ($field['type'] === 'date') {
+                $value = match ($key) {
+                    'start_date', 'effective_date', 'production_date', 'received_on' => '2027-01-01',
+                    'end_date', 'expires_on', 'best_before' => '2027-01-02',
+                    default => '2027-01-03',
+                };
+            } elseif ($field['type'] === 'datetime-local') {
+                $value = '2027-01-15 10:30:00';
+            } elseif (in_array('size:3', $rules, true)) {
+                $value = 'EUR';
+            } else {
+                $value = 'نمونه آزمایشی';
+            }
+
+            $details[$key] = $value;
+        }
+
+        return $details;
+    }
+
+    /** @return array<string, mixed> */
+    private function autoServiceCaseData(string $idempotencyKey): array
+    {
+        return [
+            'record_type' => 'service_order',
+            'title' => 'سرویس دوره‌ای خودرو',
+            'contact_name' => 'مشتری آزمون',
+            'contact_phone' => '+491234567',
+            'idempotency_key' => $idempotencyKey,
+            'details' => [
+                'vehicle_plate' => 'HH-AB-1234',
+                'vehicle_model' => 'خودروی نمونه',
+                'odometer' => 45000,
+                'service_summary' => 'بررسی عمومی و سرویس دوره‌ای',
+            ],
+        ];
+    }
+}
