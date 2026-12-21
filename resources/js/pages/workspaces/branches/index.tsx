@@ -682,6 +682,7 @@ export default function WorkspaceBranches({
                                                                 key,
                                                                 event.target.value,
                                                             );
+                                                            form.clearErrors(key);
                                                             validation.clearFieldError(key);
                                                         }}
                                                         onBlur={() => validation.validateField(key)}
@@ -698,7 +699,7 @@ export default function WorkspaceBranches({
                                         )}
                                         <div className="space-y-2 sm:col-span-2">
                                             <Label htmlFor="branch-address">
-                                                نشانی
+                                                {translate(locale, 'branch.field.address')}
                                             </Label>
                                             <textarea
                                                 id="branch-address"
@@ -708,6 +709,7 @@ export default function WorkspaceBranches({
                                                 value={form.data.address}
                                                 onChange={(event) => {
                                                     form.setData('address', event.target.value);
+                                                    form.clearErrors('address');
                                                     validation.clearFieldError('address');
                                                 }}
                                                 onBlur={() => validation.validateField('address')}
