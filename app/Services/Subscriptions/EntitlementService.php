@@ -617,6 +617,10 @@ class EntitlementService
         User $actor,
         bool $forWrite = false,
     ): void {
+        if ($actor->disabled_at !== null) {
+            throw new AuthorizationException('Disabled accounts cannot use personal finance.');
+        }
+
         $this->assertActiveTenant($tenant);
 
         if (
