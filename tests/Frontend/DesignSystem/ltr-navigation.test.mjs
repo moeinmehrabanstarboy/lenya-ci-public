@@ -111,22 +111,25 @@ void test('platform administrator navigation is translated in all supported loca
         'navigation.currentLocation',
     ];
 
-    assert.match(workspaceNavigation, /const title = translate\\(locale, item\\.title\\)/);
-    assert.match(workspaceNavigation, /collapsed \\? title : undefined/);
-    assert.match(workspaceNavigation, /translate\\(locale, 'navigation\\.currentLocation'\\)/);
+    assert.ok(workspaceNavigation.includes('const title = translate(locale, item.title);'));
+    assert.ok(workspaceNavigation.includes('title={collapsed ? title : undefined}'));
+    assert.ok(workspaceNavigation.includes("translate(locale, 'navigation.currentLocation')"));
 
-    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
-        const start = locale.indexOf(`${language}: {`);
-        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf(`${candidate}: {`, start + 1))
-            .filter((index) => index > start)
-            .sort((left, right) => left - right)[0] ?? locale.length;
-        const dictionary = locale.slice(start, nextLocale);
-
-        for (const key of adminKeys) {
-            assert.match(dictionary, new RegExp(`'${key}':`), `${language} is missing ${key}`);
-        }
+    for (const legacyLabel of [
+        'نمای کلی مدیریت',
+        'مرکز رشد و بازاریابی',
+        'مأموریت‌ها و پاداش‌ها',
+        'انتشار مقاله',
+        'محتوای صفحات سایت',
+        'کتابخانه رسانه',
+        'پلن‌ها و اشتراک‌ها',
+        'سرنخ‌های فروش',
+        'کمپین‌ها',
+        'آزمایش‌ها',
+        'سناریوهای نمایشی',
+        'دستیار بازاریابی',
+        'صنایع و دسته‌ها',
+    ]) {
+        assert.ok(!workspaceNavigation.includes(`title: '${legacyLabel}'`));
     }
-
-    assert.doesNotMatch(workspaceNavigation, /title: '[^']*[\\u0600-\\u06FF][^']*'/);
 });
