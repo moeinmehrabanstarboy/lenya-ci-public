@@ -1269,6 +1269,28 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
+            $orderReference = trim((string) ($details['order_reference'] ?? ''));
+            $postedSalesOrder = DB::table('operations_sales_orders as sales_orders')
+                ->join('operations_warehouses as sales_warehouses', function ($join): void {
+                    $join->on('sales_warehouses.id', '=', 'sales_orders.warehouse_id')
+                        ->on('sales_warehouses.tenant_id', '=', 'sales_orders.tenant_id')
+                        ->on('sales_warehouses.workspace_id', '=', 'sales_orders.workspace_id');
+                })
+                ->where('sales_orders.tenant_id', $tenant->getKey())
+                ->where('sales_orders.workspace_id', $workspace->getKey())
+                ->where('sales_warehouses.branch_id', $branch->getKey())
+                ->where('sales_orders.number', $orderReference)
+                ->where('sales_orders.status', 'posted')
+                ->whereNotNull('sales_orders.posted_at')
+                ->lockForUpdate()
+                ->first(['sales_orders.id', 'sales_orders.number']);
+
+            if (! $postedSalesOrder) {
+                throw ValidationException::withMessages([
+                    'details.order_reference' => 'توقف تحویل باید به شماره یک سفارش فروش نهایی‌شده در همین شعبه متصل باشد.',
+                ]);
+            }
+
             $duplicateSequence = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
