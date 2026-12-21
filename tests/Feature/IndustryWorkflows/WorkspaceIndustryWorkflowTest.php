@@ -960,17 +960,16 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 $this->assertArrayHasKey('details.scheduled_at', $exception->errors());
             }
 
-            $cleared = $service->updateDetails(
+            $cancelled = $service->transition(
                 $workspace,
                 $branch,
                 $first,
                 $owner,
-                ['scheduled_at' => ''],
+                'cancelled',
                 1,
-                'industry-workflow.schedule-clear.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'industry-workflow.schedule-cancel.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
             );
-            $this->assertNull($cleared->scheduled_at);
-            $this->assertArrayNotHasKey('scheduled_at', $cleared->details);
+            $this->assertSame('cancelled', $cancelled->status);
 
             $reusedSlotDetails = $firstDetails;
             $reusedSlot = $service->create($workspace, $branch, $owner, [
