@@ -888,18 +888,16 @@ class StagedStocktakeTest extends TestCase
             'idempotency_key' => 'trace-staged-count-guard-001',
         ]);
         $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, 1);
-        $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, $itemId, $owner, [
-            'revision' => 1,
-            'final_quantity' => '1.0000',
-            'final_note' => 'یک شماره‌سریال کمتر شمارش شد',
-            'idempotency_key' => 'trace-staged-approval-guard-001',
-        ]);
-
         try {
-            $service->completeStagedStocktake($workspace->getKey(), $sessionId, $owner);
-            $this->fail('Staged stocktake must not alter serial balances without listing the exact serials.');
+            $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, $itemId, $owner, [
+                'revision' => 1,
+                'final_quantity' => '1.0000',
+                'final_note' => 'یک شماره‌سریال کمتر شمارش شد',
+                'idempotency_key' => 'trace-staged-approval-guard-001',
+            ]);
+            $this->fail('Staged approval must require the exact serial that was removed.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('items', $exception->errors());
+            $this->assertArrayHasKey('serial_numbers', $exception->errors());
         }
 
         $this->assertDatabaseHas('operations_stocktake_sessions', [
@@ -907,7 +905,21 @@ class StagedStocktakeTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'id' => $sessionId,
             'status' => 'review',
+            'approved_count' => 0,
         ]);
+        $this->assertDatabaseHas('operations_stocktake_session_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'session_id' => $sessionId,
+            'id' => $itemId,
+            'approved_at' => null,
+        ]);
+        $this->assertSame(0, DB::table('operations_stocktake_session_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->where('event_type', 'item_approved')
+            ->count());
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -1004,6 +1016,84 @@ class StagedStocktakeTest extends TestCase
             'source_item_id' => $itemId,
         ]);
     }
+
+
+    public function test_staged_stocktake_posts_the_approved_lot_identity_with_its_final_delta(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('موجودی‌گیری مرحله‌ای بچ‌محور');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'TRACE-STAGED-LOT', null, 'lot', true);
+        $warehouseId = $this->warehouse($owner, $workspace, 'TRACE-STAGED-LOT-WH');
+        $this->receiveOpeningStock(
+            $service,
+            $workspace,
+            $owner,
+            $productId,
+            $warehouseId,
+            '5.0000',
+            ['lot_number' => 'LOT-STAGED-BASE', 'expires_on' => '2027-06-30'],
+        );
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'شمارش فیزیکی بچ جدید',
+            'rounds_required' => 1,
+            'count_basis' => 'all_tracked',
+            'idempotency_key' => 'trace-staged-lot-session-001',
+        ]);
+        $itemId = (int) DB::table('operations_stocktake_session_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->where('product_id', $productId)
+            ->value('id');
+
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, $itemId, $owner, [
+            'counted_quantity' => '7.0000',
+            'idempotency_key' => 'trace-staged-lot-count-001',
+        ]);
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, 1);
+        $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, $itemId, $owner, [
+            'revision' => 1,
+            'final_quantity' => '7.0000',
+            'final_note' => 'دو واحد اضافه با شماره بچ و تاریخ انقضا ثبت شد',
+            'lot_number' => 'LOT-STAGED-ADJUSTMENT',
+            'expires_on' => '2028-12-31',
+            'idempotency_key' => 'trace-staged-lot-approval-001',
+        ]);
+        $service->completeStagedStocktake($workspace->getKey(), $sessionId, $owner);
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'quantity' => '7.0000',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'lot_number' => 'LOT-STAGED-ADJUSTMENT',
+            'received_quantity' => '2.0000',
+            'remaining_quantity' => '2.0000',
+            'expires_on' => '2028-12-31',
+            'source_type' => 'operations_stocktake_session_item',
+            'source_id' => $sessionId,
+            'source_item_id' => $itemId,
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'source_type' => 'operations_stocktake_session_item',
+            'source_id' => $sessionId,
+            'source_item_id' => $itemId,
+            'event_type' => 'receipt',
+            'quantity' => '2.0000',
+        ]);
+    }
+
 
     public function test_staged_stocktake_scans_the_barcode_snapshot_and_falls_back_to_sku(): void
     {
