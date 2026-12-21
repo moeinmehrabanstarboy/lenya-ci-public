@@ -1117,7 +1117,7 @@ export default function Dashboard() {
                         </div>
                         <Link href="/plans" className="dashboard-plan-link">
                             {translate(locale, 'dashboard.workspace.plans')}{' '}
-                            <{direction === 'rtl' ? <{direction === 'rtl' ? <ArrowLeft aria-hidden="true" className="size-4" /> : <ArrowRight aria-hidden="true" className="size-4" />} /> : <ArrowRight aria-hidden="true" className="size-4" />} />
+                            {direction === 'rtl' ? <ArrowLeft aria-hidden="true" className="size-4" /> : <ArrowRight aria-hidden="true" className="size-4" />}
                         </Link>
                     </div>
                 </section>
