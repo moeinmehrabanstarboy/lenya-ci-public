@@ -19,6 +19,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -139,6 +140,27 @@ final class GrowthPlatformAdminToolProviderTest extends TestCase
 
         $this->assertNull(app(CurrentTenant::class)->id());
         $this->assertNull(app(CurrentWorkspace::class)->id());
+    }
+
+
+    public function test_disabled_allowlisted_account_cannot_use_growth_ai_tool_with_stale_user_context(): void
+    {
+        $admin = User::factory()->create();
+        $staleAdmin = User::query()->findOrFail($admin->getKey());
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+        app(CurrentTenant::class)->set(null);
+        app(CurrentWorkspace::class)->set(null);
+        $context = $this->privateContext($staleAdmin, 'Show Growth platform metrics.');
+        $provider = app(GrowthPlatformAdminToolProvider::class);
+
+        DB::table('users')
+            ->where('id', $admin->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertSame([], $provider->definitions($context));
+
+        $this->expectException(AuthorizationException::class);
+        $provider->preview('growth.dashboard.summary.read', [], $context);
     }
 
     public function test_growth_tool_is_not_exposed_to_non_allowlisted_private_users(): void
