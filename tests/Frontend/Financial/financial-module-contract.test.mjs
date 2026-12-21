@@ -131,3 +131,26 @@ await test('rental fee totals use precise decimal strings and surface server-lev
         /formErrorMessage\(\s*returnForm\.errors,\s*'contract',?\s*\)/,
     );
 });
+
+await test('payroll corrections and slips use active-locale date-time formatting', () => {
+    const corrections = read(
+        'resources/js/pages/workspaces/payroll/corrections/index.tsx',
+    );
+    const slip = read('resources/js/pages/workspaces/payroll/slips/show.tsx');
+
+    assert.match(
+        corrections,
+        /import \{[\s\S]*formatPersianDateTime[\s\S]*\} from '@\/lib\/persian-calendar';/,
+    );
+    assert.match(
+        corrections,
+        /formatPersianDateTime\(value, props\.workspace\.timezone\)/,
+    );
+    assert.match(
+        slip,
+        /import \{ formatPersianDateTime \} from '@\/lib\/persian-calendar';/,
+    );
+    assert.match(slip, /return formatPersianDateTime\(value, timezone\);/);
+    assert.doesNotMatch(corrections, /new Intl\.DateTimeFormat\('fa-IR/);
+    assert.doesNotMatch(slip, /new Intl\.DateTimeFormat\('fa-IR/);
+});
