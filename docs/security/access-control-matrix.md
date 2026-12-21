@@ -96,6 +96,22 @@ Supported Branch membership role keys are `organization_manager`, `branch_manage
 6. Invitation acceptance rechecks the email binding, invitation state, custom-role validity, write entitlement, and member quota inside the transaction. Only a token hash is stored.
 7. Public API token authentication requires an existing, enabled user account, an active Tenant membership, an active Workspace membership, an unarchived Workspace, a matching Workspace-bound token, and the required token scope. An inactive Tenant pivot is not treated as valid merely because its row remains for history.
 
+### Tenant suspension enforcement across product services
+
+An inactive `tenant_user` row is not treated as sufficient authority merely because the row or a Workspace membership remains present. The following user-facing service boundaries also re-check active Tenant membership or use the central `WorkspaceAuthorization` guard:
+
+- Financial account operations and personal-finance workspace aggregation.
+- Shared operations, gaming, hospitality, restaurant and manufacturing operations.
+- Webhook and SMS administration.
+- Data import/export requests and background job owner revalidation.
+- API token creation/administration and public API token authentication.
+- Subscription plan changes and cancellation by Tenant owners.
+- Tax invoice credential, fiscal-memory and lifecycle write services.
+- Fixed-asset mutations through `WorkspaceAuthorization`.
+
+The central `WorkspaceAuthorization::assertCanManage` now independently rejects disabled accounts, checks the active Tenant context and active Tenant/Workspace memberships, applies the exact Workspace permission, and enforces write entitlement. This is defense in depth; request middleware remains in place.
+
+
 ## 6. Regression evidence
 
 | Boundary | Regression coverage |
@@ -111,21 +127,6 @@ Supported Branch membership role keys are `organization_manager`, `branch_manage
 | Sessions, password confirmation, 2FA and sensitive-route limits | `ActiveSessionManagementTest`, `TwoFactorManagementSecurityTest`, `ProductionSessionCookieConfigurationTest`, `SensitiveRouteRateLimitTest`, `ThrottleFortifySensitiveRoutesTest` |
 
 MySQL 8.4 concurrency coverage starts independent Laravel worker processes and races two requests for the final permitted member seat or Branch. The expected invariant is exactly one successful creation and one plan-quota rejection, with the final database count remaining within the limit.
-
-### Tenant suspension enforcement across product services
-
-An inactive `tenant_user` row is not treated as sufficient authority merely because the row or a Workspace membership remains present. The following user-facing service boundaries also re-check active Tenant membership or use the central `WorkspaceAuthorization` guard:
-
-- Financial account operations and personal-finance workspace aggregation.
-- Shared operations, gaming, hospitality, restaurant and manufacturing operations.
-- Webhook and SMS administration.
-- Data import/export requests and background job owner revalidation.
-- API token creation/administration and public API token authentication.
-- Subscription plan changes and cancellation by Tenant owners.
-- Tax invoice credential, fiscal-memory and lifecycle write services.
-- Fixed-asset mutations through `WorkspaceAuthorization`.
-
-The central `WorkspaceAuthorization::assertCanManage` now independently rejects disabled accounts, checks the active Tenant context and active Tenant/Workspace memberships, applies the exact Workspace permission, and enforces write entitlement. This is defense in depth; request middleware remains in place.
 
 ## 7. Payroll, cheque and financial-data access boundaries
 
