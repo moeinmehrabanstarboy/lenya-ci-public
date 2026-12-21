@@ -256,19 +256,26 @@ export default function PrivacySettings({
                             <h2 className="text-base font-bold">
                                 {translate(locale, 'privacy.export.title')}
                             </h2>
-                            <p className="text-sm leading-7 text-muted-foreground">
+                            <p
+                                id="privacy-export-description"
+                                className="text-sm leading-7 text-muted-foreground"
+                            >
                                 {translate(locale, 'privacy.export.description')}
                             </p>
                         </div>
                     </div>
                     <Button
                         type="button"
+                        aria-describedby="privacy-export-description privacy-export-scope privacy-export-reauth"
                         onClick={() => window.location.assign('/settings/privacy/export')}
                     >
                         <Download className="me-2 size-4" aria-hidden="true" />
                         {translate(locale, 'privacy.export.action')}
                     </Button>
-                    <p className="text-xs leading-6 text-muted-foreground">
+                    <p
+                        id="privacy-export-scope"
+                        className="text-xs leading-6 text-muted-foreground"
+                    >
                         {translate(locale, 'privacy.export.scope')}
                     </p>
                     <p
