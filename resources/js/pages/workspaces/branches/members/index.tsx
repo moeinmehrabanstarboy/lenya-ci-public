@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -19,6 +19,9 @@ import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSectio
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale } from '@/lib/locale';
+import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
 
 type Role =
@@ -102,7 +105,27 @@ export default function BranchMembersPage({
         status: 'active' | 'inactive';
         userIds: number[];
     } | null>(null);
+    const locale = normalizeLocale(
+        usePage<{ locale?: string }>().props.locale,
+    );
     const addForm = useForm({ user_id: 0, role: 'employee' as Role });
+    const addValidation = useSmartFormValidation(
+        addForm.data,
+        {
+            user_id: {
+                label: 'کاربر Workspace',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            role: {
+                label: 'نقش شعبه‌ای',
+                required: true,
+            },
+        },
+        locale,
+    );
     const assignableRoles = canAssignElevatedRoles
         ? roles
         : roles.filter(
@@ -187,12 +210,21 @@ export default function BranchMembersPage({
 
     function addMember(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (addForm.processing || addForm.data.user_id === 0) return;
+        if (addForm.processing) return;
+
+        if (!addValidation.validate()) {
+            document
+                .querySelector<HTMLElement>('[aria-invalid="true"]')
+                ?.focus();
+            return;
+        }
+
         setNotice('');
         addForm.post('/branches/' + branch.id + '/members', {
             preserveScroll: true,
             onSuccess: () => {
                 addForm.reset();
+                addValidation.clearErrors();
                 setNotice('کارمند با موفقیت به شعبه افزوده شد.');
             },
         });
@@ -366,12 +398,26 @@ export default function BranchMembersPage({
                                 <select
                                     id="branch-member-user"
                                     value={addForm.data.user_id || ''}
-                                    onChange={(event) =>
+                                    aria-invalid={Boolean(
+                                        addValidation.errors.user_id ||
+                                        addForm.errors.user_id,
+                                    )}
+                                    aria-describedby={
+                                        addValidation.errors.user_id
+                                            ? 'branch-member-user-error'
+                                            : undefined
+                                    }
+                                    onBlur={() =>
+                                        addValidation.validateField('user_id')
+                                    }
+                                    onChange={(event) => {
                                         addForm.setData(
                                             'user_id',
                                             Number(event.target.value),
-                                        )
-                                    }
+                                        );
+                                        addForm.clearErrors('user_id');
+                                        addValidation.clearFieldError('user_id');
+                                    }}
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     required
                                 >
@@ -382,6 +428,13 @@ export default function BranchMembersPage({
                                         </option>
                                     ))}
                                 </select>
+                                <InputError
+                                    id="branch-member-user-error"
+                                    message={
+                                        addValidation.errors.user_id ??
+                                        addForm.errors.user_id
+                                    }
+                                />
                                 {availableMembers.length === 0 && (
                                     <p className="text-xs text-muted-foreground">
                                         کاربر واجد شرایط دیگری برای افزودن وجود
@@ -396,12 +449,26 @@ export default function BranchMembersPage({
                                 <select
                                     id="branch-member-role"
                                     value={addForm.data.role}
-                                    onChange={(event) =>
+                                    aria-invalid={Boolean(
+                                        addValidation.errors.role ||
+                                        addForm.errors.role,
+                                    )}
+                                    aria-describedby={
+                                        addValidation.errors.role
+                                            ? 'branch-member-role-error'
+                                            : undefined
+                                    }
+                                    onBlur={() =>
+                                        addValidation.validateField('role')
+                                    }
+                                    onChange={(event) => {
                                         addForm.setData(
                                             'role',
                                             event.target.value as Role,
-                                        )
-                                    }
+                                        );
+                                        addForm.clearErrors('role');
+                                        addValidation.clearFieldError('role');
+                                    }}
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     {assignableRoles.map((item) => (
@@ -413,6 +480,13 @@ export default function BranchMembersPage({
                                         </option>
                                     ))}
                                 </select>
+                                <InputError
+                                    id="branch-member-role-error"
+                                    message={
+                                        addValidation.errors.role ??
+                                        addForm.errors.role
+                                    }
+                                />
                             </div>
                             <Button
                                 type="submit"
