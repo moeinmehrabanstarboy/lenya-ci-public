@@ -47,7 +47,7 @@ final class LoyaltyService
         if ($shouldLock) {
             $tenantMembershipQuery->lockForUpdate();
         }
-        $tenantMember = $accountIsEnabled && $tenantMembershipQuery->exists();
+        $tenantMember = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
 
         if (! $tenantMember) {
             throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant لازم است.');
