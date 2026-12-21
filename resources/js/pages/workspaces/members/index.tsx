@@ -89,6 +89,17 @@ type Props = {
     canGrantAdmin: boolean;
     canTransferOwnership: boolean;
     canCancelOwnershipTransfers: boolean;
+    invitationBulkResult?: {
+        requested: number;
+        revoked: number;
+        failed: number;
+        items: {
+            invitationId: number;
+            email: string;
+            outcome: 'revoked' | 'failed';
+            message: string;
+        }[];
+    } | null;
     bulkResult?: {
         requested: number;
         updated: number;
@@ -117,6 +128,7 @@ export default function WorkspaceMembers({
     canTransferOwnership,
     canCancelOwnershipTransfers,
     bulkResult,
+    invitationBulkResult,
     customRoles,
     permissionGroups,
     canManageRoles,
@@ -145,6 +157,9 @@ export default function WorkspaceMembers({
         status: 'active' | 'inactive';
         userIds: number[];
     } | null>(null);
+    const [invitationBulkPreview, setInvitationBulkPreview] = useState<{
+        invitationIds: number[];
+    } | null>(null);
     const selectableMembers = members.filter(
         (member) =>
             member.canBulkManage &&
@@ -152,6 +167,18 @@ export default function WorkspaceMembers({
             !member.isCurrentUser,
     );
     const selectableMemberIds = selectableMembers.map((member) => member.id);
+    const selectableInvitationIds = canInviteMembers
+        ? invitations.map((invitation) => invitation.id)
+        : [];
+    const {
+        selectedIds: selectedInvitationIds,
+        validSelectedIds: validSelectedInvitationIds,
+        selectedCount: selectedInvitationCount,
+        allSelected: allInvitationsSelected,
+        toggle: toggleInvitationSelection,
+        toggleAll: toggleAllInvitations,
+        clear: clearSelectedInvitations,
+    } = useBulkSelection(selectableInvitationIds, workspace.id);
     const {
         selectedIds: selectedMemberIds,
         validSelectedIds,
@@ -186,6 +213,40 @@ export default function WorkspaceMembers({
                     options,
                 ),
             clearSelectedMembers,
+        );
+    }
+
+    function prepareBulkRevokeInvitations() {
+        if (
+            validSelectedInvitationIds.length === 0 ||
+            pendingMutation !== null
+        ) {
+            return;
+        }
+
+        setInvitationBulkPreview({
+            invitationIds: validSelectedInvitationIds,
+        });
+    }
+
+    function confirmBulkRevokeInvitations() {
+        if (!invitationBulkPreview || pendingMutation !== null) return;
+
+        const invitationIds = invitationBulkPreview.invitationIds;
+        setInvitationBulkPreview(null);
+        runMutation(
+            'bulk-invitations-revoke',
+            'لغو گروهی دعوت‌نامه‌ها انجام شد. نتیجه هر دعوت جداگانه گزارش شده است.',
+            'لغو گروهی دعوت‌نامه‌ها کامل نشد. وضعیت هر دعوت را بررسی کنید.',
+            (options) =>
+                router.post(
+                    '/workspaces/' +
+                        workspace.id +
+                        '/invitations/bulk-revoke',
+                    { invitation_ids: invitationIds },
+                    options,
+                ),
+            clearSelectedInvitations,
         );
     }
 
@@ -783,6 +844,76 @@ export default function WorkspaceMembers({
                     <h2 className="font-semibold">
                         دعوت‌های در انتظار ({invitations.length})
                     </h2>
+                    {canInviteMembers && invitations.length > 0 ? (
+                        <BulkActionToolbar
+                            selectedCount={selectedInvitationCount}
+                            totalCount={selectableInvitationIds.length}
+                            allSelected={allInvitationsSelected}
+                            onToggleAll={toggleAllInvitations}
+                            onClear={clearSelectedInvitations}
+                            selectionLabel={
+                                selectedInvitationCount.toLocaleString('fa-IR') +
+                                ' دعوت انتخاب شده'
+                            }
+                            totalLabel={
+                                selectableInvitationIds.length.toLocaleString(
+                                    'fa-IR',
+                                ) +
+                                ' دعوت قابل لغو'
+                            }
+                            clearLabel="پاک‌کردن انتخاب"
+                        >
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive"
+                                disabled={
+                                    selectedInvitationCount === 0 ||
+                                    pendingMutation !== null
+                                }
+                                onClick={prepareBulkRevokeInvitations}
+                            >
+                                <Trash2 aria-hidden="true" className="ml-1 size-4" />
+                                لغو دعوت‌های انتخاب‌شده
+                            </Button>
+                        </BulkActionToolbar>
+                    ) : null}
+
+                    {invitationBulkResult ? (
+                        <div
+                            role={invitationBulkResult.failed > 0 ? 'alert' : 'status'}
+                            className="workspace-members-bulk-result rounded-xl border p-4"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-semibold">
+                                    نتیجه لغو گروهی دعوت‌ها
+                                </p>
+                                <span className="text-xs text-muted-foreground">
+                                    {invitationBulkResult.requested.toLocaleString('fa-IR')} مورد بررسی شد
+                                </span>
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-3 text-sm">
+                                <span>لغوشده: {invitationBulkResult.revoked.toLocaleString('fa-IR')}</span>
+                                <span>ناموفق: {invitationBulkResult.failed.toLocaleString('fa-IR')}</span>
+                            </div>
+                            <ul className="mt-3 grid gap-2 text-sm">
+                                {invitationBulkResult.items.map((item) => (
+                                    <li
+                                        key={item.invitationId}
+                                        className="flex flex-wrap justify-between gap-2 border-t border-border/70 pt-2"
+                                    >
+                                        <span dir="ltr" className="text-left font-medium">
+                                            {item.email}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            {item.message}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ) : null}
+
                     {invitations.length === 0 && (
                         <p className="rounded-xl border p-4 text-sm text-muted-foreground">
                             دعوت‌نامه فعالی وجود ندارد.
@@ -793,16 +924,33 @@ export default function WorkspaceMembers({
                             key={invitation.id}
                             className="workspace-members-row flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
                         >
-                            <div>
-                                <p dir="ltr" className="text-left font-medium">
-                                    {invitation.email}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    {roleLabel(invitation.role)} · انقضا:{' '}
-                                    {formatPersianDateTime(
-                                        invitation.expiresAt,
-                                    )}
-                                </p>
+                            <div className="flex min-w-0 items-start gap-3">
+                                <Checkbox
+                                    checked={selectedInvitationIds.includes(invitation.id)}
+                                    disabled={
+                                        !canInviteMembers ||
+                                        pendingMutation !== null
+                                    }
+                                    onCheckedChange={(checked) =>
+                                        toggleInvitationSelection(
+                                            invitation.id,
+                                            checked === true,
+                                        )
+                                    }
+                                    aria-label={'انتخاب دعوت ' + invitation.email}
+                                    className="mt-1"
+                                />
+                                <div className="min-w-0">
+                                    <p dir="ltr" className="text-left font-medium">
+                                        {invitation.email}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {roleLabel(invitation.role)} · انقضا:{' '}
+                                        {formatPersianDateTime(
+                                            invitation.expiresAt,
+                                        )}
+                                    </p>
+                                </div>
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 {canManageMembers && (
@@ -1230,6 +1378,34 @@ export default function WorkspaceMembers({
                 </section>
             </div>
 
+            <BulkActionConfirmDialog
+                open={invitationBulkPreview !== null}
+                onOpenChange={(open) => {
+                    if (!open) setInvitationBulkPreview(null);
+                }}
+                title="تأیید لغو گروهی دعوت‌نامه‌ها"
+                description="پیوند دعوت هر مورد انتخاب‌شده باطل می‌شود. دعوت‌های پذیرفته‌شده، منقضی یا تغییرکرده ممکن است هنگام پردازش رد شوند."
+                confirmLabel="لغو دعوت‌نامه‌ها"
+                cancelLabel="بازگشت"
+                items={
+                    invitationBulkPreview
+                        ? invitations
+                              .filter((invitation) =>
+                                  invitationBulkPreview.invitationIds.includes(
+                                      invitation.id,
+                                  ),
+                              )
+                              .map((invitation) => ({
+                                  id: invitation.id,
+                                  label: invitation.email,
+                                  description: roleLabel(invitation.role),
+                              }))
+                        : []
+                }
+                warning="لغو دعوت قابل بازگردانی نیست؛ برای دعوت دوباره باید پیوند تازه‌ای ارسال شود. هر مورد جداگانه بررسی خواهد شد."
+                pending={pendingMutation === 'bulk-invitations-revoke'}
+                onConfirm={confirmBulkRevokeInvitations}
+            />
             <BulkActionConfirmDialog
                 open={bulkActionPreview !== null}
                 onOpenChange={(open) => {
