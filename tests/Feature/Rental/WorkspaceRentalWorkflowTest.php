@@ -1261,4 +1261,66 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'branch_id' => $branch->getKey(),
         ]);
     }
+
+    public function test_maintenance_report_export_is_branch_scoped_bounded_and_excludes_private_notes(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('گزارش سرویس و بازرسی');
+        $service = app(WorkspaceRentalService::class);
+        $asset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-MAINT-REPORT-001'));
+        $from = CarbonImmutable::now('UTC')->addDays(1)->toDateString();
+        $to = CarbonImmutable::now('UTC')->addDays(5)->toDateString();
+
+        $record = $service->createMaintenanceRecord($workspace, $branch, $owner, [
+            'rental_asset_id' => $asset->getKey(),
+            'maintenance_type' => 'inspection',
+            'title' => 'بازرسی دوره‌ای',
+            'priority' => 'normal',
+            'starts_on' => CarbonImmutable::parse($from)->addDay()->toDateString(),
+            'ends_on' => CarbonImmutable::parse($to)->subDay()->toDateString(),
+            'condition_before' => 'good',
+            'external_reference' => 'MAINT-REPORT-001',
+            'notes' => 'متن خصوصی که نباید در خروجی گزارش ظاهر شود',
+            'idempotency_key' => 'rental.maintenance.report.create.0001',
+        ]);
+
+        $report = $service->maintenanceReportDefinition($workspace, $branch, $owner, $from, $to);
+        $rows = $report['query']->get();
+
+        $this->assertCount(1, $rows);
+        $this->assertSame('RENT-MAINT-REPORT-001', $rows[0]->asset_code);
+        $this->assertSame('inspection', $rows[0]->maintenance_type);
+        $this->assertSame('بازرسی دوره‌ای', $rows[0]->title);
+        $this->assertNotContains('notes', array_column($report['columns'], 'key'));
+        $this->assertNotContains('external_reference', array_column($report['columns'], 'key'));
+        $this->assertNotContains('customer_name', array_column($report['columns'], 'key'));
+        $this->assertNotContains('amount', array_column($report['columns'], 'key'));
+
+        try {
+            $service->maintenanceReportDefinition(
+                $workspace,
+                $branch,
+                $owner,
+                CarbonImmutable::now('UTC')->subYears(2)->toDateString(),
+                CarbonImmutable::now('UTC')->toDateString(),
+            );
+            $this->fail('A maintenance export must reject report windows longer than one year.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('to', $exception->errors());
+        }
+
+        $response = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.reports.maintenance.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'from' => $from,
+                'to' => $to,
+            ]));
+
+        $response->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $response->headers->get('Content-Type'));
+        $this->assertSame('private, no-store', $response->headers->get('Cache-Control'));
+    }
+
+
 }

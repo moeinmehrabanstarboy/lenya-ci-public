@@ -1041,6 +1041,12 @@ export default function RentalWorkspacePage(props: Props) {
                     >
                         گزارش بهره‌برداری دارایی‌ها
                     </a>
+                    <a
+                        href={`${branchBase}/reports/maintenance.csv?from=${localDate(-365)}&to=${localDate()}`}
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                    >
+                        خروجی سرویس و بازرسی
+                    </a>
                 </div>
             </div>
             {visibleContracts.length === 0 ? <EmptyState title="قراردادی ثبت نشده است." detail="پس از تأیید رزرو و تحویل کالا، قرارداد در این بخش نمایش داده می‌شود." /> : (

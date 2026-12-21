@@ -382,6 +382,87 @@ final class WorkspaceRentalService
      *
      * @return array{periodDays:int,summary:array<string,int|float>,rows:list<array<string,int|string|float>>}
      */
+
+    /**
+     * Branch-scoped maintenance and inspection CSV definition.
+     * The projection intentionally excludes free-text notes, customer details and finance.
+     *
+     * @return array{columns:list<array{key:string,label:string}>,query:\Illuminate\Database\Query\Builder}
+     */
+    public function maintenanceReportDefinition(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        string $from,
+        string $to,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, false);
+        $periodStart = CarbonImmutable::createFromFormat('!Y-m-d', $from);
+        $periodEnd = CarbonImmutable::createFromFormat('!Y-m-d', $to);
+
+        if (! $periodStart || ! $periodEnd || $periodEnd->lessThan($periodStart)) {
+            throw ValidationException::withMessages(['from' => 'بازه گزارش نگهداری معتبر نیست.']);
+        }
+
+        if ($periodStart->diffInDays($periodEnd) > 366) {
+            throw ValidationException::withMessages(['to' => 'بازه گزارش نگهداری نمی‌تواند بیش از ۳۶۶ روز باشد.']);
+        }
+
+        $query = DB::table('rental_maintenance_records as records')
+            ->join('rental_assets as assets', function ($join): void {
+                $join->on('assets.id', '=', 'records.rental_asset_id')
+                    ->on('assets.tenant_id', '=', 'records.tenant_id')
+                    ->on('assets.workspace_id', '=', 'records.workspace_id')
+                    ->on('assets.branch_id', '=', 'records.branch_id');
+            })
+            ->where('records.tenant_id', $tenant->getKey())
+            ->where('records.workspace_id', $lockedWorkspace->getKey())
+            ->where('records.branch_id', $lockedBranch->getKey())
+            ->whereDate('records.starts_on', '<=', $to)
+            ->whereDate('records.ends_on', '>=', $from)
+            ->select([
+                'assets.asset_code',
+                'assets.name as asset_name',
+                'records.maintenance_type',
+                'records.title',
+                'records.priority',
+                'records.status',
+                'records.starts_on',
+                'records.ends_on',
+                'records.completed_on',
+                'records.condition_before',
+                'records.condition_after',
+                'records.revision',
+            ])
+            ->orderBy('records.starts_on')
+            ->orderBy('assets.asset_code')
+            ->orderBy('records.id');
+
+        if ((clone $query)->count() > 25000) {
+            throw ValidationException::withMessages([
+                'to' => 'تعداد سوابق این خروجی بیش از حد مجاز است؛ بازه کوتاه‌تری انتخاب کنید.',
+            ]);
+        }
+
+        return [
+            'columns' => [
+                ['key' => 'asset_code', 'label' => 'کد دارایی'],
+                ['key' => 'asset_name', 'label' => 'نام دارایی'],
+                ['key' => 'maintenance_type', 'label' => 'نوع برنامه'],
+                ['key' => 'title', 'label' => 'عنوان'],
+                ['key' => 'priority', 'label' => 'اولویت'],
+                ['key' => 'status', 'label' => 'وضعیت'],
+                ['key' => 'starts_on', 'label' => 'شروع'],
+                ['key' => 'ends_on', 'label' => 'پایان برنامه'],
+                ['key' => 'completed_on', 'label' => 'تاریخ تکمیل'],
+                ['key' => 'condition_before', 'label' => 'وضعیت پیش از کار'],
+                ['key' => 'condition_after', 'label' => 'وضعیت پس از کار'],
+                ['key' => 'revision', 'label' => 'نسخه'],
+            ],
+            'query' => $query,
+        ];
+    }
+
     public function utilizationReportData(
         Workspace $workspace,
         Branch $branch,

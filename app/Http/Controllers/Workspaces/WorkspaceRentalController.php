@@ -276,6 +276,77 @@ final class WorkspaceRentalController extends Controller
         return back()->with('status', 'rental-balance-received')->with('updated_rental_contract_id', $updated->getKey());
     }
 
+
+    public function exportMaintenance(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceRentalService $rental,
+    ): \Symfony\Component\HttpFoundation\StreamedResponse {
+        $validated = $request->validate([
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+
+        $report = $rental->maintenanceReportDefinition(
+            $workspace,
+            $branch,
+            $request->user(),
+            $validated['from'],
+            $validated['to'],
+        );
+
+        return response()->streamDownload(function () use ($report): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string|int|float {
+                if (! is_string($value)) {
+                    return is_numeric($value) ? $value + 0 : (string) $value;
+                }
+
+                return preg_match('/^[\t\r\n ]*[=+\-@]/u', $value) === 1 ? "'".$value : $value;
+            };
+
+            $labels = [
+                'inspection' => 'بازرسی',
+                'preventive' => 'سرویس پیشگیرانه',
+                'repair' => 'تعمیر',
+                'low' => 'کم',
+                'normal' => 'عادی',
+                'high' => 'زیاد',
+                'scheduled' => 'برنامه‌ریزی‌شده',
+                'in_progress' => 'در حال انجام',
+                'completed' => 'تکمیل‌شده',
+                'cancelled' => 'لغوشده',
+                'good' => 'سالم',
+                'fair' => 'کارکرده',
+                'damaged' => 'آسیب‌دیده',
+                'maintenance' => 'نیازمند تعمیر',
+            ];
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, array_column($report['columns'], 'label'));
+
+            foreach ($report['query']->cursor() as $record) {
+                $values = [];
+                foreach ($report['columns'] as $column) {
+                    $value = $record->{$column['key']} ?? '';
+                    $value = $labels[(string) $value] ?? $value;
+                    $values[] = $safe($value);
+                }
+                fputcsv($stream, $values);
+            }
+
+            fclose($stream);
+        }, 'rental-maintenance-'.$validated['from'].'-'.$validated['to'].'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function exportUtilization(
         Request $request,
         Workspace $workspace,
