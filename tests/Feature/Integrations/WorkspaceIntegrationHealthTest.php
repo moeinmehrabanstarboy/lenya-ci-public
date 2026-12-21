@@ -157,6 +157,39 @@ final class WorkspaceIntegrationHealthTest extends TestCase
         $this->assertArrayNotHasKey('body', $health['sms']);
     }
 
+    public function test_health_distinguishes_provider_configuration_from_verified_email_or_sms_delivery(): void
+    {
+        [$owner, , $workspace] = $this->business('Integration configuration checks');
+
+        config([
+            'services.sms.enabled' => true,
+            'services.sms.provider' => 'generic_http',
+            'services.sms.api_url' => 'https://unapproved.partner.example/send',
+            'services.sms.allowed_hosts' => ['approved.partner.example'],
+            'services.sms.api_key' => 'test-only-config-value',
+            'mail.default' => 'smtp',
+            'mail.from.address' => 'noreply@example.test',
+            'mail.mailers.smtp' => [
+                'transport' => 'smtp',
+                'host' => 'smtp.example.test',
+                'port' => 587,
+            ],
+        ]);
+
+        $health = app(WorkspaceIntegrationHealthService::class)->dashboard(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+
+        $this->assertFalse($health['sms']['environment_configured']);
+        $this->assertSame('https_host_not_allowlisted', $health['sms']['configuration_issue']);
+        $this->assertFalse($health['sms']['delivery_verified']);
+
+        $this->assertTrue($health['email']['configuration_present']);
+        $this->assertSame('configured_not_verified', $health['email']['status']);
+        $this->assertFalse($health['email']['delivery_verified']);
+    }
+
     public function test_workspace_health_counts_do_not_include_other_workspaces_or_tenants(): void
     {
         [$owner, $tenant, $workspace] = $this->business('First health workspace');
