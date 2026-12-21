@@ -56,7 +56,8 @@ final class ManufacturingService
             ->where('status', 'active')
             ->first();
 
-        if ($actor->disabled_at !== null || ! $membership || ! DB::table('tenant_user')
+        $accountIsEnabled = DB::table('users')->where('id', $actor->getKey())->whereNull('disabled_at')->exists();
+        if (! $accountIsEnabled || ! $membership || ! DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
