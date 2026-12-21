@@ -5,6 +5,8 @@ namespace Tests\Feature\Settings;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\UserPreferences\UserPreferenceService;
+use App\Ai\Memory\MemoryService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -180,6 +182,17 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         ]);
 
         $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
+        app(UserPreferenceService::class)->update($user, [
+            'locale' => 'en',
+            'palette' => 'blue',
+        ]);
+        app(MemoryService::class)->create($user, 'private', [
+            'title' => 'Private exported memory',
+            'content' => 'This is the owner’s private AI memory.',
+            'source_type' => 'manual',
+            'sensitivity' => 'normal',
+            'consent' => true,
+        ]);
         $eventUuid = (string) Str::uuid();
         DB::table('platform_intelligence_events')->insert([
             'event_uuid' => $eventUuid,
@@ -231,6 +244,10 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
 
         $this->assertSame('lenya.account-identity-export', $payload['format']);
         $this->assertSame($user->email, $payload['account']['email']);
+        $this->assertSame('en', $payload['preferences']['locale']);
+        $this->assertSame('blue', $payload['preferences']['palette']);
+        $this->assertSame('Private exported memory', $payload['private_ai_memories'][0]['title']);
+        $this->assertSame('This is the owner’s private AI memory.', $payload['private_ai_memories'][0]['content']);
         $this->assertTrue($payload['account']['two_factor_enabled'] === false);
         $this->assertSame(1, count($payload['tenant_memberships']));
         $this->assertSame('inactive', $payload['tenant_memberships'][0]['status']);
