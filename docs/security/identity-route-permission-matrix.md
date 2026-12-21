@@ -73,12 +73,13 @@ Tenant-level suspension prevents the account from resolving the Tenant or access
 | Method and route | Route name | Authority / protection | Data effect |
 |---|---|---|---|
 | PATCH `/settings/profile` | `profile.update` | Authenticated account; email change requires current password and resets verification | Updates profile; email change is audited and verification notification is sent when configured |
+| GET `/settings/privacy/export` | `privacy.export` | Authenticated account, recent password confirmation, throttled to 2 requests/minute | Downloads a JSON identity export scoped to the current user: profile metadata, Tenant/Workspace/Branch membership history, created Tenant references, and allowlisted usage-event metadata only when analytics consent is enabled. Export is no-store; passwords, tokens, session identifiers, AI conversation content, shared operational/financial records, and audit metadata are excluded. |
 | DELETE `/settings/profile` | `profile.destroy` | Current password | Physical deletion is blocked while any Tenant membership row (active or inactive), Branch membership history or Tenant created by the user remains. No dependent Workspace/Tenant data is cascaded from this endpoint |
 | DELETE `/settings/sessions` and `/settings/sessions/{reference}` | `sessions.destroy-all`, `sessions.destroy` | Current password; database-backed sessions only | Revokes other sessions or all sessions; session identifiers are not exposed in the UI |
 | Credential / passkey / 2FA settings | `security.*` | Authenticated, with password confirmation and route-specific validation / rate limits | Credential and session changes follow the existing security controller and Fortify configuration |
 | Disabled account state | `users.disabled_at` | Controlled by the existing account lifecycle | Web requests are logged out; API tokens cannot authenticate the disabled account |
 
-**Retention limitation:** the current account-deletion policy is intentionally conservative. It prevents unsafe physical deletion when the user remains referenced by Tenant or Branch history. A complete account export/anonymization/retention workflow has not been introduced in this continuation; no legal retention period is inferred or hard-coded.
+**Lifecycle limitation:** the account export currently covers identity and membership metadata plus consented structured analytics, not a full copy of personal AI content or shared Workspace records. Account anonymization, legal retention policy and erasure workflow are not implemented. Physical deletion remains intentionally blocked while Tenant/Branch history or Tenant ownership references exist; no legal retention period is inferred or hard-coded.
 
 ## 6. Public API v1: token scopes plus Workspace permissions
 
