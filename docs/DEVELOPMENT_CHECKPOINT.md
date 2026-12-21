@@ -5502,3 +5502,51 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Remaining:
   - The complete UX mission and comprehensive privacy/accessibility/localization audit remain open.
   - Continue checking other high-impact forms and security workflows; do not claim test success until the final phase.
+
+
+---
+
+## Identity access hardening — AI conversation, memory and request lifecycle — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Active implementation branch: `development`
+- Development HEAD before this slice: `abe36ae092abfe1ed17d2bb52b6079ca6cee27e8`
+- Latest implementation/documentation HEAD for this slice: `cf14e6059d87187bb943f4279457eff404c507f9`
+- Main observed after the slice: `0339f608ea3055254128e7008210a1311838a14d` (unchanged; no operation was performed on it).
+- The separate `feature/lenya-identity-access-governance` branch remains unmerged and has independently advanced. At the latest comparison it is 171 commits ahead and 50 behind `development`, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase, cherry-pick, merge, PR integration or force update was attempted.
+
+### Delivered
+
+- `ConversationAccess` now checks the persisted main-account state before exposing private or Workspace conversations. Workspace conversation access additionally requires `tenant_user.status=active` and active Workspace membership.
+- A suspended Tenant member can still access separately scoped private conversations, but cannot enumerate, read or continue a Workspace conversation in that Tenant.
+- `AiWorkspaceAccess` now requires an enabled main account and active Tenant + Workspace memberships before Workspace knowledge sources and retrieval are available.
+- `MemoryService` rechecks persisted account state for every private and Workspace memory operation (list, read, create, update, revision-checked update/delete, and delete).
+- AI request status polling and cancellation now resolve the owning conversation through `ConversationAccess` each time. A previously known request UUID does not bypass later Tenant suspension or account disable.
+- Updated `docs/security/access-control-matrix.md` to replace the stale statement that Tenant membership had no status field and to document the AI conversation/knowledge/memory/request boundaries.
+- Confirmed and reused the existing migration `2026_12_18_235300_add_status_to_tenant_user_table.php`; no new migration was required or added.
+
+### Files changed in this slice
+
+- `app/Ai/Core/Gateway/ConversationAccess.php`
+- `app/Ai/Knowledge/AiWorkspaceAccess.php`
+- `app/Ai/Memory/MemoryService.php`
+- `app/Http/Controllers/Ai/Core/AiRequestController.php`
+- `tests/Feature/Ai/MemoryIsolationTest.php`
+- `tests/Feature/Ai/AiRequestIdentityAccessTest.php`
+- `docs/security/access-control-matrix.md`
+- This checkpoint file.
+
+### Regression tests authored — not executed
+
+- Disabled account cannot read or create private AI memory or query private conversations through direct service access.
+- Suspended Tenant membership blocks Workspace AI memory while the independent Workspace pivot remains active; private conversation scope remains isolated and available.
+- Suspended Tenant member cannot inspect or cancel an existing Workspace AI request.
+- Disabled account cannot inspect an existing private AI request.
+
+**Verification status:** no PHPUnit, PHP formatting/static analysis, frontend type-check, build, browser checks, migration execution, security scan or CI result was run for this slice. These remain pending for the final consolidated validation stage. The new tests are source additions only; no passing result is claimed.
+
+### Safety and next action
+
+- No migration was added or executed; no user, Tenant, Workspace, Branch, AI conversation, memory or request data was modified.
+- No PR, merge, rebase, cherry-pick, release or branch deletion occurred.
+- Continue the route-to-service authorization audit and review remaining account-data lifecycle boundaries on `development`. Run tests and full checks together at the final stage, record exact outcomes, and preserve `main`.
