@@ -617,7 +617,7 @@ final class WorkspaceIndustryWorkflowService
                 $recordType,
                 $details,
             );
-            $this->assertLinkedRecordReferences(
+            $linkedSalesOrderId = $this->assertLinkedRecordReferences(
                 $tenant,
                 $lockedWorkspace,
                 $lockedBranch,
@@ -631,6 +631,7 @@ final class WorkspaceIndustryWorkflowService
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $lockedBranch->getKey(),
+                'linked_sales_order_id' => $linkedSalesOrderId,
                 'domain_key' => $definition['key'],
                 'record_type' => $record['key'],
                 'reference' => Str::upper(Str::random(10)),
@@ -805,7 +806,7 @@ final class WorkspaceIndustryWorkflowService
                 $normalizedDetails,
                 (int) $lockedItem->getKey(),
             );
-            $this->assertLinkedRecordReferences(
+            $linkedSalesOrderId = $this->assertLinkedRecordReferences(
                 $tenant,
                 $lockedWorkspace,
                 $lockedBranch,
@@ -830,6 +831,7 @@ final class WorkspaceIndustryWorkflowService
             sort($changedFields);
 
             $lockedItem->forceFill([
+                'linked_sales_order_id' => $linkedSalesOrderId,
                 'details' => $normalizedDetails,
                 'scheduled_at' => $updatedScheduledAt,
                 'revision' => $expectedRevision + 1,
@@ -1155,7 +1157,9 @@ final class WorkspaceIndustryWorkflowService
         array $details,
         ?int $excludeItemId = null,
         bool $allowInactivePolicy = false,
-    ): void {
+    ): ?int {
+        $linkedSalesOrderId = null;
+
         if ($domain === 'insurance_agency' && $recordType === 'policy_record') {
             $policyReference = trim((string) ($details['policy_reference'] ?? ''));
 
@@ -1290,6 +1294,7 @@ final class WorkspaceIndustryWorkflowService
                     'details.order_reference' => 'توقف تحویل باید به شماره یک سفارش فروش نهایی‌شده در همین شعبه متصل باشد.',
                 ]);
             }
+            $linkedSalesOrderId = (int) $postedSalesOrder->id;
 
             $duplicateSequence = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -1312,6 +1317,8 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
         }
+
+        return $linkedSalesOrderId;
     }
 
     /**
