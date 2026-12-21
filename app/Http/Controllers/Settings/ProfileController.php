@@ -156,6 +156,7 @@ class ProfileController extends Controller
         // but the tenant_user foreign key still prevents physical user deletion.
         return ! DB::table('tenant_user')->where('user_id', $user->getKey())->exists()
             && ! DB::table('branch_memberships')->where('user_id', $user->getKey())->exists()
-            && ! $user->createdTenants()->exists();
+            && ! $user->createdTenants()->exists()
+            && ! $user->personalTenant()->exists();
     }
 }
