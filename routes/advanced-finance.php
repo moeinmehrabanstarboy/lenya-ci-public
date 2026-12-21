@@ -202,6 +202,9 @@ Route::middleware($dashboardMiddleware)
         Route::post('/bank-reconciliation/import', [AdvancedFinancialController::class, 'importBankTransactions'])
             ->middleware('throttle:5,1')
             ->name('workspaces.bank-reconciliation.import');
+        Route::post('/bank-reconciliation/runs', [AdvancedFinancialController::class, 'closeBankReconciliationRun'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.bank-reconciliation.runs.store');
         Route::post('/bank-reconciliation/{transaction}/match', [AdvancedFinancialController::class, 'matchBankTransaction'])
             ->whereNumber('transaction')->middleware('throttle:30,1')
             ->name('workspaces.bank-reconciliation.match');
