@@ -1,6 +1,7 @@
 import { translate } from '@/lib/locale';
 
 export type SmartFormFieldRule = {
+    label?: string;
     type?: 'string' | 'email' | 'phone' | 'number' | 'date';
     required?: boolean;
     integer?: boolean;
@@ -54,7 +55,7 @@ export function validateSmartForm<T extends Record<string, unknown>>(
 
         const value = values[field];
         const empty = isEmpty(value);
-        const label = String(field);
+        const label = rule.label ?? String(field);
 
         if (empty) {
             if (rule.required) {
@@ -139,7 +140,9 @@ export function validateSmartForm<T extends Record<string, unknown>>(
             ) {
                 errors[field] = formatRuleMessage(locale, 'afterOrEqual', {
                     field: label,
-                    other: rule.afterOrEqual,
+                    other:
+                        schema[rule.afterOrEqual as keyof T]?.label ??
+                        rule.afterOrEqual,
                 });
                 continue;
             }
@@ -150,7 +153,7 @@ export function validateSmartForm<T extends Record<string, unknown>>(
             if (String(value) !== String(otherValue)) {
                 errors[field] = formatRuleMessage(locale, 'matches', {
                     field: label,
-                    other: rule.equals,
+                    other: schema[rule.equals as keyof T]?.label ?? rule.equals,
                 });
             }
         }
