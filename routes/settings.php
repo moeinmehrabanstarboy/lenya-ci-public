@@ -5,6 +5,7 @@ use App\Http\Controllers\Settings\ProductFeedbackController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\UpdateContextualHelpPreferenceController;
+use App\Http\Controllers\Settings\UpdateDashboardLayoutPreferenceController;
 use App\Http\Controllers\Settings\UpdateLocalePreferenceController;
 use App\Http\Controllers\Settings\UpdateOnboardingStepController;
 use App\Http\Controllers\Settings\UpdatePalettePreferenceController;
@@ -27,6 +28,9 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/preferences/onboarding', UpdateOnboardingStepController::class)
         ->middleware('throttle:20,1')
         ->name('settings.preferences.onboarding.update');
+    Route::patch('settings/preferences/dashboard-layout', UpdateDashboardLayoutPreferenceController::class)
+        ->middleware('throttle:20,1')
+        ->name('settings.preferences.dashboard-layout.update');
     Route::get('settings/privacy', [PrivacySettingsController::class, 'edit'])->name('privacy.edit');
     Route::get('settings/feedback', [ProductFeedbackController::class, 'edit'])->name('feedback.edit');
     Route::post('settings/feedback', [ProductFeedbackController::class, 'store'])
