@@ -1380,6 +1380,25 @@ final class WorkspaceRentalService
                 $lockedRecord->completed_on = CarbonImmutable::now()->toDateString();
             }
 
+            if ($nextStatus === 'cancelled'
+                && $lockedRecord->status === 'in_progress'
+                && $lockedRecord->asset_status_before === 'available'
+                && $asset->status === 'maintenance') {
+                $oldAssetStatus = (string) $asset->status;
+                $asset->forceFill([
+                    'status' => 'available',
+                    'revision' => (int) $asset->revision + 1,
+                ])->save();
+                $this->recordEvent(
+                    $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                    'asset', (int) $asset->getKey(), (int) $asset->revision,
+                    'maintenance_cancelled', $oldAssetStatus, 'available',
+                    ['maintenance_record_id' => (int) $lockedRecord->getKey()],
+                    'rental-maintenance-asset-cancel.'.substr(hash('sha256', $key), 0, 24),
+                    (int) $asset->getKey(), null, null,
+                );
+            }
+
             $oldRecordStatus = (string) $lockedRecord->status;
             $lockedRecord->forceFill([
                 'status' => $nextStatus,

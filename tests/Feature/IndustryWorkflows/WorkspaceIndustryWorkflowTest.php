@@ -25,7 +25,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 use Inertia\Testing\AssertableInertia as Assert;
-use LogicException;
 use Tests\TestCase;
 
 final class WorkspaceIndustryWorkflowTest extends TestCase

@@ -833,6 +833,70 @@ class WorkspaceRentalWorkflowTest extends TestCase
             );
     }
 
+    public function test_cancelling_in_progress_maintenance_restores_only_an_asset_that_was_available_before_work(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('لغو تعمیر و بازیابی وضعیت دارایی');
+        $service = app(WorkspaceRentalService::class);
+        $availableAsset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-MAINT-CANCEL-001'));
+        $manuallyMaintainedAsset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-MAINT-CANCEL-002'));
+
+        $service->transitionAsset($workspace, $branch, $manuallyMaintainedAsset, $owner, [
+            'revision' => 1,
+            'status' => 'maintenance',
+            'asset_condition' => 'maintenance',
+            'reason' => 'توقف دستی پیش از برنامه بازرسی',
+            'idempotency_key' => 'rental.asset.maintenance.manual-stop.001',
+        ]);
+
+        $startsOn = CarbonImmutable::now('UTC')->addDay()->toDateString();
+        $endsOn = CarbonImmutable::now('UTC')->addDays(2)->toDateString();
+        $cancelledRecords = [];
+
+        foreach ([
+            ['asset' => $availableAsset, 'key' => 'available'],
+            ['asset' => $manuallyMaintainedAsset, 'key' => 'manual'],
+        ] as $fixture) {
+            $record = $service->createMaintenanceRecord($workspace, $branch, $owner, [
+                'rental_asset_id' => $fixture['asset']->getKey(),
+                'maintenance_type' => 'repair',
+                'title' => 'تعمیر آزمایشی '.$fixture['key'],
+                'priority' => 'normal',
+                'starts_on' => $startsOn,
+                'ends_on' => $endsOn,
+                'condition_before' => (string) $fixture['asset']->asset_condition,
+                'idempotency_key' => 'rental.maintenance.cancel.create.'.$fixture['key'].'.001',
+            ]);
+            $started = $service->transitionMaintenanceRecord($workspace, $branch, $record, $owner, [
+                'revision' => 1,
+                'status' => 'in_progress',
+                'reason' => 'شروع عملیات تعمیر',
+                'idempotency_key' => 'rental.maintenance.cancel.start.'.$fixture['key'].'.001',
+            ]);
+            $cancelledRecords[] = $service->transitionMaintenanceRecord($workspace, $branch, $started, $owner, [
+                'revision' => 2,
+                'status' => 'cancelled',
+                'reason' => 'لغو برنامه توسط مدیر شعبه',
+                'idempotency_key' => 'rental.maintenance.cancel.finish.'.$fixture['key'].'.001',
+            ]);
+        }
+
+        $this->assertSame('cancelled', $cancelledRecords[0]->status);
+        $this->assertSame('available', $availableAsset->fresh()->status);
+        $this->assertSame('cancelled', $cancelledRecords[1]->status);
+        $this->assertSame('maintenance', $manuallyMaintainedAsset->fresh()->status);
+        $this->assertDatabaseHas('rental_events', [
+            'aggregate_type' => 'asset',
+            'aggregate_id' => $availableAsset->getKey(),
+            'event_type' => 'maintenance_cancelled',
+            'from_status' => 'maintenance',
+            'to_status' => 'available',
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+        ]);
+        $this->assertDatabaseCount('rental_maintenance_records', 2);
+    }
+
     private function freezeAt(string $datetime): void
     {
         $now = Carbon::parse($datetime, 'UTC');

@@ -1103,3 +1103,15 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Fixed Pint findings from the predecessor commit. The previous SQLite job stopped at changed-file style checks before the full suite; security audit and MySQL 8.4 passed on `989c2acd4f69b11472050352749c72506c208a81`.
 - Exact new-SHA SQLite/PHPUnit, MySQL 8.4, formatter, frontend contracts/build and security audit are pending. No local checkout/test/browser execution is claimed.
 - `development` and `main` remain untouched; PR #174 is not merged.
+
+
+## Rental maintenance cancellation hardening — 2026-12-20
+
+- Continued only on `feature/lenya-industry-pack-platform`, based on `58c3dd0e7438aed17300348dd9ba8efe01261b78`.
+- Fixed the exact SQLite CI parse blocker: removed the duplicate `LogicException` import from `WorkspaceIndustryWorkflowTest.php`. CI run `50716071234` reached the full-suite command but stopped before PHPUnit because of this duplicate import; it did not report a product test failure.
+- Hardened maintenance cancellation: when an in-progress job is cancelled, an asset that was available before maintenance is restored to available in the same transaction, with a separate append-only asset event. Assets already marked maintenance before the job remain in maintenance.
+- Added a regression test covering both cases and checking the recorded cancellation event.
+- Security audit passed on predecessor maintenance commit `58c3dd0e7438aed17300348dd9ba8efe01261b78`. MySQL 8.4 migration/full-suite run on that SHA was still running when this checkpoint was written; no result is claimed.
+- Exact new-SHA SQLite, MySQL 8.4, static quality, frontend checks and security audit remain pending.
+- No local checkout/tests are claimed. `development` and `main` were not changed; PR #174 remains Draft and unmerged.
+- Next: run and inspect CI on the new exact SHA, then fix only evidenced failures.
