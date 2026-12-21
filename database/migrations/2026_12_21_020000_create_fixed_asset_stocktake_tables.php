@@ -56,6 +56,13 @@ return new class extends Migration
             $table->unsignedInteger('revision')->default(1);
             $table->unsignedBigInteger('counted_by')->nullable();
             $table->timestamp('counted_at')->nullable();
+            $table->string('resolution_status', 16)->default('not_required');
+            $table->string('resolution_action', 48)->nullable();
+            $table->string('resolution_reference', 150)->nullable();
+            $table->text('resolution_note')->nullable();
+            $table->unsignedInteger('resolution_revision')->default(0);
+            $table->unsignedBigInteger('resolved_by')->nullable();
+            $table->timestamp('resolved_at')->nullable();
             $table->timestamps();
 
             $table->foreign(['tenant_id', 'workspace_id', 'stocktake_id'], 'fixed_asset_stocktake_items_session_fk')
@@ -65,6 +72,8 @@ return new class extends Migration
             $table->foreign('observed_custodian_user_id', 'fixed_asset_stocktake_items_custodian_fk')
                 ->references('id')->on('users')->restrictOnDelete();
             $table->foreign('counted_by', 'fixed_asset_stocktake_items_counter_fk')
+                ->references('id')->on('users')->restrictOnDelete();
+            $table->foreign('resolved_by', 'fixed_asset_stocktake_items_resolver_fk')
                 ->references('id')->on('users')->restrictOnDelete();
 
             $table->unique(['tenant_id', 'workspace_id', 'stocktake_id', 'fixed_asset_id'], 'fixed_asset_stocktake_item_asset_unique');
