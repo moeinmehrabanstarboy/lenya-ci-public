@@ -1172,8 +1172,9 @@ class ChequeManagementTest extends TestCase
 
             $branchManager = User::factory()->create();
             $unassignedManager = User::factory()->create();
+            $eligibleBranchManager = User::factory()->create();
 
-            foreach ([$branchManager, $unassignedManager] as $member) {
+            foreach ([$branchManager, $unassignedManager, $eligibleBranchManager] as $member) {
                 DB::table('tenant_user')->insert([
                     'tenant_id' => $tenant->getKey(),
                     'user_id' => $member->getKey(),
@@ -1203,6 +1204,21 @@ class ChequeManagementTest extends TestCase
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            DB::table('branch_memberships')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'user_id' => $eligibleBranchManager->getKey(),
+                'role' => 'branch_manager',
+                'status' => 'active',
+                'is_default' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('users')
+                ->where('id', $branchManager->getKey())
+                ->update(['disabled_at' => now()]);
 
             $this->assertSame(0, Artisan::call('cheques:deliver-reminders', ['--limit' => 100]));
             $this->assertSame(0, Artisan::call('cheques:deliver-reminders', ['--limit' => 100]));
@@ -1224,6 +1240,12 @@ class ChequeManagementTest extends TestCase
                 'recipient_user_id' => $owner->getKey(),
             ]);
             $this->assertDatabaseHas('financial_cheque_reminder_inbox', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'reminder_id' => $reminderId,
+                'recipient_user_id' => $eligibleBranchManager->getKey(),
+            ]);
+            $this->assertDatabaseMissing('financial_cheque_reminder_inbox', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'reminder_id' => $reminderId,
