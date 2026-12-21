@@ -16,6 +16,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -97,6 +98,22 @@ final class WorkspaceLedgerReadToolTest extends TestCase
         $this->expectException(AuthorizationException::class);
         app(ToolRegistry::class)->preview('finance.ledger.entries.read', [], $outsiderContext);
     }
+
+
+    public function test_financial_ledger_tool_rejects_stale_disabled_account_context(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+        $context = $this->trustedContext($staleOwner, $tenant, $workspace);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(ToolRegistry::class)->preview('finance.ledger.entries.read', [], $context);
+    }
+
 
     private function createFinancialWorkspace(): array
     {
