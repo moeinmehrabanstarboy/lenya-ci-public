@@ -64,6 +64,15 @@ class DeclineWorkspaceInvitation
                 ]);
             }
 
+            $user = User::query()
+                ->whereKey($user->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($user->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot decline Workspace invitations.');
+            }
+
             if (! hash_equals($invitation->email, mb_strtolower(trim($user->email)))) {
                 throw new AuthorizationException(
                     'This invitation belongs to a different email address.'
