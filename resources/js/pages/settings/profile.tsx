@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
+import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type PageProps = {
@@ -103,7 +104,12 @@ export default function Profile() {
 
                 <Form
                     {...ProfileController.update.form()}
-                    options={{ preserveScroll: true }}
+                    options={{
+                        preserveScroll: true,
+                        onSuccess: () => {
+                            void markOnboardingStepCompleted('profile');
+                        },
+                    }}
                     className="space-y-6"
                 >
                     {({ processing, errors }) => (
