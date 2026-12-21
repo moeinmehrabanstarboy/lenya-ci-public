@@ -458,6 +458,37 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
         }
     }
 
+
+    public function test_operational_writes_recheck_persisted_account_disable_state_when_given_a_stale_user_model(): void
+    {
+        [$owner, $tenant, $workspace] = $this->workspace('retail');
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(SharedOperationsService::class)->storeParty(
+                (int) $workspace->getKey(),
+                $staleOwner,
+                [
+                    'name' => 'must-not-be-created-after-account-disable',
+                    'type' => 'customer',
+                ],
+            );
+            $this->fail('Operational services must check the persisted account state, not a potentially stale User model.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('operations_parties', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => 'must-not-be-created-after-account-disable',
+            ]);
+        }
+    }
+
     private function workspace(string $businessType): array
     {
         $owner = User::factory()->create();
