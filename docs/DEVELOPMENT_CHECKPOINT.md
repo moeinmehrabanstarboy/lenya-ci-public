@@ -4859,3 +4859,40 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
   - Run 50718123026 (MySQL on formatted HEAD) was in progress at MySQL migration setup.
   - Run 50718125903 (security audit on formatted HEAD) succeeded.
 - Next: let the active exact-HEAD validation finish; verify the seven updated assertions, ensure frontend contracts reach 569/569, then verify Vite build and the remaining loyalty regression. Fix any genuine failures and rerun formatter plus CI. Continue full Personal Finance localization (Goals/Reports, Gregorian periods for en/zh/fr/ru, Calendar, Transactions, Recurring) only after the current CI baseline is stable. No merge or PR without explicit permission.
+
+
+## Comprehensive UX mission — truthful progress snapshot — 2026-12-21
+
+- Active branch: development. Current application/test HEAD before this documentation-only checkpoint: 7db86ae90b97f09c618f9c090da7607ff251368b. Protected main remains 0339f608ea3055254128e7008210a1311838a14d and has not been modified.
+- Recent implementation history confirms the initial UX foundation was ported to development in 2ef159af45b89111cdaa9c323af8a63117c38d5a after a 54-path content reconciliation; source branch feature/lenya-comprehensive-ux-experience remains separate/read-only.
+- Implemented foundations / meaningful partial coverage (not full product-wide acceptance):
+  - Workspace/sidebar Smart Navigation redesign, route-aware active state, grouped/collapsible navigation, accessibility improvements and translated admin/navigation labels.
+  - SPA route loading/progress and site-wide skeleton/shimmer/page-motion refinements; this does not yet satisfy every requested micro-interaction or offline/performance requirement.
+  - Persistent per-user theme palette (light/dark and palette preferences), locale, onboarding progress and contextual-help dismissal preferences.
+  - Contextual help panels in application shells and resumable dashboard onboarding checklist.
+  - Five-locale foundation (fa/en/zh/fr/ru), account language preference, server locale middleware, document lang/dir, RTL/LTR shell and locale-aware date/time utilities. This is not complete localization of every product page or server-generated message.
+  - AI form draft client required-field validation, field-level errors, focus movement, ARIA and retained input state; the shared Smart Forms engine, all-page server/client parity, draft recovery and multi-step workflows remain incomplete.
+  - Platform announcements/inbox and notification bell/read state; inbox localization is implemented, but a complete unified notification center with full search/archive/preferences/live retry coverage is not done.
+  - Personal Finance shared shell and overview localization in five languages, exact BigInt-based localized amount formatting, initial Goals/Reports progress keys, and initial user activity calendar accessibility/localization work. Goals/Reports still contain Persian-only page copy and Persian number/date formatting; backend monthly reporting still uses Solar Hijri periods for every locale. Calendar, Transactions and Recurring remain largely Persian-only.
+  - Feature-specific accessibility work includes semantic labels, keyboard focus/invalid-field handling, ARIA states, reduced-motion and navigation focus order in affected components. A complete WCAG 2.2 AA audit across all pages/devices has not been performed.
+- Not yet implemented end-to-end / major remaining areas:
+  - Shared drag/drop infrastructure, Dashboard Layout Builder, per-user widget resizing/order/profiles and Undo.
+  - General Bulk Actions across tables/files/projects/admin, robust per-item result reporting and reversible bulk operations.
+  - Product-wide Undo/Redo history and recoverable deletion.
+  - Complete Unified Search across permitted entities, pinned/recent items, Feature Discovery Hub and per-account admin feature-adoption checklist/reporting.
+  - Full product-wide Smart Forms engine, autosave/draft recovery, conditional and multi-step forms, server-side localized validation parity; advanced table resizing/reordering/import-preview/virtualization.
+  - Complete Agentic UX execution timeline/step approval and cross-screen AI-native actions; existing AI form preview alone does not satisfy this.
+  - Complete collaboration/presence/task assignment/review, Privacy Dashboard/session export/deletion controls, and privacy-governed product analytics/session replay/heatmaps/funnels/admin adoption panel.
+  - Five-locale localization of every page, message, form, notification, report and export; locale-aware Gregorian monthly reporting for en/zh/fr/ru; full localized Calendar, Transactions and Recurring pages.
+  - Full responsive/mobile acceptance, offline-aware UX, background sync/cache recovery, virtual scrolling and measured performance budgets.
+  - Learning Center/Product Tour/Feature Spotlight, smart clipboard and frequency-ranked command favorites.
+  - Full WCAG 2.2 AA audit, screen-reader/keyboard/zoom/contrast tests, all themes/RTL/LTR/device combinations and real browser/WAMP acceptance.
+- Estimated overall mission completion: approximately 15–20% by implementation breadth, not a test pass percentage. The estimate is deliberately conservative because the 38 mission sections are broad, many current foundations cover only selected screens, and the large remaining systems above are not built or accepted. Do not present this estimate as exact.
+- Current exact HEAD CI:
+  - Formatter run 50719645498 on parent 41b01d539caec050ccccc11b41858de0900578eb: success; it produced formatter commit 7db86ae90b97f09c618f9c090da7607ff251368b.
+  - Security audit run 50719699035 on exact HEAD 7db86ae90b97f09c618f9c090da7607ff251368b: success.
+  - Tests run 50719694213 on exact HEAD 7db86ae90b97f09c618f9c090da7607ff251368b: pending at snapshot time.
+  - MySQL 8.4 run 50719696538 on exact HEAD 7db86ae90b97f09c618f9c090da7607ff251368b: in progress at snapshot time.
+  - Previous frontend run on 2640c203... executed 569 contracts: 566 passed, 3 failed. The three remaining assertions were proven to be whitespace/format-sensitive: notification-center wrapper closing angle on a new line, multiline RTL arrow condition, and multiline activity-day click handler. These test patterns were updated in 41b01d539caec050ccccc11b41858de0900578eb; Oxfmt generated 7db86ae... . The exact-head rerun on 7db86ae is required before claiming 569/569.
+  - The earlier MySQL run on 2640c203... reached the full Laravel suite and migration rollback/reapply; its full-suite step was externally cancelled during long execution, so it is not acceptance evidence. An earlier exact candidate a498e634... had MySQL suite and rollback/reapply success, but final acceptance must use the stabilized exact HEAD.
+- Next: collect the pending SQLite tests and MySQL/security exact-head outcome; verify frontend contracts reach 569/569, Vite build and loyalty regression; fix only log-backed issues. Then implement locale-aware Gregorian monthly grouping on backend/frontend, complete Goals/Reports localization, then Calendar, Transactions and Recurring. Resume the remaining 38-point roadmap in order and update this checkpoint after each verified subsystem. No PR/merge is authorized; keep main untouched.
