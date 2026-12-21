@@ -5512,6 +5512,245 @@ class SharedOperationsService
         });
     }
 
+    /**
+     * Return the Workspace-owned sales discount policy. No policy means
+     * discounts remain disabled until a finance manager configures one.
+     *
+     * @return array<string, mixed>
+     */
+    public function salesDiscountPolicy(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $policy = DB::table('operations_sales_discount_policies')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first();
+
+        return [
+            'configured' => $policy !== null,
+            'max_discount_percent' => $policy ? (string) $policy->max_discount_percent : '0.00',
+            'approval_level_1_threshold_percent' => $policy ? (string) $policy->approval_level_1_threshold_percent : '0.00',
+            'approval_level_2_threshold_percent' => $policy ? (string) $policy->approval_level_2_threshold_percent : '0.00',
+            'revision' => $policy ? (int) $policy->revision : 0,
+        ];
+    }
+
+    /**
+     * Configure the Workspace discount ceiling and the two approval bands.
+     * Policy changes are revisioned and audited; pending orders retain the
+     * policy revision and approval level captured when they were created.
+     */
+    public function updateSalesDiscountPolicy(
+        int $workspaceId,
+        User $actor,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $actor, $data): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $this->assertFinanceWritePermission((int) $workspace->getKey(), $actor);
+
+            DB::table('workspaces')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first(['id']);
+
+            $maximum = $this->normalizeDiscountPercent(
+                $data['max_discount_percent'] ?? null,
+                'max_discount_percent',
+            );
+            $levelOne = $this->normalizeDiscountPercent(
+                $data['approval_level_1_threshold_percent'] ?? null,
+                'approval_level_1_threshold_percent',
+            );
+            $levelTwo = $this->normalizeDiscountPercent(
+                $data['approval_level_2_threshold_percent'] ?? null,
+                'approval_level_2_threshold_percent',
+            );
+
+            if (Decimal::compare($levelOne, $maximum) > 0
+                || Decimal::compare($levelTwo, $maximum) > 0
+                || Decimal::compare($levelTwo, $levelOne) < 0) {
+                throw ValidationException::withMessages([
+                    'approval_level_2_threshold_percent' => 'سقف تخفیف باید حداقل برابر هر دو آستانه باشد و آستانه تأیید دوم نباید از آستانه اول کمتر باشد.',
+                ]);
+            }
+
+            $current = DB::table('operations_sales_discount_policies')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first(['id', 'revision']);
+
+            $revision = $current ? ((int) $current->revision + 1) : 1;
+            $values = [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'max_discount_percent' => $maximum,
+                'approval_level_1_threshold_percent' => $levelOne,
+                'approval_level_2_threshold_percent' => $levelTwo,
+                'revision' => $revision,
+                'updated_by' => $actor->getKey(),
+                'updated_at' => now(),
+            ];
+
+            if ($current) {
+                DB::table('operations_sales_discount_policies')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $current->id)
+                    ->update($values);
+            } else {
+                $values['created_at'] = now();
+                DB::table('operations_sales_discount_policies')->insert($values);
+            }
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'operations.sales.discount_policy.updated',
+                'operations_sales_discount_policy',
+                (int) ($current->id ?? 0),
+                [
+                    'max_discount_percent' => $maximum,
+                    'approval_level_1_threshold_percent' => $levelOne,
+                    'approval_level_2_threshold_percent' => $levelTwo,
+                    'revision' => $revision,
+                ],
+            );
+        });
+    }
+
+    /**
+     * Approve the next required level for a discounted sales order.
+     * Level two requires finance.manage and a different user from level one.
+     */
+    public function approveSaleOrderDiscount(
+        int $workspaceId,
+        int $orderId,
+        User $actor,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): void {
+            $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_sales_orders', $orderId) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $order = DB::table('operations_sales_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $order || $order->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'order' => 'تأیید تخفیف فقط برای پیش‌نویس سفارش فروش امکان‌پذیر است.',
+                ]);
+            }
+
+            $requiredLevel = (int) $order->discount_approval_required_level;
+            $completedLevel = (int) $order->discount_approval_completed_level;
+            $nextLevel = $completedLevel + 1;
+
+            if ($requiredLevel < 1
+                || $completedLevel >= $requiredLevel
+                || $nextLevel > 2
+                || $order->discount_approval_status === 'not_required') {
+                throw ValidationException::withMessages([
+                    'discount_approval' => 'این سفارش مرحله تأیید تخفیف باز ندارد.',
+                ]);
+            }
+
+            if ($nextLevel === 2) {
+                $this->assertFinanceWritePermission((int) $workspace->getKey(), $actor);
+                $firstApproval = DB::table('operations_sales_order_discount_approvals')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('sale_order_id', $orderId)
+                    ->where('approval_level', 1)
+                    ->first(['approved_by']);
+
+                if (! $firstApproval || (int) $firstApproval->approved_by === (int) $actor->getKey()) {
+                    throw ValidationException::withMessages([
+                        'discount_approval' => 'تأیید دوم باید توسط مدیر مالی متفاوت از تأییدکننده مرحله اول ثبت شود.',
+                    ]);
+                }
+            }
+
+            $reasonInput = $data['reason'] ?? null;
+            if (! is_string($reasonInput)) {
+                throw ValidationException::withMessages([
+                    'reason' => 'شرح تأیید باید متن معتبر باشد.',
+                ]);
+            }
+            $reason = trim($reasonInput);
+            if (mb_strlen($reason) < 5 || mb_strlen($reason) > 255) {
+                throw ValidationException::withMessages([
+                    'reason' => 'شرح تأیید باید بین ۵ تا ۲۵۵ نویسه باشد.',
+                ]);
+            }
+
+            $approvalId = (int) DB::table('operations_sales_order_discount_approvals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'sale_order_id' => $orderId,
+                'approval_level' => $nextLevel,
+                'approved_by' => $actor->getKey(),
+                'reason' => $reason,
+                'approved_at' => now(),
+                'created_at' => now(),
+            ]);
+
+            $fullyApproved = $nextLevel >= $requiredLevel;
+            DB::table('operations_sales_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->update([
+                    'discount_approval_completed_level' => $nextLevel,
+                    'discount_approval_status' => $fullyApproved ? 'approved' : 'pending',
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'operations.sales.discount_approved',
+                'operations_sales_order_discount_approval',
+                $approvalId,
+                [
+                    'sale_order_id' => $orderId,
+                    'approval_level' => $nextLevel,
+                    'required_level' => $requiredLevel,
+                    'fully_approved' => $fullyApproved,
+                    'discount_policy_revision' => $order->discount_policy_revision === null
+                        ? null
+                        : (int) $order->discount_policy_revision,
+                ],
+            );
+        });
+    }
+
+    private function normalizeDiscountPercent(mixed $value, string $field): string
+    {
+        if (! is_string($value) && ! is_int($value)) {
+            throw ValidationException::withMessages([
+                $field => 'درصد باید مقدار عددی معتبر داشته باشد.',
+            ]);
+        }
+
+        $raw = trim((string) $value);
+        if (preg_match('/^(?:0|[1-9][0-9]{0,2})(?:\\.\\d{1,2})?$/D', $raw) !== 1
+            || Decimal::compare($raw, '100.00') > 0) {
+            throw ValidationException::withMessages([
+                $field => 'درصد باید بین صفر تا ۱۰۰ و حداکثر با دو رقم اعشار باشد.',
+            ]);
+        }
+
+        return Decimal::add($raw, '0');
+    }
+
     public function postSale(int $workspaceId, int $orderId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
