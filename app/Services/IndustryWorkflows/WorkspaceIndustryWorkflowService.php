@@ -935,6 +935,7 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
+            $resolvedSalesOrderId = null;
             if ($definition['key'] === 'distribution' && $lockedItem->record_type === 'delivery_stop') {
                 $currentSalesOrderId = $this->resolvePostedDistributionSalesOrderId(
                     $tenant,
@@ -943,11 +944,16 @@ final class WorkspaceIndustryWorkflowService
                     $lockedItem->details ?? [],
                 );
 
-                if ((int) $lockedItem->linked_sales_order_id !== $currentSalesOrderId) {
+                if ($lockedItem->linked_sales_order_id !== null
+                    && (int) $lockedItem->linked_sales_order_id !== $currentSalesOrderId) {
                     throw ValidationException::withMessages([
                         'details.order_reference' => 'ارتباط سفارش فروش این توقف تغییر کرده است؛ ابتدا پرونده را بازبینی کنید.',
                     ]);
                 }
+
+                // Legacy stops created before the relation migration are linked
+                // on their first valid transition, without an extra revision.
+                $resolvedSalesOrderId = $currentSalesOrderId;
             }
 
             $this->assertOccupationalTransition($lockedItem, $toStatus);
@@ -963,6 +969,7 @@ final class WorkspaceIndustryWorkflowService
 
             $fromStatus = $lockedItem->status;
             $lockedItem->forceFill([
+                'linked_sales_order_id' => $resolvedSalesOrderId ?? $lockedItem->linked_sales_order_id,
                 'status' => $toStatus,
                 'revision' => $expectedRevision + 1,
                 'updated_by' => $actor->getKey(),
