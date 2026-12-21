@@ -106,7 +106,10 @@ function TwoFactorSetupStep({
                     <div className="relative flex w-full items-center justify-center">
                         <div className="absolute inset-0 top-1/2 h-px w-full bg-border" />
                         <span className="relative bg-card px-2 py-1">
-                            {translate(locale, 'security.twoFactor.modal.manualEntry')}
+                            {translate(
+                                locale,
+                                'security.twoFactor.modal.manualEntry',
+                            )}
                         </span>
                     </div>
 
@@ -121,14 +124,20 @@ function TwoFactorSetupStep({
                                     <input
                                         type="text"
                                         dir="ltr"
-                                        aria-label={translate(locale, 'security.twoFactor.modal.setupKey')}
+                                        aria-label={translate(
+                                            locale,
+                                            'security.twoFactor.modal.setupKey',
+                                        )}
                                         readOnly
                                         value={manualSetupKey}
                                         className="h-full w-full bg-background p-3 text-foreground outline-none"
                                     />
                                     <button
                                         type="button"
-                                        aria-label={translate(locale, 'security.twoFactor.modal.copyKey')}
+                                        aria-label={translate(
+                                            locale,
+                                            'security.twoFactor.modal.copyKey',
+                                        )}
                                         onClick={() => copy(manualSetupKey)}
                                         className="lenya-two-factor-copy-control flex min-h-11 min-w-11 items-center justify-center border-s border-border px-3 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                     >
@@ -185,7 +194,10 @@ function TwoFactorVerificationStep({
                                 id="otp"
                                 name="code"
                                 dir="ltr"
-                                aria-label={translate(locale, 'security.twoFactor.modal.code')}
+                                aria-label={translate(
+                                    locale,
+                                    'security.twoFactor.modal.code',
+                                )}
                                 maxLength={OTP_MAX_LENGTH}
                                 onChange={setCode}
                                 disabled={processing}
@@ -219,7 +231,10 @@ function TwoFactorVerificationStep({
                                 onClick={onBack}
                                 disabled={processing}
                             >
-                                {translate(locale, 'security.twoFactor.modal.back')}
+                                {translate(
+                                    locale,
+                                    'security.twoFactor.modal.back',
+                                )}
                             </Button>
                             <Button
                                 type="submit"
@@ -228,7 +243,10 @@ function TwoFactorVerificationStep({
                                     processing || code.length < OTP_MAX_LENGTH
                                 }
                             >
-                                {translate(locale, 'security.twoFactor.modal.confirm')}
+                                {translate(
+                                    locale,
+                                    'security.twoFactor.modal.confirm',
+                                )}
                             </Button>
                         </div>
                     </div>
@@ -273,25 +291,38 @@ export default function TwoFactorSetupModal({
     }>(() => {
         if (twoFactorEnabled) {
             return {
-                title: translate(locale, 'security.twoFactor.modal.successTitle'),
-                description:
-                    translate(locale, 'security.twoFactor.modal.successDescription'),
+                title: translate(
+                    locale,
+                    'security.twoFactor.modal.successTitle',
+                ),
+                description: translate(
+                    locale,
+                    'security.twoFactor.modal.successDescription',
+                ),
                 buttonText: translate(locale, 'security.twoFactor.modal.close'),
             };
         }
 
         if (showVerificationStep) {
             return {
-                title: translate(locale, 'security.twoFactor.modal.verifyTitle'),
-                description: translate(locale, 'security.twoFactor.modal.verifyDescription'),
+                title: translate(
+                    locale,
+                    'security.twoFactor.modal.verifyTitle',
+                ),
+                description: translate(
+                    locale,
+                    'security.twoFactor.modal.verifyDescription',
+                ),
                 buttonText: translate(locale, 'security.twoFactor.modal.next'),
             };
         }
 
         return {
             title: translate(locale, 'security.twoFactor.modal.enableTitle'),
-            description:
-                translate(locale, 'security.twoFactor.modal.enableDescription'),
+            description: translate(
+                locale,
+                'security.twoFactor.modal.enableDescription',
+            ),
             buttonText: translate(locale, 'security.twoFactor.modal.next'),
         };
     }, [twoFactorEnabled, showVerificationStep, locale]);
