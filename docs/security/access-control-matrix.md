@@ -9,10 +9,11 @@ This matrix documents the authorization behavior implemented by the Core Platfor
 | Tenant owner | Provision a business Workspace and manage the Tenant subscription | The active Tenant must match; owner role is checked under the Tenant membership lock; subscription entitlement is checked in the same transaction |
 | Tenant member | Enter only Tenants in which the user has a Tenant membership | Tenant switching resolves membership before changing session context |
 | User without membership in the active Tenant | No Tenant-owned resource access | Tenant-scoped queries and authorization fail closed |
+| User with inactive Tenant membership | No access to that Tenant or its workspaces | Active `tenant_user.status` is required when resolving the current Tenant and on public API token authentication |
 | User with inactive Workspace membership | No access through that Workspace | Active `workspace_user.status` is required on protected paths |
 | User with inactive Branch membership | No access through that Branch membership | Active `branch_memberships.status` is required on branch-scoped paths |
 
-The current `tenant_user` pivot does not have an active/inactive status field. Workspace and Branch revocation are represented by their respective membership status fields. The active Tenant context is cleared at the beginning and end of each request.
+The `tenant_user`, `workspace_user`, and `branch_memberships` pivots each carry an independent membership status. A disabled main account is rejected by the web account middleware and by public API token authentication. The active Tenant context is cleared at the beginning and end of each request.
 
 ## 2. Built-in Workspace roles
 
@@ -62,7 +63,7 @@ Custom roles are resolved from the exact `tenant_id + workspace_id + role_key` t
 
 The following capabilities are reserved to built-in roles and cannot be granted by a custom role: `workspace.manage`, `members.manage`, `audit.view`, and `subscription.manage`. Granting a `*.manage` permission automatically includes its matching `*.view` permission where the catalog defines one. The Payroll catalog additionally expands `payroll.manage` to `payroll.compensation.view`, which in turn includes `payroll.view`; custom roles that manage payroll therefore also receive compensation visibility.
 
-Only an active Workspace Owner or Admin can create and delete custom roles. Creation validates permission keys against the central catalog. An assigned role cannot be deleted while referenced by Workspace memberships or invitations. Database triggers protect assigned-role integrity against direct SQL edits. Unknown, cross-Tenant, cross-Workspace, or missing-context custom-role lookups return no permissions.
+Only an active Workspace Owner or Admin can create, edit, copy, and delete custom roles. A role may be edited only while no Workspace membership or invitation references it; assigned-role definitions remain immutable so permission changes cannot silently alter the access of existing members or pending invitees. The UI allows copying an existing role into a new, separately assignable role. Create and edit operations validate permission keys against the central catalog and refuse to delegate a permission the acting role does not hold. Database triggers protect assigned-role integrity against direct SQL edits. Role edits are recorded with before/after names and permission-key snapshots in the append-only Workspace audit log. Unknown, cross-Tenant, cross-Workspace, or missing-context custom-role lookups return no permissions.
 
 ## 4. Branch-scoped authority
 
@@ -84,6 +85,7 @@ Supported Branch membership role keys are `organization_manager`, `branch_manage
 4. Member deactivation or removal deactivates the member's active Branch memberships. Read-only workspaces still allow access reduction and revocation.
 5. Business Workspace, member, and Branch creation enforce the current plan quota inside a transaction with the relevant Workspace / Subscription row locks. Downgrade preserves existing records and makes over-quota business Workspaces read-only; it does not delete data.
 6. Invitation acceptance rechecks the email binding, invitation state, custom-role validity, write entitlement, and member quota inside the transaction. Only a token hash is stored.
+7. Public API token authentication requires an existing, enabled user account, an active Tenant membership, an active Workspace membership, an unarchived Workspace, a matching Workspace-bound token, and the required token scope. An inactive Tenant pivot is not treated as valid merely because its row remains for history.
 
 ## 6. Regression evidence
 
