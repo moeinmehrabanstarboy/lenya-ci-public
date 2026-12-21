@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Support\Facades\DB;
 
 final class WorkflowSequenceToolProvider implements ExecutableAiToolProvider
 {
@@ -33,8 +34,30 @@ final class WorkflowSequenceToolProvider implements ExecutableAiToolProvider
                 || ! $tenant instanceof Tenant
                 || ! $workspace instanceof Workspace
                 || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+                || (int) ($trustedContext['tenant_id'] ?? 0) !== (int) $tenant->getKey()
+                || (int) ($trustedContext['workspace_id'] ?? 0) !== (int) $workspace->getKey()
                 || $this->currentTenant->id() !== (int) $tenant->getKey()
                 || $this->currentWorkspace->id() !== (int) $workspace->getKey()) {
+                return [];
+            }
+
+            $accountIsEnabled = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->whereNull('disabled_at')
+                ->exists();
+            $tenantMembershipIsActive = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
+            $workspaceMembershipIsActive = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $accountIsEnabled || ! $tenantMembershipIsActive || ! $workspaceMembershipIsActive) {
                 return [];
             }
         }
