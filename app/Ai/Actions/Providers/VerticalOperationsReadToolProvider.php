@@ -1915,6 +1915,26 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             return null;
         }
 
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+        $tenantMembershipIsActive = DB::table('tenant_user')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+        $workspaceMembershipIsActive = DB::table('workspace_user')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $accountIsEnabled || ! $tenantMembershipIsActive || ! $workspaceMembershipIsActive) {
+            return null;
+        }
+
         return [$actor, $tenant, $workspace];
     }
 
