@@ -1414,6 +1414,18 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 $workspace,
                 $branch,
                 $owner,
+                $makeStop(2, 'ORDER-MANIFEST-001', 'industry-workflow.distribution-manifest.stop-duplicate-order.0001'),
+            );
+            $this->fail('One posted sales order cannot be assigned to two stops in the same delivery run.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.order_reference', $exception->errors());
+        }
+
+        try {
+            $service->create(
+                $workspace,
+                $branch,
+                $owner,
                 $makeStop(2, 'ORDER-MANIFEST-003', 'industry-workflow.distribution-manifest.stop-wrong-order.0001'),
             );
             $this->fail('A stop cannot use a same-branch sales order that is absent from the run manifest.');
