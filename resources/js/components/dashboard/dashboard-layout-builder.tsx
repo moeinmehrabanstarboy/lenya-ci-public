@@ -6,33 +6,57 @@ import {
     EyeOff,
     GripVertical,
     LayoutGrid,
+    Plus,
     RotateCcw,
     Save,
+    Trash2,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
+import {
+    useEffect,
+    useMemo,
+    useState,
+    type DragEvent,
+    type ReactNode,
+} from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { translate } from '@/lib/locale';
 
+const DEFAULT_WIDGET_ORDER = [
+    'profile-card',
+    'activity-calendar',
+    'onboarding-checklist',
+    'most-active-workspaces',
+    'dashboard-insights',
+    'quick-access',
+] as const;
+
 export const DEFAULT_DASHBOARD_LAYOUT = {
-    order: [
-        'profile-card',
-        'activity-calendar',
-        'onboarding-checklist',
-        'most-active-workspaces',
-        'dashboard-insights',
-        'quick-access',
+    activeProfileId: 'default',
+    profiles: [
+        {
+            id: 'default',
+            name: 'Default',
+            order: DEFAULT_WIDGET_ORDER,
+            hidden: [],
+        },
     ],
-    hidden: [],
 } as const;
 
 export type DashboardWidgetId =
-    (typeof DEFAULT_DASHBOARD_LAYOUT.order)[number];
+    (typeof DEFAULT_WIDGET_ORDER)[number];
 
-export type DashboardLayoutValue = {
+export type DashboardLayoutProfile = {
+    id: string;
+    name: string;
     order: DashboardWidgetId[];
     hidden: DashboardWidgetId[];
+};
+
+export type DashboardLayoutValue = {
+    activeProfileId: string;
+    profiles: DashboardLayoutProfile[];
 };
 
 export type DashboardLayoutItem = {
@@ -51,35 +75,101 @@ const HIDEABLE_WIDGETS: DashboardWidgetId[] = [
     'quick-access',
 ];
 
-export function normalizeDashboardLayout(
-    value?: Partial<DashboardLayoutValue> | null,
-): DashboardLayoutValue {
-    const proposedOrder = Array.isArray(value?.order)
-        ? [...new Set(
-              value.order.filter(
-                  (id): id is DashboardWidgetId =>
-                      DEFAULT_DASHBOARD_LAYOUT.order.includes(
-                          id as DashboardWidgetId,
-                      ),
+const MAX_LAYOUT_PROFILES = 5;
+
+function normalizeProfile(
+    profile: Partial<DashboardLayoutProfile> | undefined,
+    id: string,
+): DashboardLayoutProfile {
+    const proposedOrder = Array.isArray(profile?.order)
+        ? [
+              ...new Set(
+                  profile.order.filter(
+                      (widgetId): widgetId is DashboardWidgetId =>
+                          DEFAULT_WIDGET_ORDER.includes(
+                              widgetId as DashboardWidgetId,
+                          ),
+                  ),
               ),
-          )]
+          ]
         : [];
-    const order = [
-        ...proposedOrder,
-        ...DEFAULT_DASHBOARD_LAYOUT.order.filter(
-            (id) => !proposedOrder.includes(id),
-        ),
-    ];
-    const proposedHidden = Array.isArray(value?.hidden)
-        ? value.hidden.filter(
-              (id): id is DashboardWidgetId =>
-                  HIDEABLE_WIDGETS.includes(id as DashboardWidgetId),
-          )
+    const proposedHidden = Array.isArray(profile?.hidden)
+        ? [
+              ...new Set(
+                  profile.hidden.filter(
+                      (widgetId): widgetId is DashboardWidgetId =>
+                          HIDEABLE_WIDGETS.includes(
+                              widgetId as DashboardWidgetId,
+                          ),
+                  ),
+              ),
+          ]
         : [];
 
     return {
-        order,
-        hidden: [...new Set(proposedHidden)],
+        id,
+        name:
+            id === 'default'
+                ? 'Default'
+                : typeof profile?.name === 'string' &&
+                    profile.name.trim().length > 0
+                  ? profile.name.trim().slice(0, 32)
+                  : 'Custom layout',
+        order: [
+            ...proposedOrder,
+            ...DEFAULT_WIDGET_ORDER.filter(
+                (widgetId) => !proposedOrder.includes(widgetId),
+            ),
+        ],
+        hidden: proposedHidden,
+    };
+}
+
+export function normalizeDashboardLayout(
+    value?: Partial<DashboardLayoutValue> | null,
+): DashboardLayoutValue {
+    const rawProfiles = Array.isArray(value?.profiles) ? value.profiles : [];
+    const suppliedDefault = rawProfiles.find(
+        (profile) => profile?.id === 'default',
+    );
+    const profiles: DashboardLayoutProfile[] = [
+        normalizeProfile(suppliedDefault, 'default'),
+    ];
+    const seenIds = new Set(['default']);
+
+    for (const profile of rawProfiles) {
+        if (
+            profiles.length >= MAX_LAYOUT_PROFILES ||
+            !profile ||
+            typeof profile.id !== 'string' ||
+            profile.id === 'default' ||
+            !/^profile-[a-z0-9-]{1,40}$/.test(profile.id) ||
+            seenIds.has(profile.id)
+        ) {
+            continue;
+        }
+
+        seenIds.add(profile.id);
+        profiles.push(normalizeProfile(profile, profile.id));
+    }
+
+    const activeProfileId =
+        typeof value?.activeProfileId === 'string' &&
+        profiles.some((profile) => profile.id === value.activeProfileId)
+            ? value.activeProfileId
+            : 'default';
+
+    return { activeProfileId, profiles };
+}
+
+function cloneLayout(layout: DashboardLayoutValue): DashboardLayoutValue {
+    return {
+        activeProfileId: layout.activeProfileId,
+        profiles: layout.profiles.map((profile) => ({
+            ...profile,
+            order: [...profile.order],
+            hidden: [...profile.hidden],
+        })),
     };
 }
 
@@ -96,7 +186,8 @@ export default function DashboardLayoutBuilder({
         () => normalizeDashboardLayout(initialLayout),
         [initialLayout],
     );
-    const [layout, setLayout] = useState<DashboardLayoutValue>(normalizedInitial);
+    const [layout, setLayout] =
+        useState<DashboardLayoutValue>(normalizedInitial);
     const [savedLayout, setSavedLayout] =
         useState<DashboardLayoutValue>(normalizedInitial);
     const [editing, setEditing] = useState(false);
@@ -114,57 +205,111 @@ export default function DashboardLayoutBuilder({
         () => new Map(items.map((item) => [item.id, item] as const)),
         [items],
     );
-    const visibleItems = layout.order
-        .filter((id) => !layout.hidden.includes(id))
+    const activeProfile =
+        layout.profiles.find(
+            (profile) => profile.id === layout.activeProfileId,
+        ) ?? layout.profiles[0];
+    const visibleItems = activeProfile.order
+        .filter((id) => !activeProfile.hidden.includes(id))
         .map((id) => itemById.get(id))
         .filter((item): item is DashboardLayoutItem => item !== undefined);
-    const hasChanges =
-        JSON.stringify(layout) !== JSON.stringify(savedLayout);
+    const hasChanges = JSON.stringify(layout) !== JSON.stringify(savedLayout);
 
-    const moveItem = (sourceId: DashboardWidgetId, targetId: DashboardWidgetId) => {
+    const updateActiveProfile = (
+        updates: Partial<
+            Pick<DashboardLayoutProfile, 'name' | 'order' | 'hidden'>
+        >,
+    ) => {
+        setLayout((current) => ({
+            ...current,
+            profiles: current.profiles.map((profile) =>
+                profile.id === current.activeProfileId
+                    ? { ...profile, ...updates }
+                    : profile,
+            ),
+        }));
+    };
+
+    const moveItem = (
+        sourceId: DashboardWidgetId,
+        targetId: DashboardWidgetId,
+    ) => {
         if (sourceId === targetId) return;
 
-        setLayout((current) => {
-            const order = [...current.order];
-            const sourceIndex = order.indexOf(sourceId);
-            const targetIndex = order.indexOf(targetId);
+        updateActiveProfile({
+            order: (() => {
+                const order = [...activeProfile.order];
+                const sourceIndex = order.indexOf(sourceId);
+                const targetIndex = order.indexOf(targetId);
 
-            if (sourceIndex < 0 || targetIndex < 0) return current;
+                if (sourceIndex < 0 || targetIndex < 0) return order;
 
-            order.splice(sourceIndex, 1);
-            const insertionIndex =
-                sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
-            order.splice(insertionIndex, 0, sourceId);
+                order.splice(sourceIndex, 1);
+                const insertionIndex =
+                    sourceIndex < targetIndex
+                        ? targetIndex - 1
+                        : targetIndex;
+                order.splice(insertionIndex, 0, sourceId);
 
-            return { ...current, order };
+                return order;
+            })(),
         });
     };
 
     const moveBy = (id: DashboardWidgetId, offset: -1 | 1) => {
-        setLayout((current) => {
-            const order = [...current.order];
-            const index = order.indexOf(id);
-            const nextIndex = index + offset;
+        const order = [...activeProfile.order];
+        const index = order.indexOf(id);
+        const nextIndex = index + offset;
 
-            if (index < 0 || nextIndex < 0 || nextIndex >= order.length) {
-                return current;
-            }
+        if (index < 0 || nextIndex < 0 || nextIndex >= order.length) {
+            return;
+        }
 
-            const [item] = order.splice(index, 1);
-            order.splice(nextIndex, 0, item);
-
-            return { ...current, order };
-        });
+        const [item] = order.splice(index, 1);
+        order.splice(nextIndex, 0, item);
+        updateActiveProfile({ order });
     };
 
     const toggleHidden = (id: DashboardWidgetId) => {
         if (!HIDEABLE_WIDGETS.includes(id)) return;
 
+        updateActiveProfile({
+            hidden: activeProfile.hidden.includes(id)
+                ? activeProfile.hidden.filter((item) => item !== id)
+                : [...activeProfile.hidden, id],
+        });
+    };
+
+    const addProfile = () => {
+        if (layout.profiles.length >= MAX_LAYOUT_PROFILES) {
+            toast.error(translate(locale, 'dashboard.layout.profileLimit'));
+            return;
+        }
+
+        const suffix =
+            globalThis.crypto?.randomUUID?.().replace(/-/g, '').slice(0, 16) ??
+            Date.now().toString(36);
+        const profile: DashboardLayoutProfile = {
+            id: 'profile-' + suffix,
+            name: translate(locale, 'dashboard.layout.profileNewName'),
+            order: [...activeProfile.order],
+            hidden: [...activeProfile.hidden],
+        };
+
         setLayout((current) => ({
-            ...current,
-            hidden: current.hidden.includes(id)
-                ? current.hidden.filter((item) => item !== id)
-                : [...current.hidden, id],
+            activeProfileId: profile.id,
+            profiles: [...current.profiles, profile],
+        }));
+    };
+
+    const deleteActiveProfile = () => {
+        if (activeProfile.id === 'default') return;
+
+        setLayout((current) => ({
+            activeProfileId: 'default',
+            profiles: current.profiles.filter(
+                (profile) => profile.id !== activeProfile.id,
+            ),
         }));
     };
 
@@ -186,7 +331,7 @@ export default function DashboardLayoutBuilder({
             (event.dataTransfer.getData('text/plain') as DashboardWidgetId) ||
             draggingId;
 
-        if (sourceId && DEFAULT_DASHBOARD_LAYOUT.order.includes(sourceId)) {
+        if (sourceId && DEFAULT_WIDGET_ORDER.includes(sourceId)) {
             moveItem(sourceId, targetId);
         }
 
@@ -197,10 +342,7 @@ export default function DashboardLayoutBuilder({
     const saveLayout = () => {
         if (!hasChanges || saving) return;
 
-        const nextLayout = {
-            order: [...layout.order],
-            hidden: [...layout.hidden],
-        };
+        const nextLayout = cloneLayout(layout);
 
         router.patch(
             '/settings/preferences/dashboard-layout',
@@ -213,7 +355,9 @@ export default function DashboardLayoutBuilder({
                     toast.success(translate(locale, 'dashboard.layout.saved'));
                 },
                 onError: () => {
-                    toast.error(translate(locale, 'dashboard.layout.saveError'));
+                    toast.error(
+                        translate(locale, 'dashboard.layout.saveError'),
+                    );
                 },
                 onFinish: () => setSaving(false),
             },
@@ -233,17 +377,48 @@ export default function DashboardLayoutBuilder({
                     </span>
                     <p>{translate(locale, 'dashboard.layout.description')}</p>
                 </div>
-                <Button
-                    type="button"
-                    variant={editing ? 'secondary' : 'outline'}
-                    size="sm"
-                    onClick={() => setEditing((current) => !current)}
-                    aria-expanded={editing}
-                >
-                    {editing
-                        ? translate(locale, 'dashboard.layout.done')
-                        : translate(locale, 'dashboard.layout.customize')}
-                </Button>
+                <div className="dashboard-layout-profile-controls">
+                    <label className="dashboard-layout-profile-select">
+                        <span>
+                            {translate(locale, 'dashboard.layout.profile')}
+                        </span>
+                        <select
+                            value={layout.activeProfileId}
+                            onChange={(event) =>
+                                setLayout((current) => ({
+                                    ...current,
+                                    activeProfileId: event.target.value,
+                                }))
+                            }
+                            aria-label={translate(
+                                locale,
+                                'dashboard.layout.profile',
+                            )}
+                        >
+                            {layout.profiles.map((profile) => (
+                                <option key={profile.id} value={profile.id}>
+                                    {profile.id === 'default'
+                                        ? translate(
+                                              locale,
+                                              'dashboard.layout.profileDefault',
+                                          )
+                                        : profile.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <Button
+                        type="button"
+                        variant={editing ? 'secondary' : 'outline'}
+                        size="sm"
+                        onClick={() => setEditing((current) => !current)}
+                        aria-expanded={editing}
+                    >
+                        {editing
+                            ? translate(locale, 'dashboard.layout.done')
+                            : translate(locale, 'dashboard.layout.customize')}
+                    </Button>
+                </div>
             </div>
 
             {editing ? (
@@ -252,6 +427,82 @@ export default function DashboardLayoutBuilder({
                     role="region"
                     aria-label={translate(locale, 'dashboard.layout.title')}
                 >
+                    <div className="dashboard-layout-profile-editor">
+                        <div className="dashboard-layout-profile-name-field">
+                            <label htmlFor="dashboard-layout-profile-name">
+                                {translate(
+                                    locale,
+                                    'dashboard.layout.profileName',
+                                )}
+                            </label>
+                            <input
+                                id="dashboard-layout-profile-name"
+                                type="text"
+                                maxLength={32}
+                                value={
+                                    activeProfile.id === 'default'
+                                        ? translate(
+                                              locale,
+                                              'dashboard.layout.profileDefault',
+                                          )
+                                        : activeProfile.name
+                                }
+                                disabled={activeProfile.id === 'default'}
+                                onChange={(event) =>
+                                    updateActiveProfile({
+                                        name: event.target.value,
+                                    })
+                                }
+                            />
+                        </div>
+                        <div className="dashboard-layout-profile-actions">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={addProfile}
+                                disabled={
+                                    saving ||
+                                    layout.profiles.length >=
+                                        MAX_LAYOUT_PROFILES
+                                }
+                            >
+                                <Plus aria-hidden="true" className="size-4" />
+                                {translate(
+                                    locale,
+                                    'dashboard.layout.profileCreate',
+                                )}
+                            </Button>
+                            {activeProfile.id !== 'default' ? (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={saving}
+                                    onClick={deleteActiveProfile}
+                                >
+                                    <Trash2
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    {translate(
+                                        locale,
+                                        'dashboard.layout.profileDelete',
+                                    )}
+                                </Button>
+                            ) : null}
+                        </div>
+                    </div>
+
+                    {layout.profiles.length >= MAX_LAYOUT_PROFILES ? (
+                        <p className="dashboard-layout-profile-limit">
+                            {translate(
+                                locale,
+                                'dashboard.layout.profileLimit',
+                            )}
+                        </p>
+                    ) : null}
+
                     <div className="dashboard-layout-editor-heading">
                         <p>{translate(locale, 'dashboard.layout.editorHint')}</p>
                         <div className="flex flex-wrap gap-2">
@@ -260,9 +511,12 @@ export default function DashboardLayoutBuilder({
                                 variant="ghost"
                                 size="sm"
                                 disabled={!hasChanges || saving}
-                                onClick={() => setLayout(savedLayout)}
+                                onClick={() => setLayout(cloneLayout(savedLayout))}
                             >
-                                <RotateCcw aria-hidden="true" className="size-4" />
+                                <RotateCcw
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                                 {translate(locale, 'dashboard.layout.undo')}
                             </Button>
                             <Button
@@ -271,7 +525,10 @@ export default function DashboardLayoutBuilder({
                                 size="sm"
                                 disabled={saving}
                                 onClick={() =>
-                                    setLayout(normalizeDashboardLayout())
+                                    updateActiveProfile({
+                                        order: [...DEFAULT_WIDGET_ORDER],
+                                        hidden: [],
+                                    })
                                 }
                             >
                                 {translate(locale, 'dashboard.layout.reset')}
@@ -289,11 +546,11 @@ export default function DashboardLayoutBuilder({
                     </div>
 
                     <div className="dashboard-layout-editor-list">
-                        {layout.order.map((id, index) => {
+                        {activeProfile.order.map((id, index) => {
                             const item = itemById.get(id);
                             if (!item) return null;
 
-                            const hidden = layout.hidden.includes(id);
+                            const hidden = activeProfile.hidden.includes(id);
 
                             return (
                                 <div
@@ -317,7 +574,7 @@ export default function DashboardLayoutBuilder({
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                            disabled={index === 0}
+                                            disabled={index === 0 || saving}
                                             aria-label={translate(
                                                 locale,
                                                 'dashboard.layout.moveUp',
@@ -331,7 +588,11 @@ export default function DashboardLayoutBuilder({
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                            disabled={index === layout.order.length - 1}
+                                            disabled={
+                                                index ===
+                                                    activeProfile.order.length -
+                                                        1 || saving
+                                            }
                                             aria-label={translate(
                                                 locale,
                                                 'dashboard.layout.moveDown',
@@ -346,13 +607,20 @@ export default function DashboardLayoutBuilder({
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"
+                                                disabled={saving}
                                                 aria-pressed={!hidden}
                                                 onClick={() => toggleHidden(id)}
                                             >
                                                 {hidden ? (
-                                                    <Eye aria-hidden="true" className="size-4" />
+                                                    <Eye
+                                                        aria-hidden="true"
+                                                        className="size-4"
+                                                    />
                                                 ) : (
-                                                    <EyeOff aria-hidden="true" className="size-4" />
+                                                    <EyeOff
+                                                        aria-hidden="true"
+                                                        className="size-4"
+                                                    />
                                                 )}
                                                 {translate(
                                                     locale,
