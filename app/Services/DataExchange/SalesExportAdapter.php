@@ -25,6 +25,7 @@ final class SalesExportAdapter implements ExportAdapter
     {
         return [
             'number' => 'شماره سند',
+            'source_reference' => 'شناسه سند در سامانه مبدأ',
             'party_name' => 'مشتری',
             'status' => 'وضعیت',
             'total_amount' => 'مبلغ کل',
@@ -57,6 +58,7 @@ final class SalesExportAdapter implements ExportAdapter
             ->orderBy('orders.id')
             ->select([
                 'orders.number',
+                'orders.source_reference',
                 'parties.name as party_name',
                 'orders.status',
                 'orders.total_amount',
@@ -68,6 +70,7 @@ final class SalesExportAdapter implements ExportAdapter
         foreach ($query->cursor() as $row) {
             yield [
                 'number' => $row->number,
+                'source_reference' => $row->source_reference,
                 'party_name' => $row->party_name,
                 'status' => $row->status,
                 'total_amount' => (string) $row->total_amount,
