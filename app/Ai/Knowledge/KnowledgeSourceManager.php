@@ -217,6 +217,8 @@ final class KnowledgeSourceManager
                     $raw, $mimeType, $checksum, $extension, $preparedChunks,
                     $characterCount, $extractionMetadata, $reservationId, $storedSize,
                 ): AiKnowledgeSource {
+                    $this->access->assertCanManage($user);
+
                     $clientName = str_replace('\\', '/', $file->getClientOriginalName());
                     $originalName = mb_substr(basename($clientName), 0, 180, 'UTF-8');
                     $cleanTitle = trim((string) $title);
@@ -337,6 +339,8 @@ final class KnowledgeSourceManager
                 $reservationId,
                 $storedSize,
             ): AiKnowledgeSource {
+                $this->access->assertCanManage($user);
+
                 $source = AiKnowledgeSource::query()->create([
                     'tenant_id' => $tenantId,
                     'workspace_id' => $workspaceId,
