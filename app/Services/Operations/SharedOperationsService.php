@@ -4849,6 +4849,21 @@ class SharedOperationsService
             $table = $kind === 'purchase' ? 'operations_purchase_orders' : 'operations_sales_orders';
             $itemsTable = $kind === 'purchase' ? 'operations_purchase_order_items' : 'operations_sales_order_items';
             $partyId = $data['party_id'] ?? null;
+            $sourceReferenceInput = $data['source_reference'] ?? null;
+            if ($sourceReferenceInput !== null && ! is_string($sourceReferenceInput)) {
+                throw ValidationException::withMessages(['source_reference' => 'شناسه سند مبدأ باید متن معتبر باشد.']);
+            }
+            $sourceReference = filled($sourceReferenceInput) ? trim((string) $sourceReferenceInput) : null;
+            if ($sourceReference !== null && mb_strlen($sourceReference) > 100) {
+                throw ValidationException::withMessages(['source_reference' => 'شناسه سند مبدأ نباید بیشتر از ۱۰۰ نویسه باشد.']);
+            }
+            if ($sourceReference !== null && DB::table($kind === 'purchase' ? 'operations_purchase_orders' : 'operations_sales_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('source_reference', $sourceReference)
+                ->exists()) {
+                throw ValidationException::withMessages(['source_reference' => 'این شناسه سند مبدأ قبلاً در همین Workspace ثبت شده است.']);
+            }
             $priceListId = $kind === 'sale' && isset($data['price_list_id'])
                 ? (int) $data['price_list_id']
                 : null;
@@ -5014,6 +5029,7 @@ class SharedOperationsService
                 'currency' => strtoupper($data['currency']),
                 'created_by' => $actor->id,
                 'idempotency_key' => $data['idempotency_key'] ?? null,
+                'source_reference' => $sourceReference,
                 'created_at' => now(),
                 'updated_at' => now(),
             ];
