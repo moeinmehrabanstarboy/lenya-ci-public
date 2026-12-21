@@ -148,6 +148,18 @@ void test('user portal exposes wallet, mission history, rewards and Jalali date 
     assert.ok(controller.includes("'expired'"));
 });
 
+void test('admin mission user ledger dates use the shared active-locale date formatter', () => {
+    const page = read('resources/js/pages/admin/missions/user.tsx');
+
+    assert.ok(
+        page.includes(
+            "import { formatPersianDate } from '@/lib/persian-calendar';",
+        ),
+    );
+    assert.ok(page.includes('formatPersianDate(entry.occurred_at'));
+    assert.ok(!page.includes("new Intl.DateTimeFormat('fa-IR'"));
+});
+
 void test('points and evidence retention are scheduled and evidence is stored on the private local disk', () => {
     const provider = read('app/Providers/PlatformMissionsServiceProvider.php');
     const controller = read(
