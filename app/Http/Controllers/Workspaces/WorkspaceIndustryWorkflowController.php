@@ -50,7 +50,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'record_type' => ['nullable', 'string', Rule::in($recordTypes)],
             'status' => ['nullable', 'string', Rule::in($statuses)],
-            'page' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
         ]);
 
         return Inertia::render(
