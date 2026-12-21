@@ -45,6 +45,12 @@ final class WorkflowSequenceToolProvider implements ExecutableAiToolProvider
                 ->where('id', $actor->getKey())
                 ->whereNull('disabled_at')
                 ->exists();
+            $workspaceIsAvailable = DB::table('workspaces')
+                ->where('id', $workspace->getKey())
+                ->where('tenant_id', $tenant->getKey())
+                ->where('type', 'business')
+                ->whereNull('archived_at')
+                ->exists();
             $tenantMembershipIsActive = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $actor->getKey())
@@ -57,7 +63,7 @@ final class WorkflowSequenceToolProvider implements ExecutableAiToolProvider
                 ->where('status', 'active')
                 ->exists();
 
-            if (! $accountIsEnabled || ! $tenantMembershipIsActive || ! $workspaceMembershipIsActive) {
+            if (! $workspaceIsAvailable || ! $accountIsEnabled || ! $tenantMembershipIsActive || ! $workspaceMembershipIsActive) {
                 return [];
             }
         }
