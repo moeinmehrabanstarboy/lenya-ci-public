@@ -280,7 +280,9 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - A manual outbound lot adjustment with an unknown lot is rejected without posting a movement; an exact-lot adjustment reduces only that lot's remaining quantity.
 - A serial outbound adjustment with more or fewer serial identities than its base quantity is rejected; an exact serial selection consumes only the listed identity.
 - Inventory page trace balances and immutable trace events are read-only and scoped to the actor's permitted warehouse branches.
-- Quick and staged stocktake deltas for lot/serial products remain blocked pending identity-aware stocktake allocation.
+- Quick lot/serial stocktake deltas succeed only with exact lot/serial identities and required expiry metadata; mismatched or missing identities are rejected without posting the stocktake.
+- Staged blind counts capture quantities in immutable count rounds, then require the manager to provide the exact lot/serial allocation during approval; completion applies the identity-aware adjustment atomically.
+- CSV/XLSX staged count import remains quantity-only; exact trace identities are supplied in manager review before session completion.
 - Regression methods are authored but intentionally unexecuted until final validation.
 
 
