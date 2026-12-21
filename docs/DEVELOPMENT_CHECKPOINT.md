@@ -5956,3 +5956,40 @@ Six tests were added for:
   - The complete cheque-entry form and other finance/operations forms remain unaudited or not yet migrated to shared validation.
   - The broader comprehensive UX mission remains incomplete.
 - Next action: continue on the cheque register's new-cheque and cheque-book forms, matching every client rule against `WorkspaceChequeController` and `ChequeManagementService`, without changing existing ledger or settlement behavior. Keep the full test/build pass for the final consolidated phase.
+
+
+---
+
+## UX continuation checkpoint — cheque book and cheque registration form feedback — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Implementation HEAD before this Checkpoint update: `08bdd51d9cc0622107cc1f99d9e6f1fe3461736f`.
+- Previous Checkpoint blob: `241d95498d0cc49342843a34abefc6dbf19de1ce`.
+- Main/development comparison at review:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - `development` was 3564 commits ahead and 0 behind that main checkpoint.
+  - The commit after the cheque form edits was the repository Oxfmt formatting commit `08bdd51d9cc0622107cc1f99d9e6f1fe3461736f`; its diff changed only the cheque page formatting.
+  - No writes were directed to `main`; no PR, merge, rebase, cherry-pick or branch deletion occurred.
+- Files changed in the cheque form slice:
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `resources/js/lib/locale.ts`
+- Delivered:
+  - The cheque-book form keeps the shared validation schema and now has `noValidate`, field-level blur validation, field-specific error messages and ARIA associations for bank account, branch, bank name, safe account reference, series and number range.
+  - Client-side cheque-book constraints now match the service: `last_number >= first_number`, the range may contain at most 10,000 leaves (`last - first <= 9999`), and the safe account reference may contain no more than four ASCII digits. The backend service still performs the definitive checks, branch/account ownership checks, active-account verification, overlapping range lock/check and audit event.
+  - The cheque registration form keeps its existing shared validator and POST endpoint, and now has field-level error feedback, blur validation and ARIA associations for direction, outgoing cheque book, bank account, cheque number, bank, party, amount, currency, exchange rate, issue/due dates, payable/receivable references, reference text and notes.
+  - Client validation now enforces the server's date relation that due date cannot precede issue date. The cheque number and currency inputs expose their existing exact server patterns. The idempotency-key generation/reset flow is preserved.
+  - Existing service-side currency policy, exchange-rate requirements, precision checks, account/branch scope, outgoing cheque-book next-number enforcement, ledger-document linkage and ledger posting were not altered.
+  - Added five-locale messages for the account-reference digit ceiling and maximum cheque-book range (fa/en/zh/fr/ru).
+- Source verification:
+  - Re-read the cheque page, WorkspaceChequeController, ChequeManagementService and locale dictionary after the Oxfmt commit.
+  - Confirmed the book and cheque form IDs, `noValidate`, field error IDs, shared validation hooks, matching 10,000-leaf and four-digit account-reference rules, due/issue date ordering, unchanged endpoints and service-side checks.
+  - Confirmed no duplicate static IDs in the cheque page and no adjacent locale dictionary entries missing commas.
+  - These are source inspections only; they do not prove compilation or runtime behavior.
+- Test/build status:
+  - No tests, type-check, lint, formatter command, production build, migrations, browser checks, accessibility scan, security audit or CI were run. The complete consolidated verification phase remains deferred as requested.
+- Remaining:
+  - The cheque page's full static UI copy is not yet localized; only the new validation messages use the five locale dictionaries.
+  - Print-layout, working-calendar, cheque-holder, cheque-transition, settlement-allocation and reversal forms still need a complete parity/field-feedback audit.
+  - The comprehensive UX mission remains incomplete.
+- Next action: inspect cheque settlement allocation and holder-transfer forms, validate their dynamic rows and conditional transfer types against the controller/service, and preserve the existing financial document and audit flows. Keep tests and production build for the final phase.
