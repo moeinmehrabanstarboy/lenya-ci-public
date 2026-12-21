@@ -42,6 +42,9 @@ class BusinessWorkspaceCreationTest extends TestCase
                     )),
                 )
                 ->where('industryPacks.0.optional_modules', ['branches'])
+                ->where('industryPacks.0.dependencies', [])
+                ->where('tenancy.subscription.businessWorkspace.canCreate', true)
+                ->where('tenancy.subscription.businessWorkspace.used', 0)
                 ->where('moduleOptions.0.key', 'operations')
                 ->where('moduleOptions.0.label', 'عملیات مشترک')
             );
