@@ -1283,7 +1283,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
         $service = app(WorkspaceIndustryWorkflowService::class);
-        $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-001');
+        $postedOrderId = $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-001');
+        $replacementOrderId = $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-002');
         $run = $service->create($workspace, $branch, $owner, [
             'record_type' => 'delivery_run',
             'title' => 'سری ارسال محدود',
@@ -1371,6 +1372,18 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $createdStop = $service->create($workspace, $branch, $owner, $stop);
         $this->assertSame('pending', $createdStop->status);
+        $this->assertSame($postedOrderId, (int) $createdStop->linked_sales_order_id);
+
+        $relinkedStop = $service->updateDetails(
+            $workspace,
+            $branch,
+            $createdStop,
+            $owner,
+            ['order_reference' => 'ORDER-002'],
+            1,
+            'industry-workflow.delivery-stop-relink.0001',
+        );
+        $this->assertSame($replacementOrderId, (int) $relinkedStop->linked_sales_order_id);
 
         $duplicate = $stop;
         $duplicate['idempotency_key'] = 'industry-workflow.delivery-stop-duplicate.0001';
