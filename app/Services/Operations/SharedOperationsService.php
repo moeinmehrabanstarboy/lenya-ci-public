@@ -1132,6 +1132,53 @@ class SharedOperationsService
                 ->orderByDesc('reservations.id')
                 ->paginate(20)
                 ->withQueryString();
+
+            $reservationIds = collect($manualReservations->items())
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $traceabilityLabels = [];
+            if ($reservationIds !== []) {
+                $allocations = DB::table('operations_stock_reservation_traceability_allocations as allocations')
+                    ->join('operations_inventory_traceability_units as trace_units', function ($join): void {
+                        $join->on('trace_units.id', '=', 'allocations.traceability_unit_id')
+                            ->on('trace_units.tenant_id', '=', 'allocations.tenant_id')
+                            ->on('trace_units.workspace_id', '=', 'allocations.workspace_id');
+                    })
+                    ->where('allocations.tenant_id', $tenant->getKey())
+                    ->where('allocations.workspace_id', $workspace->getKey())
+                    ->whereIn('allocations.reservation_id', $reservationIds)
+                    ->orderBy('allocations.reservation_id')
+                    ->orderBy('allocations.id')
+                    ->get([
+                        'allocations.reservation_id',
+                        'allocations.quantity',
+                        'trace_units.lot_number',
+                        'trace_units.serial_number',
+                        'trace_units.expires_on',
+                    ]);
+
+                foreach ($allocations as $allocation) {
+                    $reservationId = (int) $allocation->reservation_id;
+                    if ($allocation->serial_number !== null) {
+                        $label = 'سریال '.$allocation->serial_number;
+                    } else {
+                        $label = 'بچ '.(string) ($allocation->lot_number ?? '—')
+                            .' · مقدار '.(string) $allocation->quantity;
+                        if ($allocation->expires_on !== null) {
+                            $label .= ' · انقضا '.$allocation->expires_on;
+                        }
+                    }
+                    $traceabilityLabels[$reservationId][] = $label;
+                }
+            }
+
+            foreach ($manualReservations->getCollection() as $reservation) {
+                $labels = $traceabilityLabels[(int) $reservation->id] ?? [];
+                $reservation->traceability_summary = $labels === []
+                    ? 'بدون رهگیری'
+                    : implode('، ', $labels);
+            }
         }
 
         $purchaseOrdersQuery = DB::table('operations_purchase_orders')
