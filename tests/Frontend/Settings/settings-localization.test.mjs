@@ -183,7 +183,7 @@ void test('avatar gallery uses localized figure names, XP requirements, and save
     assert.match(avatar, /disabled=\{locked\}/);
     assert.match(avatar, /aria-pressed=\{selected\}/);
     assert.match(avatar, /avatarNameKeys\[option\.key\]/);
-    assert.match(avatar, /avatarDescriptionKeys\[option\.key\]/);
+    assert.match(avatar, /avatarDescriptionKeys\[\s*option\.key\s*\]/);
     assert.match(avatar, /avatar\.requirement\.locked/);
     assert.match(avatar, /avatar\.save\.unsaved/);
     assert.match(avatar, /title: 'avatar\.page\.title'/);

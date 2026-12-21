@@ -50,7 +50,7 @@ void test('announcement inbox uses the active five-locale dictionary and documen
         page,
         /formatLocaleDateTime\(\s*item\.created_at,\s*locale,?\s*\)/,
     );
-    assert.match(page, /dir=\{direction\} lang=\{locale\}/);
+    assert.match(page, /dir=\{direction\}[\s\S]{0,100}lang=\{locale\}/);
     assert.doesNotMatch(page, /[\u0600-\u06FF]/);
     assert.doesNotMatch(page, /toLocaleString\('fa-IR'\)/);
 

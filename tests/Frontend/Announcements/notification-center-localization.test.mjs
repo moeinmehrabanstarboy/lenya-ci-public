@@ -26,7 +26,7 @@ void test('notification center uses locale-aware numbers, dates, labels and dire
     );
     assert.match(
         component,
-        /<div dir=\{direction\} lang=\{locale\} className="flex w-full flex-col">/,
+        /<div\s+dir=\{direction\}[\s\S]{0,100}lang=\{locale\}[\s\S]{0,120}className="flex w-full flex-col">/,
     );
     assert.doesNotMatch(component, /[\u0600-\u06FF]/);
     assert.doesNotMatch(component, /toLocaleString\('fa-IR'\)/);

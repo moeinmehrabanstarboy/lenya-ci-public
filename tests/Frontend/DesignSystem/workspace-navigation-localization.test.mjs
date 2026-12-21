@@ -228,7 +228,7 @@ void test('command center controls inherit locale, direction and keyboard-safe l
         topNav,
         /translate\(\s*locale,\s*'navigation\.searchPlaceholder',?\s*\)/,
     );
-    assert.match(topNav, /translate\(locale, 'navigation\.keyboardShortcut'\)/);
+    assert.match(topNav, /translate\(\s*locale,\s*'navigation\.keyboardShortcut',?\s*\)/);
     assert.match(
         topNav,
         /direction === 'rtl' \? \([\s\S]*?ArrowUpLeft[\s\S]*?: \([\s\S]*?ArrowUpRight/,

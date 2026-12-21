@@ -198,7 +198,7 @@ void test('Personal Finance progress indicators have context-specific accessible
     );
     assert.match(
         read('resources/js/pages/verticals/personal-finance/goals/index.tsx'),
-        /label=\{translate\(\s*locale,\s*'personalFinance\.goals\.progress',\s*\{\s*name:\s*goal\.name\s*\}\s*\)\}/,
+        /label=\{\s*translate\(\s*locale,\s*'personalFinance\.goals\.progress',\s*\{\s*name:\s*goal\.name,?\s*\},?\s*\)\s*\}/,
     );
     assert.match(
         read('resources/js/pages/verticals/personal-finance/reports/index.tsx'),
@@ -221,7 +221,7 @@ void test('Personal Finance empty-state cross-links use Inertia navigation', () 
     );
     assert.match(
         goals,
-        /import\s*\{\s*Link,\s*router,\s*useForm,\s*usePage,\s*\}\s*from '@inertiajs\/react'/,
+        /import\s*\{\s*Link,\s*router,\s*useForm,\s*usePage,?\s*\}\s*from '@inertiajs\/react'/,
     );
     assert.match(goals, /<Link[^>]*href="\/personal-finance\/accounts"/);
     assert.doesNotMatch(goals, /<a[^>]*href="\/personal-finance\/accounts"/);
