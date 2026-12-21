@@ -20,7 +20,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
-import { normalizeLocale } from '@/lib/locale';
+import { normalizeLocale, translate } from '@/lib/locale';
 import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
 
@@ -113,14 +113,14 @@ export default function BranchMembersPage({
         addForm.data,
         {
             user_id: {
-                label: 'کاربر Workspace',
+                label: translate(locale, 'forms.field.workspaceUser'),
                 type: 'number',
                 integer: true,
                 required: true,
                 min: 1,
             },
             role: {
-                label: 'نقش شعبه‌ای',
+                label: translate(locale, 'forms.field.branchRole'),
                 required: true,
             },
         },
