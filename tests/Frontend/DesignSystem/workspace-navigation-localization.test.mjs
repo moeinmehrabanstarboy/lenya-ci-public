@@ -226,7 +226,7 @@ void test('command center controls inherit locale, direction and keyboard-safe l
     assert.doesNotMatch(topNav, /toLocaleLowerCase\('fa-IR'\)/);
     assert.match(
         topNav,
-        /translate\(locale, 'navigation\.searchPlaceholder'\)/,
+        /translate\(\s*locale,\s*'navigation\.searchPlaceholder'\s*\)/,
     );
     assert.match(topNav, /translate\(locale, 'navigation\.keyboardShortcut'\)/);
     assert.match(

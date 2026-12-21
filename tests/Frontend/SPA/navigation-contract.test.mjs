@@ -341,7 +341,7 @@ void test('workspace shortcut catalog includes branch-scoped pages only for the 
 
 void test('public pricing comparison is reachable from the authenticated core navigation', () => {
     assert.ok(appTopNavigation.includes("'/pricing'"));
-    assert.match(appTopNavigation, /مقایسه پلن‌ها/);
+    assert.ok(appTopNavigation.includes("'workspace.item.005.title'"));
 });
 
 void test('global account shortcuts remain available with or without an active workspace', () => {
@@ -358,7 +358,7 @@ void test('global account shortcuts remain available with or without an active w
 
 void test('global AI and workspace-wide integration pages are correctly grouped and permission-filtered', () => {
     assert.ok(appTopNavigation.includes("'/ai'"));
-    assert.match(appTopNavigation, /دستیار هوشمند/);
+    assert.ok(appTopNavigation.includes("'workspace.item.002.title'"));
     assert.match(
         appTopNavigation,
         /if \(workspace\.canUseWorkspaceWideOperations\)/,

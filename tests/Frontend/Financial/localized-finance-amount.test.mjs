@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
     formatCurrencyAmountInLocale,
     formatDecimalAmountInLocale,
-} from '../../../resources/js/lib/finance.js';
+} from '../../../resources/js/lib/finance.ts';
 
 void test('formats ledger amounts with locale separators and digits', () => {
     assert.equal(

@@ -96,7 +96,7 @@ void test('Personal Finance accounts page uses localized controls and preserves 
         /personalFinance\.accounts\.status\.confirmDeactivate/,
     );
     assert.match(accountsPage, /personalFinance\.accounts\.form\.lockedHelp/);
-    assert.match(accountsPage, /account\.hasTransactions/);
+    assert.match(accountsPage, /editing\?\.hasTransactions/);
     assert.match(accountsPage, /formatDecimalAmountInLocale/);
     assert.match(accountsPage, /new Intl\.ListFormat\(locale\)/);
     assert.doesNotMatch(accountsPage, /[\u0600-\u06FF]/);

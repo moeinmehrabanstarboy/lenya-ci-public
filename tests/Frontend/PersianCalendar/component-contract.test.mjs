@@ -142,7 +142,7 @@ await test('the personal finance calendar uses Persian months and ISO boundaries
     assert.match(controller, /'month' => \['nullable', 'regex:/);
 });
 
-await test('high-visibility date activity uses an explicit Persian date formatter', () => {
+await test('high-visibility date activity uses the active locale date formatter', () => {
     const security = read('resources/js/pages/settings/security.tsx');
     const project = read('resources/js/pages/workspaces/projects/show.tsx');
     const manufacturing = read(
@@ -173,7 +173,7 @@ await test('high-visibility date activity uses an explicit Persian date formatte
 
     assert.match(
         security,
-        /formatPersianDateTime\(\s*session\.lastActiveAt\s*,?\s*\)/,
+        /formatLocaleDateTime\(\s*session\.lastActiveAt,\s*locale\s*\)/,
     );
     assert.match(project, /formatPersianDate\(\s*project\.starts_on\s*,?\s*\)/);
     assert.match(

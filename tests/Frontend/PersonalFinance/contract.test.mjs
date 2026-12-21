@@ -155,7 +155,7 @@ void test('shared Finance components expose accessible table headers and progres
         'resources/js/components/verticals/personal-finance/finance-kit.tsx',
     );
     assert.match(source, /<th\b[^>]*scope="col"/s);
-    assert.match(source, /role="progressbar"[\s\S]{0,160}aria-label=\{label\}/);
+    assert.match(source, /role="progressbar"[\s\S]{0,160}aria-label=\{accessibleLabel\}/);
     assert.match(source, /personalFinance\.shell\.progressDefault/);
 });
 
@@ -191,15 +191,15 @@ void test('Personal Finance calendar is marked live and opens on its first event
 void test('Personal Finance progress indicators have context-specific accessible names', () => {
     assert.match(
         read('resources/js/pages/verticals/personal-finance/budgets/index.tsx'),
-        /label=\{\s*'مصرف بودجه '\s*\+\s*budget\.name\s*\}/,
+        /label=\{t\(\s*'personalFinance\.budgets\.usage\.progress',\s*\{\s*name:\s*budget\.name\s*\}\s*\)\}/,
     );
     assert.match(
         read('resources/js/pages/verticals/personal-finance/goals/index.tsx'),
-        /label=\{\s*'پیشرفت هدف '\s*\+\s*goal\.name\s*\}/,
+        /label=\{translate\(\s*locale,\s*'personalFinance\.goals\.progress',\s*\{\s*name:\s*goal\.name\s*\}\s*\)\}/,
     );
     assert.match(
         read('resources/js/pages/verticals/personal-finance/reports/index.tsx'),
-        /label=\{\s*'سهم هزینه '\s*\+\s*item\.name\s*\+\s*' '\s*\+\s*item\.currency\s*\}/,
+        /label=\{translate\(\s*locale,\s*'personalFinance\.reports\.expenseShare',[\s\S]*?name:\s*item\.name,[\s\S]*?currency:\s*item\.currency,[\s\S]*?\)\}/,
     );
 });
 
@@ -212,7 +212,7 @@ void test('Personal Finance empty-state cross-links use Inertia navigation', () 
     );
     assert.match(
         budgets,
-        /import \{ Link, router, useForm \} from '@inertiajs\/react'/,
+        /import\s+\{\s*Link,\s*router,\s*useForm,/,
     );
     assert.match(budgets, /<Link[^>]*href="\/personal-finance\/transactions"/);
     assert.doesNotMatch(
@@ -406,11 +406,11 @@ void test('Personal Finance dashboard uses exact locale-aware currency formattin
     assert.match(finance, /function formatCurrencyAmountInLocale\(/);
     assert.match(
         dashboard,
-        /formatCurrencyAmountInLocale\(row\.incomeTotal,\s*row\.currency,\s*locale\)/,
+        /formatCurrencyAmountInLocale\(\s*row\.incomeTotal,\s*row\.currency,\s*locale\s*\)/,
     );
     assert.match(
         dashboard,
-        /formatCurrencyAmountInLocale\(row\.expenseTotal,\s*row\.currency,\s*locale\)/,
+        /formatCurrencyAmountInLocale\(\s*row\.expenseTotal,\s*row\.currency,\s*locale\s*\)/,
     );
     assert.match(
         dashboard,
@@ -488,8 +488,8 @@ void test('Personal Finance account type and currency are locked after ledger ac
     );
     assert.match(source, /disabled=\{Boolean\(editing\?\.hasTransactions\)\}/);
     assert.match(source, /account-locked-fields-help/);
-    assert.match(source, /نوع و واحد پول آن قفل شده‌اند/);
-    assert.match(source, /نام و اطلاعات نمایشی همچنان قابل ویرایش هستند/);
+    assert.match(source, /personalFinance\.accounts\.form\.lockedHelp/);
+    assert.match(source, /editing\?\.hasTransactions/);
 });
 
 void test('Personal Finance mutation failures use assertive live announcements', () => {
