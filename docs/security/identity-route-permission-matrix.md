@@ -100,7 +100,7 @@ A route URL or token scope alone never grants access to another Workspace. The m
 - Route-group source files reviewed so far include `routes/web.php`, `routes/settings.php`, `routes/api.php`, `routes/api-tokens.php`, `routes/business-finance.php`, `routes/advanced-finance.php`, `routes/operations.php`, `routes/data-exchange.php`, `routes/payroll.php`, `routes/payments.php`, `routes/ai.php` and its route modules, plus the hospitality, gaming, growth, industry-workflow, loyalty, manufacturing, projects, rental, restaurant, SMS, store-catalog, vertical-report and webhook route files.
 - This is not yet a reconciled `route:list` report. The final audit must produce a complete registered-route inventory and reconcile every non-public route with its middleware, controller and service/policy authorization. The API scope map above covers documented public API scopes, but final endpoint-by-endpoint verification remains outstanding.
 
-## 7. Explicitly reserved or deferred policy
+## 8. Explicitly reserved or deferred policy
 
 - Built-in `owner`, `admin`, `manager`, and `member` remain separate from custom role records. Workspace ownership, member administration, audit access and subscription administration are reserved to built-in roles per the current catalog.
 - Workspace plan entitlement is separate from role permission. A valid role cannot bypass member/branch/workspace quotas or a read-only Workspace state.
