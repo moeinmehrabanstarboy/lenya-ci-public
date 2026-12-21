@@ -1324,6 +1324,12 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ]);
         app(CurrentTenant::class)->set($tenant);
         app(ManageBranchMembers::class)->add($branch, $owner, (int) $member->getKey(), 'employee');
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.read-only-owner-item.0001'),
+        );
 
         $this->actingAs($member)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
@@ -1339,14 +1345,27 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->actingAs($member)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.industry-workflows.items.update-details', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'item' => $item->getKey(),
+            ]), [
+                'revision' => 1,
+                'idempotency_key' => 'industry-workflow.read-only-member.update.0001',
+                'details' => ['inspection_summary' => 'تغییر غیرمجاز'],
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.industry-workflows.items.store', [
                 'workspace' => $workspace->getKey(),
                 'branch' => $branch->getKey(),
             ]), $this->autoServiceCaseData('industry-workflow.read-only-member.0001'))
             ->assertForbidden();
 
-        $this->assertDatabaseCount('industry_workflow_items', 0);
-        $this->assertDatabaseCount('industry_workflow_events', 0);
+        $this->assertDatabaseCount('industry_workflow_items', 1);
+        $this->assertDatabaseCount('industry_workflow_events', 1);
     }
 
     public function test_workspace_member_without_active_branch_membership_cannot_read_workflow(): void
@@ -1389,6 +1408,12 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ]);
         app(CurrentTenant::class)->set($tenant);
         app(ManageBranchMembers::class)->add($branch, $owner, (int) $viewer->getKey(), 'viewer');
+        $item = app(WorkspaceIndustryWorkflowService::class)->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.branch-viewer.owner-item.0001'),
+        );
 
         $this->actingAs($viewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
@@ -1403,6 +1428,24 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             );
 
         try {
+            app(WorkspaceIndustryWorkflowService::class)->updateDetails(
+                $workspace,
+                $branch,
+                $item,
+                $viewer,
+                ['inspection_summary' => 'تغییر غیرمجاز'],
+                1,
+                'industry-workflow.branch-viewer.update.0001',
+            );
+            $this->fail('A branch viewer must not update workflow details even when its Workspace role is manager.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $item->getKey(),
+                'revision' => 1,
+            ]);
+        }
+
+        try {
             app(WorkspaceIndustryWorkflowService::class)->create(
                 $workspace,
                 $branch,
@@ -1411,8 +1454,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             );
             $this->fail('A branch viewer must not create a workflow item even when its Workspace role is manager.');
         } catch (AuthorizationException) {
-            $this->assertDatabaseCount('industry_workflow_items', 0);
-            $this->assertDatabaseCount('industry_workflow_events', 0);
+            $this->assertDatabaseCount('industry_workflow_items', 1);
+            $this->assertDatabaseCount('industry_workflow_events', 1);
         }
     }
 
