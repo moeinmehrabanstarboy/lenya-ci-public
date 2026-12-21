@@ -648,7 +648,7 @@ export default function WorkspaceBranches({
                                 }
                                 description="فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب هماهنگ هستند."
                             >
-                                <form onSubmit={submit} className="space-y-5">
+                                <form noValidate onSubmit={submit} className="space-y-5">
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         {textFields.map(
                                             ({
@@ -802,7 +802,7 @@ export default function WorkspaceBranches({
                                             </Button>
                                         </div>
                                     </div>
-                                    {Object.keys(form.errors).length > 0 && (
+                                    {(Object.keys(form.errors).length > 0 || Object.keys(validation.errors).length > 0) && (
                                         <p
                                             role="alert"
                                             className="text-sm text-destructive"
