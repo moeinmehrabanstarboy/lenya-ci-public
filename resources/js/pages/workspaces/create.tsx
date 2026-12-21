@@ -12,6 +12,8 @@ import WorkspaceOnboardingStepper from '@/components/workspaces/core/WorkspaceOn
 import WorkspaceQuotaNotice from '@/components/workspaces/core/WorkspaceQuotaNotice';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { dashboard } from '@/routes';
 import type {
     Tenancy,
@@ -77,6 +79,7 @@ type CreatePageProps = {
     workspaceFamilies: WorkspaceFamilyOption[];
     industryPacks: IndustryPackOption[];
     moduleOptions: ModuleOption[];
+    locale?: string;
 };
 
 const steps = [
@@ -117,6 +120,7 @@ function Field({
     required = false,
     placeholder,
     maxLength,
+    onBlur,
 }: {
     id: string;
     label: string;
@@ -127,6 +131,7 @@ function Field({
     required?: boolean;
     placeholder?: string;
     maxLength?: number;
+    onBlur?: () => void;
 }) {
     return (
         <div className="space-y-2">
@@ -142,21 +147,29 @@ function Field({
                 placeholder={placeholder}
                 maxLength={maxLength}
                 onChange={(event) => onChange(event.target.value)}
+                onBlur={onBlur}
                 aria-invalid={Boolean(error)}
+                aria-describedby={error ? `${id}-error` : undefined}
             />
-            <InputError message={error} />
+            <InputError
+                id={`${id}-error`}
+                role="alert"
+                message={error}
+            />
         </div>
     );
 }
 
 export default function CreateBusinessWorkspace() {
+    const page = usePage<CreatePageProps>();
     const {
         tenancy,
         workspaceProfiles,
         workspaceFamilies,
         industryPacks,
         moduleOptions,
-    } = usePage<CreatePageProps>().props;
+    } = page.props;
+    const locale = normalizeLocale(page.props.locale);
     const subscription = tenancy.subscription;
     const quota = subscription?.businessWorkspace;
     const canCreate = quota?.canCreate ?? false;
@@ -171,6 +184,120 @@ export default function CreateBusinessWorkspace() {
             (profile) => profile.id === data.workspace_profile,
         ) ?? null;
     const selectedFamily = selectedProfile?.family ?? 'commercial';
+    const validationValues = {
+        name: data.name,
+        workspace_profile: data.workspace_profile,
+        optional_modules: data.optional_modules,
+        'organization.name': data.organization.name,
+        'organization.legal_name': data.organization.legal_name,
+        'organization.business_type': data.organization.business_type,
+        'organization.industry_type': data.organization.industry_type,
+        'organization.contracting_type': data.organization.contracting_type,
+        'organization.registration_number': data.organization.registration_number,
+        'organization.tax_id': data.organization.tax_id,
+        'organization.email': data.organization.email,
+        'organization.phone': data.organization.phone,
+        'organization.website': data.organization.website,
+        'organization.country_code': data.organization.country_code,
+        'organization.province': data.organization.province,
+        'organization.city': data.organization.city,
+        'organization.address': data.organization.address,
+        'organization.postal_code': data.organization.postal_code,
+        'organization.timezone': data.organization.timezone,
+        'organization.currency': data.organization.currency,
+    };
+    const validation = useSmartFormValidation(
+        validationValues,
+        {
+            name: {
+                label: translate(locale, 'workspace.create.field.name'),
+                required: true,
+                maxLength: 150,
+            },
+            workspace_profile: {
+                label: translate(locale, 'workspace.create.field.profile'),
+                required: true,
+            },
+            optional_modules: {
+                label: translate(locale, 'workspace.create.field.optionalModules'),
+                maxItems: 20,
+            },
+            'organization.name': {
+                label: translate(locale, 'workspace.create.field.organizationName'),
+                required: true,
+                maxLength: 150,
+            },
+            'organization.legal_name': {
+                label: translate(locale, 'workspace.create.field.legalName'),
+                maxLength: 200,
+            },
+            'organization.business_type': {
+                label: translate(locale, 'workspace.create.field.businessType'),
+                required: selectedFamily === 'commercial',
+                maxLength: 50,
+            },
+            'organization.industry_type': {
+                label: translate(locale, 'workspace.create.field.industryType'),
+                required: selectedFamily === 'industrial',
+            },
+            'organization.contracting_type': {
+                label: translate(locale, 'workspace.create.field.contractingType'),
+                required: selectedFamily === 'contracting',
+            },
+            'organization.registration_number': {
+                label: translate(locale, 'workspace.create.field.registrationNumber'),
+                maxLength: 100,
+            },
+            'organization.tax_id': {
+                label: translate(locale, 'workspace.create.field.taxId'),
+                maxLength: 100,
+            },
+            'organization.email': {
+                label: translate(locale, 'workspace.create.field.email'),
+                type: 'email',
+                maxLength: 150,
+            },
+            'organization.phone': {
+                label: translate(locale, 'workspace.create.field.phone'),
+                maxLength: 30,
+            },
+            'organization.website': {
+                label: translate(locale, 'workspace.create.field.website'),
+                maxLength: 255,
+            },
+            'organization.country_code': {
+                label: translate(locale, 'workspace.create.field.countryCode'),
+                minLength: 2,
+                maxLength: 2,
+            },
+            'organization.province': {
+                label: translate(locale, 'workspace.create.field.province'),
+                maxLength: 100,
+            },
+            'organization.city': {
+                label: translate(locale, 'workspace.create.field.city'),
+                maxLength: 100,
+            },
+            'organization.address': {
+                label: translate(locale, 'workspace.create.field.address'),
+                maxLength: 1000,
+            },
+            'organization.postal_code': {
+                label: translate(locale, 'workspace.create.field.postalCode'),
+                maxLength: 20,
+            },
+            'organization.timezone': {
+                label: translate(locale, 'workspace.create.field.timezone'),
+                maxLength: 64,
+            },
+            'organization.currency': {
+                label: translate(locale, 'workspace.create.field.currency'),
+                minLength: 3,
+                maxLength: 3,
+            },
+        },
+        locale,
+    );
     const selectedPack =
         industryPacks.find((pack) => pack.profile_id === selectedProfile?.id) ??
         null;
@@ -225,6 +352,9 @@ export default function CreateBusinessWorkspace() {
         value: string,
     ) {
         setData('organization', { ...data.organization, [field]: value });
+        validation.clearFieldError(
+            `organization.${field}` as keyof typeof validationValues,
+        );
     }
 
     function selectProfile(profileId: string) {
@@ -253,6 +383,10 @@ export default function CreateBusinessWorkspace() {
             'organization.industry_type': '',
             'organization.contracting_type': '',
         }));
+        validation.clearFieldError('workspace_profile');
+        validation.clearFieldError('organization.business_type');
+        validation.clearFieldError('organization.industry_type');
+        validation.clearFieldError('organization.contracting_type');
     }
 
     function selectFamily(familyId: string) {
@@ -266,12 +400,50 @@ export default function CreateBusinessWorkspace() {
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!processing && canCreate && selectedPack?.platform_compatible) {
-            post('/workspaces/business', {
+        if (processing || !canCreate || !selectedPack?.platform_compatible)
+            return;
+
+        if (!validation.validate()) {
+            const firstInvalid = Object.keys(validation.errors)[0] ?? '';
+            const stepByField: Record<string, number> = {
+                name: 0,
+                workspace_profile: 0,
+                optional_modules: 0,
+                'organization.business_type': 0,
+                'organization.industry_type': 0,
+                'organization.contracting_type': 0,
+                'organization.name': 1,
+                'organization.legal_name': 1,
+                'organization.registration_number': 1,
+                'organization.tax_id': 1,
+                'organization.email': 2,
+                'organization.phone': 2,
+                'organization.website': 2,
+                'organization.country_code': 3,
+                'organization.province': 3,
+                'organization.city': 3,
+                'organization.address': 3,
+                'organization.postal_code': 3,
+                'organization.timezone': 4,
+                'organization.currency': 4,
+            };
+            setActiveStep(stepByField[firstInvalid] ?? 0);
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#business-workspace-create-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
+            });
+            return;
+        }
+
+        post('/workspaces/business', {
                 preserveScroll: true,
                 onSuccess: () => {
                     recordPlatformFeatureUse('workspace', 'workspace.business.create');
                     void markOnboardingStepCompleted('workspace');
+                    validation.clearErrors();
                 },
                 onError: (serverErrors) => {
                     const first = Object.keys(serverErrors)[0] ?? '';
@@ -314,6 +486,14 @@ export default function CreateBusinessWorkspace() {
                         )
                     )
                         setActiveStep(4);
+
+                    window.requestAnimationFrame(() => {
+                        document
+                            .querySelector<HTMLElement>(
+                                '#business-workspace-create-form [aria-invalid="true"]',
+                            )
+                            ?.focus();
+                    });
                 },
             });
         }
@@ -388,6 +568,8 @@ export default function CreateBusinessWorkspace() {
                     </section>
                 ) : (
                     <form
+                        id="business-workspace-create-form"
+                        noValidate
                         onSubmit={submit}
                         className="workspace-onboarding-form space-y-6"
                     >
