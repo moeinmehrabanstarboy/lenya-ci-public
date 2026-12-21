@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { useLenyaPalette, type LenyaPalette } from '@/hooks/use-lenya-palette';
 import { normalizeLocale, translate } from '@/lib/locale';
+import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
 
 type LocaleProps = {
     locale?: string;
@@ -60,6 +61,9 @@ export default function AppearancePalette() {
         const saved = await updatePalette(value);
 
         setSyncStatus(saved ? 'saved' : 'local');
+        if (saved) {
+            void markOnboardingStepCompleted('appearance');
+        }
         setIsSaving(false);
     };
 
