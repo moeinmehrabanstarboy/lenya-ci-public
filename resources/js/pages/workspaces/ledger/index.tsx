@@ -734,16 +734,26 @@ export default function WorkspaceLedger({
                                 className="grid gap-4 md:grid-cols-2"
                             >
                                 <div className="space-y-2">
-                                    <Label htmlFor="type">{translate(locale, 'ledger.field.type')}</Label>
+                                    <Label htmlFor="type">
+                                        {translate(locale, 'ledger.field.type')}
+                                    </Label>
                                     <select
                                         id="type"
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                         value={transaction.data.type}
                                         required
-                                        aria-invalid={Boolean(transaction.errors.type ?? transactionValidation.errors.type)}
-                                        onBlur={() => transactionValidation.validateField('type')}
+                                        aria-invalid={Boolean(
+                                            transaction.errors.type ??
+                                            transactionValidation.errors.type,
+                                        )}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'type',
+                                            )
+                                        }
                                         onChange={(event) => {
-                                            const type = event.target.value as PostableEntryType;
+                                            const type = event.target
+                                                .value as PostableEntryType;
                                             transaction.setData((data) => ({
                                                 ...data,
                                                 type,
@@ -751,11 +761,24 @@ export default function WorkspaceLedger({
                                                 destination_account_id: '',
                                                 cost_center_id: '',
                                             }));
-                                            transaction.clearErrors('type', 'category_id', 'destination_account_id', 'cost_center_id');
-                                            transactionValidation.clearFieldError('type');
-                                            transactionValidation.clearFieldError('category_id');
-                                            transactionValidation.clearFieldError('destination_account_id');
-                                            transactionValidation.clearFieldError('cost_center_id');
+                                            transaction.clearErrors(
+                                                'type',
+                                                'category_id',
+                                                'destination_account_id',
+                                                'cost_center_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'type',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'category_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'destination_account_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'cost_center_id',
+                                            );
                                         }}
                                     >
                                         {(
@@ -766,43 +789,72 @@ export default function WorkspaceLedger({
                                             ] as const
                                         ).map((value) => (
                                             <option key={value} value={value}>
-                                                {translate(locale, 'ledger.type.' + value)}
+                                                {translate(
+                                                    locale,
+                                                    'ledger.type.' + value,
+                                                )}
                                             </option>
                                         ))}
                                     </select>
                                     <InputError
                                         role="alert"
-                                        message={transaction.errors.type ?? transactionValidation.errors.type}
+                                        message={
+                                            transaction.errors.type ??
+                                            transactionValidation.errors.type
+                                        }
                                     />
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="amount">{translate(locale, 'ledger.field.amount')}</Label>
+                                    <Label htmlFor="amount">
+                                        {translate(
+                                            locale,
+                                            'ledger.field.amount',
+                                        )}
+                                    </Label>
                                     <Input
                                         id="amount"
                                         dir="ltr"
                                         inputMode="decimal"
                                         value={transaction.data.amount}
                                         onChange={(event) => {
-                                            transaction.setData('amount', event.target.value);
+                                            transaction.setData(
+                                                'amount',
+                                                event.target.value,
+                                            );
                                             transaction.clearErrors('amount');
-                                            transactionValidation.clearFieldError('amount');
+                                            transactionValidation.clearFieldError(
+                                                'amount',
+                                            );
                                         }}
-                                        onBlur={() => transactionValidation.validateField('amount')}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'amount',
+                                            )
+                                        }
                                         placeholder="مثلاً 1250.00"
                                         maxLength={21}
                                         required
-                                        aria-invalid={Boolean(transaction.errors.amount ?? transactionValidation.errors.amount)}
+                                        aria-invalid={Boolean(
+                                            transaction.errors.amount ??
+                                            transactionValidation.errors.amount,
+                                        )}
                                     />
                                     <InputError
                                         role="alert"
-                                        message={transaction.errors.amount ?? transactionValidation.errors.amount}
+                                        message={
+                                            transaction.errors.amount ??
+                                            transactionValidation.errors.amount
+                                        }
                                     />
                                 </div>
 
                                 <div className="space-y-2">
                                     <Label htmlFor="currency">
-                                        {translate(locale, 'ledger.field.currency')}
+                                        {translate(
+                                            locale,
+                                            'ledger.field.currency',
+                                        )}
                                     </Label>
                                     <Input
                                         id="currency"
@@ -811,25 +863,47 @@ export default function WorkspaceLedger({
                                         onChange={(event) => {
                                             transaction.setData(
                                                 'currency',
-                                                event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3),
+                                                event.target.value
+                                                    .toUpperCase()
+                                                    .replace(/[^A-Z]/g, '')
+                                                    .slice(0, 3),
                                             );
                                             transaction.clearErrors('currency');
-                                            transactionValidation.clearFieldError('currency');
+                                            transactionValidation.clearFieldError(
+                                                'currency',
+                                            );
                                         }}
-                                        onBlur={() => transactionValidation.validateField('currency')}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'currency',
+                                            )
+                                        }
                                         maxLength={3}
                                         required
-                                        aria-invalid={Boolean(transaction.errors.currency ?? transactionValidation.errors.currency)}
+                                        aria-invalid={Boolean(
+                                            transaction.errors.currency ??
+                                            transactionValidation.errors
+                                                .currency,
+                                        )}
                                     />
                                     <InputError
                                         role="alert"
-                                        message={transaction.errors.currency ?? transactionValidation.errors.currency}
+                                        message={
+                                            transaction.errors.currency ??
+                                            transactionValidation.errors
+                                                .currency
+                                        }
                                     />
                                 </div>
 
                                 <div className="space-y-2">
                                     <Label htmlFor="financial_account_id">
-                                        {translate(locale, transaction.data.type === 'transfer' ? 'ledger.field.sourceAccount' : 'ledger.field.account')}
+                                        {translate(
+                                            locale,
+                                            transaction.data.type === 'transfer'
+                                                ? 'ledger.field.sourceAccount'
+                                                : 'ledger.field.account',
+                                        )}
                                     </Label>
                                     <select
                                         id="financial_account_id"
@@ -839,8 +913,17 @@ export default function WorkspaceLedger({
                                                 .financial_account_id
                                         }
                                         required
-                                        aria-invalid={Boolean(transaction.errors.financial_account_id ?? transactionValidation.errors.financial_account_id)}
-                                        onBlur={() => transactionValidation.validateField('financial_account_id')}
+                                        aria-invalid={Boolean(
+                                            transaction.errors
+                                                .financial_account_id ??
+                                            transactionValidation.errors
+                                                .financial_account_id,
+                                        )}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'financial_account_id',
+                                            )
+                                        }
                                         onChange={(event) => {
                                             const selected = accounts.find(
                                                 (account) =>
@@ -867,11 +950,24 @@ export default function WorkspaceLedger({
                                                             ),
                                                 destination_account_id: '',
                                             }));
-                                            transaction.clearErrors('financial_account_id', 'currency', 'branch_id', 'destination_account_id');
-                                            transactionValidation.clearFieldError('financial_account_id');
-                                            transactionValidation.clearFieldError('currency');
-                                            transactionValidation.clearFieldError('branch_id');
-                                            transactionValidation.clearFieldError('destination_account_id');
+                                            transaction.clearErrors(
+                                                'financial_account_id',
+                                                'currency',
+                                                'branch_id',
+                                                'destination_account_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'financial_account_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'currency',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'branch_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'destination_account_id',
+                                            );
                                         }}
                                     >
                                         <option value="">انتخاب حساب</option>
@@ -887,14 +983,22 @@ export default function WorkspaceLedger({
                                     </select>
                                     <InputError
                                         role="alert"
-                                        message={transaction.errors.financial_account_id ?? transactionValidation.errors.financial_account_id}
+                                        message={
+                                            transaction.errors
+                                                .financial_account_id ??
+                                            transactionValidation.errors
+                                                .financial_account_id
+                                        }
                                     />
                                 </div>
 
                                 {transaction.data.type === 'transfer' ? (
                                     <div className="space-y-2">
                                         <Label htmlFor="destination_account_id">
-                                            {translate(locale, 'ledger.field.destinationAccount')}
+                                            {translate(
+                                                locale,
+                                                'ledger.field.destinationAccount',
+                                            )}
                                         </Label>
                                         <select
                                             id="destination_account_id"
@@ -904,14 +1008,29 @@ export default function WorkspaceLedger({
                                                     .destination_account_id
                                             }
                                             required
-                                            aria-invalid={Boolean(transaction.errors.destination_account_id ?? transactionValidation.errors.destination_account_id)}
-                                            onBlur={() => transactionValidation.validateField('destination_account_id')}
+                                            aria-invalid={Boolean(
+                                                transaction.errors
+                                                    .destination_account_id ??
+                                                transactionValidation.errors
+                                                    .destination_account_id,
+                                            )}
+                                            onBlur={() =>
+                                                transactionValidation.validateField(
+                                                    'destination_account_id',
+                                                )
+                                            }
                                             onChange={(event) => {
-                                                transaction.setData('destination_account_id', event.target.value);
-                                                transaction.clearErrors('destination_account_id');
-                                                transactionValidation.clearFieldError('destination_account_id');
+                                                transaction.setData(
+                                                    'destination_account_id',
+                                                    event.target.value,
+                                                );
+                                                transaction.clearErrors(
+                                                    'destination_account_id',
+                                                );
+                                                transactionValidation.clearFieldError(
+                                                    'destination_account_id',
+                                                );
                                             }}
-                                            
                                         >
                                             <option value="">
                                                 انتخاب حساب مقصد
@@ -928,7 +1047,12 @@ export default function WorkspaceLedger({
                                         </select>
                                         <InputError
                                             role="alert"
-                                            message={transaction.errors.destination_account_id ?? transactionValidation.errors.destination_account_id}
+                                            message={
+                                                transaction.errors
+                                                    .destination_account_id ??
+                                                transactionValidation.errors
+                                                    .destination_account_id
+                                            }
                                         />
                                     </div>
                                 ) : (
@@ -943,16 +1067,38 @@ export default function WorkspaceLedger({
                                             }
                                             value={transaction.data.category_id}
                                             onChange={(value) => {
-                                                transaction.setData('category_id', value);
-                                                transaction.clearErrors('category_id');
-                                                transactionValidation.clearFieldError('category_id');
+                                                transaction.setData(
+                                                    'category_id',
+                                                    value,
+                                                );
+                                                transaction.clearErrors(
+                                                    'category_id',
+                                                );
+                                                transactionValidation.clearFieldError(
+                                                    'category_id',
+                                                );
                                             }}
                                             id="ledger-category-picker"
-                                            ariaLabel={translate(locale, 'ledger.field.category')}
-                                            label={translate(locale, 'ledger.field.category')}
-                                            ariaInvalid={Boolean(transaction.errors.category_id ?? transactionValidation.errors.category_id)}
+                                            ariaLabel={translate(
+                                                locale,
+                                                'ledger.field.category',
+                                            )}
+                                            label={translate(
+                                                locale,
+                                                'ledger.field.category',
+                                            )}
+                                            ariaInvalid={Boolean(
+                                                transaction.errors
+                                                    .category_id ??
+                                                transactionValidation.errors
+                                                    .category_id,
+                                            )}
                                             ariaDescribedBy="ledger-category-error"
-                                            onBlur={() => transactionValidation.validateField('category_id')}
+                                            onBlur={() =>
+                                                transactionValidation.validateField(
+                                                    'category_id',
+                                                )
+                                            }
                                             createUrl={
                                                 '/workspaces/' +
                                                 workspace.id +
@@ -964,19 +1110,37 @@ export default function WorkspaceLedger({
                                         <InputError
                                             id="ledger-category-error"
                                             role="alert"
-                                            message={transaction.errors.category_id ?? transactionValidation.errors.category_id}
+                                            message={
+                                                transaction.errors
+                                                    .category_id ??
+                                                transactionValidation.errors
+                                                    .category_id
+                                            }
                                         />
                                     </div>
                                 )}
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="branch_id">{translate(locale, 'ledger.field.branch')}</Label>
+                                    <Label htmlFor="branch_id">
+                                        {translate(
+                                            locale,
+                                            'ledger.field.branch',
+                                        )}
+                                    </Label>
                                     <select
                                         id="branch_id"
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                         value={transaction.data.branch_id}
-                                        aria-invalid={Boolean(transaction.errors.branch_id ?? transactionValidation.errors.branch_id)}
-                                        onBlur={() => transactionValidation.validateField('branch_id')}
+                                        aria-invalid={Boolean(
+                                            transaction.errors.branch_id ??
+                                            transactionValidation.errors
+                                                .branch_id,
+                                        )}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'branch_id',
+                                            )
+                                        }
                                         onChange={(event) => {
                                             const nextBranchId =
                                                 event.target.value;
@@ -1012,11 +1176,24 @@ export default function WorkspaceLedger({
                                                     ? { cost_center_id: '' }
                                                     : {}),
                                             }));
-                                            transaction.clearErrors('branch_id', 'financial_account_id', 'destination_account_id', 'cost_center_id');
-                                            transactionValidation.clearFieldError('branch_id');
-                                            transactionValidation.clearFieldError('financial_account_id');
-                                            transactionValidation.clearFieldError('destination_account_id');
-                                            transactionValidation.clearFieldError('cost_center_id');
+                                            transaction.clearErrors(
+                                                'branch_id',
+                                                'financial_account_id',
+                                                'destination_account_id',
+                                                'cost_center_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'branch_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'financial_account_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'destination_account_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'cost_center_id',
+                                            );
                                         }}
                                     >
                                         <option value="">
@@ -1033,14 +1210,21 @@ export default function WorkspaceLedger({
                                     </select>
                                     <InputError
                                         role="alert"
-                                        message={transaction.errors.branch_id ?? transactionValidation.errors.branch_id}
+                                        message={
+                                            transaction.errors.branch_id ??
+                                            transactionValidation.errors
+                                                .branch_id
+                                        }
                                     />
                                 </div>
 
                                 {transaction.data.type !== 'transfer' && (
                                     <div className="space-y-2">
                                         <Label htmlFor="cost_center_id">
-                                            {translate(locale, 'ledger.field.costCenter')}
+                                            {translate(
+                                                locale,
+                                                'ledger.field.costCenter',
+                                            )}
                                         </Label>
                                         <select
                                             id="cost_center_id"
@@ -1048,12 +1232,28 @@ export default function WorkspaceLedger({
                                             value={
                                                 transaction.data.cost_center_id
                                             }
-                                            aria-invalid={Boolean(transaction.errors.cost_center_id ?? transactionValidation.errors.cost_center_id)}
-                                            onBlur={() => transactionValidation.validateField('cost_center_id')}
+                                            aria-invalid={Boolean(
+                                                transaction.errors
+                                                    .cost_center_id ??
+                                                transactionValidation.errors
+                                                    .cost_center_id,
+                                            )}
+                                            onBlur={() =>
+                                                transactionValidation.validateField(
+                                                    'cost_center_id',
+                                                )
+                                            }
                                             onChange={(event) => {
-                                                transaction.setData('cost_center_id', event.target.value);
-                                                transaction.clearErrors('cost_center_id');
-                                                transactionValidation.clearFieldError('cost_center_id');
+                                                transaction.setData(
+                                                    'cost_center_id',
+                                                    event.target.value,
+                                                );
+                                                transaction.clearErrors(
+                                                    'cost_center_id',
+                                                );
+                                                transactionValidation.clearFieldError(
+                                                    'cost_center_id',
+                                                );
                                             }}
                                         >
                                             <option value="">
@@ -1087,63 +1287,116 @@ export default function WorkspaceLedger({
                                         </select>
                                         <InputError
                                             role="alert"
-                                            message={transaction.errors.cost_center_id ?? transactionValidation.errors.cost_center_id}
+                                            message={
+                                                transaction.errors
+                                                    .cost_center_id ??
+                                                transactionValidation.errors
+                                                    .cost_center_id
+                                            }
                                         />
                                     </div>
                                 )}
 
                                 <div className="space-y-2">
                                     <Label htmlFor="occurred_at">
-                                        {translate(locale, 'ledger.field.occurredAt')}
+                                        {translate(
+                                            locale,
+                                            'ledger.field.occurredAt',
+                                        )}
                                     </Label>
                                     <PersianDateInput
                                         id="occurred_at"
                                         type="datetime-local"
                                         value={transaction.data.occurred_at}
                                         onChange={(event) => {
-                                            transaction.setData('occurred_at', event.target.value);
-                                            transaction.clearErrors('occurred_at');
-                                            transactionValidation.clearFieldError('occurred_at');
+                                            transaction.setData(
+                                                'occurred_at',
+                                                event.target.value,
+                                            );
+                                            transaction.clearErrors(
+                                                'occurred_at',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'occurred_at',
+                                            );
                                         }}
-                                        onBlur={() => transactionValidation.validateField('occurred_at')}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'occurred_at',
+                                            )
+                                        }
                                         required
-                                        aria-invalid={Boolean(transaction.errors.occurred_at ?? transactionValidation.errors.occurred_at)}
+                                        aria-invalid={Boolean(
+                                            transaction.errors.occurred_at ??
+                                            transactionValidation.errors
+                                                .occurred_at,
+                                        )}
                                     />
                                     <InputError
                                         role="alert"
-                                        message={transaction.errors.occurred_at ?? transactionValidation.errors.occurred_at}
+                                        message={
+                                            transaction.errors.occurred_at ??
+                                            transactionValidation.errors
+                                                .occurred_at
+                                        }
                                     />
                                 </div>
 
                                 <div className="space-y-2">
                                     <Label htmlFor="description">
-                                        {translate(locale, 'ledger.field.description')}
+                                        {translate(
+                                            locale,
+                                            'ledger.field.description',
+                                        )}
                                     </Label>
                                     <Input
                                         id="description"
                                         value={transaction.data.description}
                                         onChange={(event) => {
-                                            transaction.setData('description', event.target.value);
-                                            transaction.clearErrors('description');
-                                            transactionValidation.clearFieldError('description');
+                                            transaction.setData(
+                                                'description',
+                                                event.target.value,
+                                            );
+                                            transaction.clearErrors(
+                                                'description',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'description',
+                                            );
                                         }}
-                                        onBlur={() => transactionValidation.validateField('description')}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'description',
+                                            )
+                                        }
                                         maxLength={255}
-                                        aria-invalid={Boolean(transaction.errors.description ?? transactionValidation.errors.description)}
+                                        aria-invalid={Boolean(
+                                            transaction.errors.description ??
+                                            transactionValidation.errors
+                                                .description,
+                                        )}
                                     />
                                     <InputError
                                         role="alert"
-                                        message={transaction.errors.description ?? transactionValidation.errors.description}
+                                        message={
+                                            transaction.errors.description ??
+                                            transactionValidation.errors
+                                                .description
+                                        }
                                     />
                                 </div>
 
                                 {(Object.keys(transaction.errors).length > 0 ||
-                                    Object.keys(transactionValidation.errors).length > 0) && (
+                                    Object.keys(transactionValidation.errors)
+                                        .length > 0) && (
                                     <p
                                         role="alert"
-                                        className="md:col-span-2 text-sm text-destructive"
+                                        className="text-sm text-destructive md:col-span-2"
                                     >
-                                        {translate(locale, 'ledger.validation.fixErrors')}
+                                        {translate(
+                                            locale,
+                                            'ledger.validation.fixErrors',
+                                        )}
                                     </p>
                                 )}
                                 <div className="md:col-span-2">
@@ -1176,63 +1429,122 @@ export default function WorkspaceLedger({
                                     >
                                         <div className="space-y-2">
                                             <Label htmlFor="category_type">
-                                                {translate(locale, 'ledger.field.type')}
+                                                {translate(
+                                                    locale,
+                                                    'ledger.field.type',
+                                                )}
                                             </Label>
                                             <select
                                                 id="category_type"
                                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={categoryType}
-                                                aria-invalid={Boolean(category.errors.type ?? categoryValidation.errors.type)}
-                                                onBlur={() => categoryValidation.validateField('type')}
+                                                aria-invalid={Boolean(
+                                                    category.errors.type ??
+                                                    categoryValidation.errors
+                                                        .type,
+                                                )}
+                                                onBlur={() =>
+                                                    categoryValidation.validateField(
+                                                        'type',
+                                                    )
+                                                }
                                                 onChange={(event) => {
-                                                    const value = event.target.value as 'income' | 'expense';
+                                                    const value = event.target
+                                                        .value as
+                                                        | 'income'
+                                                        | 'expense';
                                                     setCategoryType(value);
-                                                    category.setData('type', value);
-                                                    category.clearErrors('type');
-                                                    categoryValidation.clearFieldError('type');
+                                                    category.setData(
+                                                        'type',
+                                                        value,
+                                                    );
+                                                    category.clearErrors(
+                                                        'type',
+                                                    );
+                                                    categoryValidation.clearFieldError(
+                                                        'type',
+                                                    );
                                                 }}
                                             >
                                                 <option value="income">
-                                                    {translate(locale, 'ledger.type.income')}
+                                                    {translate(
+                                                        locale,
+                                                        'ledger.type.income',
+                                                    )}
                                                 </option>
                                                 <option value="expense">
-                                                    {translate(locale, 'ledger.type.expense')}
+                                                    {translate(
+                                                        locale,
+                                                        'ledger.type.expense',
+                                                    )}
                                                 </option>
                                             </select>
                                             <InputError
                                                 role="alert"
-                                                message={category.errors.type ?? categoryValidation.errors.type}
+                                                message={
+                                                    category.errors.type ??
+                                                    categoryValidation.errors
+                                                        .type
+                                                }
                                             />
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="category_name">
-                                                {translate(locale, 'ledger.field.categoryName')}
+                                                {translate(
+                                                    locale,
+                                                    'ledger.field.categoryName',
+                                                )}
                                             </Label>
                                             <Input
                                                 id="category_name"
                                                 value={category.data.name}
                                                 onChange={(event) => {
-                                                    category.setData('name', event.target.value);
-                                                    category.clearErrors('name');
-                                                    categoryValidation.clearFieldError('name');
+                                                    category.setData(
+                                                        'name',
+                                                        event.target.value,
+                                                    );
+                                                    category.clearErrors(
+                                                        'name',
+                                                    );
+                                                    categoryValidation.clearFieldError(
+                                                        'name',
+                                                    );
                                                 }}
-                                                onBlur={() => categoryValidation.validateField('name')}
+                                                onBlur={() =>
+                                                    categoryValidation.validateField(
+                                                        'name',
+                                                    )
+                                                }
                                                 maxLength={120}
                                                 required
-                                                aria-invalid={Boolean(category.errors.name ?? categoryValidation.errors.name)}
+                                                aria-invalid={Boolean(
+                                                    category.errors.name ??
+                                                    categoryValidation.errors
+                                                        .name,
+                                                )}
                                             />
                                             <InputError
                                                 role="alert"
-                                                message={category.errors.name ?? categoryValidation.errors.name}
+                                                message={
+                                                    category.errors.name ??
+                                                    categoryValidation.errors
+                                                        .name
+                                                }
                                             />
                                         </div>
-                                        {(Object.keys(category.errors).length > 0 ||
-                                            Object.keys(categoryValidation.errors).length > 0) && (
+                                        {(Object.keys(category.errors).length >
+                                            0 ||
+                                            Object.keys(
+                                                categoryValidation.errors,
+                                            ).length > 0) && (
                                             <p
                                                 role="alert"
                                                 className="text-sm text-destructive sm:col-span-3"
                                             >
-                                                {translate(locale, 'ledger.validation.fixErrors')}
+                                                {translate(
+                                                    locale,
+                                                    'ledger.validation.fixErrors',
+                                                )}
                                             </p>
                                         )}
                                         <div className="flex items-end">
@@ -1316,40 +1628,77 @@ export default function WorkspaceLedger({
                                     </p>
                                     <div className="space-y-2">
                                         <Label htmlFor="cost_name">
-                                            {translate(locale, 'ledger.field.costCenterName')}
+                                            {translate(
+                                                locale,
+                                                'ledger.field.costCenterName',
+                                            )}
                                         </Label>
                                         <Input
                                             id="cost_name"
                                             value={costCenter.data.name}
                                             onChange={(event) => {
-                                                costCenter.setData('name', event.target.value);
+                                                costCenter.setData(
+                                                    'name',
+                                                    event.target.value,
+                                                );
                                                 costCenter.clearErrors('name');
-                                                costCenterValidation.clearFieldError('name');
+                                                costCenterValidation.clearFieldError(
+                                                    'name',
+                                                );
                                             }}
-                                            onBlur={() => costCenterValidation.validateField('name')}
+                                            onBlur={() =>
+                                                costCenterValidation.validateField(
+                                                    'name',
+                                                )
+                                            }
                                             maxLength={120}
                                             required
-                                            aria-invalid={Boolean(costCenter.errors.name ?? costCenterValidation.errors.name)}
+                                            aria-invalid={Boolean(
+                                                costCenter.errors.name ??
+                                                costCenterValidation.errors
+                                                    .name,
+                                            )}
                                         />
                                         <InputError
                                             role="alert"
-                                            message={costCenter.errors.name ?? costCenterValidation.errors.name}
+                                            message={
+                                                costCenter.errors.name ??
+                                                costCenterValidation.errors.name
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2 sm:col-span-2">
                                         <Label htmlFor="cost_branch">
-                                            {translate(locale, 'ledger.field.branch')}
+                                            {translate(
+                                                locale,
+                                                'ledger.field.branch',
+                                            )}
                                         </Label>
                                         <select
                                             id="cost_branch"
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                             value={costCenter.data.branch_id}
-                                            aria-invalid={Boolean(costCenter.errors.branch_id ?? costCenterValidation.errors.branch_id)}
-                                            onBlur={() => costCenterValidation.validateField('branch_id')}
+                                            aria-invalid={Boolean(
+                                                costCenter.errors.branch_id ??
+                                                costCenterValidation.errors
+                                                    .branch_id,
+                                            )}
+                                            onBlur={() =>
+                                                costCenterValidation.validateField(
+                                                    'branch_id',
+                                                )
+                                            }
                                             onChange={(event) => {
-                                                costCenter.setData('branch_id', event.target.value);
-                                                costCenter.clearErrors('branch_id');
-                                                costCenterValidation.clearFieldError('branch_id');
+                                                costCenter.setData(
+                                                    'branch_id',
+                                                    event.target.value,
+                                                );
+                                                costCenter.clearErrors(
+                                                    'branch_id',
+                                                );
+                                                costCenterValidation.clearFieldError(
+                                                    'branch_id',
+                                                );
                                             }}
                                         >
                                             {canManageWorkspaceWide && (
@@ -1368,16 +1717,25 @@ export default function WorkspaceLedger({
                                         </select>
                                         <InputError
                                             role="alert"
-                                            message={costCenter.errors.branch_id ?? costCenterValidation.errors.branch_id}
+                                            message={
+                                                costCenter.errors.branch_id ??
+                                                costCenterValidation.errors
+                                                    .branch_id
+                                            }
                                         />
                                     </div>
-                                    {(Object.keys(costCenter.errors).length > 0 ||
-                                        Object.keys(costCenterValidation.errors).length > 0) && (
+                                    {(Object.keys(costCenter.errors).length >
+                                        0 ||
+                                        Object.keys(costCenterValidation.errors)
+                                            .length > 0) && (
                                         <p
                                             role="alert"
                                             className="text-sm text-destructive sm:col-span-2"
                                         >
-                                            {translate(locale, 'ledger.validation.fixErrors')}
+                                            {translate(
+                                                locale,
+                                                'ledger.validation.fixErrors',
+                                            )}
                                         </p>
                                     )}
                                     <div className="sm:col-span-2">
