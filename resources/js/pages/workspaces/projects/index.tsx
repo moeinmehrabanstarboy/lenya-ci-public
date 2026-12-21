@@ -175,9 +175,7 @@ function SelectField({
 
     return (
         <div className="grid min-w-0 gap-1.5 text-sm">
-            <label htmlFor={id} className="font-medium">
-                {label}
-            </label>
+            <span className="font-medium">{label}</span>
             {options.length === 0 && onEmptyClick ? (
                 <button
                     id={id}
