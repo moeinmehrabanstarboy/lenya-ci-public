@@ -13,6 +13,8 @@ use App\Services\DataExchange\LoyaltyMemberImportAdapter;
 use App\Services\DataExchange\LoyaltyPointsLedgerExportAdapter;
 use App\Services\DataExchange\PartyExportAdapter;
 use App\Services\DataExchange\PartyImportAdapter;
+use App\Services\DataExchange\PurchaseOrderDraftImportAdapter;
+use App\Services\DataExchange\SalesOrderDraftImportAdapter;
 use App\Services\DataExchange\ProductExportAdapter;
 use App\Services\DataExchange\ProductImportAdapter;
 use App\Services\DataExchange\PurchaseExportAdapter;
@@ -90,6 +92,8 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(PartyImportAdapter::class),
                 $app->make(ProductImportAdapter::class),
                 $app->make(LoyaltyMemberImportAdapter::class),
+                $app->make(SalesOrderDraftImportAdapter::class),
+                $app->make(PurchaseOrderDraftImportAdapter::class),
             ]),
         );
 
