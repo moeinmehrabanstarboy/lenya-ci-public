@@ -16,6 +16,7 @@ class RecordAuditEvent
 {
     private const SUBJECT_TYPES = [
         'tenant.switched' => 'tenant',
+        'tenant.member.status_changed' => 'user',
         'workspace.updated' => 'workspace',
         'workspace.archived' => 'workspace',
         'workspace.restored' => 'workspace',
@@ -198,6 +199,7 @@ class RecordAuditEvent
 
     private const METADATA_KEYS = [
         'tenant.switched' => [],
+        'tenant.member.status_changed' => ['status_before', 'status_after'],
         'workspace.updated' => ['changed_fields'],
         'workspace.archived' => [],
         'workspace.restored' => [],
@@ -968,6 +970,13 @@ class RecordAuditEvent
     ): array {
         if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
+        }
+
+        if ($eventKey === 'tenant.member.status_changed') {
+            return [
+                'status_before' => $this->status($metadata['status_before'] ?? null),
+                'status_after' => $this->status($metadata['status_after'] ?? null),
+            ];
         }
 
         if ($eventKey === 'workspace.role.updated') {
