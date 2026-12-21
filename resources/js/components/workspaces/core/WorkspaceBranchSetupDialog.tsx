@@ -44,15 +44,24 @@ export default function WorkspaceBranchSetupDialog({
                 dir={direction}
                 className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-lg"
             >
-                <DialogHeader className={direction === 'rtl' ? 'text-right' : 'text-left'}>
+                <DialogHeader
+                    className={direction === 'rtl' ? 'text-right' : 'text-left'}
+                >
                     <div className="mb-2 flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <Building2 aria-hidden="true" className="size-5" />
                     </div>
-                    <DialogTitle className={direction === 'rtl' ? 'text-right' : 'text-left'}>
+                    <DialogTitle
+                        className={
+                            direction === 'rtl' ? 'text-right' : 'text-left'
+                        }
+                    >
                         {translate(locale, 'workspace.branchDialog.title')}
                     </DialogTitle>
                     <DialogDescription className="text-right leading-7">
-                        {translate(locale, 'workspace.branchDialog.description')}
+                        {translate(
+                            locale,
+                            'workspace.branchDialog.description',
+                        )}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -61,8 +70,14 @@ export default function WorkspaceBranchSetupDialog({
                         <p className="font-semibold">{workspace.name}</p>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {workspace.branches_count === 0
-                                ? translate(locale, 'workspace.branchDialog.noBranches')
-                                : translate(locale, 'workspace.branchDialog.noActiveBranches')}
+                                ? translate(
+                                      locale,
+                                      'workspace.branchDialog.noBranches',
+                                  )
+                                : translate(
+                                      locale,
+                                      'workspace.branchDialog.noActiveBranches',
+                                  )}
                         </p>
                     </div>
 
@@ -72,15 +87,11 @@ export default function WorkspaceBranchSetupDialog({
                                 aria-hidden="true"
                                 className="mt-1 size-4 shrink-0 text-primary"
                             />
-                            <span>{translate(locale, 'workspace.branchDialog.step.open')}</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                            <CheckCircle2
-                                aria-hidden="true"
-                                className="mt-1 size-4 shrink-0 text-primary"
-                            />
                             <span>
-                                {translate(locale, 'workspace.branchDialog.step.createOrActivate')}
+                                {translate(
+                                    locale,
+                                    'workspace.branchDialog.step.open',
+                                )}
                             </span>
                         </li>
                         <li className="flex items-start gap-2">
@@ -89,7 +100,22 @@ export default function WorkspaceBranchSetupDialog({
                                 className="mt-1 size-4 shrink-0 text-primary"
                             />
                             <span>
-                                {translate(locale, 'workspace.branchDialog.step.reopen')}
+                                {translate(
+                                    locale,
+                                    'workspace.branchDialog.step.createOrActivate',
+                                )}
+                            </span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                            <CheckCircle2
+                                aria-hidden="true"
+                                className="mt-1 size-4 shrink-0 text-primary"
+                            />
+                            <span>
+                                {translate(
+                                    locale,
+                                    'workspace.branchDialog.step.reopen',
+                                )}
                             </span>
                         </li>
                     </ol>
@@ -99,21 +125,30 @@ export default function WorkspaceBranchSetupDialog({
                             role="note"
                             className="rounded-lg border border-dashed px-3 py-2 text-sm leading-6 text-muted-foreground"
                         >
-                            {translate(locale, 'workspace.branchDialog.readOnly')}
+                            {translate(
+                                locale,
+                                'workspace.branchDialog.readOnly',
+                            )}
                         </p>
                     ) : !workspace.canViewBranches ? (
                         <p
                             role="note"
                             className="rounded-lg border border-dashed px-3 py-2 text-sm leading-6 text-muted-foreground"
                         >
-                            {translate(locale, 'workspace.branchDialog.noPermission')}
+                            {translate(
+                                locale,
+                                'workspace.branchDialog.noPermission',
+                            )}
                         </p>
                     ) : !canManageBranches ? (
                         <p
                             role="note"
                             className="rounded-lg border border-dashed px-3 py-2 text-sm leading-6 text-muted-foreground"
                         >
-                            {translate(locale, 'workspace.branchDialog.viewOnly')}
+                            {translate(
+                                locale,
+                                'workspace.branchDialog.viewOnly',
+                            )}
                         </p>
                     ) : null}
                 </div>
@@ -121,7 +156,10 @@ export default function WorkspaceBranchSetupDialog({
                 <DialogFooter className="gap-2 sm:gap-2">
                     <DialogClose asChild>
                         <Button type="button" variant="outline">
-                            {translate(locale, 'workspace.branchDialog.dismiss')}
+                            {translate(
+                                locale,
+                                'workspace.branchDialog.dismiss',
+                            )}
                         </Button>
                     </DialogClose>
                     {workspace.canViewBranches && (
