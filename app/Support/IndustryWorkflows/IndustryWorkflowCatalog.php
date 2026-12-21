@@ -2,6 +2,7 @@
 
 namespace App\Support\IndustryWorkflows;
 
+use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 final class IndustryWorkflowCatalog
@@ -894,10 +895,33 @@ final class IndustryWorkflowCatalog
             throw new InvalidArgumentException('Unknown Industry workflow detail fields were supplied.');
         }
 
-        return array_filter(
-            $details,
-            static fn (mixed $value): bool => $value !== null && $value !== '',
-        );
+        $normalized = [];
+
+        foreach ($details as $key => $value) {
+            $field = $record['fields'][$key];
+
+            if (is_string($value) && $field['type'] !== 'datetime-local') {
+                $value = trim($value);
+            }
+
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            if ($field['type'] === 'number' && is_numeric($value)) {
+                $value = in_array('integer', $field['rules'] ?? [], true)
+                    ? (int) $value
+                    : 0 + $value;
+            } elseif ($field['type'] === 'date' && is_string($value)) {
+                $value = CarbonImmutable::parse($value)->toDateString();
+            } elseif ($field['type'] === 'datetime-local' && is_string($value)) {
+                $value = CarbonImmutable::parse($value)->format('Y-m-d H:i:s');
+            }
+
+            $normalized[$key] = $value;
+        }
+
+        return $normalized;
     }
 
     /** @return list<string> */
