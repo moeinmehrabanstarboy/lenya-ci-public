@@ -123,9 +123,35 @@ final class WorkspaceProcurementController extends Controller
         Request $request,
         WorkspaceProcurementService $procurement,
     ): StreamedResponse {
-        $export = $procurement->receiptInspectionExportData($workspace, $request->user());
+        $filters = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'inspection_status' => ['nullable', 'in:accepted,accepted_with_discrepancy,rejected_for_followup'],
+            'resolution_status' => ['nullable', 'in:open,supplier_contacted,return_recorded,credit_recorded,closed'],
+        ]);
 
-        if ($export['count'] > 5000) {
+        $hasFrom = filled($filters['from'] ?? null);
+        $hasTo = filled($filters['to'] ?? null);
+        if ($hasFrom !== $hasTo) {
+            throw ValidationException::withMessages([
+                'from' => 'برای فیلتر زمانی، تاریخ شروع و پایان را با هم مشخص کنید.',
+                'to' => 'برای فیلتر زمانی، تاریخ شروع و پایان را با هم مشخص کنید.',
+            ]);
+        }
+
+        if ($hasFrom && $hasTo) {
+            $fromDate = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $filters['from']);
+            $toDate = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $filters['to']);
+            if (! $fromDate || ! $toDate || $fromDate->diffInDays($toDate) > 366) {
+                throw ValidationException::withMessages([
+                    'to' => 'بازه گزارش بازرسی حداکثر ۳۶۶ روز است.',
+                ]);
+            }
+        }
+
+        $export = $procurement->receiptInspectionExportData($workspace, $request->user(), $filters);
+
+        if ($export['count'] > 25000) {
             throw ValidationException::withMessages([
                 'export' => 'تعداد ردیف‌های بازرسی از سقف ۵۰۰۰ مورد بیشتر است؛ گزارش را در محدوده شعبه‌ای کوچک‌تر دریافت کنید.',
             ]);
@@ -210,7 +236,7 @@ final class WorkspaceProcurementController extends Controller
             }
 
             fclose($stream);
-        }, 'procurement-receipt-inspections.csv', [
+        }, 'procurement-receipt-inspections'.($filters['from'] ?? '').'-'.($filters['to'] ?? '').'.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
