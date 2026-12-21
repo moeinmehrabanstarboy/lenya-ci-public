@@ -90,12 +90,16 @@ class WorkspaceInvitationDeclineTest extends TestCase
 
         $invitee->forceFill(['disabled_at' => now()])->save();
 
-        $this->expectException(AuthorizationException::class);
-
-        app(\App\Services\Invitations\DeclineWorkspaceInvitation::class)->execute($token, $invitee);
+        try {
+            app(\App\Services\Invitations\DeclineWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('A disabled account must not decline a Workspace invitation.');
+        } catch (AuthorizationException) {
+            // The invitation remains pending for an enabled account to act on.
+        }
 
         app(CurrentTenant::class)->set($tenant);
         $this->assertNull($created['invitation']->fresh()->declined_at);
+        $this->assertTrue($created['invitation']->fresh()->isPending());
     }
 
     public function test_non_member_cannot_audit_decline_before_invitation_is_actually_declined(): void
