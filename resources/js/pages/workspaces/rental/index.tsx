@@ -557,7 +557,7 @@ function ContractCard({
                     {returned && Number(contract.depositRefundable) > 0 && (
                         <form onSubmit={submitRefund} className="space-y-3 rounded-xl bg-muted/30 p-3">
                             <h4 className="font-semibold">استرداد سپرده با سند مالی</h4>
-                            <p className="text-sm text-muted-foreground">مانده قابل استرداد: {formatCurrencyAmount(contract.depositRefundable, contract.currency)}</p>
+                            <p className="text-sm text-muted-foreground">مانده قابل استرداد: {formatCurrencyAmount(contract.depositRefundable ?? '0', contract.currency)}</p>
                             <Field label="مبلغ استرداد" htmlFor={`refund-amount-${contract.id}`} error={refundForm.errors.amount}>
                                 <Input id={`refund-amount-${contract.id}`} inputMode="decimal" dir="ltr" value={refundForm.data.amount} onChange={(event) => refundForm.setData('amount', event.target.value)} />
                             </Field>
@@ -933,7 +933,7 @@ export default function RentalWorkspacePage(props: Props) {
             </div>
             {visibleContracts.length === 0 ? <EmptyState title="قراردادی ثبت نشده است." detail="پس از تأیید رزرو و تحویل کالا، قرارداد در این بخش نمایش داده می‌شود." /> : (
                 <div className="grid gap-3 xl:grid-cols-2">
-                    {visibleContracts.map((contract) => <ContractCard key={contract.id} contract={contract} branchBase={branchBase} accounts={financialAccounts} canViewFinance={canViewFinance} canManageFinance={canManageFinance} />)}
+                    {visibleContracts.map((contract) => <ContractCard key={contract.id} contract={contract} branchBase={branchBase} accounts={financialAccounts} canViewFinance={canViewFinance} canManageFinance={canManage && canManageFinance} />)}
                 </div>
             )}
             {pageMode !== 'contracts' && contracts.length > visibleContracts.length && <Link className="inline-flex text-sm font-semibold text-primary hover:underline" href={`${branchBase}/contracts`}>مشاهده همه قراردادها</Link>}

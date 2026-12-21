@@ -1136,3 +1136,11 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Exact predecessor `fe344975fc3bf61338c24b31338009fe922a30b6`: PHPUnit reported 1,572 tests / 18,502 assertions / 13 skipped, MySQL 8.4 passed and dependency audit passed. The test workflow later failed its TypeScript check on three errors in the pre-change Rental UI; the new UI removes those invalid error-field references and passes money values as strings. Exact new-SHA validation is pending.
 - No local WAMP/browser acceptance is claimed. `development` and `main` were not modified; PR #174 remains open Draft and unmerged.
 - Next: verify PHP formatting, PHPUnit/SQLite, TypeScript/frontend build, MySQL 8.4 and security audit on the exact new SHA.
+
+
+## Rental UI type-check follow-up — 2026-12-21
+
+- The exact `f66f856e2fabde8344e2acc19adb3c2d18f33d4a` TypeScript check is running; predecessor `fe344975fc3bf61338c24b31338009fe922a30b6` exposed three UI typing errors (invalid generic form error keys and a numeric argument to the currency formatter).
+- Removed the invalid generic error-property reads, now rely on the field-specific validation errors, render late fee and damage amounts as separately formatted decimal strings, and null-coalesce refundable balance presentation.
+- Contract actions now require both operational rental permission and financial write permission at the UI boundary; backend service assertions remain authoritative.
+- Re-run the exact-head frontend check after this follow-up commit.
