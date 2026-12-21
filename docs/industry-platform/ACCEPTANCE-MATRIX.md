@@ -77,6 +77,15 @@ The purchase-order conversion control must require both `procurement.manage` and
 Before marking Passed, exact-head SQLite and MySQL 8.4 runs must pass. Test at least sequential approval ordering, requester self-approval denial, return/resubmit history, branch isolation, budget over-commit prevention and release/re-hold, quote expiry/currency/item mismatch, atomic PO conversion retry, multiple partial receipts, no reconciliation before full receipt, no reconciliation while any receipt payable is unposted, posted-payable reconciliation with variance capture, idempotent reconciliation retry, post-reconciliation budget over-commit prevention, and zero duplicate stock/ledger posting. UI/browser, RTL/accessibility and owner WAMP acceptance remain separate checks. Monetary thresholds, vote quorum, request consolidation and category crosswalk remain outside V1.
 
 
+## Rental upcoming return report acceptance — 2026-12-21
+
+- Only active contracts with expected return date from organization-local today through today + 7 days are included.
+- Results are restricted to the selected Tenant/Workspace/branch and joined to assets in the same branch; overdue, later-due and other-branch contracts are excluded.
+- Report and dashboard metric use the same organization timezone and seven-day window.
+- CSV is capped at 25,000 rows, streamed, private/no-store, nosniff and formula-safe. It excludes customer identity/contact, notes, financial values and accounting references.
+- The report is read-only and does not alter contract state or trigger notices, penalties, payments or journal entries.
+- Regression coverage: `test_upcoming_return_report_is_branch_scoped_bounded_and_excludes_customer_and_financial_data`. Authored, not executed.
+
 ## Rental Goods V1 acceptance — 2026-12-20
 
 The full domain, lifecycle, authorization, event, idempotency and ledger contract is specified in [RENTAL-GOODS-DOMAIN-SPEC.md](RENTAL-GOODS-DOMAIN-SPEC.md).
