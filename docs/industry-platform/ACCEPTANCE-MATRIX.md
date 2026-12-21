@@ -323,6 +323,13 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Branch managers can reserve/release/consume only within their managed branch; read projections return only permitted warehouse reservations.
 - The regression methods have been authored; they remain intentionally unexecuted until final validation.
 
+## Inventory Data Exchange export acceptance
+
+- The lot/serial export includes tracking identity, expiry, received/remaining quantities, active immutable reservation allocations and exact free quantity.
+- The movement-history export is limited to the caller's active tenant, Workspace and allowed branch IDs; date and search filters apply to the movement source query.
+- Movement-history CSV/XLSX excludes unit/total cost, valuation currency, free-form movement reason, actor identity and source document IDs.
+- Both resources require `operations.view`, recheck permission/branch scope in the worker and use the existing formula-safe private export pipeline.
+- Regression coverage is authored in `test_branch_scoped_inventory_traceability_and_movement_exports_preserve_privacy`; it remains unexecuted until final validation.
 ## Rental maintenance export acceptance
 
 - The maintenance CSV includes asset code/name, maintenance type/title, priority/status, planned interval, completion date, before/after condition and revision.
