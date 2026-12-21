@@ -22,7 +22,7 @@ void test('all workspace shortcut and group titles exist in all supported locale
         topNav,
         /function shortcut\([\s\S]*?locale: unknown,[\s\S]*?titleKey: string/,
     );
-    assert.equal((topNav.match(/shortcut\(\s*locale,/g) ?? []).length, 99);
+    assert.equal((topNav.match(/shortcut\(\s*locale,/g) ?? []).length, 104);
     assert.match(
         topNav,
         /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/,
@@ -54,7 +54,7 @@ void test('all workspace shortcut and group titles exist in all supported locale
                 .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
 
-        for (let index = 1; index <= 99; index += 1) {
+        for (let index = 1; index <= 103; index += 1) {
             const number = String(index).padStart(3, '0');
             assert.ok(
                 dictionary.includes(`'workspace.item.${number}.title':`),
@@ -101,6 +101,44 @@ void test('all workspace shortcut and group titles exist in all supported locale
             'workspace.item.024.description',
             'workspace.item.025.description',
             'workspace.item.026.description',
+            'workspace.group.05.description',
+            'workspace.group.06.description',
+            'workspace.group.07.description',
+            'workspace.group.08.description',
+            'workspace.group.09.description',
+            'workspace.item.027.description',
+            'workspace.item.028.description',
+            'workspace.item.029.description',
+            'workspace.item.030.description',
+            'workspace.item.031.description',
+            'workspace.item.032.description',
+            'workspace.item.033.description',
+            'workspace.item.034.description',
+            'workspace.item.035.description',
+            'workspace.item.036.description',
+            'workspace.item.037.description',
+            'workspace.item.038.description',
+            'workspace.item.039.description',
+            'workspace.item.040.description',
+            'workspace.item.041.description',
+            'workspace.item.042.description',
+            'workspace.item.043.description',
+            'workspace.item.044.description',
+            'workspace.item.045.description',
+            'workspace.item.046.description',
+            'workspace.item.047.description',
+            'workspace.item.048.description',
+            'workspace.item.049.description',
+            'workspace.item.050.description',
+            'workspace.item.051.description',
+            'workspace.item.052.description',
+            'workspace.item.053.description',
+            'workspace.item.054.description',
+            'workspace.item.055.description',
+            'workspace.item.056.description',
+            'workspace.item.057.description',
+            'workspace.item.058.description',
+            'workspace.item.059.description',
             'workspace.group.cafe.title',
             'workspace.group.restaurant.title',
             'workspace.group.restaurant.description',
