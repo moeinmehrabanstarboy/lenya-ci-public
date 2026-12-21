@@ -525,6 +525,53 @@ class ActionLifecycleTest extends TestCase
         $this->assertDatabaseCount('branches', 1);
     }
 
+
+    public function test_disabled_account_cannot_create_ai_workspace_actions_from_a_stale_user_context(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(ActionLifecycleService::class)->createPreview(
+            'workspace.branch.create',
+            ['name' => 'غیرمجاز'],
+            'disabled-ai-action-key-0001',
+            $context,
+        );
+    }
+
+    public function test_suspended_tenant_member_cannot_use_ai_workspace_tools_with_active_workspace_pivot(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'status' => 'active',
+        ]);
+
+        $this->expectException(AuthorizationException::class);
+        app(ActionLifecycleService::class)->createPreview(
+            'workspace.branch.create',
+            ['name' => 'عضویت Tenant تعلیق‌شده'],
+            'suspended-ai-action-key-0001',
+            $context,
+        );
+    }
+
     private function createBusinessContext(): array
     {
         $owner = User::factory()->create();
