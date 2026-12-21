@@ -2974,3 +2974,18 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Updated `resources/js/pages/workspaces/create.tsx`, `tests/Feature/Workspaces/BusinessWorkspaceCreationTest.php`, `docs/industry-platform/IMPLEMENTATION-ROADMAP.md` and `docs/industry-platform/FEATURE-GAP-MATRIX.md`. Full implementation history is recorded in `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`.
 - No tests/build/static analysis/database migration/security/browser checks were run; all are deferred to the final stage. No changes to `development` or `main`, and no integration operation was performed. PR #174 remains Draft and unmerged.
 - Next: continue policy-independent specialist inventory and accounting handoffs, procurement usability, evidence-backed vendor manuals/product coverage and bounded operational reporting. Keep any policy-dependent postings, customer-facing rental/legal signatures, insurer transactions and vendor connections gated until contract/policy verification.
+
+
+## Industry Pack branch continuation — tracked reservations and operational reporting — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Branch HEAD before this root-checkpoint append: \`9b7cea5d27ca5401f4aa2c7b71373a5490fcf167\`.
+- Protected ref snapshots: \`development\` = \`e89cd2a72db1cc98ffbf9013d33badd9c99cfab3\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was modified.
+- Branch comparison: 1,042 ahead / 2,477 behind \`development\`; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains open Draft/unmerged. No merge, rebase, cherry-pick or force update was performed.
+- Standalone inventory reservations now support none/lot/serial tracking; immutable lot/serial allocations, FEFO fallback, active-hold accounting, release/reallocation, exact consumption and read-model identity visibility are implemented. Physical, reserved and free trace quantities are distinct in the inventory read model.
+- Industry workflow reports now aggregate explicit generic quantity/unit fields with exact decimal arithmetic grouped by record type/unit. Monetary amount/currency and arbitrary detail JSON are excluded from the aggregate. A regression test is authored but not run.
+- A branch-scoped Rental overdue-contract CSV and dashboard link are present in the branch; the report is organization-timezone-aware, capped at 25,000 rows and excludes customer and financial details.
+- Tests added/extended in \`SharedOperationsServiceTest.php\` and \`WorkspaceIndustryWorkflowTest.php\` are authored but **not executed**. No PHPUnit, Pint, static analysis, frontend build/contracts, MySQL 8.4 migration/reapply, Composer/npm audits, security audit or WAMP/browser validation has been run. The consolidated test phase remains deferred until implementation closure.
+- Latest documentation reconciliation: \`docs/industry-platform/INVENTORY-DOMAIN-SPEC.md\`, \`FEATURE-GAP-MATRIX.md\`, \`IMPLEMENTATION-ROADMAP.md\` and \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
+- Next implementation focus: safe distribution order/stop reconciliation and existing sales-order linkage without duplicating stock/ledger ownership; continue bounded, privacy-safe specialist reporting. Keep policy-dependent depreciation/tax, insurance settlement, customer-facing Rental/legal signature, alternate valuation and external vendor integration gated by approved policy or verified contracts.
+- All work remains on \`feature/lenya-industry-pack-platform\`; \`development\` and \`main\` are untouched.
