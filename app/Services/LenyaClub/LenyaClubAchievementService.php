@@ -7,6 +7,7 @@ use App\Models\LenyaClubUserBadge;
 use App\Models\LenyaClubXpLedger;
 use App\Models\User;
 use App\Models\UserMissionProgress;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 final class LenyaClubAchievementService
@@ -23,6 +24,11 @@ final class LenyaClubAchievementService
     {
         return DB::transaction(function () use ($user): int {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot receive Lenya Club achievements.');
+            }
+
             $metrics = $this->metrics($lockedUser);
             $awarded = 0;
 
