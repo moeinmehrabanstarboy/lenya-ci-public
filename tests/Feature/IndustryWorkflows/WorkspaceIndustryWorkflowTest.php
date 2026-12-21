@@ -2634,6 +2634,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->where('items.0.title', 'Searchable service order 0001')
             );
 
+        app(CurrentTenant::class)->set($tenant);
+
         $firstRecord = IndustryWorkflowItem::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -3274,6 +3276,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ])
             ->assertRedirect()
             ->assertSessionHasErrors('reason');
+
+        app(CurrentTenant::class)->set($tenant);
 
         try {
             $service->transition(
