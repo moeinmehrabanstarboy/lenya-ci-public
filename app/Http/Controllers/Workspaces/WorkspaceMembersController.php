@@ -273,12 +273,21 @@ class WorkspaceMembersController extends Controller
         Request $request,
         Workspace $workspace,
         CurrentTenant $currentTenant,
+        WorkspaceAuthorization $authorization,
         RevokeWorkspaceInvitation $revokeInvitation,
     ): RedirectResponse {
         $actor = $request->user();
         abort_unless($actor instanceof User, 403);
 
         $tenant = $currentTenant->require();
+        $authorization->assertCanManage(
+            $workspace,
+            $tenant,
+            $actor,
+            true,
+            'members.manage',
+        );
+
         $validated = $request->validate([
             'invitation_ids' => ['required', 'array', 'min:1', 'max:50'],
             'invitation_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
