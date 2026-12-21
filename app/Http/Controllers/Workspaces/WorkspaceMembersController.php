@@ -381,64 +381,70 @@ class WorkspaceMembersController extends Controller
         $results = [];
 
         foreach ($validated['user_ids'] as $userId) {
-            $member = $workspace->users()
-                ->wherePivot('tenant_id', $tenant->getKey())
-                ->whereKey((int) $userId)
-                ->first();
-
-            if (! $member instanceof User) {
-                $results[] = [
-                    'userId' => (int) $userId,
-                    'name' => 'عضو نامشخص',
-                    'outcome' => 'failed',
-                    'message' => 'این عضویت در فضای کاری فعال پیدا نشد.',
-                ];
-
-                continue;
-            }
-
-            if ((int) $member->getKey() === (int) $actor->getKey()) {
-                $results[] = [
-                    'userId' => (int) $member->getKey(),
-                    'name' => $member->name,
-                    'outcome' => 'failed',
-                    'message' => 'حساب خودتان از عملیات گروهی مستثنا است.',
-                ];
-
-                continue;
-            }
-
-            if ((string) $member->pivot->status === $validated['status']) {
-                $results[] = [
-                    'userId' => (int) $member->getKey(),
-                    'name' => $member->name,
-                    'outcome' => 'unchanged',
-                    'message' => 'وضعیت عضو از قبل همین مقدار است.',
-                ];
-
-                continue;
-            }
-
             try {
-                $members->update(
+                $result = DB::transaction(function () use (
                     $workspace,
                     $tenant,
                     $actor,
-                    $member,
-                    (string) $member->pivot->role,
-                    $validated['status'],
-                );
+                    $userId,
+                    $validated,
+                    $members,
+                ): array {
+                    $member = $workspace->users()
+                        ->wherePivot('tenant_id', $tenant->getKey())
+                        ->whereKey((int) $userId)
+                        ->lockForUpdate()
+                        ->first();
 
-                $results[] = [
-                    'userId' => (int) $member->getKey(),
-                    'name' => $member->name,
-                    'outcome' => 'updated',
-                    'message' => 'وضعیت عضو به‌روزرسانی شد.',
-                ];
+                    if (! $member instanceof User) {
+                        return [
+                            'userId' => (int) $userId,
+                            'name' => 'عضو نامشخص',
+                            'outcome' => 'failed',
+                            'message' => 'این عضویت در فضای کاری فعال پیدا نشد.',
+                        ];
+                    }
+
+                    if ((int) $member->getKey() === (int) $actor->getKey()) {
+                        return [
+                            'userId' => (int) $member->getKey(),
+                            'name' => $member->name,
+                            'outcome' => 'failed',
+                            'message' => 'حساب خودتان از عملیات گروهی مستثنا است.',
+                        ];
+                    }
+
+                    if ((string) $member->pivot->status === $validated['status']) {
+                        return [
+                            'userId' => (int) $member->getKey(),
+                            'name' => $member->name,
+                            'outcome' => 'unchanged',
+                            'message' => 'وضعیت عضو از قبل همین مقدار است.',
+                        ];
+                    }
+
+                    $members->update(
+                        $workspace,
+                        $tenant,
+                        $actor,
+                        $member,
+                        (string) $member->pivot->role,
+                        $validated['status'],
+                    );
+
+                    return [
+                        'userId' => (int) $member->getKey(),
+                        'name' => $member->name,
+                        'outcome' => 'updated',
+                        'message' => 'وضعیت عضو به‌روزرسانی شد.',
+                    ];
+                });
+
+                $results[] = $result;
             } catch (AuthorizationException) {
                 $results[] = [
-                    'userId' => (int) $member->getKey(),
-                    'name' => $member->name,
+                    'userId' => (int) $userId,
+                    'name' => 'عضو انتخاب‌شده',
                     'outcome' => 'failed',
                     'message' => 'مجوز لازم برای تغییر این عضو وجود ندارد.',
                 ];
@@ -446,8 +452,8 @@ class WorkspaceMembersController extends Controller
                 $message = collect($exception->errors())->flatten()->first();
 
                 $results[] = [
-                    'userId' => (int) $member->getKey(),
-                    'name' => $member->name,
+                    'userId' => (int) $userId,
+                    'name' => 'عضو انتخاب‌شده',
                     'outcome' => 'failed',
                     'message' => is_string($message)
                         ? $message
