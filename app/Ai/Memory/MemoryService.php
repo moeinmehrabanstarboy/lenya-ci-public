@@ -6,6 +6,7 @@ use App\Ai\Knowledge\AiWorkspaceAccess;
 use App\Ai\Memory\Models\AiPrivateMemory;
 use App\Ai\Memory\Models\AiWorkspaceMemory;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +24,7 @@ final class MemoryService
     /** @return array{scope: string, items: array<int, array<string, mixed>>} */
     public function list(User $user, string $scope): array
     {
+        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
 
         if ($scope === 'private') {
@@ -48,6 +50,7 @@ final class MemoryService
 
     public function find(User $user, int $memoryId, string $scope): array
     {
+        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
 
         if ($scope === 'private') {
@@ -77,6 +80,7 @@ final class MemoryService
      */
     public function create(User $user, string $scope, array $data): array
     {
+        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
         $this->assertConsent($data);
         $attributes = $this->sharedAttributes($data, $scope);
@@ -103,6 +107,7 @@ final class MemoryService
      */
     public function update(User $user, int $memoryId, string $scope, array $data): array
     {
+        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
         $this->assertConsent($data);
 
@@ -151,6 +156,7 @@ final class MemoryService
         string $expectedRevision,
         array $data,
     ): array {
+        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
         $this->assertConsent($data);
 
@@ -212,6 +218,7 @@ final class MemoryService
         string $expectedUpdatedAt,
         string $expectedRevision,
     ): array {
+        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
 
         return DB::transaction(function () use (
@@ -265,6 +272,7 @@ final class MemoryService
 
     public function delete(User $user, int $memoryId, string $scope): void
     {
+        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
 
         if ($scope === 'private') {
@@ -280,6 +288,18 @@ final class MemoryService
             ->where('tenant_id', $workspace->tenant_id)
             ->where('workspace_id', $workspace->getKey())
             ->findOrFail($memoryId)->delete();
+    }
+
+    private function assertAccountEnabled(User $user): void
+    {
+        $isEnabled = DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $isEnabled) {
+            throw new AuthorizationException('Disabled accounts cannot access AI memory.');
+        }
     }
 
     private function assertScope(string $scope): void
