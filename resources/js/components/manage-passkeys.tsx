@@ -1,31 +1,34 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { KeyRound } from 'lucide-react';
 import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
 import Heading from '@/components/heading';
 import PasskeyItem from '@/components/passkey-item';
 import PasskeyRegistration from '@/components/passkey-register';
 import type { Passkey } from '@/types/auth';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 export type Props = {
     canManagePasskeys?: boolean;
     passkeys?: Passkey[];
 };
 
-const EmptyState = () => {
+const EmptyState = ({ locale }: { locale: string }) => {
     return (
         <div className="lenya-passkey-empty-state p-8 text-center">
             <div className="lenya-passkey-empty-icon mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl">
                 <KeyRound className="h-7 w-7 text-muted-foreground" />
             </div>
-            <p className="font-medium">هنوز کلید عبوری ثبت نشده است</p>
+            <p className="font-medium">{translate(locale, 'security.passkeys.empty.title')}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-                برای ورود بدون رمز عبور، یک کلید عبور اضافه کنید.
+                {translate(locale, 'security.passkeys.empty.description')}
             </p>
         </div>
     );
 };
 
 export default function ManagePasskeys(props: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const passkeys = props.passkeys ?? [];
 
     const handleDelete = (id: number, onError: () => void) => {
@@ -44,11 +47,11 @@ export default function ManagePasskeys(props: Props) {
     }
 
     return (
-        <div dir="rtl" className="space-y-6">
+        <div dir={direction} className="space-y-6">
             <Heading
                 variant="small"
-                title="کلیدهای عبور"
-                description="کلیدهای عبور حساب خود را برای ورود بدون رمز عبور مدیریت کنید."
+                title={translate(locale, 'security.passkeys.title')}
+                description={translate(locale, 'security.passkeys.description')}
             />
 
             <div className="lenya-passkey-list overflow-hidden rounded-xl border">
@@ -61,7 +64,7 @@ export default function ManagePasskeys(props: Props) {
                         />
                     ))
                 ) : (
-                    <EmptyState />
+                    <EmptyState locale={locale} />
                 )}
             </div>
 
