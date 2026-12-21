@@ -11,6 +11,41 @@ use Illuminate\\Validation\\ValidationException;
 final class InventoryTraceabilityService
 {
     /**
+     * Verify that traceable free stock exactly reconciles with the canonical WAC balance.
+     */
+    public function assertBalance(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        int $warehouseId,
+        string $expectedQuantity,
+    ): void {
+        $product = $this->product($tenantId, $workspaceId, $productId);
+        if (($product->tracking_mode ?? 'none') === 'none') {
+            return;
+        }
+
+        $units = DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->lockForUpdate()
+            ->get(['remaining_quantity']);
+
+        $traceQuantity = '0.0000';
+        foreach ($units as $unit) {
+            $traceQuantity = Decimal::add($traceQuantity, (string) $unit->remaining_quantity);
+        }
+
+        if (Decimal::compare($traceQuantity, $expectedQuantity) !== 0) {
+            throw ValidationException::withMessages([
+                'quantity' => 'مانده بچ/سریال با موجودی دفتر انبار یکسان نیست؛ ابتدا مغایرت رهگیری را بررسی کنید.',
+            ]);
+        }
+    }
+
+    /**
      * Register a purchase, adjustment or manufacturing receipt against a posted
      * stock movement. The inventory movement remains the valuation authority.
      *

@@ -333,6 +333,10 @@ class SharedOperationsController extends Controller
             'direction' => ['required', Rule::in(['in', 'out'])],
             'opening_valuation' => ['sometimes', 'boolean'],
             'quantity' => ['nullable', 'required_unless:opening_valuation,1', 'numeric', 'gt:0', 'decimal:0,4'],
+            'lot_number' => ['nullable', 'string', 'max:100'],
+            'serial_numbers' => ['nullable', 'array', 'max:1000'],
+            'serial_numbers.*' => ['required', 'string', 'min:1', 'max:100', 'distinct'],
+            'expires_on' => ['nullable', 'date_format:Y-m-d'],
             'unit_cost' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4', 'required_with:currency', 'required_if:opening_valuation,1'],
             'currency' => ['nullable', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/', 'required_with:unit_cost', 'required_if:opening_valuation,1'],
             'reason' => ['nullable', 'string', 'min:3', 'max:255'],
@@ -673,6 +677,10 @@ class SharedOperationsController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.order_item_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required_without:items.*.weight_method', 'nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'items.*.lot_number' => ['nullable', 'string', 'max:100'],
+            'items.*.serial_numbers' => ['nullable', 'array', 'max:1000'],
+            'items.*.serial_numbers.*' => ['required', 'string', 'min:1', 'max:100', 'distinct'],
+            'items.*.expires_on' => ['nullable', 'date_format:Y-m-d'],
             ...$this->weightRules(),
         ]);
         $this->operations->receivePurchase($workspace, $order, $request->user(), $data);

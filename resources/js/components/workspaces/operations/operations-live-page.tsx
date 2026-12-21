@@ -55,6 +55,8 @@ type OperationsGuideTarget =
 type Row = Record<string, unknown> & {
     id?: number | string;
     branch_id?: number | string | null;
+    tracking_mode?: 'none' | 'lot' | 'serial' | string | null;
+    requires_expiry_date?: boolean | number | string | null;
 };
 type Props = {
     workspace: { id: number; name: string; currency: string; timezone: string };
@@ -3083,6 +3085,11 @@ export default function OperationsLivePage({
                                     unit_cost: val('opening_unit_cost') || null,
                                     currency: val('valuation_currency') || null,
                                     reason: val('adjustment_reason'),
+                                    lot_number: val('adjustment_lot_number') || null,
+                                    serial_numbers: val('adjustment_serial_numbers')
+                                        ? val('adjustment_serial_numbers').split(/[\\n,;]+/).map((item) => item.trim()).filter(Boolean)
+                                        : null,
+                                    expires_on: val('adjustment_expires_on') || null,
                                     idempotency_key: key(),
                                 }),
                                 'گردش موجودی ثبت شود؟ مقدار موجودی همان کالا و انبار تغییر خواهد کرد.',
@@ -3233,6 +3240,19 @@ export default function OperationsLivePage({
                                             '1'
                                         }
                                     />
+                                </>
+                            )}
+                            {val('direction', 'in') === 'in' && val('opening_valuation', '0') !== '1' && val('product_id') && (
+                                <>
+                                    {products.find((product) => Number(product.id) === Number(val('product_id')))?.tracking_mode === 'lot' && (
+                                        <Field label="شماره بچ / محموله" value={val('adjustment_lot_number')} onChange={(v) => set('adjustment_lot_number', v)} />
+                                    )}
+                                    {products.find((product) => Number(product.id) === Number(val('product_id')))?.tracking_mode === 'serial' && (
+                                        <Field label="شماره‌سریال‌ها (هر مورد در یک خط یا با ویرگول)" value={val('adjustment_serial_numbers')} onChange={(v) => set('adjustment_serial_numbers', v)} />
+                                    )}
+                                    {products.find((product) => Number(product.id) === Number(val('product_id')))?.requires_expiry_date && products.find((product) => Number(product.id) === Number(val('product_id')))?.tracking_mode !== 'none' && (
+                                        <Field label="تاریخ انقضا" type="date" value={val('adjustment_expires_on')} onChange={(v) => set('adjustment_expires_on', v)} required />
+                                    )}
                                 </>
                             )}
                             <Field
@@ -4417,6 +4437,39 @@ export default function OperationsLivePage({
                                                                                 ) : null}
                                                                             </div>
                                                                         ) : null}
+                                                                        {(() => {
+                                                                            const product = products.find((candidate) => Number(candidate.id) === Number(line.product_id));
+                                                                            const mode = product?.tracking_mode ?? 'none';
+                                                                            return mode === 'lot' || mode === 'serial' || product?.requires_expiry_date ? (
+                                                                                <div className="grid gap-2 sm:grid-cols-2">
+                                                                                    {mode === 'lot' && (
+                                                                                        <Field
+                                                                                            label="شماره بچ / محموله"
+                                                                                            value={val(prefix + '_lot_number')}
+                                                                                            onChange={(v) => set(prefix + '_lot_number', v)}
+                                                                                            required
+                                                                                        />
+                                                                                    )}
+                                                                                    {mode === 'serial' && (
+                                                                                        <Field
+                                                                                            label="شماره‌سریال‌ها (هر مورد در یک خط یا با ویرگول)"
+                                                                                            value={val(prefix + '_serial_numbers')}
+                                                                                            onChange={(v) => set(prefix + '_serial_numbers', v)}
+                                                                                            required
+                                                                                        />
+                                                                                    )}
+                                                                                    {product?.requires_expiry_date && (
+                                                                                        <Field
+                                                                                            label="تاریخ انقضا"
+                                                                                            type="date"
+                                                                                            value={val(prefix + '_expires_on')}
+                                                                                            onChange={(v) => set(prefix + '_expires_on', v)}
+                                                                                            required
+                                                                                        />
+                                                                                    )}
+                                                                                </div>
+                                                                            ) : null;
+                                                                        })()}
                                                                         {!weightMethod ? (
                                                                             <Field
                                                                                 label="مقدار دریافت"
@@ -4503,6 +4556,15 @@ export default function OperationsLivePage({
                                                                                                           '_quantity',
                                                                                                       remaining,
                                                                                                   ),
+                                                                                        ...(products.find((product) => Number(product.id) === Number(line.product_id))?.tracking_mode === 'lot'
+                                                                                            ? { lot_number: val(prefix + '_lot_number') }
+                                                                                            : {}),
+                                                                                        ...(products.find((product) => Number(product.id) === Number(line.product_id))?.tracking_mode === 'serial'
+                                                                                            ? { serial_numbers: val(prefix + '_serial_numbers').split(/[\\n,;]+/).map((item) => item.trim()).filter(Boolean) }
+                                                                                            : {}),
+                                                                                        ...(val(prefix + '_expires_on')
+                                                                                            ? { expires_on: val(prefix + '_expires_on') }
+                                                                                            : {}),
                                                                                         ...(method
                                                                                             ? {
                                                                                                   weight_method:
