@@ -433,6 +433,22 @@ final class WorkflowSequenceLifecycleTest extends TestCase
         );
     }
 
+
+    public function test_workflow_sequence_tool_is_hidden_for_an_archived_workspace(): void
+    {
+        [$tenant, $workspace, $context] = $this->createBusinessContext();
+
+        DB::table('workspaces')
+            ->where('id', $workspace->getKey())
+            ->where('tenant_id', $tenant->getKey())
+            ->update(['archived_at' => now()]);
+
+        $this->assertSame(
+            [],
+            app(\App\Ai\Actions\Providers\WorkflowSequenceToolProvider::class)->definitions($context),
+        );
+    }
+
     /** @return array{steps: list<array<string, mixed>>} */
     private function dependentProjectPlan(): array
     {
