@@ -68,6 +68,13 @@ class AcceptWorkspaceInvitation
                 ]);
             }
 
+            // Lock and reload the identity so a concurrent account-disable
+            // operation cannot race invitation acceptance using a stale model.
+            $user = User::query()
+                ->whereKey($user->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             if (! hash_equals($invitation->email, mb_strtolower(trim($user->email)))) {
                 throw new AuthorizationException(
                     'This invitation belongs to a different email address.'
