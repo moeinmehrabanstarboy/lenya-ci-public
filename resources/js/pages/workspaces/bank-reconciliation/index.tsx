@@ -579,7 +579,6 @@ export default function BankReconciliationPage() {
                                     <input
                                         aria-label="شناسه ثبت دفترکل"
                                         inputMode="numeric"
-                                        inputMode="numeric"
                                         pattern="[1-9][0-9]*"
                                         placeholder="شناسه سند دفترکل"
                                         className="h-10 w-40 rounded-md border bg-background px-3 text-sm"
