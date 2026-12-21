@@ -2,6 +2,15 @@
 
 This matrix documents the authorization behavior implemented by the Core Platform. It is a review aid, not a replacement for the service-level authorization checks and feature tests. Every permission is checked server-side; Inertia capability flags are presentation hints only.
 
+
+### Tenant membership lifecycle
+
+- Tenant owners can view active and inactive Tenant membership records through `GET /tenant/members`.
+- `PATCH /tenant/members/{user}/status` allows an active Tenant owner to suspend or restore a regular Tenant member. Tenant owner rows and self-management are protected.
+- The operation changes only `tenant_user.status`. Workspace and Branch membership rows remain as historical, independent state; Tenant suspension blocks their use through the active Tenant context. Restoration can make previously active Workspace membership effective again.
+- A disabled main account cannot be restored through Tenant membership management. The main account's `users.disabled_at` state must be resolved separately.
+- No physical removal of a Tenant member or Workspace/Branch data occurs through this interface. Status changes are recorded in the append-only audit log.
+
 ## 1. Tenant boundary
 
 | Actor / state | Allowed actions | Enforcement |
