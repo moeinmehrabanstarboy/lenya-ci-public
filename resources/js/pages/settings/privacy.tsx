@@ -1,5 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
     Activity,
     CheckCircle2,
@@ -37,6 +37,11 @@ export default function PrivacySettings({
     );
     const enableForm = useForm({ analytics_consent: true });
     const disableForm = useForm({ analytics_consent: false });
+    const [consentFeedback, setConsentFeedback] = useState<{
+        type: 'success' | 'error';
+        message: string;
+    } | null>(null);
+    const consentSaving = enableForm.processing || disableForm.processing;
 
     const consentDate = useMemo(
         () => (consentedAt ? formatLocaleDateTime(consentedAt, locale) : null),
@@ -44,9 +49,29 @@ export default function PrivacySettings({
     );
 
     const setConsent = (enabled: boolean) => {
+        if (consentSaving) return;
+
         const form = enabled ? enableForm : disableForm;
+        setConsentFeedback(null);
         form.patch('/settings/privacy/intelligence-consent', {
             preserveScroll: true,
+            onSuccess: () => {
+                setConsentFeedback({
+                    type: 'success',
+                    message: translate(
+                        locale,
+                        enabled
+                            ? 'privacy.action.savedEnabled'
+                            : 'privacy.action.savedDisabled',
+                    ),
+                });
+            },
+            onError: () => {
+                setConsentFeedback({
+                    type: 'error',
+                    message: translate(locale, 'privacy.action.failed'),
+                });
+            },
         });
     };
 
@@ -117,7 +142,7 @@ export default function PrivacySettings({
                             <Button
                                 type="button"
                                 variant="outline"
-                                disabled={disableForm.processing}
+                                disabled={consentSaving}
                                 onClick={() => setConsent(false)}
                             >
                                 {disableForm.processing
@@ -130,7 +155,7 @@ export default function PrivacySettings({
                         ) : (
                             <Button
                                 type="button"
-                                disabled={enableForm.processing}
+                                disabled={consentSaving}
                                 onClick={() => setConsent(true)}
                             >
                                 {enableForm.processing
@@ -148,6 +173,23 @@ export default function PrivacySettings({
                             {translate(locale, 'privacy.consentDate', {
                                 date: consentDate,
                             })}
+                        </p>
+                    ) : null}
+                    {consentFeedback ? (
+                        <p
+                            role={
+                                consentFeedback.type === 'error'
+                                    ? 'alert'
+                                    : 'status'
+                            }
+                            aria-live="polite"
+                            className={
+                                consentFeedback.type === 'error'
+                                    ? 'text-sm text-destructive'
+                                    : 'text-sm text-muted-foreground'
+                            }
+                        >
+                            {consentFeedback.message}
                         </p>
                     ) : null}
                 </section>
@@ -228,6 +270,12 @@ export default function PrivacySettings({
                     </Button>
                     <p className="text-xs leading-6 text-muted-foreground">
                         {translate(locale, 'privacy.export.scope')}
+                    </p>
+                    <p
+                        id="privacy-export-reauth"
+                        className="text-xs leading-6 text-muted-foreground"
+                    >
+                        {translate(locale, 'privacy.export.reauth')}
                     </p>
                 </section>
 
