@@ -2839,163 +2839,170 @@ function ChequeSettlementAllocationForm({
                     className="space-y-2"
                 >
                     {form.data.allocations.map((allocation, index) => {
-                    const duplicateDocument =
-                        allocation.document_id.trim() !== '' &&
-                        form.data.allocations.findIndex(
-                            (entry) =>
-                                entry.document_id.trim() ===
-                                allocation.document_id.trim(),
-                        ) !== index;
-                    const documentError =
-                        allocationServerErrors[
-                            `allocations.${index}.document_id`
-                        ] ??
-                        validation.errors[
-                            `allocations.${index}.document_id`
-                        ] ??
-                        (duplicateDocument
-                            ? translate(
-                                  locale,
-                                  'cheques.validation.allocationUnique',
-                              )
-                            : undefined);
-                    const amountError =
-                        allocationServerErrors[`allocations.${index}.amount`] ??
-                        validation.errors[`allocations.${index}.amount`];
-                    const options = documents.filter(
-                        (document) =>
-                            document.id.toString() === allocation.document_id ||
-                            !selectedIds.includes(document.id.toString()),
-                    );
+                        const duplicateDocument =
+                            allocation.document_id.trim() !== '' &&
+                            form.data.allocations.findIndex(
+                                (entry) =>
+                                    entry.document_id.trim() ===
+                                    allocation.document_id.trim(),
+                            ) !== index;
+                        const documentError =
+                            allocationServerErrors[
+                                `allocations.${index}.document_id`
+                            ] ??
+                            validation.errors[
+                                `allocations.${index}.document_id`
+                            ] ??
+                            (duplicateDocument
+                                ? translate(
+                                      locale,
+                                      'cheques.validation.allocationUnique',
+                                  )
+                                : undefined);
+                        const amountError =
+                            allocationServerErrors[
+                                `allocations.${index}.amount`
+                            ] ??
+                            validation.errors[`allocations.${index}.amount`];
+                        const options = documents.filter(
+                            (document) =>
+                                document.id.toString() ===
+                                    allocation.document_id ||
+                                !selectedIds.includes(document.id.toString()),
+                        );
 
-                    return (
-                        <div
-                            key={index}
-                            className="grid gap-2 rounded-lg bg-muted/30 p-2 md:grid-cols-[minmax(12rem,1fr)_10rem_auto]"
-                        >
-                            <label className="space-y-1">
-                                <span className="block text-xs text-muted-foreground">
-                                    {direction === 'incoming'
-                                        ? 'سند دریافتنی'
-                                        : 'سند پرداختنی'}
-                                </span>
-                                <select
-                                    id={`cheque-allocation-document-${chequeId}-${index}`}
-                                    required
-                                    value={allocation.document_id}
-                                    onChange={(event) =>
-                                        updateAllocation(
-                                            index,
-                                            'document_id',
-                                            event.target.value,
-                                        )
-                                    }
-                                    onBlur={() =>
-                                        validation.validateField(
-                                            `allocations.${index}.document_id` as keyof typeof allocationValues,
-                                        )
-                                    }
-                                    aria-invalid={Boolean(documentError)}
-                                    aria-describedby={
-                                        documentError
-                                            ? `cheque-allocation-document-error-${chequeId}-${index}`
-                                            : undefined
-                                    }
-                                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
-                                >
-                                    <option value="">انتخاب سند</option>
-                                    {options.map((document) => (
-                                        <option
-                                            key={document.id}
-                                            value={document.id}
-                                        >
-                                            {document.document_number} · مانده{' '}
-                                            {document.remaining_amount}{' '}
-                                            {document.currency}
-                                        </option>
-                                    ))}
-                                </select>
-                                <InputError
-                                    id={`cheque-allocation-document-error-${chequeId}-${index}`}
-                                    role="alert"
-                                    message={documentError}
-                                />
-                            </label>
-                            <label className="space-y-1">
-                                <span className="block text-xs text-muted-foreground">
-                                    مبلغ تخصیص ({currency})
-                                </span>
-                                <input
-                                    id={`cheque-allocation-amount-${chequeId}-${index}`}
-                                    required
-                                    inputMode="decimal"
-                                    type="number"
-                                    min={
-                                        currencyPrecision === 0
-                                            ? '1'
-                                            : amountStep
-                                    }
-                                    max="9999999999999999"
-                                    step={amountStep}
-                                    value={allocation.amount}
-                                    onChange={(event) =>
-                                        updateAllocation(
-                                            index,
-                                            'amount',
-                                            event.target.value,
-                                        )
-                                    }
-                                    onBlur={() =>
-                                        validation.validateField(
-                                            `allocations.${index}.amount` as keyof typeof allocationValues,
-                                        )
-                                    }
-                                    aria-invalid={Boolean(
-                                        amountError ?? form.errors.allocations,
-                                    )}
-                                    aria-describedby={
-                                        amountError
-                                            ? `cheque-allocation-amount-error-${chequeId}-${index}`
-                                            : form.errors.allocations
-                                              ? `cheque-settlement-allocation-summary-error-${chequeId}`
-                                              : undefined
-                                    }
-                                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
-                                />
-                                <InputError
-                                    id={`cheque-allocation-amount-error-${chequeId}-${index}`}
-                                    role="alert"
-                                    message={amountError}
-                                />
-                            </label>
-                            {form.data.allocations.length > 1 ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        form.setData(
-                                            'allocations',
-                                            form.data.allocations.filter(
-                                                (_, rowIndex) =>
-                                                    rowIndex !== index,
-                                            ),
-                                        );
-                                        form.clearErrors();
-                                        validation.clearErrors();
-                                        allocationCountValidation.clearErrors();
-                                    }}
-                                    className="self-end rounded-md border px-3 py-2 text-xs"
-                                >
-                                    حذف ردیف
-                                </button>
-                            ) : null}
-                        </div>
-                    );
+                        return (
+                            <div
+                                key={index}
+                                className="grid gap-2 rounded-lg bg-muted/30 p-2 md:grid-cols-[minmax(12rem,1fr)_10rem_auto]"
+                            >
+                                <label className="space-y-1">
+                                    <span className="block text-xs text-muted-foreground">
+                                        {direction === 'incoming'
+                                            ? 'سند دریافتنی'
+                                            : 'سند پرداختنی'}
+                                    </span>
+                                    <select
+                                        id={`cheque-allocation-document-${chequeId}-${index}`}
+                                        required
+                                        value={allocation.document_id}
+                                        onChange={(event) =>
+                                            updateAllocation(
+                                                index,
+                                                'document_id',
+                                                event.target.value,
+                                            )
+                                        }
+                                        onBlur={() =>
+                                            validation.validateField(
+                                                `allocations.${index}.document_id` as keyof typeof allocationValues,
+                                            )
+                                        }
+                                        aria-invalid={Boolean(documentError)}
+                                        aria-describedby={
+                                            documentError
+                                                ? `cheque-allocation-document-error-${chequeId}-${index}`
+                                                : undefined
+                                        }
+                                        className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                    >
+                                        <option value="">انتخاب سند</option>
+                                        {options.map((document) => (
+                                            <option
+                                                key={document.id}
+                                                value={document.id}
+                                            >
+                                                {document.document_number} ·
+                                                مانده{' '}
+                                                {document.remaining_amount}{' '}
+                                                {document.currency}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError
+                                        id={`cheque-allocation-document-error-${chequeId}-${index}`}
+                                        role="alert"
+                                        message={documentError}
+                                    />
+                                </label>
+                                <label className="space-y-1">
+                                    <span className="block text-xs text-muted-foreground">
+                                        مبلغ تخصیص ({currency})
+                                    </span>
+                                    <input
+                                        id={`cheque-allocation-amount-${chequeId}-${index}`}
+                                        required
+                                        inputMode="decimal"
+                                        type="number"
+                                        min={
+                                            currencyPrecision === 0
+                                                ? '1'
+                                                : amountStep
+                                        }
+                                        max="9999999999999999"
+                                        step={amountStep}
+                                        value={allocation.amount}
+                                        onChange={(event) =>
+                                            updateAllocation(
+                                                index,
+                                                'amount',
+                                                event.target.value,
+                                            )
+                                        }
+                                        onBlur={() =>
+                                            validation.validateField(
+                                                `allocations.${index}.amount` as keyof typeof allocationValues,
+                                            )
+                                        }
+                                        aria-invalid={Boolean(
+                                            amountError ??
+                                            form.errors.allocations,
+                                        )}
+                                        aria-describedby={
+                                            amountError
+                                                ? `cheque-allocation-amount-error-${chequeId}-${index}`
+                                                : form.errors.allocations
+                                                  ? `cheque-settlement-allocation-summary-error-${chequeId}`
+                                                  : undefined
+                                        }
+                                        className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                    />
+                                    <InputError
+                                        id={`cheque-allocation-amount-error-${chequeId}-${index}`}
+                                        role="alert"
+                                        message={amountError}
+                                    />
+                                </label>
+                                {form.data.allocations.length > 1 ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            form.setData(
+                                                'allocations',
+                                                form.data.allocations.filter(
+                                                    (_, rowIndex) =>
+                                                        rowIndex !== index,
+                                                ),
+                                            );
+                                            form.clearErrors();
+                                            validation.clearErrors();
+                                            allocationCountValidation.clearErrors();
+                                        }}
+                                        className="self-end rounded-md border px-3 py-2 text-xs"
+                                    >
+                                        حذف ردیف
+                                    </button>
+                                ) : null}
+                            </div>
+                        );
                     })}
                     {allocationCountValidation.errors.allocations ? (
                         <InputError
                             id={`cheque-settlement-allocation-count-error-${chequeId}`}
                             role="alert"
-                            message={allocationCountValidation.errors.allocations}
+                            message={
+                                allocationCountValidation.errors.allocations
+                            }
                         />
                     ) : null}
                 </div>
