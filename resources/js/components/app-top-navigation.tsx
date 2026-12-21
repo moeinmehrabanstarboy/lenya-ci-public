@@ -795,6 +795,7 @@ export function buildShortcutGroups(
                 ),
                 items: [
                     shortcut(
+                        locale,
                         businessType === 'cafe'
                             ? translate(locale, 'workspace.group.cafe.title')
                             : translate(
