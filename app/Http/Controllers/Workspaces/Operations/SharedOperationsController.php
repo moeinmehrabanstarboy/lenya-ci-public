@@ -363,6 +363,61 @@ class SharedOperationsController extends Controller
         return back()->with('success', 'انتقال موجودی ثبت شد.');
     }
 
+    public function reserveManualInventory(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'warehouse_id' => ['required', 'integer', 'min:1'],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.product_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $this->operations->reserveManualInventory($workspace, $request->user(), $data);
+
+        return back()->with('success', 'رزرو مستقل موجودی ثبت شد.');
+    }
+
+    public function releaseManualInventoryReservation(
+        Request $request,
+        int $workspace,
+        int $reservation,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $this->operations->releaseManualInventoryReservation(
+            $workspace,
+            $reservation,
+            $request->user(),
+            $data['idempotency_key'],
+        );
+
+        return back()->with('success', 'رزرو موجودی آزاد شد.');
+    }
+
+    public function consumeManualInventoryReservation(
+        Request $request,
+        int $workspace,
+        int $reservation,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $this->operations->consumeManualInventoryReservation(
+            $workspace,
+            $reservation,
+            $request->user(),
+            $data['idempotency_key'],
+        );
+
+        return back()->with('success', 'رزرو موجودی مصرف و از دفتر گردش ثبت شد.');
+    }
+
     public function exportStagedStocktakeTemplate(
         Request $request,
         int $workspace,
