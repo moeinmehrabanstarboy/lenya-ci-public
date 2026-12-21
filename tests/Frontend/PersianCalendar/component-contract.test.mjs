@@ -282,3 +282,44 @@ await test('Persian locale is the only locale that receives the Solar Hijri date
     assert.match(calendar, /language === 'fa' \\? 'persian' : 'gregory'/);
     assert.match(calendar, /document\\.documentElement\\?\\.lang/);
 });
+
+await test('payroll and reservation date-time displays follow the active interface locale', () => {
+    const payrollCorrections = read(
+        'resources/js/pages/workspaces/payroll/corrections/index.tsx',
+    );
+    const payrollSlip = read(
+        'resources/js/pages/workspaces/payroll/slips/show.tsx',
+    );
+    const restaurantReservations = read(
+        'resources/js/pages/verticals/restaurant/reservations/index.tsx',
+    );
+    const gamingReservations = read(
+        'resources/js/pages/verticals/gaming/reservations/index.tsx',
+    );
+
+    assert.match(
+        payrollCorrections,
+        /formatPersianDateTime\(value, props\.workspace\.timezone\)/,
+    );
+    assert.match(
+        payrollSlip,
+        /formatPersianDateTime\(value, timezone\)/,
+    );
+    assert.match(
+        restaurantReservations,
+        /formatPersianDateTime\(date\.toISOString\(\), timezone\)/,
+    );
+    assert.match(
+        gamingReservations,
+        /formatPersianDateTime\(date\.toISOString\(\), timezone\)/,
+    );
+
+    for (const source of [
+        payrollCorrections,
+        payrollSlip,
+        restaurantReservations,
+        gamingReservations,
+    ]) {
+        assert.doesNotMatch(source, /new Intl\.DateTimeFormat\('fa-IR/);
+    }
+});
