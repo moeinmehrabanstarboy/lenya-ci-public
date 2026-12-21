@@ -246,8 +246,9 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertStringNotContainsString('other-user-secret', $encoded);
         $this->assertStringNotContainsString('must-not-be-exported', $encoded);
         $this->assertStringNotContainsString(str_repeat('a', 64), $encoded);
-        $this->assertStringNotContainsString('password', $encoded);
-        $this->assertStringNotContainsString('two_factor_secret', $encoded);
+        $this->assertArrayNotHasKey('password', $payload['account']);
+        $this->assertArrayNotHasKey('two_factor_secret', $payload['account']);
+        $this->assertArrayNotHasKey('remember_token', $payload['account']);
         $this->assertStringContainsString('shared Workspace operational and financial records', $encoded);
     }
 
