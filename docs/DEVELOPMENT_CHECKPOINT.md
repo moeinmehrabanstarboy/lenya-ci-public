@@ -2951,3 +2951,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Accounting valuation remains the existing moving weighted-average method. Manual reservation consumption does not create a journal entry. No depreciation, tax, insurance premium or unapproved legal/payment policy was added.
 - No changes to `development` or `main`, and no merge/rebase/cherry-pick/force update/PR merge. PR #174 remains Draft and unmerged; the Industry Pack branch remains a separate future development option.
 - Next: proceed with the remaining source-verified specialist operational/reporting handoffs. Vendor integrations, external booking/signatures and policy-dependent fixed-asset/accounting features remain gated by official contracts and owner-approved policies. Run the consolidated tests only after development closure.
+
+
+## Industry Pack — privacy-safe specialist report exports — 2026-12-21
+
+- Active branch remains `feature/lenya-industry-pack-platform`; feature HEAD immediately before this root-checkpoint append: `3fcdc6d008c0ddf9ff6c2d89b6300f3b7847020f`.
+- Industry workflow CSV exports now include explicitly allowlisted structured operational details for 11 domains: auto service, sports facility, administrative medical appointments, bakery/grains, distribution, non-hazardous recycling, insurance administration, property agency, wood/MDF, stone processing and currency-service administration.
+- A central schema-backed field allowlist rejects free-text, rich-text and file fields. Export intentionally excludes personal contact identifiers, vehicle plate, clinical/patient identifiers, free-form notes and financial amounts. Medical workflow exports remain administrative-only. The existing streamed/private/no-store, branch-scoped, 5,000-record bounded export is preserved.
+- Regression tests were added for expected specialist details, excluded identifying/free-text values, and schema validity of every configured allowlist. Tests remain unexecuted pending the consolidated final validation stage.
+- Implementation files: `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`, `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`, `app/Http/Controllers/Workspaces/WorkspaceIndustryWorkflowController.php`, `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`. Roadmap and gap matrix reflect this partial reporting completion while preserving broader domain analytics and stock/accounting handoffs as open.
+- No modifications to `development` or `main`, no merge/rebase/cherry-pick/force update and no PR merge. PR #174 remains Draft/unmerged; the mission branch remains independent.
+- Next: continue only with operational/reporting work supported by existing source contracts. Do not implement financial postings, depreciation/tax, legal rental signatures/public booking or vendor integrations without approved policies and verifiable external contracts. Consolidated exact-head testing remains the final stage.
