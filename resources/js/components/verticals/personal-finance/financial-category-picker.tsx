@@ -106,6 +106,7 @@ export function FinancialCategoryPicker({
     ariaLabel,
     ariaInvalid = false,
     ariaDescribedBy,
+    onBlur,
 }: {
     categories: FinancialCategoryOption[];
     type: 'income' | 'expense';
@@ -118,6 +119,7 @@ export function FinancialCategoryPicker({
     ariaLabel?: string;
     ariaInvalid?: boolean;
     ariaDescribedBy?: string;
+    onBlur?: () => void;
 }) {
     const [search, setSearch] = useState('');
     const [showCreate, setShowCreate] = useState(false);
@@ -152,6 +154,12 @@ export function FinancialCategoryPicker({
             aria-invalid={ariaInvalid || undefined}
             aria-describedby={ariaDescribedBy}
             tabIndex={ariaInvalid ? -1 : undefined}
+            onBlurCapture={(event) => {
+                const nextTarget = event.relatedTarget as Node | null;
+                if (!nextTarget || !event.currentTarget.contains(nextTarget)) {
+                    onBlur?.();
+                }
+            }}
         >
             <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">
