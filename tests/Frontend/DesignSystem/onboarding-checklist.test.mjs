@@ -28,8 +28,8 @@ const route = readFileSync(fromRoot('../../../routes/settings.php'), 'utf8');
 
 void test('the short onboarding checklist is mounted on the personal dashboard', () => {
     assert.match(dashboard, /<ProgressiveOnboardingChecklist \/>/);
-    assert.match(checklist, /شروع هوشمند با لنیا/);
-    assert.match(checklist, /هر\s+مرحله را انجام بدهی یا به بعد موکول کنی/);
+    assert.match(checklist, /translate\(locale, 'onboarding\.title'\)/);
+    assert.match(checklist, /translate\(locale, 'onboarding\.description'\)/);
 });
 
 void test('the checklist offers only real Lenya destinations', () => {
@@ -45,6 +45,8 @@ void test('the checklist offers only real Lenya destinations', () => {
 
 void test('checklist progress is accessible, reversible and account-persisted', () => {
     assert.match(checklist, /role="progressbar"/);
+    assert.match(checklist, /localeDirection\(locale\)/);
+    assert.match(checklist, /translate\(locale, step\.titleKey\)/);
     assert.match(checklist, /aria-valuenow=\{progress\}/);
     assert.match(checklist, /aria-live="polite"/);
     assert.match(checklist, /X-CSRF-TOKEN/);

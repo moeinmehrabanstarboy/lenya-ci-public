@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     ArrowUpLeft,
+    ArrowUpRight,
     Check,
     Circle,
     CircleCheck,
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type StepId = 'profile' | 'appearance' | 'workspace' | 'learning';
 type StepState = 'completed' | 'skipped';
@@ -18,47 +20,52 @@ type PreferencePageProps = {
     uxPreferences?: {
         onboardingChecklist?: StepStatus;
     };
+    locale?: string;
 };
 
 const STEPS: {
     id: StepId;
-    title: string;
-    description: string;
+    titleKey: string;
+    descriptionKey: string;
     href: string;
-    action: string;
+    actionKey: string;
 }[] = [
     {
         id: 'profile',
-        title: 'تکمیل پروفایل حساب',
-        description: 'اطلاعات پایه و راه‌های ارتباطی حساب را بازبینی کن.',
+        titleKey: 'onboarding.step.profile.title',
+        descriptionKey: 'onboarding.step.profile.description',
         href: '/settings/profile',
-        action: 'مشاهده پروفایل',
+        actionKey: 'onboarding.step.profile.action',
     },
     {
         id: 'appearance',
-        title: 'شخصی‌سازی ظاهر',
-        description: 'حالت نمایش و رنگ‌بندی دلخواهت را انتخاب کن.',
+        titleKey: 'onboarding.step.appearance.title',
+        descriptionKey: 'onboarding.step.appearance.description',
         href: '/settings/appearance',
-        action: 'تنظیم ظاهر',
+        actionKey: 'onboarding.step.appearance.action',
     },
     {
         id: 'workspace',
-        title: 'آشنایی با فضای کاری',
-        description: 'فضاهای شخصی یا کاری در دسترس خودت را بشناس.',
+        titleKey: 'onboarding.step.workspace.title',
+        descriptionKey: 'onboarding.step.workspace.description',
         href: '/workspaces',
-        action: 'مشاهده فضاها',
+        actionKey: 'onboarding.step.workspace.action',
     },
     {
         id: 'learning',
-        title: 'کشف مرکز آموزش',
-        description: 'راهنماها و آموزش قابلیت‌های اصلی لنیا را مرور کن.',
+        titleKey: 'onboarding.step.learning.title',
+        descriptionKey: 'onboarding.step.learning.description',
         href: '/docs',
-        action: 'رفتن به آموزش',
+        actionKey: 'onboarding.step.learning.action',
     },
 ];
 
 export default function ProgressiveOnboardingChecklist() {
     const { props } = usePage<PreferencePageProps>();
+    const locale = normalizeLocale(props.locale);
+    const direction = localeDirection(locale);
+    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
+    const percentFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale, { style: 'percent', maximumFractionDigits: 0 });
     const serverStatuses = props.uxPreferences?.onboardingChecklist ?? {};
     const [statuses, setStatuses] = useState<StepStatus>(serverStatuses);
     const [pendingStep, setPendingStep] = useState<StepId | null>(null);
@@ -100,7 +107,7 @@ export default function ProgressiveOnboardingChecklist() {
         if (!csrfToken) {
             setStatuses((current) => ({ ...current, [step]: previous }));
             setPendingStep(null);
-            setMessage('ذخیره پیشرفت در دسترس نیست؛ دوباره تلاش کن.');
+            setMessage(translate(locale, 'onboarding.message.missingToken'));
             return;
         }
 
@@ -124,7 +131,7 @@ export default function ProgressiveOnboardingChecklist() {
                 throw new Error('Unable to persist onboarding progress.');
             }
 
-            setMessage('پیشرفت این مرحله در حساب ذخیره شد.');
+            setMessage(translate(locale, 'onboarding.message.saved'));
         } catch {
             setStatuses((current) => {
                 const restored = { ...current };
@@ -137,7 +144,7 @@ export default function ProgressiveOnboardingChecklist() {
 
                 return restored;
             });
-            setMessage('ذخیره انجام نشد؛ وضعیت قبلی حفظ شد.');
+            setMessage(translate(locale, 'onboarding.message.failed'));
         } finally {
             setPendingStep(null);
         }
@@ -145,6 +152,7 @@ export default function ProgressiveOnboardingChecklist() {
 
     return (
         <section
+            dir={direction}
             className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"
             aria-labelledby="onboarding-checklist-title"
             data-dashboard-reveal
@@ -159,29 +167,27 @@ export default function ProgressiveOnboardingChecklist() {
                             id="onboarding-checklist-title"
                             className="text-base font-bold tracking-tight"
                         >
-                            شروع هوشمند با لنیا
+                            {translate(locale, 'onboarding.title')}
                         </h2>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                            چند قدم کوتاه برای آشنایی با فضای شخصی‌ات؛ می‌توانی هر
-                            مرحله را انجام بدهی یا به بعد موکول کنی.
+                            {translate(locale, 'onboarding.description')}
                         </p>
                     </div>
                 </div>
                 <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-                    {completedCount.toLocaleString('fa-IR')} از{' '}
-                    {STEPS.length.toLocaleString('fa-IR')} تکمیل
+                    {translate(locale, 'onboarding.summary', { completed: numberFormatter.format(completedCount), total: numberFormatter.format(STEPS.length) })}
                 </span>
             </div>
 
             <div className="mt-5">
                 <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-                    <span>پیشرفت راه‌اندازی</span>
-                    <span>{progress.toLocaleString('fa-IR')}٪</span>
+                    <span>{translate(locale, 'onboarding.progress')}</span>
+                    <span>{percentFormatter.format(progress / 100)}</span>
                 </div>
                 <div
                     className="h-2 overflow-hidden rounded-full bg-muted"
                     role="progressbar"
-                    aria-label="پیشرفت راه‌اندازی حساب"
+                    aria-label={translate(locale, 'onboarding.progressAria')}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={progress}
@@ -222,20 +228,20 @@ export default function ProgressiveOnboardingChecklist() {
                                 </span>
                                 <div className="min-w-0 flex-1">
                                     <h3 className="text-sm font-semibold">
-                                        {step.title}
+                                        {translate(locale, step.titleKey)}
                                     </h3>
                                     <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                                        {step.description}
+                                        {translate(locale, step.descriptionKey)}
                                     </p>
                                     <Link
                                         href={step.href}
                                         className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
                                     >
-                                        {step.action}
-                                        <ArrowUpLeft
+                                        {translate(locale, step.actionKey)}
+                                        {direction === 'rtl' ? <ArrowUpLeft
                                             className="size-3.5"
                                             aria-hidden="true"
-                                        />
+                                        /> : <ArrowUpRight className="size-3.5" aria-hidden="true" />}
                                     </Link>
                                 </div>
                             </div>
@@ -256,7 +262,7 @@ export default function ProgressiveOnboardingChecklist() {
                                             className="size-3.5"
                                             aria-hidden="true"
                                         />
-                                        انجام شد
+                                        {translate(locale, 'onboarding.state.completed')}
                                     </Button>
                                 )}
                                 {state === undefined && (
@@ -269,7 +275,7 @@ export default function ProgressiveOnboardingChecklist() {
                                             void updateStep(step.id, 'skipped')
                                         }
                                     >
-                                        بعداً
+                                        {translate(locale, 'onboarding.state.later')}
                                     </Button>
                                 )}
                                 {state !== undefined && (
@@ -282,17 +288,17 @@ export default function ProgressiveOnboardingChecklist() {
                                             void updateStep(step.id, 'pending')
                                         }
                                     >
-                                        بازگردانی
+                                        {translate(locale, 'onboarding.state.restore')}
                                     </Button>
                                 )}
                                 {isPending && (
                                     <span className="text-xs text-muted-foreground">
-                                        در حال ذخیره…
+                                        {translate(locale, 'onboarding.state.saving')}
                                     </span>
                                 )}
                                 {state === 'skipped' && (
                                     <span className="text-xs text-muted-foreground">
-                                        موکول‌شده
+                                        {translate(locale, 'onboarding.state.skipped')}
                                     </span>
                                 )}
                             </div>
