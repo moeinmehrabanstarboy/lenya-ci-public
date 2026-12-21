@@ -61,7 +61,12 @@ final class ProjectAccountingService
         abort_unless($workspace && $workspace->isBusiness() && ! $workspace->isArchived(), 404);
         $this->profileAccess->assertSupportsModule($workspace, 'projects');
 
-        $accountIsEnabled = DB::table('users')->where('id', $actor->getKey())->whereNull('disabled_at')->exists();
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if (($write || $finance) && DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
         $tenantMember = $accountIsEnabled && DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
