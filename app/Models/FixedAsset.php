@@ -33,6 +33,13 @@ class FixedAsset extends Model
         'status',
         'disposed_at',
         'disposed_reason',
+        'last_verified_at',
+        'last_verified_by',
+        'last_verification_status',
+        'last_verification_condition',
+        'last_verification_location',
+        'last_verification_custodian_user_id',
+        'last_verification_note',
         'notes',
         'revision',
     ];
@@ -42,6 +49,7 @@ class FixedAsset extends Model
         return [
             'acquired_on' => 'immutable_date',
             'disposed_at' => 'immutable_date',
+            'last_verified_at' => 'immutable_datetime',
             'acquisition_cost' => 'decimal:4',
             'revision' => 'integer',
         ];

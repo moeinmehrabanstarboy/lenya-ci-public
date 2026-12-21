@@ -30,6 +30,10 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('asset')
             ->middleware(['workspace.module:finance', 'throttle:10,1'])
             ->name('workspaces.fixed-assets.transition');
+        Route::post('/fixed-assets/{asset}/verify', [WorkspaceFixedAssetController::class, 'verify'])
+            ->whereNumber('asset')
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.fixed-assets.verify');
 
         Route::get('/cheques', [WorkspaceChequeController::class, 'index'])
             ->name('workspaces.cheques.index');

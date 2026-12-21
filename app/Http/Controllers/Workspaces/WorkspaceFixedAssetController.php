@@ -121,6 +121,11 @@ final class WorkspaceFixedAssetController extends Controller
                 'status' => $asset->status,
                 'disposedAt' => $asset->disposed_at?->toDateString(),
                 'disposedReason' => $asset->disposed_reason,
+                'lastVerifiedAt' => $asset->last_verified_at?->toIso8601String(),
+                'lastVerificationStatus' => $asset->last_verification_status,
+                'lastVerificationCondition' => $asset->last_verification_condition,
+                'lastVerificationLocation' => $asset->last_verification_location,
+                'lastVerificationNote' => $asset->last_verification_note,
                 'revision' => $asset->revision,
             ])->values();
 
@@ -318,6 +323,26 @@ final class WorkspaceFixedAssetController extends Controller
         $assets->transfer($workspace, $asset, $request->user(), $validated);
 
         return back()->with('status', 'fixed-asset-transferred');
+    }
+
+    public function verify(
+        Request $request,
+        Workspace $workspace,
+        FixedAsset $asset,
+        WorkspaceFixedAssetService $assets,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'verification_status' => ['required', 'in:found,missing'],
+            'observed_condition' => ['required_if:verification_status,found', 'nullable', 'in:good,fair,damaged,maintenance'],
+            'observed_location' => ['nullable', 'string', 'max:160'],
+            'observed_custodian_user_id' => ['nullable', 'integer', 'min:1'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $assets->verify($workspace, $asset, $request->user(), $validated);
+
+        return back()->with('status', 'fixed-asset-physically-verified');
     }
 
     public function transition(

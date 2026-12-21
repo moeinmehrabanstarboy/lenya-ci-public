@@ -192,6 +192,93 @@ final class WorkspaceFixedAssetService
     }
 
     /** @param array<string, mixed> $data */
+    /**
+     * Record a physical verification. A discrepancy is an exception signal only:
+     * it never changes registered status, carrying value or ledger balances.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function verify(Workspace $workspace, FixedAsset $asset, User $actor, array $data): FixedAsset
+    {
+        return DB::transaction(function () use ($workspace, $asset, $actor, $data): FixedAsset {
+            [$tenant, $lockedWorkspace] = $this->lockWorkspace($workspace, $actor);
+            $lockedAsset = $this->lockAsset($lockedWorkspace, $tenant, $asset);
+            $this->assertBranchAllowed($lockedWorkspace, $tenant, $actor, $this->intOrNull($lockedAsset->branch_id));
+
+            if ($lockedAsset->status === 'disposed') {
+                throw ValidationException::withMessages([
+                    'verification_status' => 'دارایی اسقاط‌شده در شمارش دارایی‌های فعال قابل تأیید نیست.',
+                ]);
+            }
+
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedAsset->revision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'اطلاعات دارایی هم‌زمان تغییر کرده است؛ صفحه را تازه‌سازی و دوباره بررسی کنید.',
+                ]);
+            }
+
+            $result = (string) ($data['verification_status'] ?? '');
+            if (! in_array($result, ['found', 'missing'], true)) {
+                throw ValidationException::withMessages([
+                    'verification_status' => 'نتیجه شمارش معتبر نیست.',
+                ]);
+            }
+
+            $condition = $result === 'found' ? (string) ($data['observed_condition'] ?? '') : null;
+            if ($result === 'found' && ! in_array($condition, ['good', 'fair', 'damaged', 'maintenance'], true)) {
+                throw ValidationException::withMessages([
+                    'observed_condition' => 'وضعیت مشاهده‌شده دارایی معتبر نیست.',
+                ]);
+            }
+
+            $custodianId = $result === 'found'
+                ? $this->nullableId($data['observed_custodian_user_id'] ?? null)
+                : null;
+            $this->assertCustodianAllowed(
+                $lockedWorkspace,
+                $tenant,
+                $custodianId,
+                $this->intOrNull($lockedAsset->branch_id),
+                $actor,
+            );
+
+            $observedLocation = $result === 'found'
+                ? $this->nullableText($data['observed_location'] ?? null)
+                : null;
+            $note = $this->nullableText($data['note'] ?? null);
+            $verifiedAt = now();
+
+            $lockedAsset->forceFill([
+                'last_verified_at' => $verifiedAt,
+                'last_verified_by' => $actor->getKey(),
+                'last_verification_status' => $result,
+                'last_verification_condition' => $condition,
+                'last_verification_location' => $observedLocation,
+                'last_verification_custodian_user_id' => $custodianId,
+                'last_verification_note' => $note,
+                'revision' => (int) $lockedAsset->revision + 1,
+            ])->save();
+
+            $this->recordEvent(
+                $lockedAsset,
+                $actor,
+                'physical_verification',
+                $lockedAsset->status,
+                $lockedAsset->status,
+                [
+                    'verification_status' => $result,
+                    'observed_condition' => $condition,
+                    'observed_location' => $observedLocation,
+                    'observed_custodian_user_id' => $custodianId,
+                    'note' => $note,
+                    'verified_at' => $verifiedAt->toIso8601String(),
+                ],
+            );
+
+            return $lockedAsset->refresh();
+        });
+    }
+
     public function transition(Workspace $workspace, FixedAsset $asset, User $actor, array $data): FixedAsset
     {
         return DB::transaction(function () use ($workspace, $asset, $actor, $data): FixedAsset {
