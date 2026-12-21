@@ -4765,3 +4765,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - A prior Settings Playwright run `50708890822` had 10/11 passing subtests; the only failure was the recovery-code toggle label. The correction above addresses that exact assertion; current Playwright rerun is still pending.
 - No local WAMP, PHP, Node/Vite or user-device acceptance was run. Local browser/keyboard/RTL validation remains a release gate.
 - Next actions: verify Playwright, SQLite and MySQL outcomes; fix any log-backed failures; then continue remaining product-page/server-message translations and broader 38-point UX gaps. Preserve the existing industry checkpoint and all unrelated branch/PR states.
+
+
+## UX continuation checkpoint — announcements inbox localization — 2026-12-20
+
+- Code commit: `2ded1c08ea75529beca490a6c39e0e249fdbc156`; formatting commit/current code HEAD: `6fb0c47ca87df26d45e14e25091ca502d016ca16`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge or PR was made.
+- Completed the full user announcement inbox page in fa/en/zh/fr/ru: page title, heading, descriptions, unread/total counts, setup fallback text, unread/read states, mark actions, empty state, pagination names, locale-aware dates/numbers, and RTL/LTR document direction. Announcement title/body remain user-authored content and are rendered as text.
+- Localized the mark-all-read server flash message through `lang/{fa,en,zh,fr,ru}/announcements.php`; added translated Laravel paginator labels in `lang/{fa,en,zh,fr,ru}/pagination.php`. Locale is set from the authenticated user's preference by `SetUserLocale`.
+- Existing per-user read filtering, individual read route, mark-all-read route, preserve-scroll behavior and missing-table setup fallback remain unchanged.
+- Added and registered `tests/Frontend/Announcements/announcements-page-localization.test.mjs`: five-locale dictionary coverage, RTL/LTR wiring, no hard-coded Persian page copy, user-scoped read routes, setup fallback, localized success flash and translated paginator files.
+- Post-format verification: page has no hard-coded Persian text; locale wiring and all five server language files are present. Formatter workflow run `50710664493` completed successfully on the code commit; duplicate format workflow `50710664443` was still running at the last snapshot. On current HEAD `6fb0c47...`, security audit `50710716549` is in progress, MySQL `50710714282` is in progress, and SQLite/full tests `50710711943` are pending. Do not mark checks green until completed.
+- No local WAMP/PHP/browser accessibility or multi-locale visual acceptance was run. Full product-wide localization and 38-point UX acceptance remain open.
+- Next actions: verify exact-HEAD SQLite and MySQL tests, inspect any failures from their logs, complete security audit, then continue remaining product-page/server-message translations and notification center categories/search/archive/preferences.
