@@ -151,6 +151,14 @@ class WorkspaceMembersController extends Controller
                         'canReceiveOwnership' => $currentRole !== 'owner' && $user->pivot->status === 'active',
                         'canManage' => $actorRole === 'owner'
                             || ($actorRole === 'admin' && ! in_array($currentRole, ['owner', 'admin'], true)),
+                        'canBulkManage' => $permissions->allows(
+                            $actorRole,
+                            'members.manage',
+                            (int) $workspace->getKey(),
+                        )
+                            && $currentRole !== 'owner'
+                            && ($actorRole === 'owner' || $currentRole !== 'admin')
+                            && (int) $user->getKey() !== $actorId,
                     ];
                 }),
             'ownershipTransfers' => $actorRole === 'owner'
@@ -381,6 +389,8 @@ class WorkspaceMembersController extends Controller
         $results = [];
 
         foreach ($validated['user_ids'] as $userId) {
+            $memberName = 'عضو انتخاب‌شده';
+
             try {
                 $result = DB::transaction(function () use (
                     $workspace,
@@ -389,6 +399,7 @@ class WorkspaceMembersController extends Controller
                     $userId,
                     $validated,
                     $members,
+                    &$memberName,
                 ): array {
                     $member = $workspace->users()
                         ->wherePivot('tenant_id', $tenant->getKey())
@@ -404,6 +415,8 @@ class WorkspaceMembersController extends Controller
                             'message' => 'این عضویت در فضای کاری فعال پیدا نشد.',
                         ];
                     }
+
+                    $memberName = $member->name;
 
                     if ((int) $member->getKey() === (int) $actor->getKey()) {
                         return [
@@ -444,7 +457,7 @@ class WorkspaceMembersController extends Controller
             } catch (AuthorizationException) {
                 $results[] = [
                     'userId' => (int) $userId,
-                    'name' => 'عضو انتخاب‌شده',
+                    'name' => $memberName,
                     'outcome' => 'failed',
                     'message' => 'مجوز لازم برای تغییر این عضو وجود ندارد.',
                 ];
@@ -453,7 +466,7 @@ class WorkspaceMembersController extends Controller
 
                 $results[] = [
                     'userId' => (int) $userId,
-                    'name' => 'عضو انتخاب‌شده',
+                    'name' => $memberName,
                     'outcome' => 'failed',
                     'message' => is_string($message)
                         ? $message
