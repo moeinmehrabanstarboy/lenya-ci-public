@@ -25,6 +25,7 @@ use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\OpenPersonalAccountPageController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
+use App\Http\Controllers\Tenancy\TenantMembersController;
 use App\Http\Controllers\UserActivity\UpdateUserActivityTimezoneController;
 use App\Http\Controllers\UserActivity\UserActivityController;
 use App\Http\Controllers\Workspaces\BranchMembersController;
@@ -80,6 +81,12 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('/workspaces', fn () => Inertia::render('workspaces/index'))
         ->name('workspaces.index');
+
+    Route::get('/tenant/members', [TenantMembersController::class, 'index'])
+        ->name('tenant.members.index');
+    Route::patch('/tenant/members/{user}/status', [TenantMembersController::class, 'updateStatus'])
+        ->middleware('throttle:10,1')
+        ->name('tenant.members.status');
 
     Route::get('/club', LenyaClubController::class)->middleware('throttle:60,1')->name('club.index');
     Route::get('/club/flame', LenyaClubFlameLabController::class)->middleware('throttle:30,1')->name('club.flame.index');
