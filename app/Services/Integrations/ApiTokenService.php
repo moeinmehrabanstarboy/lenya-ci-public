@@ -40,33 +40,46 @@ final class ApiTokenService
     private function context(int $workspaceId, User $actor, bool $write = true): array
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
-
-        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $shouldLock = $write && DB::transactionLevel() > 0;
 
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
-        if ($write && DB::transactionLevel() > 0) {
+        if ($shouldLock) {
             $accountQuery->lockForUpdate();
         }
         $account = $accountQuery->first(['disabled_at']);
         $accountIsEnabled = $account !== null && $account->disabled_at === null;
-        $tenantMembership = $accountIsEnabled && DB::table('tenant_user')
+
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMembership = $accountIsEnabled && $tenantMembershipQuery->exists();
 
-        $membership = $tenantMembership
-            ? DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->first()
-            : null;
+        if (! $tenantMembership) {
+            throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant و Workspace لازم است.');
+        }
+
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
