@@ -4918,3 +4918,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - PR #175 remains an unmerged historical comparison until this audit PR is accepted. `main` was observed unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no operation targets main.
 - Next: run PR checks against the current development tree, resolve any exact-head failures, then merge this integration audit PR into development. Do not claim original feature ancestry was merged unless GitHub confirms it.
 
+
+
+## UX branch reconciliation — merged outcome — 2026-12-20
+
+- Reconciliation PR #176 was merged into `development`: merge commit `9614c4e6425a01a5a5e9241e2e21906c73ad7f57`. Its only tree change is the audited reconciliation record; no stale application files were copied over newer development code.
+- Historical source PR #175 was closed as superseded, not merged. The 25-commit source branch remains preserved for traceability. The reason is documented: all application capabilities in its 55 changed paths are already represented in development as identical or evolved implementations; replaying it would risk regression.
+- Verified `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; comparison reports zero commits behind development from main (main remains an ancestor), and no operation targeted main.
+- CI on reconciliation PR #176, run `50723137439`: security job succeeded; MySQL, quality/SQLite/frontend and payment jobs were still in progress at the last poll. Do not mark the entire run green until its final conclusion is checked. On the original feature head, a separate run had full SQLite PHPUnit and migration rollback/reapply successful, MySQL 8.4 successful, security audit successful; static quality stopped only at Oxfmt formatting in seven files, so frontend contracts/build were skipped. These earlier results are not a substitute for the current PR run.
+- No local WAMP/browser acceptance was performed. Remaining action: inspect final run `50723137439` conclusion and address any exact-head failure on `development`; keep `main` unchanged.
+
