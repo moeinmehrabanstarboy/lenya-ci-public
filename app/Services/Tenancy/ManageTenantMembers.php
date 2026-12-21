@@ -204,7 +204,12 @@ final class ManageTenantMembers
 
     private function hasActiveOwnerAccess(User $actor, int $tenantId): bool
     {
-        return $actor->disabled_at === null
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        return $accountIsEnabled
             && DB::table('tenant_user')
                 ->where('tenant_id', $tenantId)
                 ->where('user_id', $actor->getKey())
