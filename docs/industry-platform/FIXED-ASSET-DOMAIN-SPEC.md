@@ -140,6 +140,7 @@ Do not add an independent design system or copy the Spad UI.
 
 Implemented finance-contribution route names:
 - `workspaces.fixed-assets.index`
+- `workspaces.fixed-assets.export`
 - `workspaces.fixed-assets.store`
 - `workspaces.fixed-assets.update`
 - `workspaces.fixed-assets.transfer`
@@ -153,6 +154,8 @@ Implemented finance-contribution route names:
 - `workspaces.fixed-assets.stocktakes.items.resolution`
 - `workspaces.fixed-assets.stocktakes.complete`
 - `workspaces.fixed-assets.stocktakes.cancel`
+
+The register export is a streamed, private/no-store CSV with a 25,000-row cap and the same active Tenant/Workspace and branch-scope checks as the register. It accepts the current search/category/status/branch filters and exports operational identity, custody, location, lifecycle and verification fields only; acquisition cost, currency, source reference, notes and financial carrying values are intentionally excluded. Spreadsheet-leading formula characters are neutralized.
 
 All mutations should use throttles and server-side authorization. Routes are part of the finance Industry Pack contribution only for profiles whose trusted manifest includes the finance module.
 
@@ -182,6 +185,7 @@ The session cannot complete while any item is uncounted or any open discrepancy 
 | Custodian | Inactive/non-member/other-tenant user cannot be assigned; a branch-scoped custodian must belong to the destination branch | Membership tests |
 | Source reference | Optional purchase/invoice reference is retained and can be corrected without creating a ledger entry | Source-reference feature assertion |
 | List filters | Category, branch, status and text search combine without widening Tenant/Workspace/branch scope | Inertia filter test |
+| Register export | Stream the same branch/category/status/search scope, reject more than 25,000 rows, neutralize formula-leading cells and omit acquisition cost/currency/source references/notes | `test_fixed_asset_register_export_is_branch_filtered_formula_safe_and_excludes_financial_notes` |
 | Lifecycle | Allowed transitions persist status and immutable events | State-machine tests |
 | Disposal | Disposal needs reason/date and asset record is retained | Disposal / no-delete tests |
 | Audit | Event update and delete are rejected; one event per revision | Immutable event tests |
@@ -209,6 +213,13 @@ The session cannot complete while any item is uncounted or any open discrepancy 
 - Session events are append-only at both ORM and database-trigger boundaries.
 - A missing result is not a disposal instruction, write-off, depreciation event, carrying-value adjustment or journal. A separately authorized manager must investigate and record any eventual resolution.
 
+
+## Register export
+
+- The asset register is exported as a streamed CSV after a Tenant/Workspace/branch-scoped count check capped at 25,000 rows.
+- Search, category, status, branch and unassigned-branch filters are honored. An invalid/inaccessible branch filter returns an empty export rather than widening scope.
+- Export contains operational identity, custody, location, lifecycle and physical verification data. Acquisition cost, currency, source-reference metadata, free-form notes, depreciation and ledger values are excluded.
+- Formula-leading text is neutralized and the response is private/no-store with content-sniffing disabled.
 
 ## Stocktake export
 
