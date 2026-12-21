@@ -1928,3 +1928,16 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Remaining work requiring source/contract/policy decisions: full product/manual and software-level kit eligibility; full route/role/permission/financial posting matrix; per-line Distribution fulfilment/returns and settlement semantics (must not duplicate Store/Sales stock or ledger); richer analytics and specialist handoffs; real vendor APIs/OAuth/webhooks; fixed-asset depreciation/tax/disposal accounting; public rental booking/e-signature legal/payment rules; and exact-head CI/WAMP/browser acceptance.
 - Both checkpoints are updated on this branch. No merge/rebase/cherry-pick/force update or PR merge was performed. `development` and `main` were not modified by this work.
 - Next: finish the source-backed specialist inventory and report gaps that do not require new financial policy, then perform one consolidated exact-head validation pass when implementation closure is reached.
+
+ 
+## Insurance reference identity hardening — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Starting HEAD for this increment: `28f5a63ee43521788de5e50c4fab3fa03db11e8b`; implementation commits: `8390b85f4dc2f9f8c6450e8dbb30dbb519050885` and `a74cb6c949163841eab9cc2c3f51d760c6b845cf`.
+- Insurance policy and claim reference uniqueness now compares normalized case-insensitive identifiers within the active tenant/Workspace/branch. This closes the mixed-case duplicate gap for legacy records as well as new writes.
+- The check runs on create and details edit through the existing Workspace write lock and scoped row locks; it does not add a migration or change claim/policy lifecycle ownership.
+- Added Feature regression for case-variant duplicate policy reference on create and edit. Test is authored but intentionally not executed.
+- Changed: `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`, `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`.
+- Next: continue policy-independent specialist reports and inventory/procurement handoffs. Keep Distribution per-line fulfilment gated until the canonical Store/Sales line, unit-conversion and return contracts are verified.
+- No tests/format/static/frontend/DB/security/browser/WAMP validation was run. Consolidated validation remains deferred to the final phase.
+- `development` and `main` untouched; no merge/rebase/cherry-pick/force update or PR merge. PR #174 remains Draft and unmerged.
