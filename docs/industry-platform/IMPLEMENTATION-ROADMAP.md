@@ -121,3 +121,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [ ] Add rental reporting for utilization, asset availability, overdue contracts and maintenance windows.
 - [ ] Add contract signature workflow only after an approved electronic-signature provider and legal requirements are documented; the current print form has blank manual signature lines only.
 - [ ] Complete branch-safe cross-branch asset transfer using the existing approved branch-transfer workflow, without bypassing stock/financial authorization.
+
+
+## Rental calendar follow-up — 2026-12-21
+
+- [x] Add a monthly, Saturday-first calendar for confirmed reservations and active contracts.
+- [x] Support previous/next month navigation and month-overlap filtering in a branch-scoped read model.
+- [x] Bound calendar events at 500 and disclose truncation instead of silently presenting an incomplete month as complete.
+- [ ] Add customer-facing self-service booking only after customer identity, authentication, payment and privacy requirements are approved.
+- [ ] Complete remaining reporting and cross-branch transfer requirements.

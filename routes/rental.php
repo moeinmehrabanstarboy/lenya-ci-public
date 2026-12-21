@@ -13,6 +13,7 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,rental
         Route::get('/', [WorkspaceRentalController::class, 'show'])->name('workspaces.rental.show');
         Route::get('/assets', [WorkspaceRentalController::class, 'assets'])->name('workspaces.rental.assets');
         Route::get('/bookings', [WorkspaceRentalController::class, 'bookings'])->name('workspaces.rental.bookings');
+        Route::get('/calendar', [WorkspaceRentalController::class, 'calendar'])->name('workspaces.rental.calendar');
         Route::get('/contracts', [WorkspaceRentalController::class, 'contracts'])->name('workspaces.rental.contracts');
         Route::get('/maintenance', [WorkspaceRentalController::class, 'maintenance'])->name('workspaces.rental.maintenance');
         Route::get('/reports/contracts.csv', [WorkspaceRentalController::class, 'exportContracts'])

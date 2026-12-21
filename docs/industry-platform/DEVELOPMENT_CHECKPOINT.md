@@ -1221,3 +1221,13 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No tests were run or test files changed in this implementation stage, per owner instruction to defer all verification/testing work until the final stage.
 - Exact implementation SHA and CI have not been validated; no local WAMP/browser acceptance is claimed.
 - Next implementation focus: customer booking calendar and richer rental operational reporting, followed by verified specialist workflow and settings gaps. All test execution remains deferred until the final stage.
+
+
+## Rental booking calendar increment — 2026-12-21
+
+- Added a dedicated monthly booking calendar route and navigation entry.
+- Calendar events include confirmed reservations and active contracts overlapping the selected month; date navigation uses a Saturday-first seven-day grid.
+- Calendar projection is scoped through the existing rental tenant/Workspace/branch authorization context, hides customer identity when operational rental management is not currently allowed, excludes cancelled reservations, and bounds the result at 500 entries with an explicit truncation notice.
+- No tests were run or test files changed in this implementation stage; all test execution remains deferred until the final stage.
+- Exact implementation SHA and CI have not been validated; no local WAMP/browser acceptance is claimed.
+- Next: close remaining specialist operational gaps, profile-specific pack configuration, optional capability catalog and source evidence; defer all test work to the final phase.

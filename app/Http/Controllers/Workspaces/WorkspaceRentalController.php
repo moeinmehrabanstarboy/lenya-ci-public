@@ -45,6 +45,18 @@ final class WorkspaceRentalController extends Controller
         return $this->renderPage($request, $workspace, $branch, $rental, 'bookings');
     }
 
+    public function calendar(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): Response
+    {
+        $month = (string) $request->query('month', now()->format('Y-m'));
+        if (preg_match('/^\\d{4}-(0[1-9]|1[0-2])$/D', $month) !== 1) {
+            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                'month' => 'ماه انتخاب‌شده معتبر نیست.',
+            ]);
+        }
+
+        return $this->renderPage($request, $workspace, $branch, $rental, 'calendar', $month);
+    }
+
     public function contracts(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental): Response
     {
         return $this->renderPage($request, $workspace, $branch, $rental, 'contracts');
@@ -249,10 +261,10 @@ final class WorkspaceRentalController extends Controller
         Request $request,
         Workspace $workspace,
         Branch $branch,
-        int $contractId,
+        int $contract,
         WorkspaceRentalService $rental,
     ): Response {
-        $data = $rental->contractDocumentData($workspace, $branch, $request->user(), $contractId);
+        $data = $rental->contractDocumentData($workspace, $branch, $request->user(), $contract);
 
         return Inertia::render('workspaces/rental/contract-print', [
             'workspace' => [
@@ -329,14 +341,25 @@ final class WorkspaceRentalController extends Controller
         ]);
     }
 
-    private function renderPage(Request $request, Workspace $workspace, Branch $branch, WorkspaceRentalService $rental, string $pageMode): Response
-    {
+    private function renderPage(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceRentalService $rental,
+        string $pageMode,
+        ?string $calendarMonth = null,
+    ): Response {
+        $pageData = $rental->pageData($workspace, $branch, $request->user());
+        if ($pageMode === 'calendar' && $calendarMonth !== null) {
+            $pageData['calendar'] = $rental->calendarData($workspace, $branch, $request->user(), $calendarMonth);
+        }
+
         return Inertia::render('workspaces/rental/index', [
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
                 'name' => (string) $workspace->name,
             ],
-            ...$rental->pageData($workspace, $branch, $request->user()),
+            ...$pageData,
             'pageMode' => $pageMode,
         ]);
     }

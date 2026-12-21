@@ -2585,3 +2585,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Branch is 815 commits ahead / 2,116 behind the observed `development` snapshot, so no broad merge/rebase/cherry-pick is safe. PR #174 remains Draft, open and unmerged.
 - No local checkout, WAMP, real-browser, RTL or accessibility acceptance is claimed; GitHub DNS was unavailable to the local clone attempt.
 - Next: format the Rental page with the pinned formatter, rerun exact-head SQLite/frontend/MySQL/security CI, then continue profile settings and other domain gaps. Only this feature branch is in scope. `development` and `main` are not to be edited by this task.
+
+
+## Industry Pack continuation — Rental documents, exports and booking calendar (2026-12-21)
+
+- Active branch: `feature/lenya-industry-pack-platform` only. No changes were made to `development` or `main`; no merge, rebase or cherry-pick.
+- Latest implementation commits in this continuation: `d4264aee9990256fe1a33be5dd87cafd801fa3f0` (printable rental contract + streamed CSV contract report), followed by the monthly booking calendar implementation in the current feature-branch update.
+- Added a permission-filtered printable contract snapshot with manual signature lines; it explicitly is not an electronic signature.
+- Added a streamed, branch-scoped, 366-day-bounded CSV contract report with finance/contact field-level authorization and spreadsheet formula-injection mitigation.
+- Added monthly calendar navigation for confirmed bookings and active contracts, using tenant/Workspace/branch scoped reads and privacy-safe customer labels.
+- Tests, formatting, static analysis, dependency audit, migrations and browser checks were not run in this stage by explicit instruction; execute the full validation matrix at the final stage only.
+- WAMP/browser acceptance remains pending.
+- Next implementation focus: profile/domain settings and operational/reporting gaps where behavior is grounded in implemented domain contracts, then final test/quality/security stage. Keep all commits on this feature branch and do not merge.

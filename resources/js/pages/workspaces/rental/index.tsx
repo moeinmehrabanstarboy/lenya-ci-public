@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
 
-type PageMode = 'overview' | 'assets' | 'bookings' | 'contracts' | 'maintenance';
+type PageMode = 'overview' | 'assets' | 'bookings' | 'calendar' | 'contracts' | 'maintenance';
 type AssetStatus = 'available' | 'rented' | 'maintenance' | 'retired';
 type BookingStatus = 'confirmed' | 'cancelled' | 'converted';
 type ContractStatus = 'active' | 'returned';
@@ -119,6 +119,21 @@ type Props = {
     contracts: RentalContract[];
     maintenanceRecords: RentalMaintenanceRecord[];
     financialAccounts: FinancialAccount[];
+    calendar?: {
+        month: string;
+        items: {
+            id: number;
+            type: 'booking' | 'contract';
+            title: string;
+            assetName: string | null;
+            assetCode: string | null;
+            startDate: string;
+            endDate: string;
+            status: string;
+            contractNumber: string | null;
+        }[];
+        truncated: boolean;
+    };
     summary: {
         assets: number;
         availableAssets: number;
@@ -790,6 +805,7 @@ export default function RentalWorkspacePage(props: Props) {
         { key: 'overview', label: 'نمای کلی', href: branchBase, icon: <Box className="size-4" /> },
         { key: 'assets', label: 'دارایی‌ها', href: `${branchBase}/assets`, icon: <Package className="size-4" /> },
         { key: 'bookings', label: 'رزروها', href: `${branchBase}/bookings`, icon: <CalendarDays className="size-4" /> },
+        { key: 'calendar', label: 'تقویم رزرو', href: `${branchBase}/calendar`, icon: <CalendarDays className="size-4" /> },
         { key: 'contracts', label: 'قراردادها', href: `${branchBase}/contracts`, icon: <ClipboardList className="size-4" /> },
         { key: 'maintenance', label: 'تعمیر و بازرسی', href: `${branchBase}/maintenance`, icon: <Wrench className="size-4" /> },
     ];
@@ -960,6 +976,79 @@ export default function RentalWorkspacePage(props: Props) {
         </section>
     );
 
+    const calendarMonth = props.calendar?.month ?? localDate().slice(0, 7);
+    const calendarItems = props.calendar?.items ?? [];
+    const monthDate = new Date(`${calendarMonth}-01T12:00:00`);
+    const monthTitle = new Intl.DateTimeFormat('fa-IR', { month: 'long', year: 'numeric' }).format(monthDate);
+    const monthGrid = useMemo(() => {
+        const first = new Date(`${calendarMonth}-01T12:00:00`);
+        const firstOffset = (first.getDay() + 1) % 7;
+        const gridStart = new Date(first);
+        gridStart.setDate(first.getDate() - firstOffset);
+
+        return Array.from({ length: 42 }, (_, index) => {
+            const date = new Date(gridStart);
+            date.setDate(gridStart.getDate() + index);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const key = `${year}-${month}-${day}`;
+
+            return { key, day: date.getDate(), inMonth: key.startsWith(calendarMonth) };
+        });
+    }, [calendarMonth]);
+    function shiftCalendarMonth(offset: number): string {
+        const [year, month] = calendarMonth.split('-').map(Number);
+        const date = new Date(year, month - 1 + offset, 1);
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    }
+    const calendarSection = (
+        <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 className="text-lg font-bold">تقویم رزرو و قرارداد</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">رزروهای تأییدشده و قراردادهای فعال که با این ماه هم‌پوشانی دارند.</p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Link href={`${branchBase}/calendar?month=${shiftCalendarMonth(-1)}`} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">ماه قبل</Link>
+                    <span className="min-w-28 text-center text-sm font-semibold">{monthTitle}</span>
+                    <Link href={`${branchBase}/calendar?month=${shiftCalendarMonth(1)}`} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">ماه بعد</Link>
+                </div>
+            </div>
+            <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border bg-border">
+                {['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'].map((day) => (
+                    <div key={day} className="bg-muted px-1 py-2 text-center text-[11px] font-semibold sm:text-xs">{day}</div>
+                ))}
+                {monthGrid.map((day) => {
+                    const dayItems = calendarItems.filter((item) => item.startDate <= day.key && item.endDate >= day.key);
+                    return (
+                        <div key={day.key} className={`min-h-24 bg-card p-1.5 sm:min-h-32 sm:p-2 ${day.inMonth ? '' : 'opacity-45'}`}>
+                            <p className="text-xs font-semibold tabular-nums">{day.day.toLocaleString('fa-IR')}</p>
+                            <div className="mt-1 space-y-1">
+                                {dayItems.slice(0, 3).map((item) => (
+                                    <div key={`${item.type}-${item.id}`} title={item.assetName ?? ''} className={`rounded-md px-1.5 py-1 text-[10px] leading-4 sm:text-xs ${item.type === 'contract' ? 'bg-primary/10 text-primary' : 'bg-muted text-foreground'}`}>
+                                        <span className="block truncate font-medium">{item.type === 'contract' ? 'قرارداد' : 'رزرو'} · {item.title}</span>
+                                        <span className="block truncate opacity-75">{item.assetName ?? item.assetCode ?? 'دارایی'}</span>
+                                    </div>
+                                ))}
+                                {dayItems.length > 3 && <p className="text-[10px] text-muted-foreground">+{(dayItems.length - 3).toLocaleString('fa-IR')} مورد دیگر</p>}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+            {props.calendar?.truncated && (
+                <p role="status" className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+                    بیش از ۵۰۰ مورد در این ماه وجود دارد؛ برای مشاهده کامل، بازه را به ماه‌های جداگانه محدود کنید.
+                </p>
+            )}
+            <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                <span>رزرو تأییدشده</span>
+                <span className="text-primary">قرارداد فعال</span>
+            </div>
+        </section>
+    );
+
     const maintenanceSection = (
         <section className="space-y-4">
             <div>
@@ -1076,6 +1165,7 @@ export default function RentalWorkspacePage(props: Props) {
 
             {(pageMode === 'overview' || pageMode === 'assets') && assetsSection}
             {pageMode === 'maintenance' && maintenanceSection}
+            {pageMode === 'calendar' && calendarSection}
             {(pageMode === 'overview' || pageMode === 'bookings') && bookingsSection}
             {(pageMode === 'overview' || pageMode === 'contracts') && contractsSection}
 

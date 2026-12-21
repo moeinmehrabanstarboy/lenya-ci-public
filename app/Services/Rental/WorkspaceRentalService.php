@@ -439,6 +439,97 @@ final class WorkspaceRentalService
         return ['columns' => $columns, 'query' => $query];
     }
 
+    /**
+     * Return a bounded, privacy-safe calendar projection for one month.
+     *
+     * @return array{month:string,items:list<array{id:int,type:string,title:string,assetName:?string,assetCode:?string,startDate:string,endDate:string,status:string,contractNumber:?string}>,truncated:bool}
+     */
+    public function calendarData(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        string $month,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, false);
+
+        $monthStart = CarbonImmutable::createFromFormat('!Y-m-d', $month.'-01');
+        if (! $monthStart) {
+            throw ValidationException::withMessages(['month' => 'ماه انتخاب‌شده معتبر نیست.']);
+        }
+        $from = $monthStart->toDateString();
+        $to = $monthStart->endOfMonth()->toDateString();
+
+        $canManage = false;
+        if ($this->permissions->allows($role, 'rental.manage', (int) $lockedWorkspace->getKey())) {
+            try {
+                $this->permissions->assert($role, 'rental.manage', (int) $lockedWorkspace->getKey());
+                $canManage = true;
+            } catch (AuthorizationException) {
+                // In quota read-only mode the calendar keeps customer identities private.
+            }
+        }
+
+        $bookings = RentalBooking::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('status', 'confirmed')
+            ->whereDate('start_date', '<=', $to)
+            ->whereDate('expected_return_date', '>=', $from)
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->orderBy('start_date')
+            ->limit(501)
+            ->get();
+
+        $contracts = RentalContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('status', 'active')
+            ->whereDate('start_date', '<=', $to)
+            ->whereDate('expected_return_date', '>=', $from)
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->orderBy('start_date')
+            ->limit(501)
+            ->get();
+
+        $items = [];
+        foreach ($bookings as $booking) {
+            $items[] = [
+                'id' => (int) $booking->getKey(),
+                'type' => 'booking',
+                'title' => $canManage ? (string) $booking->customer_name : 'مشتری (اطلاعات محدود)',
+                'assetName' => $booking->asset?->name,
+                'assetCode' => $booking->asset?->asset_code,
+                'startDate' => $booking->start_date->toDateString(),
+                'endDate' => $booking->expected_return_date->toDateString(),
+                'status' => 'confirmed',
+                'contractNumber' => null,
+            ];
+        }
+        foreach ($contracts as $contract) {
+            $items[] = [
+                'id' => (int) $contract->getKey(),
+                'type' => 'contract',
+                'title' => $canManage ? (string) $contract->customer_name : 'مشتری (اطلاعات محدود)',
+                'assetName' => $contract->asset?->name,
+                'assetCode' => $contract->asset?->asset_code,
+                'startDate' => $contract->start_date->toDateString(),
+                'endDate' => $contract->expected_return_date->toDateString(),
+                'status' => 'active',
+                'contractNumber' => (string) $contract->contract_number,
+            ];
+        }
+
+        usort($items, static fn (array $left, array $right): int => [$left['startDate'], $left['type'], $left['id']] <=> [$right['startDate'], $right['type'], $right['id']]);
+
+        return [
+            'month' => $month,
+            'items' => array_slice($items, 0, 500),
+            'truncated' => count($items) > 500,
+        ];
+    }
+
     public function createAsset(Workspace $workspace, Branch $branch, User $actor, array $data): RentalAsset
     {
         return DB::transaction(function () use ($workspace, $branch, $actor, $data): RentalAsset {
