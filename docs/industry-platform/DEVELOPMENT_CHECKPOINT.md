@@ -1865,3 +1865,21 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
   - \`docs/industry-platform/ACCEPTANCE-MATRIX.md\`
 - Next: continue policy-independent inventory/import-export and reporting gaps. Before Distribution per-order-line fulfillment, verify the authoritative sales order item, unit conversion, partial return and posted-order contracts; never duplicate Store/Sales stock, cash or ledger writes.
 - No change to \`development\` or \`main\`; no PR merge, rebase, cherry-pick or force update.
+
+
+## Immutable inventory traceability event export — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before this checkpoint append: \`33f4ba4ff4bc501f25c61f5b135c7b8485c7425f\`.
+- Protected refs observed: \`development\` = \`56a8b5cc2bb7e4a0dcb7b626e7636e13016e955f\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither ref was modified.
+- Branch comparison: 1,193 commits ahead / 2,526 behind \`development\`; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. The divergence remains deliberate. PR #174 is still open Draft/unmerged and targets \`development\`.
+- Added and registered Data Exchange resource \`inventory_traceability_events\`, permission \`operations.view\`. It exports immutable lot/serial event type, quantity, product/identity, endpoint warehouse/branch names, source type and timestamp; it omits source IDs, source item IDs, actor IDs, reversal IDs and idempotency keys.
+- Branch isolation is endpoint-aware: for a branch-limited user every non-null from/to warehouse must belong to the allowed branch warehouse set. Events with both endpoints absent use the trace unit's current warehouse. Cross-branch transfer events are entirely hidden from a user who can see only one endpoint.
+- The combined Data Exchange regression \`test_branch_scoped_inventory_balance_movement_and_event_exports_preserve_privacy\` now covers trace balances, active lot reservation and free quantity, serial identities, branch-scoped movement history without cost/currency/free-text leakage, and event history that excludes foreign-branch and cross-branch transfer events. It is authored but not executed.
+- Current inventory Data Exchange resources: \`inventory_traceability\`, \`inventory_movements\`, \`inventory_traceability_events\`. All use the existing asynchronous private export writer, worker-time permission checks, current branch-scope snapshot and expiring download behavior.
+- Concurrent branch changes during this period also added filtered/bounded receipt-inspection CSV export and refreshed official Spad source evidence; see commits \`07ad916e2cfb2715ea464d83e1084435dfe8fe52\` and \`8256d5961f0b8609b446654180472caa2052d6f9\`.
+- Updated documentation: \`INVENTORY-DOMAIN-SPEC.md\`, \`FEATURE-GAP-MATRIX.md\`, \`IMPLEMENTATION-ROADMAP.md\` and \`ACCEPTANCE-MATRIX.md\`.
+- No PHPUnit/Pint/static analysis/frontend build, database migration/reapply, dependency/security audit, browser or WAMP acceptance was executed. Consolidated exact-head validation remains deferred until implementation closure.
+- Files in this increment: \`app/Services/DataExchange/InventoryTraceabilityEventExportAdapter.php\`, \`app/Providers/AppServiceProvider.php\`, \`tests/Feature/DataExchange/DataExchangeWorkflowTest.php\`, and the four inventory documentation files above.
+- Next: continue policy-independent inventory/reporting gaps. Before Distribution per-line fulfillment, verify the authoritative sales order item, unit conversion, partial-return and posted-order contracts; never duplicate Store/Sales stock, cash, receivable or ledger writes.
+- No changes to \`development\` or \`main\`; no merge, rebase, cherry-pick, force update or PR merge.
