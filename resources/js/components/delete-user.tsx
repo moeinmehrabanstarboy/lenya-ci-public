@@ -1,6 +1,6 @@
-import { Form, usePage } from '@inertiajs/react';
-import { useRef } from 'react';
-import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { useForm, usePage } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+import { useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type Props = {
     canDeleteAccount: boolean;
@@ -25,6 +26,45 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
     const passwordInput = useRef<HTMLInputElement>(null);
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const deleteForm = useForm({ password: '' });
+    const validation = useSmartFormValidation(
+        deleteForm.data,
+        {
+            password: {
+                label: translate(locale, 'security.delete.password'),
+                required: true,
+            },
+        },
+        locale,
+    );
+
+    function resetDeleteForm(): void {
+        deleteForm.reset();
+        deleteForm.clearErrors();
+        validation.clearErrors();
+    }
+
+    function submitDeletion(event: FormEvent<HTMLFormElement>): void {
+        event.preventDefault();
+        if (!canDeleteAccount || deleteForm.processing) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => passwordInput.current?.focus());
+            return;
+        }
+
+        deleteForm.delete('/settings/profile', {
+            preserveScroll: true,
+            onError: () => {
+                deleteForm.reset();
+                validation.clearErrors();
+                window.requestAnimationFrame(() =>
+                    passwordInput.current?.focus(),
+                );
+            },
+        });
+    }
 
     return (
         <div dir={direction} className="space-y-6">
@@ -47,7 +87,14 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
                         </p>
                     </div>
 
-                    <Dialog>
+                    <Dialog
+                        open={dialogOpen}
+                        onOpenChange={(open) => {
+                            if (!open && deleteForm.processing) return;
+                            setDialogOpen(open);
+                            if (!open) resetDeleteForm();
+                        }}
+                    >
                         <DialogTrigger asChild>
                             <Button
                                 variant="destructive"
@@ -64,71 +111,113 @@ export default function DeleteUser({ canDeleteAccount }: Props) {
 {translate(locale, 'security.delete.dialog.description')}
                             </DialogDescription>
 
-                            <Form
-                                {...ProfileController.destroy.form()}
-                                options={{ preserveScroll: true }}
-                                onError={() => passwordInput.current?.focus()}
-                                resetOnSuccess
+                            <form
+                                noValidate
+                                onSubmit={submitDeletion}
                                 className="space-y-6"
                             >
-                                {({
-                                    resetAndClearErrors,
-                                    processing,
-                                    errors,
-                                }) => (
-                                    <>
-                                        <div className="grid gap-2">
-                                            <Label
-                                                htmlFor="password"
-                                                className="sr-only"
-                                            >
-{translate(locale, 'security.delete.password')}
-                                            </Label>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="delete-account-password">
+                                        {translate(
+                                            locale,
+                                            'security.delete.password',
+                                        )}
+                                    </Label>
 
-                                            <PasswordInput
-                                                id="password"
-                                                name="password"
-                                                ref={passwordInput}
-                                                placeholder={translate(locale, 'security.delete.passwordPlaceholder')}
-                                                autoComplete="current-password"
-                                            />
+                                    <PasswordInput
+                                        id="delete-account-password"
+                                        name="password"
+                                        ref={passwordInput}
+                                        value={deleteForm.data.password}
+                                        onChange={(event) => {
+                                            deleteForm.setData(
+                                                'password',
+                                                event.target.value,
+                                            );
+                                            deleteForm.clearErrors(
+                                                'password',
+                                                'account',
+                                            );
+                                            validation.clearFieldError('password');
+                                        }}
+                                        onBlur={() =>
+                                            validation.validateField('password')
+                                        }
+                                        placeholder={translate(
+                                            locale,
+                                            'security.delete.passwordPlaceholder',
+                                        )}
+                                        autoComplete="current-password"
+                                        required
+                                        showPasswordLabel={translate(
+                                            locale,
+                                            'security.password.show',
+                                        )}
+                                        hidePasswordLabel={translate(
+                                            locale,
+                                            'security.password.hide',
+                                        )}
+                                        aria-invalid={Boolean(
+                                            deleteForm.errors.password ??
+                                                validation.errors.password,
+                                        )}
+                                        aria-describedby={
+                                            deleteForm.errors.password ||
+                                            validation.errors.password
+                                                ? 'delete-account-password-error'
+                                                : undefined
+                                        }
+                                    />
 
-                                            <InputError
-                                                message={errors.password}
-                                            />
-                                            <InputError
-                                                message={errors.account}
-                                            />
-                                        </div>
+                                    <InputError
+                                        id="delete-account-password-error"
+                                        role="alert"
+                                        message={
+                                            deleteForm.errors.password ??
+                                            validation.errors.password
+                                        }
+                                    />
+                                    <InputError
+                                        role="alert"
+                                        message={deleteForm.errors.account}
+                                    />
+                                </div>
 
-                                        <DialogFooter className="gap-2">
-                                            <DialogClose asChild>
-                                                <Button
-                                                    variant="secondary"
-                                                    onClick={() =>
-                                                        resetAndClearErrors()
-                                                    }
-                                                >
-{translate(locale, 'security.delete.cancel')}
-                                                </Button>
-                                            </DialogClose>
-
-                                            <Button
-                                                variant="destructive"
-                                                disabled={processing}
-                                                asChild
-                                            >
-                                                <button
-                                                    type="submit"
-                                                    data-test="confirm-delete-user-button"
-                                                >
-{translate(locale, 'security.delete.confirm')}
-                                                </button>
-                                            </Button>
-                                        </DialogFooter>
-                                    </>
+                                {(Object.keys(deleteForm.errors).length > 0 ||
+                                    Object.keys(validation.errors).length > 0) && (
+                                    <p role="alert" className="text-sm text-destructive">
+                                        {translate(locale, 'forms.validation.summary')}
+                                    </p>
                                 )}
-                            </Form>
+
+                                <DialogFooter className="gap-2">
+                                    <DialogClose asChild>
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            disabled={deleteForm.processing}
+                                            onClick={resetDeleteForm}
+                                        >
+                                            {translate(
+                                                locale,
+                                                'security.delete.cancel',
+                                            )}
+                                        </Button>
+                                    </DialogClose>
+
+                                    <Button
+                                        type="submit"
+                                        variant="destructive"
+                                        disabled={deleteForm.processing}
+                                        data-test="confirm-delete-user-button"
+                                    >
+                                        {translate(
+                                            locale,
+                                            'security.delete.confirm',
+                                        )}
+                                    </Button>
+                                </DialogFooter>
+                            </form>
                         </DialogContent>
                     </Dialog>
                 </div>
