@@ -609,4 +609,110 @@ class WorkspaceRolesTest extends TestCase
 
         return [$owner, $tenant, $workspace];
     }
+
+    public function test_unassigned_custom_role_can_be_edited_and_permission_changes_are_audited(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'گزارش‌خوان اولیه',
+            ['reports.view'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'گزارش‌خوان اولیه')
+            ->first();
+
+        $this->assertNotNull($role);
+
+        app(ManageWorkspaceRoles::class)->update(
+            $workspace,
+            $tenant,
+            $owner,
+            $role->role_key,
+            'مدیر مالی',
+            ['finance.manage'],
+        );
+
+        $updated = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('role_key', $role->role_key)
+            ->first();
+
+        $this->assertSame('مدیر مالی', $updated->name);
+        $this->assertSame(
+            ['finance.manage', 'finance.view'],
+            json_decode((string) $updated->permissions, true, 512, JSON_THROW_ON_ERROR),
+        );
+
+        $event = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'workspace.role.updated')
+            ->where('subject_id', $role->id)
+            ->first();
+
+        $this->assertNotNull($event);
+        $metadata = json_decode((string) $event->metadata, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('گزارش‌خوان اولیه', $metadata['name_before']);
+        $this->assertSame('مدیر مالی', $metadata['name_after']);
+        $this->assertSame(['reports.view'], $metadata['permissions_before']);
+        $this->assertSame(['finance.manage', 'finance.view'], $metadata['permissions_after']);
+    }
+
+    public function test_assigned_custom_roles_cannot_be_edited_and_admin_grants_are_bounded_by_the_catalog(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش در حال استفاده',
+            ['reports.view'],
+        );
+
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش در حال استفاده')
+            ->first();
+
+        $this->assertNotNull($role);
+        $member = $this->addMember($tenant, $workspace, 'assigned-role-member', $role->role_key);
+
+        try {
+            app(ManageWorkspaceRoles::class)->update(
+                $workspace,
+                $tenant,
+                $owner,
+                $role->role_key,
+                'تغییر غیرمجاز نقش',
+                ['finance.manage'],
+            );
+            $this->fail('Assigned roles must remain immutable until memberships and invitations are reassigned.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('role', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => $role->role_key,
+        ]);
+
+        $catalog = app(\App\Support\Workspaces\WorkspacePermissionCatalog::class);
+        $adminPermissions = app(WorkspacePermission::class)->permissionsFor('admin', (int) $workspace->getKey());
+        $this->assertSame([], array_values(array_diff($catalog->assignableKeys(), $adminPermissions)));
+    }
+
 }
