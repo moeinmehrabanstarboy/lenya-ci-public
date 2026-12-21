@@ -629,6 +629,77 @@ final class WorkspaceRentalService
         ];
     }
 
+    /**
+     * Branch-scoped overdue-contract report. The projection intentionally
+     * excludes customer identity, private notes and all financial amounts.
+     *
+     * @return array{
+     *     asOf:string,
+     *     columns:list<array{key:string,label:string}>,
+     *     query:\Illuminate\Database\Query\Builder
+     * }
+     */
+    public function overdueContractsReportDefinition(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context(
+            $workspace,
+            $branch,
+            $actor,
+            false,
+        );
+
+        $asOf = CarbonImmutable::now((string) $organization->timezone)->toDateString();
+
+        $query = DB::table('rental_contracts as contracts')
+            ->join('rental_assets as assets', function ($join): void {
+                $join->on('assets.id', '=', 'contracts.rental_asset_id')
+                    ->on('assets.tenant_id', '=', 'contracts.tenant_id')
+                    ->on('assets.workspace_id', '=', 'contracts.workspace_id')
+                    ->on('assets.branch_id', '=', 'contracts.branch_id');
+            })
+            ->where('contracts.tenant_id', $tenant->getKey())
+            ->where('contracts.workspace_id', $lockedWorkspace->getKey())
+            ->where('contracts.branch_id', $lockedBranch->getKey())
+            ->where('contracts.status', 'active')
+            ->whereDate('contracts.expected_return_date', '<', $asOf)
+            ->orderBy('contracts.expected_return_date')
+            ->orderBy('contracts.contract_number')
+            ->orderBy('contracts.id')
+            ->select([
+                'contracts.contract_number',
+                'assets.asset_code',
+                'assets.name as asset_name',
+                'contracts.start_date',
+                'contracts.expected_return_date',
+                'contracts.status',
+                'contracts.revision',
+            ]);
+
+        if ((clone $query)->count() > 25000) {
+            throw ValidationException::withMessages([
+                'report' => 'تعداد قراردادهای معوق برای یک خروجی بیش از حد مجاز است؛ گزارش را با پشتیبانی تقسیم کنید.',
+            ]);
+        }
+
+        return [
+            'asOf' => $asOf,
+            'columns' => [
+                ['key' => 'contract_number', 'label' => 'شماره قرارداد'],
+                ['key' => 'asset_code', 'label' => 'کد دارایی'],
+                ['key' => 'asset_name', 'label' => 'نام دارایی'],
+                ['key' => 'start_date', 'label' => 'تاریخ شروع'],
+                ['key' => 'expected_return_date', 'label' => 'تاریخ بازگشت برنامه‌ریزی‌شده'],
+                ['key' => 'days_overdue', 'label' => 'روزهای تأخیر تا تاریخ گزارش'],
+                ['key' => 'status', 'label' => 'وضعیت'],
+                ['key' => 'revision', 'label' => 'نسخه'],
+            ],
+            'query' => $query,
+        ];
+    }
+
     public function contractReportDefinition(
         Workspace $workspace,
         Branch $branch,
