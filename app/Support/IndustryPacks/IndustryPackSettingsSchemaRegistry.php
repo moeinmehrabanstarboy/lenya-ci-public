@@ -570,6 +570,37 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'contracting_projects.workflow' => [
+            'label' => 'تنظیمات گردش‌کار پروژه و پیمان',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_due_date_before_approval' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت تاریخ هدف پیش از تأیید پیمان',
+                    'default' => false,
+                ],
+                'require_valuation_reference_before_certification' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع صورت‌وضعیت پیش از تأیید پیشرفت',
+                    'default' => false,
+                ],
+                'require_approval_reference_before_completion' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع تأیید پیش از تکمیل پیمان',
+                    'default' => false,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool

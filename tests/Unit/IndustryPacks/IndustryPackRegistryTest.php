@@ -734,4 +734,22 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_quality_reference_before_release']);
     }
 
+
+    #[Test]
+    public function contracting_profiles_resolve_to_project_workflow_settings(): void
+    {
+        $registry = app(IndustryPackRegistry::class);
+        $independent = $registry->forProfile('contracting.independent');
+        $company = $registry->forProfile('contracting.company');
+
+        $this->assertSame('1.22.0', $independent->version());
+        $this->assertSame('contracting_projects.workflow', $independent->toArray()['settings_schema']);
+        $this->assertSame('contracting_projects.workflow', $company->toArray()['settings_schema']);
+
+        $defaults = IndustryPackSettingsSchemaRegistry::defaults('contracting_projects.workflow');
+        $this->assertFalse($defaults['require_due_date_before_approval']);
+        $this->assertFalse($defaults['require_valuation_reference_before_certification']);
+        $this->assertFalse($defaults['require_approval_reference_before_completion']);
+    }
+
 }

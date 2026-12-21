@@ -5019,6 +5019,104 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('released', $released->status);
     }
 
+
+    public function test_contracting_settings_gate_due_date_valuation_and_completion_references(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('contracting.independent');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_due_date_before_approval' => true,
+            'require_valuation_reference_before_certification' => true,
+            'require_approval_reference_before_completion' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $contract = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'contract_record',
+            'title' => 'پیمان اجرایی نمونه',
+            'idempotency_key' => 'industry-workflow.contracting-settings.contract.0001',
+            'details' => [
+                'contract_reference' => 'CONTRACT-OPS-001',
+                'contract_type' => 'پیمان اجرایی',
+            ],
+        ]);
+        $submitted = $service->transition(
+            $workspace, $branch, $contract, $owner, 'submitted', 1,
+            'industry-workflow.contracting-settings.submitted.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $submitted, $owner, 'approved', 2,
+                'industry-workflow.contracting-settings.missing-due-date.0001',
+            );
+            $this->fail('The configured due date must block contract approval.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.due_date', $exception->errors());
+        }
+
+        $withDueDate = $service->updateDetails(
+            $workspace, $branch, $submitted, $owner,
+            ['due_date' => '2027-03-31'],
+            2, 'industry-workflow.contracting-settings.due-date.0001',
+        );
+        $approved = $service->transition(
+            $workspace, $branch, $withDueDate, $owner, 'approved', 3,
+            'industry-workflow.contracting-settings.approved.0001',
+        );
+        $inProgress = $service->transition(
+            $workspace, $branch, $approved, $owner, 'in_progress', 4,
+            'industry-workflow.contracting-settings.in-progress.0001',
+        );
+        $valuationPending = $service->transition(
+            $workspace, $branch, $inProgress, $owner, 'valuation_pending', 5,
+            'industry-workflow.contracting-settings.valuation-pending.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $valuationPending, $owner, 'certified', 6,
+                'industry-workflow.contracting-settings.missing-valuation.0001',
+            );
+            $this->fail('The configured valuation reference must block certification.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.valuation_reference', $exception->errors());
+        }
+
+        $withValuation = $service->updateDetails(
+            $workspace, $branch, $valuationPending, $owner,
+            ['valuation_reference' => 'VALUATION-OPS-001'],
+            6, 'industry-workflow.contracting-settings.valuation.0001',
+        );
+        $certified = $service->transition(
+            $workspace, $branch, $withValuation, $owner, 'certified', 7,
+            'industry-workflow.contracting-settings.certified.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $certified, $owner, 'completed', 8,
+                'industry-workflow.contracting-settings.missing-approval.0001',
+            );
+            $this->fail('The configured approval reference must block contract completion.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.approval_reference', $exception->errors());
+        }
+
+        $withApproval = $service->updateDetails(
+            $workspace, $branch, $certified, $owner,
+            ['approval_reference' => 'CLIENT-APPROVAL-001'],
+            8, 'industry-workflow.contracting-settings.approval.0001',
+        );
+        $completed = $service->transition(
+            $workspace, $branch, $withApproval, $owner, 'completed', 9,
+            'industry-workflow.contracting-settings.completed.0001',
+        );
+
+        $this->assertSame('completed', $completed->status);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();

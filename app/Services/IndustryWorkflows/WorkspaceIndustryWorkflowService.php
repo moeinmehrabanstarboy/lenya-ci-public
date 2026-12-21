@@ -1793,6 +1793,37 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($item->domain_key === 'contracting_projects' && $item->record_type === 'contract_record') {
+            $requiredFields = match ($toStatus) {
+                'approved' => [
+                    'require_due_date_before_approval' => 'due_date',
+                ],
+                'certified' => [
+                    'require_valuation_reference_before_certification' => 'valuation_reference',
+                ],
+                'completed' => [
+                    'require_approval_reference_before_completion' => 'approval_reference',
+                ],
+                default => [],
+            };
+
+            foreach ($requiredFields as $setting => $field) {
+                if (
+                    ($settings[$setting] ?? false) === true
+                    && trim((string) ($details[$field] ?? '')) === ''
+                ) {
+                    $labels = [
+                        'due_date' => 'تاریخ هدف',
+                        'valuation_reference' => 'مرجع صورت‌وضعیت',
+                        'approval_reference' => 'مرجع تأیید ناظر یا کارفرما',
+                    ];
+                    throw ValidationException::withMessages([
+                        'details.'.$field => 'طبق تنظیمات مدیریت پیمان، ثبت '.$labels[$field].' برای عبور از این مرحله الزامی است.',
+                    ]);
+                }
+            }
+        }
+
         if ($item->domain_key === 'general_manufacturing' && $item->record_type === 'production_job' && $toStatus === 'released') {
             if (
                 ($settings['require_actual_quantity_before_release'] ?? false) === true
