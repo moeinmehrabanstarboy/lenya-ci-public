@@ -301,6 +301,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/workspaces/{workspace}/ownership-transfers/{transfer}/cancel', [WorkspaceOwnershipTransferController::class, 'cancel'])
         ->middleware('throttle:5,1')
         ->name('workspaces.ownership-transfers.cancel');
+    Route::post('/workspaces/{workspace}/members/bulk-status', [WorkspaceMembersController::class, 'bulkUpdateStatus'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.members.bulk-status');
     Route::patch('/workspaces/{workspace}/members/{user}', [WorkspaceMembersController::class, 'update'])
         ->middleware('throttle:20,1')
         ->name('workspaces.members.update');
