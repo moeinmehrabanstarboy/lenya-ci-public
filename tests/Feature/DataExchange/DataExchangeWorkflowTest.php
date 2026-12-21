@@ -319,6 +319,83 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
     }
 
+
+    public function test_queued_export_is_not_finalized_when_creator_is_disabled_during_generation(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Export identity recheck');
+        $workspaceId = (int) $workspace->getKey();
+
+        app(SharedOperationsService::class)->storeParty($workspaceId, $owner, [
+            'name' => 'Export identity customer',
+            'type' => 'customer',
+        ]);
+
+        $exports = app(DataExportService::class);
+        $exportId = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-identity-recheck-0001',
+        );
+
+        $disabledAt = now();
+        $enabledAccountChecks = 0;
+        $disabledDuringBuild = false;
+
+        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $query) use (
+            $owner,
+            $disabledAt,
+            &$enabledAccountChecks,
+            &$disabledDuringBuild,
+        ): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                ! str_contains($sql, 'users')
+                || ! str_contains($sql, 'disabled_at')
+                || ! str_contains($sql, 'is null')
+            ) {
+                return;
+            }
+
+            $enabledAccountChecks++;
+
+            // The first check belongs to jobContext. Disable the owner just
+            // after the second check in build's initial scope resolution.
+            if ($enabledAccountChecks === 2) {
+                $disabledDuringBuild = true;
+                DB::table('users')
+                    ->where('id', $owner->getKey())
+                    ->update(['disabled_at' => $disabledAt]);
+            }
+        });
+
+        $exports->build($exportId);
+
+        $this->assertTrue($disabledDuringBuild);
+        $this->assertDatabaseHas('users', [
+            'id' => $owner->getKey(),
+            'disabled_at' => $disabledAt,
+        ]);
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'status' => 'failed',
+            'file_path' => null,
+        ]);
+        $this->assertSame(
+            [],
+            Storage::disk('local')->allFiles(
+                'data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/exports',
+            ),
+        );
+    }
+
     public function test_export_download_expires_and_pruning_removes_only_the_private_export_file(): void
     {
         Storage::fake('local');
