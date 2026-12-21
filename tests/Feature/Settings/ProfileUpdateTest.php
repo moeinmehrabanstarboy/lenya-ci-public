@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -231,6 +232,85 @@ class ProfileUpdateTest extends TestCase
     }
 
 
+
+
+    public function test_profile_update_rechecks_account_disable_after_web_middleware(): void
+    {
+        $user = User::factory()->create(['name' => 'Before disable']);
+        $disabledAt = now();
+        $disabledAfterMiddlewareCheck = false;
+
+        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $query) use (
+            $user,
+            $disabledAt,
+            &$disabledAfterMiddlewareCheck,
+        ): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                ! $disabledAfterMiddlewareCheck
+                && str_contains($sql, 'users')
+                && str_contains($sql, 'disabled_at')
+                && str_contains($sql, 'is not null')
+            ) {
+                $disabledAfterMiddlewareCheck = true;
+                DB::table('users')
+                    ->where('id', $user->getKey())
+                    ->update(['disabled_at' => $disabledAt]);
+            }
+        });
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => 'Must not be saved',
+                'email' => $user->email,
+            ])
+            ->assertForbidden();
+
+        $this->assertTrue($disabledAfterMiddlewareCheck);
+        $this->assertDatabaseHas('users', [
+            'id' => $user->getKey(),
+            'name' => 'Before disable',
+            'disabled_at' => $disabledAt,
+        ]);
+    }
+
+    public function test_profile_delete_rechecks_account_disable_under_the_user_row_lock(): void
+    {
+        $user = User::factory()->create();
+        $disabledAt = now();
+        $disabledAfterMiddlewareCheck = false;
+
+        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $query) use (
+            $user,
+            $disabledAt,
+            &$disabledAfterMiddlewareCheck,
+        ): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                ! $disabledAfterMiddlewareCheck
+                && str_contains($sql, 'users')
+                && str_contains($sql, 'disabled_at')
+                && str_contains($sql, 'is not null')
+            ) {
+                $disabledAfterMiddlewareCheck = true;
+                DB::table('users')
+                    ->where('id', $user->getKey())
+                    ->update(['disabled_at' => $disabledAt]);
+            }
+        });
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertForbidden();
+
+        $this->assertTrue($disabledAfterMiddlewareCheck);
+        $this->assertDatabaseHas('users', [
+            'id' => $user->getKey(),
+            'disabled_at' => $disabledAt,
+        ]);
+    }
 
     public function test_personal_tenant_owner_reference_alone_blocks_physical_account_deletion(): void
     {
