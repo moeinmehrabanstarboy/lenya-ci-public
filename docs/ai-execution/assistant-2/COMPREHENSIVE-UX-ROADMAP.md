@@ -37,7 +37,7 @@
 | 20 | Advanced Forms & Tables | 🟡 primitives موجودند؛ قابلیت‌های resize/reorder/import/pagination باز | جدول بزرگ، موبایل، keyboard و تست import preview |
 | 21 | Unified Notification Center | 🟡 Existing inbox supports unread count, recent announcements, mark-all-read and refresh; accessible labels, date/time, number display, empty states and RTL/LTR wrapper are localized in five locales | Add categories, search, archive, retry, deduplication and user notification preferences |
 | 22 | Collaboration | ⬜ باز | presence/ownership/assignment/review فقط در دامنه‌های دارای همکاری |
-| 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Five-locale engine now covers admin/workspace navigation, dashboard, workspace cards, account/branch controls, branch cards, setup stepper, onboarding, ownership transfer, activity calendar and notification center; backend validation/AI form slices also localized. Most product pages, remaining components and server metadata still need coverage | Translate every remaining page and server message; complete RTL/LTR QA and eliminate user-facing hard-coding |
+| 23 | Full Internationalization (fa/en/zh/fr/ru) | 🟡 Five-locale engine covers admin/workspace navigation, dashboard, workspace cards, account/branch controls, branch cards, setup stepper, onboarding, ownership transfer, activity calendar, notification center and command-center group/shortcut descriptions (groups 01–04, items 001–026). Most remaining product pages, shortcuts and server metadata still need coverage | Translate every remaining page and server message; complete RTL/LTR QA and eliminate user-facing hard-coding |
 | 24 | Date/Time & Timezone | 🟡 Persian Calendar و timezone فعالیت موجودند؛ یکپارچه‌سازی همه ورودی/خروجی باز | شمسی در فارسی، میلادی در چهار زبان، UTC backend و timezone-aware UI |
 | 25 | Mobile-first & Responsive Workspace | 🟡 navigation موبایل موجود؛ پذیرش تمام 131 صفحه باز | safe area، tables، touch و gesture alternatives |
 | 26 | Performance UX | 🟡 loading/route transition/PWA foundations موجود؛ baseline جامع باز | حفظ loading فعلی، کاهش CLS، cache freshness، image/virtualization |
@@ -47,7 +47,7 @@
 | 30 | Clipboard, Deep Links & Sharing | 🟡 Clipboard helper موجود؛ feedback، deep-link و read-only share باز | کپی با feedback، لینک امن و بازیابی حذف |
 | 31 | UX Analytics & Session Privacy | 🟡 Platform Intelligence event pipeline موجود؛ replay/heatmap و شاخص‌های تکمیلی باز | consent، masking، retention و access-control |
 | 32 | Shared Architecture & Services | 🟡 UserPreferenceService اکنون palette، راهنمای dismissal و وضعیت onboarding را account-scoped ذخیره می‌کند؛ locale/layout/form/motion services باز | گسترش allow-list با schema/versioning و قرارداد یکپارچه ترجیحات |
-| 33 | Unit / Integration / E2E | 🟡 Contract tests cover navigation, AI forms, dashboard, onboarding, activity calendar, ownership requests, branch controls and notification center; exact-head Actions results must be checked before declaring acceptance. A TypeScript issue caused by an unsupported menu-content prop was corrected on the next commit; rerun is pending | PHP/frontend/MySQL/security/browser green on final SHA |
+| 33 | Unit / Integration / E2E | 🟡 Contract tests cover navigation, AI forms, dashboard, onboarding, activity calendar, ownership requests, branch controls and notification center; expanded navigation test checks descriptions for all translated groups/items. Exact-head Actions still needs verification after formatter | PHP/frontend/MySQL/security/browser green on final SHA |
 | 34 | Security & Tenant Isolation | 🟡 guardها و policyهای موجود؛ regression این مأموریت باز | عدم cross-user/tenant leak، whitelist و server validation |
 | 35 | Visual QA و Route Inventory | 🟡 inventory اولیه 131 صفحه و 86 component موجود | route:list runtime، ماتریس 131 صفحه و مرورگر در breakpointها |
 | 36 | Localization of backend errors/validation | 🟡 Laravel validation catalog in five locales, AI schema error mapping and token-authenticated API locale middleware have been added; broader API/controller error coverage remains | Translate all backend and API errors with account/workspace locale |
@@ -132,3 +132,10 @@ This section records work performed after the original isolated-branch implement
 - The notification dropdown's text direction is now applied to an inner wrapper with both `dir` and `lang`, rather than passing unsupported attributes directly to the Radix dropdown content component.
 - Contract test updated accordingly. Exact-head formatter, tests, MySQL and security are pending/in progress; no full acceptance claimed.
 - Next: verify current GitHub Actions and continue remaining page-level translations and the broader 38-point UX roadmap.
+
+
+## Continuation log — command center descriptions — 2026-12-20
+
+- Source HEAD before this roadmap update: `fa07b23921a8a3e8163d5971d65db9ac62ada09b`.
+- Added translated descriptions for command-center groups 01–04 and shortcut entries 001–026 across fa/en/zh/fr/ru. Optional description keys now flow through the existing shortcut model; untranslated entries retain their Persian-only fallback rather than showing blank descriptions for other locales.
+- The existing workspace-navigation contract was extended to assert the added dictionary keys across all five locales. Exact-head CI is not yet recorded as passing in this log.
