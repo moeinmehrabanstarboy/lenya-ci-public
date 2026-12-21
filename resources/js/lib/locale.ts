@@ -1032,6 +1032,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'عبارت جست‌وجو، متن آزاد فرم‌ها، نشانی کامل صفحات و IP.',
         'privacy.notRecorded.ai':
             'محتوای آرگومان‌ها و نتایج خصوصی ابزارهای هوش مصنوعی.',
+'privacy.export.title': 'دریافت نسخه‌ای از داده‌های حساب',
+'privacy.export.description': 'یک فایل JSON از اطلاعات پایه حساب و تاریخچه عضویت‌های Tenant، فضای کاری و شعبه دریافت کنید. این خروجی شامل داده‌های مالی یا عملیاتی مشترک نیست.',
+'privacy.export.action': 'دریافت فایل داده‌های حساب',
+'privacy.export.scope': 'برای محافظت از دیگر اعضا، محتوای مکالمات AI، سوابق مشترک مالی و عملیاتی، جزئیات رویدادهای ممیزی و اطلاعات ورود یا بازیابی امنیتی در این خروجی قرار نمی‌گیرند.',
         'privacy.disableNotice':
             'با خاموش‌کردن این گزینه، رویدادهای تحلیلی قبلی همین حساب حذف می‌شوند و رویداد جدیدی برای آن ثبت نمی‌شود. اطلاعات عملیاتی فضای کاری، سوابق مالی، اشتراک‌ها و مکالمات شعله جزو این حذف نیستند.',
         'feedback.page.title': 'بازخورد محصول لنیا',
@@ -2708,6 +2712,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Search terms, free-form form text, full page URLs, and IP addresses.',
         'privacy.notRecorded.ai':
             'Private arguments and results from AI tools.',
+'privacy.export.title': 'Download a copy of your account data',
+'privacy.export.description': 'Download a JSON file containing your account details and Tenant, Workspace, and Branch membership history. Shared operational and financial records are not included.',
+'privacy.export.action': 'Download account data',
+'privacy.export.scope': 'To protect other members, this export excludes AI conversation content, shared financial and operational records, audit-event details, and sign-in or security recovery secrets.',
         'privacy.disableNotice':
             'When this option is turned off, existing analytics events for this account are deleted and no new events are recorded. Workspace operational data, financial records, subscriptions, and Flame conversations are not part of this deletion.',
         'feedback.page.title': 'Lenya product feedback',
@@ -4249,6 +4257,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.notRecorded.search':
             '搜索词、表单自由文本、完整页面地址和 IP 地址。',
         'privacy.notRecorded.ai': 'AI 工具的私人参数和结果。',
+'privacy.export.title': '下载账户数据副本',
+'privacy.export.description': '下载包含账户基本信息以及 Tenant、工作区和分支成员历史记录的 JSON 文件。不包含共享运营和财务记录。',
+'privacy.export.action': '下载账户数据',
+'privacy.export.scope': '为保护其他成员，此导出不包含 AI 对话内容、共享财务和运营记录、审计事件详情以及登录或安全恢复机密。',
         'privacy.disableNotice':
             '关闭此选项后，将删除此账户已有的分析事件，并停止记录新事件。工作区运营数据、财务记录、订阅和 Flame 对话不属于此次删除范围。',
         'feedback.page.title': 'Lenya 产品反馈',
@@ -5928,6 +5940,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Les termes recherchés, le texte libre des formulaires, les URL complètes et les adresses IP.',
         'privacy.notRecorded.ai':
             'Les arguments et résultats privés des outils d’intelligence artificielle.',
+'privacy.export.title': 'Télécharger une copie des données du compte',
+'privacy.export.description': 'Téléchargez un fichier JSON contenant les informations du compte et l’historique des adhésions au Tenant, aux espaces de travail et aux succursales. Les données opérationnelles et financières partagées sont exclues.',
+'privacy.export.action': 'Télécharger les données du compte',
+'privacy.export.scope': 'Pour protéger les autres membres, cet export exclut le contenu des conversations IA, les données financières et opérationnelles partagées, les détails des événements d’audit et les secrets de connexion ou de récupération.',
         'privacy.disableNotice':
             'La désactivation de cette option supprime les événements analytiques existants de ce compte et arrête tout nouvel enregistrement. Les données opérationnelles de l’espace, les données financières, les abonnements et les conversations Flame ne sont pas concernés.',
         'feedback.page.title': 'Retour sur le produit Lenya',
@@ -7659,6 +7675,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Поисковые запросы, свободный текст форм, полные URL страниц и IP-адреса.',
         'privacy.notRecorded.ai':
             'Приватные аргументы и результаты инструментов ИИ.',
+'privacy.export.title': 'Скачать копию данных аккаунта',
+'privacy.export.description': 'Скачайте JSON-файл с основными данными аккаунта и историей членства в Tenant, рабочих пространствах и филиалах. Общие операционные и финансовые записи не включаются.',
+'privacy.export.action': 'Скачать данные аккаунта',
+'privacy.export.scope': 'Для защиты других участников экспорт не включает содержимое AI-разговоров, общие финансовые и операционные записи, подробности аудита и секреты входа или восстановления доступа.',
         'privacy.disableNotice':
             'При выключении этой настройки существующие аналитические события аккаунта удаляются, а новые перестают записываться. Операционные данные рабочего пространства, финансовые записи, подписки и разговоры Flame не затрагиваются.',
         'feedback.page.title': 'Отзыв о продукте Lenya',
