@@ -801,6 +801,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             }
 
             if ($profileId === 'commercial.distribution' && $recordType === 'delivery_stop') {
+                $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-REF-001');
                 $run = $service->create($workspace, $branch, $owner, [
                     'record_type' => 'delivery_run',
                     'title' => 'سری ارسال مرجع آزمون',
@@ -1282,6 +1283,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
         $service = app(WorkspaceIndustryWorkflowService::class);
+        $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-001');
         $run = $service->create($workspace, $branch, $owner, [
             'record_type' => 'delivery_run',
             'title' => 'سری ارسال محدود',
@@ -1315,6 +1317,45 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->fail('A delivery stop must reference a registered run in the same branch.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('details.run_reference', $exception->errors());
+        }
+
+        $missingOrder = $stop;
+        $missingOrder['idempotency_key'] = 'industry-workflow.delivery-stop-missing-order.0001';
+        $missingOrder['details']['order_reference'] = 'ORDER-DOES-NOT-EXIST';
+
+        try {
+            $service->create($workspace, $branch, $owner, $missingOrder);
+            $this->fail('A delivery stop must link to a real sales order.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.order_reference', $exception->errors());
+        }
+
+        $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-DRAFT-001', 'draft');
+        $draftOrder = $stop;
+        $draftOrder['idempotency_key'] = 'industry-workflow.delivery-stop-draft-order.0001';
+        $draftOrder['details']['order_reference'] = 'ORDER-DRAFT-001';
+
+        try {
+            $service->create($workspace, $branch, $owner, $draftOrder);
+            $this->fail('A delivery stop cannot link to a draft sales order.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.order_reference', $exception->errors());
+        }
+
+        $linkedOtherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه سفارش دیگر',
+            'code' => 'DISTORDERBR02',
+        ]);
+        $this->createDistributionSalesOrder($tenant, $workspace, $linkedOtherBranch, $owner, 'ORDER-OTHER-BRANCH-001');
+        $foreignOrder = $stop;
+        $foreignOrder['idempotency_key'] = 'industry-workflow.delivery-stop-other-branch-order.0001';
+        $foreignOrder['details']['order_reference'] = 'ORDER-OTHER-BRANCH-001';
+
+        try {
+            $service->create($workspace, $branch, $owner, $foreignOrder);
+            $this->fail('A delivery stop cannot disclose or link to a sales order owned by another branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.order_reference', $exception->errors());
         }
 
         $outOfRange = $stop;
