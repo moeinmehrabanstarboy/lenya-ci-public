@@ -5117,6 +5117,127 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('completed', $completed->status);
     }
 
+
+    public function test_insurance_agency_settings_require_external_policy_and_claim_evidence(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.insurance_agency');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_policy_reference_before_activation' => true,
+            'require_documentation_before_claim_submission' => true,
+            'require_insurer_decision_before_claim_closure' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $policy = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'policy_record',
+            'title' => 'پرونده اداری بیمه‌نامه',
+            'idempotency_key' => 'industry-workflow.insurance-settings.policy.0001',
+            'details' => [
+                'insurer_name' => 'شرکت بیمه نمونه',
+                'policy_type' => 'بیمه‌نامه نمونه',
+                'effective_date' => '2027-01-01',
+                'expires_on' => '2027-12-31',
+            ],
+        ]);
+        $quoted = $service->transition(
+            $workspace, $branch, $policy, $owner, 'quoted', 1,
+            'industry-workflow.insurance-settings.policy-quoted.0001',
+        );
+        $awaitingDocuments = $service->transition(
+            $workspace, $branch, $quoted, $owner, 'awaiting_documents', 2,
+            'industry-workflow.insurance-settings.awaiting-documents.0001',
+        );
+        $issued = $service->transition(
+            $workspace, $branch, $awaitingDocuments, $owner, 'issued', 3,
+            'industry-workflow.insurance-settings.issued.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $issued, $owner, 'active', 4,
+                'industry-workflow.insurance-settings.missing-policy-reference.0001',
+            );
+            $this->fail('The configured external policy reference must block activation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.policy_reference', $exception->errors());
+        }
+
+        $withPolicyReference = $service->updateDetails(
+            $workspace, $branch, $issued, $owner,
+            ['policy_reference' => 'INSURER-POLICY-001'],
+            4, 'industry-workflow.insurance-settings.policy-reference.0001',
+        );
+        $activePolicy = $service->transition(
+            $workspace, $branch, $withPolicyReference, $owner, 'active', 5,
+            'industry-workflow.insurance-settings.active.0001',
+        );
+
+        $claim = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'claim_case',
+            'title' => 'پرونده اداری خسارت',
+            'idempotency_key' => 'industry-workflow.insurance-settings.claim.0001',
+            'details' => [
+                'claim_reference' => 'CLAIM-ADMIN-001',
+                'policy_reference' => 'INSURER-POLICY-001',
+                'reported_on' => '2027-06-15',
+                'claim_category' => 'property',
+            ],
+        ]);
+        $documentsPending = $service->transition(
+            $workspace, $branch, $claim, $owner, 'documents_pending', 1,
+            'industry-workflow.insurance-settings.claim-documents-pending.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $documentsPending, $owner, 'submitted_to_insurer', 2,
+                'industry-workflow.insurance-settings.missing-claim-documents.0001',
+            );
+            $this->fail('The configured documentation reference must block insurer submission.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.documentation_reference', $exception->errors());
+        }
+
+        $withDocuments = $service->updateDetails(
+            $workspace, $branch, $documentsPending, $owner,
+            ['documentation_reference' => 'CLAIM-DOCUMENTS-001'],
+            2, 'industry-workflow.insurance-settings.claim-documents.0001',
+        );
+        $submitted = $service->transition(
+            $workspace, $branch, $withDocuments, $owner, 'submitted_to_insurer', 3,
+            'industry-workflow.insurance-settings.submitted.0001',
+        );
+        $underReview = $service->transition(
+            $workspace, $branch, $submitted, $owner, 'under_review', 4,
+            'industry-workflow.insurance-settings.under-review.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $underReview, $owner, 'decision_recorded', 5,
+                'industry-workflow.insurance-settings.missing-insurer-decision.0001',
+            );
+            $this->fail('The external insurer decision reference must block decision recording.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.insurer_decision_reference', $exception->errors());
+        }
+
+        $withDecision = $service->updateDetails(
+            $workspace, $branch, $underReview, $owner,
+            ['insurer_decision_reference' => 'INSURER-DECISION-001'],
+            5, 'industry-workflow.insurance-settings.insurer-decision.0001',
+        );
+        $decisionRecorded = $service->transition(
+            $workspace, $branch, $withDecision, $owner, 'decision_recorded', 6,
+            'industry-workflow.insurance-settings.decision-recorded.0001',
+        );
+
+        $this->assertSame('decision_recorded', $decisionRecorded->status);
+        $this->assertSame('active', $activePolicy->status);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();

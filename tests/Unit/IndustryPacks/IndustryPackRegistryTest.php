@@ -752,4 +752,18 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_approval_reference_before_completion']);
     }
 
+
+    #[Test]
+    public function insurance_agency_profile_resolves_to_administrative_workflow_settings(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)->forProfile('commercial.insurance_agency');
+        $this->assertSame('1.23.0', $manifest->version());
+        $this->assertSame('insurance_agency.administration', $manifest->toArray()['settings_schema']);
+
+        $defaults = IndustryPackSettingsSchemaRegistry::defaults('insurance_agency.administration');
+        $this->assertFalse($defaults['require_policy_reference_before_activation']);
+        $this->assertFalse($defaults['require_documentation_before_claim_submission']);
+        $this->assertFalse($defaults['require_insurer_decision_before_claim_closure']);
+    }
+
 }

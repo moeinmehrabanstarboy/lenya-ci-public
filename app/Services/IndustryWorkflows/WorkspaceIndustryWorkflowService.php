@@ -1793,6 +1793,37 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($item->domain_key === 'insurance_agency') {
+            $requiredFields = match ([$item->record_type, $toStatus]) {
+                ['policy_record', 'active'] => [
+                    'require_policy_reference_before_activation' => 'policy_reference',
+                ],
+                ['claim_case', 'submitted_to_insurer'] => [
+                    'require_documentation_before_claim_submission' => 'documentation_reference',
+                ],
+                ['claim_case', 'decision_recorded'] => [
+                    'require_insurer_decision_before_claim_closure' => 'insurer_decision_reference',
+                ],
+                default => [],
+            };
+
+            foreach ($requiredFields as $setting => $field) {
+                if (
+                    ($settings[$setting] ?? false) === true
+                    && trim((string) ($details[$field] ?? '')) === ''
+                ) {
+                    $labels = [
+                        'policy_reference' => 'شناسه بیمه‌نامه صادرشده',
+                        'documentation_reference' => 'مرجع مستندات پرونده',
+                        'insurer_decision_reference' => 'مرجع تصمیم بیمه‌گر',
+                    ];
+                    throw ValidationException::withMessages([
+                        'details.'.$field => 'طبق تنظیمات اداری نمایندگی، ثبت '.$labels[$field].' برای عبور از این مرحله الزامی است.',
+                    ]);
+                }
+            }
+        }
+
         if ($item->domain_key === 'contracting_projects' && $item->record_type === 'contract_record') {
             $requiredFields = match ($toStatus) {
                 'approved' => [

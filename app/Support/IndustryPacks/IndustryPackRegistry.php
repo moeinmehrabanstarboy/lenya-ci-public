@@ -53,6 +53,7 @@ final class IndustryPackRegistry
                 'catering_service' => 'catering_service.operations',
                 'general_manufacturing' => 'general_manufacturing.production',
                 'contracting_projects' => 'contracting_projects.workflow',
+                'insurance_agency' => 'insurance_agency.administration',
                 default => in_array('rental', $modules, true)
                     ? 'rental.operations'
                     : 'workspace.reporting_preferences',
