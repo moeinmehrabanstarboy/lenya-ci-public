@@ -5,6 +5,7 @@ import type { HTMLAttributes } from 'react';
 import type { Appearance } from '@/hooks/use-appearance';
 import { useAppearance } from '@/hooks/use-appearance';
 import { normalizeLocale, translate } from '@/lib/locale';
+import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
 import { cn } from '@/lib/utils';
 
 type LocaleProps = {
@@ -52,7 +53,11 @@ export default function AppearanceToggleTab({
                     key={value}
                     type="button"
                     aria-pressed={appearance === value}
-                    onClick={() => updateAppearance(value)}
+                    onClick={() => {
+                        if (appearance === value) return;
+                        updateAppearance(value);
+                        void markOnboardingStepCompleted('appearance');
+                    }}
                     className={cn(
                         'lenya-appearance-tab flex min-h-11 items-center gap-2 rounded-lg px-3.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                         appearance === value
