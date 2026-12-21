@@ -59,6 +59,17 @@ class HospitalityService
         bool $write = false,
     ): array {
         $tenant = $this->currentTenant->require();
+
+        $tenantMembershipIsActive = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $tenantMembershipIsActive) {
+            throw new AuthorizationException('عضویت فعال در Tenant برای عملیات اقامتگاه لازم است.');
+        }
+
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId);
@@ -165,6 +176,17 @@ class HospitalityService
     private function accessibleBranches(int $workspaceId, User $actor)
     {
         $tenant = $this->currentTenant->require();
+
+        $tenantMembershipIsActive = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $tenantMembershipIsActive) {
+            throw new AuthorizationException('عضویت فعال در Tenant برای مشاهده شعب اقامتگاه لازم است.');
+        }
+
         $workspace = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId)
