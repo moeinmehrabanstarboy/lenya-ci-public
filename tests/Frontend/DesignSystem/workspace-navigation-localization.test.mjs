@@ -33,7 +33,10 @@ void test('all workspace shortcut and group titles exist in all supported locale
     );
     assert.match(topNav, /title: translate\(locale, titleKey\)/);
     assert.match(topNav, /descriptionKey\?: string/);
-    assert.match(topNav, /description: descriptionKey[\s\S]*?translate\(locale, descriptionKey\)/);
+    assert.match(
+        topNav,
+        /description: descriptionKey[\s\S]*?translate\(locale, descriptionKey\)/,
+    );
     assert.match(
         topNav,
         /businessType === 'cafe'[\s\S]*?workspace\.group\.cafe\.title/,
