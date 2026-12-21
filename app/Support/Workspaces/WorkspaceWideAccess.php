@@ -38,7 +38,7 @@ final class WorkspaceWideAccess
             $assignmentQuery->lockForUpdate();
         }
 
-        $hasActiveBranchAssignment = $assignmentQuery->exists();
+        $hasActiveBranchAssignment = $assignmentQuery->first() !== null;
 
         if ($hasActiveBranchAssignment) {
             throw new AuthorizationException(
