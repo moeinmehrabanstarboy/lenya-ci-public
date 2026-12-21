@@ -205,6 +205,7 @@ class WorkspaceArchiveLifecycleTest extends TestCase
     public function test_disabled_account_cannot_restore_workspace_through_direct_service_invocation(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
         app(\App\Services\Workspaces\ArchiveBusinessWorkspace::class)->execute($workspace, $owner);
 
         $owner->forceFill(['disabled_at' => now()])->save();
@@ -216,6 +217,7 @@ class WorkspaceArchiveLifecycleTest extends TestCase
     public function test_suspended_tenant_member_cannot_restore_workspace_through_direct_service_invocation(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
         app(\App\Services\Workspaces\ArchiveBusinessWorkspace::class)->execute($workspace, $owner);
 
         DB::table('tenant_user')
