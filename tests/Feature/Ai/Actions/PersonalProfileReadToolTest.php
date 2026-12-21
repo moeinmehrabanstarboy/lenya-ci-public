@@ -9,6 +9,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -119,4 +120,27 @@ final class PersonalProfileReadToolTest extends TestCase
             'conversation_scope' => 'private',
         ]);
     }
+
+    public function test_private_profile_read_rejects_a_disabled_account_even_with_a_stale_trusted_user_model(): void
+    {
+        $owner = User::factory()->create(['name' => 'Disabled profile owner']);
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+        $provider = app(PersonalProfileReadToolProvider::class);
+        $context = [
+            'user' => $staleOwner,
+            'user_id' => (int) $staleOwner->getKey(),
+            'conversation_scope' => 'private',
+        ];
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertSame([], $provider->definitions($context));
+
+        $this->expectException(AuthorizationException::class);
+        $provider->preview('personal.profile.summary.read', [], $context);
+    }
+
+
 }
