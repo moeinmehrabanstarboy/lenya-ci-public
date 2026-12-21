@@ -832,7 +832,10 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'loyalty',
                 title: translate(locale, 'workspace.group.10.title'),
-                description: translate(locale, 'workspace.group.10.description'),
+                description: translate(
+                    locale,
+                    'workspace.group.10.description',
+                ),
                 items: [
                     shortcut(
                         locale,
@@ -840,7 +843,7 @@ export function buildShortcutGroups(
                         'مدیریت برنامه وفاداری، اعضا، سطوح و کمپین‌ها',
                         workspaceBase + '/loyalty',
                         Users,
-                    
+
                         '',
                         'workspace.item.060.description',
                     ),
@@ -856,7 +859,7 @@ export function buildShortcutGroups(
                     'پرسنل، قراردادها و چرخه حقوق',
                     workspaceBase + '/payroll',
                     Wallet,
-                
+
                     '',
                     'workspace.item.061.description',
                 ),
@@ -866,7 +869,7 @@ export function buildShortcutGroups(
                     'اقلام پایه، مزایا و کسورات حقوق',
                     workspaceBase + '/payroll/components',
                     ClipboardList,
-                
+
                     '',
                     'workspace.item.062.description',
                 ),
@@ -876,7 +879,7 @@ export function buildShortcutGroups(
                     'ورود و مرور کارکرد و حضور پرسنل',
                     workspaceBase + '/payroll/time-entries',
                     CalendarDays,
-                
+
                     '',
                     'workspace.item.063.description',
                 ),
@@ -890,7 +893,7 @@ export function buildShortcutGroups(
                         'گزارش محاسبات و مبالغ حقوق',
                         workspaceBase + '/payroll/reports',
                         BarChart3,
-                    
+
                         '',
                         'workspace.item.064.description',
                     ),
@@ -900,7 +903,7 @@ export function buildShortcutGroups(
                         'بازبینی اصلاحات و تعدیلات حقوق',
                         workspaceBase + '/payroll/corrections',
                         Activity,
-                    
+
                         '',
                         'workspace.item.065.description',
                     ),
@@ -918,7 +921,7 @@ export function buildShortcutGroups(
                         'سوابق و تغییرات قراردادهای پرسنل',
                         workspaceBase + '/payroll/contract-revisions',
                         FileText,
-                    
+
                         '',
                         'workspace.item.066.description',
                     ),
@@ -928,7 +931,10 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'payroll',
                 title: translate(locale, 'workspace.group.11.title'),
-                description: translate(locale, 'workspace.group.11.description'),
+                description: translate(
+                    locale,
+                    'workspace.group.11.description',
+                ),
                 items: payrollItems,
             });
         }
@@ -968,7 +974,7 @@ export function buildShortcutGroups(
                                   'مدیریت دسته‌ها و آیتم‌های منو',
                                   branchBase + '/restaurant/menu',
                                   ClipboardList,
-                              
+
                                   '',
                                   'workspace.item.067.description',
                               ),
@@ -978,7 +984,7 @@ export function buildShortcutGroups(
                                   'نمای سالن، میزها و وضعیت سرویس',
                                   branchBase + '/restaurant/floor',
                                   Utensils,
-                              
+
                                   '',
                                   'workspace.item.068.description',
                               ),
@@ -988,7 +994,7 @@ export function buildShortcutGroups(
                                   'صورتحساب میزها و تسویه سفارش‌ها',
                                   branchBase + '/restaurant/billing',
                                   CreditCard,
-                              
+
                                   '',
                                   'workspace.item.069.description',
                               ),
@@ -998,7 +1004,7 @@ export function buildShortcutGroups(
                                   'سفارش‌های در حال آماده‌سازی',
                                   branchBase + '/restaurant/kitchen/queue',
                                   Activity,
-                              
+
                                   '',
                                   'workspace.item.070.description',
                               ),
@@ -1008,7 +1014,7 @@ export function buildShortcutGroups(
                                   'پیگیری سفارش‌های ثبت‌شده',
                                   branchBase + '/restaurant/orders',
                                   ShoppingBag,
-                              
+
                                   '',
                                   'workspace.item.071.description',
                               ),
@@ -1018,7 +1024,7 @@ export function buildShortcutGroups(
                                   'مدیریت رزروها و درخواست‌های مشتریان',
                                   branchBase + '/restaurant/reservations',
                                   CalendarDays,
-                              
+
                                   '',
                                   'workspace.item.072.description',
                               ),
@@ -1028,7 +1034,7 @@ export function buildShortcutGroups(
                                   'عملکرد فروش و عملیات رستوران',
                                   branchBase + '/restaurant/reports',
                                   BarChart3,
-                              
+
                                   '',
                                   'workspace.item.073.description',
                               ),
@@ -1042,7 +1048,10 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'gaming',
                 title: translate(locale, 'workspace.group.12.title'),
-                description: translate(locale, 'workspace.group.gaming.description'),
+                description: translate(
+                    locale,
+                    'workspace.group.gaming.description',
+                ),
                 items: [
                     shortcut(
                         locale,
@@ -1050,7 +1059,7 @@ export function buildShortcutGroups(
                         'ورود به محیط تخصصی مدیریت گیم‌سنتر',
                         workspaceBase + '/gaming',
                         Gamepad2,
-                    
+
                         '',
                         'workspace.item.074.description',
                     ),
@@ -1062,7 +1071,7 @@ export function buildShortcutGroups(
                                   'مدیریت نشست‌های فعال و پایان‌یافته',
                                   branchBase + '/gaming/sessions',
                                   Gamepad2,
-                              
+
                                   '',
                                   'workspace.item.075.description',
                               ),
@@ -1072,7 +1081,7 @@ export function buildShortcutGroups(
                                   'وضعیت و مدیریت ایستگاه‌های بازی',
                                   branchBase + '/gaming/stations',
                                   Boxes,
-                              
+
                                   '',
                                   'workspace.item.076.description',
                               ),
@@ -1082,7 +1091,7 @@ export function buildShortcutGroups(
                                   'تنظیم تعرفه و بسته‌های زمانی',
                                   branchBase + '/gaming/tariffs',
                                   CreditCard,
-                              
+
                                   '',
                                   'workspace.item.077.description',
                               ),
@@ -1092,7 +1101,7 @@ export function buildShortcutGroups(
                                   'مدیریت رزرو ایستگاه‌ها',
                                   branchBase + '/gaming/reservations',
                                   CalendarDays,
-                              
+
                                   '',
                                   'workspace.item.078.description',
                               ),
@@ -1102,7 +1111,7 @@ export function buildShortcutGroups(
                                   'مدیریت مشتریان در صف',
                                   branchBase + '/gaming/waitlist',
                                   Users,
-                              
+
                                   '',
                                   'workspace.item.079.description',
                               ),
@@ -1112,7 +1121,7 @@ export function buildShortcutGroups(
                                   'تحلیل نشست‌ها و عملکرد ایستگاه‌ها',
                                   branchBase + '/gaming/reports',
                                   BarChart3,
-                              
+
                                   '',
                                   'workspace.item.080.description',
                               ),
