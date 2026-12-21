@@ -192,9 +192,7 @@ export default function DataExchangeIndex({
     function focusFirstInvalid(formId: string): void {
         window.requestAnimationFrame(() => {
             document
-                .querySelector<HTMLElement>(
-                    `#${formId} [aria-invalid="true"]`,
-                )
+                .querySelector<HTMLElement>(`#${formId} [aria-invalid="true"]`)
                 ?.focus();
         });
     }
@@ -311,14 +309,23 @@ export default function DataExchangeIndex({
                                 required
                                 value={form.data.resource_key}
                                 onChange={(event) => {
-                                    form.setData('resource_key', event.target.value);
+                                    form.setData(
+                                        'resource_key',
+                                        event.target.value,
+                                    );
                                     form.clearErrors('resource_key');
-                                    importValidation.clearFieldError('resource_key');
+                                    importValidation.clearFieldError(
+                                        'resource_key',
+                                    );
                                 }}
-                                onBlur={() => importValidation.validateField('resource_key')}
+                                onBlur={() =>
+                                    importValidation.validateField(
+                                        'resource_key',
+                                    )
+                                }
                                 aria-invalid={Boolean(
                                     form.errors.resource_key ??
-                                        importValidation.errors.resource_key,
+                                    importValidation.errors.resource_key,
                                 )}
                                 aria-describedby={
                                     form.errors.resource_key ||
@@ -362,11 +369,14 @@ export default function DataExchangeIndex({
                                     const fileError = selectedFile
                                         ? getImportFileError(selectedFile)
                                         : null;
-                                    if (fileError) form.setError('file', fileError);
+                                    if (fileError)
+                                        form.setError('file', fileError);
                                 }}
                                 aria-invalid={Boolean(form.errors.file)}
                                 aria-describedby={
-                                    form.errors.file ? 'import-file-error' : undefined
+                                    form.errors.file
+                                        ? 'import-file-error'
+                                        : undefined
                                 }
                             />
                             <p className="mt-1 text-xs text-muted-foreground">
