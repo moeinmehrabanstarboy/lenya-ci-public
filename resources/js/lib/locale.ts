@@ -538,7 +538,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.transferType': 'نوع انتقال',
         'cheques.validation.numberOrder': 'شماره پایانی باید بزرگ‌تر یا مساوی شماره آغازین باشد.',
         'cheques.validation.numberFormat': 'شماره چک فقط می‌تواند شامل حروف انگلیسی، رقم و خط تیره باشد.',
-        'cheques.validation.currency': 'کد ارز باید دقیقاً سه حرف بزرگ انگلیسی باشد.'
+        'cheques.validation.currency': 'کد ارز باید دقیقاً سه حرف بزرگ انگلیسی باشد.',
         'branchTransfers.field.destinationBranch': 'شعبه مقصد',
         'branchTransfers.field.reason': 'علت انتقال',
         'branchTransfers.field.notes': 'توضیحات تکمیلی',
@@ -2265,7 +2265,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.transferType': 'Transfer type',
         'cheques.validation.numberOrder': 'The last number must be greater than or equal to the first number.',
         'cheques.validation.numberFormat': 'Cheque number may contain only English letters, digits and hyphens.',
-        'cheques.validation.currency': 'Currency code must be exactly three uppercase English letters.'
+        'cheques.validation.currency': 'Currency code must be exactly three uppercase English letters.',
         'branchTransfers.field.destinationBranch': 'Destination branch',
         'branchTransfers.field.reason': 'Transfer reason',
         'branchTransfers.field.notes': 'Additional notes',
@@ -4054,7 +4054,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.transferType': '转移类型',
         'cheques.validation.numberOrder': '结束号码必须大于或等于起始号码。',
         'cheques.validation.numberFormat': '支票号码只能包含英文字母、数字和连字符。',
-        'cheques.validation.currency': '货币代码必须恰好为三个大写英文字母。'
+        'cheques.validation.currency': '货币代码必须恰好为三个大写英文字母。',
         'branchTransfers.field.destinationBranch': '目标分支',
         'branchTransfers.field.reason': '转移原因',
         'branchTransfers.field.notes': '补充说明',
@@ -5671,7 +5671,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.transferType': 'Type de transfert',
         'cheques.validation.numberOrder': 'Le dernier numéro doit être supérieur ou égal au premier.',
         'cheques.validation.numberFormat': 'Le numéro du chèque ne peut contenir que des lettres anglaises, des chiffres et des tirets.',
-        'cheques.validation.currency': 'Le code devise doit comporter exactement trois lettres anglaises majuscules.'
+        'cheques.validation.currency': 'Le code devise doit comporter exactement trois lettres anglaises majuscules.',
         'branchTransfers.field.destinationBranch': 'Agence de destination',
         'branchTransfers.field.reason': 'Motif du transfert',
         'branchTransfers.field.notes': 'Notes complémentaires',
@@ -7529,7 +7529,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'cheques.field.transferType': 'Тип передачи',
         'cheques.validation.numberOrder': 'Последний номер должен быть больше или равен первому.',
         'cheques.validation.numberFormat': 'Номер чека может содержать только английские буквы, цифры и дефисы.',
-        'cheques.validation.currency': 'Код валюты должен состоять ровно из трёх заглавных английских букв.'
+        'cheques.validation.currency': 'Код валюты должен состоять ровно из трёх заглавных английских букв.',
         'branchTransfers.field.destinationBranch': 'Филиал назначения',
         'branchTransfers.field.reason': 'Причина перемещения',
         'branchTransfers.field.notes': 'Дополнительные примечания',
