@@ -169,6 +169,12 @@ export default function WorkspaceFinancialAccounts({
         form.setData(field, value);
         form.clearErrors(field);
         accountValidation.clearFieldError(field);
+
+        if (field === 'type' || field === 'currency') {
+            form.setData('shared_account_id', '');
+            form.clearErrors('shared_account_id');
+            accountValidation.clearFieldError('shared_account_id');
+        }
     }
 
     function startEditing(account: Account) {
