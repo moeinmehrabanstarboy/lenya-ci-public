@@ -1789,3 +1789,24 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No tests, formatter/static analysis, frontend build, database migration/reapply, security/dependency audit, browser or WAMP acceptance were run. Consolidated exact-head validation remains deferred to the final stage.
 - No changes to `development` or `main`; no merge, rebase, cherry-pick, force update or PR merge. PR #174 remains open Draft and unmerged; the branch remains a separate future Lenya development option.
 - Next: define the source-backed order-line quantity/unit reconciliation contract and idempotent partial-delivery/return semantics before implementation. Keep collection/payment behavior and any stock/ledger action outside Distribution until the Store/Sales owning contract is verified.
+
+
+## Distribution quantity integrity and Store read-surface isolation — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before these checkpoint updates: \`d6a3dde6fe732edd54d0b55ebb60b21ff0b586ec\`.
+- Observed \`development\` = \`ebba2e586178403a533cd96456caae472c204807\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was changed. Feature branch comparison: 1,125 ahead / 2,505 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`.
+- Distribution \`quantity_delivered\` and \`quantity_returned\` now validate to non-negative values with at most four fractional places. \`IndustryWorkflowCatalog::normalizeDetails\` preserves these as exact decimal strings rather than float-casting them. \`WorkspaceIndustryWorkflowService\` enforces a positive return requires a delivered quantity and that returned quantity cannot exceed delivered quantity, on create and update. This remains an aggregate operational quantity; no order-line completion, stock adjustment or ledger posting is inferred.
+- Tests authored in \`WorkspaceIndustryWorkflowTest.php\`: exact four-decimal normalization, reject more than four fractional digits, reject positive return without delivery amount, reject return > delivered on update, and assert rejected update does not advance revision. Not executed.
+- Distribution Store read boundary now includes reads as well as writes:
+  - \`definition()\` omits sales order reference fields from delivery-stop and delivery-run schemas for members without \`store.view\`.
+  - Page item details and editable detail payloads redact \`order_reference\` / \`order_references\`; event changed-field labels are also filtered.
+  - Recent-run linked/unlinked order counters and manifest status/counts are null for workflow-only viewers. Ordinary run/stop statuses and generic reports remain available.
+  - CSV report field allowlists omit the same Store-linked reference fields when the caller lacks Store view.
+  - Store-view remains required for link create/update/transition and run dispatch.
+- Regression \`test_distribution_order_link_requires_store_view_permission_in_addition_to_workflow_management\` now also asserts that workflow-only access preserves basic workflow reports, hides sales order fields from schemas/rows/export, and suppresses recent linked-order/manifest counters. Not executed.
+- Updated docs: \`INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md\`, \`FEATURE-GAP-MATRIX.md\`, \`ACCEPTANCE-MATRIX.md\`, \`IMPLEMENTATION-ROADMAP.md\`.
+- Files changed since the preceding checkpoint: \`IndustryWorkflowCatalog.php\`, \`WorkspaceIndustryWorkflowService.php\`, \`WorkspaceIndustryWorkflowTest.php\` and the four documentation files above.
+- No tests, format/static analysis, frontend build, database validation, security/dependency audit, browser or WAMP acceptance were run. Consolidated validation remains deferred until implementation closure.
+- Next: continue source-backed order-line allocation only after the existing sales-item quantity/unit and return contracts are verified. Keep Store/Sales as sole owner of stock, receivables, cash and ledger. Then continue Rental/Fixed Asset reporting/import-export gaps.
+- No changes to \`development\` or \`main\`; no merge, rebase, cherry-pick, force update or PR merge. PR #174 remains open Draft/unmerged.
