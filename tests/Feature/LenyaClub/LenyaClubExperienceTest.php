@@ -307,4 +307,21 @@ class LenyaClubExperienceTest extends TestCase
             ->update(['description' => 'ویرایش مستقیم']);
     }
 
+    public function test_disabled_account_cannot_receive_club_xp(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(LenyaClubExperienceService::class)->award(
+            $user,
+            50,
+            'test:xp:disabled-user',
+            'test',
+            null,
+            'پاداش برای حساب غیرفعال',
+        );
+    }
+
+
 }
