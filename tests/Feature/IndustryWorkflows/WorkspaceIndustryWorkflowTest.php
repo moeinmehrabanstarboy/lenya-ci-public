@@ -6250,6 +6250,16 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ['wood_mdf', 'production_job'],
             ['stone_processing', 'stone_job'],
             ['currency_exchange', 'exchange_service_case'],
+            ['beauty_clinic', 'appointment'],
+            ['beauty_clinic', 'service_package'],
+            ['print_service', 'print_job'],
+            ['hvac_service', 'service_order'],
+            ['catering_service', 'catering_order'],
+            ['general_manufacturing', 'production_job'],
+            ['car_wash', 'service_order'],
+            ['car_wash', 'wash_membership'],
+            ['after_sales', 'support_case'],
+            ['contracting_projects', 'contract_record'],
         ] as [$domain, $recordType]) {
             $this->assertNotEmpty(
                 IndustryWorkflowCatalog::reportExportFields($domain, $recordType),
