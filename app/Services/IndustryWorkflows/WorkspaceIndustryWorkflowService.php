@@ -863,6 +863,27 @@ final class WorkspaceIndustryWorkflowService
         }
 
         if ($domain === 'insurance_agency' && $recordType === 'claim_case') {
+            $claimReference = trim((string) ($details['claim_reference'] ?? ''));
+            $duplicateClaim = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'insurance_agency')
+                ->where('record_type', 'claim_case')
+                ->where('details->claim_reference', $claimReference)
+                ->when(
+                    $excludeItemId !== null,
+                    static fn ($query) => $query->where('id', '<>', $excludeItemId),
+                )
+                ->lockForUpdate()
+                ->exists();
+
+            if ($claimReference !== '' && $duplicateClaim) {
+                throw ValidationException::withMessages([
+                    'details.claim_reference' => 'شناسه پرونده خسارت در این شعبه قبلاً ثبت شده است.',
+                ]);
+            }
+
             $policyReference = trim((string) ($details['policy_reference'] ?? ''));
             $policy = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -967,16 +988,19 @@ final class WorkspaceIndustryWorkflowService
         IndustryWorkflowItem $item,
         string $toStatus,
     ): void {
-        if ($item->domain_key !== 'auto_service' || $item->record_type !== 'service_order') {
-            return;
-        }
-
         $details = $item->details ?? [];
-        $requiredByStatus = match ($toStatus) {
-            'estimate_pending' => ['inspection_summary', 'estimate_reference'],
-            'approved' => ['estimate_reference', 'customer_approval_reference'],
-            'in_service' => ['technician', 'customer_approval_reference'],
-            'quality_check' => ['labor_summary', 'technician'],
+        $requiredByStatus = match ([$item->domain_key, $item->record_type, $toStatus]) {
+            ['auto_service', 'service_order', 'estimate_pending'] => ['inspection_summary', 'estimate_reference'],
+            ['auto_service', 'service_order', 'approved'] => ['estimate_reference', 'customer_approval_reference'],
+            ['auto_service', 'service_order', 'in_service'] => ['technician', 'customer_approval_reference'],
+            ['auto_service', 'service_order', 'quality_check'] => ['labor_summary', 'technician'],
+            ['bakery_grains', 'production_batch', 'produced'] => ['actual_quantity', 'waste_quantity', 'production_lot', 'production_date'],
+            ['bakery_grains', 'production_batch', 'released'] => ['quality_check_reference', 'production_lot', 'production_date'],
+            ['bakery_grains', 'production_batch', 'sold'] => ['sale_reference'],
+            ['recycling', 'material_lot', 'weighed'] => ['weigh_ticket_reference'],
+            ['recycling', 'material_lot', 'graded'] => ['quality_grade'],
+            ['recycling', 'material_lot', 'priced'] => ['agreed_rate'],
+            ['recycling', 'material_lot', 'settled'] => ['settlement_reference', 'settled_on'],
             default => [],
         };
 
