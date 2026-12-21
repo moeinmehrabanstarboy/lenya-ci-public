@@ -4980,3 +4980,30 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Known remaining work: conduct a complete repository-wide sweep for direct Intl.DateTimeFormat('fa-IR'), toLocaleDateString('fa-IR'), and other hard-coded Persian-only date displays that bypass the shared date formatter. Replace only date/date-time display sites (not Persian number formatting or Tehran business-day calculations). Add focused coverage where these direct call sites remain. Also review monthly reports and dashboard summaries beyond User Activity for locale-aware month boundaries.
 - No local WAMP/browser visual acceptance has been run. main remains unchanged at 0339f608ea3055254128e7008210a1311838a14d. Do not merge any branch or pull request without explicit permission.
 - Exact next action: finish the hard-coded display sweep and monthly backend aggregation review, run exact-head frontend contracts/build, PHP formatting, SQLite/MySQL tests, security audit and then update this checkpoint with actual outcomes.
+
+
+## UX mission continuation — five-locale reporting audit — 2026-12-20
+
+- Active branch: `development`. This continuation follows the owner's clarification that this mission is being worked directly on `development`; no feature branch was changed or merged in this step.
+- Development HEAD before this continuation: `1991ba90eaf5645b602fab29417e3b86941f4417`.
+- Implementation commit: `48aad2b337e40e5eb0607217a13fdd7353b08961` — `test(personal-finance): cover locale-aware monthly reporting`.
+- Main was re-read at `0339f608ea3055254128e7008210a1311838a14d`; no main operation was performed.
+- Reviewed the current implementation rather than relying solely on historical checkpoint statements:
+  - `LocaleCalendar` already selects Solar Hijri month bounds for `fa` and Gregorian month bounds for `en`, `zh`, `fr`, and `ru`.
+  - Personal finance report filtering and current-month defaults use `LocaleCalendar` in `PersonalFinanceReportController`.
+  - Monthly ledger aggregation in `BuildPersonalFinanceReport` uses locale-specific month bounds and exclusive timezone-aware periods.
+  - Personal Finance dashboard period defaults use `LocaleCalendar`.
+  - Report month labels use translated Solar Hijri month names for Persian and locale-aware Gregorian labels for the other four languages.
+  - Goals use the shared `formatLocaleDate`; Calendar uses explicit locale-specific month/date handling; Transactions and Recurring use the shared legacy formatters which now read the active HTML language.
+  - Existing unit/frontend coverage already exercises the five-locale calendar and date-display policy.
+- Change in this continuation:
+  - `tests/Feature/PersonalFinance/PersonalFinanceReportTest.php`: replaced the English-only monthly boundary test with a five-locale integration test. The same March 31 and April 1 ledger entries must aggregate into one Solar Hijri month (`1405-01`) for Persian, and two Gregorian months (`2026-03`, `2026-04`) for English, Chinese, French and Russian.
+- Validation on exact implementation HEAD `48aad2b337e40e5eb0607217a13fdd7353b08961`:
+  - Security/dependency audit run `50726480966`: SUCCESS.
+  - Tests run `50726481005`: pending at checkpoint time; job list not yet returned.
+  - Operations MySQL 8.4 run `50726480983`: in progress; container initialization underway, application migrations/full suite/rollback-reapply not yet reported.
+  - Local tests, formatter and build were not run in this environment. A direct clone attempt failed because this execution environment could not resolve `github.com`; this is not a passing test result.
+  - No visual WAMP/browser acceptance was performed.
+- Global date audit status: the reviewed Personal Finance reporting/calendar surfaces are locale-aware; a complete repository-wide sweep of every page and report surface is still outstanding. Do not mark the global date audit complete yet.
+- Mission status remains approximately 15–20% by implementation breadth as previously assessed; this is not a test percentage. Major systems still outstanding include shared drag/drop/layout builder, bulk actions, product-wide Undo/Redo, complete search/pinning/feature discovery and adoption analytics, smart forms across all pages, agentic workflows, notification center completion, collaboration, privacy controls, full localization, mobile/offline/performance acceptance, learning center, and complete WCAG 2.2 AA verification.
+- Next action: collect terminal results for runs `50726481005` and `50726480983`; correct only failures evidenced by their logs. Then continue the repository-wide date-display audit and remaining mission work from the next incomplete subsystem. Preserve `main`; no PR or merge is authorized by this continuation.
