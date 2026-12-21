@@ -5556,6 +5556,47 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(7, (int) $active->revision);
     }
 
+    public function test_industry_workflow_report_summarizes_exact_quantities_by_record_type_and_unit(): void
+    {
+        [$owner, , $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        $first = $this->autoServiceCaseData('industry-workflow.report.quantity.0001');
+        $first['quantity'] = '2.5000';
+        $first['unit'] = 'ساعت';
+        $first['amount'] = '900000.0000';
+        $first['currency'] = 'EUR';
+        $service->create($workspace, $branch, $owner, $first);
+
+        $second = $this->autoServiceCaseData('industry-workflow.report.quantity.0002');
+        $second['quantity'] = '1.2500';
+        $second['unit'] = 'ساعت';
+        $second['amount'] = '1200000.0000';
+        $second['currency'] = 'EUR';
+        $service->create($workspace, $branch, $owner, $second);
+
+        $third = $this->autoServiceCaseData('industry-workflow.report.quantity.0003');
+        $third['quantity'] = '4.0000';
+        $third['unit'] = 'قطعه';
+        $third['amount'] = '350000.0000';
+        $third['currency'] = 'EUR';
+        $service->create($workspace, $branch, $owner, $third);
+
+        $report = $service->reportData($workspace, $branch, $owner);
+        $totals = collect($report['summary']['quantityTotals']);
+
+        $hours = $totals->firstWhere('unit', 'ساعت');
+        $pieces = $totals->firstWhere('unit', 'قطعه');
+
+        $this->assertCount(2, $totals);
+        $this->assertSame('3.7500', $hours['totalQuantity']);
+        $this->assertSame(2, $hours['records']);
+        $this->assertSame('4.0000', $pieces['totalQuantity']);
+        $this->assertSame(1, $pieces['records']);
+        $this->assertArrayNotHasKey('amount', $report['summary']);
+        $this->assertArrayNotHasKey('currency', $report['summary']);
+    }
+
     public function test_industry_workflow_csv_exports_domain_allowlisted_details_without_personal_or_free_text_fields(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
