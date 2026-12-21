@@ -1075,3 +1075,36 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 4. Review every write route for deny-by-default role/branch enforcement and carry out WAMP/browser RTL, responsive, keyboard and accessibility acceptance.
 5. Continue source/kit research and specify inventory/ledger/provider handoffs; do not claim integrations until implemented and tested.
 6. Keep PR #174 Draft. No rebase or merge until an explicit, reviewed integration decision is authorized by the owner.
+
+
+## Integration into development — 2026-12-21 (UTC)
+
+### Current Git position
+- Integrated directly into `development` by `0c078014bd8218f00800353e0db1ee912d19dbf8`, parent `126551c36b40214f57fa58be674f9f0be81f5fa0`.
+- Source branch at the time: `feature/lenya-industry-pack-platform` @ `68b5966d392f3fa2d884e38c26e197e67bfe078a`.
+- 118 feature-diff paths were integrated (82 new, 36 modified). Nine overlapping files were reconciled without replacing concurrent Development-only changes. Two additional existing Development support files were updated for localized workspace navigation/contract coverage.
+- Checkpoint preparation HEAD on `development`: `f3edd7b36cd078baa3518f8aa5449664575be539`. Parallel localization and formatting commits were retained.
+- Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #174 remains open, Draft, unmerged; it points at a stale base SHA and must not be blindly merged.
+
+### Integrated V1 capabilities
+- Versioned server-owned Industry Pack manifests, registry and contribution catalogue; install/upgrade/disable/reactivation events; legacy Workspace adoption; entitlement/permission integration; server-validated optional module selection.
+- Catalogue: 72 selectable profiles plus `commercial.legacy`; 65 profiles bind to 23 server-owned workflow domains. Holoo APEX category mapping is documented separately and does not imply bespoke engine or vendor parity for every category.
+- Workspace branding with tenant/workspace-scoped brand metadata, validated private logo assets, storage quota/audit controls and private streaming.
+- Fixed Asset V1 register, update, branch transfer, status lifecycle/disposal, authorization and immutable event history. Depreciation and automatic journals remain excluded pending approved policy.
+- Procurement V1 requisitions/revisions, stock snapshots, sequential approval, requester self-approval denial, supplier quote evaluation/validity/currency/line matching, budget commitment holds/releases, atomic PO conversion, partial receipts and payable reconciliation with variance/idempotency controls.
+- Rental Goods V1 assets, bookings/contracts, active overlap prevention, handover/return, settlement, deposit refund, ledger/idempotency controls and branch isolation.
+- Shared specialist workflows with tenant/Workspace/branch scopes, profile-specific type/field allowlists, revisioned edits, guarded transitions, idempotency, append-only event history and evidence gates across auto service, sports, medical administration, beauty clinic, bakery/grains, non-hazardous recycling, insurance administration, MDF/wood, distribution and mapped trades.
+- Safety boundaries remain enforced: medical workflows are administrative-only; no clinical/treatment records; no sports betting; no hazardous-recycling records; MDF excludes machine-control/toolpaths; currency workflow is compliance/referral logging only.
+
+### Verification status and remaining acceptance
+- Regression inventory: Industry Workflow Feature file contains 34 methods; Procurement feature file contains 17; Rental has eight; Fixed Asset V1 has six. Procurement now exercises expired/invalid supplier quotes and return/resubmit approval-round history.
+- At HEAD `f3edd7b36cd078baa3518f8aa5449664575be539`, security audit `50709436985` passed. SQLite run `50709432098` was still preparing the runtime Laravel route inventory; the full SQLite suite had not started. MySQL run `50709434455` was still setting up PHP; migrations/full suite had not started. Frontend formatting success on predecessor `e7768caf...` does not validate this SHA. Earlier candidates were cancelled as concurrent commits advanced `development`.
+- No exact-head full SQLite/PHPUnit or MySQL 8.4 full-suite/rollback-reapply result is confirmed. No local PHPUnit/Pint/TypeScript/WAMP test is claimed.
+- Owner WAMP visual/RTL/responsive/keyboard/accessibility acceptance is outstanding. Full manufacturer manuals and product-level edition/kit eligibility are not complete; reseller evidence remains secondary. Inventory/ledger/reporting/device/provider integrations must not be claimed without approved contracts and verified implementation.
+
+### Next actions
+1. Re-fetch the actual `development` HEAD, commit history, Checkpoint files and workflow run IDs before editing.
+2. Finish exact-head SQLite/PHPUnit and MySQL 8.4 migration/full-suite/rollback-reapply checks; fix only observed failures.
+3. Finish PHP static/format, frontend contract/TypeScript/Vite, route-role security and browser acceptance; only count results whose source SHA is verified.
+4. Complete manufacturer manual/edition-kit traceability and specify real integration contracts. Never substitute mock external APIs for connected services.
+5. Keep PR #174 Draft and request explicit owner approval before any merge. Do not modify `main`.
