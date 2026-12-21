@@ -1756,3 +1756,18 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Fixed Asset accounting remains restricted: no depreciation, revaluation, impairment, tax book, disposal gain/loss or journal bridge was added.
 - Tests, format/static analysis, TypeScript/frontend build, DB migration tests, security/dependency audit and browser/WAMP acceptance remain unexecuted until consolidated final validation.
 - Next: continue specialist reporting/import/export and policy-independent handoff gaps. Keep all changes on this branch; do not merge/rebase or alter \`development\`/\`main\`.
+
+
+## Fixed Asset register export hardening and Industry Pack contribution — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before this checkpoint append: \`c4c4e4fc0ed142c5521380feb3be7ce64a6df7b4\`.
+- Observed \`development\` = \`0353570e19ec541518aa2466be0cfb82c28ffc4c\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was changed. Branch comparison: 1,094 ahead / 2,498 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 is open Draft and unmerged.
+- Fixed Asset register CSV route has been added to the finance module's server-owned Industry Pack route and report contribution catalogue. The link preserves search, category, branch and status filters.
+- Added unit regression verifying the finance module contributes \`workspaces.fixed-assets.export\` as both route and report.
+- Extended \`test_branch_and_tenant_boundaries_prevent_asset_idor\` to verify a branch manager export contains only the assigned branch's asset, and extended \`test_fixed_asset_register_export_is_branch_filtered_formula_safe_and_excludes_financial_notes\` to cover query filters, formula escaping, and exclusion of costs/free-form private notes.
+- Tests remain authored and not executed. The runtime has not run PHPUnit, formatting/static analysis, frontend build, migration tests, security/dependency audits or WAMP/browser acceptance.
+- Fixed Asset register export remains a non-financial operational identity report; it deliberately omits acquisition amount/currency, purchase source reference and notes. It rejects more than 25,000 matching assets and is streamed/private/no-store.
+- Changed in this increment: \`app/Support/IndustryPacks/IndustryPackContributionCatalog.php\`, \`tests/Unit/IndustryPacks/IndustryPackRegistryTest.php\`, \`tests/Feature/Finance/WorkspaceFixedAssetTest.php\`, plus the previously documented controller/routes/UI/docs for the register export.
+- Next: continue policy-independent Rental, distribution and specialist import/export/reporting gaps. Do not add depreciation, tax treatment, disposal journals or external integration claims without approved policy/verified provider contracts.
+- Protected refs remain untouched. No merge/rebase/cherry-pick/force update or PR merge.
