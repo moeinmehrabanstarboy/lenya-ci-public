@@ -421,6 +421,8 @@ export default function DataExchangeIndex({
                             <label className="grid gap-1 text-sm">
                                 <span>نوع اطلاعات</span>
                                 <select
+                                    id="export-resource"
+                                    required
                                     value={exportForm.data.resource_key}
                                     onChange={(event) => {
                                         const resourceKey = event.target.value;
@@ -441,7 +443,23 @@ export default function DataExchangeIndex({
                                                 'format',
                                                 'xlsx',
                                             );
+                                        exportForm.clearErrors();
+                                        exportValidation.clearFieldError('resource_key');
+                                        exportValidation.clearFieldError('columns');
+                                        exportValidation.clearFieldError('branch_id');
+                                        exportValidation.clearFieldError('format');
                                     }}
+                                    onBlur={() => exportValidation.validateField('resource_key')}
+                                    aria-invalid={Boolean(
+                                        exportForm.errors.resource_key ??
+                                            exportValidation.errors.resource_key,
+                                    )}
+                                    aria-describedby={
+                                        exportForm.errors.resource_key ||
+                                        exportValidation.errors.resource_key
+                                            ? 'export-resource-error'
+                                            : undefined
+                                    }
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                 >
                                     {Object.entries(exportResources).map(
@@ -452,16 +470,36 @@ export default function DataExchangeIndex({
                                         ),
                                     )}
                                 </select>
+                                <InputError
+                                    id="export-resource-error"
+                                    role="alert"
+                                    message={
+                                        exportForm.errors.resource_key ??
+                                        exportValidation.errors.resource_key
+                                    }
+                                />
                             </label>
                             <label className="grid gap-1 text-sm">
-                                <span>قالب خروجی</span>
+                                <span>{translate(locale, 'dataExchange.field.format')}</span>
                                 <select
+                                    id="export-format"
+                                    required
                                     value={exportForm.data.format}
-                                    onChange={(e) =>
-                                        exportForm.setData(
-                                            'format',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        exportForm.setData('format', event.target.value);
+                                        exportForm.clearErrors('format');
+                                        exportValidation.clearFieldError('format');
+                                    }}
+                                    onBlur={() => exportValidation.validateField('format')}
+                                    aria-invalid={Boolean(
+                                        exportForm.errors.format ??
+                                            exportValidation.errors.format,
+                                    )}
+                                    aria-describedby={
+                                        exportForm.errors.format ||
+                                        exportValidation.errors.format
+                                            ? 'export-format-error'
+                                            : undefined
                                     }
                                     disabled={
                                         exportForm.data.resource_key ===
@@ -472,6 +510,14 @@ export default function DataExchangeIndex({
                                     <option value="xlsx">Excel (XLSX)</option>
                                     <option value="csv">CSV</option>
                                 </select>
+                                <InputError
+                                    id="export-format-error"
+                                    role="alert"
+                                    message={
+                                        exportForm.errors.format ??
+                                        exportValidation.errors.format
+                                    }
+                                />
                             </label>
                             {workspaceWideExportResources.has(
                                 exportForm.data.resource_key,
@@ -482,14 +528,25 @@ export default function DataExchangeIndex({
                                 </div>
                             ) : (
                                 <label className="grid gap-1 text-sm">
-                                    <span>شعبه (اختیاری)</span>
+                                    <span>{translate(locale, 'dataExchange.field.branch')} (اختیاری)</span>
                                     <select
+                                        id="export-branch"
                                         value={exportForm.data.branch_id}
-                                        onChange={(e) =>
-                                            exportForm.setData(
-                                                'branch_id',
-                                                e.target.value,
-                                            )
+                                        onChange={(event) => {
+                                            exportForm.setData('branch_id', event.target.value);
+                                            exportForm.clearErrors('branch_id');
+                                            exportValidation.clearFieldError('branch_id');
+                                        }}
+                                        onBlur={() => exportValidation.validateField('branch_id')}
+                                        aria-invalid={Boolean(
+                                            exportForm.errors.branch_id ??
+                                                exportValidation.errors.branch_id,
+                                        )}
+                                        aria-describedby={
+                                            exportForm.errors.branch_id ||
+                                            exportValidation.errors.branch_id
+                                                ? 'export-branch-error'
+                                                : undefined
                                         }
                                         className="h-10 w-full rounded-md border bg-background px-3"
                                     >
@@ -503,64 +560,162 @@ export default function DataExchangeIndex({
                                             </option>
                                         ))}
                                     </select>
+                                    <InputError
+                                        id="export-branch-error"
+                                        role="alert"
+                                        message={
+                                            exportForm.errors.branch_id ??
+                                            exportValidation.errors.branch_id
+                                        }
+                                    />
                                 </label>
                             )}
                             <label className="grid gap-1 text-sm">
-                                <span>از تاریخ</span>
+                                <span>{translate(locale, 'dataExchange.field.from')}</span>
                                 <PersianDateInput
+                                    id="export-from"
                                     type="date"
                                     placeholder="۱۴۰۵/۰۱/۰۱"
                                     value={exportForm.data.from}
-                                    onChange={(e) =>
-                                        exportForm.setData(
-                                            'from',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        exportForm.setData('from', event.target.value);
+                                        exportForm.clearErrors('from', 'to');
+                                        exportValidation.clearFieldError('from');
+                                        exportValidation.clearFieldError('to');
+                                    }}
+                                    onBlur={() => exportValidation.validateField('from')}
+                                    aria-invalid={Boolean(
+                                        exportForm.errors.from ??
+                                            exportValidation.errors.from,
+                                    )}
+                                    aria-describedby={
+                                        exportForm.errors.from ||
+                                        exportValidation.errors.from
+                                            ? 'export-from-error'
+                                            : undefined
+                                    }
+                                />
+                                <InputError
+                                    id="export-from-error"
+                                    role="alert"
+                                    message={
+                                        exportForm.errors.from ??
+                                        exportValidation.errors.from
                                     }
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
-                                <span>تا تاریخ</span>
+                                <span>{translate(locale, 'dataExchange.field.to')}</span>
                                 <PersianDateInput
+                                    id="export-to"
                                     type="date"
                                     placeholder="۱۴۰۵/۰۱/۰۱"
                                     value={exportForm.data.to}
-                                    onChange={(e) =>
-                                        exportForm.setData('to', e.target.value)
+                                    onChange={(event) => {
+                                        exportForm.setData('to', event.target.value);
+                                        exportForm.clearErrors('to');
+                                        exportValidation.clearFieldError('to');
+                                    }}
+                                    onBlur={() => exportValidation.validateField('to')}
+                                    aria-invalid={Boolean(
+                                        exportForm.errors.to ??
+                                            exportValidation.errors.to,
+                                    )}
+                                    aria-describedby={
+                                        exportForm.errors.to ||
+                                        exportValidation.errors.to
+                                            ? 'export-to-error'
+                                            : undefined
+                                    }
+                                />
+                                <InputError
+                                    id="export-to-error"
+                                    role="alert"
+                                    message={
+                                        exportForm.errors.to ??
+                                        exportValidation.errors.to
                                     }
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
-                                <span>وضعیت</span>
+                                <span>{translate(locale, 'dataExchange.field.status')}</span>
                                 <Input
+                                    id="export-status"
                                     value={exportForm.data.status}
-                                    onChange={(e) =>
-                                        exportForm.setData(
-                                            'status',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        exportForm.setData('status', event.target.value);
+                                        exportForm.clearErrors('status');
+                                        exportValidation.clearFieldError('status');
+                                    }}
+                                    onBlur={() => exportValidation.validateField('status')}
+                                    maxLength={32}
+                                    aria-invalid={Boolean(
+                                        exportForm.errors.status ??
+                                            exportValidation.errors.status,
+                                    )}
+                                    aria-describedby={
+                                        exportForm.errors.status ||
+                                        exportValidation.errors.status
+                                            ? 'export-status-error'
+                                            : undefined
                                     }
                                     placeholder="مثلاً posted یا active"
                                 />
+                                <InputError
+                                    id="export-status-error"
+                                    role="alert"
+                                    message={
+                                        exportForm.errors.status ??
+                                        exportValidation.errors.status
+                                    }
+                                />
                             </label>
                             <label className="grid gap-1 text-sm md:col-span-3">
-                                <span>جست‌وجو</span>
+                                <span>{translate(locale, 'dataExchange.field.search')}</span>
                                 <Input
+                                    id="export-search"
                                     value={exportForm.data.search}
-                                    onChange={(e) =>
-                                        exportForm.setData(
-                                            'search',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        exportForm.setData('search', event.target.value);
+                                        exportForm.clearErrors('search');
+                                        exportValidation.clearFieldError('search');
+                                    }}
+                                    onBlur={() => exportValidation.validateField('search')}
+                                    maxLength={120}
+                                    aria-invalid={Boolean(
+                                        exportForm.errors.search ??
+                                            exportValidation.errors.search,
+                                    )}
+                                    aria-describedby={
+                                        exportForm.errors.search ||
+                                        exportValidation.errors.search
+                                            ? 'export-search-error'
+                                            : undefined
                                     }
                                     placeholder="نام، کد یا SKU"
+                                />
+                                <InputError
+                                    id="export-search-error"
+                                    role="alert"
+                                    message={
+                                        exportForm.errors.search ??
+                                        exportValidation.errors.search
+                                    }
                                 />
                             </label>
                         </div>
                         {exportForm.data.resource_key !== 'workspace_bundle' ? (
-                            <fieldset className="space-y-2">
+                            <fieldset
+                                tabIndex={exportValidation.errors.columns ? -1 : undefined}
+                                aria-invalid={Boolean(
+                                    exportForm.errors.columns ??
+                                        exportValidation.errors.columns,
+                                )}
+                                aria-describedby="export-columns-error"
+                                className="space-y-2"
+                            >
                                 <legend className="text-sm font-medium">
-                                    ستون‌های خروجی
+                                    {translate(locale, 'dataExchange.field.columns')}
                                 </legend>
                                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                     {Object.entries(
@@ -575,28 +730,29 @@ export default function DataExchangeIndex({
                                                 checked={exportForm.data.columns.includes(
                                                     key,
                                                 )}
-                                                onChange={(e) =>
+                                                onChange={(event) => {
                                                     exportForm.setData(
                                                         'columns',
-                                                        e.target.checked
-                                                            ? [
-                                                                  ...exportForm
-                                                                      .data
-                                                                      .columns,
-                                                                  key,
-                                                              ]
-                                                            : exportForm.data.columns.filter(
-                                                                  (column) =>
-                                                                      column !==
-                                                                      key,
-                                                              ),
-                                                    )
-                                                }
+                                                        event.target.checked
+                                                            ? [...exportForm.data.columns, key]
+                                                            : exportForm.data.columns.filter((column) => column !== key),
+                                                    );
+                                                    exportForm.clearErrors('columns');
+                                                    exportValidation.clearFieldError('columns');
+                                                }}
                                             />
                                             {label}
                                         </label>
                                     ))}
                                 </div>
+                                <InputError
+                                    id="export-columns-error"
+                                    role="alert"
+                                    message={
+                                        exportForm.errors.columns ??
+                                        exportValidation.errors.columns
+                                    }
+                                />
                             </fieldset>
                         ) : (
                             <p className="rounded-lg border bg-muted/30 p-3 text-sm">
@@ -605,14 +761,15 @@ export default function DataExchangeIndex({
                                 شیت‌های مالی نیازمند finance.view است.
                             </p>
                         )}
+                        {(Object.keys(exportForm.errors).length > 0 ||
+                            Object.keys(exportValidation.errors).length > 0) && (
+                            <p role="alert" className="text-sm text-destructive">
+                                {translate(locale, 'forms.validation.summary')}
+                            </p>
+                        )}
                         <Button
                             type="submit"
-                            disabled={
-                                exportForm.processing ||
-                                (exportForm.data.resource_key !==
-                                    'workspace_bundle' &&
-                                    exportForm.data.columns.length === 0)
-                            }
+                            disabled={exportForm.processing}
                         >
                             ساخت خروجی
                         </Button>
