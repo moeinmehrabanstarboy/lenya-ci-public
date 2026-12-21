@@ -4,6 +4,7 @@ namespace App\Services\PlatformMissions;
 
 use App\Models\User;
 use App\Models\UserPointsLedger;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,10 @@ final class PointsLedgerService
                 );
 
                 return $existing;
+            }
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot receive new platform points.');
             }
 
             return UserPointsLedger::query()->create([
