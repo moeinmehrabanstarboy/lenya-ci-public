@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import {
     Activity,
     CheckCircle2,
+    Download,
     Clock3,
     LockKeyhole,
     ShieldCheck,
@@ -202,6 +203,32 @@ export default function PrivacySettings({
                         </li>
                         <li>{translate(locale, 'privacy.notRecorded.ai')}</li>
                     </ul>
+                </section>
+
+                <section className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6">
+                    <div className="flex items-start gap-3">
+                        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted">
+                            <Download className="size-5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1 space-y-1">
+                            <h2 className="text-base font-bold">
+                                {translate(locale, 'privacy.export.title')}
+                            </h2>
+                            <p className="text-sm leading-7 text-muted-foreground">
+                                {translate(locale, 'privacy.export.description')}
+                            </p>
+                        </div>
+                    </div>
+                    <Button
+                        type="button"
+                        onClick={() => window.location.assign('/settings/privacy/export')}
+                    >
+                        <Download className="me-2 size-4" aria-hidden="true" />
+                        {translate(locale, 'privacy.export.action')}
+                    </Button>
+                    <p className="text-xs leading-6 text-muted-foreground">
+                        {translate(locale, 'privacy.export.scope')}
+                    </p>
                 </section>
 
                 <p className="text-xs leading-6 text-muted-foreground">
