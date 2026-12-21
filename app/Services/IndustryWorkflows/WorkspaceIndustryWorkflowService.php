@@ -227,7 +227,7 @@ final class WorkspaceIndustryWorkflowService
             ->orderByDesc('id')
             ->limit(30)
             ->get()
-            ->map(static function (IndustryWorkflowEvent $event) use ($definition): array {
+            ->map(static function (IndustryWorkflowEvent $event) use ($definition, $canViewStoreOrders): array {
                 $record = IndustryWorkflowCatalog::forRecordType(
                     $definition['key'],
                     (string) $event->item?->record_type,
@@ -246,7 +246,20 @@ final class WorkspaceIndustryWorkflowService
                     'toStatusLabel' => $record['statuses'][$event->to_status] ?? $event->to_status,
                     'changedFields' => $event->event_type === 'details_updated'
                         ? array_values(array_filter(array_map(
-                            static fn (string $fieldKey): ?string => $record['fields'][$fieldKey]['label'] ?? null,
+                            static function (string $fieldKey) use ($record, $event, $canViewStoreOrders): ?string {
+                                if (! $canViewStoreOrders
+                                    && $event->item?->record_type === 'delivery_stop'
+                                    && $fieldKey === 'order_reference') {
+                                    return null;
+                                }
+                                if (! $canViewStoreOrders
+                                    && $event->item?->record_type === 'delivery_run'
+                                    && $fieldKey === 'order_references') {
+                                    return null;
+                                }
+
+                                return $record['fields'][$fieldKey]['label'] ?? null;
+                            },
                             $event->payload['changed_fields'] ?? [],
                         )))
                         : [],
@@ -481,14 +494,10 @@ final class WorkspaceIndustryWorkflowService
 
         $distributionFulfilment = null;
         if ($definition['key'] === 'distribution') {
-            // Distribution reports inspect linked Store orders; keep the same
-            // Store visibility boundary used by stop creation and dispatch.
-            $this->assertStoreOrderReadPermission($tenant, $lockedWorkspace, $actor);
-
             $runStatusCounts = $statusCounts['delivery_run'] ?? [];
             $stopStatusCounts = $statusCounts['delivery_stop'] ?? [];
             $totalStops = (int) ($typeCounts['delivery_stop'] ?? 0);
-            $linkedStopCount = DB::table('industry_workflow_items as stops')
+            $linkedStopCount = $canViewStoreOrders ? DB::table('industry_workflow_items as stops')
                 ->join('operations_sales_orders as sales_orders', function ($join): void {
                     $join->on('sales_orders.id', '=', 'stops.linked_sales_order_id')
                         ->on('sales_orders.tenant_id', '=', 'stops.tenant_id')
@@ -507,7 +516,7 @@ final class WorkspaceIndustryWorkflowService
                 ->where('sales_warehouses.branch_id', $lockedBranch->getKey())
                 ->where('sales_orders.status', 'posted')
                 ->whereNotNull('sales_orders.posted_at')
-                ->count();
+                ->count() : null;
 
             $recentRunItems = (clone $baseQuery)
                 ->where('record_type', 'delivery_run')
@@ -529,7 +538,9 @@ final class WorkspaceIndustryWorkflowService
                     ->whereIn('details->run_reference', $runReferences)
                     ->orderBy('id')
                     ->limit(10001)
-                    ->get(['status', 'details', 'linked_sales_order_id']);
+                    ->get($canViewStoreOrders
+                        ? ['status', 'details', 'linked_sales_order_id']
+                        : ['status', 'details']);
             }
 
             $recentStopSnapshotTruncated = $recentStopItems->count() > 10000;
@@ -545,15 +556,15 @@ final class WorkspaceIndustryWorkflowService
                 }
             }
 
-            $linkedOrderIds = $recentStopItems
+            $linkedOrderIds = $canViewStoreOrders ? $recentStopItems
                 ->pluck('linked_sales_order_id')
                 ->filter(static fn ($id): bool => $id !== null)
                 ->map(static fn ($id): int => (int) $id)
                 ->unique()
                 ->values()
-                ->all();
+                ->all() : [];
             $linkedOrderNumbers = [];
-            if ($linkedOrderIds !== []) {
+            if ($canViewStoreOrders && $linkedOrderIds !== []) {
                 $linkedOrderNumbers = DB::table('operations_sales_orders as sales_orders')
                     ->join('operations_warehouses as sales_warehouses', function ($join): void {
                         $join->on('sales_warehouses.id', '=', 'sales_orders.warehouse_id')
@@ -596,10 +607,12 @@ final class WorkspaceIndustryWorkflowService
                         ? null
                         : ($linkedOrderNumbers[$linkedOrderId] ?? null);
 
-                    if ($orderNumber === null) {
-                        $unlinkedStops++;
-                    } else {
-                        $linkedOrderReferences[] = $orderNumber;
+                    if ($canViewStoreOrders) {
+                        if ($orderNumber === null) {
+                            $unlinkedStops++;
+                        } else {
+                            $linkedOrderReferences[] = $orderNumber;
+                        }
                     }
                 }
 
@@ -623,7 +636,7 @@ final class WorkspaceIndustryWorkflowService
                     : null;
                 $manifestComplete = null;
                 $missingManifestOrders = null;
-                if ($manifestConfigured && $manifestValid && ! $recentStopSnapshotTruncated) {
+                if ($canViewStoreOrders && $manifestConfigured && $manifestValid && ! $recentStopSnapshotTruncated) {
                     $expectedReferences = $manifestReferences;
                     $actualReferences = array_values(array_unique($linkedOrderReferences));
                     sort($expectedReferences, SORT_STRING);
@@ -654,18 +667,18 @@ final class WorkspaceIndustryWorkflowService
                     'routeName' => trim((string) ($runDetails['route_name'] ?? '')) ?: 'مسیر بدون عنوان',
                     'expectedStopCount' => $expectedStopCount,
                     'registeredStopCount' => count($runStops),
-                    'linkedOrderCount' => count(array_unique($linkedOrderReferences)),
-                    'unlinkedStopCount' => $recentStopSnapshotTruncated ? null : $unlinkedStops,
+                    'linkedOrderCount' => $canViewStoreOrders ? count(array_unique($linkedOrderReferences)) : null,
+                    'unlinkedStopCount' => $canViewStoreOrders && ! $recentStopSnapshotTruncated ? $unlinkedStops : null,
                     'openStopCount' => $openStopCount,
                     'deliveredStopCount' => (int) ($stopStatusSummary['delivered'] ?? 0),
                     'partiallyDeliveredStopCount' => (int) ($stopStatusSummary['partially_delivered'] ?? 0),
                     'returnedStopCount' => (int) ($stopStatusSummary['returned'] ?? 0),
                     'stopSetComplete' => $stopSetComplete,
-                    'manifestConfigured' => $manifestConfigured,
-                    'manifestValid' => $manifestValid,
-                    'manifestOrderCount' => $manifestConfigured ? count($manifestReferences) : null,
-                    'manifestComplete' => $manifestComplete,
-                    'missingManifestOrders' => $missingManifestOrders,
+                    'manifestConfigured' => $canViewStoreOrders ? $manifestConfigured : null,
+                    'manifestValid' => $canViewStoreOrders ? $manifestValid : null,
+                    'manifestOrderCount' => $canViewStoreOrders && $manifestConfigured ? count($manifestReferences) : null,
+                    'manifestComplete' => $canViewStoreOrders ? $manifestComplete : null,
+                    'missingManifestOrders' => $canViewStoreOrders ? $missingManifestOrders : null,
                     'snapshotTruncated' => $recentStopSnapshotTruncated,
                     'updatedAt' => $runItem->updated_at?->toIso8601String(),
                 ];
@@ -677,7 +690,8 @@ final class WorkspaceIndustryWorkflowService
                 'totalRuns' => (int) ($typeCounts['delivery_run'] ?? 0),
                 'totalStops' => $totalStops,
                 'linkedStopCount' => $linkedStopCount,
-                'unlinkedStopCount' => max(0, $totalStops - $linkedStopCount),
+                'unlinkedStopCount' => $canViewStoreOrders ? max(0, $totalStops - (int) $linkedStopCount) : null,
+                'canViewStoreOrders' => $canViewStoreOrders,
                 'recentRuns' => $recentRuns,
             ];
         }
@@ -731,6 +745,11 @@ final class WorkspaceIndustryWorkflowService
     {
         [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, false);
         $definition = IndustryWorkflowCatalog::forProfile($profile);
+        if ($definition['key'] === 'distribution'
+            && ! $this->canViewStoreOrderRecords($tenant, $lockedWorkspace, $actor)) {
+            unset($definition['record_types']['delivery_stop']['fields']['order_reference']);
+            unset($definition['record_types']['delivery_run']['fields']['order_references']);
+        }
         $baseQuery = IndustryWorkflowItem::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
@@ -1761,6 +1780,20 @@ final class WorkspaceIndustryWorkflowService
             throw ValidationException::withMessages([
                 'details.quantity_returned' => 'مقدار برگشتی نمی‌تواند از مقدار تحویل‌شده بیشتر باشد.',
             ]);
+        }
+    }
+
+    private function canViewStoreOrderRecords(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+    ): bool {
+        try {
+            $this->assertStoreOrderReadPermission($tenant, $workspace, $actor);
+
+            return true;
+        } catch (AuthorizationException) {
+            return false;
         }
     }
 
