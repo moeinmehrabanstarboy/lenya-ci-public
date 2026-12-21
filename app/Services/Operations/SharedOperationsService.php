@@ -4346,6 +4346,1070 @@ class SharedOperationsService
         });
     }
 
+    /**
+     * Return the warehouses and sessions visible to the current inventory operator.
+     * During counting, this read model exposes only whether the active round is done;
+     * it never returns system or prior-round quantities.
+     *
+     * @return array<string,mixed>
+     */
+    public function stagedStocktakeIndexData(int $workspaceId, User $actor): array
+    {
+        $page = $this->pageData($workspaceId, $actor, 'inventory');
+        $tenant = $this->currentTenant->require();
+        $warehouses = collect($page['records']['warehouses'] ?? []);
+        $visibleWarehouseIds = $warehouses->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $manageableBranchIds = array_map('intval', $page['inventoryManageBranchIds'] ?? []);
+        $canManageWorkspace = (bool) ($page['canManage'] ?? false);
+        $canManageInventory = (bool) ($page['canManageInventory'] ?? false);
+        $canManageWarehouse = static fn ($warehouse): bool => $canManageInventory
+            && ($canManageWorkspace
+                || ($warehouse->branch_id !== null
+                    && in_array((int) $warehouse->branch_id, $manageableBranchIds, true)));
+
+        $manageableWarehouses = $warehouses
+            ->filter(static fn ($warehouse): bool => $warehouse->status === 'active')
+            ->filter($canManageWarehouse)
+            ->map(static fn ($warehouse): array => [
+                'id' => (int) $warehouse->id,
+                'name' => (string) $warehouse->name,
+                'branchName' => $warehouse->branch_name,
+            ])->values()->all();
+
+        $sessions = collect();
+        if ($visibleWarehouseIds !== []) {
+            $sessions = DB::table('operations_stocktake_sessions as sessions')
+                ->join('operations_warehouses as warehouses', function ($join): void {
+                    $join->on('warehouses.id', '=', 'sessions.warehouse_id')
+                        ->on('warehouses.tenant_id', '=', 'sessions.tenant_id')
+                        ->on('warehouses.workspace_id', '=', 'sessions.workspace_id');
+                })
+                ->join('users', 'users.id', '=', 'sessions.created_by')
+                ->where('sessions.tenant_id', $tenant->getKey())
+                ->where('sessions.workspace_id', $workspaceId)
+                ->whereIn('sessions.warehouse_id', $visibleWarehouseIds)
+                ->orderByDesc('sessions.created_at')
+                ->limit(100)
+                ->get([
+                    'sessions.id',
+                    'sessions.warehouse_id',
+                    'sessions.reason',
+                    'sessions.rounds_required',
+                    'sessions.active_round',
+                    'sessions.status',
+                    'sessions.item_count',
+                    'sessions.approved_count',
+                    'sessions.created_at',
+                    'sessions.completed_at',
+                    'warehouses.name as warehouse_name',
+                    'warehouses.branch_id',
+                    'users.name as creator_name',
+                ])
+                ->map(function ($session) use ($canManageWorkspace, $canManageInventory, $manageableBranchIds): array {
+                    $sessionCanManage = $canManageInventory
+                        && ($canManageWorkspace
+                            || ($session->branch_id !== null
+                                && in_array((int) $session->branch_id, $manageableBranchIds, true)));
+
+                    return [
+                        'id' => (int) $session->id,
+                        'warehouseId' => (int) $session->warehouse_id,
+                        'warehouseName' => (string) $session->warehouse_name,
+                        'reason' => (string) $session->reason,
+                        'roundsRequired' => (int) $session->rounds_required,
+                        'activeRound' => (int) $session->active_round,
+                        'status' => (string) $session->status,
+                        'itemCount' => (int) $session->item_count,
+                        'approvedCount' => (int) $session->approved_count,
+                        'createdAt' => (string) $session->created_at,
+                        'completedAt' => $session->completed_at,
+                        'creatorName' => (string) $session->creator_name,
+                        'canManage' => $sessionCanManage,
+                    ];
+                })->values();
+        }
+
+        return [
+            'workspace' => $page['workspace'],
+            'warehouses' => $manageableWarehouses,
+            'sessions' => $sessions->all(),
+            'canCreate' => $canManageInventory && $manageableWarehouses !== [],
+        ];
+    }
+
+    /**
+     * Show one staged session. Count values are withheld from every reader until
+     * the session enters review; completed sessions retain their approved history.
+     *
+     * @return array<string,mixed>
+     */
+    public function stagedStocktakeShowData(int $workspaceId, int $sessionId, User $actor): array
+    {
+        $page = $this->pageData($workspaceId, $actor, 'inventory');
+        $tenant = $this->currentTenant->require();
+        $warehouses = collect($page['records']['warehouses'] ?? []);
+        $visibleWarehouseIds = $warehouses->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+
+        abort_unless($visibleWarehouseIds !== [], 404);
+
+        $session = DB::table('operations_stocktake_sessions as sessions')
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.id', '=', 'sessions.warehouse_id')
+                    ->on('warehouses.tenant_id', '=', 'sessions.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'sessions.workspace_id');
+            })
+            ->join('users as creators', 'creators.id', '=', 'sessions.created_by')
+            ->where('sessions.tenant_id', $tenant->getKey())
+            ->where('sessions.workspace_id', $workspaceId)
+            ->where('sessions.id', $sessionId)
+            ->whereIn('sessions.warehouse_id', $visibleWarehouseIds)
+            ->first([
+                'sessions.*',
+                'warehouses.name as warehouse_name',
+                'warehouses.branch_id',
+                'creators.name as creator_name',
+            ]);
+
+        abort_unless($session, 404);
+
+        $canManage = (bool) ($page['canManageInventory'] ?? false)
+            && ((bool) ($page['canManage'] ?? false)
+                || ($session->branch_id !== null
+                    && in_array((int) $session->branch_id, array_map('intval', $page['inventoryManageBranchIds'] ?? []), true)));
+
+        $items = DB::table('operations_stocktake_session_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('session_id', $sessionId)
+            ->orderBy('product_name_snapshot')
+            ->orderBy('id')
+            ->paginate(50)
+            ->withQueryString();
+
+        $itemIds = collect($items->items())->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $roundCounts = collect();
+        $countedInActiveRound = collect();
+
+        if ($itemIds !== []) {
+            if ($session->status === 'counting') {
+                $countedInActiveRound = DB::table('operations_stocktake_session_counts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspaceId)
+                    ->whereIn('session_item_id', $itemIds)
+                    ->where('round_number', (int) $session->active_round)
+                    ->pluck('session_item_id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->flip();
+            } elseif ($session->status === 'review' && $canManage || $session->status === 'completed') {
+                $roundCounts = DB::table('operations_stocktake_session_counts as counts')
+                    ->join('users', 'users.id', '=', 'counts.counted_by')
+                    ->leftJoin('operations_units as units', function ($join): void {
+                        $join->on('units.id', '=', 'counts.entered_unit_id')
+                            ->on('units.tenant_id', '=', 'counts.tenant_id')
+                            ->on('units.workspace_id', '=', 'counts.workspace_id');
+                    })
+                    ->where('counts.tenant_id', $tenant->getKey())
+                    ->where('counts.workspace_id', $workspaceId)
+                    ->whereIn('counts.session_item_id', $itemIds)
+                    ->orderBy('counts.round_number')
+                    ->get([
+                        'counts.session_item_id',
+                        'counts.round_number',
+                        'counts.counted_quantity',
+                        'counts.entered_quantity',
+                        'counts.note',
+                        'counts.counted_at',
+                        'users.name as counter_name',
+                        'units.name as unit_name',
+                        'units.symbol as unit_symbol',
+                    ])->groupBy('session_item_id');
+            }
+        }
+
+        $items = $items->through(function ($item) use ($session, $canManage, $countedInActiveRound, $roundCounts): array {
+            $showValues = ($session->status === 'review' && $canManage) || $session->status === 'completed';
+            $counts = $showValues
+                ? ($roundCounts->get($item->id) ?? collect())->map(static fn ($count): array => [
+                    'round' => (int) $count->round_number,
+                    'quantity' => (string) $count->counted_quantity,
+                    'enteredQuantity' => (string) $count->entered_quantity,
+                    'unitName' => $count->unit_name,
+                    'unitSymbol' => $count->unit_symbol,
+                    'note' => $count->note,
+                    'countedAt' => (string) $count->counted_at,
+                    'counterName' => (string) $count->counter_name,
+                ])->values()->all()
+                : [];
+
+            return [
+                'id' => (int) $item->id,
+                'productId' => (int) $item->product_id,
+                'name' => (string) $item->product_name_snapshot,
+                'sku' => $item->sku_snapshot,
+                'unitId' => $item->unit_id_snapshot === null ? null : (int) $item->unit_id_snapshot,
+                'unitName' => $item->unit_name_snapshot,
+                'unitSymbol' => $item->unit_symbol_snapshot,
+                'systemQuantity' => $showValues ? (string) $item->system_quantity_snapshot : null,
+                'countedInActiveRound' => $session->status === 'counting'
+                    ? $countedInActiveRound->has((int) $item->id)
+                    : false,
+                'roundCounts' => $counts,
+                'finalQuantity' => $showValues && $item->final_quantity !== null ? (string) $item->final_quantity : null,
+                'finalNote' => $showValues ? $item->final_note : null,
+                'revision' => (int) $item->revision,
+                'approvedAt' => $showValues ? $item->approved_at : null,
+            ];
+        });
+
+        $events = DB::table('operations_stocktake_session_events as events')
+            ->leftJoin('users', 'users.id', '=', 'events.actor_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspaceId)
+            ->where('events.session_id', $sessionId)
+            ->orderByDesc('events.revision')
+            ->limit(40)
+            ->get([
+                'events.id',
+                'events.revision',
+                'events.event_type',
+                'events.payload',
+                'events.created_at',
+                'users.name as actor_name',
+            ])->map(static fn ($event): array => [
+                'id' => (int) $event->id,
+                'revision' => (int) $event->revision,
+                'type' => (string) $event->event_type,
+                'payload' => is_string($event->payload) ? (json_decode($event->payload, true) ?: []) : ($event->payload ?? []),
+                'createdAt' => (string) $event->created_at,
+                'actorName' => (string) ($event->actor_name ?? 'سامانه'),
+            ])->values()->all();
+
+        return [
+            'workspace' => $page['workspace'],
+            'session' => [
+                'id' => (int) $session->id,
+                'warehouseId' => (int) $session->warehouse_id,
+                'warehouseName' => (string) $session->warehouse_name,
+                'reason' => (string) $session->reason,
+                'roundsRequired' => (int) $session->rounds_required,
+                'activeRound' => (int) $session->active_round,
+                'status' => (string) $session->status,
+                'itemCount' => (int) $session->item_count,
+                'approvedCount' => (int) $session->approved_count,
+                'revision' => (int) $session->revision,
+                'creatorName' => (string) $session->creator_name,
+                'createdAt' => (string) $session->created_at,
+                'completedAt' => $session->completed_at,
+            ],
+            'items' => $items,
+            'events' => $events,
+            'canManage' => $canManage,
+        ];
+    }
+
+    /**
+     * Create a blind-count session for the active inventory catalogue in one
+     * warehouse. Stock is not adjusted while any count round is being collected.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    public function createStagedStocktake(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            $warehouseId = filter_var($data['warehouse_id'] ?? null, FILTER_VALIDATE_INT);
+            $roundsRequired = filter_var($data['rounds_required'] ?? null, FILTER_VALIDATE_INT);
+            $reason = trim((string) ($data['reason'] ?? ''));
+            $clientKey = trim((string) ($data['idempotency_key'] ?? ''));
+
+            if ($warehouseId === false || $warehouseId < 1) {
+                throw ValidationException::withMessages(['warehouse_id' => 'انبار معتبر انتخاب کنید.']);
+            }
+            if (! in_array($roundsRequired, [1, 2, 3], true)) {
+                throw ValidationException::withMessages(['rounds_required' => 'تعداد دورهای شمارش باید بین ۱ تا ۳ باشد.']);
+            }
+            if (mb_strlen($reason) < 3 || mb_strlen($reason) > 255) {
+                throw ValidationException::withMessages(['reason' => 'علت موجودی‌گیری باید بین ۳ تا ۲۵۵ نویسه باشد.']);
+            }
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $clientKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'کلید تکرار درخواست معتبر نیست.']);
+            }
+
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId], requireActive: true) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $payloadHash = hash('sha256', json_encode([
+                'tenant_id' => (int) $tenant->getKey(),
+                'workspace_id' => (int) $workspace->getKey(),
+                'warehouse_id' => $warehouseId,
+                'rounds_required' => $roundsRequired,
+                'reason' => $reason,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+            $existing = DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $clientKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای جلسه دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $warehouseId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages(['warehouse_id' => 'انبار فعال متعلق به همین فضای کاری انتخاب کنید.']);
+            }
+
+            $products = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->where('type', 'product')
+                ->where('track_inventory', true)
+                ->orderBy('id')
+                ->limit(5001)
+                ->lockForUpdate()
+                ->get([
+                    'id',
+                    'name',
+                    'sku',
+                    'unit_id',
+                ]);
+
+            if ($products->isEmpty()) {
+                throw ValidationException::withMessages(['warehouse_id' => 'کالای قابل‌شمارش فعالی در این فضای کاری وجود ندارد.']);
+            }
+            if ($products->count() > 5000) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'تعداد کالاهای قابل‌شمارش بیش از سقف ۵۰۰۰ قلم است؛ از انبار یا دامنه کوچک‌تری استفاده کنید.',
+                ]);
+            }
+
+            $unitIds = $products->pluck('unit_id')->filter()->map(static fn ($id): int => (int) $id)->unique()->all();
+            $units = $unitIds === []
+                ? collect()
+                : DB::table('operations_units')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereIn('id', $unitIds)
+                    ->get(['id', 'name', 'symbol'])
+                    ->keyBy('id');
+
+            $balances = DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $warehouseId)
+                ->whereIn('product_id', $products->pluck('id')->all())
+                ->orderBy('product_id')
+                ->lockForUpdate()
+                ->get(['product_id', 'quantity', 'updated_at'])
+                ->keyBy('product_id');
+
+            $now = now();
+            $sessionId = (int) DB::table('operations_stocktake_sessions')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $warehouseId,
+                'reason' => $reason,
+                'rounds_required' => $roundsRequired,
+                'active_round' => 1,
+                'status' => 'counting',
+                'item_count' => $products->count(),
+                'approved_count' => 0,
+                'revision' => 1,
+                'idempotency_key' => $clientKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $rows = $products->map(function ($product) use ($tenant, $workspace, $sessionId, $balances, $units, $now): array {
+                $balance = $balances->get($product->id);
+                $unit = $units->get($product->unit_id);
+
+                return [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'session_id' => $sessionId,
+                    'product_id' => $product->id,
+                    'product_name_snapshot' => (string) $product->name,
+                    'sku_snapshot' => $product->sku,
+                    'unit_id_snapshot' => $product->unit_id,
+                    'unit_name_snapshot' => $unit?->name,
+                    'unit_symbol_snapshot' => $unit?->symbol,
+                    'system_quantity_snapshot' => (string) ($balance->quantity ?? '0.0000'),
+                    'system_balance_updated_at' => $balance?->updated_at,
+                    'revision' => 1,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            })->all();
+
+            foreach (array_chunk($rows, 500) as $chunk) {
+                DB::table('operations_stocktake_session_items')->insert($chunk);
+            }
+
+            $this->recordStagedStocktakeEvent($sessionId, (int) $tenant->getKey(), (int) $workspace->getKey(), $actor, 1, 'created', [
+                'warehouse_id' => $warehouseId,
+                'item_count' => $products->count(),
+                'rounds_required' => $roundsRequired,
+            ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.inventory.staged_stocktake_created', 'operations_stocktake_session', $sessionId, [
+                'branch_ids' => $branchIds,
+                'warehouse_id' => $warehouseId,
+                'item_count' => $products->count(),
+                'rounds_required' => $roundsRequired,
+            ]);
+
+            return $sessionId;
+        });
+    }
+
+    /**
+     * Submit one blind count for the active round. The stored count is normalized
+     * to the product stock unit; previous round quantities are never read here.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    public function recordStagedStocktakeCount(int $workspaceId, int $sessionId, int $itemId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $sessionId, $itemId, $actor, $data): void {
+            $tenant = $this->currentTenant->require();
+            $preSession = DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $sessionId)
+                ->first(['warehouse_id']);
+
+            abort_unless($preSession, 404);
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [(int) $preSession->warehouse_id], requireActive: false) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+
+            $session = DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $session || $session->status !== 'counting') {
+                throw ValidationException::withMessages(['session' => 'این جلسه در وضعیت شمارش قرار ندارد.']);
+            }
+
+            $clientKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $clientKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'کلید تکرار درخواست معتبر نیست.']);
+            }
+
+            try {
+                $enteredQuantity = Decimal::add(trim((string) ($data['counted_quantity'] ?? '')), '0');
+            } catch (\\InvalidArgumentException) {
+                throw ValidationException::withMessages(['counted_quantity' => 'مقدار شمارش‌شده معتبر نیست.']);
+            }
+            if (Decimal::compare($enteredQuantity, '0') < 0) {
+                throw ValidationException::withMessages(['counted_quantity' => 'مقدار شمارش‌شده نمی‌تواند منفی باشد.']);
+            }
+
+            $item = DB::table('operations_stocktake_session_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('session_id', $sessionId)
+                ->where('id', $itemId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $item) {
+                abort(404);
+            }
+
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $item->product_id)
+                ->where('status', 'active')
+                ->where('type', 'product')
+                ->where('track_inventory', true)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $product) {
+                throw ValidationException::withMessages(['item' => 'کالای این قلم دیگر فعال یا قابل‌کنترل از نظر موجودی نیست.']);
+            }
+
+            $unitId = isset($data['unit_id']) && $data['unit_id'] !== ''
+                ? (int) $data['unit_id']
+                : (int) $product->unit_id;
+            $conversion = app(MeasurementUnitConversionService::class)->toStockUnit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $product,
+                $enteredQuantity,
+                $unitId,
+                'inventory',
+            );
+            $note = filled($data['note'] ?? null) ? trim((string) $data['note']) : null;
+            if ($note !== null && mb_strlen($note) > 255) {
+                throw ValidationException::withMessages(['note' => 'یادداشت حداکثر ۲۵۵ نویسه است.']);
+            }
+
+            $roundNumber = (int) $session->active_round;
+            $payloadHash = hash('sha256', json_encode([
+                'session_id' => $sessionId,
+                'item_id' => $itemId,
+                'round_number' => $roundNumber,
+                'counted_quantity' => $conversion['quantity'],
+                'entered_quantity' => $enteredQuantity,
+                'entered_unit_id' => (int) $conversion['source_unit']->id,
+                'note' => $note,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            $keyHash = hash('sha256', implode('|', [
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $sessionId,
+                $itemId,
+                $roundNumber,
+                $clientKey,
+            ]));
+
+            $existingByKey = DB::table('operations_stocktake_session_counts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $keyHash)
+                ->first();
+
+            if ($existingByKey) {
+                if (! hash_equals((string) $existingByKey->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای محتوای دیگری استفاده شده است.']);
+                }
+
+                return;
+            }
+
+            $existingRound = DB::table('operations_stocktake_session_counts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('session_item_id', $itemId)
+                ->where('round_number', $roundNumber)
+                ->exists();
+
+            if ($existingRound) {
+                throw ValidationException::withMessages([
+                    'counted_quantity' => 'این قلم در دور جاری قبلاً شمارش شده است؛ برای اصلاح، جلسه جدید ایجاد کنید.',
+                ]);
+            }
+
+            $now = now();
+            DB::table('operations_stocktake_session_counts')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'session_id' => $sessionId,
+                'session_item_id' => $itemId,
+                'round_number' => $roundNumber,
+                'counted_quantity' => $conversion['quantity'],
+                'entered_quantity' => $enteredQuantity,
+                'entered_unit_id' => $conversion['source_unit']->id,
+                'unit_conversion_factor' => $conversion['factor'],
+                'note' => $note,
+                'idempotency_key' => $keyHash,
+                'payload_hash' => $payloadHash,
+                'counted_by' => $actor->getKey(),
+                'counted_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $revision = (int) $session->revision + 1;
+            DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $sessionId)
+                ->update(['revision' => $revision, 'updated_at' => $now]);
+
+            $this->recordStagedStocktakeEvent($sessionId, (int) $tenant->getKey(), (int) $workspace->getKey(), $actor, $revision, 'item_counted', [
+                'item_id' => $itemId,
+                'round_number' => $roundNumber,
+            ], hash('sha256', 'count-event:'.$keyHash));
+        });
+    }
+
+    /**
+     * Advance a blind count round only after every snapshotted product has a count.
+     */
+    public function completeStagedStocktakeRound(int $workspaceId, int $sessionId, User $actor): void
+    {
+        DB::transaction(function () use ($workspaceId, $sessionId, $actor): void {
+            $tenant = $this->currentTenant->require();
+            $preSession = DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $sessionId)
+                ->first(['warehouse_id']);
+
+            abort_unless($preSession, 404);
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [(int) $preSession->warehouse_id], requireActive: false) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+
+            $session = DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $session || $session->status !== 'counting') {
+                throw ValidationException::withMessages(['session' => 'این جلسه در وضعیت شمارش قرار ندارد.']);
+            }
+
+            $roundCount = DB::table('operations_stocktake_session_counts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('session_id', $sessionId)
+                ->where('round_number', $session->active_round)
+                ->count();
+
+            if ($roundCount !== (int) $session->item_count) {
+                throw ValidationException::withMessages([
+                    'round' => sprintf('برای پایان این دور، همه اقلام باید شمارش شوند؛ %d از %d ثبت شده است.', $roundCount, $session->item_count),
+                ]);
+            }
+
+            $revision = (int) $session->revision + 1;
+            $nextRound = (int) $session->active_round + 1;
+            $isLastRound = $nextRound > (int) $session->rounds_required;
+            DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $sessionId)
+                ->update([
+                    'active_round' => $isLastRound ? (int) $session->active_round : $nextRound,
+                    'status' => $isLastRound ? 'review' : 'counting',
+                    'revision' => $revision,
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordStagedStocktakeEvent(
+                $sessionId,
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $actor,
+                $revision,
+                $isLastRound ? 'counting_completed' : 'round_completed',
+                ['round_number' => (int) $session->active_round, 'item_count' => $roundCount],
+            );
+        });
+    }
+
+    /**
+     * Approve a reconciled physical quantity for one item. The explanation is
+     * retained even when all rounds agree, so the final review has attribution.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    public function approveStagedStocktakeItem(
+        int $workspaceId,
+        int $sessionId,
+        int $itemId,
+        User $actor,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $sessionId, $itemId, $actor, $data): void {
+            $tenant = $this->currentTenant->require();
+            $preSession = DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $sessionId)
+                ->first(['warehouse_id']);
+
+            abort_unless($preSession, 404);
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [(int) $preSession->warehouse_id], requireActive: false) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+
+            $session = DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $session || $session->status !== 'review') {
+                throw ValidationException::withMessages(['session' => 'این جلسه در مرحله بازبینی نیست.']);
+            }
+
+            $item = DB::table('operations_stocktake_session_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('session_id', $sessionId)
+                ->where('id', $itemId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $item) {
+                abort(404);
+            }
+
+            try {
+                $finalQuantity = Decimal::add(trim((string) ($data['final_quantity'] ?? '')), '0');
+            } catch (\\InvalidArgumentException) {
+                throw ValidationException::withMessages(['final_quantity' => 'مقدار نهایی معتبر نیست.']);
+            }
+
+            if (Decimal::compare($finalQuantity, '0') < 0) {
+                throw ValidationException::withMessages(['final_quantity' => 'مقدار نهایی نمی‌تواند منفی باشد.']);
+            }
+
+            $note = trim((string) ($data['final_note'] ?? ''));
+            if (mb_strlen($note) < 3 || mb_strlen($note) > 500) {
+                throw ValidationException::withMessages(['final_note' => 'شرح بازبینی باید بین ۳ تا ۵۰۰ نویسه باشد.']);
+            }
+
+            $clientKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $clientKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'کلید تکرار درخواست معتبر نیست.']);
+            }
+
+            $counts = DB::table('operations_stocktake_session_counts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('session_item_id', $itemId)
+                ->orderBy('round_number')
+                ->get(['round_number', 'counted_quantity']);
+
+            if ($counts->count() !== (int) $session->rounds_required) {
+                throw ValidationException::withMessages(['item' => 'تعداد دورهای شمارش این قلم کامل نیست.']);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'session_id' => $sessionId,
+                'item_id' => $itemId,
+                'final_quantity' => $finalQuantity,
+                'final_note' => $note,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            $idempotencyKey = hash('sha256', implode('|', [
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $sessionId,
+                $itemId,
+                'approval',
+                $clientKey,
+            ]));
+
+            $existingEvent = DB::table('operations_stocktake_session_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                $existingPayload = is_string($existingEvent->payload)
+                    ? (json_decode($existingEvent->payload, true) ?: [])
+                    : ($existingEvent->payload ?? []);
+                if (! hash_equals((string) ($existingPayload['request_hash'] ?? ''), $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای بازبینی دیگری استفاده شده است.']);
+                }
+
+                return;
+            }
+
+            if ($item->approved_at !== null) {
+                throw ValidationException::withMessages(['item' => 'این قلم قبلاً بازبینی و تأیید شده است.']);
+            }
+            if ((int) ($data['revision'] ?? 0) !== (int) $item->revision) {
+                throw ValidationException::withMessages(['revision' => 'اطلاعات قلم هم‌زمان تغییر کرده است؛ صفحه را تازه‌سازی کنید.']);
+            }
+
+            $now = now();
+            DB::table('operations_stocktake_session_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('session_id', $sessionId)
+                ->where('id', $itemId)
+                ->update([
+                    'final_quantity' => $finalQuantity,
+                    'final_note' => $note,
+                    'revision' => (int) $item->revision + 1,
+                    'approved_by' => $actor->getKey(),
+                    'approved_at' => $now,
+                    'updated_at' => $now,
+                ]);
+
+            $approvedCount = DB::table('operations_stocktake_session_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('session_id', $sessionId)
+                ->whereNotNull('approved_at')
+                ->count();
+            $sessionRevision = (int) $session->revision + 1;
+            DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $sessionId)
+                ->update([
+                    'approved_count' => $approvedCount,
+                    'revision' => $sessionRevision,
+                    'updated_at' => $now,
+                ]);
+
+            $this->recordStagedStocktakeEvent($sessionId, (int) $tenant->getKey(), (int) $workspace->getKey(), $actor, $sessionRevision, 'item_approved', [
+                'item_id' => $itemId,
+                'final_quantity' => $finalQuantity,
+                'note' => $note,
+                'request_hash' => $payloadHash,
+            ], $idempotencyKey);
+        });
+    }
+
+    /**
+     * Apply approved stocktake deltas only when the live stock still equals the
+     * start-of-session snapshot. The operation is one transaction for the whole
+     * warehouse so no partial reconciliation is possible.
+     */
+    public function completeStagedStocktake(int $workspaceId, int $sessionId, User $actor): void
+    {
+        DB::transaction(function () use ($workspaceId, $sessionId, $actor): void {
+            $tenant = $this->currentTenant->require();
+            $preSession = DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $sessionId)
+                ->first(['warehouse_id']);
+
+            abort_unless($preSession, 404);
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [(int) $preSession->warehouse_id], requireActive: false) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+
+            $session = DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $session || $session->status !== 'review') {
+                throw ValidationException::withMessages(['session' => 'این جلسه در مرحله بازبینی قابل نهایی‌سازی نیست.']);
+            }
+            if ((int) $session->approved_count !== (int) $session->item_count) {
+                throw ValidationException::withMessages(['session' => 'همه اقلام باید توسط مدیر بازبینی و تأیید شوند.']);
+            }
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $session->warehouse_id)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages(['warehouse_id' => 'انبار در زمان نهایی‌سازی فعال نیست.']);
+            }
+
+            $items = DB::table('operations_stocktake_session_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('session_id', $sessionId)
+                ->orderBy('product_id')
+                ->lockForUpdate()
+                ->get();
+
+            $productIds = $items->pluck('product_id')->map(static fn ($id): int => (int) $id)->all();
+            $products = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $productIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($products->count() !== count($productIds)) {
+                throw ValidationException::withMessages(['items' => 'فهرست کالاهای این جلسه دیگر کامل نیست.']);
+            }
+
+            $balances = DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $warehouse->id)
+                ->whereIn('product_id', $productIds)
+                ->orderBy('product_id')
+                ->lockForUpdate()
+                ->get(['product_id', 'quantity', 'average_unit_cost', 'valuation_currency'])
+                ->keyBy('product_id');
+
+            foreach ($items as $item) {
+                $product = $products->get($item->product_id);
+                if ($product->status !== 'active' || $product->type !== 'product' || ! $product->track_inventory) {
+                    throw ValidationException::withMessages([
+                        'items' => 'یکی از کالاها پس از شروع شمارش غیرفعال شده است؛ جلسه را لغو و پس از بررسی دوباره شمارش کنید.',
+                    ]);
+                }
+
+                $balance = $balances->get($item->product_id);
+                $currentQuantity = (string) ($balance->quantity ?? '0.0000');
+                if (Decimal::compare($currentQuantity, (string) $item->system_quantity_snapshot) !== 0) {
+                    throw ValidationException::withMessages([
+                        'session' => 'موجودی یکی از کالاها در زمان شمارش تغییر کرده است؛ برای جلوگیری از تعدیل اشتباه، این جلسه قابل نهایی‌سازی نیست. جلسه را لغو و شمارش تازه‌ای آغاز کنید.',
+                    ]);
+                }
+            }
+
+            foreach ($items as $item) {
+                $product = $products->get($item->product_id);
+                $balance = $balances->get($item->product_id);
+                $currentQuantity = (string) ($balance->quantity ?? '0.0000');
+                $delta = Decimal::add((string) $item->final_quantity, '-'.$currentQuantity);
+
+                if (Decimal::compare($delta, '0') === 0) {
+                    continue;
+                }
+
+                $positive = Decimal::compare($delta, '0') > 0;
+                $unitCost = $positive && $balance?->average_unit_cost !== null
+                    ? (string) $balance->average_unit_cost
+                    : null;
+                $currency = $positive && $balance?->valuation_currency !== null
+                    ? (string) $balance->valuation_currency
+                    : null;
+
+                $this->applyStock(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $product->id,
+                    (int) $warehouse->id,
+                    $delta,
+                    hash('sha256', 'staged-stocktake:'.$sessionId.':'.$product->id),
+                    (int) $actor->getKey(),
+                    'stocktake_adjustment',
+                    'operations_stocktake_session',
+                    $sessionId,
+                    (string) $session->reason,
+                    $unitCost,
+                    $currency,
+                    $delta,
+                    $product->unit_id === null ? null : (int) $product->unit_id,
+                    '1.0000000000',
+                );
+            }
+
+            $revision = (int) $session->revision + 1;
+            $now = now();
+            DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $sessionId)
+                ->update([
+                    'status' => 'completed',
+                    'completed_by' => $actor->getKey(),
+                    'completed_at' => $now,
+                    'revision' => $revision,
+                    'updated_at' => $now,
+                ]);
+
+            $this->recordStagedStocktakeEvent($sessionId, (int) $tenant->getKey(), (int) $workspace->getKey(), $actor, $revision, 'completed', [
+                'item_count' => (int) $session->item_count,
+                'approved_count' => (int) $session->approved_count,
+            ]);
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.inventory.staged_stocktake_completed', 'operations_stocktake_session', $sessionId, [
+                'branch_ids' => $branchIds,
+                'warehouse_id' => (int) $warehouse->id,
+                'item_count' => (int) $session->item_count,
+            ]);
+        });
+    }
+
+    public function cancelStagedStocktake(int $workspaceId, int $sessionId, User $actor, string $reason): void
+    {
+        DB::transaction(function () use ($workspaceId, $sessionId, $actor, $reason): void {
+            $tenant = $this->currentTenant->require();
+            $preSession = DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $sessionId)
+                ->first(['warehouse_id']);
+
+            abort_unless($preSession, 404);
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [(int) $preSession->warehouse_id], requireActive: false) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $session = DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $session || ! in_array($session->status, ['counting', 'review'], true)) {
+                throw ValidationException::withMessages(['session' => 'این جلسه در وضعیت قابل لغو نیست.']);
+            }
+
+            $reason = trim($reason);
+            if (mb_strlen($reason) < 3 || mb_strlen($reason) > 500) {
+                throw ValidationException::withMessages(['reason' => 'علت لغو باید بین ۳ تا ۵۰۰ نویسه باشد.']);
+            }
+
+            $revision = (int) $session->revision + 1;
+            $now = now();
+            DB::table('operations_stocktake_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $sessionId)
+                ->update([
+                    'status' => 'cancelled',
+                    'cancelled_at' => $now,
+                    'cancellation_reason' => $reason,
+                    'revision' => $revision,
+                    'updated_at' => $now,
+                ]);
+
+            $this->recordStagedStocktakeEvent($sessionId, (int) $tenant->getKey(), (int) $workspace->getKey(), $actor, $revision, 'cancelled', ['reason' => $reason]);
+        });
+    }
+
+    private function recordStagedStocktakeEvent(
+        int $sessionId,
+        int $tenantId,
+        int $workspaceId,
+        User $actor,
+        int $revision,
+        string $eventType,
+        array $payload,
+        ?string $idempotencyKey = null,
+    ): void {
+        DB::table('operations_stocktake_session_events')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'session_id' => $sessionId,
+            'revision' => $revision,
+            'event_type' => $eventType,
+            'payload' => json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'idempotency_key' => $idempotencyKey ?? hash('sha256', implode('|', [
+                'staged-stocktake-event',
+                $tenantId,
+                $workspaceId,
+                $sessionId,
+                $revision,
+                $eventType,
+            ])),
+            'actor_id' => $actor->getKey(),
+            'created_at' => now(),
+        ]);
+    }
+
     public function recordStocktake(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
