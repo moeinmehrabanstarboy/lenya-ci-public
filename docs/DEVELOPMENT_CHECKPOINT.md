@@ -3071,3 +3071,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No tests, formatter/static analysis, frontend build, migration/security audit or WAMP/browser validation was executed; exact-head consolidated validation remains deferred.
 - Next: continue policy-independent import/export, inventory and procurement reporting; verify source sales-order line/return contracts before designing Distribution order-line allocations. Store/Sales remains the only stock and ledger posting owner.
 - No merge/rebase/cherry-pick/force update or PR merge. \`development\` and \`main\` remain untouched.
+
+
+## Industry Pack continuation — inventory exports and procurement reports — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`; source HEAD before this append: \`d61fdfb4e0d03f3d5871aefa7e729d6e16e87e85\`.
+- Protected refs: \`development\` = \`1bf47ed35098e6361acd1a46f3ec1bd0ae12201f\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was changed. Branch comparison is 1,180 ahead / 2,523 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`.
+- PR #174 remains open Draft/unmerged.
+- Added Data Exchange exports for branch-scoped lot/serial balances, active reservation quantities and free trace stock; and for inventory movement history. Movement CSV/XLSX excludes costs, currency, free-form reason, source IDs and actor identity. Both require \`operations.view\` and recheck current branch scope in the worker.
+- Procurement already includes branch-scoped request-register and receipt-inspection CSV reports, bounded at 5,000 rows and excluding free-text/financial detail.
+- Regression \`test_branch_scoped_inventory_traceability_and_movement_exports_preserve_privacy\` is authored but not run. No tests, formatter/static checks, frontend build, DB parity, security audit or WAMP/browser acceptance was performed. Final validation remains deferred until implementation closure.
+- Updated industry inventory spec, feature-gap matrix, roadmap and acceptance matrix; detailed source/files are in \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
+- Next: continue policy-independent inventory/import-export and reporting gaps; verify sales-order line/unit/return contracts before any Distribution per-line fulfilment work.
+- \`development\` and \`main\` remain untouched; no merge/rebase/cherry-pick/force update or PR merge.
