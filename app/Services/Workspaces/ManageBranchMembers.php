@@ -156,6 +156,7 @@ class ManageBranchMembers
             ->where('workspace_membership.tenant_id', $tenant->getKey())
             ->where('workspace_membership.workspace_id', $workspace->getKey())
             ->where('workspace_membership.status', 'active')
+            ->whereNull('users.disabled_at')
             ->whereNotExists(function ($query) use ($tenant, $workspace, $targetBranch): void {
                 $query->selectRaw('1')
                     ->from('branch_memberships as existing')
