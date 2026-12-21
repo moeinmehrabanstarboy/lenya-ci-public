@@ -1518,15 +1518,19 @@ final class WorkspaceIndustryWorkflowService
             }
 
             $policyReference = trim((string) ($details['policy_reference'] ?? ''));
+            $normalizedPolicyReference = Str::lower($policyReference);
             $policy = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->getKey())
                 ->where('domain_key', 'insurance_agency')
                 ->where('record_type', 'policy_record')
-                ->where('details->policy_reference', $policyReference)
                 ->lockForUpdate()
-                ->first();
+                ->get(['id', 'details', 'status'])
+                ->first(static fn (IndustryWorkflowItem $candidate): bool =>
+                    Str::lower(trim((string) ($candidate->details['policy_reference'] ?? '')))
+                    === $normalizedPolicyReference
+                );
 
             if (! $policy) {
                 throw ValidationException::withMessages([
