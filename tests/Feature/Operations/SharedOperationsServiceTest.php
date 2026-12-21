@@ -3575,6 +3575,12 @@ class SharedOperationsServiceTest extends TestCase
             'reserved_quantity' => '6.0000',
         ]);
 
+        $inventoryPage = $service->pageData($workspace->getKey(), $owner, 'inventory');
+        $reservationRows = $inventoryPage['records']['manualReservations'];
+        $this->assertSame(1, $reservationRows->total());
+        $this->assertSame('REQ-IND-001', $reservationRows->items()[0]->reference);
+        $this->assertSame('reserved', $reservationRows->items()[0]->status);
+
         try {
             $service->reserveManualInventory($workspace->getKey(), $owner, [
                 'warehouse_id' => $warehouse,
