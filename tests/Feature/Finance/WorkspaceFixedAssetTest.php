@@ -4,6 +4,7 @@ namespace Tests\Feature\Finance;
 
 use App\Models\Branch;
 use App\Models\FixedAssetEvent;
+use App\Models\FixedAssetStocktakeItem;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -425,6 +426,201 @@ class WorkspaceFixedAssetTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
+
+    public function test_physical_stocktake_snapshots_assets_requires_discrepancy_review_and_never_posts_finance(): void
+    {
+        [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        $branch = $this->branch($workspace, $owner, 'شعبه شمارش فیزیکی', 'ASSET-STOCKTAKE', true);
+        $service = app(WorkspaceFixedAssetService::class);
+
+        $firstData = $this->assetData($branch);
+        $firstData['asset_code'] = 'ASSET-STOCKTAKE-001';
+        $firstData['name'] = 'رایانه ثبت‌شده اول';
+        $first = $service->create($workspace, $owner, $firstData);
+
+        $secondData = $this->assetData($branch);
+        $secondData['asset_code'] = 'ASSET-STOCKTAKE-002';
+        $secondData['serial_number'] = 'SERIAL-STOCKTAKE-002';
+        $secondData['name'] = 'رایانه ثبت‌شده دوم';
+        $second = $service->create($workspace, $owner, $secondData);
+
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $stocktake = $service->createStocktake($workspace, $owner, [
+            'branch_id' => $branch->getKey(),
+            'title' => 'شمارش دوره‌ای تجهیزات فناوری',
+            'notes' => 'شمارش و بررسی وضعیت فیزیکی دارایی‌ها',
+        ]);
+
+        $this->assertSame(2, (int) $stocktake->asset_count);
+        $this->assertSame('in_progress', $stocktake->status);
+
+        $items = FixedAssetStocktakeItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('stocktake_id', $stocktake->getKey())
+            ->get()
+            ->keyBy('fixed_asset_id');
+
+        $firstItem = $items->get($first->getKey());
+        $secondItem = $items->get($second->getKey());
+        $this->assertNotNull($firstItem);
+        $this->assertNotNull($secondItem);
+        $this->assertSame('ASSET-STOCKTAKE-001', $firstItem->asset_code_snapshot);
+        $this->assertSame('pending', $firstItem->result);
+
+        try {
+            $service->completeStocktake($workspace, $stocktake, $owner);
+            $this->fail('A stocktake with pending items cannot be completed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('stocktake', $exception->errors());
+        }
+
+        $foundPayload = [
+            'revision' => 1,
+            'result' => 'found',
+            'observed_condition' => 'good',
+            'observed_location' => 'اتاق تجهیزات، طبقه دوم',
+            'notes' => 'دارایی با کد و سریال ثبت‌شده مشاهده شد.',
+            'idempotency_key' => 'fixed-stocktake-found-item-0001',
+        ];
+        $countedFirst = $service->recordStocktakeItem(
+            $workspace,
+            $stocktake,
+            $firstItem,
+            $owner,
+            $foundPayload,
+        );
+        $eventCountAfterFirstCount = DB::table('fixed_asset_stocktake_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('stocktake_id', $stocktake->getKey())
+            ->count();
+
+        $replayedFirst = $service->recordStocktakeItem(
+            $workspace,
+            $stocktake,
+            $firstItem,
+            $owner,
+            $foundPayload,
+        );
+        $this->assertSame((int) $countedFirst->revision, (int) $replayedFirst->revision);
+        $this->assertSame($eventCountAfterFirstCount, DB::table('fixed_asset_stocktake_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('stocktake_id', $stocktake->getKey())
+            ->count());
+
+        try {
+            $service->recordStocktakeItem($workspace, $stocktake, $firstItem, $owner, [
+                ...$foundPayload,
+                'observed_location' => 'محل متفاوت با همان کلید',
+            ]);
+            $this->fail('An idempotency key cannot be replayed with a different count payload.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $countedSecond = $service->recordStocktakeItem($workspace, $stocktake, $secondItem, $owner, [
+            'revision' => 1,
+            'result' => 'missing',
+            'notes' => 'دارایی در محل ثبت‌شده یافت نشد.',
+            'idempotency_key' => 'fixed-stocktake-missing-item-0001',
+        ]);
+        $this->assertSame('open', $countedSecond->resolution_status);
+
+        $stocktake->refresh();
+        $this->assertSame(2, (int) $stocktake->counted_count);
+        $this->assertSame(1, (int) $stocktake->found_count);
+        $this->assertSame(1, (int) $stocktake->missing_count);
+
+        try {
+            $service->completeStocktake($workspace, $stocktake, $owner);
+            $this->fail('An unresolved missing-asset discrepancy must block completion.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('stocktake', $exception->errors());
+        }
+
+        $resolutionPayload = [
+            'revision' => (int) $countedSecond->resolution_revision,
+            'resolution_action' => 'no_change_required',
+            'resolution_reference' => null,
+            'resolution_note' => 'مدیر محل جایگزین و مسئول نگهداری را بررسی کرد؛ ثبت مغایرت بدون تغییر دارایی بسته شد.',
+            'idempotency_key' => 'fixed-stocktake-resolution-0001',
+        ];
+        $resolved = $service->resolveStocktakeItem(
+            $workspace,
+            $stocktake,
+            $countedSecond,
+            $owner,
+            $resolutionPayload,
+        );
+        $resolutionEventCount = DB::table('fixed_asset_stocktake_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('stocktake_id', $stocktake->getKey())
+            ->where('event_type', 'item_discrepancy_resolved')
+            ->count();
+
+        $replayedResolution = $service->resolveStocktakeItem(
+            $workspace,
+            $stocktake,
+            $countedSecond,
+            $owner,
+            $resolutionPayload,
+        );
+        $this->assertSame('resolved', $resolved->resolution_status);
+        $this->assertSame((int) $resolved->resolution_revision, (int) $replayedResolution->resolution_revision);
+        $this->assertSame(1, $resolutionEventCount);
+        $this->assertSame(1, DB::table('fixed_asset_stocktake_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('stocktake_id', $stocktake->getKey())
+            ->where('event_type', 'item_discrepancy_resolved')
+            ->count());
+
+        $completed = $service->completeStocktake($workspace, $stocktake, $owner);
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame(2, (int) $completed->asset_count);
+        $this->assertSame(1, (int) $completed->found_count);
+        $this->assertSame(1, (int) $completed->missing_count);
+
+        $this->assertDatabaseHas('fixed_assets', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $first->getKey(),
+            'status' => $first->status,
+            'acquisition_cost' => $first->acquisition_cost,
+            'last_verification_status' => 'found',
+        ]);
+        $this->assertDatabaseHas('fixed_assets', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $second->getKey(),
+            'status' => $second->status,
+            'acquisition_cost' => $second->acquisition_cost,
+            'last_verification_status' => 'missing',
+        ]);
+        $this->assertSame($ledgerCountBefore, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame(2, DB::table('fixed_asset_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_type', 'physical_verification')
+            ->whereIn('asset_id', [$first->getKey(), $second->getKey()])
+            ->count());
+        $this->assertSame(5, DB::table('fixed_asset_stocktake_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('stocktake_id', $stocktake->getKey())
+            ->count());
+    }
+
     private function businessWorkspace(): array
     {
         $owner = User::factory()->create();
