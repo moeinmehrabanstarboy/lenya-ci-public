@@ -1212,6 +1212,12 @@ export default function WorkspaceProcurement({
                                 {showPolicy ? 'بستن سیاست تأیید' : 'تنظیم زنجیرهٔ تأیید'}
                             </Button>
                         )}
+                        <a
+                            href={base + '/reports/requests.csv'}
+                            className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium transition-colors hover:bg-muted"
+                        >
+                            دریافت گزارش درخواست‌ها (CSV)
+                        </a>
                         <span className="text-xs text-muted-foreground">ارز پایه: {workspace.currency || 'تعریف‌نشده'} · نقش شما: {currentRole}</span>
                     </div>
                 </header>
