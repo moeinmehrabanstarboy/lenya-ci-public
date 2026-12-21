@@ -22,7 +22,14 @@ type Item = {
     revision: number;
     countedAt: string | null;
     counter: string | null;
-};
+    resolutionStatus: 'not_required' | 'open' | 'resolved';
+    resolutionAction: string | null;
+    resolutionReference: string | null;
+    resolutionNote: string | null;
+    resolutionRevision: number;
+    resolvedAt: string | null;
+    resolver: string | null;
+
 type Event = {
     id: number;
     revision: number;
@@ -43,6 +50,7 @@ type Props = {
         countedCount: number;
         foundCount: number;
         missingCount: number;
+        openDiscrepancyCount: number;
         revision: number;
         startedAt: string | null;
         completedAt: string | null;
@@ -107,6 +115,26 @@ function StocktakeItemCard({ item, workspaceId, stocktakeId, canManage, custodia
         });
     }
 
+    const resolutionForm = useForm({
+        revision: item.resolutionRevision,
+        resolution_action: 'asset_located',
+        resolution_reference: '',
+        resolution_note: '',
+        idempotency_key: keyForItem(item.id) + '.resolution',
+    });
+
+    function submitResolution(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!canManage || resolutionForm.processing || item.resolutionStatus !== 'open') return;
+        resolutionForm.patch('/workspaces/' + workspaceId + '/fixed-assets/stocktakes/' + stocktakeId + '/items/' + item.id + '/resolution', {
+            preserveScroll: true,
+            onSuccess: () => {
+                resolutionForm.setData('revision', item.resolutionRevision + 1);
+                resolutionForm.setData('idempotency_key', keyForItem(item.id) + '.resolution');
+            },
+        });
+    }
+
     return (
         <article className="rounded-2xl border bg-card p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -118,6 +146,8 @@ function StocktakeItemCard({ item, workspaceId, stocktakeId, canManage, custodia
                 <Badge variant={item.result === 'found' ? 'default' : item.result === 'missing' ? 'destructive' : 'secondary'}>
                     {resultLabel(item.result)}
                 </Badge>
+                {item.resolutionStatus === 'open' && <Badge variant="destructive">نیازمند تعیین تکلیف</Badge>}
+                {item.resolutionStatus === 'resolved' && <Badge variant="secondary">مغایرت بررسی شد</Badge>}
             </div>
 
             {item.countedAt && (
@@ -195,6 +225,59 @@ function StocktakeItemCard({ item, workspaceId, stocktakeId, canManage, custodia
                 </form>
             )}
             {item.notes && !canManage && <p className="mt-3 text-sm text-muted-foreground">{item.notes}</p>}
+
+            {item.resolutionStatus === 'resolved' && (
+                <div className="mt-3 rounded-lg bg-muted/30 p-3 text-xs leading-5">
+                    <p className="font-semibold">تعیین تکلیف: {item.resolutionAction === 'asset_located' ? 'دارایی پیدا شد' : item.resolutionAction === 'transfer_reference_recorded' ? 'مرجع انتقال ثبت شد' : item.resolutionAction === 'maintenance_reference_recorded' ? 'مرجع تعمیر ثبت شد' : item.resolutionAction === 'disposal_documentation_recorded' ? 'مدرک اسقاط ثبت شد' : 'عدم نیاز به تغییر ثبت شد'}</p>
+                    {item.resolutionReference && <p className="mt-1">مرجع: {item.resolutionReference}</p>}
+                    {item.resolutionNote && <p className="mt-1">{item.resolutionNote}</p>}
+                    <p className="mt-1 text-muted-foreground">{item.resolver ?? 'سامانه'} · {item.resolvedAt ? new Date(item.resolvedAt).toLocaleString('fa-IR') : ''}</p>
+                </div>
+            )}
+
+            {item.resolutionStatus === 'open' && canManage && (
+                <form onSubmit={submitResolution} className="mt-4 space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+                    <div>
+                        <h4 className="text-sm font-semibold">تعیین تکلیف مغایرت</h4>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                            این ثبت فقط تصمیم و مرجع مستند را نگه می‌دارد؛ وضعیت دارایی، موجودی یا دفترکل را تغییر نمی‌دهد.
+                        </p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label htmlFor={'stocktake-resolution-action-' + item.id}>اقدام انجام‌شده</Label>
+                            <select
+                                id={'stocktake-resolution-action-' + item.id}
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                value={resolutionForm.data.resolution_action}
+                                onChange={(event) => resolutionForm.setData('resolution_action', event.target.value)}
+                            >
+                                <option value="asset_located">دارایی پیدا شد</option>
+                                <option value="transfer_reference_recorded">انتقال با مرجع مستند</option>
+                                <option value="maintenance_reference_recorded">ارجاع تعمیر با مرجع مستند</option>
+                                <option value="disposal_documentation_recorded">مدرک اسقاط ثبت شد (بدون اسقاط خودکار)</option>
+                                <option value="no_change_required">عدم نیاز به تغییر</option>
+                            </select>
+                            <InputError message={resolutionForm.errors.resolution_action} />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor={'stocktake-resolution-reference-' + item.id}>مرجع مستند (در صورت نیاز)</Label>
+                            <Input id={'stocktake-resolution-reference-' + item.id} value={resolutionForm.data.resolution_reference} onChange={(event) => resolutionForm.setData('resolution_reference', event.target.value)} maxLength={150} />
+                            <InputError message={resolutionForm.errors.resolution_reference} />
+                        </div>
+                        <div className="space-y-1.5 sm:col-span-2">
+                            <Label htmlFor={'stocktake-resolution-note-' + item.id}>شرح بررسی و تصمیم</Label>
+                            <Input id={'stocktake-resolution-note-' + item.id} value={resolutionForm.data.resolution_note} onChange={(event) => resolutionForm.setData('resolution_note', event.target.value)} maxLength={1000} required />
+                            <InputError message={resolutionForm.errors.resolution_note} />
+                        </div>
+                    </div>
+                    <div className="flex justify-end">
+                        <Button type="submit" size="sm" variant="outline" disabled={resolutionForm.processing}>
+                            ثبت تعیین تکلیف
+                        </Button>
+                    </div>
+                </form>
+            )}
         </article>
     );
 }
@@ -202,9 +285,10 @@ function StocktakeItemCard({ item, workspaceId, stocktakeId, canManage, custodia
 export default function FixedAssetStocktakeShow({ workspace, stocktake, items, events, custodians, canManage }: Props) {
     const cancelForm = useForm({ reason: '' });
     const pending = Math.max(0, stocktake.assetCount - stocktake.countedCount);
+    const openDiscrepancies = stocktake.openDiscrepancyCount;
 
     function complete() {
-        if (!canManage || stocktake.status !== 'in_progress' || pending > 0) return;
+        if (!canManage || stocktake.status !== 'in_progress' || pending > 0 || openDiscrepancies > 0) return;
         if (!window.confirm('جلسه موجودی‌برداری بسته شود؟ پس از بستن، اقلام قابل تغییر نخواهند بود.')) return;
         router.post('/workspaces/' + workspace.id + '/fixed-assets/stocktakes/' + stocktake.id + '/complete', {}, { preserveScroll: true });
     }
@@ -240,17 +324,24 @@ export default function FixedAssetStocktakeShow({ workspace, stocktake, items, e
                             {stocktake.status === 'completed' ? 'تکمیل‌شده' : stocktake.status === 'cancelled' ? 'لغوشده' : 'در حال شمارش'}
                         </Badge>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                         <div className="rounded-xl bg-muted/40 p-3"><p className="text-xs text-muted-foreground">کل اقلام</p><p className="mt-1 text-xl font-bold tabular-nums">{stocktake.assetCount.toLocaleString('fa-IR')}</p></div>
                         <div className="rounded-xl bg-muted/40 p-3"><p className="text-xs text-muted-foreground">باقی‌مانده</p><p className="mt-1 text-xl font-bold tabular-nums">{pending.toLocaleString('fa-IR')}</p></div>
                         <div className="rounded-xl bg-muted/40 p-3"><p className="text-xs text-muted-foreground">پیدا‌شده</p><p className="mt-1 text-xl font-bold tabular-nums">{stocktake.foundCount.toLocaleString('fa-IR')}</p></div>
                         <div className="rounded-xl bg-muted/40 p-3"><p className="text-xs text-muted-foreground">پیدا‌نشده</p><p className="mt-1 text-xl font-bold tabular-nums">{stocktake.missingCount.toLocaleString('fa-IR')}</p></div>
+                        <div className="rounded-xl bg-amber-500/10 p-3"><p className="text-xs text-muted-foreground">مغایرت باز</p><p className="mt-1 text-xl font-bold tabular-nums">{openDiscrepancies.toLocaleString('fa-IR')}</p></div>
                     </div>
                     {stocktake.notes && <p className="text-sm text-muted-foreground">{stocktake.notes}</p>}
                     {canManage && stocktake.status === 'in_progress' && (
+                        <>
+                        {(pending > 0 || openDiscrepancies > 0) && (
+                            <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
+                                برای نهایی‌سازی، همه اقلام باید شمارش شوند و تمام مغایرت‌های باز مستند و تعیین تکلیف شوند.
+                            </p>
+                        )}
                         <div className="grid gap-3 border-t pt-4 md:grid-cols-2">
                             <div className="flex items-center justify-end">
-                                <Button onClick={complete} disabled={pending > 0}>بستن جلسه و نهایی‌سازی نتایج</Button>
+                                <Button onClick={complete} disabled={pending > 0 || openDiscrepancies > 0}>بستن جلسه و نهایی‌سازی نتایج</Button>
                             </div>
                             <form onSubmit={cancel} className="flex flex-wrap items-end gap-2">
                                 <div className="min-w-0 flex-1 space-y-1">
@@ -261,6 +352,7 @@ export default function FixedAssetStocktakeShow({ workspace, stocktake, items, e
                                 <Button type="submit" variant="outline" disabled={cancelForm.processing || !cancelForm.data.reason.trim()}>لغو جلسه</Button>
                             </form>
                         </div>
+                        </>
                     )}
                 </header>
 

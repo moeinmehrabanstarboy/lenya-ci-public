@@ -610,6 +610,12 @@ final class WorkspaceFixedAssetController extends Controller
                 'یادداشت',
                 'شمارش توسط',
                 'زمان شمارش',
+                'وضعیت تعیین تکلیف',
+                'اقدام تعیین تکلیف',
+                'مرجع تعیین تکلیف',
+                'شرح تعیین تکلیف',
+                'تعیین تکلیف توسط',
+                'زمان تعیین تکلیف',
             ]);
 
             foreach (FixedAssetStocktakeItem::query()
@@ -647,6 +653,23 @@ final class WorkspaceFixedAssetController extends Controller
                     $safe($item->notes),
                     $safe($item->counter?->name),
                     $safe($item->counted_at?->toIso8601String()),
+                    $safe(match ($item->resolution_status) {
+                        'open' => 'باز',
+                        'resolved' => 'تعیین تکلیف‌شده',
+                        default => 'نیاز به بررسی ندارد',
+                    }),
+                    $safe(match ($item->resolution_action) {
+                        'asset_located' => 'دارایی پیدا شد',
+                        'transfer_reference_recorded' => 'مرجع انتقال ثبت شد',
+                        'maintenance_reference_recorded' => 'مرجع تعمیر ثبت شد',
+                        'disposal_documentation_recorded' => 'مدرک اسقاط ثبت شد',
+                        'no_change_required' => 'عدم نیاز به تغییر',
+                        default => '',
+                    }),
+                    $safe($item->resolution_reference),
+                    $safe($item->resolution_note),
+                    $safe($item->resolver?->name),
+                    $safe($item->resolved_at?->toIso8601String()),
                 ]);
             }
 
