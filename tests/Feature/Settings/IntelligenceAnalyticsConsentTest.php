@@ -2,8 +2,14 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Models\Plan;
 use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -126,4 +132,157 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
 
         $this->assertDatabaseCount('platform_intelligence_events', 0);
     }
+
+    public function test_password_confirmed_account_export_contains_only_the_users_identity_memberships_and_consent_analytics(): void
+    {
+        $tenantOwner = User::factory()->create(['name' => 'Tenant owner']);
+        $tenant = app(ProvisionPersonalTenant::class)->execute($tenantOwner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $tenantOwner,
+            ['name' => 'Shared account export workspace'],
+            ['name' => 'Shared account export organization', 'business_type' => 'retail'],
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $tenantOwner, [
+            'name' => 'Shared account export branch',
+            'code' => 'ACCOUNT-EXPORT-01',
+            'is_main' => true,
+        ]);
+
+        $user = User::factory()->create([
+            'name' => 'Export subject',
+            'email' => 'export.subject@example.test',
+        ]);
+        $tenant->users()->attach($user->getKey(), [
+            'role' => 'member',
+            'status' => 'inactive',
+        ]);
+        $workspace->users()->attach($user->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $user->getKey(),
+            'role' => 'employee',
+            'status' => 'inactive',
+            'is_default' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
+        $eventUuid = (string) Str::uuid();
+        DB::table('platform_intelligence_events')->insert([
+            'event_uuid' => $eventUuid,
+            'event_name' => 'feature.used',
+            'user_id' => $user->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'module' => 'workspace',
+            'feature_key' => 'workspace.member.view',
+            'source' => 'web',
+            'session_fingerprint' => str_repeat('a', 64),
+            'properties' => json_encode(['private_marker' => 'must-not-be-exported'], JSON_THROW_ON_ERROR),
+            'schema_version' => 1,
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $otherUser = User::factory()->create([
+            'email' => 'other.person@example.test',
+        ]);
+        DB::table('platform_intelligence_events')->insert([
+            'event_uuid' => (string) Str::uuid(),
+            'event_name' => 'module.viewed',
+            'user_id' => $otherUser->getKey(),
+            'tenant_id' => null,
+            'workspace_id' => null,
+            'module' => 'dashboard',
+            'feature_key' => null,
+            'source' => 'web',
+            'session_fingerprint' => str_repeat('b', 64),
+            'properties' => json_encode(['private_marker' => 'other-user-secret'], JSON_THROW_ON_ERROR),
+            'schema_version' => 1,
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->get('/settings/privacy/export')
+            ->assertOk()
+            ->assertDownload()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $payload = json_decode($response->streamedContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame('lenya.account-identity-export', $payload['format']);
+        $this->assertSame($user->email, $payload['account']['email']);
+        $this->assertTrue($payload['account']['two_factor_enabled'] === false);
+        $this->assertSame(1, count($payload['tenant_memberships']));
+        $this->assertSame('inactive', $payload['tenant_memberships'][0]['status']);
+        $this->assertSame(1, count($payload['workspace_memberships']));
+        $this->assertSame('active', $payload['workspace_memberships'][0]['status']);
+        $this->assertSame(1, count($payload['branch_memberships']));
+        $this->assertSame('inactive', $payload['branch_memberships'][0]['status']);
+        $this->assertSame($eventUuid, $payload['usage_analytics']['events'][0]['event_uuid']);
+        $this->assertTrue($payload['usage_analytics']['included']);
+        $this->assertArrayNotHasKey('session_fingerprint', $payload['usage_analytics']['events'][0]);
+        $this->assertArrayNotHasKey('properties', $payload['usage_analytics']['events'][0]);
+
+        $encoded = $response->streamedContent();
+        $this->assertStringNotContainsString('other.person@example.test', $encoded);
+        $this->assertStringNotContainsString('other-user-secret', $encoded);
+        $this->assertStringNotContainsString('must-not-be-exported', $encoded);
+        $this->assertStringNotContainsString(str_repeat('a', 64), $encoded);
+        $this->assertStringNotContainsString('password', $encoded);
+        $this->assertStringNotContainsString('two_factor_secret', $encoded);
+        $this->assertStringContainsString('shared Workspace operational and financial records', $encoded);
+    }
+
+    public function test_account_export_omits_usage_events_when_analytics_consent_is_off(): void
+    {
+        $user = User::factory()->create();
+        DB::table('platform_intelligence_events')->insert([
+            'event_uuid' => (string) Str::uuid(),
+            'event_name' => 'module.viewed',
+            'user_id' => $user->getKey(),
+            'tenant_id' => null,
+            'workspace_id' => null,
+            'module' => 'dashboard',
+            'feature_key' => null,
+            'source' => 'web',
+            'session_fingerprint' => str_repeat('c', 64),
+            'properties' => null,
+            'schema_version' => 1,
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->get('/settings/privacy/export')
+            ->assertOk();
+
+        $payload = json_decode($response->streamedContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertFalse($payload['privacy']['analytics_consent_enabled']);
+        $this->assertFalse($payload['usage_analytics']['included']);
+        $this->assertSame(0, $payload['usage_analytics']['event_count']);
+        $this->assertSame([], $payload['usage_analytics']['events']);
+    }
+
+
 }
