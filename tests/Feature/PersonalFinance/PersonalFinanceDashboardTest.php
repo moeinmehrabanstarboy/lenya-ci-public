@@ -8,6 +8,8 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\UserPreferences\UserPreferenceService;
+use Carbon\CarbonImmutable;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -73,6 +75,26 @@ class PersonalFinanceDashboardTest extends TestCase
                 ->has('recentTransactions', 2)
                 ->where('recentTransactions.0.currency', 'USD')
             );
+    }
+
+    public function test_personal_finance_dashboard_uses_gregorian_month_start_for_english_locale(): void
+    {
+        $timezone = (string) config('app.timezone', 'UTC');
+        $this->travelTo(CarbonImmutable::parse('2026-03-31 12:00:00', $timezone));
+
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(UserPreferenceService::class)->update($owner, ['locale' => 'en']);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('personal-finance.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/personal-finance/index')
+                ->where('locale', 'en')
+                ->where('period.from', '2026-03-01')
+                ->where('period.to', '2026-03-31'));
     }
 
     public function test_personal_finance_aggregates_income_and_expenses_from_all_owned_businesses_into_one_shared_account(): void

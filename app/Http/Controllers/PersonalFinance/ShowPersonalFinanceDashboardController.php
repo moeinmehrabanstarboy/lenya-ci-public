@@ -7,7 +7,7 @@ use App\Models\LedgerEntry;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\PersonalFinanceWorkspaceScope;
-use App\Support\Calendar\PersianCalendar;
+use App\Support\Calendar\LocaleCalendar;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
@@ -26,7 +26,7 @@ class ShowPersonalFinanceDashboardController extends Controller
         BuildFinancialReport $buildReport,
         ListWorkspaceBudgets $listBudgets,
         PersonalFinanceWorkspaceScope $workspaceScope,
-        PersianCalendar $persianCalendar,
+        LocaleCalendar $localeCalendar,
     ): Response {
         $tenant = $currentTenant->require();
         $workspace = $tenant->personalWorkspace()->firstOrFail();
@@ -36,9 +36,10 @@ class ShowPersonalFinanceDashboardController extends Controller
 
         $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
         $today = now($timezone);
-        $currentMonth = $persianCalendar->monthBounds(
+        $currentMonth = $localeCalendar->monthBounds(
             CarbonImmutable::instance($today),
             $timezone,
+            app()->getLocale(),
         );
         $period = [
             'from' => $currentMonth['start']->toDateString(),

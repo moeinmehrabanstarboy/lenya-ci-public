@@ -42,13 +42,45 @@ class PersonalFinanceReportController extends Controller
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
         BuildFinancialReport $buildReport,
-        PersianCalendar $persianCalendar,
+        LocaleCalendar $localeCalendar,
     ): StreamedResponse {
-        [, $workspace, $filters] = $this->context($request, $currentTenant, $authorization, $persianCalendar);
+        [, $workspace, $filters] = $this->context($request, $currentTenant, $authorization, $localeCalendar);
         $report = $buildReport->execute($workspace, $request->user(), $filters);
         $filename = 'personal-finance-report-'.$filters['from'].'-'.$filters['to'].'.csv';
+        $labels = match (app()->getLocale()) {
+            'en' => [
+                'section' => 'Section', 'title' => 'Title', 'type' => 'Type',
+                'currency' => 'Currency', 'amount' => 'Amount', 'summary' => 'Summary',
+                'income' => 'Income', 'expense' => 'Expense', 'net' => 'Net',
+                'category' => 'Category',
+            ],
+            'zh' => [
+                'section' => '部分', 'title' => '标题', 'type' => '类型',
+                'currency' => '货币', 'amount' => '金额', 'summary' => '汇总',
+                'income' => '收入', 'expense' => '支出', 'net' => '净额',
+                'category' => '类别',
+            ],
+            'fr' => [
+                'section' => 'Section', 'title' => 'Intitulé', 'type' => 'Type',
+                'currency' => 'Devise', 'amount' => 'Montant', 'summary' => 'Résumé',
+                'income' => 'Revenus', 'expense' => 'Dépenses', 'net' => 'Net',
+                'category' => 'Catégorie',
+            ],
+            'ru' => [
+                'section' => 'Раздел', 'title' => 'Название', 'type' => 'Тип',
+                'currency' => 'Валюта', 'amount' => 'Сумма', 'summary' => 'Итог',
+                'income' => 'Доход', 'expense' => 'Расход', 'net' => 'Итого',
+                'category' => 'Категория',
+            ],
+            default => [
+                'section' => 'بخش', 'title' => 'عنوان', 'type' => 'نوع',
+                'currency' => 'واحد پول', 'amount' => 'مبلغ', 'summary' => 'خلاصه',
+                'income' => 'درآمد', 'expense' => 'هزینه', 'net' => 'خالص',
+                'category' => 'دسته‌بندی',
+            ],
+        };
 
-        return response()->streamDownload(function () use ($report): void {
+        return response()->streamDownload(function () use ($report, $labels): void {
             $stream = fopen('php://output', 'wb');
 
             if ($stream === false) {
@@ -56,17 +88,23 @@ class PersonalFinanceReportController extends Controller
             }
 
             fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, ['بخش', 'عنوان', 'نوع', 'واحد پول', 'مبلغ'], ',', '"', '');
+            fputcsv($stream, [
+                $labels['section'],
+                $labels['title'],
+                $labels['type'],
+                $labels['currency'],
+                $labels['amount'],
+            ], ',', '"', '');
 
             foreach ($report['summary'] as $row) {
-                fputcsv($stream, ['خلاصه', 'درآمد', 'income', $row['currency'], $row['incomeTotal']], ',', '"', '');
-                fputcsv($stream, ['خلاصه', 'هزینه', 'expense', $row['currency'], $row['expenseTotal']], ',', '"', '');
-                fputcsv($stream, ['خلاصه', 'خالص', 'net', $row['currency'], $row['netTotal']], ',', '"', '');
+                fputcsv($stream, [$labels['summary'], $labels['income'], 'income', $row['currency'], $row['incomeTotal']], ',', '"', '');
+                fputcsv($stream, [$labels['summary'], $labels['expense'], 'expense', $row['currency'], $row['expenseTotal']], ',', '"', '');
+                fputcsv($stream, [$labels['summary'], $labels['net'], 'net', $row['currency'], $row['netTotal']], ',', '"', '');
             }
 
             foreach ($report['categories'] as $row) {
                 fputcsv($stream, [
-                    'دسته‌بندی',
+                    $labels['category'],
                     $this->safeCsvText((string) $row['name']),
                     $row['type'],
                     $row['currency'],

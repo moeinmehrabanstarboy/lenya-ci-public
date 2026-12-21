@@ -153,6 +153,7 @@ class PersonalFinanceReportTest extends TestCase
     public function test_personal_report_exports_csv_with_private_no_store_headers(): void
     {
         [$owner, $tenant, $workspace, $account, , , $expense] = $this->fixture();
+        app(UserPreferenceService::class)->update($owner, ['locale' => 'en']);
         app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'expense', 'amount' => '5.0000', 'currency' => 'EUR',
             'financial_account_id' => $account->getKey(), 'category_id' => $expense->getKey(),
@@ -168,7 +169,8 @@ class PersonalFinanceReportTest extends TestCase
             ->assertHeader('content-type', 'text/csv; charset=UTF-8')
             ->assertHeader('cache-control', 'no-store, private');
 
-        $this->assertStringContainsString(',EUR,5', $response->streamedContent());
+        $this->assertStringContainsString('Section,Title,Type,Currency,Amount', $response->streamedContent());
+        $this->assertStringContainsString('Summary,Expense,expense,EUR,5', $response->streamedContent());
     }
 
     private function fixture(): array

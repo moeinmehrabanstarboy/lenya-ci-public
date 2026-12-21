@@ -7,7 +7,7 @@ use App\Models\FinancialBudget;
 use App\Models\LedgerEntry;
 use App\Models\PersonalSavingGoal;
 use App\Support\Financial\FinancialAccountAuthorization;
-use App\Support\Calendar\PersianCalendar;
+use App\Support\Calendar\LocaleCalendar;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -21,7 +21,7 @@ class PersonalFinanceCalendarController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
-        PersianCalendar $persianCalendar,
+        LocaleCalendar $localeCalendar,
     ): Response {
         $tenant = $currentTenant->require();
         $workspace = $tenant->personalWorkspace()->firstOrFail();
@@ -36,10 +36,11 @@ class PersonalFinanceCalendarController extends Controller
         $validated = $request->validate([
             'month' => ['nullable', 'regex:/^\\d{4}-(0[1-9]|1[0-2])$/'],
         ]);
-        $monthBounds = $persianCalendar->monthBoundsForKey(
+        $monthBounds = $localeCalendar->monthBoundsForKey(
             $validated['month'] ?? null,
             $timezone,
             CarbonImmutable::now($timezone),
+            app()->getLocale(),
         );
         $month = $monthBounds['period'];
         $monthStart = $monthBounds['start'];
