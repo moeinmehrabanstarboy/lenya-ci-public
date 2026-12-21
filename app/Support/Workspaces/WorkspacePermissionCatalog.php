@@ -69,6 +69,16 @@ final class WorkspacePermissionCatalog
                 'operations.manage' => 'مدیریت عملیات و موجودی',
             ],
         ],
+        'procurement' => [
+            'label' => 'تدارکات سازمانی',
+            'permissions' => [
+                'procurement.view' => 'مشاهده درخواست‌های خرید',
+                'procurement.request' => 'ثبت و پیگیری درخواست خرید',
+                'procurement.approve' => 'تأیید یا بازگرداندن درخواست خرید',
+                'procurement.evaluate' => 'ثبت و ارزیابی پیشنهاد تأمین‌کننده',
+                'procurement.manage' => 'مدیریت سیاست و فرایند تدارکات',
+            ],
+        ],
         'manufacturing' => [
             'label' => 'تولید و کارخانه',
             'permissions' => [
@@ -111,6 +121,20 @@ final class WorkspacePermissionCatalog
             'permissions' => [
                 'hospitality.view' => 'مشاهده اتاق‌ها و پذیرش',
                 'hospitality.manage' => 'مدیریت اتاق‌ها، رزروها و پذیرش',
+            ],
+        ],
+        'industry_workflows' => [
+            'label' => 'گردش‌کارهای تخصصی مشاغل',
+            'permissions' => [
+                'industry_workflows.view' => 'مشاهده گردش‌کارهای تخصصی شغل',
+                'industry_workflows.manage' => 'ثبت و مدیریت گردش‌کارهای تخصصی شغل',
+            ],
+        ],
+        'rental' => [
+            'label' => 'اجاره کالا',
+            'permissions' => [
+                'rental.view' => 'مشاهده دارایی‌ها، رزروها و قراردادهای اجاره',
+                'rental.manage' => 'مدیریت دارایی‌ها، رزرو، تحویل و بازگشت کالا',
             ],
         ],
         'reports' => [

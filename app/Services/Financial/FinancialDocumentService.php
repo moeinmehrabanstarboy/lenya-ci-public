@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
+use App\Services\Procurement\ReconcileProcurementBudgetCommitment;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -28,6 +29,7 @@ class FinancialDocumentService
         private readonly ChartOfAccounts $chart,
         private readonly PostFinancialJournalEntry $journals,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly ReconcileProcurementBudgetCommitment $budgetCommitmentReconciliation,
     ) {}
 
     /**
@@ -974,19 +976,51 @@ class FinancialDocumentService
             $actor,
         );
 
-        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope): int {
+        $purchaseOrderId = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->value('purchase_order_id');
+
+        return DB::transaction(function () use ($tenant, $workspace, $payableId, $purchaseOrderId, $actor, $data, $branchScope, $payrollBranchScope): int {
+            // Receipt creation locks Workspace before the purchase order via
+            // SharedOperationsService::context(). Match that order here to avoid
+            // lock inversion when a receipt and its payable are processed at once.
             Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $payable = DB::table('financial_payables')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $payableId)
-                ->lockForUpdate()
-                ->first();
+            if ($purchaseOrderId !== null) {
+                $purchaseOrder = DB::table('operations_purchase_orders')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', (int) $purchaseOrderId)
+                    ->lockForUpdate()
+                    ->first(['id']);
+
+                abort_unless($purchaseOrder, 404);
+            }
+
+            if ($purchaseOrderId !== null) {
+                $purchasePayables = DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', (int) $purchaseOrderId)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                $payable = $purchasePayables->firstWhere('id', (int) $payableId);
+            } else {
+                $payable = DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $payableId)
+                    ->lockForUpdate()
+                    ->first();
+            }
 
             abort_unless($payable, 404);
             $this->assertFinancialBranchAccess(
@@ -999,6 +1033,14 @@ class FinancialDocumentService
             }
 
             if ($payable->journal_entry_id !== null) {
+                if ($payable->purchase_order_id !== null) {
+                    $this->budgetCommitmentReconciliation->execute(
+                        $workspace,
+                        $actor,
+                        (int) $payable->purchase_order_id,
+                    );
+                }
+
                 return (int) $payable->journal_entry_id;
             }
             if ($payable->status !== 'draft') {
@@ -1067,6 +1109,14 @@ class FinancialDocumentService
                 'exchange_rate' => $rate,
                 'base_total' => $baseTotal,
             ]);
+
+            if ($payable->purchase_order_id !== null) {
+                $this->budgetCommitmentReconciliation->execute(
+                    $workspace,
+                    $actor,
+                    (int) $payable->purchase_order_id,
+                );
+            }
 
             return $entryId;
         });

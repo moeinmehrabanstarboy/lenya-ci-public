@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -45,7 +46,7 @@ class PlansPageTest extends TestCase
                 ->where('plans.1.businessWorkspaceLimit', 1)
                 ->where('plans.2.businessWorkspaceLimit', 3)
                 ->where('plans.3.businessWorkspaceLimit', 5)
-                ->has('plans.1.workspaceModules', 13)
+                ->has('plans.1.workspaceModules', count(WorkspaceProfileCatalog::moduleOptions()))
                 ->where('plans.1.workspaceModules.0.key', 'operations')
                 ->where('plans.1.workspaceModules.0.label', 'عملیات مشترک')
                 ->where('plans.1.taxInclusive', false)

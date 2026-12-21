@@ -298,6 +298,7 @@ final class DashboardController extends Controller
             'restaurant' => 'restaurant.view',
             'gaming' => 'gaming.view',
             'hospitality' => 'hospitality.view',
+            'industry_workflows' => 'industry_workflows.view',
             'finance' => 'finance.view',
             default => null,
         };

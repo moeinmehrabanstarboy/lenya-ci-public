@@ -135,7 +135,7 @@ class CreateLocalReviewUsers extends Command
 
                 $industryContexts = [];
 
-                foreach (array_values(WorkspaceProfileCatalog::all()) as $index => $profile) {
+                foreach (array_values(WorkspaceProfileCatalog::selectableProfiles()) as $index => $profile) {
                     $profileId = (string) $profile['id'];
                     $workspaceName = 'Lenya Review '.str_replace('.', '-', $profileId);
                     $organizationName = 'Lenya Review '.$profile['name'];

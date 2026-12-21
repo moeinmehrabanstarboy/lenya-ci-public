@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\Workspaces\OrganizationBusinessType;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +16,8 @@ class StoreBusinessWorkspaceController extends Controller
 {
     public function __invoke(
         Request $request,
-        CreateBusinessWorkspace $createBusinessWorkspace
+        CreateBusinessWorkspace $createBusinessWorkspace,
+        IndustryPackRegistry $industryPacks,
     ): RedirectResponse {
         // Preserve the established commercial submission contract while new
         // clients send the explicit profile selected from the central catalog.
@@ -40,14 +42,22 @@ class StoreBusinessWorkspaceController extends Controller
             is_string($profileId) ? $profileId : null,
         );
 
+        $manifest = is_string($profileId)
+            && in_array($profileId, WorkspaceProfileCatalog::selectableIds(), true)
+                ? $industryPacks->forProfile($profileId)
+                : null;
+        $optionalModuleRule = Rule::in($manifest?->optionalModules() ?? []);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'workspace_profile' => ['required', 'string', Rule::in(WorkspaceProfileCatalog::ids())],
+            'workspace_profile' => ['required', 'string', Rule::in(WorkspaceProfileCatalog::selectableIds())],
+            'optional_modules' => ['sometimes', 'array', 'max:20'],
+            'optional_modules.*' => ['required', 'string', 'distinct', $optionalModuleRule],
 
             'organization.name' => ['required', 'string', 'max:150'],
             'organization.legal_name' => ['nullable', 'string', 'max:200'],
             'organization.business_type' => [
-                Rule::requiredIf($profileFamily === 'commercial' && $profileId !== 'commercial.legacy'),
+                Rule::requiredIf($profileFamily === 'commercial'),
                 'nullable',
                 'string',
                 'max:50',
@@ -84,6 +94,7 @@ class StoreBusinessWorkspaceController extends Controller
             [
                 'name' => $validated['name'],
                 'workspace_profile' => $validated['workspace_profile'],
+                'optional_modules' => $validated['optional_modules'] ?? null,
             ],
             $validated['organization']
         );

@@ -46,6 +46,21 @@ class Workspace extends Model
         return $this->hasMany(Branch::class, 'workspace_id');
     }
 
+    public function industryPackInstallations(): HasMany
+    {
+        return $this->hasMany(IndustryPackInstallation::class, 'workspace_id');
+    }
+
+    public function brand(): HasOne
+    {
+        return $this->hasOne(WorkspaceBrand::class, 'workspace_id');
+    }
+
+    public function brandAssets(): HasMany
+    {
+        return $this->hasMany(WorkspaceBrandAsset::class, 'workspace_id');
+    }
+
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(

@@ -35,6 +35,7 @@ class ChartOfAccounts
                 ['code' => '3000', 'name' => 'حقوق مالکانه', 'account_type' => 'equity', 'normal_side' => 'credit'],
                 ['code' => '4000', 'name' => 'درآمد فروش', 'account_type' => 'income', 'normal_side' => 'credit'],
                 ['code' => '4100', 'name' => 'درآمد جریمه و خسارت قراردادی', 'account_type' => 'income', 'normal_side' => 'credit'],
+                ['code' => '4200', 'name' => 'درآمد اجاره کالا', 'account_type' => 'income', 'normal_side' => 'credit'],
                 ['code' => '5000', 'name' => 'بهای تمام‌شده کالا', 'account_type' => 'expense', 'normal_side' => 'debit'],
                 ['code' => '6000', 'name' => 'هزینه‌های عملیاتی', 'account_type' => 'expense', 'normal_side' => 'debit'],
                 ['code' => '7000', 'name' => 'سود تسعیر ارز', 'account_type' => 'income', 'normal_side' => 'credit'],

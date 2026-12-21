@@ -39,6 +39,8 @@ use App\Http\Controllers\Workspaces\StoreBusinessWorkspaceController;
 use App\Http\Controllers\Workspaces\SwitchCurrentWorkspaceController;
 use App\Http\Controllers\Workspaces\UpdateBranchController;
 use App\Http\Controllers\Workspaces\UpdateOrganizationController;
+use App\Http\Controllers\Workspaces\WorkspaceBrandController;
+use App\Http\Controllers\Workspaces\WorkspaceIndustryPackController;
 use App\Http\Controllers\Workspaces\WorkspaceBudgetController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
@@ -195,32 +197,57 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->middleware('throttle:5,1')
         ->name('workspaces.restore');
     Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
-    Route::get('/branches/{branch}/transfers', [BranchOperationTransferController::class, 'index'])->name('branches.transfers.index');
-    Route::post('/branches/{branch}/transfers', [BranchOperationTransferController::class, 'store'])->middleware('throttle:10,1')->name('branches.transfers.store');
-    Route::post('/branches/{branch}/transfers/{transfer}/request', [BranchOperationTransferController::class, 'requestTransfer'])->middleware('throttle:15,1')->name('branches.transfers.request');
-    Route::post('/branches/{branch}/transfers/{transfer}/approve', [BranchOperationTransferController::class, 'approve'])->middleware('throttle:15,1')->name('branches.transfers.approve');
-    Route::post('/branches/{branch}/transfers/{transfer}/reject', [BranchOperationTransferController::class, 'reject'])->middleware('throttle:15,1')->name('branches.transfers.reject');
-    Route::post('/branches/{branch}/transfers/{transfer}/ship', [BranchOperationTransferController::class, 'ship'])->middleware('throttle:15,1')->name('branches.transfers.ship');
-    Route::post('/branches/{branch}/transfers/{transfer}/receive', [BranchOperationTransferController::class, 'receive'])->middleware('throttle:15,1')->name('branches.transfers.receive');
-    Route::post('/branches/{branch}/transfers/{transfer}/complete', [BranchOperationTransferController::class, 'complete'])->middleware('throttle:15,1')->name('branches.transfers.complete');
-    Route::post('/branches/{branch}/transfers/{transfer}/cancel', [BranchOperationTransferController::class, 'cancel'])->middleware('throttle:15,1')->name('branches.transfers.cancel');
-    Route::get('/branches/{branch}/members', [BranchMembersController::class, 'index'])->name('branches.members.index');
-    Route::post('/branches/{branch}/members', [BranchMembersController::class, 'store'])->middleware('throttle:20,1')->name('branches.members.store');
-    Route::patch('/branches/{branch}/members/{member}', [BranchMembersController::class, 'update'])->middleware('throttle:20,1')->name('branches.members.update');
-    Route::post('/branches/{branch}/members/{member}/default', [BranchMembersController::class, 'makeDefault'])->middleware('throttle:15,1')->name('branches.members.default');
-    Route::delete('/branches/{branch}/members/{member}', [BranchMembersController::class, 'destroy'])->middleware('throttle:20,1')->name('branches.members.destroy');
-    Route::post('/branches/{branch}/members/{member}/transfer', [BranchMembersController::class, 'transfer'])->middleware('throttle:10,1')->name('branches.members.transfer');
-    Route::get('/workspaces/{workspace}/branch-reports', OrganizationBranchReportController::class)->name('workspaces.branch-reports.index');
-    Route::get('/workspaces/{workspace}/branches', ShowWorkspaceBranchesController::class)->name('workspaces.branches.index');
-    Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)
-        ->middleware('throttle:20,1')
-        ->name('workspaces.branches.store');
-    Route::put('/branches/{branch}', UpdateBranchController::class)
-        ->middleware('throttle:20,1')
-        ->name('branches.update');
-    Route::delete('/branches/{branch}', DeleteBranchController::class)
+    Route::get('/workspaces/{workspace}/industry-pack', [WorkspaceIndustryPackController::class, 'index'])->name('workspaces.industry-packs.index');
+    Route::patch('/workspaces/{workspace}/industry-pack/settings', [WorkspaceIndustryPackController::class, 'updateSettings'])
         ->middleware('throttle:10,1')
-        ->name('branches.destroy');
+        ->name('workspaces.industry-packs.settings');
+    Route::patch('/workspaces/{workspace}/industry-pack/configure', [WorkspaceIndustryPackController::class, 'configure'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.industry-packs.configure');
+    Route::post('/workspaces/{workspace}/industry-pack/enable', [WorkspaceIndustryPackController::class, 'enable'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.industry-packs.enable');
+    Route::post('/workspaces/{workspace}/industry-pack/disable', [WorkspaceIndustryPackController::class, 'disable'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.industry-packs.disable');
+    Route::get('/workspaces/{workspace}/branding', [WorkspaceBrandController::class, 'edit'])->name('workspaces.branding.edit');
+    Route::patch('/workspaces/{workspace}/branding', [WorkspaceBrandController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.branding.update');
+    Route::post('/workspaces/{workspace}/branding/assets', [WorkspaceBrandController::class, 'uploadLogo'])
+        ->middleware('throttle:6,1')
+        ->name('workspaces.branding.assets.store');
+    Route::get('/workspaces/{workspace}/branding/assets/{asset}', [WorkspaceBrandController::class, 'asset'])
+        ->whereNumber('asset')
+        ->name('workspaces.branding.assets.show');
+    Route::middleware('workspace.module:branches')->group(function (): void {
+        Route::get('/branches/{branch}/transfers', [BranchOperationTransferController::class, 'index'])->name('branches.transfers.index');
+        Route::post('/branches/{branch}/transfers', [BranchOperationTransferController::class, 'store'])->middleware('throttle:10,1')->name('branches.transfers.store');
+        Route::post('/branches/{branch}/transfers/{transfer}/request', [BranchOperationTransferController::class, 'requestTransfer'])->middleware('throttle:15,1')->name('branches.transfers.request');
+        Route::post('/branches/{branch}/transfers/{transfer}/approve', [BranchOperationTransferController::class, 'approve'])->middleware('throttle:15,1')->name('branches.transfers.approve');
+        Route::post('/branches/{branch}/transfers/{transfer}/reject', [BranchOperationTransferController::class, 'reject'])->middleware('throttle:15,1')->name('branches.transfers.reject');
+        Route::post('/branches/{branch}/transfers/{transfer}/ship', [BranchOperationTransferController::class, 'ship'])->middleware('throttle:15,1')->name('branches.transfers.ship');
+        Route::post('/branches/{branch}/transfers/{transfer}/receive', [BranchOperationTransferController::class, 'receive'])->middleware('throttle:15,1')->name('branches.transfers.receive');
+        Route::post('/branches/{branch}/transfers/{transfer}/complete', [BranchOperationTransferController::class, 'complete'])->middleware('throttle:15,1')->name('branches.transfers.complete');
+        Route::post('/branches/{branch}/transfers/{transfer}/cancel', [BranchOperationTransferController::class, 'cancel'])->middleware('throttle:15,1')->name('branches.transfers.cancel');
+        Route::get('/branches/{branch}/members', [BranchMembersController::class, 'index'])->name('branches.members.index');
+        Route::post('/branches/{branch}/members', [BranchMembersController::class, 'store'])->middleware('throttle:20,1')->name('branches.members.store');
+        Route::patch('/branches/{branch}/members/{member}', [BranchMembersController::class, 'update'])->middleware('throttle:20,1')->name('branches.members.update');
+        Route::post('/branches/{branch}/members/{member}/default', [BranchMembersController::class, 'makeDefault'])->middleware('throttle:15,1')->name('branches.members.default');
+        Route::delete('/branches/{branch}/members/{member}', [BranchMembersController::class, 'destroy'])->middleware('throttle:20,1')->name('branches.members.destroy');
+        Route::post('/branches/{branch}/members/{member}/transfer', [BranchMembersController::class, 'transfer'])->middleware('throttle:10,1')->name('branches.members.transfer');
+        Route::get('/workspaces/{workspace}/branch-reports', OrganizationBranchReportController::class)->name('workspaces.branch-reports.index');
+        Route::get('/workspaces/{workspace}/branches', ShowWorkspaceBranchesController::class)->name('workspaces.branches.index');
+        Route::post('/workspaces/{workspace}/branches', StoreBranchController::class)
+            ->middleware('throttle:20,1')
+            ->name('workspaces.branches.store');
+        Route::put('/branches/{branch}', UpdateBranchController::class)
+            ->middleware('throttle:20,1')
+            ->name('branches.update');
+        Route::delete('/branches/{branch}', DeleteBranchController::class)
+            ->middleware('throttle:10,1')
+            ->name('branches.destroy');
+    });
     Route::put('/organizations/{organization}', UpdateOrganizationController::class)
         ->middleware('throttle:15,1')
         ->name('organizations.update');
@@ -293,6 +320,9 @@ require __DIR__.'/payroll.php';
 require __DIR__.'/store-catalog.php';
 
 require __DIR__.'/hospitality.php';
+
+require __DIR__.'/rental.php';
+require __DIR__.'/industry-workflows.php';
 
 require __DIR__.'/personal-finance-recurring.php';
 

@@ -1,0 +1,310 @@
+# Workspace Profile Route, Permission and Occupational Workflow Matrix
+
+Snapshot: 2026-12-20. Generated from the current server-owned `WorkspaceProfileCatalog`, `IndustryPackContributionCatalog` and `IndustryWorkflowCatalog` on the mission branch.
+
+Current inventory: 73 profile definitions; 72 selectable profiles and 1 compatibility-only profile. 65 selectable profiles declare a dedicated workflow domain across 23 registered domain definitions. This matrix records actual route, navigation, permission, report and workflow bindings; shared domain use is intentional and does not imply full vendor parity.
+
+## Profile inventory
+
+| Profile ID | Status | Family | Workflow domain | Primary module | Modules | Workspace entry route | Routes / permissions / reports | Coverage boundary |
+|---|---|---|---|---|---|---|---|---|
+| `commercial.retail` | Selectable | commercial | — | `store` | `store`, `operations`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/store` | 32 / 19 / 5 | Existing store engine; no separate specialist workflow is claimed. |
+| `commercial.restaurant` | Selectable | commercial | — | `restaurant` | `restaurant`, `operations`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/restaurant` | 34 / 19 / 5 | Existing restaurant engine; no separate specialist workflow is claimed. |
+| `commercial.cafe` | Selectable | commercial | — | `restaurant` | `restaurant`, `operations`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/restaurant` | 34 / 19 / 5 | Existing restaurant engine; no separate specialist workflow is claimed. |
+| `commercial.gaming_center` | Selectable | commercial | — | `gaming` | `gaming`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/gaming` | 23 / 14 / 6 | Existing gaming engine; no separate specialist workflow is claimed. |
+| `commercial.hotel` | Selectable | commercial | — | `hospitality` | `hospitality`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/hospitality` | 22 / 12 / 5 | Existing hospitality engine; no separate specialist workflow is claimed. |
+| `commercial.guest_house` | Selectable | commercial | — | `hospitality` | `hospitality`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/hospitality` | 22 / 12 / 5 | Existing hospitality engine; no separate specialist workflow is claimed. |
+| `commercial.rental_goods` | Selectable | commercial | — | `rental` | `rental`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/rental` | 30 / 12 / 4 | Existing rental engine; no separate specialist workflow is claimed. |
+| `commercial.auto_service` | Selectable | commercial | `auto_service` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Dedicated V1 workflow auto_service; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.sports_facility` | Selectable | commercial | `sports_facility` | `industry_workflows` | `industry_workflows`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 20 / 12 / 4 | Membership and facility/class booking only; no gambling or betting. |
+| `commercial.medical_practice` | Selectable | commercial | `medical_practice` | `industry_workflows` | `industry_workflows`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 20 / 12 / 4 | Administrative appointments only; no clinical records. |
+| `commercial.beauty_clinic` | Selectable | commercial | `beauty_clinic` | `industry_workflows` | `industry_workflows`, `store`, `inventory`, `operations`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Dedicated V1 workflow beauty_clinic; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.insurance_agency` | Selectable | commercial | `insurance_agency` | `industry_workflows` | `industry_workflows`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 20 / 12 / 4 | Dedicated V1 workflow insurance_agency; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.distribution` | Selectable | commercial | `distribution` | `industry_workflows` | `industry_workflows`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 33 / 19 / 4 | Dedicated V1 workflow distribution; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.property_agency` | Selectable | commercial | `property_agency` | `industry_workflows` | `industry_workflows`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 20 / 12 / 4 | Dedicated V1 workflow property_agency; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.hair_salon` | Selectable | commercial | `hair_salon` | `industry_workflows` | `industry_workflows`, `store`, `inventory`, `operations`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Dedicated V1 workflow hair_salon; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.car_wash` | Selectable | commercial | `car_wash` | `industry_workflows` | `industry_workflows`, `store`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 35 / 21 / 5 | Dedicated V1 workflow car_wash; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.after_sales` | Selectable | commercial | `after_sales` | `industry_workflows` | `industry_workflows`, `store`, `inventory`, `operations`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Dedicated V1 workflow after_sales; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.confectionery` | Selectable | commercial | `food_retail` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `manufacturing`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 38 / 23 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.supermarket` | Selectable | commercial | `food_retail` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.iron` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.tile_ceramic` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.glass` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.paint_tools` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.building_materials` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.clothing` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.bags_shoes` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.eyewear` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.textile_trade` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.cosmetics` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.auto_parts` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.tire` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.battery` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.computer_mobile` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.home_appliances` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.electronics` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.watch` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.gold_jewelry` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `industrial.bakery_grains` | Selectable | industrial | `bakery_grains` | `industry_workflows` | `industry_workflows`, `manufacturing`, `inventory`, `store`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 37 / 23 / 5 | Dedicated V1 workflow bakery_grains; exact-head CI and owner browser acceptance remain pending. |
+| `industrial.recycling` | Selectable | industrial | `recycling` | `industry_workflows` | `industry_workflows`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 33 / 19 / 4 | Allow-listed non-hazardous material groups only. |
+| `industrial.wood_mdf` | Selectable | industrial | `wood_mdf` | `industry_workflows` | `industry_workflows`, `manufacturing`, `inventory`, `store`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 37 / 23 / 5 | Administrative order/specification tracking only; no machine control. |
+| `industrial.stone_processing` | Selectable | industrial | `stone_processing` | `industry_workflows` | `industry_workflows`, `manufacturing`, `inventory`, `operations`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 35 / 21 / 4 | Administrative order/specification tracking only; no machine control. |
+| `commercial.currency_exchange` | Selectable | commercial | `currency_exchange` | `industry_workflows` | `industry_workflows`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 20 / 12 / 4 | Compliance/referral log only; no rates, cash, execution or settlement. |
+| `commercial.other_services` | Selectable | commercial | `general_service` | `industry_workflows` | `industry_workflows`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 20 / 12 / 4 | Dedicated V1 workflow general_service; exact-head CI and owner browser acceptance remain pending. |
+| `industrial.other_manufacturing` | Selectable | industrial | `general_manufacturing` | `industry_workflows` | `industry_workflows`, `manufacturing`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 34 / 21 / 4 | Dedicated V1 workflow general_manufacturing; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.stationery` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.bedding` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.carpet` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.protein_foods` | Selectable | commercial | `food_retail` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.safety_equipment` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.haberdashery` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.medical_supplies` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.trading_company` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.china_crystal` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.kitchenware` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.baby_goods` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.sporting_goods` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.handicrafts` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.disposable_goods` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.animal_feed` | Selectable | commercial | `retail_trade` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.butcher` | Selectable | commercial | `food_retail` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.print_copy_center` | Selectable | commercial | `print_service` | `industry_workflows` | `industry_workflows`, `operations`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 33 / 19 / 4 | Dedicated V1 workflow print_service; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.heating_cooling` | Selectable | commercial | `hvac_service` | `industry_workflows` | `industry_workflows`, `inventory`, `operations`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 33 / 19 / 4 | Dedicated V1 workflow hvac_service; exact-head CI and owner browser acceptance remain pending. |
+| `industrial.tannery` | Selectable | industrial | `general_manufacturing` | `industry_workflows` | `industry_workflows`, `manufacturing`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 34 / 21 / 4 | Dedicated V1 workflow general_manufacturing; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.produce_market` | Selectable | commercial | `food_retail` | `industry_workflows` | `industry_workflows`, `store`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 36 / 21 / 5 | Shared domain with server-enforced profile-specific record-type allowlist. |
+| `commercial.catering` | Selectable | commercial | `catering_service` | `industry_workflows` | `industry_workflows`, `restaurant`, `operations`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 38 / 21 / 5 | Dedicated V1 workflow catering_service; exact-head CI and owner browser acceptance remain pending. |
+| `commercial.legacy` | Compatibility | commercial | — | `operations` | `operations`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/operations` | 29 / 17 / 4 | Compatibility resolution only; excluded from new Workspace creation. |
+| `industrial.factory` | Selectable | industrial | `general_manufacturing` | `industry_workflows` | `industry_workflows`, `manufacturing`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 34 / 21 / 4 | Dedicated V1 workflow general_manufacturing; exact-head CI and owner browser acceptance remain pending. |
+| `industrial.workshop` | Selectable | industrial | `general_manufacturing` | `industry_workflows` | `industry_workflows`, `manufacturing`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 34 / 21 / 4 | Dedicated V1 workflow general_manufacturing; exact-head CI and owner browser acceptance remain pending. |
+| `industrial.production_unit` | Selectable | industrial | `general_manufacturing` | `industry_workflows` | `industry_workflows`, `manufacturing`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 34 / 21 / 4 | Dedicated V1 workflow general_manufacturing; exact-head CI and owner browser acceptance remain pending. |
+| `industrial.assembly_unit` | Selectable | industrial | `general_manufacturing` | `industry_workflows` | `industry_workflows`, `manufacturing`, `inventory`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 34 / 21 / 4 | Dedicated V1 workflow general_manufacturing; exact-head CI and owner browser acceptance remain pending. |
+| `contracting.independent` | Selectable | contracting | `contracting_projects` | `industry_workflows` | `industry_workflows`, `projects`, `project_accounting`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 23 / 14 / 5 | Dedicated V1 workflow contracting_projects; exact-head CI and owner browser acceptance remain pending. |
+| `contracting.company` | Selectable | contracting | `contracting_projects` | `industry_workflows` | `industry_workflows`, `projects`, `project_accounting`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 23 / 14 / 5 | Dedicated V1 workflow contracting_projects; exact-head CI and owner browser acceptance remain pending. |
+| `contracting.project_team` | Selectable | contracting | `contracting_projects` | `industry_workflows` | `industry_workflows`, `projects`, `project_accounting`, `finance`, `branches`, `members`, `reports` | `/workspaces/{workspace}/industry-workflows` | 23 / 14 / 5 | Dedicated V1 workflow contracting_projects; exact-head CI and owner browser acceptance remain pending. |
+
+## Registered workflow domains and record types
+
+| Domain | Profile bindings | Record types |
+|---|---|---|
+| `auto_service` | `commercial.auto_service` | `service_order` |
+| `sports_facility` | `commercial.sports_facility` | `membership`, `facility_booking` |
+| `medical_practice` | `commercial.medical_practice` | `appointment` |
+| `beauty_clinic` | `commercial.beauty_clinic` | `appointment`, `service_package` |
+| `bakery_grains` | `industrial.bakery_grains` | `production_batch` |
+| `recycling` | `industrial.recycling` | `material_lot` |
+| `insurance_agency` | `commercial.insurance_agency` | `policy_record`, `claim_case` |
+| `wood_mdf` | `industrial.wood_mdf` | `production_job` |
+| `distribution` | `commercial.distribution` | `delivery_run`, `delivery_stop` |
+| `property_agency` | `commercial.property_agency` | `property_listing` |
+| `hair_salon` | `commercial.hair_salon` | `appointment`, `service_package` |
+| `car_wash` | `commercial.car_wash` | `service_order`, `wash_membership` |
+| `after_sales` | `commercial.after_sales` | `support_case` |
+| `stone_processing` | `industrial.stone_processing` | `stone_job` |
+| `currency_exchange` | `commercial.currency_exchange` | `exchange_service_case` |
+| `retail_trade` | `commercial.iron`, `commercial.tile_ceramic`, `commercial.glass`, `commercial.paint_tools`, `commercial.building_materials`, `commercial.clothing`, `commercial.bags_shoes`, `commercial.eyewear`, `commercial.textile_trade`, `commercial.cosmetics`, `commercial.auto_parts`, `commercial.tire`, `commercial.battery`, `commercial.computer_mobile`, `commercial.home_appliances`, `commercial.electronics`, `commercial.watch`, `commercial.gold_jewelry`, `commercial.stationery`, `commercial.bedding`, `commercial.carpet`, `commercial.safety_equipment`, `commercial.haberdashery`, `commercial.medical_supplies`, `commercial.trading_company`, `commercial.china_crystal`, `commercial.kitchenware`, `commercial.baby_goods`, `commercial.sporting_goods`, `commercial.handicrafts`, `commercial.disposable_goods`, `commercial.animal_feed` | `item_specification`, `auto_part`, `valuable_item`, `expiry_lot`, `measured_goods`, `special_order`, `assembly_job` |
+| `contracting_projects` | `contracting.independent`, `contracting.company`, `contracting.project_team` | `contract_record` |
+| `food_retail` | `commercial.confectionery`, `commercial.supermarket`, `commercial.protein_foods`, `commercial.butcher`, `commercial.produce_market` | `food_lot`, `food_batch` |
+| `print_service` | `commercial.print_copy_center` | `print_job` |
+| `hvac_service` | `commercial.heating_cooling` | `service_order` |
+| `catering_service` | `commercial.catering` | `catering_order` |
+| `general_service` | `commercial.other_services` | `service_case` |
+| `general_manufacturing` | `industrial.other_manufacturing`, `industrial.tannery`, `industrial.factory`, `industrial.workshop`, `industrial.production_unit`, `industrial.assembly_unit` | `production_job` |
+
+## Profile-level record-type allowlists
+
+Shared domains deliberately expose different record-type selectors per trade. The same server-owned allowlist feeds page data and service-side creation validation. This prevents a caller from posting a different occupation's workflow type by bypassing the UI.
+
+| Profile | Allowed record types |
+|---|---|
+| `commercial.confectionery` | `food_lot`, `food_batch` |
+| `commercial.supermarket` | `food_lot` |
+| `commercial.protein_foods` | `food_lot` |
+| `commercial.produce_market` | `food_lot` |
+| `commercial.iron` | `item_specification`, `measured_goods`, `special_order` |
+| `commercial.tile_ceramic` | `item_specification`, `measured_goods`, `special_order` |
+| `commercial.glass` | `item_specification`, `measured_goods`, `special_order` |
+| `commercial.paint_tools` | `item_specification`, `expiry_lot`, `special_order` |
+| `commercial.building_materials` | `item_specification`, `measured_goods`, `special_order` |
+| `commercial.clothing` | `item_specification`, `special_order` |
+| `commercial.bags_shoes` | `item_specification`, `special_order` |
+| `commercial.eyewear` | `item_specification`, `special_order` |
+| `commercial.textile_trade` | `item_specification`, `measured_goods`, `special_order` |
+| `commercial.cosmetics` | `item_specification`, `expiry_lot` |
+| `commercial.auto_parts` | `auto_part`, `item_specification`, `special_order` |
+| `commercial.tire` | `auto_part`, `item_specification` |
+| `commercial.battery` | `auto_part`, `item_specification`, `expiry_lot` |
+| `commercial.computer_mobile` | `item_specification`, `special_order`, `assembly_job` |
+| `commercial.home_appliances` | `item_specification`, `special_order` |
+| `commercial.electronics` | `item_specification`, `special_order` |
+| `commercial.watch` | `item_specification`, `valuable_item` |
+| `commercial.gold_jewelry` | `valuable_item` |
+| `commercial.stationery` | `item_specification`, `special_order` |
+| `commercial.bedding` | `item_specification`, `special_order` |
+| `commercial.carpet` | `item_specification`, `measured_goods`, `special_order` |
+| `commercial.safety_equipment` | `item_specification`, `expiry_lot` |
+| `commercial.haberdashery` | `item_specification`, `measured_goods` |
+| `commercial.medical_supplies` | `item_specification`, `expiry_lot` |
+| `commercial.trading_company` | `item_specification`, `measured_goods`, `expiry_lot`, `special_order` |
+| `commercial.china_crystal` | `item_specification`, `special_order` |
+| `commercial.kitchenware` | `item_specification`, `special_order` |
+| `commercial.baby_goods` | `item_specification`, `special_order` |
+| `commercial.sporting_goods` | `item_specification`, `special_order` |
+| `commercial.handicrafts` | `item_specification`, `special_order` |
+| `commercial.disposable_goods` | `item_specification`, `special_order` |
+| `commercial.animal_feed` | `item_specification`, `expiry_lot` |
+| `commercial.butcher` | `food_lot` |
+
+Profiles without an explicit allowlist use all record types in their own dedicated domain. `commercial.legacy` is never selectable. Seven newly added reseller-discovered retail profiles and butcher/meat retail use only shared item/food-lot baselines; their appearance here does not imply a verified manufacturer software SKU or manual.
+
+## Server-owned module contribution catalogue
+
+Counts are unique identifiers from the server-owned module contribution catalogue. They include shared finance, branch, member, workflow and reporting routes as applicable; they are not counts of screens or complete business capabilities.
+
+### `branches`
+
+- Navigation (1): `administration`
+- Routes (2): `workspaces.branches.index`, `workspaces.branch-reports.index`
+- Permissions (2): `branches.view`, `branches.manage`
+- Reports (1): `workspaces.branch-reports.index`
+
+### `finance`
+
+- Navigation (1): `business-finance`
+- Routes (13): `workspaces.financial-accounts.index`, `workspaces.financial-reports.index`, `workspaces.budgets.index`, `workspaces.ledger.index`, `workspaces.cheques.index`, `workspaces.tax-invoices.index`, `workspaces.financial-analytics.index`, `workspaces.fixed-assets.index`, `workspaces.fixed-assets.store`, `workspaces.fixed-assets.update`, `workspaces.fixed-assets.transfer`, `workspaces.fixed-assets.transition`, `workspaces.cheques.aging`
+- Permissions (6): `finance.view`, `finance.manage`, `cheques.view`, `cheques.manage`, `tax_invoices.view`, `tax_invoices.manage`
+- Reports (3): `workspaces.financial-reports.index`, `workspaces.financial-analytics.index`, `workspaces.cheques.aging`
+
+### `gaming`
+
+- Navigation (1): `gaming`
+- Routes (7): `workspaces.gaming.entry`, `workspaces.gaming.show`, `workspaces.gaming.sessions`, `workspaces.gaming.stations`, `workspaces.gaming.tariffs`, `workspaces.gaming.reports`, `workspaces.gaming.reports.data`
+- Permissions (4): `gaming.view`, `gaming.manage`, `gaming.configuration.manage`, `gaming.payments.receive`
+- Reports (2): `workspaces.gaming.reports`, `workspaces.gaming.reports.data`
+
+### `hospitality`
+
+- Navigation (1): `hospitality`
+- Routes (6): `workspaces.hospitality.entry`, `workspaces.hospitality.show`, `workspaces.hospitality.reservations`, `workspaces.hospitality.folio`, `workspaces.hospitality.housekeeping`, `workspaces.hospitality.reports`
+- Permissions (2): `hospitality.view`, `hospitality.manage`
+- Reports (1): `workspaces.hospitality.reports`
+
+### `industry_workflows`
+
+- Navigation (1): `operations`
+- Routes (4): `workspaces.industry-workflows.entry`, `workspaces.industry-workflows.show`, `workspaces.industry-workflows.items.store`, `workspaces.industry-workflows.items.transition`
+- Permissions (2): `industry_workflows.view`, `industry_workflows.manage`
+- Reports (0): none
+
+### `inventory`
+
+- Navigation (1): `operations`
+- Routes (12): `workspaces.operations.dashboard`, `workspaces.operations.index`, `workspaces.procurement.index`, `workspaces.procurement.policy.update`, `workspaces.procurement.requests.store`, `workspaces.procurement.requests.update`, `workspaces.procurement.requests.submit`, `workspaces.procurement.requests.decide`, `workspaces.procurement.requests.cancel`, `workspaces.procurement.quotes.store`, `workspaces.procurement.quotes.award`, `workspaces.procurement.requests.convert`
+- Permissions (7): `operations.view`, `operations.manage`, `procurement.view`, `procurement.request`, `procurement.approve`, `procurement.evaluate`, `procurement.manage`
+- Reports (0): none
+
+### `manufacturing`
+
+- Navigation (1): `manufacturing`
+- Routes (2): `workspaces.manufacturing.index`, `workspaces.manufacturing.orders.show`
+- Permissions (2): `manufacturing.view`, `manufacturing.manage`
+- Reports (0): none
+
+### `members`
+
+- Navigation (1): `administration`
+- Routes (1): `workspaces.members.index`
+- Permissions (1): `members.view`
+- Reports (0): none
+
+### `operations`
+
+- Navigation (1): `operations`
+- Routes (13): `workspaces.operations.dashboard`, `workspaces.operations.index`, `workspaces.operations.parties.index`, `workspaces.procurement.index`, `workspaces.procurement.policy.update`, `workspaces.procurement.requests.store`, `workspaces.procurement.requests.update`, `workspaces.procurement.requests.submit`, `workspaces.procurement.requests.decide`, `workspaces.procurement.requests.cancel`, `workspaces.procurement.quotes.store`, `workspaces.procurement.quotes.award`, `workspaces.procurement.requests.convert`
+- Permissions (7): `operations.view`, `operations.manage`, `procurement.view`, `procurement.request`, `procurement.approve`, `procurement.evaluate`, `procurement.manage`
+- Reports (0): none
+
+### `permissions`
+
+- Navigation (0): none
+- Routes (0): none
+- Permissions (0): none
+- Reports (0): none
+
+### `project_accounting`
+
+- Navigation (1): `projects`
+- Routes (3): `workspaces.projects.index`, `workspaces.projects.show`, `workspaces.projects.reports.period`
+- Permissions (2): `projects.view`, `projects.manage`
+- Reports (1): `workspaces.projects.reports.period`
+
+### `projects`
+
+- Navigation (1): `projects`
+- Routes (3): `workspaces.projects.index`, `workspaces.projects.show`, `workspaces.projects.reports.period`
+- Permissions (2): `projects.view`, `projects.manage`
+- Reports (1): `workspaces.projects.reports.period`
+
+### `rental`
+
+- Navigation (1): `rental`
+- Routes (14): `workspaces.rental.entry`, `workspaces.rental.show`, `workspaces.rental.assets`, `workspaces.rental.bookings`, `workspaces.rental.contracts`, `workspaces.rental.assets.store`, `workspaces.rental.assets.update`, `workspaces.rental.assets.status`, `workspaces.rental.bookings.store`, `workspaces.rental.bookings.cancel`, `workspaces.rental.bookings.handover`, `workspaces.rental.contracts.return`, `workspaces.rental.contracts.deposit-refunds`, `workspaces.rental.contracts.payments`
+- Permissions (2): `rental.view`, `rental.manage`
+- Reports (0): none
+
+### `reports`
+
+- Navigation (2): `administration`, `business-finance`
+- Routes (2): `workspaces.financial-reports.index`, `workspaces.branch-reports.index`
+- Permissions (1): `reports.view`
+- Reports (2): `workspaces.financial-reports.index`, `workspaces.branch-reports.index`
+
+### `restaurant`
+
+- Navigation (1): `restaurant`
+- Routes (5): `workspaces.restaurant.entry`, `workspaces.restaurant.show`, `workspaces.restaurant.menu`, `workspaces.restaurant.orders.page`, `workspaces.restaurant.reports`
+- Permissions (2): `restaurant.view`, `restaurant.manage`
+- Reports (1): `workspaces.restaurant.reports`
+
+### `routes`
+
+- Navigation (0): none
+- Routes (0): none
+- Permissions (0): none
+- Reports (0): none
+
+### `store`
+
+- Navigation (1): `store`
+- Routes (3): `workspaces.store.vertical`, `workspaces.store-catalog.index`, `workspaces.store.reports`
+- Permissions (2): `store.view`, `store.manage`
+- Reports (1): `workspaces.store.reports`
+
+## Authorization and safety invariants
+
+- Only server-owned profile/module/domain definitions are executable. Client values cannot add a route, permission, record type, field or state transition.
+- `industry_workflows` is a profile-level workflow layer. The active subscription must license the profile's other required modules; the layer does not duplicate-charge Store, Inventory, Finance or Manufacturing.
+- Tenant, Workspace, branch and item IDs are re-resolved by the domain service. Idempotency hashes bind the create payload to tenant/Workspace/branch/domain and transition payloads to item/branch.
+- Ordinary Workspace members with `industry_workflows.view` are read-only. Branch viewers cannot mutate even if their Workspace role has workflow management; an unassigned branch member cannot read branch records.
+- Workflow events are immutable in the Eloquent model and by SQLite/MySQL database triggers.
+- Medical Practice is administrative scheduling only: no diagnosis, prescription, clinical note, medical history or direct contact fields are accepted.
+- Sports Facility is membership and booking administration only; no betting/gambling functionality is present. Sporting-goods retail is a separate profile.
+- Recycling is limited to allow-listed non-hazardous materials; the system does not model hazardous materials or handling.
+- Wood/MDF and stone workflows capture administrative order specifications only; no machine settings, cutting commands or toolpaths are present.
+- Currency Exchange is a compliance/referral case log only; amounts, rates, cash, execution and settlement are prohibited.
+- Insurance claim cases require a same-branch policy record and a report date within policy validity. Distribution delivery stops require an open same-branch run and a unique, in-range stop sequence.
+- The generic workflow layer creates no journal postings. Store/Inventory/Finance/Project Accounting remain authoritative for sales, stock, payables, receivables and ledgers.
+- `commercial.legacy` is present for old Workspace compatibility only, and is excluded from new Workspace onboarding.
+
+- Shared specialist workflow routes are `GET /workspaces/{workspace}/branches/{branch}/industry-workflows`, `POST .../items`, `PATCH .../items/{item}/details` and `POST .../items/{item}/transition`. The GET route accepts validated `q`, `record_type`, `status` and bounded `page` query filters; search is limited to title/reference (never raw details), and branch-wide counters remain unfiltered. Results use 25-item pages. The PATCH route requires `industry_workflows.manage`, active tenant/Workspace/branch scope, a current revision and payload-bound idempotency; detail fields are revalidated against the selected record type and audited without copying raw field values.
+
+## Verification boundaries
+
+- Registry Unit tests verify 73 profile definitions, selectable/compatibility split, all 72 organization-type mappings, route-name resolution and assignable permission mapping.
+- Workflow Unit tests (17 methods) verify state graphs, schema fields, profile-specific type allowlists, unknown-field rejection and the safety boundaries above.
+- Workflow Feature tests contain 34 methods and exercise valid creation for all 65 workflow-bound profiles, schedule collisions/back-to-back reservations, same-branch parent references and role/branch isolation.
+- Exact-head CI, MySQL 8.4 concurrency, dependency audits, real-browser RTL/responsive/keyboard/accessibility and owner WAMP acceptance remain mandatory before the mission is merge-ready.
+- The official APEX menu's 27 visible categories are mapped separately in `OCCUPATIONAL-DOMAIN-MATRIX.md`; additional reseller-listed categories are explicitly labelled secondary evidence. The vendor's broader 150-specialty marketing claim is not treated as 150 verified product manuals or 150 active catalog SKUs.
+
+## Interpretation
+
+Distinct profile IDs can intentionally reuse one shared engine. A Store-focused profile is supported by Store, Operations, Inventory and Finance foundations; that is not proof of a separate bespoke module. A dedicated workflow domain is marked separately. Workflow V1 means a candidate implementation, not completed exact-head CI or full vendor parity.

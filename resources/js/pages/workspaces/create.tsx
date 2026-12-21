@@ -20,6 +20,7 @@ import type {
 type BusinessForm = {
     name: string;
     workspace_profile: string;
+    optional_modules: string[];
     organization: {
         name: string;
         legal_name: string;
@@ -41,10 +42,39 @@ type BusinessForm = {
     };
 };
 
+type IndustryPackOption = {
+    id: string;
+    profile_id: string;
+    version: string;
+    name: string;
+    name_en: string;
+    family: string;
+    description: string;
+    required_modules: string[];
+    optional_modules: string[];
+    capabilities: string[];
+    routes: string[];
+    navigation: string[];
+    permissions: string[];
+    roles: string[];
+    reports: string[];
+    dashboard: string | null;
+    min_platform_version: string;
+    platform_compatible: boolean;
+    status: 'active' | 'compatibility';
+};
+
+type ModuleOption = {
+    key: string;
+    label: string;
+};
+
 type CreatePageProps = {
     tenancy: Tenancy;
     workspaceProfiles: WorkspaceProfileOption[];
     workspaceFamilies: WorkspaceFamilyOption[];
+    industryPacks: IndustryPackOption[];
+    moduleOptions: ModuleOption[];
 };
 
 const steps = [
@@ -118,14 +148,20 @@ function Field({
 }
 
 export default function CreateBusinessWorkspace() {
-    const { tenancy, workspaceProfiles, workspaceFamilies } =
-        usePage<CreatePageProps>().props;
+    const {
+        tenancy,
+        workspaceProfiles,
+        workspaceFamilies,
+        industryPacks,
+        moduleOptions,
+    } = usePage<CreatePageProps>().props;
     const subscription = tenancy.subscription;
     const quota = subscription?.businessWorkspace;
     const canCreate = quota?.canCreate ?? false;
     const { data, setData, post, processing, errors } = useForm<BusinessForm>({
         name: '',
         workspace_profile: '',
+        optional_modules: [],
         organization: { ...emptyOrganization },
     });
     const selectedProfile =
@@ -133,6 +169,13 @@ export default function CreateBusinessWorkspace() {
             (profile) => profile.id === data.workspace_profile,
         ) ?? null;
     const selectedFamily = selectedProfile?.family ?? 'commercial';
+    const selectedPack =
+        industryPacks.find(
+            (pack) => pack.profile_id === selectedProfile?.id,
+        ) ?? null;
+    const moduleLabels = new Map(
+        moduleOptions.map((module) => [module.key, module.label]),
+    );
     const familyProfiles = workspaceProfiles.filter(
         (profile) =>
             profile.family === selectedFamily &&
@@ -187,9 +230,12 @@ export default function CreateBusinessWorkspace() {
         const profile = workspaceProfiles.find((item) => item.id === profileId);
         if (!profile) return;
 
+        const pack = industryPacks.find((item) => item.profile_id === profile.id);
+
         setData({
             ...data,
             workspace_profile: profile.id,
+            optional_modules: pack?.optional_modules ?? [],
             organization: {
                 ...data.organization,
                 business_type: profile.business_type ?? '',
@@ -217,7 +263,7 @@ export default function CreateBusinessWorkspace() {
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!processing && canCreate) {
+        if (!processing && canCreate && selectedPack?.platform_compatible) {
             post('/workspaces/business', {
                 preserveScroll: true,
                 onError: (serverErrors) => {
@@ -431,6 +477,168 @@ export default function CreateBusinessWorkspace() {
                                     <p className="workspace-onboarding-profile-note rounded-lg border border-dashed px-3 py-3 text-sm leading-7 text-muted-foreground">
                                         {selectedProfile.description}
                                     </p>
+                                )}
+                                {selectedPack && (
+                                    <section
+                                        aria-label="پیش‌نمایش بسته صنفی"
+                                        className="rounded-xl border bg-card p-4 shadow-sm"
+                                    >
+                                        <header
+                                            className="flex flex-wrap items-start justify-between gap-3"
+                                        >
+                                            <div className="min-w-0 space-y-1">
+                                                <p className="text-xs font-medium text-muted-foreground">
+                                                    بسته صنفی نسخه‌دار
+                                                </p>
+                                                <h2 className="text-base font-semibold">
+                                                    {selectedPack.name}
+                                                </h2>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {selectedPack.name_en} · {selectedPack.id}
+                                                </p>
+                                            </div>
+                                            <span
+                                                className="shrink-0 rounded-full border px-3 py-1 text-xs font-medium"
+                                            >
+                                                نسخه {selectedPack.version}
+                                            </span>
+                                        </header>
+                                        <p
+                                            className="mt-3 text-sm leading-7 text-muted-foreground"
+                                        >
+                                            {selectedPack.description}
+                                        </p>
+                                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <p className="text-xs font-semibold">
+                                                    ماژول‌های مورد نیاز
+                                                </p>
+                                                <div className="mt-2 flex flex-wrap gap-2">
+                                                    {selectedPack.required_modules.map((module) => (
+                                                        <span
+                                                            key={module}
+                                                            className="rounded-md border bg-background px-2 py-1 text-xs"
+                                                        >
+                                                            {moduleLabels.get(module) ?? module}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            <fieldset className="rounded-lg bg-muted/40 p-3">
+                                                <legend className="text-xs font-semibold">
+                                                    ماژول‌های اختیاری
+                                                </legend>
+                                                {selectedPack.optional_modules.length > 0 ? (
+                                                    <div className="mt-2 space-y-3">
+                                                        {selectedPack.optional_modules.map((module) => (
+                                                            <label
+                                                                key={module}
+                                                                className="flex items-start gap-2 text-sm"
+                                                            >
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={data.optional_modules.includes(module)}
+                                                                    onChange={(event) => {
+                                                                        setData(
+                                                                            'optional_modules',
+                                                                            event.target.checked
+                                                                                ? [...data.optional_modules, module]
+                                                                                : data.optional_modules.filter((item) => item !== module),
+                                                                        );
+                                                                    }}
+                                                                    className="mt-1 size-4 rounded border-input"
+                                                                />
+                                                                <span className="min-w-0">
+                                                                    <span className="block font-medium">
+                                                                        {moduleLabels.get(module) ?? module}
+                                                                    </span>
+                                                                    <span className="mt-1 block text-xs text-muted-foreground">
+                                                                        {module === 'branches'
+                                                                            ? 'مدیریت چند شعبه و دسترسی‌های وابسته به شعب.'
+                                                                            : 'در صورت نیاز در این فضای کاری فعال شود.'}
+                                                                    </span>
+                                                                </span>
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <p className="mt-2 text-xs text-muted-foreground">
+                                                        برای این بسته ماژول اختیاری ثبت نشده است.
+                                                    </p>
+                                                )}
+                                            </fieldset>
+                                            <div className="rounded-lg bg-muted/40 p-3 sm:col-span-2">
+                                                <p className="text-xs font-semibold">
+                                                    قابلیت‌های اعلام‌شده
+                                                </p>
+                                                <div className="mt-2 flex flex-wrap gap-2">
+                                                    {selectedPack.capabilities.map((capability) => (
+                                                        <span
+                                                            key={capability}
+                                                            className="rounded-md border bg-background px-2 py-1 text-xs"
+                                                        >
+                                                            {capability}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <details
+                                            className="mt-3 rounded-lg border px-3 py-2"
+                                        >
+                                            <summary
+                                                className="cursor-pointer text-xs font-semibold"
+                                            >
+                                                جزئیات اتصال به امکانات Lenya
+                                            </summary>
+                                            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                                {([
+                                                    ['مسیرها', selectedPack.routes],
+                                                    ['ناوبری', selectedPack.navigation],
+                                                    ['مجوزها', selectedPack.permissions],
+                                                    ['نقش‌ها', selectedPack.roles],
+                                                    ['گزارش‌ها', selectedPack.reports],
+                                                ] as [string, string[]][]).map(
+                                                    ([label, values]) => (
+                                                    <div key={label}>
+                                                        <p className="text-xs font-semibold">
+                                                            {label}
+                                                        </p>
+                                                        <div className="mt-1 flex flex-wrap gap-1">
+                                                            {values.map((value) => (
+                                                                <span
+                                                                    key={value}
+                                                                    className="max-w-full break-all rounded border bg-background px-2 py-1 text-[11px] text-muted-foreground"
+                                                                >
+                                                                    {value}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </details>
+                                        <footer
+                                            className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+                                        >
+                                            <span>
+                                                حداقل نسخه پلتفرم: {selectedPack.min_platform_version}
+                                            </span>
+                                            {selectedPack.status === 'compatibility' && (
+                                                <span className="rounded-md border px-2 py-1">
+                                                    بسته سازگاری برای فضای کاری قدیمی
+                                                </span>
+                                            )}
+                                        </footer>
+                                        {!selectedPack.platform_compatible && (
+                                            <p
+                                                role="alert"
+                                                className="mt-3 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+                                            >
+                                                این بسته به نسخه جدیدتری از Lenya نیاز دارد؛ تا ارتقای پلتفرم امکان ساخت این فضای کاری وجود ندارد.
+                                            </p>
+                                        )}
+                                    </section>
                                 )}
                             </OrganizationSection>
                         )}
@@ -722,6 +930,12 @@ export default function CreateBusinessWorkspace() {
                                             selectedProfile?.name ?? '',
                                         ],
                                         [
+                                            'ماژول‌های اختیاری',
+                                            data.optional_modules.length > 0
+                                                ? data.optional_modules.map((module) => moduleLabels.get(module) ?? module).join('، ')
+                                                : 'هیچ‌کدام',
+                                        ],
+                                        [
                                             'شماره ثبت',
                                             data.organization
                                                 .registration_number,
@@ -813,7 +1027,13 @@ export default function CreateBusinessWorkspace() {
                                     />
                                 </Button>
                             ) : (
-                                <Button type="submit" disabled={processing}>
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        processing ||
+                                        !selectedPack?.platform_compatible
+                                    }
+                                >
                                     {processing
                                         ? 'در حال ثبت اطلاعات...'
                                         : 'ثبت فضای کسب‌وکار'}

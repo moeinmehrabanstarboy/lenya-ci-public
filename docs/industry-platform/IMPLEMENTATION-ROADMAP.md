@@ -1,0 +1,91 @@
+# Implementation Roadmap
+
+## Phase 1 — Evidence and baseline
+
+- [x] Inspect current Git refs and establish a dedicated branch from the latest Development commit.
+- [x] Audit the Workspace profile catalogue, resolver, creation flow, entitlement checks and representative vertical routes.
+- [x] Create the first Holoo source catalogue and initial feature/gap matrix.
+- [x] Refresh the official Holoostore, Holoo APEX, Spad and Help navigation snapshots; distinguish product/category result counts from verified occupational product counts.
+- [ ] Exhaust all catalogue pages, all relevant Holoo product pages and detailed help manuals.
+- [x] Refresh all 12 public Spad system pages and map advertised scope to actual Lenya routes/services/tests in `SPAD-CAPABILITY-MAP.md`.
+- [ ] Complete the full route/role/permission/workflow and financial-posting coverage matrix.
+
+## Phase 2 — Industry Pack platform model
+
+- [x] Add a strict, data-only, versioned manifest contract.
+- [x] Add a server-owned registry for 73 Workspace profile definitions (72 selectable profiles plus the `commercial.legacy` compatibility profile).
+- [x] Add a Registry Unit regression for all 72 selectable profiles, ensuring each commercial, industrial or contracting profile resolves to the corresponding organization type catalogue (22 Registry Unit methods).
+- [x] Add versioned Workspace installation records and append-only lifecycle events.
+- [x] Implement idempotent install, upgrade, disable and reactivation with transaction/row locking.
+- [x] Adopt existing business Workspaces through a non-destructive data migration.
+- [x] Enforce manifest module/family declarations together with existing tenant, permission and plan-entitlement controls.
+- [x] Hide inactive pack modules from workspace navigation while retaining the management/recovery path.
+- [x] Add a server-owned route, navigation, report, role and permission contribution catalogue, validated against Laravel route names and the Workspace permission catalogue.
+- [x] Add a strict server-owned settings-schema registry, normalization and Workspace-scoped settings persistence.
+- [x] Expose a role-specific permission matrix derived from the existing WorkspacePermission policy and constrain it to the pack's own contribution allowlist.
+- [x] Add branches as a reviewed optional module for profiles that already declare it and support exact/bounded SemVer dependency contracts.
+- [ ] Expand optional-module choices by vertical after product-level source verification; current populated optional choice is limited to branches.
+
+## Phase 3 — Workspace onboarding
+
+- [x] Preserve the current six-step business Workspace creation flow and design tokens.
+- [x] Preview the selected pack's version, required modules, declared capabilities and minimum platform version.
+- [x] Keep pack installation transactional with Workspace creation.
+- [x] Add server-validated selection of manifest-declared optional modules to the six-step Workspace creation wizard; persist the selection in the same transaction as Workspace creation and pack installation.
+- [ ] Display resolved cross-pack dependency details and final plan-entitlement confirmation in the wizard before submission.
+- [ ] Expand family/category choices only from verified occupational requirements.
+
+## Phase 4 — Workspace branding
+
+- [x] Add a Workspace-scoped brand aggregate and versioned logo assets.
+- [x] Add tenant-safe brand settings and private logo upload/streaming.
+- [x] Add image validation, private storage, audit records and quota accounting.
+- [x] Integrate primary/light/dark/symbol logos into the Workspace shell without replacing Lenya identity.
+- [ ] Finish browser-level theme, accessibility, responsive and cross-workspace visual verification.
+
+## Phase 5 — Domain packs
+
+- [x] Map all 27 visible official APEX menu categories and separately listed specialist products in `OCCUPATIONAL-DOMAIN-MATRIX.md`.
+- [x] Expand the Workspace catalogue to 73 definitions: 72 selectable profiles and one compatibility-only legacy profile.
+- [x] Bind 65 selectable profiles to 23 server-owned specialist workflow definitions; retain the established Restaurant, Store, Gaming, Hospitality and Rental engines where those are authoritative.
+- [x] Add 17 workflow catalogue Unit tests and 33 workflow Feature tests, including create-path execution for every one of the 65 workflow-bound profiles, revisioned detail updates and audit, auto-service/bakery/recycling stage prerequisites, confectionery-only batches, insurance claim cases, delivery stops, salon packages, wash-membership cards and computer/mobile assembly; medical HTTP privacy including transition-note rejection, currency-service non-financial storage, cross-branch/item idempotency, no-branch-membership read denial, localized select labels and append-only events enforced by SQLite/MySQL database triggers.
+- [x] Implement the shared tenant/Workspace/branch-scoped workflow engine, schema allowlists, state graphs, revision checks, idempotency, append-only events, role/plan gates and RTL workspace UI.
+- [x] Add V1 domain schemas for auto service, sports facilities, medical administration, beauty clinic, bakery/grains, non-hazardous recycling, insurance policy administration, wood/MDF, distribution, retail specialization, food lots, stone, contracting, print/copy, HVAC, catering, property, salon, car wash, after-sales, currency-service compliance and generic service/manufacturing profiles.
+- [x] Record source-to-profile/domain/permission boundaries and readiness limits in `OCCUPATIONAL-DOMAIN-MATRIX.md`, `PROFILE-ROUTE-PERMISSION-MATRIX.md`, `FEATURE-GAP-MATRIX.md`, and `TRACEABILITY-MATRIX.md`.
+- [x] Add eight supplementary safe trade profiles (porcelain/crystalware, kitchenware, baby goods, sporting-goods retail, handicrafts, disposable goods, animal-feed retail and butcher/meat retail) using server-side profile-specific allowlists and shared Store/Inventory/Finance foundations; classify reseller product pages as secondary evidence only.
+- [ ] Exhaust detailed manuals and product-level edition/optional-kit eligibility; a product title or menu label is not evidence of full capability parity.
+- [ ] Complete specialist inventory/stock reservation and accounting handoffs, domain-specific reports, attendance/resource-conflict tests, mobile distribution and hardware/API integrations where requirements and contracts are verified.
+- [ ] Complete legal/privacy review before any sensitive medical/treatment records, premium rating, policy issuance or financial service execution is added.
+- [x] Require active policy dates/reference before insurance policy activation and insurer documentation/case/decision references before claim submission, review and closure.
+- [x] Add revisioned specialist detail editing with schema/relationship/schedule revalidation, payload-bound idempotency, append-only changed-field events and read-only payload suppression; enforce auto-service estimate/approval/technician/labour gates, bakery production/QC/sale evidence, and recycling weigh/grade/price/external-settlement references.
+- [x] Revalidate shared-resource schedules on revisioned edits, reject newly overlapping appointments and release cancelled slots for rebooking; exact-head automated execution remains pending.
+- [x] Apply graph-derived terminal-state edit protection consistently across every specialist workflow domain; representative delivered/sold/settled/closed records reject post-terminal detail changes.
+- [x] Require MDF work-order, formula/waste estimate, quotation, customer approval, material issue, assembly/QC and delivery handover references through the job state machine; keep all machine-control and cutting-program data outside the product.
+- [x] Add reference-only gates for sports memberships/attendance, medical appointment confirmation/attendance and beauty-clinic consent/service completion; no clinical records or consent text are stored.
+- [x] Add shared branch-scoped workflow title/reference search, validated record-type/status filters and 25-item pagination; do not search raw details. Exact-head test execution remains pending.
+- [ ] Run exact-head SQLite/PHPUnit, static quality, frontend contract/build, MySQL 8.4 full suite and migration rollback/reapply, Composer/npm audits; complete owner WAMP and browser RTL/accessibility acceptance. On candidate `5efbe34`, SQLite reported 1,544 tests / one incorrect event-count assertion; the assertion now expects three events after a second item is created. The old MySQL rollback/reapply run hit a duplicate payroll cancellation column; the current migration is idempotent and its SQLite Feature test re-applies it twice; MySQL rollback/reapply is covered by the dedicated operations-mysql workflow. Those fixes still need exact-head CI. The latest candidate also adds database-level immutable-event triggers and a data-driven create test across all 65 workflow-bound profiles; neither has yet been confirmed by Actions.
+
+V1 profile/workflow support is implemented; vendor parity and release acceptance remain open. Do not equate the vendor's broader “150 specialist software” marketing claim with 150 verified product manuals or standalone SKUs.
+
+## Phase 6 — Integrations
+
+- [ ] Identify real vendors and official API contracts.
+- [ ] Add OAuth/token storage, scope minimization, secret rotation and redacted logs.
+- [ ] Add webhook verification, idempotency, retries and dead-letter/reconciliation flows.
+- [ ] Do not create mock external APIs that pretend to be connected.
+
+## Phase 7 — Quality and delivery
+
+- [x] Confirm full PHPUnit feature/unit suite, SQLite and MySQL 8.4, migration rollback/reapply, frontend contracts, static quality/format, OpenAPI lint and production build on the earlier verified source HEAD f7d7e88825767a3468ae5ce5999e275e09f3712f.
+- [x] Run exact-head SQLite full PHPUnit, receipt/workflow regressions, migration rollback/reapply, Pint/static quality, OpenAPI lint, frontend contracts and Vite production build on `ce79ce7bf32f9736745bf76d6a0ef27a96d25339` (run `50637963705`).
+- [x] Run exact-head MySQL 8.4 migrations, full Laravel suite and migration rollback/reapply (run `50637963758`) and Composer/npm audits (run `50637963711`).
+- [x] Add and run authorization, tenant-isolation and Workspace media-isolation tests for the implemented pack/branding operations.
+- [x] Define the dedicated fixed-asset register, lifecycle, branch security and acceptance boundary in `FIXED-ASSET-DOMAIN-SPEC.md`.
+- [x] Implement and validate the fixed-asset V1 code path: register, identity, acquisition facts, custody/location, branch-scoped transfer, maintenance/idle/disposal state and append-only event history. Exact-head SQLite/MySQL suites passed on `ce79ce7`.
+- [ ] Obtain and approve depreciation, capitalization, tax-book and disposal-journal policy before implementing any calculation or automatic posting.
+- [x] Define the departmental procurement domain, approval, supplier evaluation, budget commitment and purchase-order handoff in `PROCUREMENT-DOMAIN-SPEC.md`.
+- [x] Implement and validate procurement V1: versioned requisition/approval, quote evaluation, budget hold/release, atomic PO conversion, multi-receipt supplier-payable reconciliation, variance capture and post-reconciliation budget-capacity protection. Exact-head SQLite/MySQL/security CI passed on `ce79ce7`.
+- [ ] Expand abuse/race testing across all future vertical operations and large media uploads.
+- [ ] Confirm real-browser RTL, responsive, keyboard and accessibility checks; the Assistant4 browser job was skipped by its workflow gate and GitHub frontend build/contract tests do not replace visual browser acceptance.
+- [ ] Update both checkpoint files after every meaningful stage.
+- [ ] Prepare the branch for local owner testing; request merge authorization only after an evidence-backed final report.

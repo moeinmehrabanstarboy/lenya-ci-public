@@ -2634,6 +2634,27 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 ->where('items.0.title', 'Searchable service order 0001')
             );
 
+        $firstRecord = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('title', 'Searchable service order 0001')
+            ->firstOrFail();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+                'q' => $firstRecord->reference,
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pagination.total', 1)
+                ->has('items', 1)
+                ->where('items.0.reference', $firstRecord->reference)
+            );
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.industry-workflows.show', [

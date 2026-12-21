@@ -1,0 +1,120 @@
+# Lenya Industry Pack Platform
+
+This directory contains the evidence-backed audit and implementation plan for turning Lenya's current workspace-profile catalogue into a versioned, installable Industry Pack Platform.
+
+## Mission boundaries
+
+- Mission branch: `feature/lenya-industry-pack-platform`
+- Base: `development` at `5025b7206f11cd52b054680de421aea2e1bd0200`
+- Merge destination after owner approval: `development`
+- `main` is read-only for this mission.
+- No merge, force-push, or branch-history rewrite is permitted without explicit authorization.
+- Existing Lenya layout and design tokens remain unchanged.
+
+## Audit baseline (2026-12-19)
+
+At the original audit baseline, the application already had substantial business capabilities: shared store/catalogue, purchasing and sales, inventory, finance, payroll, restaurant, gaming, hospitality, manufacturing and project accounting. The profile list was initially fixed PHP configuration; this mission adds the versioned Industry Pack engine and Workspace-scoped branding/media lifecycle. The profile count and current implementation state are recorded below.
+
+The Holoo sources distinguish among:
+1. vertical software products,
+2. corporate suites,
+3. add-on kits whose availability depends on the selected software level,
+4. external connectors and services,
+5. the separate Spad product family.
+
+These categories must not be collapsed into one universal feature list. A feature shown as an optional kit for one product is not proof that it is available for every product.
+
+## Current profile inventory
+
+The server-owned catalogue defines **73 profile entries: 72 selectable business profiles and one `commercial.legacy` compatibility profile**. The compatibility entry remains resolvable for existing Workspaces but is excluded from new-workspace onboarding and rejected by the Workspace creation API/service. Of the 72 selectable profiles, 65 bind to 23 server-owned workflow domains; the remaining profiles use the existing Store, Restaurant, Gaming, Hospitality or Rental engines. See the [profile-to-module route and permission matrix](PROFILE-ROUTE-PERMISSION-MATRIX.md); route contribution coverage does not itself imply complete vendor parity.
+
+## Status vocabulary
+
+| Status | Meaning |
+|---|---|
+| Verified existing | Application code, route and/or tests support the capability. |
+| Existing, incomplete | A real implementation exists, but required workflows or coverage are incomplete. |
+| New implementation required | No corresponding domain implementation was found in the reviewed tree. |
+| Research required | Official product evidence is incomplete or ambiguous. |
+| External integration required | Requires a real provider, contract, API and operational tests. |
+| Legal/security gate | Must not ship before legal, privacy or security review. |
+
+## Documents
+
+- [Holoo source catalogue](HOLoo-SOURCE-CATALOG.md)
+- [Spad capability map](SPAD-CAPABILITY-MAP.md)
+- [Fixed Asset domain specification](FIXED-ASSET-DOMAIN-SPEC.md)
+- [Organizational procurement domain specification](PROCUREMENT-DOMAIN-SPEC.md)
+- [Feature inventory](FEATURE-INVENTORY.md)
+- [Lenya current coverage](LENYA-CURRENT-COVERAGE.md)
+- [Feature gap matrix](FEATURE-GAP-MATRIX.md)
+- [Industry Pack architecture](INDUSTRY-PACK-ARCHITECTURE.md)
+- [Branding specification](BRANDING-SPECIFICATION.md)
+- [Implementation roadmap](IMPLEMENTATION-ROADMAP.md)
+- [Acceptance matrix](ACCEPTANCE-MATRIX.md)
+- [Rental Goods V1 domain specification](RENTAL-GOODS-DOMAIN-SPEC.md)
+- [Route, permission, workflow and ledger traceability matrix](TRACEABILITY-MATRIX.md)
+- [Workspace profile route and permission coverage matrix](PROFILE-ROUTE-PERMISSION-MATRIX.md)
+- [Occupational domain matrix — APEX categories and standalone products](OCCUPATIONAL-DOMAIN-MATRIX.md)
+- [Industry workflow domain specification](INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md)
+- [Acceptance matrix](ACCEPTANCE-MATRIX.md)
+- [Mission checkpoint](DEVELOPMENT_CHECKPOINT.md)
+
+## Important research limitation
+
+This is the initial audit baseline, not a declaration that every Holoo product or every page in its catalogue has been exhausted. The store's general listing reports 60 results, but only a subset of product cards and product-specific option sets were available in the first audited page. Items without a verified official product page or a readable specification remain marked for further research.
+
+## Official source refresh — 2026-12-19
+
+The latest official navigation refresh is recorded in the source catalogue. The accounting category's 60 results and the all-products catalogue's 92 results are different catalogue scopes; neither is a verified count of occupational packs. The Holoo APEX menu exposes more discovery categories than the initial Store product list, and Spad now lists procurement and production subsystems alongside its core financial systems. All newly discovered category labels remain "research required" until product-level options and official manuals are reviewed.
+
+## Spad comparison status
+
+The detailed Spad-to-Lenya comparison is recorded in [SPAD-CAPABILITY-MAP.md](SPAD-CAPABILITY-MAP.md). It distinguishes substantial existing domains, the fixed-asset register V1 and organizational procurement V1. Exact-head SQLite, MySQL 8.4 and dependency security checks passed on `ce79ce7`; owner WAMP/browser acceptance remains outstanding. Depreciation/accounting policy and advanced procurement controls remain separate gaps. Spad product-page claims are not treated as automatic proof of parity or live integration.
+
+## Fixed Asset delivery boundary
+
+The first dedicated new domain is specified in [FIXED-ASSET-DOMAIN-SPEC.md](FIXED-ASSET-DOMAIN-SPEC.md). Version 1 focuses on the register, custody/location, branch-aware transfers, lifecycle and immutable audit. Depreciation and automatic journal posting remain gated behind a reviewed accounting policy; the system will not invent formulas or duplicate existing purchase postings.
+
+## Organizational procurement delivery boundary
+
+The V1 gap between direct purchase orders and organization-level procurement is implemented and documented in [PROCUREMENT-DOMAIN-SPEC.md](PROCUREMENT-DOMAIN-SPEC.md): department-originated requisitions, approvals, stock snapshots, supplier quote evaluation, budget commitments, controlled PO handoff, partial receipts and payable reconciliation. Consolidation, dedicated discrepancy/acceptance states, thresholds/quorum and cost-centre crosswalks remain future policy-backed gaps.
+
+## Decision rule
+
+Implement a business capability only when:
+- its business behaviour is supported by a verified official source or a clearly stated Lenya product requirement;
+- the existing Lenya implementation has been checked first;
+- data ownership, accounting effects, permissions and tenant/workspace/branch scope are explicit;
+- end-to-end tests cover successful and rejected workflows.
+
+The feature inventory is a product-research catalogue, not a promise that every named third-party Holoo integration is included in Lenya.
+
+
+## Rental Goods V1 delivery boundary
+
+Rental Goods V1 is now implemented on the mission branch as a Workspace/tenant/branch-scoped workflow: rentable assets, reservations with overlap prevention, contracts, handover/return, deposit handling, late/damage settlement, balance receipt/refund and immutable events. Eight focused feature tests cover the principal lifecycle, branch isolation and ledger-backed flows. The predecessor full SQLite suite and migration rollback/reapply passed, but the latest import-order correction still needs exact-head SQLite/static/frontend, MySQL 8.4 and dependency-audit confirmation. Owner WAMP/browser RTL, responsive, keyboard, accessibility and visual acceptance remain outstanding. The public Holoo page does not yet prove the detailed software-level kit eligibility or full rental semantics, so Lenya's implementation is not described as full vendor parity.
+
+
+## Occupational coverage — 2026-12-20
+
+The shared workflow layer currently has 17 catalog unit tests and 34 feature tests, including a valid create path for every one of the 65 workflow-bound profiles, plus retail record-type allowlists per trade, confectionery batches, insurance claim-case, delivery-stop, salon packages, car-wash memberships and computer/mobile assembly create paths; HTTP medical-appointment privacy, UUID-only opaque references, localized select values, currency-service non-financial cases, cross-branch/item idempotency, mandatory active branch membership, same-branch insurance/distribution parent links, policy-date validation, complete delivery run/stop lifecycle and coordinated cancellation gates, schedule collision prevention on create and edit with slot release on cancellation, revisioned detail updates with immutable audit events, filtered title/reference search and paginated workflow read models, auto-service/sports/medical/beauty/bakery/recycling/insurance/MDF stage prerequisites with terminal-state edit protection and append-only event enforcement at both Eloquent and SQLite/MySQL database-trigger layers; CI exact-head results are tracked in the branch checkpoint. The mission maps all **27 visible official APEX menu categories** plus separately listed official specialist products into Lenya's Workspace profiles. The current inventory is 73 profile definitions (72 selectable plus one compatibility-only entry), with 65 workflow-bound profiles reusing 23 domain definitions. The requested domains—auto service, sports facilities, administrative medical appointments, beauty clinic, bakery/grains, non-hazardous recycling, insurance administration, wood/MDF and distribution—have V1 workflow schemas on the shared, tenant/Workspace/branch-scoped engine. Medical appointment creation is HTTP-tested with a fixed title, no contact-name/phone fields, UUID-only opaque reference, allow-listed appointment kinds and rejected free-form transition notes. Additional categories such as print/copy, HVAC, catering, property, salons, car wash, after-sales, food retail, contracting and computer/mobile assembly also have profile/domain bindings.
+
+See [OCCUPATIONAL-DOMAIN-MATRIX.md](OCCUPATIONAL-DOMAIN-MATRIX.md) for official source links and per-category boundaries, and [INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md](INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md) for the shared engine, lifecycle, authorization, privacy and V1 limitations.
+
+This is broad Lenya category support, not a claim of full vendor parity. Detailed product manuals, editions/optional kits, provider/hardware integrations, complete inventory/ledger handoffs, domain reports, exact-head CI, MySQL 8.4 concurrency and owner browser/WAMP acceptance remain open. The vendor's “150 specialist software” marketing statement is not counted as 150 individually verified products or manuals.
+
+
+### Profile family validation — 2026-12-20
+
+The 72 selectable profile definitions were structurally cross-checked against the organization-type catalogues: 59 canonical commercial business-type values, 10 industrial-type values and three contracting-type values, with no missing or conflicting family mapping. All 65 workflow-bound profiles declare `industry_workflows` as a primary module and resolve to one of the 23 registered workflow domains. This source-catalogue consistency check does not substitute for executing the Unit and Feature suites.
+
+The authored test inventory is 22 Industry Pack Registry Unit methods, 15 Industry Workflow Catalog Unit methods, 27 Industry Workflow Feature methods and five Payroll schema Feature methods. Exact-head test execution remains pending.
+
+
+### Generic occupation support
+
+Beyond the 27 visible APEX menu categories and the standalone products in the source catalogue, Lenya keeps three explicit catch-all routes: general retail through `commercial.retail` and Store; general services through `commercial.other_services` and `general_service/service_case`; and general manufacturing through `industrial.other_manufacturing` and `general_manufacturing/production_job`. Contracting profiles cover generic project/contract administration. These let additional occupations work in a shared Workspace without claiming every profession already has a bespoke workflow, vendor manual or external integration.
+
+
+Eight additional selectable categories have been added using shared, profile-scoped record allowlists: porcelain/crystalware, kitchenware, baby goods, sporting-goods retail, handicrafts, disposable goods, animal-feed retail and butcher/meat retail. Third-party reseller links are secondary evidence only; these profiles do not claim manufacturer SKU, manual or kit parity. Sporting-goods retail is kept distinct from sports-facility membership/booking.

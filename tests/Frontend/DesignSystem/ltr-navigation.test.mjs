@@ -107,6 +107,8 @@ void test('platform administrator navigation is translated in all supported loca
         'navigation.adminDemos',
         'navigation.adminMarketingAssistant',
         'navigation.adminIndustries',
+        'navigation.industryPackManagement',
+        'navigation.brandIdentity',
         'navigation.current',
         'navigation.currentLocation',
     ];
@@ -124,6 +126,10 @@ void test('platform administrator navigation is translated in all supported loca
             "translate(locale, 'navigation.currentLocation')",
         ),
     );
+    assert.ok(workspaceNavigation.includes('workspaceBrand?.displayName'));
+    assert.ok(workspaceNavigation.includes('workspaceBrand?.slogan'));
+    assert.ok(workspaceNavigation.includes('/industry-pack'));
+    assert.ok(workspaceNavigation.includes('/branding'));
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
         const start = locale.indexOf(`${language}: {`);

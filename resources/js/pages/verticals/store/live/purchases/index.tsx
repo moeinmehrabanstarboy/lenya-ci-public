@@ -9,6 +9,9 @@ export default function StorePurchasesLive() {
         <div className="space-y-4">
             {props.workspace?.id && (
                 <div dir="rtl" className="mx-auto flex max-w-7xl justify-end px-4 pt-4 md:px-8">
+                    <Link href={'/workspaces/' + props.workspace.id + '/operations/procurement'} className="rounded-md border px-3 py-2 text-sm hover:bg-muted">
+                        درخواست‌های خرید سازمانی
+                    </Link>
                     <Link href={'/workspaces/' + props.workspace.id + '/store/purchase-payments'} className="rounded-md border px-3 py-2 text-sm hover:bg-muted">
                         مشاهده و ثبت پرداخت‌های خرید
                     </Link>

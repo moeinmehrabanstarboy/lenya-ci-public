@@ -17,31 +17,44 @@ final class WorkspacePermission
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
             'payroll.view', 'payroll.compensation.view', 'payroll.manage', 'tax_invoices.view', 'tax_invoices.manage',
             'cheques.view', 'cheques.manage',
+            'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'manufacturing.manage', 'projects.view', 'projects.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'reports.view', 'audit.view', 'subscription.manage',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view', 'audit.view', 'subscription.manage',
         ],
         'admin' => [
             'workspace.view', 'workspace.manage', 'members.view', 'members.manage',
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
             'payroll.view', 'payroll.compensation.view', 'payroll.manage', 'tax_invoices.view', 'tax_invoices.manage',
             'cheques.view', 'cheques.manage',
+            'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'manufacturing.manage', 'projects.view', 'projects.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'reports.view', 'audit.view',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view', 'audit.view',
         ],
         'manager' => [
             'workspace.view', 'branches.view', 'finance.view', 'finance.manage',
             'tax_invoices.view', 'tax_invoices.manage', 'cheques.view', 'cheques.manage',
+            'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'projects.view', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'reports.view',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view',
         ],
         'member' => [
-            'workspace.view', 'branches.view', 'operations.view', 'manufacturing.view', 'projects.view', 'restaurant.view', 'gaming.view',
-            'store.view', 'hospitality.view',
+            'workspace.view', 'branches.view', 'procurement.view', 'procurement.request', 'operations.view', 'manufacturing.view', 'projects.view', 'restaurant.view', 'gaming.view',
+            'store.view', 'hospitality.view', 'rental.view', 'industry_workflows.view',
         ],
     ];
+
+    /**
+     * Expose the existing built-in role grants to declarative product metadata.
+     *
+     * @return array<string, list<string>>
+     */
+    public function builtinRolePermissions(): array
+    {
+        return self::ROLE_PERMISSIONS;
+    }
 
     public function allows(?string $role, string $permission, ?int $workspaceId = null): bool
     {
@@ -101,7 +114,7 @@ final class WorkspacePermission
             return false;
         }
 
-        if (in_array($role, ['member', 'manager', 'admin'], true)) {
+        if (in_array($role, ['owner', 'member', 'manager', 'admin'], true)) {
             return true;
         }
 

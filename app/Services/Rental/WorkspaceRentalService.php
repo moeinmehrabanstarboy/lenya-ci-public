@@ -1,0 +1,1453 @@
+<?php
+
+namespace App\Services\Rental;
+
+use App\Models\Branch;
+use App\Models\RentalAsset;
+use App\Models\RentalBooking;
+use App\Models\RentalContract;
+use App\Models\RentalContractDepositRefund;
+use App\Models\RentalContractPayment;
+use App\Models\RentalEvent;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Financial\CurrencyPolicy;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Operations\Decimal;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceProfileAccess;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class WorkspaceRentalService
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceProfileAccess $profileAccess,
+        private readonly WorkspacePermission $permissions,
+        private readonly FinancialAccountAuthorization $financialAuthorization,
+        private readonly RentalFinancialService $financial,
+        private readonly CurrencyPolicy $currencyPolicy,
+    ) {}
+
+    public function workspaceEntryBranchId(int $workspaceId, User $actor): ?int
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+
+        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw new AuthorizationException('عملیات اجاره فقط در فضای کاری تجاری فعال مجاز است.');
+        }
+
+        $this->profileAccess->assertSupportsModule($workspace, 'rental');
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $membership || ! $tenantMembership
+            || ! $this->permissions->allows((string) $membership->role, 'rental.view', (int) $workspace->getKey())) {
+            throw new AuthorizationException('برای مشاهده مرکز اجاره، عضویت و مجوز فعال لازم است.');
+        }
+
+        $branchScope = $this->financialAuthorization->branchScope($workspace, $tenant, $actor);
+
+        return Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
+            ->orderByDesc('is_main')
+            ->orderBy('id')
+            ->value('id');
+    }
+
+    /** @return array<string, mixed> */
+    public function pageData(Workspace $workspace, Branch $branch, User $actor): array
+    {
+        [$tenant, $lockedWorkspace, $lockedBranch, $role, $organization] = $this->context($workspace, $branch, $actor, false);
+        $branchId = (int) $lockedBranch->getKey();
+
+        $assets = RentalAsset::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId)
+            ->orderBy('name')
+            ->limit(200)
+            ->get();
+
+        $bookings = RentalBooking::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId)
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->orderByDesc('start_date')
+            ->limit(100)
+            ->get();
+
+        $contracts = RentalContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId)
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->orderByDesc('created_at')
+            ->limit(100)
+            ->get();
+
+        $canManage = false;
+        if ($this->permissions->allows($role, 'rental.manage', (int) $lockedWorkspace->getKey())) {
+            try {
+                $this->permissions->assert($role, 'rental.manage', (int) $lockedWorkspace->getKey());
+                $canManage = true;
+            } catch (AuthorizationException) {
+                // A subscription-quota read-only workspace remains visible but cannot mutate rental data.
+            }
+        }
+        $canManageFinance = false;
+        if ($this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey())) {
+            try {
+                $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+                $canManageFinance = true;
+            } catch (AuthorizationException) {
+                // A subscription-quota read-only workspace cannot perform financial mutations.
+            }
+        }
+
+        $branchScope = $this->financialAuthorization->branchScope($lockedWorkspace, $tenant, $actor);
+        $accounts = [];
+
+        if ($canManageFinance) {
+            $accountQuery = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('is_active', true)
+                ->where('currency', DB::table('organizations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->value('currency'));
+
+            if ($branchScope !== null) {
+                $accountQuery->where('branch_id', $branchId);
+            } else {
+                $accountQuery->where(function ($query) use ($branchId): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branchId);
+                });
+            }
+
+            $accounts = $accountQuery
+                ->orderBy('name')
+                ->get(['id', 'name', 'type', 'currency', 'branch_id'])
+                ->map(static fn (object $account): array => [
+                    'id' => (int) $account->id,
+                    'name' => (string) $account->name,
+                    'type' => (string) $account->type,
+                    'currency' => (string) $account->currency,
+                    'branchId' => $account->branch_id === null ? null : (int) $account->branch_id,
+                ])
+                ->all();
+        }
+
+        $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
+
+        // The visible lists are intentionally bounded for page performance. Summary
+        // metrics must query the full branch scope instead of those paginated slices.
+        $assetScope = static fn () => RentalAsset::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId);
+        $bookingScope = static fn () => RentalBooking::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId);
+        $contractScope = static fn () => RentalContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId);
+
+        $assetCount = $assetScope()->count();
+        $availableAssetCount = $assetScope()->where('status', 'available')->count();
+        $confirmedBookingCount = $bookingScope()->where('status', 'confirmed')->count();
+        $activeContractCount = $contractScope()->where('status', 'active')->count();
+        $overdueContractCount = $contractScope()
+            ->where('status', 'active')
+            ->whereDate('expected_return_date', '<', $today)
+            ->count();
+
+        $outstandingAmount = '0.0000';
+        foreach (DB::table('rental_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('outstanding_amount', '>', 0)
+            ->orderBy('id')
+            ->cursor() as $contractBalance) {
+            $outstandingAmount = Decimal::add($outstandingAmount, (string) $contractBalance->outstanding_amount);
+        }
+
+        return [
+            'branch' => [
+                'id' => $branchId,
+                'name' => (string) $lockedBranch->name,
+            ],
+            'currency' => (string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->value('currency'),
+            'canManage' => $canManage,
+            'canManageFinance' => $canManageFinance,
+            'assets' => $assets->map(fn (RentalAsset $asset): array => $this->assetResource($asset))->all(),
+            'bookings' => $bookings->map(fn (RentalBooking $booking): array => $this->bookingResource($booking))->all(),
+            'contracts' => $contracts->map(fn (RentalContract $contract): array => $this->contractResource($contract))->all(),
+            'financialAccounts' => $accounts,
+            'summary' => [
+                'assets' => $assetCount,
+                'availableAssets' => $availableAssetCount,
+                'confirmedBookings' => $confirmedBookingCount,
+                'activeContracts' => $activeContractCount,
+                'overdueContracts' => $overdueContractCount,
+                'outstandingAmount' => $outstandingAmount,
+            ],
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    public function createAsset(Workspace $workspace, Branch $branch, User $actor, array $data): RentalAsset
+    {
+        return DB::transaction(function () use ($workspace, $branch, $actor, $data): RentalAsset {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $code = strtoupper(trim((string) ($data['asset_code'] ?? '')));
+            if (preg_match('/^[A-Z0-9][A-Z0-9._\/-]{0,63}$/D', $code) !== 1) {
+                throw ValidationException::withMessages(['asset_code' => 'شناسه کالا فقط می‌تواند شامل حروف لاتین، عدد و . _ / - باشد.']);
+            }
+
+            $currency = $this->organizationCurrency($tenant, $lockedWorkspace);
+            $dailyRate = $this->money($data['daily_rate'] ?? null, $tenant, $lockedWorkspace, 'daily_rate');
+            $lateFee = $this->money($data['late_fee_per_day'] ?? '0', $tenant, $lockedWorkspace, 'late_fee_per_day');
+            $deposit = $this->money($data['security_deposit_amount'] ?? '0', $tenant, $lockedWorkspace, 'security_deposit_amount');
+            $this->positive($dailyRate, 'daily_rate');
+
+            $asset = RentalAsset::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $lockedBranch->getKey(),
+                'created_by' => $actor->getKey(),
+                'asset_code' => $code,
+                'name' => $this->requiredText($data['name'] ?? null, 'name', 160),
+                'category' => $this->requiredText($data['category'] ?? null, 'category', 100),
+                'serial_number' => $this->nullableText($data['serial_number'] ?? null, 120),
+                'daily_rate' => $dailyRate,
+                'late_fee_per_day' => $lateFee,
+                'security_deposit_amount' => $deposit,
+                'currency' => $currency,
+                'status' => 'available',
+                'asset_condition' => 'good',
+                'location' => $this->nullableText($data['location'] ?? null, 160),
+                'notes' => $this->nullableText($data['notes'] ?? null, 2000),
+                'revision' => 1,
+            ]);
+
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'asset', (int) $asset->getKey(), (int) $asset->revision,
+                'registered', null, 'available',
+                ['asset_code' => $code, 'daily_rate' => $dailyRate, 'currency' => $currency],
+                'rental-asset-created-'.$asset->getKey(),
+                (int) $asset->getKey(), null, null,
+            );
+
+            return $asset->refresh();
+        });
+    }
+
+    /** @param array<string, mixed> $data */
+    public function updateAsset(
+        Workspace $workspace,
+        Branch $branch,
+        RentalAsset $asset,
+        User $actor,
+        array $data,
+    ): RentalAsset {
+        return DB::transaction(function () use ($workspace, $branch, $asset, $actor, $data): RentalAsset {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $lockedAsset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($asset->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $expectedRevision = (int) ($data['revision'] ?? 0);
+            if ($expectedRevision !== (int) $lockedAsset->revision) {
+                throw ValidationException::withMessages(['revision' => 'اطلاعات کالا تغییر کرده است؛ صفحه را تازه‌سازی کنید.']);
+            }
+
+            $currency = $this->organizationCurrency($tenant, $lockedWorkspace);
+            $changes = [];
+            foreach (['name' => 160, 'category' => 100, 'serial_number' => 120, 'location' => 160, 'notes' => 2000] as $field => $max) {
+                if (array_key_exists($field, $data)) {
+                    $changes[$field] = $field === 'name' || $field === 'category'
+                        ? $this->requiredText($data[$field], $field, $max)
+                        : $this->nullableText($data[$field], $max);
+                }
+            }
+            foreach (['daily_rate', 'late_fee_per_day', 'security_deposit_amount'] as $field) {
+                if (array_key_exists($field, $data)) {
+                    $changes[$field] = $this->money($data[$field], $tenant, $lockedWorkspace, $field);
+                }
+            }
+            if (isset($changes['daily_rate'])) {
+                $this->positive($changes['daily_rate'], 'daily_rate');
+            }
+
+            if ($changes === []) {
+                return $lockedAsset;
+            }
+
+            $oldStatus = $lockedAsset->status;
+            $lockedAsset->forceFill([
+                ...$changes,
+                'revision' => (int) $lockedAsset->revision + 1,
+            ])->save();
+
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'asset', (int) $lockedAsset->getKey(), (int) $lockedAsset->revision,
+                'updated', $oldStatus, $lockedAsset->status,
+                ['changed_fields' => array_keys($changes), 'currency' => $currency],
+                'rental-asset-updated-'.$lockedAsset->getKey().'-'.$lockedAsset->revision,
+                (int) $lockedAsset->getKey(), null, null,
+            );
+
+            return $lockedAsset->refresh();
+        });
+    }
+
+    /** @param array<string, mixed> $data */
+    public function transitionAsset(
+        Workspace $workspace,
+        Branch $branch,
+        RentalAsset $asset,
+        User $actor,
+        array $data,
+    ): RentalAsset {
+        return DB::transaction(function () use ($workspace, $branch, $asset, $actor, $data): RentalAsset {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $lockedAsset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($asset->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $expectedRevision = (int) ($data['revision'] ?? 0);
+            if ($expectedRevision !== (int) $lockedAsset->revision) {
+                throw ValidationException::withMessages(['revision' => 'وضعیت کالا تغییر کرده است؛ صفحه را تازه‌سازی کنید.']);
+            }
+
+            $nextStatus = $this->enum($data['status'] ?? null, ['available', 'maintenance', 'retired'], 'status');
+            $reason = $this->requiredText($data['reason'] ?? null, 'reason', 500);
+            $condition = $this->enum(
+                $data['asset_condition'] ?? $lockedAsset->asset_condition,
+                ['good', 'fair', 'damaged', 'maintenance'],
+                'asset_condition',
+            );
+
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $eventPayload = ['reason' => $reason, 'asset_condition' => $condition];
+            if ($this->eventReplay(
+                $tenant,
+                $lockedWorkspace,
+                $key,
+                'asset',
+                (int) $lockedAsset->getKey(),
+                'status_changed',
+                $eventPayload,
+            )) {
+                return $lockedAsset;
+            }
+
+            if ($lockedAsset->status === 'rented' || $lockedAsset->status === 'retired') {
+                throw ValidationException::withMessages(['status' => 'کالای اجاره‌شده یا بازنشسته مستقیماً قابل تغییر وضعیت نیست.']);
+            }
+
+            if ($nextStatus === 'available' && $condition !== 'good') {
+                throw ValidationException::withMessages(['asset_condition' => 'برای فعال‌کردن دوباره کالا، وضعیت سلامت باید مناسب باشد.']);
+            }
+
+            if (in_array($nextStatus, ['maintenance', 'retired'], true)) {
+                $hasBooking = RentalBooking::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('rental_asset_id', $lockedAsset->getKey())
+                    ->where('status', 'confirmed')
+                    ->exists();
+                $hasContract = RentalContract::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('rental_asset_id', $lockedAsset->getKey())
+                    ->where('status', 'active')
+                    ->exists();
+
+                if ($hasBooking || $hasContract) {
+                    throw ValidationException::withMessages(['status' => 'تا زمان لغو رزروهای آینده یا بستن قرارداد فعال، خروج کالا از چرخه مجاز نیست.']);
+                }
+            }
+
+            $previous = $lockedAsset->status;
+            if ($previous === $nextStatus && $lockedAsset->asset_condition === $condition) {
+                return $lockedAsset;
+            }
+
+            $lockedAsset->forceFill([
+                'status' => $nextStatus,
+                'asset_condition' => $condition,
+                'revision' => (int) $lockedAsset->revision + 1,
+            ])->save();
+
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'asset', (int) $lockedAsset->getKey(), (int) $lockedAsset->revision,
+                'status_changed', $previous, $nextStatus,
+                $eventPayload,
+                $key, (int) $lockedAsset->getKey(), null, null,
+            );
+
+            return $lockedAsset->refresh();
+        });
+    }
+
+    /** @param array<string, mixed> $data */
+    public function createBooking(Workspace $workspace, Branch $branch, User $actor, array $data): RentalBooking
+    {
+        return DB::transaction(function () use ($workspace, $branch, $actor, $data): RentalBooking {
+            [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context($workspace, $branch, $actor, true);
+            $assetId = (int) ($data['rental_asset_id'] ?? 0);
+            $start = $this->date($data['start_date'] ?? null, 'start_date');
+            $end = $this->date($data['expected_return_date'] ?? null, 'expected_return_date');
+            if ($start >= $end) {
+                throw ValidationException::withMessages(['expected_return_date' => 'تاریخ بازگشت باید بعد از تاریخ شروع باشد.']);
+            }
+            $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
+            if ($start < $today) {
+                throw ValidationException::withMessages(['start_date' => 'تاریخ شروع رزرو نمی‌تواند در گذشته باشد.']);
+            }
+
+            $customerName = $this->requiredText($data['customer_name'] ?? null, 'customer_name', 180);
+            $customerPartyId = isset($data['customer_party_id']) && $data['customer_party_id'] !== ''
+                ? (int) $data['customer_party_id']
+                : null;
+            $customer = $customerPartyId === null
+                ? null
+                : DB::table('operations_parties')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('id', $customerPartyId)
+                    ->where('type', 'customer')
+                    ->where('status', 'active')
+                    ->first(['id', 'name', 'phone', 'email']);
+
+            if ($customerPartyId !== null && ! $customer) {
+                throw ValidationException::withMessages(['customer_party_id' => 'مشتری انتخاب‌شده فعال یا متعلق به همین فضای کاری نیست.']);
+            }
+            if ($customer) {
+                $customerName = (string) $customer->name;
+            }
+
+            $payload = [
+                'rental_asset_id' => $assetId,
+                'customer_party_id' => $customerPartyId,
+                'customer_name' => $customerName,
+                'customer_phone' => $customer?->phone ?? $this->nullableText($data['customer_phone'] ?? null, 40),
+                'customer_email' => $customer?->email ?? $this->nullableText($data['customer_email'] ?? null, 190),
+                'start_date' => $start,
+                'expected_return_date' => $end,
+                'notes' => $this->nullableText($data['notes'] ?? null, 2000),
+            ];
+            $idempotencyKey = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $payloadHash = $this->payloadHash($payload);
+
+            $existing = RentalBooking::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای رزرو دیگری استفاده شده است.']);
+                }
+
+                return $existing;
+            }
+
+            $asset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($assetId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! in_array($asset->status, ['available', 'rented'], true)) {
+                throw ValidationException::withMessages(['rental_asset_id' => 'این کالا در حال حاضر قابل رزرو نیست.']);
+            }
+
+            $overlappingBooking = RentalBooking::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('rental_asset_id', $asset->getKey())
+                ->where('status', 'confirmed')
+                ->whereDate('start_date', '<', $end)
+                ->whereDate('expected_return_date', '>', $start)
+                ->exists();
+            $overlappingContract = RentalContract::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('rental_asset_id', $asset->getKey())
+                ->where('status', 'active')
+                ->whereDate('start_date', '<', $end)
+                ->whereDate('expected_return_date', '>', $start)
+                ->exists();
+
+            if ($overlappingBooking || $overlappingContract) {
+                throw ValidationException::withMessages(['rental_asset_id' => 'این کالا در بازه انتخاب‌شده قبلاً رزرو یا اجاره شده است.']);
+            }
+
+            $booking = RentalBooking::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $lockedBranch->getKey(),
+                'rental_asset_id' => $asset->getKey(),
+                'customer_party_id' => $customerPartyId,
+                'created_by' => $actor->getKey(),
+                'customer_name' => $customerName,
+                'customer_phone' => $payload['customer_phone'],
+                'customer_email' => $payload['customer_email'],
+                'start_date' => $start,
+                'expected_return_date' => $end,
+                'daily_rate_snapshot' => (string) $asset->daily_rate,
+                'late_fee_per_day_snapshot' => (string) $asset->late_fee_per_day,
+                'security_deposit_snapshot' => (string) $asset->security_deposit_amount,
+                'currency' => (string) $organization->currency,
+                'status' => 'confirmed',
+                'notes' => $payload['notes'],
+                'revision' => 1,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+            ]);
+
+            $asset->forceFill(['revision' => (int) $asset->revision + 1])->save();
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'booking', (int) $booking->getKey(), 1, 'created', null, 'confirmed',
+                ['asset_id' => (int) $asset->getKey(), 'start_date' => $start, 'expected_return_date' => $end],
+                $idempotencyKey, (int) $asset->getKey(), (int) $booking->getKey(), null,
+            );
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'asset', (int) $asset->getKey(), (int) $asset->revision, 'booking_added',
+                $asset->status, $asset->status, ['booking_id' => (int) $booking->getKey()],
+                'rental-booking-asset-'.$booking->getKey(),
+                (int) $asset->getKey(), null, null,
+            );
+
+            return $booking->refresh();
+        });
+    }
+
+    public function cancelBooking(
+        Workspace $workspace,
+        Branch $branch,
+        RentalBooking $booking,
+        User $actor,
+        array $data,
+    ): RentalBooking {
+        return DB::transaction(function () use ($workspace, $branch, $booking, $actor, $data): RentalBooking {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $lockedBooking = RentalBooking::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($booking->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $reason = $this->requiredText($data['reason'] ?? null, 'reason', 500);
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $payload = ['reason' => $reason, 'booking_id' => (int) $lockedBooking->getKey()];
+            if ($this->eventReplay($tenant, $lockedWorkspace, $key, 'booking', (int) $lockedBooking->getKey(), 'cancelled', $payload)) {
+                return $lockedBooking;
+            }
+            if ($lockedBooking->status !== 'confirmed') {
+                throw ValidationException::withMessages(['booking' => 'فقط رزرو تأییدشده و تبدیل‌نشده قابل لغو است.']);
+            }
+
+            $from = $lockedBooking->status;
+            $lockedBooking->forceFill([
+                'status' => 'cancelled',
+                'revision' => (int) $lockedBooking->revision + 1,
+            ])->save();
+
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'booking', (int) $lockedBooking->getKey(), (int) $lockedBooking->revision,
+                'cancelled', $from, 'cancelled', $payload, $key,
+                (int) $lockedBooking->rental_asset_id, (int) $lockedBooking->getKey(), null,
+            );
+
+            return $lockedBooking->refresh();
+        });
+    }
+
+    /** @param array<string, mixed> $data */
+    public function handover(
+        Workspace $workspace,
+        Branch $branch,
+        RentalBooking $booking,
+        User $actor,
+        array $data,
+    ): RentalContract {
+        return DB::transaction(function () use ($workspace, $branch, $booking, $actor, $data): RentalContract {
+            [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context($workspace, $branch, $actor, true);
+            $lockedBooking = RentalBooking::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($booking->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $idempotencyKey = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $condition = $this->enum($data['handover_condition'] ?? 'good', ['good', 'fair', 'damaged'], 'handover_condition');
+            $notes = $this->nullableText($data['handover_notes'] ?? null, 2000);
+            $accountId = isset($data['deposit_financial_account_id']) && $data['deposit_financial_account_id'] !== ''
+                ? (int) $data['deposit_financial_account_id']
+                : null;
+            if ($accountId !== null && $accountId < 1) {
+                throw ValidationException::withMessages(['deposit_financial_account_id' => 'حساب مالی انتخاب‌شده معتبر نیست.']);
+            }
+            $payload = [
+                'booking_id' => (int) $lockedBooking->getKey(),
+                'condition' => $condition,
+                'notes' => $notes,
+                'deposit_financial_account_id' => $accountId,
+            ];
+            $payloadHash = $this->payloadHash($payload);
+
+            $existing = RentalContract::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('rental_booking_id', $lockedBooking->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if ((string) $existing->idempotency_key !== $idempotencyKey
+                    || ! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['booking' => 'برای این رزرو قبلاً قرارداد دیگری ایجاد شده است.']);
+                }
+
+                return $existing;
+            }
+
+            if ($lockedBooking->status !== 'confirmed') {
+                throw ValidationException::withMessages(['booking' => 'فقط رزرو تأییدشده قابل تحویل و تبدیل به قرارداد است.']);
+            }
+
+            $asset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($lockedBooking->rental_asset_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($asset->status !== 'available') {
+                throw ValidationException::withMessages(['rental_asset_id' => 'کالا برای تحویل آماده نیست.']);
+            }
+
+            $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
+            if ($today < $lockedBooking->start_date->toDateString()
+                || $today >= $lockedBooking->expected_return_date->toDateString()) {
+                throw ValidationException::withMessages(['booking' => 'تحویل باید در بازه رزرو انجام شود.']);
+            }
+
+            $deposit = (string) $lockedBooking->security_deposit_snapshot;
+
+            if (Decimal::compare($deposit, '0') > 0 && $accountId === null) {
+                throw ValidationException::withMessages(['deposit_financial_account_id' => 'برای دریافت سپرده، انتخاب حساب مالی الزامی است.']);
+            }
+
+            $contractNumber = 'RNT-'.$today.'-'.$lockedBooking->getKey();
+            $contract = RentalContract::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $lockedBranch->getKey(),
+                'rental_asset_id' => $asset->getKey(),
+                'rental_booking_id' => $lockedBooking->getKey(),
+                'customer_party_id' => $lockedBooking->customer_party_id,
+                'created_by' => $actor->getKey(),
+                'contract_number' => $contractNumber,
+                'customer_name' => $lockedBooking->customer_name,
+                'customer_phone' => $lockedBooking->customer_phone,
+                'customer_email' => $lockedBooking->customer_email,
+                'start_date' => $today,
+                'expected_return_date' => $lockedBooking->expected_return_date->toDateString(),
+                'handed_over_at' => now(),
+                'handover_condition' => $condition,
+                'handover_notes' => $notes,
+                'daily_rate_snapshot' => (string) $lockedBooking->daily_rate_snapshot,
+                'late_fee_per_day_snapshot' => (string) $lockedBooking->late_fee_per_day_snapshot,
+                'security_deposit_amount' => $deposit,
+                'deposit_received_amount' => '0.0000',
+                'deposit_applied_amount' => '0.0000',
+                'deposit_refundable_amount' => '0.0000',
+                'deposit_financial_account_id' => $accountId,
+                'deposit_ledger_entry_id' => null,
+                'settlement_ledger_entry_id' => null,
+                'rental_days' => 0,
+                'late_days' => 0,
+                'rent_amount' => '0.0000',
+                'late_fee_amount' => '0.0000',
+                'damage_fee_amount' => '0.0000',
+                'total_charge' => '0.0000',
+                'received_amount' => '0.0000',
+                'outstanding_amount' => '0.0000',
+                'currency' => $lockedBooking->currency,
+                'status' => 'active',
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'revision' => 1,
+            ]);
+
+            if (Decimal::compare($deposit, '0') > 0) {
+                $depositEntryId = $this->financial->postDeposit(
+                    $lockedWorkspace,
+                    $actor,
+                    (int) $lockedBranch->getKey(),
+                    (int) $accountId,
+                    $deposit,
+                    (string) $lockedBooking->currency,
+                    (int) $contract->getKey(),
+                    'rental.contract.deposit.'.$contract->getKey(),
+                );
+                $contract->forceFill([
+                    'deposit_received_amount' => $deposit,
+                    'deposit_refundable_amount' => $deposit,
+                    'deposit_ledger_entry_id' => $depositEntryId,
+                ])->save();
+            }
+
+            $lockedBooking->forceFill([
+                'status' => 'converted',
+                'revision' => (int) $lockedBooking->revision + 1,
+            ])->save();
+            $asset->forceFill([
+                'status' => 'rented',
+                'revision' => (int) $asset->revision + 1,
+            ])->save();
+
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'booking', (int) $lockedBooking->getKey(), (int) $lockedBooking->revision,
+                'converted', 'confirmed', 'converted',
+                ['contract_id' => (int) $contract->getKey()], 'rental-booking-handover-'.$contract->getKey(),
+                (int) $lockedBooking->rental_asset_id, (int) $lockedBooking->getKey(), null,
+            );
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'asset', (int) $asset->getKey(), (int) $asset->revision,
+                'handed_over', 'available', 'rented',
+                ['contract_id' => (int) $contract->getKey()], 'rental-asset-handover-'.$contract->getKey(),
+                (int) $asset->getKey(), (int) $lockedBooking->getKey(), (int) $contract->getKey(),
+            );
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'contract', (int) $contract->getKey(), 1,
+                'handed_over', null, 'active', $payload, $idempotencyKey,
+                (int) $asset->getKey(), (int) $lockedBooking->getKey(), (int) $contract->getKey(),
+            );
+
+            return $contract->refresh();
+        });
+    }
+
+    /** @param array<string, mixed> $data */
+    public function returnContract(
+        Workspace $workspace,
+        Branch $branch,
+        RentalContract $contract,
+        User $actor,
+        array $data,
+    ): RentalContract {
+        return DB::transaction(function () use ($workspace, $branch, $contract, $actor, $data): RentalContract {
+            [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context($workspace, $branch, $actor, true);
+            $lockedContract = RentalContract::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($contract->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $returnDate = $this->date($data['actual_return_date'] ?? null, 'actual_return_date');
+            $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
+            if ($returnDate > $today) {
+                throw ValidationException::withMessages(['actual_return_date' => 'تاریخ بازگشت واقعی نمی‌تواند در آینده باشد.']);
+            }
+            $condition = $this->enum($data['return_condition'] ?? 'good', ['good', 'damaged', 'maintenance'], 'return_condition');
+            $returnNotes = $this->nullableText($data['return_notes'] ?? null, 2000);
+            $damage = $this->money($data['damage_fee_amount'] ?? '0', $tenant, $lockedWorkspace, 'damage_fee_amount');
+            $damageReason = $this->nullableText($data['damage_reason'] ?? null, 500);
+            if (Decimal::compare($damage, '0') > 0 && $damageReason === null) {
+                throw ValidationException::withMessages(['damage_reason' => 'برای ثبت هزینه خسارت، شرح آن الزامی است.']);
+            }
+            $idempotencyKey = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $payload = [
+                'contract_id' => (int) $lockedContract->getKey(),
+                'actual_return_date' => $returnDate,
+                'return_condition' => $condition,
+                'return_notes' => $returnNotes,
+                'damage_fee_amount' => $damage,
+                'damage_reason' => $damageReason,
+            ];
+
+            if ($this->eventReplay($tenant, $lockedWorkspace, $idempotencyKey, 'contract', (int) $lockedContract->getKey(), 'returned', $payload)) {
+                return $lockedContract;
+            }
+            if ($lockedContract->status !== 'active') {
+                throw ValidationException::withMessages(['contract' => 'این قرارداد قبلاً بسته شده یا قابل بازگشت نیست.']);
+            }
+
+            $handoverDate = CarbonImmutable::parse($lockedContract->handed_over_at)->toDateString();
+            if ($returnDate < $handoverDate) {
+                throw ValidationException::withMessages(['actual_return_date' => 'تاریخ بازگشت نمی‌تواند قبل از تحویل کالا باشد.']);
+            }
+
+            $rentalDays = max(1, CarbonImmutable::parse($handoverDate)->diffInDays(CarbonImmutable::parse($returnDate)));
+            $lateDays = $returnDate > $lockedContract->expected_return_date->toDateString()
+                ? CarbonImmutable::parse($lockedContract->expected_return_date)->diffInDays(CarbonImmutable::parse($returnDate))
+                : 0;
+            $rent = $this->money(
+                Decimal::multiply((string) $lockedContract->daily_rate_snapshot, (string) $rentalDays),
+                $tenant,
+                $lockedWorkspace,
+                'rent_amount',
+            );
+            $late = $this->money(
+                Decimal::multiply((string) $lockedContract->late_fee_per_day_snapshot, (string) $lateDays),
+                $tenant,
+                $lockedWorkspace,
+                'late_fee_amount',
+            );
+            $total = Decimal::add(Decimal::add($rent, $late), $damage);
+            $depositReceived = (string) $lockedContract->deposit_received_amount;
+            $depositApplied = Decimal::compare($depositReceived, $total) >= 0 ? $total : $depositReceived;
+            $refundable = Decimal::subtract($depositReceived, $depositApplied);
+            $outstanding = Decimal::subtract($total, $depositApplied);
+            $penalties = Decimal::add($late, $damage);
+
+            $journalId = $this->financial->postReturnSettlement(
+                $lockedWorkspace,
+                $actor,
+                (int) $lockedBranch->getKey(),
+                (int) $lockedContract->getKey(),
+                $depositApplied,
+                $outstanding,
+                $rent,
+                $penalties,
+                (string) $lockedContract->currency,
+                'rental.contract.return.'.$lockedContract->getKey(),
+            );
+
+            $oldContractStatus = $lockedContract->status;
+            $lockedContract->forceFill([
+                'returned_at' => CarbonImmutable::parse($returnDate)->endOfDay(),
+                'return_condition' => $condition,
+                'return_notes' => $returnNotes,
+                'rental_days' => $rentalDays,
+                'late_days' => $lateDays,
+                'rent_amount' => $rent,
+                'late_fee_amount' => $late,
+                'damage_fee_amount' => $damage,
+                'total_charge' => $total,
+                'deposit_applied_amount' => $depositApplied,
+                'deposit_refundable_amount' => $refundable,
+                'outstanding_amount' => $outstanding,
+                'settlement_ledger_entry_id' => $journalId,
+                'status' => 'returned',
+                'revision' => (int) $lockedContract->revision + 1,
+            ])->save();
+
+            $asset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($lockedContract->rental_asset_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $assetStatus = $condition === 'good' ? 'available' : 'maintenance';
+            $asset->forceFill([
+                'status' => $assetStatus,
+                'asset_condition' => $condition,
+                'revision' => (int) $asset->revision + 1,
+            ])->save();
+
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'contract', (int) $lockedContract->getKey(), (int) $lockedContract->revision,
+                'returned', $oldContractStatus, 'returned',
+                [...$payload, 'rental_days' => $rentalDays, 'late_days' => $lateDays, 'rent_amount' => $rent,
+                    'late_fee_amount' => $late, 'damage_fee_amount' => $damage,
+                    'deposit_applied_amount' => $depositApplied, 'deposit_refundable_amount' => $refundable,
+                    'outstanding_amount' => $outstanding, 'journal_entry_id' => $journalId],
+                $idempotencyKey, (int) $lockedContract->rental_asset_id,
+                (int) $lockedContract->rental_booking_id, (int) $lockedContract->getKey(),
+            );
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'asset', (int) $asset->getKey(), (int) $asset->revision,
+                'returned', 'rented', $assetStatus,
+                ['contract_id' => (int) $lockedContract->getKey()],
+                'rental-asset-return-'.$lockedContract->getKey(),
+                (int) $asset->getKey(), (int) $lockedContract->rental_booking_id, (int) $lockedContract->getKey(),
+            );
+
+            return $lockedContract->refresh();
+        });
+    }
+
+    /** @param array<string, mixed> $data */
+    public function refundDeposit(
+        Workspace $workspace,
+        Branch $branch,
+        RentalContract $contract,
+        User $actor,
+        array $data,
+    ): RentalContract {
+        return DB::transaction(function () use ($workspace, $branch, $contract, $actor, $data): RentalContract {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $lockedContract = RentalContract::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($contract->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $amount = $this->money($data['amount'] ?? null, $tenant, $lockedWorkspace, 'amount');
+            $accountId = (int) ($data['financial_account_id'] ?? 0);
+            $note = $this->nullableText($data['note'] ?? null, 500);
+            $payload = ['contract_id' => (int) $lockedContract->getKey(), 'amount' => $amount, 'account_id' => $accountId, 'note' => $note];
+            $hash = $this->payloadHash($payload);
+
+            $existing = RentalContractDepositRefund::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $key)
+                ->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'شناسه استرداد برای درخواست دیگری استفاده شده است.']);
+                }
+
+                return $lockedContract;
+            }
+
+            if ($lockedContract->status !== 'returned' || Decimal::compare($lockedContract->deposit_refundable_amount, '0') <= 0) {
+                throw ValidationException::withMessages(['contract' => 'برای این قرارداد سپرده قابل استردادی وجود ندارد.']);
+            }
+            $this->positive($amount, 'amount');
+            if (Decimal::compare($amount, (string) $lockedContract->deposit_refundable_amount) > 0) {
+                throw ValidationException::withMessages(['amount' => 'مبلغ استرداد از مانده سپرده بیشتر است.']);
+            }
+
+            $journalId = $this->financial->postDepositRefund(
+                $lockedWorkspace, $actor, (int) $lockedBranch->getKey(), $accountId,
+                (int) $lockedContract->getKey(), $amount, (string) $lockedContract->currency,
+                'rental.contract.refund.'.$lockedContract->getKey().'.'.substr(hash('sha256', $key), 0, 32),
+            );
+
+            RentalContractDepositRefund::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $lockedBranch->getKey(),
+                'rental_contract_id' => $lockedContract->getKey(),
+                'financial_account_id' => $accountId,
+                'journal_entry_id' => $journalId,
+                'created_by' => $actor->getKey(),
+                'amount' => $amount,
+                'currency' => $lockedContract->currency,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'note' => $note,
+                'refunded_at' => now(),
+            ]);
+
+            $lockedContract->forceFill([
+                'deposit_refundable_amount' => Decimal::subtract((string) $lockedContract->deposit_refundable_amount, $amount),
+                'revision' => (int) $lockedContract->revision + 1,
+            ])->save();
+
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'contract', (int) $lockedContract->getKey(), (int) $lockedContract->revision,
+                'deposit_refunded', 'returned', 'returned',
+                ['amount' => $amount, 'journal_entry_id' => $journalId, 'note' => $note],
+                $key, (int) $lockedContract->rental_asset_id,
+                (int) $lockedContract->rental_booking_id, (int) $lockedContract->getKey(),
+            );
+
+            return $lockedContract->refresh();
+        });
+    }
+
+    /** @param array<string, mixed> $data */
+    public function receiveBalance(
+        Workspace $workspace,
+        Branch $branch,
+        RentalContract $contract,
+        User $actor,
+        array $data,
+    ): RentalContract {
+        return DB::transaction(function () use ($workspace, $branch, $contract, $actor, $data): RentalContract {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $lockedContract = RentalContract::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($contract->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $amount = $this->money($data['amount'] ?? null, $tenant, $lockedWorkspace, 'amount');
+            $accountId = (int) ($data['financial_account_id'] ?? 0);
+            $note = $this->nullableText($data['note'] ?? null, 500);
+            $payload = ['contract_id' => (int) $lockedContract->getKey(), 'amount' => $amount, 'account_id' => $accountId, 'note' => $note];
+            $hash = $this->payloadHash($payload);
+
+            $existing = RentalContractPayment::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $key)
+                ->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'شناسه دریافت برای درخواست دیگری استفاده شده است.']);
+                }
+
+                return $lockedContract;
+            }
+
+            if ($lockedContract->status !== 'returned' || Decimal::compare($lockedContract->outstanding_amount, '0') <= 0) {
+                throw ValidationException::withMessages(['contract' => 'مانده قابل دریافت برای این قرارداد وجود ندارد.']);
+            }
+            $this->positive($amount, 'amount');
+            if (Decimal::compare($amount, (string) $lockedContract->outstanding_amount) > 0) {
+                throw ValidationException::withMessages(['amount' => 'مبلغ دریافت از مانده قرارداد بیشتر است.']);
+            }
+
+            $journalId = $this->financial->postBalancePayment(
+                $lockedWorkspace, $actor, (int) $lockedBranch->getKey(), $accountId,
+                (int) $lockedContract->getKey(), $amount, (string) $lockedContract->currency,
+                'rental.contract.payment.'.$lockedContract->getKey().'.'.substr(hash('sha256', $key), 0, 32),
+            );
+
+            RentalContractPayment::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $lockedBranch->getKey(),
+                'rental_contract_id' => $lockedContract->getKey(),
+                'financial_account_id' => $accountId,
+                'journal_entry_id' => $journalId,
+                'created_by' => $actor->getKey(),
+                'amount' => $amount,
+                'currency' => $lockedContract->currency,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'note' => $note,
+                'received_at' => now(),
+            ]);
+
+            $lockedContract->forceFill([
+                'received_amount' => Decimal::add((string) $lockedContract->received_amount, $amount),
+                'outstanding_amount' => Decimal::subtract((string) $lockedContract->outstanding_amount, $amount),
+                'revision' => (int) $lockedContract->revision + 1,
+            ])->save();
+
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'contract', (int) $lockedContract->getKey(), (int) $lockedContract->revision,
+                'balance_received', 'returned', 'returned',
+                ['amount' => $amount, 'journal_entry_id' => $journalId, 'note' => $note],
+                $key, (int) $lockedContract->rental_asset_id,
+                (int) $lockedContract->rental_booking_id, (int) $lockedContract->getKey(),
+            );
+
+            return $lockedContract->refresh();
+        });
+    }
+
+    /** @return array{0: Tenant, 1: Workspace, 2: Branch, 3: string, 4: object} */
+    private function context(Workspace $workspace, Branch $branch, User $actor, bool $write): array
+    {
+        $tenant = $this->currentTenant->require();
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey());
+        if ($write) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $lockedWorkspace = $workspaceQuery->firstOrFail();
+
+        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
+            throw new AuthorizationException('عملیات اجاره فقط در فضای کاری تجاری فعال مجاز است.');
+        }
+        $this->profileAccess->assertSupportsModule($lockedWorkspace, 'rental');
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $membership || ! $tenantMembership) {
+            throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
+        }
+
+        $role = (string) $membership->role;
+        if ($write) {
+            // Use the canonical assertion so the subscription quota/read-only gate
+            // applies to every rental mutation, not only financial postings.
+            $this->permissions->assert($role, 'rental.manage', (int) $lockedWorkspace->getKey());
+        } elseif (! $this->permissions->allows($role, 'rental.view', (int) $lockedWorkspace->getKey())) {
+            throw new AuthorizationException('مجوز لازم برای عملیات اجاره را ندارید.');
+        }
+
+        $branchQuery = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('status', 'active')
+            ->whereKey($branch->getKey());
+        if ($write) {
+            $branchQuery->lockForUpdate();
+        }
+        $lockedBranch = $branchQuery->firstOrFail();
+
+        $this->financialAuthorization->assertCanAccessBranch(
+            $lockedWorkspace,
+            $tenant,
+            $actor,
+            (int) $lockedBranch->getKey(),
+        );
+
+        if ($write) {
+            $viewer = DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('role', 'viewer')
+                ->where('status', 'active')
+                ->exists();
+
+            if ($viewer) {
+                throw new AuthorizationException('نقش مشاهده‌گر شعبه فقط مجاز به خواندن اطلاعات اجاره است.');
+            }
+        }
+
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('status', 'active')
+            ->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
+
+        if (! $organization) {
+            throw ValidationException::withMessages(['workspace' => 'اطلاعات سازمان فعال برای اجاره کالا پیدا نشد.']);
+        }
+
+        return [$tenant, $lockedWorkspace, $lockedBranch, $role, $organization];
+    }
+
+    private function organizationCurrency(Tenant $tenant, Workspace $workspace): string
+    {
+        $currency = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->value('currency');
+
+        return $this->currencyPolicy->assertCurrency((string) $currency);
+    }
+
+    private function money(mixed $value, Tenant $tenant, Workspace $workspace, string $field): string
+    {
+        if (! is_string($value) && ! is_int($value)) {
+            throw ValidationException::withMessages([$field => 'مبلغ باید مقدار ده‌دهی دقیق باشد.']);
+        }
+        try {
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency_precision', 'rounding_mode']);
+            if (! $organization) {
+                throw ValidationException::withMessages(['workspace' => 'اطلاعات مالی سازمان پیدا نشد.']);
+            }
+
+            $amount = $this->currencyPolicy->normalize(
+                (string) $value,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages([$field => 'مبلغ واردشده معتبر نیست.']);
+        }
+
+        if (Decimal::compare($amount, '0') < 0) {
+            throw ValidationException::withMessages([$field => 'مبلغ نمی‌تواند منفی باشد.']);
+        }
+
+        return $amount;
+    }
+
+    private function positive(string $amount, string $field): void
+    {
+        if (Decimal::compare($amount, '0') <= 0) {
+            throw ValidationException::withMessages([$field => 'مبلغ باید بیشتر از صفر باشد.']);
+        }
+    }
+
+    private function requiredText(mixed $value, string $field, int $max): string
+    {
+        $text = trim((string) ($value ?? ''));
+        if ($text === '' || mb_strlen($text) > $max) {
+            throw ValidationException::withMessages([$field => 'این فیلد الزامی است و طول آن از حد مجاز بیشتر نیست.']);
+        }
+
+        return $text;
+    }
+
+    private function nullableText(mixed $value, int $max): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        $text = trim((string) $value);
+        if ($text === '') {
+            return null;
+        }
+        if (mb_strlen($text) > $max) {
+            throw ValidationException::withMessages(['notes' => 'متن واردشده از حد مجاز بیشتر است.']);
+        }
+
+        return $text;
+    }
+
+    private function date(mixed $value, string $field): string
+    {
+        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) !== 1) {
+            throw ValidationException::withMessages([$field => 'تاریخ معتبر نیست.']);
+        }
+        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
+        if (! $date || $date->format('Y-m-d') !== $value) {
+            throw ValidationException::withMessages([$field => 'تاریخ معتبر نیست.']);
+        }
+
+        return $value;
+    }
+
+    /** @param list<string> $allowed */
+    private function enum(mixed $value, array $allowed, string $field): string
+    {
+        if (! is_string($value) || ! in_array($value, $allowed, true)) {
+            throw ValidationException::withMessages([$field => 'مقدار انتخاب‌شده معتبر نیست.']);
+        }
+
+        return $value;
+    }
+
+    private function idempotencyKey(mixed $value): string
+    {
+        $key = trim((string) ($value ?? ''));
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $key) !== 1) {
+            throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای عملیات معتبر نیست.']);
+        }
+
+        return $key;
+    }
+
+    private function payloadHash(array $payload): string
+    {
+        return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    private function eventReplay(
+        Tenant $tenant,
+        Workspace $workspace,
+        string $rawKey,
+        string $aggregateType,
+        int $aggregateId,
+        string $eventType,
+        array $payload,
+    ): bool {
+        $key = $this->eventIdempotencyKey($tenant, $workspace, $rawKey);
+        $existing = RentalEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', $key)
+            ->first();
+
+        if (! $existing) {
+            return false;
+        }
+        $storedPayload = (array) $existing->payload;
+        $expectedPayload = array_intersect_key($storedPayload, $payload);
+        if ($existing->aggregate_type !== $aggregateType
+            || (int) $existing->aggregate_id !== $aggregateId
+            || $existing->event_type !== $eventType
+            || array_keys($expectedPayload) !== array_keys($payload)
+            || $this->payloadHash($expectedPayload) !== $this->payloadHash($payload)) {
+            throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای عملیات دیگری استفاده شده است.']);
+        }
+
+        return true;
+    }
+
+    private function eventIdempotencyKey(Tenant $tenant, Workspace $workspace, string $rawKey): string
+    {
+        return hash('sha256', implode('|', [$tenant->getKey(), $workspace->getKey(), $rawKey]));
+    }
+
+    private function recordEvent(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        string $aggregateType,
+        int $aggregateId,
+        int $revision,
+        string $eventType,
+        ?string $fromStatus,
+        ?string $toStatus,
+        array $payload,
+        string $rawKey,
+        ?int $assetId,
+        ?int $bookingId,
+        ?int $contractId,
+    ): void {
+        RentalEvent::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'aggregate_type' => $aggregateType,
+            'aggregate_id' => $aggregateId,
+            'rental_asset_id' => $assetId,
+            'rental_booking_id' => $bookingId,
+            'rental_contract_id' => $contractId,
+            'revision' => $revision,
+            'event_type' => $eventType,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'payload' => $payload,
+            'idempotency_key' => $this->eventIdempotencyKey($tenant, $workspace, $rawKey),
+            'actor_id' => $actor->getKey(),
+            'created_at' => now(),
+        ]);
+    }
+
+    private function assetResource(RentalAsset $asset): array
+    {
+        return [
+            'id' => (int) $asset->getKey(),
+            'assetCode' => $asset->asset_code,
+            'name' => $asset->name,
+            'category' => $asset->category,
+            'serialNumber' => $asset->serial_number,
+            'dailyRate' => (string) $asset->daily_rate,
+            'lateFeePerDay' => (string) $asset->late_fee_per_day,
+            'securityDepositAmount' => (string) $asset->security_deposit_amount,
+            'currency' => $asset->currency,
+            'status' => $asset->status,
+            'condition' => $asset->asset_condition,
+            'location' => $asset->location,
+            'notes' => $asset->notes,
+            'revision' => (int) $asset->revision,
+        ];
+    }
+
+    private function bookingResource(RentalBooking $booking): array
+    {
+        return [
+            'id' => (int) $booking->getKey(),
+            'assetId' => (int) $booking->rental_asset_id,
+            'assetCode' => $booking->asset?->asset_code,
+            'assetName' => $booking->asset?->name,
+            'customerName' => $booking->customer_name,
+            'customerPhone' => $booking->customer_phone,
+            'startDate' => $booking->start_date->toDateString(),
+            'expectedReturnDate' => $booking->expected_return_date->toDateString(),
+            'dailyRate' => (string) $booking->daily_rate_snapshot,
+            'deposit' => (string) $booking->security_deposit_snapshot,
+            'currency' => $booking->currency,
+            'status' => $booking->status,
+            'notes' => $booking->notes,
+            'revision' => (int) $booking->revision,
+        ];
+    }
+
+    private function contractResource(RentalContract $contract): array
+    {
+        return [
+            'id' => (int) $contract->getKey(),
+            'contractNumber' => $contract->contract_number,
+            'assetId' => (int) $contract->rental_asset_id,
+            'assetCode' => $contract->asset?->asset_code,
+            'assetName' => $contract->asset?->name,
+            'customerName' => $contract->customer_name,
+            'customerPhone' => $contract->customer_phone,
+            'startDate' => $contract->start_date->toDateString(),
+            'expectedReturnDate' => $contract->expected_return_date->toDateString(),
+            'returnedAt' => $contract->returned_at?->toDateString(),
+            'status' => $contract->status,
+            'currency' => $contract->currency,
+            'depositReceived' => (string) $contract->deposit_received_amount,
+            'depositRefundable' => (string) $contract->deposit_refundable_amount,
+            'depositApplied' => (string) $contract->deposit_applied_amount,
+            'rentAmount' => (string) $contract->rent_amount,
+            'lateFeeAmount' => (string) $contract->late_fee_amount,
+            'damageFeeAmount' => (string) $contract->damage_fee_amount,
+            'totalCharge' => (string) $contract->total_charge,
+            'receivedAmount' => (string) $contract->received_amount,
+            'outstandingAmount' => (string) $contract->outstanding_amount,
+            'lateDays' => (int) $contract->late_days,
+            'rentalDays' => (int) $contract->rental_days,
+            'revision' => (int) $contract->revision,
+        ];
+    }
+}

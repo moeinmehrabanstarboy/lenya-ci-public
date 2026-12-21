@@ -130,11 +130,20 @@ export function AppWorkspaceNavigation({
         announcements,
         growth,
         locale: localePreference,
+        workspaceBrand,
     } = usePage<{
         tenancy?: Tenancy | null;
         announcements: { unreadCount: number };
         growth: { isPlatformAdmin: boolean };
         locale?: string;
+        workspaceBrand?: {
+            displayName: string;
+            logoUrl: string | null;
+            lightLogoUrl: string | null;
+            darkLogoUrl: string | null;
+            symbolLogoUrl: string | null;
+            slogan: string | null;
+        } | null;
     }>().props;
     const locale = normalizeLocale(localePreference);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
@@ -269,7 +278,47 @@ export function AppWorkspaceNavigation({
                     className="lenya-workspace-context-mark"
                     aria-hidden="true"
                 >
-                    <Building2 />
+                    {workspaceBrand?.logoUrl ||
+                    workspaceBrand?.lightLogoUrl ||
+                    workspaceBrand?.darkLogoUrl ||
+                    workspaceBrand?.symbolLogoUrl ? (
+                        <>
+                            <img
+                                src={
+                                    collapsed
+                                        ? (workspaceBrand.symbolLogoUrl ??
+                                          workspaceBrand.darkLogoUrl ??
+                                          workspaceBrand.lightLogoUrl ??
+                                          workspaceBrand.logoUrl ??
+                                          '')
+                                        : (workspaceBrand.darkLogoUrl ??
+                                          workspaceBrand.logoUrl ??
+                                          workspaceBrand.lightLogoUrl ??
+                                          '')
+                                }
+                                alt=""
+                                className="block size-full rounded-lg object-contain dark:hidden"
+                            />
+                            <img
+                                src={
+                                    collapsed
+                                        ? (workspaceBrand.symbolLogoUrl ??
+                                          workspaceBrand.lightLogoUrl ??
+                                          workspaceBrand.darkLogoUrl ??
+                                          workspaceBrand.logoUrl ??
+                                          '')
+                                        : (workspaceBrand.lightLogoUrl ??
+                                          workspaceBrand.logoUrl ??
+                                          workspaceBrand.darkLogoUrl ??
+                                          '')
+                                }
+                                alt=""
+                                className="hidden size-full rounded-lg object-contain dark:block"
+                            />
+                        </>
+                    ) : (
+                        <Building2 />
+                    )}
                 </span>
                 {!collapsed && (
                     <span className="lenya-workspace-context-copy">
@@ -286,6 +335,7 @@ export function AppWorkspaceNavigation({
                         </small>
                         <strong
                             title={
+                                workspaceBrand?.displayName ??
                                 activeWorkspace?.name ??
                                 translate(locale, 'navigation.adminPanel')
                             }
@@ -295,9 +345,15 @@ export function AppWorkspaceNavigation({
                                       locale,
                                       'navigation.platformManagement',
                                   )
-                                : (activeWorkspace?.name ??
+                                : (workspaceBrand?.displayName ??
+                                  activeWorkspace?.name ??
                                   translate(locale, 'navigation.adminPanel'))}
                         </strong>
+                        {workspaceBrand?.slogan && (
+                            <small className="truncate">
+                                {workspaceBrand.slogan}
+                            </small>
+                        )}
                     </span>
                 )}
                 {!collapsed && (
@@ -313,6 +369,23 @@ export function AppWorkspaceNavigation({
                     </span>
                 )}
             </div>
+
+            {!collapsed && activeWorkspace?.type === 'business' && (
+                <div className="flex flex-col gap-2 px-3 pt-2">
+                    <Link
+                        href={`/workspaces/${activeWorkspace.id}/industry-pack`}
+                        className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                        {translate(locale, 'navigation.industryPackManagement')}
+                    </Link>
+                    <Link
+                        href={`/workspaces/${activeWorkspace.id}/branding`}
+                        className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                        {translate(locale, 'navigation.brandIdentity')}
+                    </Link>
+                </div>
+            )}
 
             <div className="lenya-workspace-nav-overview">
                 <button

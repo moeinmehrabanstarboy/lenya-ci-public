@@ -271,6 +271,11 @@ export default function EditOrganization({ workspace, organization }: Props) {
                         </p>
                     </div>
                     <Button variant="outline" asChild>
+                        <Link href={`/workspaces/${workspace.id}/branding`}>
+                            هویت برند
+                        </Link>
+                    </Button>
+                    <Button variant="outline" asChild>
                         <Link href="/dashboard">
                             <ArrowRight
                                 aria-hidden="true"

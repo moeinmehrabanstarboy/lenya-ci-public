@@ -95,12 +95,20 @@ export default function WorkspaceFinancialReport({
                         {workspace.name} ـ گزارش درآمد و هزینه بر پایه ثبت‌های
                         دفترکل
                     </p>
-                    <Link
-                        href={'/workspaces/' + workspace.id + '/budgets'}
-                        className="mt-3 inline-flex text-sm text-primary hover:underline"
-                    >
-                        مدیریت بودجه‌ها
-                    </Link>
+                    <div className="mt-3 flex flex-wrap gap-4">
+                        <Link
+                            href={'/workspaces/' + workspace.id + '/budgets'}
+                            className="inline-flex text-sm text-primary hover:underline"
+                        >
+                            مدیریت بودجه‌ها
+                        </Link>
+                        <Link
+                            href={'/workspaces/' + workspace.id + '/fixed-assets'}
+                            className="inline-flex text-sm text-primary hover:underline"
+                        >
+                            مدیریت دارایی‌های ثابت
+                        </Link>
+                    </div>
                 </header>
 
                 <BusinessTaskSection

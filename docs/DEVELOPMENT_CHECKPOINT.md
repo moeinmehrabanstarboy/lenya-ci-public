@@ -3934,3 +3934,759 @@ app/Services/Operations/StoreCatalogExtensionService.php
 - Remaining work: WorkspaceOwnershipRequests and other remaining dashboard child components; full product page localization and metadata; finish shared Smart Forms engine, accessibility and responsive acceptance; close drag/drop, bulk actions, undo/redo, adaptive UX, search discovery, inline edit, collaboration, privacy analytics, performance and offline recovery; visual/manual/browser QA and complete final acceptance.
 - Local runtime tests were not run in this environment; use exact-head GitHub Actions and local WAMP acceptance. Do not mark pending CI as passing.
 - Next: finish remaining dashboard child components, align contract tests, then run and verify exact-head frontend, PHP/feature, MySQL, security and browser acceptance before updating completion status.
+
+
+## ColorTown native Android game — 2026-12-19
+
+- Starting Development HEAD before this task: `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- Current implementation branch: `development`. Current application source commit: `38ea5d57a163a1e658b042556416a5ab20a3f1b0`; checkpoint update follows separately.
+- Main was re-checked and remains `0339f608ea3055254128e7008210a1311838a14d`; no main changes, merge, PR merge or release publication were performed.
+- Added a standalone native Android Studio project at repository root for ColorTown, package `com.colortown.app`, minSdk 24, targetSdk 35, Gradle Android plugin 8.7.3.
+- Game catalogue contains 12 themed districts, with three emoji characters per district and three paintable areas per character (nine successful color matches complete one level). Themes: football, animals, vehicles, fruit, jobs, food, sports, space, family, nature, music and celebrations.
+- Implemented English color names with Persian translations, color selection and correctness validation, progress/stars, unlockable sequential districts, local SharedPreferences persistence, and spoken color words via Android TextToSpeech.
+- Android manifest declares no Internet permission and disables backup and cleartext traffic. The app is designed to work offline.
+- Added Node source smoke tests at `tests/colortown/smoke.test.mjs`; local run passed: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress, and no Internet permission. Android manifest XML parse passed.
+- Added `.github/workflows/colortown-android.yml`, triggered only for relevant commits on `development` or manual dispatch. The workflow provisions Java 17, Android SDK 35 and Gradle 8.9, runs source checks, builds `assembleDebug`, calculates APK SHA-256, and uploads artifact `ColorTown-debug-apk` for 30 days.
+- Files added: `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `app/src/main/java/com/colortown/app/MainActivity.java`, `tests/colortown/smoke.test.mjs`, `README-FA.md`, `.github/workflows/colortown-android.yml`.
+- Container did not have Android SDK/Gradle; native APK compile has not been claimed locally. The first actual Android build must be verified via the GitHub Actions run on the application commit.
+- APK will be debug-signed for direct install/testing, not release-signed for Play Store. Do not configure or publish a public release without explicit approval.
+- Next: verify GitHub Actions run for app commit `38ea5d57a163a1e658b042556416a5ab20a3f1b0`; resolve any actual workflow/build failures; retrieve artifact, check ZIP/APK type and SHA-256, then provide the real installable APK. Keep `main` unchanged.
+
+
+## ColorTown Android CI retry — 2026-12-19
+
+- First workflow run `50528052138` failed before build: the pinned Android SDK setup action attempted to install the retired SDK package named `tools` (SDK Manager reported “Failed to find package 'tools'”).
+- Corrected `.github/workflows/colortown-android.yml` to install only the supported `platform-tools` package through the action; Android platform 35 and build tools 35.0.0 are installed in the next explicit sdkmanager step.
+- Retry workflow run: `50528116038`, associated with commit `63ba75e6acee87ad0cd7c0a5d8cbb595b7acd44d`.
+- At checkpoint update time: checkout, Java 17, Android SDK setup, Android 35 package installation, Gradle 8.9 setup, and `tests/colortown/smoke.test.mjs` all succeeded. The `assembleDebug` step is still running; no APK artifact is claimed until the job reports success and its output is downloaded and verified.
+- Current Development parent before this checkpoint update: `63ba75e6acee87ad0cd7c0a5d8cbb595b7acd44d`. Main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: inspect run `50528116038`; diagnose any actual Gradle/compiler failure; on success retrieve `ColorTown-debug-apk`, inspect package and checksum, then hand over the APK.
+
+
+## ColorTown compiler fix and third APK build — 2026-12-19
+
+- Reviewed run `50528116038` logs: Java compilation failed because `addCharacter(int)` declared local variable `expected` twice in the click listener. This was an actual compiler error, not an SDK or dependency issue.
+- Fixed the listener variable name to `expectedColor` in `app/src/main/java/com/colortown/app/MainActivity.java`; committed as `29fe8ab76191e5a4d3d13bbeb2d5d3769d1a7e1c` on `development`.
+- Third exact-source build run: `50528244470` (job `155908649479`). At this checkpoint, Android SDK setup, Android 35 platform/build-tools installation, Gradle 8.9 configuration, and the ColorTown Node source test all passed. The native `assembleDebug` step was in progress; the APK artifact is not yet confirmed.
+- Source test output: “ColorTown source smoke tests passed: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress and no Internet permission.”
+- Main rechecked at `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Next: inspect run `50528244470` until terminal; on success retrieve and verify the APK artifact and checksum. Do not mark the branch APK-ready or report an APK link until the binary has been downloaded and validated.
+
+
+## ColorTown Android APK successfully built and verified — 2026-12-19
+
+- Successful GitHub Actions run: `50528244470`, commit built: `29fe8ab76191e5a4d3d13bbeb2d5d3769d1a7e1c`; conclusion: `success`.
+- All workflow steps succeeded: checkout, Java 17, Android SDK setup, Android 35 platform/build-tools, Gradle 8.9, Node smoke tests, `assembleDebug`, and artifact upload.
+- Node test output: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress and no Internet permission — passed.
+- GitHub Actions artifact: `ColorTown-debug-apk`, ID `17325762856`, available at verification time, retention 30 days.
+- Downloaded `ColorTown-debug.apk` (15,133 bytes). File identification reports Android package (APK) with APK Signing Block; internal ZIP integrity test passes; SHA-256 verified against the workflow-generated checksum: `bc2ca4aa2bd20a71927340147377c2796310e9350ff94f2ba4ea49ac75e9fc70`.
+- APK copied to the user delivery path `/mnt/data/ColorTown-debug.apk` after verification.
+- Current Development parent for this checkpoint update: `4cbfd644b1412632d29b69ab093e4ba7a520defa`; Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- The APK is a debug-signed test build intended for direct installation; it is not a Play Store release. No public Release was published and no merge or PR was performed.
+- Next: install and manually test on a physical Android device; refine original character illustrations and coloring interactions based on feedback. Keep working only on `development`.
+
+
+## Lenya Industry Pack continuation handoff — 2026-12-19
+
+- This is a handoff note on `development` only. No application code from the separate mission branch was merged, cherry-picked, rebased or copied into this branch.
+- The previous session's active mission branch was `feature/lenya-industry-pack-platform`. Its observed HEAD during this continuation is `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; at verification it was 55 commits ahead and 15 behind `development`. This divergent history must not be reconciled without explicit authorization.
+- Added on the mission branch (not yet integrated): optional `branches` module selection with persisted `enabled_modules`, immutable configuration events, settings schema registry with strict enum/boolean validation, persisted reporting preferences, manager UI and routes, bounded semantic-version dependency ranges, and module enforcement on all branch-related web routes.
+- Added regression coverage for optional-module access (including direct branch URLs), installation/configuration lifecycle, settings validation, manifest dependency ranges and workspace manager routes.
+- Exact-head security audit for mission HEAD `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`: **success** (run `50535477515`).
+- Exact-head MySQL 8.4 run `50535477530`: migrations passed; full Laravel suite was still in progress at checkpoint time.
+- Exact-head test run `50535477517`: full SQLite PHPUnit suite was still in progress at checkpoint time. Do not claim either full suite green until terminal success is observed on this exact SHA.
+- Previous SQLite run on parent `699b23acea823557034f9763a2d55751424e8e02` exposed three test errors and one outdated assertion. The causes were: Inertia collection assertion used `in_array`, tests queried tenant-scoped models after HTTP requests without restoring CurrentTenant, and workspace creation preview tests still expected branches to be required. These were corrected in the later mission commit `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; verify via exact-head CI.
+- `development` before this handoff note: `509d29f64eb01c2ac112a4fc832494fa960ce25f`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No local WAMP/browser visual test was run.
+- Next: verify terminal CI results for mission HEAD `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`. Follow the standing rule to make all further source development on `development`; do not merge/rebase/cherry-pick the diverged mission branch or touch `main` without explicit authorization.
+
+
+## Lenya Industry Pack CI result update — 2026-12-19
+
+- Mission branch at verification: `feature/lenya-industry-pack-platform`, HEAD `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; 55 commits ahead / 16 behind the current `development`. This remains a separate, diverged workstream and must not be merged/rebased/cherry-picked without explicit authorization.
+- Exact-head security audit run `50535477515`: **success** (Composer and npm audits passed).
+- Exact-head SQLite suite in run `50535477517`: PHPUnit full suite **success** — 1,464 tests, 13,297 assertions, 13 skipped. Purchase receipt integrity and workflow regression suites passed. SQLite migration rollback/reapply passed.
+- The same test workflow failed afterwards at static quality/format only: Pint reported two formatting issues in `tests/Feature/IndustryPacks/WorkspaceIndustryPackManagementTest.php` (extra blank lines) and `tests/Feature/Workspaces/BusinessWorkspaceCreationTest.php` (import order and extra blank line). Frontend/OpenAPI/format-dependent stages were skipped after that failure.
+- Exact-head MySQL run `50535477530`: MySQL 8.4 migrations passed; the complete Laravel suite was still running when last checked. No success is claimed for the full MySQL suite.
+- Latest mission SHA remains `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; no further source changes were made after that SHA.
+- Next: obey the standing development-only rule. Obtain explicit authorization before continuing source fixes on a feature branch or integrating this diverged mission branch. If approved to continue on `development`, first design a safe reconciliation plan for the 55-ahead/16-behind history; do not merge/rebase automatically. Keep `main` unchanged.
+
+
+## AI document versioning — checkpoint update 2026-12-20
+
+- Active development branch: `development`. Current code/test HEAD: `a80b3922b9a577d7453feac5745302129a548d0c` (`test(ai): isolate superseded knowledge content search`).
+- Added manager-only knowledge source catalog and approval-gated PDF/image document version promotion through the existing `ActionsToolProvider` and ActionLifecycleService. Binary upload remains exclusively in the authenticated Workspace knowledge UI; the AI action links a separately uploaded candidate only after processing has completed and status is `ready`.
+- Manager-only catalog `workspace.knowledge.sources.manage.read` returns a bounded (maximum 20) active-business-Workspace list with safe title/MIME/status/counts/timestamps/version metadata and an opaque HMAC revision. It never returns original filenames, checksums, storage paths, ciphertext or internal version-group IDs.
+- `workspace.knowledge.source.promote_version` requires `workspace.manage`, separate preview and explicit approval, exact current and candidate timestamps/revisions, and like-for-like PDF→PDF or supported-image→supported-image replacement. It validates encrypted files/checksums and both searchable indexes under a per-document cache lock and database row locks, preserves previous encrypted files and chunks as `superseded`, and activates the candidate with the next version number. Retrieval excludes the superseded source because it is no longer `ready`.
+- The authenticated knowledge API now exposes only `version_number` and `is_current_version`. Prompt guidance explicitly requires normal authenticated file upload first, waiting for `ready`, selecting the exact candidate and getting approval; it prohibits claiming the JSON tool accepts binary bytes or guessing candidate identity.
+- Changed files: `app/Ai/Knowledge/KnowledgeSourceManager.php`, `app/Http/Controllers/Ai/Knowledge/KnowledgeController.php`, `app/Ai/Actions/Providers/ActionsToolProvider.php`, `app/Ai/Core/Orchestration/PromptComposer.php`, `tests/Feature/Ai/Actions/WorkspaceKnowledgeVersionToolTest.php`, `tests/Unit/Ai/Core/Orchestration/KnowledgeVersionPromptTest.php`.
+- Exact-head CI for code/test SHA `a80b3922b9a577d7453feac5745302129a548d0c`:
+  - SQLite/quality run `50557364991`, job `155999744124`: **1,431 tests, 12,976 assertions, 13 skipped, 0 failures**. Purchase-receipt integrity, SQLite workflow regression, migration rollback/reapply, static quality/Pint, OpenAPI lint, frontend contract tests, frontend build and separately owned SQLite loyalty regressions passed.
+  - Security audit run `50557365044`, job `155999719683`: passed.
+  - MySQL 8.4 run `50557364993`, job `155999807025`: migrations passed; full Laravel suite was still running at checkpoint time. Do not claim MySQL suite green until its exact-head job completes.
+  - Tests workflow's live Persian Piper/Faster-Whisper round-trip `155999743718` passed. Live Qwen3.5 Persian generation/tool-call job `155999744045` was in progress. Assistant4 browser/API/action approval job `155999744017` had passed accessibility and unmocked API validation; final browser action/form E2E step was still being checked.
+  - Authenticated external staging load is intentionally skipped by the CI environment; no external staging load result is claimed.
+- Failure history on the way to this verified SQLite run: (1) the first assertion incorrectly searched for English “version 2” inside a Persian summary; fixed by asserting structured `next_version === 2`. (2) a retrieval assertion used overlapping words shared by the old and new PDFs; fixed by using the old-version-only query “blue signed”. The exact-head SQLite suite now passes with both fixes.
+- `main` stayed at `0339f608ea3055254128e7008210a1311838a14d`; `feature/flame-full-application-intelligence` stayed at `d346be08246c21ad9b32f451885a106097677dad`. Neither was modified. No merge, cherry-pick, rebase or PR action occurred. PR #166 remains separate and unmerged.
+- Local Windows/WAMP visual and user acceptance were not run. Existing `C:\\wamp64\\www\\lenya` checkout was not modified.
+- Next: verify the exact-head MySQL full-suite/rollback result and final browser/Qwen job conclusions, then append their results. Continue remaining capability work only on `development`; keep `main` unchanged.
+
+
+## AI document versioning — exact-head CI completion 2026-12-20
+
+- Code/test commit verified: a80b3922b9a577d7453feac5745302129a548d0c on development. This is the source SHA tested by every result below; this checkpoint is a documentation-only follow-up.
+- Exact-head SQLite/quality run 50557364991, job 155999744124: **1,431 tests, 12,976 assertions, 13 skipped, 0 failures**. Purchase-receipt integrity, SQLite workflow regression, SQLite migration rollback/reapply, static quality/Pint, OpenAPI lint, frontend contract tests, frontend build and separately owned SQLite loyalty regressions all passed.
+- Exact-head MySQL 8.4 run 50557364993, job 155999807025: **1,430 passed, 1 skipped, 12,390 assertions**. MySQL 8.4 migrations and migration rollback/reapply passed.
+- Exact-head browser/API run 50557364991, job 155999744017: Assistant 4 browser and axe page/floating-panel scans passed; authenticated browser chat reached the real Laravel API and persisted history; real workspace action/form Preview → Approval → Execute browser lifecycle passed.
+- Exact-head live Qwen3.5 run 50557364991, job 155999744045: **4 tests, 33 assertions**, including real Persian generation and function-call/tool use; passed.
+- Exact-head Piper/Faster-Whisper run 50557364991, job 155999743718: **1 test, 23 assertions**, real Persian Piper → Whisper round trip; passed.
+- Exact-head dependency security audit run 50557365044, job 155999719683: passed.
+- The authenticated external staging load job was intentionally skipped by its environment gate. No external staging load result is claimed.
+- Final CI has no failing jobs. Formatting was exercised by static quality/Pint in the quality job.
+- Latest source/test changes remain the commits through a80b3922b9a577d7453feac5745302129a548d0c; the two subsequent commits update only durable checkpoints.
+- Confirmed protected references: main remains 0339f608ea3055254128e7008210a1311838a14d; feature/flame-full-application-intelligence remains d346be08246c21ad9b32f451885a106097677dad; PR #166 remains OPEN / Draft / unmerged. Neither main nor the feature branch was changed; no merge, cherry-pick or rebase occurred.
+- Existing C:\\wamp64\\www\\lenya development checkout was not modified. Windows/WAMP local visual and user acceptance remain pending.
+- Next: continue remaining audited capability gaps on development, then prepare isolated local Windows/WAMP acceptance. Never merge/rebase the separate feature branch or touch main without explicit authorization.
+
+
+## Flame Visi responsive-avatar integration — 2026-12-20
+
+- Feature branch `feature/flame-living-avatar-visi` was reconciled with current `development` commit `b9baadd1589bb9bd9cba2076caa8b13ffdcc02c1` by creating a two-parent merge commit on the feature branch only. Feature parent before reconciliation: `1785b535c37e86c37cc7863858b68a56afe11495`.
+- PR #172 targets `development`: <https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/172>. PR #166 is a different branch and remains untouched.
+- Reconciliation preserves the current development checkpoint and adds the standalone `docs/checkpoints/FLAME_LIVING_AVATAR.md` feature checkpoint. The only overlap detected was this checkpoint file; there were no overlapping application-code paths.
+- The Visi avatar selection, user persistence, shared emotion/gesture behavior, frosted chat styling, and container-responsive Settings preview are included in the feature tree.
+- Exact pre-reconciliation merge-commit CI (SHA `1785b535c37e86c37cc7863858b68a56afe11495`): security audit `50558054449` SUCCESS; tests `50558054453` pending; MySQL `50558054460` queued at last poll. These results are not final for the new merge commit.
+- Current base `development` snapshot is `b9baadd1589bb9bd9cba2076caa8b13ffdcc02c1`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No direct commit or write has been made to main or development.
+- Next: verify current PR mergeability and exact-head CI on the reconciled feature commit; merge PR #172 into development only after required checks pass. Browser/WAMP visual review remains outstanding.
+
+
+## Flame Visi responsive avatar — PR #172 merged (2026-12-20)
+
+- Owner explicitly authorized merging `feature/flame-living-avatar-visi` into `development` after requesting the Settings avatar preview responsive repair.
+- The responsive repair uses a named inline-size container in `resources/css/settings-avatar.css`: stacked preview for constrained Settings columns, balanced two-column layout only when the actual content container is wide enough, container-scaled avatar stage, safe text wrapping, collapsing gallery columns, and wrapping footer actions.
+- Added responsive layout contract coverage in `tests/Frontend/AI/avatar-selection-contract.test.mjs`.
+- PR #172 (base: `development`, head: `feature/flame-living-avatar-visi`) was successfully merged with a merge commit: `a39b7a12e5844ab7e42336c0237f47f0991a5e1d`.
+- Post-merge workflow snapshot for that exact merge commit: tests, security-audit, operations-mysql, settings-browser, AI browser, WAMP validation, and other workflows were queued or in progress at the time of this checkpoint. No post-merge green result is claimed yet.
+- Repository-pinned Oxfmt validation for the responsive CSS and frontend contract passed on the feature branch. Browser/WAMP visual review on the owner's local machine remains outstanding.
+- Verification after merge: PR #172 is closed with `merged_at` set; `development` contains the merge commit and is one commit ahead of the feature branch. `main` remains at `0339f608ea3055254128e7008210a1311838a14d` and was not modified.
+- Next: poll exact merge-commit CI, record final results, and have the owner pull `development` for local visual confirmation. Do not merge any other branch or modify `main`.
+
+
+## Final responsive avatar repair and integration — 2026-12-20
+
+- User-reported issue: the selected-avatar hero card did not adapt to the constrained Settings content column. Root cause was viewport-based breakpoints applied inside a narrower `max-w-xl` settings area.
+- Fixed in PR #172 using a named inline-size container in `resources/css/settings-avatar.css`: stack the preview below 46rem actual content width, use a balanced two-column card only above that threshold, scale the Visi stage with container units, wrap text/actions and collapse the gallery at narrow widths.
+- Added real Playwright coverage in `tests/Browser/Settings/harness.tsx` and `tests/Browser/Settings/settings.browser.test.mjs`: 375px phone, 768px tablet and 1440px desktop viewports; checks live Visi stage bounds, constrained-column stacking, no horizontal overflow, live avatar selection, and serious WCAG A/AA violations. Settings browser run `50559776007` SUCCESS; screenshots were uploaded.
+- PR #172 merged into development at `a39b7a12e5844ab7e42336c0237f47f0991a5e1d` (2026-12-20T00:40:34Z). It integrated the seven Visi figures, per-user avatar preference, emotion/gesture mapping, and tinted chat surfaces along with the responsive repair.
+- A follow-up identified two formatting-sensitive assertions in the frontend contracts. They were rewritten to accept CSS whitespace and independently assert the five idle gesture names. The follow-up PR #173 changed only `tests/Frontend/AI/avatar-selection-contract.test.mjs` and `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`; no app runtime or visual CSS changed.
+- PR #173 merged into development at `4d9b9d6a7258d19939c256bbeb6afba8c8b1791f` (2026-12-20T00:48:08Z).
+- Exact follow-up validation SHA `e6e239808956d58587406322893f2bd4b36d57ea`:
+  - tests run `50560650651`: SUCCESS — full SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contract suite, Vite build, loyalty regression all passed.
+  - security audit run `50560650649`: SUCCESS.
+  - MySQL 8.4 run `50560650698`: SUCCESS — migrations, complete Laravel suite, and migration rollback/reapply passed.
+- Browser QA run `50559776007` passed on the app tree preceding the tests-only PR #173; the UI/CSS and Playwright fixture did not change in PR #173. The exact browser scenario validated the avatar hero in all three viewports, no horizontal overflow, responsive gallery behavior and accessibility checks.
+- Temporary formatter workflows were all removed; there are no `temporary-*` workflows remaining in the development or final feature tree.
+- Final protected refs at the time of checkpoint: `development=4d9b9d6a7258d19939c256bbeb6afba8c8b1791f`; `main=0339f608ea3055254128e7008210a1311838a14d`. Main was never modified.
+- Owner-side Windows/WAMP local visual smoke test remains to be done after pulling development; this CI browser test ran in isolated Chromium, not on the owner's local WAMP environment.
+
+
+## Lenya Industry Pack Platform — initial audit baseline — 2026-12-19
+
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Base / fork point: `5025b7206f11cd52b054680de421aea2e1bd0200` (exact latest `development` HEAD at branch creation).
+- Initial compare: branch identical to `development`, 0 ahead / 0 behind.
+- `main` last observed at `0339f608ea3055254128e7008210a1311838a14d`; no change made.
+- Initial documentation-first audit created under `docs/industry-platform/`: source catalogue, feature inventory, Lenya coverage audit, gap matrix, proposed pack architecture, branding specification, roadmap, acceptance matrix and mission checkpoint.
+- Holoo sources reviewed: official APEX occupation navigation; Store accounting catalogue (60 results); connected services/connected-product catalogue (20 results); official add-on list; individual product option pages for auto service, sports facilities, medical practice, beauty clinic, cafe, bread/grains, rental goods, scrap/recycling and insurance agency; company suite and Spad product-family listings.
+- The 60 and 20 values are catalogue result counts, not counts of confirmed occupational products or supported APIs. Product-level kit eligibility depends on the selected software level.
+- Lenya audit: static WorkspaceProfileCatalog has 14 profiles in 3 families and 13 canonical modules; workspace creation, tenant membership, family and module/entitlement checks already exist. Real implementations are present for store/operations, business finance, payroll, restaurant, gaming, hospitality, manufacturing and project accounting. A dedicated versioned Industry Pack registry/install lifecycle and Workspace business-branding aggregate were not found in the reviewed source tree.
+- No application code changed in this audit commit. Tests have not been run for this documentation-only change; exact-head CI remains pending verification. No local WAMP test claimed.
+- Next: exhaust catalogue pagination, product levels and Spad manuals; complete route/role/ledger gap mapping; implement the versioned data-only pack engine and Workspace branding with compatibility, tenant isolation and acceptance tests.
+- All work remains on the mission branch. No merge or PR was created. `development` and `main` were not updated by this mission.
+
+
+## Lenya Industry Pack Platform — implementation continuation — 2026-12-19
+
+- Dedicated mission branch: `feature/lenya-industry-pack-platform`; base/fork point `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- Last implementation HEAD before this checkpoint commit: `f68773caa6448dc7181c23eccbaa745003a6f217`; compare was 25 ahead / 0 behind `development`.
+- `development` remains `5025b7206f11cd52b054680de421aea2e1bd0200`; no changes were written to it. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no changes were written to it. No merge or PR merge occurred.
+- Added the versioned data-only Industry Pack manifest/registry, Workspace installation/event lifecycle, legacy adoption migration, server-side manifest/tenant/entitlement authorization, pack manager screen, disable/reactivation and onboarding manifest preview.
+- Added Workspace-scoped brand records/assets, secure private logo upload/streaming, audit/quota integration, brand settings UI and theme-aware branding in the Workspace shell.
+- Disabled pack state now blocks backend family/module access and removes module entry points from the Workspace navigation while preserving the pack recovery/settings path.
+- Tests added for registry validation, pack lifecycle, disabled-pack navigation/access, Workspace branding/media isolation and theme variants, and onboarding manifest preview.
+- The manifest registry currently maps the existing 14 profiles; optional modules, route/navigation/report/settings contribution registries, compatible version ranges and the new occupational domain workflows remain incomplete.
+- CI on the exact source candidate was not green-confirmed at checkpoint time: security audit and database/test workflows were pending/in progress. Do not claim test success until the latest exact HEAD is green. No local WAMP/browser verification is claimed.
+- Continue from `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`; recheck live branch refs and exact-head CI first. Do not merge. Keep `development` and `main` unchanged pending explicit authorization.
+
+
+## Lenya Industry Pack Platform — verified CI milestone — 2026-12-19
+
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Verified source HEAD: `f7d7e88825767a3468ae5ce5999e275e09f3712f`.
+- Current `development`: `509d29f64eb01c2ac112a4fc832494fa960ce25f`; compare is 43 commits ahead / 15 behind. Do not silently merge or rebase this diverged history.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Exact-head GitHub Actions: tests `50530515365` passed; MySQL 8.4 `50530515301` passed; security audit `50530515334` passed.
+- SQLite full PHPUnit suite: 1,452 tests, 1,451 passed, 1 skipped, 13,208 assertions. Purchase-receipt integrity tests, workflow regression tests, SQLite migration rollback/reapply and loyalty regression stage passed.
+- MySQL 8.4.13 full Laravel suite: 1,451 passed, 1 skipped, 12,611 assertions; MySQL migration rollback/reapply passed.
+- Quality pipeline passed: PHP static quality/format, OpenAPI lint, frontend contract tests, generated Wayfinder definitions and production frontend build.
+- The security dependency audit passed for Composer and npm.
+- The latest failures before this green HEAD were caused by incomplete report route contributions in the server-owned Industry Pack catalogue. Existing report routes for finance, branches, store, restaurant, gaming and hospitality were registered and exact-head CI then passed.
+- No local WAMP migration, local browser run or visual acceptance has been performed. These remain separate owner-side checks.
+- No PR was merged and no branch integration was performed.
+
+## Next phase
+
+1. Keep building reviewed optional module choices and role-specific permission matrices; current manifests use the existing profile module set as required modules and a bounded server-owned contribution catalogue.
+2. Add a validated, server-owned Workspace settings-schema contribution contract before enabling per-pack custom settings.
+3. Continue the official Holoo catalogue/product-level and Spad manual audit; map every claimed feature to an existing Lenya service, workflow and ledger entry before marking a vertical complete.
+4. Implement missing occupational domains in independently tested slices. Clinical/beauty workflows remain gated behind privacy and legal/security design.
+5. Run a real browser review for RTL, light/dark logos, responsive layouts, keyboard operation and tenant isolation; then test the branch in the owner's WAMP environment.
+6. Plan explicit reconciliation with the 15 newer commits on `development`. Do not merge, rebase or rewrite history until an explicit integration instruction is received.
+
+## Industry Pack mission continuation — 2026-12-19 (latest checkpoint)
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active mission branch: `feature/lenya-industry-pack-platform`.
+- Latest code HEAD: `4a077c3c5bc8a21c2624e6b7bb6c753b4defffd7`.
+- Current `development`: `da090896ae49c07d472dd3ad81214db5a6338152`.
+- Current `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare with `development`: 69 ahead / 17 behind, diverged; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- No development/main commits, branch integration, merge, rebase or force update were performed.
+
+### Delivered after the earlier green baseline
+- Manifest now includes a server-derived built-in role permission matrix. It uses the existing WorkspacePermission policy and intersects grants with each pack's own server-owned permission contribution set.
+- Manifest validation checks role keys, permission identifier lists, duplicates, and exact permission-set membership independent of list order.
+- Added tests for role-specific grants, read-only member access, permission injection rejection and order-independent matching.
+- Workspace onboarding now exposes optional modules declared by the selected Industry Pack. The selected values are checked against the selected server-owned manifest and flow into the same transaction that creates the Workspace and installs its pack.
+- The onboarding review step displays the selected optional modules. Legacy clients that omit the optional_modules field retain the previous default-enabled option behaviour.
+- Added tests for explicit empty selection, valid installation state, rejected unregistered module IDs, and legacy request compatibility.
+- Corrected the legacy Workspace adoption migration's platform-version capture and added an idempotency test.
+- Refreshed Holoo/Spad source notes and the APEX category discovery backlog. Newly discovered category labels remain research-only until product-level manuals confirm domain workflows.
+
+### Exact-head validation
+- Earlier verified full-green baseline remains `f7d7e88825767a3468ae5ce5999e275e09f3712f`; its prior test, MySQL 8.4 and dependency-audit successes do not automatically apply to newer code.
+- Candidate `279ebc6b4d0cfa1eceb33e43b68b398a542e5ec6`: tests failed because Registry did not pass the new `role_permissions` field into manifest creation. This caused manifest-loading HTTP 500s across the suite.
+- Candidate `848b0b1f2795c71f0c096d1318f461c250a400ea`: the Registry field was added, but tests still failed because strict comparison treated role permission list ordering as semantically significant. The cause was module ordering changing when optional modules were moved after required modules.
+- Fixed role permission validation to compare sorted, unique string-permission sets while retaining strict role-key, list, type and membership validation; added tests for order variation and unregistered grants. The string-type check now runs before uniqueness checks.
+- Latest exact-head runs for `4a077c3c5bc8a21c2624e6b7bb6c753b4defffd7` at checkpoint time:
+  - Tests run `50552217267`: pending.
+  - Security audit run `50552217256`: in progress.
+  - MySQL 8.4 run `50552217294`: queued.
+- Do not claim green CI until all latest exact-head workflows finish successfully. No local WAMP migration, production build outside CI, real-browser review or visual acceptance is claimed.
+
+### Remaining work
+1. Poll the exact latest-head test, MySQL 8.4 and security-audit runs; fix only evidence-backed failures.
+2. Finish product-level Holoo catalogue pagination, each relevant software-level/kit matrix and detailed Spad/Help manual review.
+3. Complete the requirements-to-route/role/permission/workflow/ledger matrix; current vertical coverage remains incomplete.
+4. Implement missing occupational domain workflows only from verified requirements. Auto-service public order-page options currently evidence general accounting/inventory kits, not a fully specified repair-order lifecycle. Clinical/beauty records remain gated behind privacy and legal/security design.
+5. Add industry-specific optional modules beyond the currently populated branches option only after source and entitlement review.
+6. Run browser RTL, responsive, keyboard, accessibility and branded-theme acceptance, then test on the owner's WAMP environment.
+7. Reconcile the 17 newer Development commits only through an explicit, reviewed plan; do not merge or rebase without permission.
+
+## Industry Pack + Spad comparison continuation — 2026-12-19
+
+- Code candidate validated by the branch tip at task continuation: `aba9bce83352a19aed3a90268f8051daf6565aba`.
+- Branch: `feature/lenya-industry-pack-platform`.
+- `development`: `da090896ae49c07d472dd3ad81214db5a6338152`.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Latest comparison before documentation update: 72 ahead / 17 behind, diverged; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- The last two code commits were test-only corrections:
+  - `fd7a92fb7553baef93381d77c05541b94d1e3eb1`: changed Collection assertions in `WorkspaceIndustryPackManagementTest` to `collect()->contains`.
+  - `aba9bce83352a19aed3a90268f8051daf6565aba`: restored `CurrentTenant` in two Workspace onboarding tests before tenant-scoped installation queries.
+- These correct the three concrete SQLite errors from earlier exact-head run `50552217267`: one Collection-vs-array TypeError and two missing tenant-scoped installation queries.
+- Exact-head CI for `aba9bce83352a19aed3a90268f8051daf6565aba` at checkpoint:
+  - Tests run `50552568472`: in progress (quality job; not yet green).
+  - MySQL 8.4 run `50552568471`: in progress (full Laravel suite).
+  - Security audit run `50552568437`: success.
+- No local WAMP migration/browser smoke test is claimed.
+- No `development` or `main` changes, merge, PR merge, rebase or force update.
+
+### Spad evidence refresh
+- Created `docs/industry-platform/SPAD-CAPABILITY-MAP.md` from the official 12-system menu and system product pages.
+- Mapped accounting, treasury, payroll, both inventory systems, trade, fixed assets, both procurement systems, both production systems and Taxpayer workflow to concrete Lenya code evidence.
+- Marked a dedicated fixed-asset register/depreciation/disposal lifecycle as **new implementation required**. The existing GL account code for fixed assets is not an asset register.
+- Marked department-level procurement approvals, supplier evaluation and budget commitments as **existing purchasing foundation / dedicated workflow incomplete**.
+- Recorded the valuation-method difference: Lenya's adopted moving weighted-average costing remains authoritative unless a separate finance-policy decision is made; do not silently import FIFO/LIFO or specific-lot valuation semantics.
+- Official product page claims are not treated as a complete manual or proof of bundle eligibility/live integrations.
+
+### Next
+1. Poll the exact-head tests and MySQL 8.4 workflows and fix only log-confirmed errors.
+2. Start the fixed-asset domain specification and migration/service design from the confirmed source requirements; add no unverified depreciation formula without the detailed jurisdictional policy.
+3. Extend purchasing into a separate requisition/approval/supplier-evaluation workflow, reusing current POs, receiving and ledger services.
+4. Continue detailed product/level option review and official Help/Spad manuals.
+5. Keep real-browser RTL, responsive, keyboard, accessibility and owner's WAMP validation outstanding until actually executed.
+6. Keep development/main untouched; do not reconcile the 17 behind commits without an explicit reviewed integration plan.
+
+
+## Industry platform continuation — fixed assets V1 and procurement V1 — 2026-12-19/20
+
+- Mission branch: \`feature/lenya-industry-pack-platform\`.
+- Branch HEAD before this root checkpoint append: \`2af0d3d696d7ae6ee8e6f51ed42842288f12788d\`.
+- \`development\`: \`7766a730eefefc40254e85b708f64104aa25b9a1\`.
+- \`main\`: \`0339f608ea3055254128e7008210a1311838a14d\` (unchanged).
+- Live compare: diverged, 141 ahead / 92 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`.
+- No merge, rebase, PR merge or changes to \`development\` / \`main\`.
+
+### Delivered candidate work
+- Fixed assets V1: dedicated Workspace/Tenant-scoped register, identity/acquisition/cost/currency, branch/custodian/location, transfer and lifecycle statuses, append-only event history, composite branch scope and authorization checks, UI and feature tests. Depreciation, tax book, insurance, stocktake, impairment/revaluation and automatic ledger posting remain excluded pending approved finance policy.
+- Procurement V1: scoped requisitions/items, versioned role-chain policy, retained approval rounds, sequential decisions, requester self-approval denial, branch isolation, stock snapshots, same-currency quotes, separate price/quality/delivery scores, award reason, budget commitment hold/release/re-hold, event history and transactional handoff to existing purchase orders. Existing receipts, inventory valuation, returns and ledger/payable services remain authoritative.
+- Added procurement controller/routes/permissions/industry-pack contributions, Persian Inertia workspace page and entry link from Store purchasing.
+- Added E2E procurement tests for policy/tenant checks, branch scope, approval→quote→award→PO conversion, conversion retry, and budget commitment release/re-hold/overrun/no-ledger-posting.
+- Updated Spad map, gap matrix, roadmap, acceptance matrix, procurement domain spec and industry README.
+
+### Test history / current proof
+- Exact-head SQLite suite at \`452160e097dedff8c207c4d5689071f682c6a646\`: 1,484 tests, 13 skips, one error in the branch-scope test because \`pageData()\` mapped \`warehouse_id\` without selecting it. Fixed by adding \`requests.warehouse_id\` to the projection in commit \`f2c6bc994d6fc7cfc65c52d2a2d8593aba5aa8ae\`.
+- Added budget commitment tests to the main procurement feature test class. Temporary duplicate test file was removed. Latest fixture import correction: \`233a89ef81463855c1bb3e78d2dd21af7918f0a2\`.
+- Exact-head CI for \`233a89ef81463855c1bb3e78d2dd21af7918f0a2\`:
+  - Tests run \`50561167337\`: pending / jobs not yet assigned when last checked.
+  - MySQL 8.4 run \`50561167313\`: in progress at migration step.
+  - Security audit run \`50561167396\`: success.
+- Prior MySQL run \`50560379424\` passed migrations but was still in its full Laravel suite; it is not final current-head proof.
+- No WAMP, production build outside CI, browser RTL/responsive/keyboard/accessibility or visual acceptance is claimed.
+
+### Next actions
+1. Poll exact-head SQLite and MySQL 8.4 results for \`233a89ef...\`; inspect logs, repair only evidence-backed failures and rerun.
+2. Confirm frontend format, TypeScript and production build checks; complete browser RTL/responsive/keyboard/accessibility acceptance.
+3. Add/verify commitment concurrency, ledger actual/reversal calculations, quote idempotency and stale-policy/revision tests.
+4. Procurement gaps: request consolidation, richer stock refresh/shortage path, delivery acceptance, category/cost-centre crosswalk, explicit threshold/quorum rules and commitment reconciliation with paid/posted purchases.
+5. Fixed-asset gaps: maintenance/insurance/stocktake, depreciation schedule, impairment/revaluation and a policy-controlled disposal/journal bridge.
+6. Continue detailed Holoo/Spad product/manual validation and remaining route/role/ledger coverage mapping.
+7. Keep this branch isolated; do not reconcile the 92 newer Development commits without explicit reviewed integration permission. Keep \`main\` unchanged.
+
+
+
+Industry Pack Platform checkpoint refresh — 2026-12-20:
+- Active mission branch: feature/lenya-industry-pack-platform; exact verified HEAD ce79ce7bf32f9736745bf76d6a0ef27a96d25339.
+- Exact-head SQLite/full quality run 50637963705 SUCCESS; MySQL 8.4 run 50637963758 SUCCESS; Composer/npm security audit 50637963711 SUCCESS.
+- CI includes full SQLite PHPUnit, procurement receipt/workflow regressions, migration rollback/reapply, Pint, OpenAPI, frontend contracts and production build; MySQL full Laravel suite and rollback/reapply; dependency security audits.
+- Real-browser Assistant4 QA was skipped by its workflow gate; local WAMP, RTL/responsive/keyboard/accessibility and visual review have not been performed.
+- Current domain gaps: rental goods, auto-service, sports, clinical/beauty, bakery, scrap/recycling, insurance, woodworking and distribution need evidenced requirements and/or new workflow implementation. Fixed-assets and organizational procurement have CI-verified V1 with clearly documented parity/policy gaps.
+- Next: build an evidence-bounded Rental Goods V1 using existing Workspace/Branch/Operations/Financial primitives; keep Holoo software-level kit names/eligibility unasserted until the complete official matrix is available.
+- Branch topology: feature 213 ahead / 97 behind development; merge base 5025b7206f11cd52b054680de421aea2e1bd0200. Only root docs/DEVELOPMENT_CHECKPOINT.md overlaps in the read-only changed-tree comparison; preserve both branch histories.
+- development remains 4abfec3d804688cd7e00721346ae2904976e0114; main remains 0339f608ea3055254128e7008210a1311838a14d. No merge, rebase or changes to either branch.
+
+
+## Industry Pack Platform mission status refresh — 2026-12-20 (head 145b2bb)
+
+- Active feature branch: `feature/lenya-industry-pack-platform`.
+- Latest code/docs head at this checkpoint: `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`.
+- `development`: `4abfec3d804688cd7e00721346ae2904976e0114`; unchanged. `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Comparison against development: 228 commits ahead / 97 behind; diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- Read-only changed-tree comparison: 98 feature paths, 63 development paths; the only overlapping changed path is this root checkpoint file. No application source path overlap was found. Preserve both append-only histories during any future authorized integration.
+- Exact predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`: full SQLite PHPUnit suite and SQLite migration rollback/reapply passed; security audit run `50662738773` passed. Static quality failed only on import ordering in `PlansPageTest.php` and `PublicPlansPageTest.php`; those import orders were corrected in commits `9540cf6cee9cd517afcdcca6b272a2b7ae2951aa` and `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`. MySQL 8.4 run `50662738858` was cancelled.
+- Exact-head Actions/status for `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166` were not returned by the connected GitHub workflow/status query at checkpoint time. Treat SQLite/static quality, MySQL and security as unverified on this latest head until exact-SHA runs are observed.
+- Rental Goods V1 is implemented in branch code with five focused feature tests covering asset registration/booking idempotency/overlap, asset retirement protection, branch isolation, handover/return/ledger-balanced settlement and partial payment, and deposit refund idempotency. These tests passed as part of the full SQLite suite on predecessor `dbfb5af4...`; current-head CI remains pending/unverified.
+- Platform scope delivered: 14 server-owned Industry Pack manifests and lifecycle/entitlement gates; Workspace branding/private logo assets; Fixed Assets V1 register/lifecycle; Procurement V1 requisition/approval/quote/budget/receiving and payable reconciliation; Rental Goods V1.
+- Remaining acceptance: exact-head SQLite/static/frontend build, MySQL 8.4, Composer/npm audit; owner WAMP and real-browser RTL/responsive/keyboard/accessibility/visual acceptance; complete requirements-to-route/role/permission/workflow/ledger traceability. Additional occupational areas remain incomplete (auto-service, sports, clinical/beauty, bakery, scrap/recycling, insurance, woodworking and distribution). Fixed-asset depreciation/tax book/impairment/insurance/journal bridge remain gated on approved accounting policy. Vendor-specific Holoo/Spad software-level eligibility and full parity are not claimed.
+- Opened Draft PR #174 to `development` for validation only: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/174. It is not merged; GitHub initially reported `mergeable=false`. Do not merge while scope/validation gates remain.
+- No commits, merges, rebases, force updates or other changes were made to `development` or `main`.
+- Next: obtain exact-head CI evidence (if Actions are not triggered by the app-authored commits, arrange a repository-owner-triggered run), complete browser/WAMP acceptance, close documented domain gaps, then prepare a reviewed integration plan preserving both root checkpoint histories. Merge only after all conditions are met and the owner has authorized that final integration.
+
+
+## Industry Pack branch checkpoint correction — 2026-12-20 (pre-append head 51d87a3)
+
+- Reconciled the earlier checkpoint entry with the subsequent mission documentation commits. Pre-append branch tip was `51d87a368d58cc1586f6431bdeee06426236192f`; latest application-code head remains `145b2bb3a01ddfbfd3cdf1f17cdc71a5d709d166`.
+- At this pre-append tip, feature-vs-development comparison is `234 ahead / 97 behind`, still diverged from `5025b7206f11cd52b054680de421aea2e1bd0200`; `development` is still `4abfec3d804688cd7e00721346ae2904976e0114`.
+- Rental Goods V1's five focused Feature tests were present and passed as part of the full SQLite suite on predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814`; the later commits fixed only the two Pint import-order findings and synchronized documentation/checkpoints.
+- Security audit succeeded on that predecessor; MySQL 8.4 was cancelled. No exact-head workflow/status was returned for application-code SHA `145b2bb...`; exact-head CI remains unverified.
+- Updated mission documents: `docs/industry-platform/FEATURE-GAP-MATRIX.md`, `ACCEPTANCE-MATRIX.md`, `README.md`, `IMPLEMENTATION-ROADMAP.md`, and `DEVELOPMENT_CHECKPOINT.md`. Rental Goods is now recorded as V1 implemented with CI/browser/vendor-parity gates pending.
+- Draft PR #174 remains open against `development`; no merge has occurred. The PR head automatically follows the mission branch. Preserve both append-only root-checkpoint histories in any later authorized integration.
+- `development` and `main` were not changed.
+
+
+## Rental dashboard summary metric correction — 2026-12-20
+
+- Pre-append branch tip: `d0e3accf65d55e117328fddac65ff99534c619b4`; latest application-code head: `ae6d9d190d32edce0722c5199edfe30bc956c9bd`.
+- At the pre-append tip, feature-vs-development is `242 ahead / 97 behind`, status `diverged`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. `development` remains `4abfec3d804688cd7e00721346ae2904976e0114`.
+- Fixed Rental Goods summary undercounting: capped page lists had incorrectly supplied headline metrics; totals/availability/bookings/active/overdue now query full tenant/Workspace/branch scope, and outstanding balances stream through the decimal accumulator. Added the sixth feature regression test with 201 assets while the visible list remains capped at 200.
+- The six-test count is reflected in industry gap, acceptance, README and roadmap documents. Five earlier Rental tests were included in the passing SQLite suite on predecessor `dbfb5af4...`; the sixth test and aggregation correction were added later and have no confirmed exact-head CI run.
+- Predecessor CI: SQLite full suite and migration rollback/reapply passed; Pint failed only on two import-order findings subsequently corrected in `9540cf6...` and `145b2bb...`; predecessor security audit passed; MySQL 8.4 run was cancelled. Workflow/status query on `ae6d9d...` returned no associated run/status, so current-head validation remains unverified.
+- Draft PR #174 remains open for validation only. Feature branch remains divergent and is not ready to merge: current exact-head validation, owner WAMP/browser acceptance, wider route/role/permission/ledger traceability and remaining industry domains are incomplete.
+- `development` was not changed and is still `4abfec3d804688cd7e00721346ae2904976e0114`. `main` was not changed; comparison still reports `0339f608ea3055254128e7008210a1311838a14d` as main and `1140` commits of development ahead, with zero behind.
+- Preserve both append-only root checkpoint histories in a future integration. No merge, rebase or force update has been performed.
+
+
+## Shared append-only checkpoint reconciliation — 2026-12-20
+
+- This feature-branch checkpoint copy contains the common base followed by the exact append-only Development checkpoint tail and the exact append-only Industry Platform feature checkpoint tail. Neither tail was discarded, rewritten or summarized.
+- This is a file-content conflict preparation only. No Development commit, merge, rebase or force update was performed.
+- Common base: `5025b7206f11cd52b054680de421aea2e1bd0200`; Development checkpoint snapshot: `329cbee4d496b1a8b074a70ce4102e2417289f69`; previous feature checkpoint blob: `3df7a02544d20f7de54c051f6326968aa1a08001`.
+- Reconstructed content lengths: base 272534, Development append 24096, feature append 27465; both source blobs were verified by recreating their Git blob hashes before this write.
+- During later PR integration, retain both ordered histories and review the resulting root checkpoint. `main` remains untouched.
+
+
+## Industry Pack Rental Goods route isolation and traceability — 2026-12-20
+
+- Active feature branch: `feature/lenya-industry-pack-platform`; current development remains `4abfec3d804688cd7e00721346ae2904976e0114`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Latest Rental Goods code/test commits:
+  - `ce198b58ee9b1f476895d2f7ef3dbbc1c7ae82ba`: compute summary counts from complete tenant/Workspace/branch scope, not bounded visible lists.
+  - `c4e10e886b37840e8153700e13399cc5d2061937`: expanded the summary test to seed 201 assets, 101 confirmed bookings and 101 overdue active contracts; visible lists remain capped at 200/100/100 while metrics assert 201/101/101 and total receivable 505.0000.
+  - `bac2245685ceccfd23ce3d75a2d24e632b5b35c2`: HTTP route-level tenant/Workspace/record isolation regression (non-member Forbidden; foreign Workspace Not Found; foreign asset update denied; persisted foreign row unchanged).
+- Added `docs/industry-platform/TRACEABILITY-MATRIX.md` and linked it in the industry README. It maps platform, brand, fixed asset, procurement and rental implementation to routes, authorization, workflow tests, scope and ledger behaviour.
+- Updated Rental Goods documentation to seven focused Feature tests. The newest aggregate test and route IDOR test have not yet been executed by CI.
+- Root checkpoint histories were compared against common base `5025b7206f11cd52b054680de421aea2e1bd0200`; both base-to-development and base-to-feature files were strict append-only descendants. The branch copy now contains: common base + exact Development-only tail + exact Industry Platform-only tail + a reconciliation note. Both source blobs and the reconstructed final blob were SHA-verified. This resolves the overlapping root checkpoint content without merging branch histories or changing Development.
+- Feature comparison at last read: 253 ahead / 97 behind Development; status diverged; mission remains on the feature branch. PR #174 remains Draft and unmerged.
+- Latest exact-code workflow/status lookup for `bac2245685ceccfd23ce3d75a2d24e632b5b35c2` returned no Actions runs or commit statuses. Predecessor `dbfb5af4...` passed full SQLite and migration rollback/reapply; its static quality failure was only the two Plans import-order findings corrected in `9540cf6...` and `145b2bb...`; predecessor security audit passed; MySQL 8.4 was cancelled. No latest-head CI success is claimed.
+- Owner WAMP/browser RTL/responsive/keyboard/accessibility acceptance, systematic role-by-route deny tests, MySQL high-contention reservation/financial retry tests, official product kit/manual research and remaining occupational domain work are still outstanding.
+- `development` and `main` were not modified; no merge, rebase or force update has been performed.
+
+
+## Industry Pack permission projection and rental validation update — 2026-12-20
+
+- Active feature branch: `feature/lenya-industry-pack-platform`.
+- Latest application/test code head at this checkpoint: `3f671e13e3a4db6acf214f3b3e6162d2e1d7cc08`.
+- Latest mission Checkpoint append: `1ab20091ef59d8f31f00ef9e78b3521eaaaaabb9`.
+- Mission branch remains 314 commits ahead / 97 behind `development`, diverged from `5025b7206f11cd52b054680de421aea2e1bd0200` at last comparison. Current `development` is `4abfec3d804688cd7e00721346ae2904976e0114`; current `main` is `0339f608ea3055254128e7008210a1311838a14d`.
+- Added quota-aware read-only controls across Rental, Procurement, Industry Pack manager and Workspace branding. Read-only projections hide mutation controls, while server-side authorization remains authoritative.
+- Fixed procurement PO conversion projection: now requires `procurement.manage` plus the profile-specific order permission. Added a custom UUID-keyed role regression with `store.manage` but without `procurement.manage`; it must not receive `canConvert=true`.
+- Procurement Feature suite now has 17 authored methods; WorkspaceBrandTest 7; WorkspaceIndustryPackManagementTest 5; Rental workflow test 8. These newly authored quota/permission and rental tests have no confirmed exact-head CI result.
+- Traceability/Acceptance documentation now covers the cross-module quota projection, procurement conversion permission pairing, Rental domain and test evidence.
+- Exact-head workflow/status query for `3f671e13e3a4db6acf214f3b3e6162d2e1d7cc08` returned no Actions runs or commit statuses. No exact-head pass is claimed. Predecessor `dbfb5af4d4d997084023d7ba97ea7f22fff29814` passed full SQLite and migration rollback/reapply; its formatting-only failures were later corrected; security audit passed; MySQL 8.4 run was cancelled. No local PHPUnit/WAMP/browser acceptance is claimed.
+- PR #174 remains open Draft against `development`; no merge has occurred.
+- Root checkpoint still preserves the exact append-only Development and feature branch tails from the common merge base; this append extends only the feature branch's copy. `development` and `main` remain unchanged.
+- Remaining before merge: obtain exact-head SQLite/static/frontend, MySQL 8.4, Composer/npm audit; owner WAMP and browser RTL/responsive/keyboard/accessibility tests; complete systematic role-by-route and high-contention MySQL testing; complete or explicitly defer remaining occupational-domain scope and vendor manuals; keep accounting-policy-dependent asset posting disabled.
+
+
+## Industry Pack active/compatibility profile gate — 2026-12-20
+
+- Latest application/test code commit: `f420a8c2c6481a6a1b5afe714f2b2de2ad747eee`; latest branch documentation tip before this append: `d121c17bdd743f26c2dd16b052e9846d37eab018`.
+- Workspace profile inventory is 15 definitions: 14 active packs plus `commercial.legacy` compatibility. Existing Workspaces continue resolving the compatibility entry, but new Workspace creation must not accept it.
+- Added selectable-only profile APIs and applied them to onboarding props, HTTP profile/pack validation and the domain provisioning service. Direct service calls and HTTP requests cannot create a new `commercial.legacy` Workspace.
+- Added Registry Unit regression for exactly 14 selectable profiles and the single compatibility entry (Registry Unit test file now 21 methods). Added Workspace creation Feature regression for onboarding exclusion, HTTP rejection and direct domain-service rejection (BusinessWorkspaceCreationTest now 14 methods).
+- Added and linked `docs/industry-platform/PROFILE-ROUTE-PERMISSION-MATRIX.md`, mapping all 15 profile definitions and 14 server-owned module contribution sets to routes, navigation, permissions and reports. The matrix explicitly distinguishes shared-module contributions from complete vertical parity.
+- Updated Acceptance, Traceability, README, Feature Gap and Roadmap documentation. Import ordering and the Create Workspace controller method declaration were normalized after the new code changes.
+- Branch at last verified comparison: 344 ahead / 97 behind `development`; diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; only overlapping changed file remains this root Checkpoint. `development` remains `4abfec3d804688cd7e00721346ae2904976e0114`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head workflow/status lookup for `f420a8c...` returned no Actions runs or commit statuses. The latest profile tests and permission changes are unverified by CI; no local PHPUnit/WAMP test is claimed.
+- PR #174 remains open Draft and unmerged. Do not merge or rebase. Keep both append-only root checkpoint tails.
+
+
+## Lenya occupational platform continuation — 2026-12-20
+
+### Authoritative mission branch snapshot
+- All work in this update is confined to `feature/lenya-industry-pack-platform`, which the owner explicitly assigned for this mission.
+- Latest mission implementation/test SHA before this checkpoint append: `493e0ecd428856955b439dda87abfff4ea5e30f4`. Latest feature tip immediately before this append: `04b4215759c815d5cbf6d4e0259a7623cf34c4e2` (mission checkpoint append).
+- Latest comparison observed before this append: **566 ahead / 1,825 behind** `development`; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. `development` was `d74dae4bd3f858f6e08b00fd37ae1af1b165b1b5`.
+- `main` remained `0339f608ea3055254128e7008210a1311838a14d`; `development` and `main` were not changed by this mission.
+- PR #174 remains open Draft, unmerged and unmergeable. It points to `development`; no merge, rebase or force update was performed.
+- Current-head Actions/status lookups returned no workflow run and no commit status. No pass is claimed.
+
+### New occupational support
+- The profile catalogue contains 65 definitions: 64 selectable profiles plus one compatibility-only `commercial.legacy` entry. 57 selectable profiles bind to 23 server-owned workflow domains; remaining profiles use the existing Store, Restaurant, Gaming, Hospitality and Rental engines.
+- Expanded the shared server-owned workflow catalogue and profile-specific forms for auto service, sports facilities, administrative medical appointments, beauty clinic, bakery/grains, non-hazardous recycling, insurance policy/claim administration, wood/MDF, distribution, stone processing, retail/trade, contracting, print/copy, HVAC, catering, property, salons, car wash and after-sales.
+- Added specialized record paths for confectionery batch production (only confectionery), insurance claim cases, distribution delivery stops (only distribution, not catering), salon service packages, car-wash membership cards and computer/mobile assembly jobs (only computer/mobile).
+- Enforced server-side profile/type allowlists so the UI selector and service API cannot create unrelated trade or occupational record types.
+- Kept Store, Inventory, Manufacturing, Operations, Project Accounting and Finance authoritative for their core stock and ledger data; the workflow layer stores specialist lifecycle, references and audit history rather than duplicating financial ledgers.
+
+### Security, data and UX protections
+- Medical appointments remain administrative-only with a system-generated generic title, no contact-name/phone fields, UUID-only opaque reference, fixed appointment-kind options and no clinical record, diagnosis, prescription or medical history.
+- Currency service is a compliance/referral case log only; transaction amount, unit, quantity and currency are prohibited and no rate, exchange execution, cash movement or settlement is implemented.
+- Recycling material groups are limited to paper, cardboard, glass, plastic and common non-hazardous metals. Sports betting is not supported. Wood/MDF and stone workflows do not expose machine settings, toolpaths or equipment commands.
+- Workflow service rechecks tenant, Workspace, branch, membership, profile/plan entitlement, permissions, revision and item/branch-bound idempotency.
+- Event history is append-only at the Eloquent model and SQLite/MySQL database-trigger layers. A Feature test attempts direct Query Builder update/delete and expects rejection.
+- The generic RTL Workspace UI renders server-owned field/status labels and localized select options.
+
+### Tests and official source comparison
+- Workflow catalog Unit suite: **15 methods**. Workflow Feature suite: **22 methods**. Payroll schema Feature suite: **5 methods**.
+- A data-driven Feature test exercises a create path for each of the 57 workflow-bound profiles; focused paths cover confectionery, claim cases, distribution stops, salon packages, wash-membership cards and computer/mobile assembly.
+- Official evidence documentation now maps the 27 visible APEX occupational-menu categories and separately records standalone products. It includes current product-page capability observations for stone, currency exchange, confectionery, salon, car wash, property, auto parts, computer/mobile and iron, plus the 2026-12-20 APEX menu/Academy/official order-page verification.
+- Product descriptions and order selectors are not full technical manuals or proof of software-level kit eligibility. Full vendor parity is not claimed.
+- None of the current code tests or builds were run locally in this environment. No exact-head GitHub Actions run/status is available. The previously observed SQLite candidate failure, cancelled MySQL suite and payroll migration replay issue are recorded in the mission checkpoint; later fixes still await exact-head confirmation.
+
+### Updated mission files
+- `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`
+- `app/Support/Workspaces/WorkspaceProfileCatalog.php`
+- `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`
+- `resources/js/pages/workspaces/industry-workflows/index.tsx`
+- `database/migrations/2026_12_20_170000_create_industry_workflow_domain.php`
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`
+- `tests/Feature/Payroll/PayrollFoundationSchemaTest.php`
+- `docs/industry-platform/OCCUPATIONAL-DOMAIN-MATRIX.md`
+- `docs/industry-platform/HOLoo-SOURCE-CATALOG.md`
+- `docs/industry-platform/PROFILE-ROUTE-PERMISSION-MATRIX.md`
+- `docs/industry-platform/FEATURE-GAP-MATRIX.md`
+- `docs/industry-platform/LENYA-CURRENT-COVERAGE.md`
+- `docs/industry-platform/ACCEPTANCE-MATRIX.md`
+- `docs/industry-platform/TRACEABILITY-MATRIX.md`
+- `docs/industry-platform/IMPLEMENTATION-ROADMAP.md`
+- `docs/industry-platform/README.md`
+
+### Remaining gates
+1. Exact-head full SQLite/PHPUnit, Pint/static quality, OpenAPI/frontend contracts, Vite production build and Composer/npm audits.
+2. Exact-head MySQL 8.4 migrations, full suite, rollback/reapply and high-contention/idempotency checks.
+3. Systematic role-by-route deny-by-default review and owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance.
+4. Official manuals, edition-specific kit eligibility, provider/device integrations, specialist reporting and approved inventory/ledger handoffs.
+5. Keep PR #174 Draft. No merge/rebase or change to `main` without explicit owner authorization.
+
+
+## Profile-family and occupational verification continuation — 2026-12-20
+
+### Git and PR snapshot
+- All work remains on `feature/lenya-industry-pack-platform`, explicitly assigned for this mission.
+- Latest profile-family test commit: `8261ec8d6bdcdc64d7703443470851046cdc9483`; latest feature tip immediately before this append: `0ec3815ef4ce7c5bc99c8fe9027e797e93b69d65` (mission checkpoint append).
+- Latest compare observed: **569 ahead / 1,828 behind** `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; `development` at `487e0ba6bc1a554d7523a246e6564c0a74234757`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither `main` nor `development` was changed.
+- PR #174 remains open Draft, unmerged, not mergeable; no merge/rebase/force update was performed.
+- Current-head Actions/status lookups returned no workflow run and no commit status. The latest candidate is not CI-verified.
+
+### Additional profile validation
+- Added `every_selectable_profile_resolves_to_a_supported_organization_type` to `tests/Unit/IndustryPacks/IndustryPackRegistryTest.php`.
+- It iterates all 64 selectable profiles and verifies that commercial profiles map to `OrganizationBusinessType::options()`, industrial profiles map to `WorkspaceProfileCatalog::industryTypes()`, and contracting profiles map to `WorkspaceProfileCatalog::contractingTypes()`, with no conflicting family attributes.
+- Current authored test inventory:
+  - Industry Pack Registry Unit: **22 methods**.
+  - Industry Workflow Catalog Unit: **15 methods**.
+  - Industry Workflow Feature: **22 methods**, including a valid create path for each of the 57 workflow-bound profiles.
+  - Payroll schema Feature: **5 methods**.
+- Test counts are source inventory only; the full suites have not been executed on the current SHA.
+
+### Current profile/domain state
+- 65 profile definitions, 64 selectable, one compatibility-only; 57 bind to 23 workflow domains.
+- New profile-specific record types remain restricted: confectionery `food_batch`; distribution `delivery_stop`; insurance `claim_case`; salon `service_package`; car-wash `wash_membership`; computer/mobile `assembly_job`.
+- The delivery-stop record is explicitly under Distribution and not Catering; the test asserts this boundary.
+- Occupational and source documentation is updated: 27 visible APEX occupational-menu categories and separately listed official products, including current product-page capability observations and explicit manual/edition/kit evidence gaps.
+
+### Validation status and next action
+- No local PHPUnit, MySQL, Pint, TypeScript/Vite, WAMP or browser test is claimed. The runtime has no source checkout and could not resolve github.com from the container.
+- Exact-head CI is still mandatory: full SQLite suite, Pint/static/OpenAPI/frontend contracts, Vite build, Composer/npm audit, MySQL 8.4 migrations/full suite/rollback-reapply and high-contention tests.
+- Browser/WAMP RTL/responsive/keyboard/accessibility acceptance, systematic role-by-route review, product manuals/kit eligibility and approved inventory/ledger handoffs remain open.
+- PR #174 stays Draft; merge/rebase remains prohibited without explicit owner approval.
+
+
+## Current Lenya industry-platform continuation — 2026-12-20
+
+### Exact feature-branch state
+- Work remains on `feature/lenya-industry-pack-platform`, the mission branch assigned by the repository owner.
+- Latest implementation/test tip before this root checkpoint append: `22f08f14209d7028ecf0ac73f1eb2ac662adb4e0`; latest feature documentation append before this root update: `044b5a7b8ccfa02420d2a1658ef130ca07c98f1e`.
+- At the latest verified comparison: **591 ahead / 1,828 behind** `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; `development` observed at `487e0ba6bc1a554d7523a246e6564c0a74234757`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` and `main` have not been changed by this mission.
+- PR #174 remains open Draft, unmerged and mergeable=false. Its base branch is `development`. No merge/rebase/force update was performed.
+- GitHub Actions run and combined-status queries for the exact current code SHA returned no records. No current-head CI pass is claimed.
+
+### Occupational support inventory
+- 65 Workspace profile definitions: 64 selectable and one compatibility-only `commercial.legacy`.
+- 57 selectable profiles map to 23 server-owned workflow domains; 17 modules are registered in the contribution catalogue.
+- The 27 visible APEX occupational-menu categories are represented, with standalone official products and their evidence tracked separately.
+- General catch-all templates remain available for general Store/trade, other services, other manufacturing and contracting/project administration. They permit a new occupation to use shared Workspace services without falsely claiming a bespoke specialist module or vendor parity.
+- Profile-specific record type restrictions are server-enforced. Confectionery-only `food_batch`; distribution-only `delivery_stop`; insurance `claim_case`; salon `service_package`; car-wash `wash_membership`; and computer/mobile-only `assembly_job` have focused Unit/Feature coverage.
+- Retail trade record types are restricted by the selected profile. Cross-trade submissions fail closed. Delivery stops are registered under Distribution and not Catering.
+- The 64 selectable profile definitions were structurally compared with the organization type catalogues: 51 canonical commercial types, 10 industrial types and three contracting types, with no missing or conflicting family mapping. Registry Unit coverage now asserts bidirectional set equality for all three families.
+- Store, Inventory, Manufacturing, Operations, Project Accounting and Finance remain authoritative for their core stock, project-accounting and ledger data; the workflow layer records occupational lifecycle and audit references rather than duplicate ledgers.
+
+### Privacy and security
+- Medical appointments remain administrative-only: fixed generic title, no patient contact-name/phone fields, UUID-only opaque reference, fixed appointment-kind options, and no diagnosis/prescription/clinical-history data.
+- Free-form medical transition notes are now prohibited at both the HTTP controller and domain-service boundaries. The service normalizes an empty note to null before audit-event persistence; a Feature test checks both rejection paths and unchanged status/revision/event count.
+- Currency-service cases are compliance/referral-only. No exchange rate, execution, cash movement or settlement; transaction amount, quantity, unit and currency are prohibited.
+- Recycling excludes hazardous material categories; sports has no betting; MDF/stone workflows expose no equipment or machine-control instructions.
+- Workflow records/events are tenant/Workspace/branch scoped, with membership, active-branch, entitlement, permission, revision and item/branch-bound idempotency checks.
+- Audit events reject Eloquent update/delete and SQLite/MySQL triggers reject direct Query Builder update/delete.
+
+### Authored test inventory (not yet executed on this HEAD)
+- Industry Pack Registry Unit: **22 methods**.
+- Industry Workflow Catalog Unit: **15 methods**.
+- Industry Workflow Feature: **23 methods**.
+- Payroll schema Feature: **5 methods**.
+- All 57 workflow-bound profiles have data-driven valid-create coverage. Additional Feature coverage includes specialty record types, medical HTTP privacy, transition-note denial, tenant/branch isolation, idempotency and append-only event enforcement.
+- PHP import order was textually checked in the newly touched workflow controller/service, catalog, migration, Registry/Workflow Unit, Workflow/Payroll Feature and Plans Feature files; two unsorted import groups were corrected. This is not a full Pint execution.
+
+### Current verification boundary and required next work
+- No local repository checkout is available in this runtime; container DNS could not resolve github.com. No local PHPUnit, MySQL, Pint, TypeScript/Vite, WAMP or browser test is claimed.
+- Exact-head full SQLite/PHPUnit, Pint/static/OpenAPI/frontend contracts, Vite production build, Composer/npm audits, MySQL 8.4 migrations/full suite/rollback-reapply and high-contention/idempotency tests remain mandatory.
+- Owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance remain open.
+- Systematic role-by-route deny-by-default review, official product manuals and exact software-level/kit eligibility, approved inventory/ledger handoffs, domain reports and provider/device integrations remain open.
+- Both Checkpoint files are append-only resume references. Continue from this state without repeating completed work.
+- Preserve PR #174 as Draft. No merge/rebase or change to `main` without explicit owner authorization.
+
+
+## Current Lenya industry-platform continuation — 2026-12-20 (active branch access)
+
+### Exact feature state
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Latest code/test commit before this append: `87eb5077e826b6d7dcc6b0450d6c2815e8fad0cb` (active branch membership denial regression); latest branch documentation tip before this append: `1ebe831134b9ea47a25463d1b09e368e7b46e584`.
+- Latest comparison observed: **600 ahead / 1,828 behind** `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; `development` at `487e0ba6bc1a554d7523a246e6564c0a74234757`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` and `main` were not modified.
+- PR #174 remains open Draft, unmerged and unmergeable; no merge/rebase/force update was performed.
+- Exact-head Actions/status lookups returned no workflow runs and no commit statuses. No exact-head CI pass is claimed.
+
+### New active-branch authorization regression
+- Added `test_workspace_member_without_active_branch_membership_cannot_read_workflow`: an active tenant/Workspace member without an active branch assignment receives HTTP 403 when reading a branch workflow; the test also asserts no workflow records or events are present.
+- Branch scope comes from active branch memberships for non-owner/admin users. This regression explicitly covers the empty assignment set, ensuring Workspace membership alone does not grant branch data access.
+- Existing tests also cover member read-only behavior, branch-viewer write denial, cross-branch item protection and revision/idempotency boundaries.
+
+### Authored test inventory (not yet executed on this HEAD)
+- Industry Pack Registry Unit: **22 methods**.
+- Industry Workflow Catalog Unit: **15 methods**.
+- Industry Workflow Feature: **24 methods**.
+- Payroll schema Feature: **5 methods**.
+- All 57 workflow-bound profiles have data-driven valid-create coverage. Feature coverage includes specialty record types, medical HTTP privacy and transition-note rejection, tenant/branch isolation, no-branch-membership denial, idempotency, localized read models and append-only event enforcement.
+- README, coverage, acceptance, traceability, feature-gap and roadmap docs now describe the 24-method workflow Feature suite and active branch-membership requirement.
+
+### Remaining verification
+- No local PHPUnit, MySQL, Pint, TypeScript/Vite, WAMP or browser test is claimed. There is no local repository checkout in this runtime; container DNS could not resolve github.com.
+- Exact-head full SQLite/PHPUnit, Pint/static/OpenAPI/frontend contracts, Vite production build, Composer/npm audits, MySQL 8.4 migrations/full suite/rollback-reapply and high-contention/idempotency tests remain mandatory.
+- Owner WAMP/browser RTL, responsive, keyboard/focus, accessibility and visual acceptance remain open.
+- Systematic role-by-route deny-by-default review, official product manuals/kit eligibility, approved inventory/ledger handoffs, domain reports and provider/device integrations remain open.
+- Preserve PR #174 as Draft. No merge/rebase or change to `main` without explicit owner authorization.
+
+
+## Resume checkpoint — 2026-12-20 (industry platform continued)
+
+## Resume checkpoint — 2026-12-20 (industry platform continued)
+
+### Verified branch snapshot
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Source/code HEAD immediately before these checkpoint-only commits: `186b356cd67929bfa0cb1bf59922848a44d60a94`.
+- Latest observed `development`: `969d4e4cae583fd088408d8dac0720e271d24310`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare with current `development`: **646 commits ahead / 1,836 behind**, diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Do not rebase or merge implicitly. A deliberate integration review is required.
+- PR #174: open, Draft, unmerged, `mergeable=false`; URL: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/174. Its reported base SHA is `4abfec3d804688cd7e00721346ae2904976e0114`, older than the current `development` SHA observed above. Re-check PR base/head metadata before any future integration.
+- `main` was not modified.
+
+### Work completed since the earlier checkpoint
+- Expanded the catalogue from 65 definitions (64 selectable plus legacy) to **73 definitions: 72 selectable and one compatibility-only**.
+- Added eight bounded profile/type definitions: `commercial.china_crystal`, `commercial.kitchenware`, `commercial.baby_goods`, `commercial.sporting_goods`, `commercial.handicrafts`, `commercial.disposable_goods`, `commercial.animal_feed`, and `commercial.butcher`.
+- Registered eight canonical organization business types and localized options. All 72 selectable profiles map to 59 commercial, 10 industrial and three contracting types.
+- Bound 65 profiles to 23 server-owned workflow domains. Retail/food profiles are constrained by server-side allowlists: 32 profiles use `retail_trade`; five use `food_retail`.
+- Strengthened scheduling collision detection across sports facility/instructor, medical practitioner, clinic room/specialist and salon staff resources. Adjacent back-to-back bookings remain valid.
+- Strengthened insurance data integrity: policy references are unique per branch; claims must reference an existing same-branch policy and their reported date must lie within policy effective/expiry dates.
+- Strengthened distribution child/parent integrity: a delivery stop can only be created for a draft/planned same-branch run; dispatch requires the complete contiguous stop sequence; stops progress only after dispatch; runs cannot close until all declared stops are delivered or returned; closed runs reject new stops.
+- Added regressions for these controls and updated the PR description and occupational/source/acceptance/traceability/roadmap/checkpoint documentation.
+
+### Current source test inventory — authored, not run on this exact HEAD
+- Industry Pack Registry Unit: **22 methods**.
+- Industry Workflow Catalog Unit: **16 methods**.
+- Industry Workflow Feature: **28 methods**, including a create path for each of the 65 workflow-bound profiles.
+- Payroll schema Feature: **5 methods**.
+- These are authored test methods only. They are not a passing test result.
+
+### Changed files in this continuation
+- `app/Support/Workspaces/WorkspaceProfileCatalog.php`
+- `app/Support/Workspaces/OrganizationBusinessType.php`
+- `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`
+- `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`
+- `docs/industry-platform/HOLoo-SOURCE-CATALOG.md`
+- `docs/industry-platform/OCCUPATIONAL-DOMAIN-MATRIX.md`
+- `docs/industry-platform/PROFILE-ROUTE-PERMISSION-MATRIX.md`
+- `docs/industry-platform/FEATURE-GAP-MATRIX.md`
+- `docs/industry-platform/README.md`
+- `docs/industry-platform/ACCEPTANCE-MATRIX.md`
+- `docs/industry-platform/TRACEABILITY-MATRIX.md`
+- `docs/industry-platform/LENYA-CURRENT-COVERAGE.md`
+- `docs/industry-platform/IMPLEMENTATION-ROADMAP.md`
+- PR #174 description.
+
+### Verification status and limitations
+- Latest exact-head GitHub Actions run lookup and combined-status lookup returned **no runs and no commit statuses** for the branch SHA observed at this checkpoint.
+- No local repository checkout is available in this runtime; the earlier container could not resolve `github.com`. Therefore no local PHPUnit, MySQL, Pint, TypeScript/Vite, Composer/npm audit, WAMP or browser test is claimed.
+- Previous successful SQLite/MySQL/security CI evidence belongs to earlier source commits and is not evidence that these latest changes pass. A prior MySQL operations run was cancelled; exact-head MySQL verification remains open.
+- Manufacturer-owned distribution product features were inspected and documented. Several detailed occupational product bodies/manuals remain unavailable; reseller pages are marked secondary evidence. Full edition/optional-kit eligibility is not verified.
+- Exact-head testing, systematic role-by-route deny-by-default review, owner WAMP/browser RTL/accessibility acceptance, inventory/ledger handoffs, domain reports and real provider/mobile integrations remain open.
+
+### Next safe action
+1. Inspect latest branch/PR/checkpoint state again before editing.
+2. Run exact-head full SQLite/PHPUnit, Pint/static/OpenAPI/frontend contracts, Vite build and Composer/npm audits in an environment with the repository checkout.
+3. Run MySQL 8.4 full suite and migration rollback/reapply plus high-contention/idempotency tests.
+4. Perform role-by-route and browser/WAMP acceptance; complete product-manual and approved accounting/inventory integration review.
+5. Keep PR #174 Draft. Do not merge or rebase until the owner explicitly authorizes integration after review.
+
+
+
+## Resume checkpoint — 2026-12-20 (latest industry workflow integrity)
+
+### Latest source snapshot before this checkpoint append
+- Feature branch: `feature/lenya-industry-pack-platform`.
+- Latest source/docs HEAD before these two checkpoint commits: `4f2abde2d27a1a117acea134fac9aace8b2d4ad5`.
+- Latest observed `development`: `49f636e810495da520745f08d4cdfe61c89d6516`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: **667 ahead / 1,837 behind** `development`, diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- PR #174 remains open Draft, unmerged, and `mergeable=false`. The updated PR body records current profile/test scope. Its reported base SHA remains `4abfec3d804688cd7e00721346ae2904976e0114`, which is older than the observed development tip; treat this as another integration checkpoint and re-fetch before any future action.
+- No rebase/merge was made. `main` was not changed.
+
+### Additional delivery cancellation integrity
+- `distribution.delivery_stop` now has a terminal `cancelled` state reachable only from `pending`.
+- A stop may be cancelled only while its parent delivery run is `draft` or `planned`; after dispatch, the stop lifecycle must progress through operational states instead.
+- A draft/planned run may be cancelled only when there are no stops or every registered stop has already been cancelled. This prevents a cancelled parent run from retaining active pending child stops.
+- Added Unit regression `delivery_stop_cancellation_is_an_explicit_pre_dispatch_terminal_state`.
+- Added Feature regression `test_delivery_run_cancellation_requires_each_registered_stop_to_be_cancelled_first`.
+- Current authored test inventory: Registry Unit **22**, Workflow Catalog Unit **17**, Workflow Feature **29**, Payroll schema Feature **5**.
+- Previous distribution lifecycle regression remains: dispatch needs all declared contiguous stops; stops cannot advance before dispatch; delivered/returned run closure needs all stops terminal; closed runs reject new children.
+
+### Latest verification and docs
+- The exact-head Actions and combined-status lookups for `4f2abde` returned no workflow runs and no commit statuses. No exact-head passing status is claimed.
+- README, acceptance, traceability, current-coverage, feature-gap, roadmap and profile matrix reflect 17 Workflow Catalog Unit methods and 29 Workflow Feature methods. Source and acceptance docs describe coordinated delivery cancellation.
+- No local PHPUnit, MySQL, Pint, Vite, Composer/npm audit, WAMP or browser test was run; the earlier runtime still lacks a local repository checkout and could not resolve GitHub DNS.
+- Exact-head tests/static audits/MySQL 8.4/concurrency, route-role denial review, owner WAMP/browser accessibility, detailed manufacturer manuals/kit mapping and approved inventory/ledger/provider integrations remain open.
+
+### Next action
+1. Inspect latest branch SHA, development SHA, PR #174, and both checkpoint tails.
+2. Run the exact-head suite in a connected repository checkout; resolve failures based on logs, not assumptions.
+3. Complete role-by-route, MySQL/high-contention and browser/WAMP acceptance.
+4. Keep PR #174 Draft. No rebase or merge until explicit owner authorization.
+
+
+
+### Resume checkpoint — 2026-12-20 (occupational lifecycle completion pass)
+
+### Resume checkpoint — 2026-12-20 (occupational lifecycle completion pass)
+
+#### Repository snapshot
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Source HEAD immediately before these checkpoint appends: `578ec30b1c7d941d5ce739871b4d0bdf21f79c6b`.
+- Latest observed `development`: `1ad096ae308a9abff9dfa52cce1d4aa802003432`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`; `main` was not modified.
+- Feature comparison to `development`: **787 ahead / 1,972 behind**, diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- PR #174: open, Draft, unmerged, `mergeable=false`; URL: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/174. PR base SHA remains `4abfec3d804688cd7e00721346ae2904976e0114`, older than the currently observed `development` tip. Do not treat it as an integration candidate without a fresh comparison and explicit plan.
+- No rebase or merge was performed.
+
+#### Work completed in this continuation
+- Added revisioned `PATCH .../items/{item}/details` workflow endpoint with domain-schema validation, tenant/Workspace/branch scoping, permission checks, optimistic revisions, payload-bound Workspace-wide idempotency, linked-record and schedule revalidation, and immutable `details_updated` audit events.
+- Audit event payload records only changed field keys; the UI presents localized labels. Read-only members and branch viewers do not receive raw `editableDetails` payloads and cannot PATCH records.
+- Terminal detail edits are rejected generically wherever the server-owned transition graph has no outgoing state.
+- Schedule updates are collision-checked; same-value updates are rejected as no-op; cancelling a booking releases the slot for rebooking; adjacent bookings remain valid.
+- Auto-service stages require inspection/estimate, customer approval, technician/labour, final QC and delivery receipt/date evidence.
+- Sports membership/facility-booking stages require member, booking and attendance references. Medical appointments remain administrative-only and require confirmation/attendance references; no patient contact or clinical data is stored. Beauty-clinic service start/completion requires consent and completion references only, never consent text or clinical notes.
+- Bakery production/release/sale requires actual/waste/lot/date, QC and Store sales references. Non-hazardous recycling requires weigh ticket, grade, agreed rate and external settlement reference/date; no Lenya ledger posting is made by this workflow.
+- Insurance policy/claim flow requires same-branch active policy at claim creation, policy-valid report date, unique branch policy/claim identifiers, insurer documentation before submission, insurer case reference before review, decision reference before closure. Claim identity and linked policy identity cannot be swapped after creation; administrative edits remain possible after the original policy expires, provided the original loss date remains within policy validity.
+- MDF job flow requires work order, formula/waste estimate, quote, customer approval, Inventory material-issue reference, assembly/QC and delivery handover evidence; no machine-control or cutting-program data is exposed.
+- Distribution run/stop lifecycle checks remain: complete contiguous child stop set before dispatch, stop progress only after dispatch, child-first pre-dispatch cancellation, terminal child resolution before parent close, and closed-run child rejection.
+- Official source-to-code comparison was refreshed in `HOLoo-SOURCE-CATALOG.md` and `OCCUPATIONAL-DOMAIN-MATRIX.md`. Manufacturer evidence, reseller evidence and Lenya V1 coverage remain separate; no full vendor parity or kit eligibility is claimed.
+- PR #174 body now reflects the latest scope, current SHA/topology and validation limitations.
+
+#### Current profile/test inventory
+- Workspace profiles: **73 definitions**, **72 selectable**, one compatibility-only legacy profile.
+- Workflow bindings: **65 selectable profiles** across **23 server-owned domains**; 27 visible official Holoo APEX menu categories mapped separately from standalone product listings.
+- Authored tests on source HEAD: Industry Pack Registry Unit **22**, Industry Workflow Catalog Unit **17**, Industry Workflow Feature **33**. A previous 34-method doc count was corrected against the current test source, which contains 33 methods.
+- These are authored test method counts only, not passing test results.
+
+#### Files changed in the continuation
+- `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php`
+- `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`
+- `app/Http/Controllers/Workspaces/WorkspaceIndustryWorkflowController.php`
+- `routes/industry-workflows.php`
+- `resources/js/pages/workspaces/industry-workflows/index.tsx`
+- `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`
+- `tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php`
+- `docs/industry-platform/README.md`
+- `docs/industry-platform/ACCEPTANCE-MATRIX.md`
+- `docs/industry-platform/TRACEABILITY-MATRIX.md`
+- `docs/industry-platform/LENYA-CURRENT-COVERAGE.md`
+- `docs/industry-platform/FEATURE-GAP-MATRIX.md`
+- `docs/industry-platform/IMPLEMENTATION-ROADMAP.md`
+- `docs/industry-platform/PROFILE-ROUTE-PERMISSION-MATRIX.md`
+- `docs/industry-platform/HOLoo-SOURCE-CATALOG.md`
+- `docs/industry-platform/OCCUPATIONAL-DOMAIN-MATRIX.md`
+- PR #174 description.
+
+#### Verification status
+- Latest exact-SHA GitHub Actions lookups for both `push` and `pull_request` returned no workflow runs; combined status returned no commit statuses.
+- No local repository checkout is available in this runtime. No PHPUnit, Pint/static analysis, TypeScript/Vite, Composer/npm audit, MySQL 8.4, WAMP, browser, RTL or accessibility test was run on this source HEAD.
+- Earlier successful SQLite/MySQL/security CI results belong to predecessor commits and do not validate this latest work.
+- The tests above are authored regressions only. The new policy-expiry edit regression, MDF full lifecycle, sports/medical/beauty reference-gate regression, schedule edit/cancel/rebook regression and all current source modifications remain unexecuted.
+- Full official manuals, exact product edition/kit eligibility, approved inventory/ledger integration and owner browser/WAMP acceptance remain open.
+
+#### Next actions
+1. Re-fetch the latest branch, `development`, PR #174 and checkpoint state before any further edits.
+2. Run exact-head SQLite/PHPUnit, Pint/static checks, frontend contracts, TypeScript/Vite build and Composer/npm audits in a connected repository checkout; resolve failures based on logs.
+3. Run MySQL 8.4 full suite, migration rollback/reapply and high-contention/idempotency tests.
+4. Review every write route for deny-by-default role/branch enforcement and carry out WAMP/browser RTL, responsive, keyboard and accessibility acceptance.
+5. Continue source/kit research and specify inventory/ledger/provider handoffs; do not claim integrations until implemented and tested.
+6. Keep PR #174 Draft. No rebase or merge until an explicit, reviewed integration decision is authorized by the owner.

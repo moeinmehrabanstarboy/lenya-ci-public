@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
@@ -20,6 +21,7 @@ class CreateBusinessWorkspace
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly EntitlementService $entitlements,
+        private readonly InstallWorkspaceIndustryPack $industryPackInstaller,
     ) {}
 
     public function execute(
@@ -33,7 +35,16 @@ class CreateBusinessWorkspace
                     ? (string) $organizationData['business_type']
                     : null,
             );
-        $profile = WorkspaceProfileCatalog::find((string) $profileId);
+        if (
+            ! is_string($profileId)
+            || ! in_array($profileId, WorkspaceProfileCatalog::selectableIds(), true)
+        ) {
+            throw ValidationException::withMessages([
+                'workspace_profile' => 'پروفایل انتخاب‌شده برای ایجاد فضای کاری جدید معتبر نیست.',
+            ]);
+        }
+
+        $profile = WorkspaceProfileCatalog::find($profileId);
 
         if ($profile === null) {
             throw ValidationException::withMessages([
@@ -138,6 +149,16 @@ class CreateBusinessWorkspace
                 'role' => 'owner',
                 'status' => 'active',
             ]);
+
+            // Install the server-owned, versioned pack inside the same transaction
+            // as Workspace creation so partially provisioned workspaces cannot escape.
+            $this->industryPackInstaller->execute(
+                $workspace,
+                $owner,
+                isset($workspaceData['optional_modules'])
+                    ? $workspaceData['optional_modules']
+                    : null,
+            );
 
             $intelligence = app(RecordPlatformIntelligenceEvent::class);
             $intelligence->record(
