@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
     ArrowRight,
@@ -17,6 +17,7 @@ import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import { Label } from '@/components/ui/label';
 
 type Role =
@@ -95,7 +96,6 @@ export default function BranchMembersPage({
     const [status, setStatus] = useState(filters.status);
     const [notice, setNotice] = useState('');
     const [destinationBranchId, setDestinationBranchId] = useState('');
-    const [selectedMemberIds, setSelectedMemberIds] = useState<number[]>([]);
     const [bulkProcessing, setBulkProcessing] = useState(false);
     const addForm = useForm({ user_id: 0, role: 'employee' as Role });
     const assignableRoles = canAssignElevatedRoles
@@ -118,34 +118,18 @@ export default function BranchMembersPage({
     const selectableMemberIds = selectableMembers.map(
         (member) => member.user_id,
     );
-    const allSelectableSelected =
-        selectableMemberIds.length > 0 &&
-        selectableMemberIds.every((id) => selectedMemberIds.includes(id));
-
-    useEffect(() => {
-        setSelectedMemberIds([]);
-    }, [branch.id, members.data, currentUserId]);
-
-    function toggleMemberSelection(userId: number, selected: boolean) {
-        setSelectedMemberIds((current) =>
-            selected
-                ? [...new Set([...current, userId])]
-                : current.filter((id) => id !== userId),
-        );
-    }
-
-    function toggleAllMembers(selected: boolean) {
-        setSelectedMemberIds((current) =>
-            selected
-                ? [...new Set([...current, ...selectableMemberIds])]
-                : current.filter((id) => !selectableMemberIds.includes(id)),
-        );
-    }
+    const {
+        selectedIds: selectedMemberIds,
+        validSelectedIds,
+        selectedCount,
+        allSelected: allSelectableSelected,
+        toggle: toggleMemberSelection,
+        toggleAll: toggleAllMembers,
+        clear: clearSelectedMembers,
+    } = useBulkSelection(selectableMemberIds, branch.id);
 
     function bulkUpdateStatus(nextStatus: 'active' | 'inactive') {
-        const userIds = selectableMemberIds.filter((id) =>
-            selectedMemberIds.includes(id),
-        );
+        const userIds = validSelectedIds;
 
         if (userIds.length === 0 || bulkProcessing) return;
 
@@ -176,7 +160,7 @@ export default function BranchMembersPage({
             {
                 preserveScroll: true,
                 onSuccess: () => {
-                    setSelectedMemberIds([]);
+                    clearSelectedMembers();
                     setNotice(
                         'عملیات گروهی انجام شد؛ نتیجه هر عضو در گزارش زیر آمده است.',
                     );
@@ -547,17 +531,13 @@ export default function BranchMembersPage({
 
                     {canManage && selectableMemberIds.length > 0 ? (
                         <BulkActionToolbar
-                            selectedCount={selectedMemberIds.filter((id) =>
-                                selectableMemberIds.includes(id),
-                            ).length}
+                            selectedCount={selectedCount}
                             totalCount={selectableMemberIds.length}
                             allSelected={allSelectableSelected}
                             onToggleAll={toggleAllMembers}
-                            onClear={() => setSelectedMemberIds([])}
+                            onClear={clearSelectedMembers}
                             selectionLabel={
-                                selectedMemberIds.filter((id) =>
-                                    selectableMemberIds.includes(id),
-                                ).length.toLocaleString('fa-IR') +
+                                selectedCount.toLocaleString('fa-IR') +
                                 ' عضو انتخاب شده'
                             }
                             totalLabel={
