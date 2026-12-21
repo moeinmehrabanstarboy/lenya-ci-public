@@ -195,6 +195,12 @@ The following source-level route groups have been reviewed. Their group middlewa
 | `routes/vertical-reports.php` | Store, Restaurant, Gaming and Hospitality reports | Dashboard middleware plus the corresponding commercial profile | Report services validate report-specific access and Branch scope; report URLs are not treated as standalone authorization. |
 
 
+### Financial cheque service transaction boundary
+
+`ChequeManagementService` keeps its initial request-level scope check as an early rejection, then revalidates the persisted actor and current scope again at the start of every mutation transaction. The in-transaction helper locks the enabled User row, active Tenant membership, current Workspace, and active Workspace membership in a consistent order; it re-runs the finance/cheque permission and entitlement checks and locks Branch and payroll-compensation scope before continuing.
+
+This applies to shared print-layout and calendar settings, cheque-book creation, cheque registration, status transitions, holder transfers, single/multi-document settlement, settlement reversal, reminder creation/status changes, and recipient inbox read-state updates. Workspace-wide print/calendar mutations additionally reject branch-scoped managers after refreshing the actual branch scope. The preflight result is not reused as the final write authorization decision.
+
 ### Direct-service and queued-work enforcement update
 
 - `WorkspaceAuthorization::assertCanManage` now locks and reads the persisted user, active Tenant membership and active Workspace membership when called inside a transaction. Workspace member/role/invitation administration therefore does not rely on a stale authenticated model or stale membership pivot while writing.
