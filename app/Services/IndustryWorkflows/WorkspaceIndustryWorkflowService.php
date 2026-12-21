@@ -1013,6 +1013,13 @@ final class WorkspaceIndustryWorkflowService
             ['recycling', 'material_lot', 'graded'] => ['quality_grade'],
             ['recycling', 'material_lot', 'priced'] => ['agreed_rate'],
             ['recycling', 'material_lot', 'settled'] => ['settlement_reference', 'settled_on'],
+            ['insurance_agency', 'policy_record', 'issued'] => ['policy_reference'],
+            ['insurance_agency', 'policy_record', 'active'] => ['policy_reference', 'effective_date', 'expires_on'],
+            ['insurance_agency', 'policy_record', 'renewed'] => ['policy_reference', 'effective_date', 'expires_on'],
+            ['insurance_agency', 'claim_case', 'submitted_to_insurer'] => ['documentation_reference'],
+            ['insurance_agency', 'claim_case', 'under_review'] => ['insurer_case_reference'],
+            ['insurance_agency', 'claim_case', 'decision_recorded'] => ['insurer_decision_reference'],
+            ['insurance_agency', 'claim_case', 'closed'] => ['insurer_decision_reference'],
             default => [],
         };
 
