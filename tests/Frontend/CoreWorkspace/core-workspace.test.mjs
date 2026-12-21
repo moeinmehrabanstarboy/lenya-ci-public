@@ -329,7 +329,8 @@ await test('Lenya Home is named consistently and all specialized dashboards can 
     assert.match(dashboard, /translate\(locale,\s*'dashboard\.breadcrumb'\)/);
     for (const key of ['dashboard.title', 'dashboard.breadcrumb']) {
         assert.equal(
-            (localeCatalog.match(new RegExp("'" + key + "':", 'g')) ?? []).length,
+            (localeCatalog.match(new RegExp("'" + key + "':", 'g')) ?? [])
+                .length,
             5,
             key + ' must be translated in all supported locales.',
         );
@@ -1111,7 +1112,10 @@ await test('branchless business dashboard shortcuts open a shared setup guide wi
     assert.match(card, /<WorkspaceBranchSetupDialog/);
     assert.match(guide, /workspace\.canViewBranches/);
     assert.match(guide, /workspace\.canManageBranches/);
-    assert.match(guide, /translate\(locale,\s*'workspace\.branchDialog\.noPermission'/);
+    assert.match(
+        guide,
+        /translate\(locale,\s*'workspace\.branchDialog\.noPermission'/,
+    );
     assert.match(guide, /workspace\.branchDialog\.actionCreate/);
     assert.match(guide, /workspace\.branchDialog\.actionManage/);
 });
