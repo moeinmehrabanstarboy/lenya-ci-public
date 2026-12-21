@@ -253,6 +253,10 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
 export default function StagedStocktakeShow({ workspace, session, items, events, canManage }: Props) {
     const roundForm = useForm({ revision: session.revision });
     const cancelForm = useForm({ reason: '' });
+    const importForm = useForm({
+        file: null as File | null,
+        idempotency_key: keyFor('stocktake.import.' + session.id),
+    });
     useEffect(() => {
         roundForm.setData('revision', session.revision);
     }, [session.revision]);
@@ -278,6 +282,19 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
         if (!canManage || !cancelForm.data.reason.trim()) return;
         if (!window.confirm('جلسه لغو شود؟ موجودی تغییر نمی‌کند و سوابق شمارش حفظ می‌شوند.')) return;
         cancelForm.post('/workspaces/' + workspace.id + '/operations/inventory/stocktakes/staged/' + session.id + '/cancel', { preserveScroll: true });
+    }
+
+    function importCounts(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!canManage || importForm.processing || !importForm.data.file) return;
+        importForm.post('/workspaces/' + workspace.id + '/operations/inventory/stocktakes/staged/' + session.id + '/counts/import', {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                importForm.setData('file', null);
+                importForm.setData('idempotency_key', keyFor('stocktake.import.' + session.id));
+            },
+        });
     }
 
     return (
@@ -325,6 +342,43 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
                         <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-muted-foreground">
                             تمام دورها بسته شده‌اند. مدیر می‌تواند نتایج هر کالا را با مانده ثبت‌شده در شروع مقایسه و مقدار نهایی را تأیید کند.
                         </p>
+                    )}
+                    {session.status === 'counting' && canManage && (
+                        <section className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <h2 className="font-semibold">ورود گروهی شمارش از CSV / Excel</h2>
+                                    <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                        فایل باید تمام اقلام باقی‌مانده دور فعال را با product_id و counted_quantity پوشش دهد. مقدار شمارش را در واحد پایه درج کنید؛ مانده سیستم و دورهای قبلی در قالب وجود ندارند.
+                                    </p>
+                                </div>
+                                <a
+                                    href={'/workspaces/' + workspace.id + '/operations/inventory/stocktakes/staged/' + session.id + '/template.csv'}
+                                    className="inline-flex h-9 items-center rounded-md border bg-background px-3 text-sm font-medium hover:bg-muted"
+                                >
+                                    دریافت قالب دور {session.activeRound}
+                                </a>
+                            </div>
+                            <form onSubmit={importCounts} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                    <Label htmlFor="staged-stocktake-import-file">فایل CSV یا XLSX</Label>
+                                    <Input
+                                        id="staged-stocktake-import-file"
+                                        type="file"
+                                        accept=".csv,.txt,.xlsx"
+                                        onChange={(event) => importForm.setData('file', event.target.files?.[0] ?? null)}
+                                        disabled={importForm.processing}
+                                    />
+                                    <InputError message={importForm.errors.file} />
+                                </div>
+                                <Button type="submit" variant="outline" disabled={importForm.processing || !importForm.data.file}>
+                                    {importForm.processing ? 'در حال بررسی و ورود...' : 'اعتبارسنجی و ورود شمارش'}
+                                </Button>
+                            </form>
+                            <p className="text-[11px] leading-5 text-muted-foreground">
+                                ورود فقط وقتی انجام می‌شود که شناسه‌ها یکتا باشند و فایل دقیقاً همه اقلام شمارش‌نشده این دور را داشته باشد. هر خطا کل ورود را متوقف می‌کند.
+                            </p>
+                        </section>
                     )}
                     {session.status === 'review' && !canManage && (
                         <p className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
