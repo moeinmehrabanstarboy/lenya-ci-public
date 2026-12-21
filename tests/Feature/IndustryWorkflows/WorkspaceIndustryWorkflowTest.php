@@ -5660,6 +5660,43 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    private function createDistributionSalesOrder(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        User $owner,
+        string $number,
+        string $status = 'posted',
+    ): int {
+        $warehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'code' => 'DIST-'.strtoupper(substr(hash('sha256', $number), 0, 16)),
+            'name' => 'انبار سفارش '.$number,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return (int) DB::table('operations_sales_orders')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'number' => $number,
+            'status' => $status,
+            'total_amount' => '0.0000',
+            'currency' => 'EUR',
+            'created_by' => $owner->getKey(),
+            'posted_at' => $status === 'posted' ? now() : null,
+            'ledger_entry_id' => null,
+            'idempotency_key' => 'industry-distribution-sale:'.hash('sha256', $number),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();
