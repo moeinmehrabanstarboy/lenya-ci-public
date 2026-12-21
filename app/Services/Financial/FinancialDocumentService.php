@@ -336,6 +336,29 @@ class FinancialDocumentService
         return [$tenant, $workspace];
     }
 
+    /**
+     * Re-evaluate financial actor and Branch scope at the start of a write
+     * transaction. The preflight scope must never be reused as final authority.
+     *
+     * @return array{0: \App\Models\Tenant, 1: Workspace, 2: list<int>|null, 3: list<int>|null}
+     */
+    private function lockActorFinancialScope(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+        $payrollBranchScope = $this->payrollCompensationBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return [$tenant, $workspace, $branchScope, $payrollBranchScope];
+    }
+
     private function organization(int $tenantId, int $workspaceId): object
     {
         $organization = DB::table('organizations')
