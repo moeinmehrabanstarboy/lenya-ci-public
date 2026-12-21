@@ -39,4 +39,4 @@ Lenya retains two separate stocktaking workflows. The original immediate stockta
 
 ## Explicitly out of scope for this increment
 
-Excel count import, configurable count basis, barcode-led staged entry, custom variance thresholds, serial/lot/expiry traceability and alternative FIFO/LIFO/specific-identification valuation are not implemented. Lenya's chosen moving weighted-average costing policy is not changed to claim vendor parity.
+CSV/XLSX count import with read-only preview and explicit confirmation, configurable count basis (all_tracked / non_zero_stock), optional variance thresholds, and exact barcode/SKU-led staged scanning using session-time barcode snapshots are implemented. Remaining inventory gaps are serial/lot/expiry traceability and alternative FIFO/LIFO/specific-identification valuation. Lenya's chosen moving weighted-average costing policy is unchanged.

@@ -296,6 +296,31 @@ final class IndustryPackRegistryTest extends TestCase
             'medical_practice.administrative_appointments',
             $registry->forProfile('commercial.medical_practice')->toArray()['settings_schema'],
         );
+
+        $additionalMappings = [
+            'commercial.auto_service' => 'auto_service.operations',
+            'commercial.sports_facility' => 'sports_facility.operations',
+            'commercial.beauty_clinic' => 'beauty_clinic.appointments',
+            'commercial.hair_salon' => 'hair_salon.appointments',
+            'commercial.property_agency' => 'property_agency.pipeline',
+            'commercial.car_wash' => 'car_wash.operations',
+            'commercial.after_sales' => 'after_sales.operations',
+            'industrial.stone_processing' => 'stone_processing.operations',
+            'commercial.print_copy_center' => 'print_service.operations',
+            'commercial.heating_cooling' => 'hvac_service.operations',
+            'commercial.catering' => 'catering_service.operations',
+            'industrial.workshop' => 'general_manufacturing.production',
+            'contracting.independent' => 'contracting_projects.workflow',
+            'contracting.company' => 'contracting_projects.workflow',
+            'commercial.insurance_agency' => 'insurance_agency.administration',
+        ];
+
+        foreach ($additionalMappings as $profileId => $schemaId) {
+            $this->assertSame(
+                $schemaId,
+                $registry->forProfile($profileId)->toArray()['settings_schema'],
+            );
+        }
     }
 
     #[Test]
