@@ -135,12 +135,12 @@ final class WorkspaceIndustryWorkflowController extends Controller
                     : (! $manifestConfigured
                         ? 'ثبت نشده'
                         : (($row['manifestValid'] ?? false) !== true
-                        ? 'نامعتبر'
-                        : match ($row['manifestComplete'] ?? null) {
-                            true => 'کامل',
-                            false => 'ناقص',
-                            null => 'نامشخص',
-                        }));
+                            ? 'نامعتبر'
+                            : match ($row['manifestComplete'] ?? null) {
+                                true => 'کامل',
+                                false => 'ناقص',
+                                null => 'نامشخص',
+                            }));
 
                 fputcsv($stream, [
                     $safe($row['reference'] ?? ''),
