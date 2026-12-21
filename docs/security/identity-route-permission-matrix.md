@@ -62,7 +62,7 @@ All routes below are inside the authenticated/conditionally verified dashboard r
 |---|---|---|---|
 | PATCH `/settings/profile` | `profile.update` | Authenticated account; email change requires current password and resets verification | Updates profile; email change is audited and verification notification is sent when configured |
 | DELETE `/settings/profile` | `profile.destroy` | Current password | Physical deletion is blocked while any Tenant membership row (active or inactive), Branch membership history or Tenant created by the user remains. No dependent Workspace/Tenant data is cascaded from this endpoint |
-| POST/DELETE `/settings/sessions` | `sessions.destroy-all`, `sessions.destroy` | Current password; database-backed sessions only | Revokes other sessions or all sessions; session identifiers are not exposed in the UI |
+| DELETE `/settings/sessions` and `/settings/sessions/{reference}` | `sessions.destroy-all`, `sessions.destroy` | Current password; database-backed sessions only | Revokes other sessions or all sessions; session identifiers are not exposed in the UI |
 | Credential / passkey / 2FA settings | `security.*` | Authenticated, with password confirmation and route-specific validation / rate limits | Credential and session changes follow the existing security controller and Fortify configuration |
 | Disabled account state | `users.disabled_at` | Controlled by the existing account lifecycle | Web requests are logged out; API tokens cannot authenticate the disabled account |
 
