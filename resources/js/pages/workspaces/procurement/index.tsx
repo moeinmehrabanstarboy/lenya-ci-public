@@ -1415,6 +1415,14 @@ export default function WorkspaceProcurement({
                     title={<span className="flex items-center gap-2"><ClipboardCheck className="size-5 text-muted-foreground" />بازرسی و مغایرت رسیدهای خرید</span>}
                     description="رسیدهای سفارش‌های ایجادشده از تدارکات را بررسی کنید؛ ثبت بازرسی و پیگیری به تاریخچه می‌افزاید و جایگزین سند برگشت خرید نیست."
                 >
+                    <div className="flex justify-end">
+                        <a
+                            href={base + '/reports/receipt-inspections.csv'}
+                            className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium transition-colors hover:bg-muted"
+                        >
+                            خروجی بازرسی و مغایرت‌ها (CSV)
+                        </a>
+                    </div>
                     {receiptInspections.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-6 text-center">
                             <p className="font-semibold">رسید متصل به درخواست‌های تدارکات پیدا نشد.</p>
