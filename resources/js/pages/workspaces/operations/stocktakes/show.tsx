@@ -349,7 +349,7 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
                                 <div>
                                     <h2 className="font-semibold">ورود گروهی شمارش از CSV / Excel</h2>
                                     <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                                        فایل باید تمام اقلام باقی‌مانده دور فعال را با product_id و counted_quantity پوشش دهد. مقدار شمارش را در واحد پایه درج کنید؛ مانده سیستم و دورهای قبلی در قالب وجود ندارند.
+                                        فایل باید تمام اقلام باقی‌مانده همان دور را با product_id، round_number و counted_quantity پوشش دهد. مقدار شمارش را در واحد پایه درج کنید؛ مانده سیستم و دورهای قبلی در قالب وجود ندارند.
                                     </p>
                                 </div>
                                 <a

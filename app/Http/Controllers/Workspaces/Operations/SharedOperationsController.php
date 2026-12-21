@@ -376,6 +376,7 @@ class SharedOperationsController extends Controller
             fwrite($stream, "\xEF\xBB\xBF");
             fputcsv($stream, [
                 'product_id',
+                'round_number',
                 'sku',
                 'product_name',
                 'unit_name',
@@ -387,6 +388,7 @@ class SharedOperationsController extends Controller
             foreach ($template['items'] as $item) {
                 fputcsv($stream, [
                     (int) $item['productId'],
+                    (int) $item['roundNumber'],
                     $safe($item['sku']),
                     $safe($item['productName']),
                     $safe($item['unitName']),

@@ -4544,6 +4544,7 @@ class SharedOperationsService
             return [
                 'id' => (int) $item->id,
                 'productId' => (int) $item->product_id,
+                'roundNumber' => (int) $session->active_round,
                 'name' => (string) $item->product_name_snapshot,
                 'sku' => $item->sku_snapshot,
                 'unitId' => $item->unit_id_snapshot === null ? null : (int) $item->unit_id_snapshot,
@@ -5602,7 +5603,7 @@ class SharedOperationsService
             throw ValidationException::withMessages(['file' => 'نام تمام ستون‌ها باید پر و یکتا باشد.']);
         }
 
-        $allowedHeaders = ['product_id', 'sku', 'product_name', 'unit_name', 'unit_symbol', 'counted_quantity', 'note'];
+        $allowedHeaders = ['product_id', 'round_number', 'sku', 'product_name', 'unit_name', 'unit_symbol', 'counted_quantity', 'note'];
         if (array_diff($headers, $allowedHeaders) !== []
             || ! in_array('product_id', $headers, true)
             || ! in_array('counted_quantity', $headers, true)) {
@@ -5650,6 +5651,11 @@ class SharedOperationsService
             $value = static fn (string $key): string => isset($headerIndex[$key])
                 ? trim((string) ($cells[$headerIndex[$key]] ?? ''))
                 : '';
+            $roundNumber = filter_var($value('round_number'), FILTER_VALIDATE_INT);
+            if ($roundNumber === false || $roundNumber < 1) {
+                throw ValidationException::withMessages(['file' => 'شماره دور در ردیف '.$rowNumber.' معتبر نیست.']);
+            }
+
             $productId = filter_var($value('product_id'), FILTER_VALIDATE_INT);
             if ($productId === false || $productId < 1) {
                 throw ValidationException::withMessages(['file' => 'شناسه کالا در ردیف '.$rowNumber.' معتبر نیست.']);
@@ -5674,6 +5680,7 @@ class SharedOperationsService
 
             $rowsByProduct[(int) $productId] = [
                 'product_id' => (int) $productId,
+                'round_number' => (int) $roundNumber,
                 'sku' => $value('sku'),
                 'product_name' => $value('product_name'),
                 'unit_name' => $value('unit_name'),
@@ -5777,6 +5784,14 @@ class SharedOperationsService
                 throw ValidationException::withMessages([
                     'file' => 'فایل باید دقیقاً تمام کالاهای شمارش‌نشده دور فعال را داشته باشد؛ قالب تازه را دریافت کنید.',
                 ]);
+            }
+
+            foreach ($rowsByProduct as $row) {
+                if ($row['round_number'] !== (int) $session->active_round) {
+                    throw ValidationException::withMessages([
+                        'file' => 'فایل برای دور '.$row['round_number'].' ساخته شده است، اما دور فعال '.$session->active_round.' است؛ قالب تازه دریافت کنید.',
+                    ]);
+                }
             }
 
             $itemsByProduct = $pendingItems->keyBy('product_id');

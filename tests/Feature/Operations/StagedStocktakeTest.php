@@ -243,8 +243,8 @@ class StagedStocktakeTest extends TestCase
         $this->assertArrayNotHasKey('systemQuantity', $template['items'][0]);
 
         $path = $this->csvFile([
-            ['product_id', 'sku', 'product_name', 'unit_name', 'unit_symbol', 'counted_quantity', 'note'],
-            [$productId, $item->sku_snapshot, $item->product_name_snapshot, $item->unit_name_snapshot, $item->unit_symbol_snapshot, '6.2500', 'شمارش واردشده'],
+            ['product_id', 'round_number', 'sku', 'product_name', 'unit_name', 'unit_symbol', 'counted_quantity', 'note'],
+            [$productId, 1, $item->sku_snapshot, $item->product_name_snapshot, $item->unit_name_snapshot, $item->unit_symbol_snapshot, '6.2500', 'شمارش واردشده'],
         ]);
 
         try {
@@ -316,8 +316,8 @@ class StagedStocktakeTest extends TestCase
             ->keyBy('product_id');
 
         $path = $this->csvFile([
-            ['product_id', 'sku', 'product_name', 'unit_name', 'unit_symbol', 'counted_quantity', 'note'],
-            [$firstProduct, $items[$firstProduct]->sku_snapshot, $items[$firstProduct]->product_name_snapshot, $items[$firstProduct]->unit_name_snapshot, $items[$firstProduct]->unit_symbol_snapshot, '1.0000', 'ردیف اول'],
+            ['product_id', 'round_number', 'sku', 'product_name', 'unit_name', 'unit_symbol', 'counted_quantity', 'note'],
+            [$firstProduct, 1, $items[$firstProduct]->sku_snapshot, $items[$firstProduct]->product_name_snapshot, $items[$firstProduct]->unit_name_snapshot, $items[$firstProduct]->unit_symbol_snapshot, '1.0000', 'ردیف اول'],
         ]);
 
         try {
