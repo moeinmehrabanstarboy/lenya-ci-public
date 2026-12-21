@@ -220,3 +220,7 @@ Continue the focused authorization review of remaining Workspace data, financial
 - Reviewed AI route fragments, session auth, conversation ownership/scope, action lifecycle, workflow authorization, AI memory and knowledge access, and live voice ticket issuance. The remaining review is the transactional revalidation of all AI knowledge source lifecycle mutations and broader platform/financial service coverage.
 - Latest verified branch HEAD before this checkpoint update: `355e8c9c886f253484e46e3bfdb7edbbfe2309a5`.
 - `development`: `a3dab0011520bb971c087a87591a3b5ed4ef7752`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. No tests have been executed; final consolidated validation remains deferred.
+
+- Additional AI knowledge lifecycle hardening: workspace knowledge authorization now locks the account row when invoked within a transaction; ingestion rechecks management authorization inside the persistence transaction; the legacy direct source-delete path now rechecks authorization and locks the source before marking it for deletion, then performs storage cleanup and quota release after the database transaction.
+- Added disabled-account regression coverage for voice session creation and TTS. These tests are authored but remain unexecuted.
+- Latest implementation commit before this checkpoint update: `9c28ac70a8f6408afb0a8f0adf30b3f14beae69b`. Concurrent `development` HEAD observed: `1af8df71e54f4aeffdc96bd8ace864d7a8a2c97e`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
