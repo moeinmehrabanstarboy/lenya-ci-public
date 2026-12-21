@@ -119,13 +119,22 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        // Tenant memberships and tenant ownership are retained through
-        // restrictive foreign keys. Do not log out or attempt a doomed delete.
-        if (! $this->canDeleteAccount($user)) {
-            throw ValidationException::withMessages([
-                'account' => 'برای حفظ اطلاعات فضاهای کاری، ابتدا مالکیت و عضویت‌های حساب باید تعیین تکلیف شوند. حذف فیزیکی حساب در حالی که به Tenant متصل است امکان‌پذیر نیست.',
-            ]);
-        }
+        // Recheck dependencies under the user-row lock so a concurrent
+        // membership/ownership insert cannot race the physical deletion.
+        DB::transaction(function () use ($user): void {
+            $lockedUser = User::query()
+                ->whereKey($user->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $this->canDeleteAccount($lockedUser)) {
+                throw ValidationException::withMessages([
+                    'account' => 'برای حفظ اطلاعات فضاهای کاری، ابتدا مالکیت و عضویت‌های حساب باید تعیین تکلیف شوند. حذف فیزیکی حساب در حالی که به Tenant متصل است امکان‌پذیر نیست.',
+                ]);
+            }
+
+            $lockedUser->delete();
+        });
 
         Log::notice('security.identity.account_deleted', [
             'user_id' => (string) $user->getKey(),
@@ -134,7 +143,6 @@ class ProfileController extends Controller
         ]);
 
         Auth::logout();
-        $user->delete();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
