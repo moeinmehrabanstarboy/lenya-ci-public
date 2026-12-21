@@ -80,13 +80,12 @@ class PersonalFinanceReportTest extends TestCase
                 ->where('monthly.1.expenseTotal', fn ($value): bool => (float) $value === 12.5));
     }
 
-    public function test_personal_report_uses_gregorian_month_boundaries_for_english_locale(): void
+    public function test_personal_report_groups_monthly_totals_by_the_active_calendar_for_all_supported_locales(): void
     {
         $timezone = (string) config('app.timezone', 'UTC');
         $this->travelTo(CarbonImmutable::parse('2026-04-15 12:00:00', $timezone));
 
         [$owner, $tenant, $workspace, $account, , $income, $expense] = $this->fixture();
-        app(UserPreferenceService::class)->update($owner, ['locale' => 'en']);
 
         app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'income',
@@ -108,23 +107,42 @@ class PersonalFinanceReportTest extends TestCase
             'occurred_at' => CarbonImmutable::parse('2026-04-01 12:00:00', $timezone)->toDateTimeString(),
         ]);
 
-        $this->actingAs($owner)
-            ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('personal-finance.reports.index', [
-                'from' => '2026-03-01',
-                'to' => '2026-04-15',
-            ]))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('verticals/personal-finance/reports/index')
-                ->has('monthly', 2)
-                ->where('monthly.0.period', '2026-03')
-                ->where('monthly.0.currency', 'EUR')
-                ->where('monthly.0.incomeTotal', fn ($value): bool => (float) $value === 25.0)
-                ->where('monthly.1.period', '2026-04')
-                ->where('monthly.1.currency', 'EUR')
-                ->where('monthly.1.expenseTotal', fn ($value): bool => (float) $value === 10.0)
-                ->where('locale', 'en'));
+        foreach (['fa', 'en', 'zh', 'fr', 'ru'] as $locale) {
+            app(UserPreferenceService::class)->update($owner, ['locale' => $locale]);
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->get(route('personal-finance.reports.index', [
+                    'from' => '2026-03-01',
+                    'to' => '2026-04-15',
+                ]))
+                ->assertOk()
+                ->assertInertia(function (Assert $page) use ($locale): void {
+                    $page
+                        ->component('verticals/personal-finance/reports/index')
+                        ->where('locale', $locale);
+
+                    if ($locale === 'fa') {
+                        $page
+                            ->has('monthly', 1)
+                            ->where('monthly.0.period', '1405-01')
+                            ->where('monthly.0.currency', 'EUR')
+                            ->where('monthly.0.incomeTotal', fn ($value): bool => (float) $value === 25.0)
+                            ->where('monthly.0.expenseTotal', fn ($value): bool => (float) $value === 10.0);
+
+                        return;
+                    }
+
+                    $page
+                        ->has('monthly', 2)
+                        ->where('monthly.0.period', '2026-03')
+                        ->where('monthly.0.currency', 'EUR')
+                        ->where('monthly.0.incomeTotal', fn ($value): bool => (float) $value === 25.0)
+                        ->where('monthly.1.period', '2026-04')
+                        ->where('monthly.1.currency', 'EUR')
+                        ->where('monthly.1.expenseTotal', fn ($value): bool => (float) $value === 10.0);
+                });
+        }
     }
 
     public function test_personal_report_validates_date_order_and_rejects_non_managers(): void
