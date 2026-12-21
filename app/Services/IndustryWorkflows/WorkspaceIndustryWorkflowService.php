@@ -438,8 +438,10 @@ final class WorkspaceIndustryWorkflowService
                 $validated['details'] ?? [],
             );
 
-            $updatedScheduledAt = array_key_exists('scheduled_at', $normalizedDetails)
-                ? $normalizedDetails['scheduled_at']
+            $updatedScheduledAt = array_key_exists('scheduled_at', $details)
+                ? (trim((string) $details['scheduled_at']) === ''
+                    ? null
+                    : ($normalizedDetails['scheduled_at'] ?? null))
                 : $lockedItem->scheduled_at;
             $normalizedPayload = [
                 'item_id' => (int) $lockedItem->getKey(),
@@ -483,7 +485,10 @@ final class WorkspaceIndustryWorkflowService
 
             $currentDetails = $lockedItem->details ?? [];
 
-            if ($normalizedDetails === $currentDetails) {
+            if (
+                $normalizedDetails === $currentDetails
+                && $updatedScheduledAt == $lockedItem->scheduled_at
+            ) {
                 throw ValidationException::withMessages([
                     'details' => 'هیچ تغییری برای ثبت وجود ندارد.',
                 ]);
@@ -1018,7 +1023,7 @@ final class WorkspaceIndustryWorkflowService
 
         if ($missing !== []) {
             throw ValidationException::withMessages([
-                'details' => 'برای تغییر وضعیت سفارش سرویس خودرو، ابتدا اطلاعات الزامی این مرحله را ویرایش و ثبت کنید.',
+                'details' => 'برای عبور پرونده از این مرحله، ابتدا مدارک و شواهد عملیاتی الزامی را ثبت کنید.',
             ]);
         }
     }
