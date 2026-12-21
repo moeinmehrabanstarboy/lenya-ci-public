@@ -63,6 +63,7 @@ class TransferWorkspaceOwnership
                 ! $targetMembership
                 || $targetMembership->status !== 'active'
                 || $targetMembership->role === 'owner'
+                || $newOwner->disabled_at !== null
             ) {
                 throw ValidationException::withMessages([
                     'owner' => 'مالک جدید باید عضو فعال همین فضای کاری باشد.',
@@ -72,6 +73,7 @@ class TransferWorkspaceOwnership
             $targetBelongsToTenant = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $newOwner->getKey())
+                ->where('status', 'active')
                 ->exists();
 
             if (! $targetBelongsToTenant) {
