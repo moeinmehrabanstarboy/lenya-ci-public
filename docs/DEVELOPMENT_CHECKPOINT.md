@@ -3109,3 +3109,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No tests, formatter/static analysis, frontend build/contracts, DB migration validation, MySQL, dependency/security audit, browser/RTL/accessibility or WAMP acceptance was run. Consolidated exact-head validation remains deferred until implementation closure.
 - Outstanding gates remain: per-line Distribution allocation and return/settlement semantics; specialist inventory/accounting handoffs and analytics; official manuals and software-level kits; real vendor API contracts; approved depreciation/tax/legal rental policy; public booking/signature; exact-head CI and owner WAMP/browser acceptance.
 - No merge/rebase/cherry-pick/force update or PR merge. `development` and `main` remain untouched by this work.
+
+ 
+## Industry Pack continuation — insurance identifier uniqueness — 2026-12-21
+
+- Work is isolated to `feature/lenya-industry-pack-platform`; starting HEAD `28f5a63ee43521788de5e50c4fab3fa03db11e8b`, implementation commits `8390b85f4dc2f9f8c6450e8dbb30dbb519050885` and `a74cb6c949163841eab9cc2c3f51d760c6b845cf`.
+- Policy and claim identifiers are now checked case-insensitively within the same tenant, Workspace and branch on create/edit, preventing mixed-case duplicates including legacy mixed-case records.
+- Added an unexecuted Feature regression covering duplicate policy references on create and edit. No test/formatter/static/frontend/database/security/browser/WAMP validation was run; the consolidated final phase remains deferred.
+- Next: continue source-backed specialist reports and inventory/procurement handoffs; do not implement Distribution line-level fulfilment until authoritative Store/Sales quantity, unit and return contracts are verified.
+- `development` and `main` remain untouched. No merge/rebase/cherry-pick/force update or PR merge; PR #174 remains Draft/unmerged.
