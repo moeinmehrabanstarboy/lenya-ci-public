@@ -7,8 +7,10 @@ use App\Models\Workspace;
 use App\Services\Procurement\WorkspaceProcurementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class WorkspaceProcurementController extends Controller
 {
@@ -21,6 +23,101 @@ final class WorkspaceProcurementController extends Controller
             $workspace,
             $request->user(),
         ));
+    }
+
+    public function exportRequests(
+        Workspace $workspace,
+        Request $request,
+        WorkspaceProcurementService $procurement,
+    ): StreamedResponse {
+        $export = $procurement->reportExportData($workspace, $request->user());
+
+        if ($export['count'] > 5000) {
+            throw ValidationException::withMessages([
+                'export' => 'تعداد درخواست‌ها از سقف ۵۰۰۰ ردیف بیشتر است؛ گزارش را از طریق محدوده شعبه‌ای کوچک‌تر دریافت کنید.',
+            ]);
+        }
+
+        return response()->streamDownload(function () use ($export): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string {
+                $text = (string) ($value ?? '');
+
+                return preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1
+                    ? "'".$text
+                    : $text;
+            };
+            $statusLabel = static fn (string $status): string => match ($status) {
+                'draft' => 'پیش‌نویس',
+                'awaiting_approval' => 'در انتظار تأیید',
+                'approved' => 'تأییدشده',
+                'sourcing' => 'در حال تأمین',
+                'awarded' => 'پیشنهاد منتخب',
+                'converted' => 'تبدیل‌شده به سفارش خرید',
+                'rejected' => 'ردشده',
+                'returned' => 'بازگشت برای اصلاح',
+                'cancelled' => 'لغوشده',
+                default => $status,
+            };
+            $commitmentLabel = static fn (?string $status): string => match ($status) {
+                'held' => 'رزروشده',
+                'ordered' => 'سفارش‌شده',
+                'released' => 'آزادشده',
+                'reconciled' => 'تطبیق‌شده',
+                default => 'بدون تعهد بودجه',
+            };
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, [
+                'شماره درخواست',
+                'وضعیت',
+                'تاریخ موردنیاز',
+                'واحد درخواست‌کننده',
+                'شعبه',
+                'انبار',
+                'تعداد اقلام',
+                'مراحل تأیید جاری',
+                'مراحل تأییدشده',
+                'تعداد پیشنهادهای تأمین‌کننده',
+                'پیشنهاد منتخب',
+                'سفارش خرید ایجاد شده',
+                'وضعیت تعهد بودجه',
+                'نسخه درخواست',
+                'تاریخ ثبت',
+                'آخرین تغییر',
+            ]);
+
+            foreach ($export['query']->cursor() as $row) {
+                fputcsv($stream, [
+                    $safe($row->request_number),
+                    $safe($statusLabel((string) $row->status)),
+                    $safe($row->required_by),
+                    $safe($row->department),
+                    $safe($row->branch_name),
+                    $safe($row->warehouse_name),
+                    (int) $row->item_count,
+                    (int) $row->approval_step_count,
+                    (int) $row->approved_step_count,
+                    (int) $row->quote_count,
+                    $row->selected_quote_id !== null ? 'بله' : 'خیر',
+                    $row->purchase_order_id !== null ? 'بله' : 'خیر',
+                    $safe($commitmentLabel($row->commitment_status === null ? null : (string) $row->commitment_status)),
+                    (int) $row->revision,
+                    $safe($row->created_at),
+                    $safe($row->updated_at),
+                ]);
+            }
+
+            fclose($stream);
+        }, 'procurement-request-register.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function configurePolicy(
