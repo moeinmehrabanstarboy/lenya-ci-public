@@ -44,6 +44,17 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
         Route::patch('/inventory/warehouses/{warehouse}/status', [SharedOperationsController::class, 'warehouseStatus'])->middleware('throttle:20,1')->name('workspaces.operations.warehouses.status');
         Route::post('/inventory/adjustments', [SharedOperationsController::class, 'adjustInventory'])->middleware('throttle:30,1')->name('workspaces.operations.inventory.adjust');
         Route::post('/inventory/transfers', [SharedOperationsController::class, 'transferInventory'])->middleware('throttle:30,1')->name('workspaces.operations.inventory.transfer');
+        Route::post('/inventory/reservations', [SharedOperationsController::class, 'reserveManualInventory'])
+            ->middleware('throttle:15,1')
+            ->name('workspaces.operations.inventory.reservations.store');
+        Route::post('/inventory/reservations/{reservation}/release', [SharedOperationsController::class, 'releaseManualInventoryReservation'])
+            ->whereNumber('reservation')
+            ->middleware('throttle:20,1')
+            ->name('workspaces.operations.inventory.reservations.release');
+        Route::post('/inventory/reservations/{reservation}/consume', [SharedOperationsController::class, 'consumeManualInventoryReservation'])
+            ->whereNumber('reservation')
+            ->middleware('throttle:20,1')
+            ->name('workspaces.operations.inventory.reservations.consume');
         Route::get('/inventory/stocktakes/staged', [SharedOperationsController::class, 'stagedStocktakes'])
             ->name('workspaces.operations.inventory.stocktakes.staged.index');
         Route::post('/inventory/stocktakes/staged', [SharedOperationsController::class, 'storeStagedStocktake'])
