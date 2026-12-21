@@ -5737,3 +5737,10 @@ Continue a focused authorization review of the remaining Workspace data, financi
 - Latest observed `development`: `1264c2a2818a9df18765b7f39c2ccebdcaaac2aa`; `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
 - The identity branch is diverged from current development (300 ahead / 168 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`). No rebase, merge, cherry-pick, PR merge, or changes to either protected branch were made.
 - Workspace restore service-level account and active Tenant checks were added with regression coverage; tests remain deferred until final validation. See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
+
+
+## Identity governance — Workspace leave hardening — 2026-12-21
+
+- On `feature/lenya-identity-access-governance`, `LeaveWorkspace` now locks and checks the persisted account state and requires an active Tenant membership before deactivating Workspace/Branch membership. Historical rows are retained.
+- Added direct-service regression cases for disabled accounts and suspended Tenant members; tests remain unexecuted until the final validation stage.
+- No changes to `development` or `main`; no rebase, merge, cherry-pick, or PR merge. See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` for branch-specific commit and continuation detail.
