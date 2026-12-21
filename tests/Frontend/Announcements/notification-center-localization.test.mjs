@@ -20,7 +20,10 @@ void test('notification center uses locale-aware numbers, dates, labels and dire
         component,
         /new Intl\.NumberFormat\(\s*locale === 'fa' \? 'fa-IR' : locale,?\s*\)/,
     );
-    assert.match(component, /formatLocaleDateTime\(\s*item\.created_at,\s*locale,?\s*\)/);
+    assert.match(
+        component,
+        /formatLocaleDateTime\(\s*item\.created_at,\s*locale,?\s*\)/,
+    );
     assert.match(
         component,
         /<div dir=\{direction\} lang=\{locale\} className="flex w-full flex-col">/,
