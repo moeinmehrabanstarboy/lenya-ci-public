@@ -7,6 +7,7 @@ use App\Models\LenyaClubXpLedger;
 use App\Models\PlatformMission;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -45,6 +46,11 @@ final class LenyaClubExperienceService
 
         return DB::transaction(function () use ($user, $xp, $operationKey, $sourceType, $sourceId, $description, $actor, $metadata): ?LenyaClubXpLedger {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot receive Lenya Club XP.');
+            }
+
             $existing = LenyaClubXpLedger::query()->where('user_id', $lockedUser->getKey())->where('operation_key', $operationKey)->first();
             if ($existing) {
                 $sameRequest = (int) data_get($existing->metadata, 'requested_xp') === $xp
