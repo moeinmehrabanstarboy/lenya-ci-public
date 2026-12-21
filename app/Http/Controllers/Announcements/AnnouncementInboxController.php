@@ -61,6 +61,6 @@ final class AnnouncementInboxController extends Controller
         DB::table('platform_announcement_user')->where('user_id', $request->user()->getKey())
             ->whereNull('read_at')->update(['read_at' => now(), 'updated_at' => now()]);
 
-        return back()->with('success', 'همه اعلان‌ها خوانده‌شده علامت‌گذاری شدند.');
+        return back()->with('success', __('announcements.mark_all_read'));
     }
 }
