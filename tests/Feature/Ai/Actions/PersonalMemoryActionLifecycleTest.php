@@ -306,6 +306,50 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
         return app(ActionsContextFactory::class)->fromRequest($request, $publicId);
     }
 
+
+    public function test_private_memory_service_rejects_create_with_a_stale_disabled_user_model(): void
+    {
+        $owner = User::factory()->create();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(MemoryService::class)->create($staleOwner, 'private', [
+            'title' => 'Must not be stored',
+            'content' => 'Disabled accounts cannot create private memories.',
+            'source_type' => 'manual',
+            'sensitivity' => 'normal',
+            'consent' => true,
+        ]);
+    }
+
+    public function test_private_memory_service_rejects_update_after_account_disable(): void
+    {
+        $owner = User::factory()->create();
+        $memory = app(MemoryService::class)->create($owner, 'private', [
+            'title' => 'Existing private memory',
+            'content' => 'Original content.',
+            'source_type' => 'manual',
+            'sensitivity' => 'normal',
+            'consent' => true,
+        ]);
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(MemoryService::class)->update($staleOwner, (int) $memory['id'], 'private', [
+            'title' => 'Changed',
+            'content' => 'Must not be changed.',
+            'consent' => true,
+        ]);
+    }
+
     public function test_private_memory_provider_rechecks_persisted_account_state_before_direct_tool_actions(): void
     {
         [$owner, $tenant, $workspace] = $this->createPrivateOwnerContext();
