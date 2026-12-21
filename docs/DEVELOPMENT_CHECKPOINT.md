@@ -4714,3 +4714,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Current exact-head Actions at `68f3f1a9eb45ed7dcf88f80f8a34988ae60ef66e`: formatter run `50705458728` queued; tests `50705458778` pending; MySQL `50705458742` pending; security audit `50705458730` in progress. These are not passes; re-check their conclusions after completion.
 - No local WAMP, PHP, TypeScript/Vite, browser, RTL or accessibility acceptance was run. Local acceptance and broad 131-route QA remain outstanding.
 - Next: verify formatter and the exact-head type/test results, repair any additional real failures, then continue the remaining navigation descriptions and other open roadmap items.
+
+
+## UX continuation checkpoint — command center descriptions — 2026-12-20
+
+- Verified `development` HEAD before checkpoint: `706151f512e3f5bb0fe664d7b2100f75fce8da9c`; protected `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged); `feature/lenya-comprehensive-ux-experience` remains a separate branch and was not modified or merged.
+- Completed this slice: added locale-aware description keys for command-center groups 01–04 and shortcut items 001–026 in fa/en/zh/fr/ru. The shortcut helper now resolves optional `descriptionKey` values via the locale dictionary; existing Persian fallback remains for items without translated descriptions. Navigation regression contract expanded to assert all new keys exist in each locale.
+- Previously localized slices still present: dashboard and workspace/account cards, AI form required validation, branch selector/setup/cards/stepper, progressive onboarding, ownership transfer requests, activity calendar and notification center. Their acceptance remains subject to exact-head tests and browser/local QA.
+- Exact-head Actions snapshot: security-audit#50706250095=completed/success; operations-mysql#50706247336=in_progress/pending; tests#50706244578=in_progress/pending. Formatter may create a follow-up commit; rerun/verify checks against the final current HEAD. No pending result is reported as passing.
+- Not run locally: PHP/PHPUnit, frontend build/typecheck, browser, RTL/accessibility or WAMP acceptance.
+- Next: verify current formatter, tests, security and MySQL workflows; inspect remaining shortcuts/groups and product pages for untranslated descriptions; then continue shared Smart Forms/accessibility and the open roadmap workstreams.
