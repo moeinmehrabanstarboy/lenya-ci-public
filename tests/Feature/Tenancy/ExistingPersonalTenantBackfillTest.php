@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -14,6 +15,20 @@ use Tests\TestCase;
 class ExistingPersonalTenantBackfillTest extends TestCase
 {
     use RefreshDatabase;
+
+
+    public function test_disabled_account_cannot_provision_personal_tenant_from_a_stale_user_model(): void
+    {
+        $user = User::factory()->create();
+        $staleUser = User::query()->findOrFail($user->getKey());
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(ProvisionPersonalTenant::class)->execute($staleUser);
+    }
 
     public function test_existing_business_tenants_remain_separate_while_users_receive_one_personal_tenant(): void
     {
