@@ -232,6 +232,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
         Route::post('/branches/{branch}/transfers/{transfer}/cancel', [BranchOperationTransferController::class, 'cancel'])->middleware('throttle:15,1')->name('branches.transfers.cancel');
         Route::get('/branches/{branch}/members', [BranchMembersController::class, 'index'])->name('branches.members.index');
         Route::post('/branches/{branch}/members', [BranchMembersController::class, 'store'])->middleware('throttle:20,1')->name('branches.members.store');
+        Route::post('/branches/{branch}/members/bulk-status', [BranchMembersController::class, 'bulkUpdateStatus'])->middleware('throttle:10,1')->name('branches.members.bulk-status');
         Route::patch('/branches/{branch}/members/{member}', [BranchMembersController::class, 'update'])->middleware('throttle:20,1')->name('branches.members.update');
         Route::post('/branches/{branch}/members/{member}/default', [BranchMembersController::class, 'makeDefault'])->middleware('throttle:15,1')->name('branches.members.default');
         Route::delete('/branches/{branch}/members/{member}', [BranchMembersController::class, 'destroy'])->middleware('throttle:20,1')->name('branches.members.destroy');
