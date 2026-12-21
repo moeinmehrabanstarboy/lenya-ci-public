@@ -435,16 +435,7 @@ class WorkspaceMembersController extends Controller
                         ];
                     }
 
-                    if ((string) $member->pivot->status === $validated['status']) {
-                        return [
-                            'userId' => (int) $member->getKey(),
-                            'name' => $member->name,
-                            'outcome' => 'unchanged',
-                            'message' => 'وضعیت عضو از قبل همین مقدار است.',
-                        ];
-                    }
-
-                    $members->update(
+                    $changed = $members->update(
                         $workspace,
                         $tenant,
                         $actor,
@@ -456,8 +447,10 @@ class WorkspaceMembersController extends Controller
                     return [
                         'userId' => (int) $member->getKey(),
                         'name' => $member->name,
-                        'outcome' => 'updated',
-                        'message' => 'وضعیت عضو به‌روزرسانی شد.',
+                        'outcome' => $changed ? 'updated' : 'unchanged',
+                        'message' => $changed
+                            ? 'وضعیت عضو به‌روزرسانی شد.'
+                            : 'وضعیت عضو از قبل همین مقدار است.',
                     ];
                 });
 
