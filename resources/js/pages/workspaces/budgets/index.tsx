@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, Plus, Target } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -14,6 +14,8 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
 import { formatPersianDate } from '@/lib/persian-calendar';
+import { normalizeLocale } from '@/lib/locale';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type Option = { id: number; name: string };
 
@@ -61,6 +63,9 @@ export default function WorkspaceBudgets({
     canManageWorkspaceWide,
     today,
 }: Props) {
+    const locale = normalizeLocale(
+        usePage<{ locale?: string }>().props.locale,
+    );
     const statusMutationRef = useRef(false);
     const [pendingBudgetId, setPendingBudgetId] = useState<number | null>(null);
     const [statusFeedback, setStatusFeedback] = useState<{
@@ -76,6 +81,62 @@ export default function WorkspaceBudgets({
         ends_on: today,
         branch_id: '',
     });
+    const budgetValidation = useSmartFormValidation(
+        form.data,
+        {
+            name: {
+                label: 'عنوان بودجه',
+                required: true,
+                maxLength: 120,
+            },
+            category_id: {
+                label: 'دسته‌بندی',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            target_amount: {
+                label: 'سقف بودجه',
+                type: 'number',
+                required: true,
+                min: 0.0001,
+            },
+            currency: {
+                label: 'واحد پول',
+                required: true,
+                minLength: 3,
+                maxLength: 3,
+            },
+            starts_on: {
+                label: 'شروع دوره',
+                type: 'date',
+                required: true,
+            },
+            ends_on: {
+                label: 'پایان دوره',
+                type: 'date',
+                required: true,
+                afterOrEqual: 'starts_on',
+            },
+            branch_id: {
+                label: 'شعبه',
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+        },
+        locale,
+    );
+
+    function setBudgetField<K extends keyof BudgetForm>(
+        field: K,
+        value: BudgetForm[K],
+    ) {
+        form.setData(field, value);
+        form.clearErrors(field);
+        budgetValidation.clearFieldError(field);
+    }
 
     function toggleBudgetStatus(budget: Budget) {
         if (statusMutationRef.current || pendingBudgetId !== null) return;
@@ -123,11 +184,22 @@ export default function WorkspaceBudgets({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+
+        if (!budgetValidation.validate()) {
+            document
+                .querySelector<HTMLElement>(
+                    '[aria-invalid="true"]:not([disabled])',
+                )
+                ?.focus();
+            return;
+        }
+
         form.post('/workspaces/' + workspace.id + '/budgets', {
             preserveScroll: true,
             onSuccess: () => {
                 recordPlatformFeatureUse('workspace', 'financial.budget.create');
                 form.reset('name', 'category_id', 'target_amount', 'branch_id');
+                budgetValidation.clearErrors();
             },
         });
     }
@@ -180,23 +252,56 @@ export default function WorkspaceBudgets({
                         <form
                             onSubmit={submit}
                             className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+                            noValidate
                         >
                             <div className="space-y-2">
                                 <Label htmlFor="name">عنوان بودجه</Label>
                                 <Input
                                     id="name"
                                     value={form.data.name}
+                                    aria-invalid={Boolean(
+                                        budgetValidation.errors.name ||
+                                        form.errors.name,
+                                    )}
+                                    aria-describedby={
+                                        budgetValidation.errors.name ||
+                                        form.errors.name
+                                            ? 'budget-name-error'
+                                            : undefined
+                                    }
+                                    onBlur={() => budgetValidation.validateField('name')}
                                     onChange={(event) =>
-                                        form.setData('name', event.target.value)
+                                        setBudgetField('name', event.target.value)
                                     }
                                     maxLength={120}
                                     required
                                 />
-                                <InputError message={form.errors.name} />
+                                <InputError
+                                    id="budget-name-error"
+                                    message={
+                                        budgetValidation.errors.name ??
+                                        form.errors.name
+                                    }
+                                />
                             </div>
 
                             <div className="space-y-2">
-                                <div className="space-y-2 sm:col-span-2">
+                                <div
+                                    className="space-y-2 sm:col-span-2"
+                                    role="group"
+                                    tabIndex={-1}
+                                    aria-label="دسته‌بندی بودجه"
+                                    aria-invalid={Boolean(
+                                        budgetValidation.errors.category_id ||
+                                        form.errors.category_id,
+                                    )}
+                                    aria-describedby={
+                                        budgetValidation.errors.category_id ||
+                                        form.errors.category_id
+                                            ? 'budget-category-error'
+                                            : undefined
+                                    }
+                                >
                                     <FinancialCategoryPicker
                                         categories={categories.map(
                                             (category) => ({
@@ -207,7 +312,7 @@ export default function WorkspaceBudgets({
                                         type="expense"
                                         value={form.data.category_id}
                                         onChange={(value) =>
-                                            form.setData('category_id', value)
+                                            setBudgetField('category_id', value)
                                         }
                                         createUrl={
                                             '/workspaces/' +
@@ -218,7 +323,13 @@ export default function WorkspaceBudgets({
                                         disabled={form.processing}
                                     />
                                 </div>
-                                <InputError message={form.errors.category_id} />
+                                <InputError
+                                    id="budget-category-error"
+                                    message={
+                                        budgetValidation.errors.category_id ??
+                                        form.errors.category_id
+                                    }
+                                />
                             </div>
 
                             <div className="space-y-2">
@@ -226,8 +337,21 @@ export default function WorkspaceBudgets({
                                 <MoneyInput
                                     id="target_amount"
                                     value={form.data.target_amount}
+                                    aria-invalid={Boolean(
+                                        budgetValidation.errors.target_amount ||
+                                        form.errors.target_amount,
+                                    )}
+                                    aria-describedby={
+                                        budgetValidation.errors.target_amount ||
+                                        form.errors.target_amount
+                                            ? 'budget-target-error'
+                                            : undefined
+                                    }
+                                    onBlur={() =>
+                                        budgetValidation.validateField('target_amount')
+                                    }
                                     onValueChange={(value) =>
-                                        form.setData('target_amount', value)
+                                        setBudgetField('target_amount', value)
                                     }
                                     currency={form.data.currency}
                                     min="0.0001"
@@ -235,7 +359,11 @@ export default function WorkspaceBudgets({
                                     placeholder="مثلاً ۲٬۵۰۰٬۰۰۰"
                                 />
                                 <InputError
-                                    message={form.errors.target_amount}
+                                    id="budget-target-error"
+                                    message={
+                                        budgetValidation.errors.target_amount ??
+                                        form.errors.target_amount
+                                    }
                                 />
                             </div>
 
@@ -246,11 +374,21 @@ export default function WorkspaceBudgets({
                                         id="currency"
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                         value={form.data.currency}
+                                        aria-invalid={Boolean(
+                                            budgetValidation.errors.currency ||
+                                            form.errors.currency,
+                                        )}
+                                        aria-describedby={
+                                            budgetValidation.errors.currency ||
+                                            form.errors.currency
+                                                ? 'budget-currency-error'
+                                                : undefined
+                                        }
+                                        onBlur={() =>
+                                            budgetValidation.validateField('currency')
+                                        }
                                         onChange={(event) =>
-                                            form.setData(
-                                                'currency',
-                                                event.target.value,
-                                            )
+                                            setBudgetField('currency', event.target.value)
                                         }
                                         required
                                     >
@@ -267,8 +405,21 @@ export default function WorkspaceBudgets({
                                     <Input
                                         id="currency"
                                         value={form.data.currency}
+                                        aria-invalid={Boolean(
+                                            budgetValidation.errors.currency ||
+                                            form.errors.currency,
+                                        )}
+                                        aria-describedby={
+                                            budgetValidation.errors.currency ||
+                                            form.errors.currency
+                                                ? 'budget-currency-error'
+                                                : undefined
+                                        }
+                                        onBlur={() =>
+                                            budgetValidation.validateField('currency')
+                                        }
                                         onChange={(event) =>
-                                            form.setData(
+                                            setBudgetField(
                                                 'currency',
                                                 event.target.value
                                                     .toUpperCase()
@@ -281,7 +432,13 @@ export default function WorkspaceBudgets({
                                         required
                                     />
                                 )}
-                                <InputError message={form.errors.currency} />
+                                <InputError
+                                    id="budget-currency-error"
+                                    message={
+                                        budgetValidation.errors.currency ??
+                                        form.errors.currency
+                                    }
+                                />
                             </div>
 
                             <div className="space-y-2">
@@ -290,15 +447,32 @@ export default function WorkspaceBudgets({
                                     id="starts_on"
                                     type="date"
                                     value={form.data.starts_on}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'starts_on',
-                                            event.target.value,
-                                        )
+                                    aria-invalid={Boolean(
+                                        budgetValidation.errors.starts_on ||
+                                        form.errors.starts_on,
+                                    )}
+                                    aria-describedby={
+                                        budgetValidation.errors.starts_on ||
+                                        form.errors.starts_on
+                                            ? 'budget-start-error'
+                                            : undefined
                                     }
+                                    onBlur={() =>
+                                        budgetValidation.validateField('starts_on')
+                                    }
+                                    onChange={(event) => {
+                                        setBudgetField('starts_on', event.target.value);
+                                        budgetValidation.clearFieldError('ends_on');
+                                    }}
                                     required
                                 />
-                                <InputError message={form.errors.starts_on} />
+                                <InputError
+                                    id="budget-start-error"
+                                    message={
+                                        budgetValidation.errors.starts_on ??
+                                        form.errors.starts_on
+                                    }
+                                />
                             </div>
 
                             <div className="space-y-2">
@@ -307,15 +481,31 @@ export default function WorkspaceBudgets({
                                     id="ends_on"
                                     type="date"
                                     value={form.data.ends_on}
+                                    aria-invalid={Boolean(
+                                        budgetValidation.errors.ends_on ||
+                                        form.errors.ends_on,
+                                    )}
+                                    aria-describedby={
+                                        budgetValidation.errors.ends_on ||
+                                        form.errors.ends_on
+                                            ? 'budget-end-error'
+                                            : undefined
+                                    }
+                                    onBlur={() =>
+                                        budgetValidation.validateField('ends_on')
+                                    }
                                     onChange={(event) =>
-                                        form.setData(
-                                            'ends_on',
-                                            event.target.value,
-                                        )
+                                        setBudgetField('ends_on', event.target.value)
                                     }
                                     required
                                 />
-                                <InputError message={form.errors.ends_on} />
+                                <InputError
+                                    id="budget-end-error"
+                                    message={
+                                        budgetValidation.errors.ends_on ??
+                                        form.errors.ends_on
+                                    }
+                                />
                             </div>
 
                             <div className="space-y-2">
@@ -326,11 +516,21 @@ export default function WorkspaceBudgets({
                                     id="branch_id"
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     value={form.data.branch_id}
+                                    aria-invalid={Boolean(
+                                        budgetValidation.errors.branch_id ||
+                                        form.errors.branch_id,
+                                    )}
+                                    aria-describedby={
+                                        budgetValidation.errors.branch_id ||
+                                        form.errors.branch_id
+                                            ? 'budget-branch-error'
+                                            : undefined
+                                    }
+                                    onBlur={() =>
+                                        budgetValidation.validateField('branch_id')
+                                    }
                                     onChange={(event) =>
-                                        form.setData(
-                                            'branch_id',
-                                            event.target.value,
-                                        )
+                                        setBudgetField('branch_id', event.target.value)
                                     }
                                 >
                                     {canManageWorkspaceWide && (
@@ -345,7 +545,13 @@ export default function WorkspaceBudgets({
                                         </option>
                                     ))}
                                 </select>
-                                <InputError message={form.errors.branch_id} />
+                                <InputError
+                                    id="budget-branch-error"
+                                    message={
+                                        budgetValidation.errors.branch_id ??
+                                        form.errors.branch_id
+                                    }
+                                />
                             </div>
 
                             <div className="flex items-end">
