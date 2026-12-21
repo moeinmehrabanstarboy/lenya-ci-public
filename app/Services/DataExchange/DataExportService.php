@@ -126,16 +126,49 @@ final class DataExportService
 
     private function audit(int $tenantId, int $workspaceId, ?int $actorId, string $event, int $exportId, array $metadata = []): void
     {
-        AuditEvent::query()->create([
-            'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'actor_user_id' => $actorId,
-            'event_key' => $event,
-            'subject_type' => 'data_export',
-            'subject_id' => $exportId,
-            'metadata' => $metadata,
-            'occurred_at' => now(),
-        ]);
+        $write = function () use ($tenantId, $workspaceId, $actorId, $event, $exportId, $metadata): void {
+            if ($actorId !== null) {
+                $account = DB::table('users')
+                    ->where('id', $actorId)
+                    ->lockForUpdate()
+                    ->first(['disabled_at']);
+                $tenantMembershipIsActive = DB::table('tenant_user')
+                    ->where('tenant_id', $tenantId)
+                    ->where('user_id', $actorId)
+                    ->where('status', 'active')
+                    ->exists();
+                $workspaceMembershipIsActive = DB::table('workspace_user')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('user_id', $actorId)
+                    ->where('status', 'active')
+                    ->exists();
+
+                if ($account === null || $account->disabled_at !== null
+                    || ! $tenantMembershipIsActive || ! $workspaceMembershipIsActive) {
+                    throw new AuthorizationException('An enabled active Tenant and Workspace member is required for Export audit attribution.');
+                }
+            }
+
+            AuditEvent::query()->create([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'actor_user_id' => $actorId,
+                'event_key' => $event,
+                'subject_type' => 'data_export',
+                'subject_id' => $exportId,
+                'metadata' => $metadata,
+                'occurred_at' => now(),
+            ]);
+        };
+
+        if (DB::transactionLevel() > 0) {
+            $write();
+
+            return;
+        }
+
+        DB::transaction($write, 3);
     }
 
     public function resourceCatalog(): array
