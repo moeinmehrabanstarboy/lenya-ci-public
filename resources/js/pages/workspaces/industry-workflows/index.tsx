@@ -264,7 +264,7 @@ function ItemCard({
                 </dl>
             )}
 
-            {canManage && fields.length > 0 && (
+            {canManage && item.transitions.length > 0 && fields.length > 0 && (
                 <div className="mt-4">
                     <Button type="button" size="sm" variant="outline" onClick={openEditForm}>
                         <Pencil className="ml-2 size-4" aria-hidden="true" />
@@ -273,7 +273,7 @@ function ItemCard({
                 </div>
             )}
 
-            {showEdit && canManage && (
+            {showEdit && canManage && item.transitions.length > 0 && (
                 <form onSubmit={submitDetails} className="mt-4 space-y-4 rounded-xl border bg-muted/20 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h4 className="text-sm font-semibold">به‌روزرسانی اطلاعات پرونده</h4>
