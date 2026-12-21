@@ -83,13 +83,18 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
             className="lenya-passkey-registration-form space-y-4 rounded-xl border p-4"
         >
             <div className="grid gap-2">
-                <Label htmlFor="passkey-name">{translate(locale, 'security.passkeys.name')}</Label>
+                <Label htmlFor="passkey-name">
+                    {translate(locale, 'security.passkeys.name')}
+                </Label>
                 <Input
                     id="passkey-name"
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder={translate(locale, 'security.passkeys.namePlaceholder')}
+                    placeholder={translate(
+                        locale,
+                        'security.passkeys.namePlaceholder',
+                    )}
                     className="mt-1 block w-full"
                     autoFocus
                 />
@@ -102,7 +107,15 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
             <div className="flex gap-2">
                 <Button type="submit" disabled={isLoading || !name.trim()}>
-                    {isLoading ? translate(locale, 'security.passkeys.action.registering') : translate(locale, 'security.passkeys.action.register')}
+                    {isLoading
+                        ? translate(
+                              locale,
+                              'security.passkeys.action.registering',
+                          )
+                        : translate(
+                              locale,
+                              'security.passkeys.action.register',
+                          )}
                 </Button>
                 <Button type="button" variant="ghost" onClick={handleCancel}>
                     {translate(locale, 'security.passkeys.cancel')}
