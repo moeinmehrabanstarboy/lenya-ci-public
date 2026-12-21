@@ -56,6 +56,12 @@ final class UserPreferenceService
 
     public const DASHBOARD_LAYOUT_MAX_PROFILES = 5;
 
+    public const NAVIGATION_MAX_PINNED = 12;
+
+    public const NAVIGATION_MAX_RECENT = 8;
+
+    public const NAVIGATION_MAX_USAGE_KEYS = 40;
+
     /**
      * @var array<string, mixed>
      */
@@ -74,6 +80,11 @@ final class UserPreferenceService
                     'hidden' => [],
                 ],
             ],
+        ],
+        'navigation' => [
+            'pinned' => [],
+            'recent' => [],
+            'usage' => [],
         ],
     ];
 
@@ -116,6 +127,12 @@ final class UserPreferenceService
 
             if ($key === 'dashboard_layout' && $this->isValidDashboardLayout($value)) {
                 $preferences['dashboardLayout'] = $value;
+
+                continue;
+            }
+
+            if ($key === 'navigation' && $this->isValidNavigationPreference($value)) {
+                $preferences['navigation'] = $value;
 
                 continue;
             }
@@ -277,6 +294,173 @@ final class UserPreferenceService
     }
 
 
+
+    /**
+     * Validate a shortcut as an internal path only; external URLs, fragments,
+     * query strings and traversal segments are never persisted.
+     */
+    public function isAllowedNavigationHref(mixed $href): bool
+    {
+        if (
+            ! is_string($href)
+            || strlen($href) > 256
+            || ! str_starts_with($href, '/')
+            || str_starts_with($href, '//')
+            || str_contains($href, ['?', '#', '%', '\\'])
+            || preg_match('~^/(?!/)[A-Za-z0-9_~-][A-Za-z0-9._~/-]*$~D', $href) !== 1
+            || preg_match('~(?:^|/)\\.{1,2}(?:/|$)~', $href) === 1
+        ) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function setNavigationShortcutPinned(
+        User $user,
+        string $href,
+        bool $pinned,
+    ): array {
+        if (! $this->isAllowedNavigationHref($href)) {
+            throw new InvalidArgumentException('Unsupported navigation shortcut.');
+        }
+
+        return $this->mutateNavigationPreference($user, function (array $navigation) use ($href, $pinned): array {
+            $items = array_values(array_filter(
+                $navigation['pinned'],
+                static fn (string $item): bool => $item !== $href,
+            ));
+
+            if ($pinned) {
+                if (count($items) >= self::NAVIGATION_MAX_PINNED) {
+                    throw new InvalidArgumentException('The pinned shortcut limit has been reached.');
+                }
+
+                array_unshift($items, $href);
+            }
+
+            $navigation['pinned'] = $items;
+
+            return $navigation;
+        });
+    }
+
+    /**
+     * Record a successful shortcut navigation and keep a small recency/usage
+     * index. Call only after the client has confirmed the destination is allowed.
+     *
+     * @return array<string, mixed>
+     */
+    public function recordNavigationShortcutUse(User $user, string $href): array
+    {
+        if (! $this->isAllowedNavigationHref($href)) {
+            throw new InvalidArgumentException('Unsupported navigation shortcut.');
+        }
+
+        return $this->mutateNavigationPreference($user, function (array $navigation) use ($href): array {
+            $navigation['recent'] = array_values(array_filter(
+                $navigation['recent'],
+                static fn (string $item): bool => $item !== $href,
+            ));
+            array_unshift($navigation['recent'], $href);
+            $navigation['recent'] = array_slice(
+                $navigation['recent'],
+                0,
+                self::NAVIGATION_MAX_RECENT,
+            );
+
+            $navigation['usage'][$href] = min(
+                1000000,
+                (int) ($navigation['usage'][$href] ?? 0) + 1,
+            );
+
+            if (count($navigation['usage']) > self::NAVIGATION_MAX_USAGE_KEYS) {
+                arsort($navigation['usage'], SORT_NUMERIC);
+                $navigation['usage'] = array_slice(
+                    $navigation['usage'],
+                    0,
+                    self::NAVIGATION_MAX_USAGE_KEYS,
+                    true,
+                );
+            }
+
+            return $navigation;
+        });
+    }
+
+    /**
+     * Serialize read/modify/write updates for this account so concurrent tabs
+     * do not overwrite another pin or recent-navigation event.
+     *
+     * @param  callable(array{pinned: list<string>, recent: list<string>, usage: array<string, int>}): array{pinned: list<string>, recent: list<string>, usage: array<string, int>}  $mutator
+     * @return array<string, mixed>
+     */
+    private function mutateNavigationPreference(User $user, callable $mutator): array
+    {
+        return DB::transaction(function () use ($user, $mutator): array {
+            DB::table('users')
+                ->where('id', $user->getKey())
+                ->lockForUpdate()
+                ->first(['id']);
+
+            $navigation = $this->forUser($user)['navigation'];
+            $next = $mutator($navigation);
+
+            if (! $this->isValidNavigationPreference($next)) {
+                throw new InvalidArgumentException('Invalid navigation preference state.');
+            }
+
+            return $this->update($user, ['navigation' => $next]);
+        });
+    }
+
+    private function isValidNavigationPreference(mixed $value): bool
+    {
+        if (
+            ! is_array($value)
+            || array_diff(array_keys($value), ['pinned', 'recent', 'usage']) !== []
+            || ! is_array($value['pinned'] ?? null)
+            || ! array_is_list($value['pinned'])
+            || count($value['pinned']) > self::NAVIGATION_MAX_PINNED
+            || ! is_array($value['recent'] ?? null)
+            || ! array_is_list($value['recent'])
+            || count($value['recent']) > self::NAVIGATION_MAX_RECENT
+            || ! is_array($value['usage'] ?? null)
+            || count($value['usage']) > self::NAVIGATION_MAX_USAGE_KEYS
+        ) {
+            return false;
+        }
+
+        foreach (['pinned', 'recent'] as $listKey) {
+            $items = $value[$listKey];
+            if (count(array_unique($items)) !== count($items)) {
+                return false;
+            }
+
+            foreach ($items as $href) {
+                if (! $this->isAllowedNavigationHref($href)) {
+                    return false;
+                }
+            }
+        }
+
+        foreach ($value['usage'] as $href => $count) {
+            if (
+                ! $this->isAllowedNavigationHref((string) $href)
+                || ! is_int($count)
+                || $count < 1
+                || $count > 1000000
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /**
      * Only a bounded set of named layouts and allow-listed widgets can be saved.
      *
@@ -376,6 +560,7 @@ final class UserPreferenceService
             'locale' => is_string($value)
                 && in_array($value, self::LOCALES, true),
             'dashboard_layout' => $this->isValidDashboardLayout($value),
+            'navigation' => $this->isValidNavigationPreference($value),
             default => false,
         };
     }
