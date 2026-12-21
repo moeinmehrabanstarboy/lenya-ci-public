@@ -2939,3 +2939,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Branch comparison at this snapshot: 993 ahead / 2,376 behind development; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
 - No tests, format/static analysis, frontend build, migration rollback/reapply, MySQL 8.4, security audit or browser/WAMP acceptance were run; all remain intentionally deferred until implementation closure. No current exact-head pass is claimed.
 - Next: continue policy-independent procurement/reporting gaps and correct any further stale module/route inventories; refresh exact-head checkpoints before final integrated validation.
+
+
+## Industry Pack — standalone lot/serial reservation completion — 2026-12-21
+
+- Active work remains isolated to `feature/lenya-industry-pack-platform`; source HEAD immediately before this root-checkpoint append: `59910ff28bdfeea704daf119964b8472651c2b5a`.
+- Completed standalone inventory reservation support for untracked, lot-tracked and serial-tracked products. Lot allocation accepts a selected lot or FEFO fallback; serial allocation requires one exact unique serial per unit. Immutable traceability-allocation rows link the reserved units to the reservation lifecycle.
+- Active trace allocations are included in availability calculations. The reservation path now uses a locking/current read after traceability-unit locking to prevent concurrent transactions from reusing identities under MySQL REPEATABLE READ. Releasing a reservation frees its allocation logically via status transition while retaining immutable evidence; consuming it posts the canonical stock movement and matching traceability event transactionally.
+- Completed the inventory UI input path, branch-scoped reservation identity summary, request validation, and regression tests for duplicate holds, release/reallocation and consumption. Tests are written but not run; all validation remains deferred to the final consolidated phase.
+- Implementation and documentation commits for this increment are recorded in `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`. Updated `docs/product/operations/inventory-purchasing.md`, `docs/industry-platform/FEATURE-GAP-MATRIX.md` and `docs/industry-platform/IMPLEMENTATION-ROADMAP.md` to close the former standalone tracked-reservation gap while keeping remaining specialist inventory/accounting handoffs open.
+- Accounting valuation remains the existing moving weighted-average method. Manual reservation consumption does not create a journal entry. No depreciation, tax, insurance premium or unapproved legal/payment policy was added.
+- No changes to `development` or `main`, and no merge/rebase/cherry-pick/force update/PR merge. PR #174 remains Draft and unmerged; the Industry Pack branch remains a separate future development option.
+- Next: proceed with the remaining source-verified specialist operational/reporting handoffs. Vendor integrations, external booking/signatures and policy-dependent fixed-asset/accounting features remain gated by official contracts and owner-approved policies. Run the consolidated tests only after development closure.
