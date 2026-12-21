@@ -596,6 +596,102 @@ final class WorkspaceProcurementService
         ];
     }
 
+    /**
+     * Bounded operational requisition register for CSV export.
+     * Free-text justification, line notes, supplier quote values, requester identity
+     * and every monetary amount are deliberately omitted.
+     *
+     * @return array{count:int,query:\Illuminate\Database\Query\Builder}
+     */
+    public function reportExportData(Workspace $workspace, User $actor): array
+    {
+        [$tenant, $lockedWorkspace, $role] = $this->context(
+            $workspace,
+            $actor,
+            'procurement.view',
+            false,
+        );
+        $branchScope = $this->branchScope($tenant, $lockedWorkspace, $actor, $role, false);
+
+        $query = DB::table('procurement_requests as requests')
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.tenant_id', '=', 'requests.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'requests.workspace_id')
+                    ->on('warehouses.id', '=', 'requests.warehouse_id');
+            })
+            ->leftJoin('branches', function ($join): void {
+                $join->on('branches.tenant_id', '=', 'requests.tenant_id')
+                    ->on('branches.workspace_id', '=', 'requests.workspace_id')
+                    ->on('branches.id', '=', 'requests.branch_id');
+            })
+            ->leftJoin('procurement_budget_commitments as commitments', function ($join): void {
+                $join->on('commitments.tenant_id', '=', 'requests.tenant_id')
+                    ->on('commitments.workspace_id', '=', 'requests.workspace_id')
+                    ->on('commitments.procurement_request_id', '=', 'requests.id');
+            })
+            ->where('requests.tenant_id', $tenant->getKey())
+            ->where('requests.workspace_id', $lockedWorkspace->getKey())
+            ->when($branchScope !== null, fn ($builder) => $builder->whereIn('requests.branch_id', $branchScope))
+            ->select([
+                'requests.id',
+                'requests.request_number',
+                'requests.status',
+                'requests.required_by',
+                'requests.department',
+                'requests.revision',
+                'requests.approval_round',
+                'requests.selected_quote_id',
+                'requests.purchase_order_id',
+                'requests.created_at',
+                'requests.updated_at',
+                'warehouses.name as warehouse_name',
+                'branches.name as branch_name',
+                'commitments.status as commitment_status',
+            ])
+            ->selectSub(
+                DB::table('procurement_request_items as items')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('items.tenant_id', 'requests.tenant_id')
+                    ->whereColumn('items.workspace_id', 'requests.workspace_id')
+                    ->whereColumn('items.procurement_request_id', 'requests.id'),
+                'item_count',
+            )
+            ->selectSub(
+                DB::table('procurement_approval_steps as steps')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('steps.tenant_id', 'requests.tenant_id')
+                    ->whereColumn('steps.workspace_id', 'requests.workspace_id')
+                    ->whereColumn('steps.procurement_request_id', 'requests.id')
+                    ->whereColumn('steps.approval_round', 'requests.approval_round'),
+                'approval_step_count',
+            )
+            ->selectSub(
+                DB::table('procurement_approval_steps as steps')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('steps.tenant_id', 'requests.tenant_id')
+                    ->whereColumn('steps.workspace_id', 'requests.workspace_id')
+                    ->whereColumn('steps.procurement_request_id', 'requests.id')
+                    ->whereColumn('steps.approval_round', 'requests.approval_round')
+                    ->where('steps.status', 'approved'),
+                'approved_step_count',
+            )
+            ->selectSub(
+                DB::table('procurement_supplier_quotes as quotes')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('quotes.tenant_id', 'requests.tenant_id')
+                    ->whereColumn('quotes.workspace_id', 'requests.workspace_id')
+                    ->whereColumn('quotes.procurement_request_id', 'requests.id'),
+                'quote_count',
+            )
+            ->orderByDesc('requests.created_at')
+            ->orderByDesc('requests.id');
+
+        return [
+            'count' => (clone $query)->count('requests.id'),
+            'query' => $query,
+        ];
+    }
+
     /** @param array<string, mixed> $data */
     public function configurePolicy(Workspace $workspace, User $actor, array $data): int
     {
