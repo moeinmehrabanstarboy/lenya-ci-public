@@ -4940,3 +4940,22 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - At last poll, the same PR run's MySQL 8.4 migrations had succeeded, while its full Laravel MySQL suite and payment gateway tests were still in progress. Security had succeeded. The fixed source head has not yet produced a new CI run in the available Actions results; do not claim the lint fixes or the remaining suites have passed until rerun evidence is available.
 - Next: run/collect exact-development static quality, full frontend contracts and build, MySQL 8.4 suite/rollback-reapply, and payment suite. No WAMP/browser acceptance has been run. `main` remains unchanged.
 
+
+
+## UX branch merge — exact-head follow-up after defensive CI fixes — 2026-12-20
+
+- Integration outcome remains: PR #176 merged into `development` at `9614c4e6425a01a5a5e9241e2e21906c73ad7f57`; source PR #175 closed as superseded and source branch preserved. No stale UX application commits were replayed because the functional changes were already present in newer development code.
+- Defensive CI corrections made directly on `development` after inspecting failed job logs:
+  - `tests/Frontend/Financial/money-input.test.mjs`: corrected over-escaped regex assertion literals; commit `f62070965ee2ec2ba8b4983e12a4d3c48059e8d8`.
+  - `tests/Frontend/PersonalFinance/localization-contract.test.mjs`: replaced invalid escaped template-string fragments with safe string concatenation; commit `7077c4ea2436b851922629edf56523fd37186e8b`.
+  - `routes/web.php`: reordered Workspace controller imports to pass Pint `ordered_imports`; commit `b73a9220b923d0dee353f0b6e1103bf18a43b16a`.
+- Exact development CI triggered for `b73a9220b923d0dee353f0b6e1103bf18a43b16a`:
+  - Security/dependency audit run `50723506693`: success.
+  - Main tests run `50723506643`: pending with no jobs returned at last poll; exact final SQLite/static/frontend-contract/build outcome is not yet available.
+  - Operations MySQL run `50723506641`: in progress; setup complete and MySQL migrations step underway at last poll; full Laravel suite and rollback/reapply remain pending.
+  - Growth validation run `50723506765`: dependency audit success; Growth backend feature tests success; PHP formatting on the Growth backend files success; frontend production build success; TypeScript step in progress; Growth MySQL migration/trigger/behavior validation in progress.
+- Earlier PR #176 run `50723137439` was on the pre-fix snapshot. Its security job passed; its quality job failed on the two frontend test syntax issues now fixed; the payment job's 42 tests / 241 assertions passed but its separate Pint step flagged the import ordering now fixed; the MySQL full suite had not completed at the last poll. These earlier failures must not be reported as current-head failures, and these prior passes must not be represented as exact-current-head acceptance.
+- No WAMP/local browser visual acceptance has run. Exact-current-head frontend contracts, TypeScript completion, full MySQL suite and rollback/reapply remain to be confirmed from current CI.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; comparison reports main is an ancestor of development with zero commits behind development. Keep main untouched.
+- Next: collect terminal results of runs `50723506643`, `50723506641`, and `50723506765`; fix only evidence-backed failures on development; update this checkpoint with final exact-SHA results. Preserve original feature branch and do not claim that PR #175 itself was merged.
+
