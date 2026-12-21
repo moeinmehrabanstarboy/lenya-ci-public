@@ -686,6 +686,15 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
             throw new AuthorizationException('A trusted user, tenant and workspace context is required.');
         }
 
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $accountIsEnabled) {
+            throw new AuthorizationException('Disabled accounts cannot access AI actions.');
+        }
+
         if ($this->currentTenant->id() !== (int) $tenant->getKey()
             || $this->currentWorkspace->id() !== (int) $workspace->getKey()
             || (int) $workspace->tenant_id !== (int) $tenant->getKey()) {
