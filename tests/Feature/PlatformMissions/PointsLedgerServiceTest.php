@@ -111,6 +111,29 @@ class PointsLedgerServiceTest extends TestCase
         $service->debit($user, 40, 'مصرف متفاوت', 'test:debit:collision', 'reward', 1);
     }
 
+
+    public function test_disabled_account_cannot_spend_points_even_with_a_stale_user_model(): void
+    {
+        $user = User::factory()->create();
+        $service = app(PointsLedgerService::class);
+        $service->credit($user, 20, 'Initial award', 'test:disabled:debit:credit', 'test');
+        $staleUser = User::query()->findOrFail($user->getKey());
+
+        $user->newQuery()
+            ->whereKey($user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        $service->debit(
+            $staleUser,
+            5,
+            'Disabled user spend',
+            'test:disabled:debit:operation',
+            'test',
+        );
+    }
+
+
     public function test_disabled_account_cannot_receive_new_points_but_existing_idempotent_credit_can_be_retried(): void
     {
         $user = User::factory()->create();
