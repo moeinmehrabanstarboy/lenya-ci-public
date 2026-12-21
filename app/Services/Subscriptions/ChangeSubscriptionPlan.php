@@ -51,6 +51,11 @@ class ChangeSubscriptionPlan
             $actor,
             $retainedWorkspaceIds,
         ): Subscription {
+            $lockedTenant = Tenant::query()
+                ->whereKey($tenant->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $account = DB::table('users')
                 ->where('id', $actor->getKey())
                 ->lockForUpdate()
