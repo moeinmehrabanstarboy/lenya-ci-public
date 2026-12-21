@@ -896,13 +896,25 @@ final class AiActionWorkflowService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->exists();
-        $workspaceMembershipExists = $workspace->users()
-            ->whereKey($actor->getKey())
-            ->wherePivot('tenant_id', $tenant->getKey())
-            ->wherePivot('status', 'active')
+        $workspaceIsAvailable = DB::table('workspaces')
+            ->where('id', $workspace->getKey())
+            ->where('tenant_id', $tenant->getKey())
+            ->where('type', 'business')
+            ->whereNull('archived_at')
+            ->exists();
+        $workspaceMembershipExists = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
             ->exists();
 
-        if (! $accountIsEnabled || ! $tenantMembershipExists || ! $workspaceMembershipExists) {
+        if (
+            ! $accountIsEnabled
+            || ! $tenantMembershipExists
+            || ! $workspaceIsAvailable
+            || ! $workspaceMembershipExists
+        ) {
             throw new AuthorizationException('عضویت فعال کاربر در سازمان و فضای کاری برای دسترسی به گردش‌کار الزامی است.');
         }
 
