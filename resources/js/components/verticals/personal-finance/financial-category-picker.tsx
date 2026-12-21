@@ -331,13 +331,22 @@ export function FinancialCategoryPicker({
                             disabled={disabled || creating}
                         >
                             {creating
-                                ? translate(locale, 'financialCategoryPicker.saving')
-                                : translate(locale, 'financialCategoryPicker.save')}
+                                ? translate(
+                                      locale,
+                                      'financialCategoryPicker.saving',
+                                  )
+                                : translate(
+                                      locale,
+                                      'financialCategoryPicker.save',
+                                  )}
                         </Button>
                     </div>
                     <div className="space-y-2">
                         <span className="text-xs font-medium text-muted-foreground">
-                            {translate(locale, 'financialCategoryPicker.chooseIcon')}
+                            {translate(
+                                locale,
+                                'financialCategoryPicker.chooseIcon',
+                            )}
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                             {financialCategoryIconChoices.map(
@@ -346,7 +355,11 @@ export function FinancialCategoryPicker({
                                         key={iconName}
                                         type="button"
                                         disabled={disabled || creating}
-                                        aria-label={translate(locale, 'financialCategoryPicker.icon.' + iconName)}
+                                        aria-label={translate(
+                                            locale,
+                                            'financialCategoryPicker.icon.' +
+                                                iconName,
+                                        )}
                                         aria-pressed={
                                             newCategoryIcon === iconName
                                         }
@@ -368,7 +381,10 @@ export function FinancialCategoryPicker({
                     </div>
                     <div className="space-y-2">
                         <span className="text-xs font-medium text-muted-foreground">
-                            {translate(locale, 'financialCategoryPicker.chooseColor')}
+                            {translate(
+                                locale,
+                                'financialCategoryPicker.chooseColor',
+                            )}
                         </span>
                         <div className="flex flex-wrap gap-2">
                             {financialCategoryColors.map((color) => (
@@ -376,7 +392,11 @@ export function FinancialCategoryPicker({
                                     key={color}
                                     type="button"
                                     disabled={disabled || creating}
-                                    aria-label={translate(locale, 'financialCategoryPicker.color.' + colorKeys[color])}
+                                    aria-label={translate(
+                                        locale,
+                                        'financialCategoryPicker.color.' +
+                                            colorKeys[color],
+                                    )}
                                     aria-pressed={newCategoryColor === color}
                                     onClick={() => setNewCategoryColor(color)}
                                     className={
@@ -404,8 +424,14 @@ export function FinancialCategoryPicker({
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     className="pr-9"
-                    placeholder={translate(locale, 'financialCategoryPicker.searchPlaceholder')}
-                    aria-label={translate(locale, 'financialCategoryPicker.search')}
+                    placeholder={translate(
+                        locale,
+                        'financialCategoryPicker.searchPlaceholder',
+                    )}
+                    aria-label={translate(
+                        locale,
+                        'financialCategoryPicker.search',
+                    )}
                 />
             </div>
             {selected && (
