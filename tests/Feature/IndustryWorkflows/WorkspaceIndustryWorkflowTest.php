@@ -3614,6 +3614,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: Branch}
      */
+
+    public function test_disabled_main_account_cannot_open_industry_workflow_despite_active_memberships(): void
+    {
+        [$owner, $tenant, $workspace] = $this->industryWorkspace('commercial.auto_service');
+        $owner->forceFill(['disabled_at' => now()])->save();
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+        app(WorkspaceIndustryWorkflowService::class)->workspaceEntryBranchId(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+    }
+
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();
