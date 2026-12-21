@@ -900,10 +900,15 @@ class WorkspaceRentalWorkflowTest extends TestCase
 
     public function test_rental_view_only_member_does_not_receive_financial_or_customer_private_fields(): void
     {
+        Carbon::setTestNow('2027-01-28 12:00:00');
+        CarbonImmutable::setTestNow('2027-01-28 12:00:00');
         [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('مشاهده محدود اجاره');
         $service = app(WorkspaceRentalService::class);
         $asset = $service->createAsset($workspace, $branch, $owner, $this->assetData('RENT-PRIVACY-001', '125.0000', '0.0000', '0.0000'));
-        $booking = $service->createBooking($workspace, $branch, $owner, $this->bookingData($asset, 'rental.privacy.booking.0001'));
+        $bookingData = $this->bookingData($asset, 'rental.privacy.booking.0001');
+        $bookingData['start_date'] = '2027-01-30';
+        $bookingData['expected_return_date'] = '2027-02-03';
+        $booking = $service->createBooking($workspace, $branch, $owner, $bookingData);
         $service->handover($workspace, $branch, $booking, $owner, [
             'handover_condition' => 'good',
             'handover_notes' => 'INTERNAL-RENTAL-HANDOVER-NOTE',
@@ -947,6 +952,34 @@ class WorkspaceRentalWorkflowTest extends TestCase
                 ->where('contracts.0.outstandingAmount', null)
                 ->where('financialAccounts', [])
             );
+
+        $calendarUrl = route('workspaces.rental.calendar', [
+            'workspace' => $workspace->getKey(),
+            'branch' => $branch->getKey(),
+        ]).'?month=2027-02';
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get($calendarUrl)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/rental/index')
+                ->where('calendar.month', '2027-02')
+                ->where('calendar.truncated', false)
+                ->where('calendar.items.0.type', 'booking')
+                ->where('calendar.items.0.startDate', '2027-01-30')
+                ->where('calendar.items.0.endDate', '2027-02-03')
+                ->where('calendar.items.0.title', 'مشتری (اطلاعات محدود)')
+                ->where('calendar.items.1.type', 'contract')
+                ->where('calendar.items.1.title', 'مشتری (اطلاعات محدود)')
+            );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.calendar', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]).'?month=2027-13')
+            ->assertSessionHasErrors('month');
     }
 
 
