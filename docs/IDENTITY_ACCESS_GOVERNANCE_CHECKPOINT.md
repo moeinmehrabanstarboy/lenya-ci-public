@@ -374,3 +374,27 @@ Continue source-level reconciliation of the remaining identity-sensitive route m
 #### Next exact action
 
 Continue source review of the remaining sensitive controller/service entry points surfaced by the route audit, focusing on direct service invocation and persisted account/membership state. Keep all changes on `feature/lenya-identity-access-governance`; do not rebase, merge, cherry-pick, open/merge a PR, or touch `development` or `main` without separate authorization.
+
+
+### Refund authorization hardened at controller and provider-service boundaries — 2026-12-21
+
+- Latest branch head before this checkpoint write: `f357896eefb7923d2d72486620e3473af260087c`.
+- Latest observed refs: `development=a17e4572079067fd4fa941430dcad1bc3f66b15d`; `main=0339f608ea3055254128e7008210a1311838a14d` (unchanged). The branch is diverged from current development: 366 commits ahead / 198 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge/rebase/cherry-pick/PR operation or protected-branch write occurred.
+- Fixed a Tenant-owner authorization gap in `RequestPaymentRefundController`: the actor must have a persisted enabled account and an `owner` Tenant pivot with `status=active`; a suspended/inactive former owner can no longer request a refund based only on a stale owner role.
+- Both `StripeRefundService::requestFullRefund` and `VandarRefundService::requestFullRefund` now require an actor ID. Within the same database transaction that locks and transitions the payment into refund-pending, each service locks and validates the actor's persisted account and active Tenant-owner membership, then locks the exact payment within that Tenant. Direct service invocation cannot bypass the owner gate, and account disablement/Tenant suspension cannot race the state transition.
+- Updated the controller to pass the actor ID into both provider services. Updated Stripe refund fixtures to provision a real active Tenant owner, updated all service-call tests to pass the actor ID, and added regression coverage proving a suspended Tenant owner is denied at both HTTP and direct-service boundaries with no provider request sent.
+- Extended the route permission matrix with the exact Payroll and Payment route groups, including Stripe signature validation, Vandar server-side callback reconciliation, payroll's branch-scoped authority, and refund actor checks.
+- Files changed in this slice: `app/Http/Controllers/Payments/RequestPaymentRefundController.php`, `app/Services/Payments/StripeRefundService.php`, `app/Services/Payments/VandarRefundService.php`, `tests/Feature/Payments/StripeRefundTest.php`, `tests/Feature/Payments/VandarRefundTest.php`, `docs/security/identity-route-permission-matrix.md`, and this checkpoint.
+- Commits: refund controller active-owner check `373385661fefab5e6cf60bacb315b07d3270d0a5`; Stripe service actor authorization `20bda29239b5acb5de75a4deae62e7c921d9d74d` and closure capture correction `5e63515b681ae7ad99dec1e64fcfa337ca4d0ba1`; Vandar service actor authorization `460650de79b746e35a784290e95f913010641295` and closure capture correction `1d713a745e98253f89f34bab8eb56e15b0c0c34a`; controller actor forwarding `965f4dc7e4f3aab7af62047b784f1e48f06862fb`; Stripe test fixtures/calls `d81ee63c7ae437b491c5259b07b4ab52e17eab6f` and `481207ca39b045e3dbf1c7b978e907a2498b370f`; Vandar suspended-owner/service-boundary coverage `6bf68b01336bbd06b39ddc0ab1b4c8f820d36559` and `5b20e811bc82d48ca9a6b6321b2ed318116fa0de`; route matrix `f357896eefb7923d2d72486620e3473af260087c`.
+- **No tests or validation commands were executed.** Payment, tenancy, provider-mock, SQLite/MySQL concurrency and remaining final checks stay deferred as requested.
+
+#### Remaining work
+
+1. Continue checking remaining direct service entry points for persisted user/account status, Tenant/Workspace membership and role checks; retain the route-list proof as a final-stage task.
+2. Continue queued/scheduled actor audit and distinguish system-owned durable outbox events from user-attributed actions.
+3. Complete privacy export/consent boundary documentation without assuming legal retention periods or deletion requirements.
+4. At the final stage run all targeted provider tests, tenancy/payment regressions, full backend/frontend suites, SQLite and MySQL concurrency, static analysis, formatting, browser/security and production-build checks. Record actual outputs and fix confirmed failures.
+
+#### Next exact action
+
+Continue the direct-service authorization review of the remaining sensitive platform and Workspace operations. Do not touch `development` or `main`, and do not merge/rebase/open/merge a PR without separate explicit permission.
