@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class PersonalMemorySearchToolProvider implements AiToolProvider
@@ -171,6 +172,11 @@ final class PersonalMemorySearchToolProvider implements AiToolProvider
             return null;
         }
 
-        return $actor;
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        return $accountIsEnabled ? $actor : null;
     }
 }
