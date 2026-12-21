@@ -128,6 +128,7 @@ final class IndustryPackContributionCatalog
                 'workspaces.industry-workflows.items.store',
                 'workspaces.industry-workflows.items.transition',
                 'workspaces.industry-workflows.reports',
+                'workspaces.industry-workflows.reports.export',
             ],
             'navigation' => ['operations'],
             'permissions' => ['industry_workflows.view', 'industry_workflows.manage'],

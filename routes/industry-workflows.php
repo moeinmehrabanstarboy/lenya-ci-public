@@ -14,6 +14,9 @@ Route::middleware([...$dashboardMiddleware, 'workspace.module:industry_workflows
             ->name('workspaces.industry-workflows.show');
         Route::get('/reports', [WorkspaceIndustryWorkflowController::class, 'report'])
             ->name('workspaces.industry-workflows.reports');
+        Route::get('/reports.csv', [WorkspaceIndustryWorkflowController::class, 'exportReport'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.industry-workflows.reports.export');
         Route::post('/items', [WorkspaceIndustryWorkflowController::class, 'store'])
             ->middleware('throttle:hospitality-write')
             ->name('workspaces.industry-workflows.items.store');

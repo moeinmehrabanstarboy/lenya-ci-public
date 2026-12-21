@@ -450,6 +450,43 @@ final class WorkspaceIndustryWorkflowService
         ];
     }
 
+    /**
+     * Bounded, privacy-safe export query for the current domain and authorized branch.
+     *
+     * @return array{count:int,query:mixed}
+     */
+    public function reportExportData(Workspace $workspace, Branch $branch, User $actor): array
+    {
+        [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, false);
+        $definition = IndustryWorkflowCatalog::forProfile($profile);
+        $baseQuery = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('domain_key', $definition['key']);
+
+        $count = (clone $baseQuery)->count();
+        $query = (clone $baseQuery)
+            ->orderBy('record_type')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->limit(5001)
+            ->select([
+                'record_type',
+                'reference',
+                'title',
+                'status',
+                'scheduled_at',
+                'due_on',
+                'quantity',
+                'unit',
+                'created_at',
+                'updated_at',
+            ]);
+
+        return ['count' => $count, 'query' => $query];
+    }
+
     public function create(Workspace $workspace, Branch $branch, User $actor, array $data): IndustryWorkflowItem
     {
         return DB::transaction(function () use ($workspace, $branch, $actor, $data): IndustryWorkflowItem {

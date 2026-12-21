@@ -14,6 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class WorkspaceIndustryWorkflowController extends Controller
 {
@@ -69,6 +70,76 @@ final class WorkspaceIndustryWorkflowController extends Controller
             'workspaces/industry-workflows/reports',
             $service->reportData($workspace, $branch, $request->user()),
         );
+    }
+
+    public function exportReport(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceIndustryWorkflowService $service,
+    ): StreamedResponse {
+        $export = $service->reportExportData($workspace, $branch, $request->user());
+
+        if ($export['count'] > 5000) {
+            throw ValidationException::withMessages([
+                'export' => 'تعداد پرونده‌ها بیش از سقف ۵۰۰۰ ردیف است؛ از فهرست و فیلترهای محدودتر استفاده کنید.',
+            ]);
+        }
+
+        $definition = $service->definition($workspace, $branch, $request->user());
+        $recordTypes = $definition['record_types'];
+
+        return response()->streamDownload(function () use ($export, $recordTypes): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string {
+                $text = (string) ($value ?? '');
+
+                return preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1
+                    ? "'".$text
+                    : $text;
+            };
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, [
+                'نوع پرونده',
+                'کد مرجع',
+                'عنوان',
+                'وضعیت',
+                'زمان برنامه‌ریزی',
+                'سررسید',
+                'تعداد',
+                'واحد',
+                'زمان ثبت',
+                'آخرین تغییر',
+            ]);
+
+            foreach ($export['query']->cursor() as $item) {
+                $type = $recordTypes[$item->record_type] ?? [];
+                $status = $type['statuses'][$item->status] ?? $item->status;
+
+                fputcsv($stream, [
+                    $safe($type['label'] ?? $item->record_type),
+                    $safe($item->reference),
+                    $safe($item->title),
+                    $safe($status),
+                    $safe($item->scheduled_at),
+                    $safe($item->due_on),
+                    $safe($item->quantity),
+                    $safe($item->unit),
+                    $safe($item->created_at),
+                    $safe($item->updated_at),
+                ]);
+            }
+
+            fclose($stream);
+        }, 'industry-workflow-report.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function store(

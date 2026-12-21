@@ -84,9 +84,14 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                         <h1 className="mt-2 text-2xl font-bold">گزارش عملیاتی {definition.title}</h1>
                         <p className="mt-1 text-sm text-muted-foreground">{workspace.name} · {branch.name}</p>
                     </div>
-                    <Link href={branchBase} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
-                        <ArrowRight className="ml-2 size-4" />بازگشت به گردش‌کار
-                    </Link>
+                    <div className="flex flex-wrap gap-2">
+                        <a href={branchBase + '/reports.csv'} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                            خروجی گزارش (CSV)
+                        </a>
+                        <Link href={branchBase} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                            <ArrowRight className="ml-2 size-4" />بازگشت به گردش‌کار
+                        </Link>
+                    </div>
                 </header>
 
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
