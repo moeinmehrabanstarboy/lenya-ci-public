@@ -156,17 +156,18 @@ void test('the current breadcrumb is announced as a page, not a disabled link', 
 });
 
 void test('breadcrumbs expose a localized RTL trail and direction-aware separators', () => {
+    assert.match(breadcrumbsComponent, /dir=\{direction\}/);
     assert.match(
         breadcrumbsComponent,
-        /<Breadcrumb dir="rtl" aria-label="مسیر صفحه">/,
+        /aria-label=\{translate\(locale,\s*'navigation\.breadcrumbs'\)\}/,
     );
     assert.match(
         breadcrumbsComponent,
-        /import \{ ChevronLeft \} from 'lucide-react'/,
+        /const SeparatorIcon = direction === 'rtl' \? ChevronLeft : ChevronRight/,
     );
     assert.match(
         breadcrumbsComponent,
-        /<BreadcrumbSeparator>\s*<ChevronLeft aria-hidden="true" \/>\s*<\/BreadcrumbSeparator>/,
+        /<BreadcrumbSeparator>\s*<SeparatorIcon aria-hidden="true" \/>\s*<\/BreadcrumbSeparator>/,
     );
 });
 

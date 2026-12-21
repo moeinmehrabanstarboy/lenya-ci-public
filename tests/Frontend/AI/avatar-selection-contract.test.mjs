@@ -38,7 +38,7 @@ void test('the selected figure is persisted per user and validated against the s
     assert.match(migration, /flame_avatar_figure/);
     assert.match(migration, /default\('flame'\)/);
     assert.match(request, /Rule::in\(FlameAvatarCatalog::names\(\)\)/);
-    assert.match(controller, /updateAvatar\(FlameAvatarPreferenceRequest/);
+    assert.match(controller, /public function updateAvatar\(\s*FlameAvatarPreferenceRequest \$request/);
     assert.match(controller, /'flame_avatar_figure' => \$avatar/);
     assert.match(
         controller,

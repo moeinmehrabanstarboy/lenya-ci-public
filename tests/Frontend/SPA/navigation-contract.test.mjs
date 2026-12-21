@@ -24,6 +24,8 @@ async function collectTypeScriptFiles(directory) {
 
 const readSource = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
+const localeDictionary = await readSource('../../../resources/js/lib/locale.ts');
+
 const [
     appContent,
     appBootstrap,
@@ -388,12 +390,14 @@ void test('workspace sidebar lists only membership-approved workspaces and switc
 void test('workspace status and command triggers keep valid accessible names in expanded and collapsed modes', () => {
     assert.match(
         workspaceNavigation,
-        /lenya-workspace-context-state"\s+role="img"\s+aria-label="فضای کاری انتخاب‌شده"/,
+        /className="lenya-workspace-context-state"[\s\S]*?role="img"[\s\S]*?aria-label=\{translate\(\s*locale,\s*'navigation\.selectedWorkspace',\s*\)\}/,
     );
     assert.match(
         workspaceNavigation,
-        /aria-label=\{collapsed \? 'جست‌وجو و فرمان‌ها' : undefined\}/,
+        /aria-label=\{\s*collapsed\s*\?\s*translate\(locale,\s*'navigation\.commandSearch'\)\s*:\s*undefined\s*\}/,
     );
+    assert.ok(localeDictionary.includes("'navigation.selectedWorkspace': 'فضای کاری انتخاب‌شده'"));
+    assert.ok(localeDictionary.includes("'navigation.commandSearch': 'جست‌وجو و فرمان‌ها'"));
 });
 
 void test('mobile dock reuses authorized shortcuts and opens the shared command center', () => {

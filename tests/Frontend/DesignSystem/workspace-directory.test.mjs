@@ -29,7 +29,7 @@ void test('the workspace switch action rejects invalid identifiers and prevents 
     assert.match(page, /Number\.isSafeInteger\(workspaceId\)/);
     assert.match(page, /workspaceId === currentWorkspaceId/);
     assert.match(page, /switchingId !== null/);
-    assert.match(page, /disabled=\{active \|\| switchingId !== null\}/);
+    assert.match(page, /disabled=\{\s*active \|\| switchingId !== null\s*\}/);
 });
 
 void test('the directory exposes selected state and an empty state without relying on hover', () => {

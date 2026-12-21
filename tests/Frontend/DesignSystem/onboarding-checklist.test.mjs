@@ -29,7 +29,7 @@ const route = readFileSync(fromRoot('../../../routes/settings.php'), 'utf8');
 void test('the short onboarding checklist is mounted on the personal dashboard', () => {
     assert.match(dashboard, /<ProgressiveOnboardingChecklist \/>/);
     assert.match(checklist, /شروع هوشمند با لنیا/);
-    assert.match(checklist, /هر مرحله را انجام بدهی یا به بعد موکول کنی/);
+    assert.match(checklist, /هر\s+مرحله را انجام بدهی یا به بعد موکول کنی/);
 });
 
 void test('the checklist offers only real Lenya destinations', () => {

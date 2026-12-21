@@ -68,7 +68,12 @@ await test('application locale and document language default to Persian Iran', (
 
     assert.match(config, /'locale' => env\('APP_LOCALE', 'fa'\)/);
     assert.match(env, /^APP_LOCALE=fa$/m);
-    assert.match(blade, /app\(\)->getLocale\(\) === 'fa' \? 'fa-IR'/);
+    assert.match(blade, /\['fa' => 'fa-IR', 'zh' => 'zh-CN'/);
+    assert.match(
+        blade,
+        /\[app\(\)->getLocale\(\)\] \?\? app\(\)->getLocale\(\)/,
+    );
+    assert.match(blade, /app\(\)->getLocale\(\) === 'fa' \? 'rtl' : 'ltr'/);
 });
 
 await test('Growth date and time fields use the shared Persian Input control', () => {

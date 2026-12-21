@@ -278,6 +278,7 @@ void test('draft autosave is debounced, visible and restricted to existing draft
 
 void test('admin article navigation remains admin-only and sidebar hover does not trigger navigation loading', () => {
     const nav = read('resources/js/components/app-workspace-navigation.tsx');
+    const locale = read('resources/js/lib/locale.ts');
     const appContent = read('resources/js/components/app-content.tsx');
     const missionPage = read('resources/js/pages/admin/missions/index.tsx');
     const usersPage = read('resources/js/pages/admin/missions/users.tsx');
@@ -285,7 +286,8 @@ void test('admin article navigation remains admin-only and sidebar hover does no
 
     assert.ok(nav.includes('growth.isPlatformAdmin &&'));
     assert.ok(nav.includes("'/admin/growth/articles'"));
-    assert.ok(nav.includes('پنل مدیریت لنیا'));
+    assert.ok(nav.includes("'navigation.adminPanel'"));
+    assert.ok(locale.includes("'navigation.adminPanel': 'پنل مدیریت لنیا'"));
     assert.doesNotMatch(nav, /prefetch=/);
     assert.ok(appContent.includes('visitMeta.prefetch === true'));
     assert.doesNotMatch(missionPage, /AppLayout/);

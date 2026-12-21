@@ -26,6 +26,11 @@ const appearance = readFileSync(
 void test('palette preferences use an explicit whitelist and safe browser persistence', () => {
     for (const palette of ['default', 'orange', 'blue', 'green', 'red']) {
         assert.ok(paletteHook.includes(`'${palette}'`));
+    }
+
+    // The default palette intentionally preserves the existing Lenya brand.
+    assert.doesNotMatch(paletteCss, /data-lenya-palette=['"]default['"]/);
+    for (const palette of ['orange', 'blue', 'green', 'red']) {
         assert.ok(paletteCss.includes(`data-lenya-palette='${palette}'`));
     }
 
@@ -70,7 +75,7 @@ void test('all color variants provide light and dark semantic tokens', () => {
     }
 
     assert.match(paletteCss, /prefers-reduced-motion:\s*reduce/);
-    assert.match(paletteCss, /:active:not\(:disabled\)/);
+    assert.match(paletteCss, /:active:not\(\s*:disabled\s*\)/s);
 });
 
 void test('settings palette controls are keyboard-operable and announce the selected color', () => {
@@ -78,5 +83,6 @@ void test('settings palette controls are keyboard-operable and announce the sele
     assert.match(paletteComponent, /role="group"/);
     assert.match(paletteComponent, /aria-pressed=\{selected\}/);
     assert.match(paletteComponent, /type="button"/);
-    assert.match(paletteComponent, /updatePalette\(option\.value\)/);
+    assert.match(paletteComponent, /updatePalette\(value\)/);
+    assert.match(paletteComponent, /selectPalette\(option\.value\)/);
 });

@@ -43,7 +43,7 @@ void test('contextual guides provide an accessible short tour and remain manuall
     assert.match(guide, /aria-valuenow=\{step \+ 1\}/);
     assert.match(guide, /aria-live="polite"/);
     assert.match(guide, /sessionStorage\.getItem/);
-    assert.match(guide, /aria-label="باز کردن راهنمای هوشمند این صفحه"/);
+    assert.match(guide, /aria-label="راهنما؛ باز کردن راهنمای هوشمند این صفحه"/);
     assert.match(guide, /دیگر این راهنما را خودکار نمایش نده/);
     assert.match(guide, /href="\/docs"/);
 });
