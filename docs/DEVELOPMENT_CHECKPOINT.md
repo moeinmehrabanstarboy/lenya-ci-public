@@ -5323,3 +5323,65 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Review contextual help coverage for any real route that still resolves to the generic guide; expand server allowlists and translations only when adding a new guide ID.
 - Keep all automated tests and final type-check/build/lint in the final phase.
 - Preserve `main`; no merge is authorized.
+
+
+---
+
+# Checkpoint — Persian validation coverage and workspace finance telemetry
+
+- Date: 2026-12-21
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Active branch: `development`
+- Implementation HEAD before this checkpoint update: `af42437a524b7fbf5efc76c3744e2ad74a518ead`
+- `main` observed: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- No merge, pull request integration, rebase, or release action was performed.
+
+## Delivered since the previous checkpoint
+
+### Persian and Arabic digit handling
+- `resources/js/lib/smart-form-validation.ts` now normalizes Persian and Arabic-Indic digits before phone, numeric, and date parsing.
+- This avoids rejecting valid Persian-keyboard numeric/date input while keeping server validation authoritative.
+
+### Broader smart-form adoption
+- Added localized field labels in `resources/js/lib/locale.ts` for personal finance transactions in all five supported locales.
+- Added validation to `resources/js/pages/verticals/personal-finance/transactions/index.tsx`: amount, source/destination account, category conditional on transaction type, currency, date/time, and description.
+- Added invalid-state accessibility support to `resources/js/components/verticals/personal-finance/finance-select.tsx` for custom account selectors.
+- Added validation to workspace financial account creation in `resources/js/pages/workspaces/financial-accounts/index.tsx`: account name/type/currency, bank/institution name, reference hint, branch and optional shared account identifiers.
+- Changing financial account type or currency now clears an incompatible shared-account selection and its stale validation error.
+- Added validation to workspace budget creation in `resources/js/pages/workspaces/budgets/index.tsx`: name, category, amount, currency, date range (including end-date ordering), and optional branch.
+- Native browser validation is disabled only on the two new forms so the shared localized validator can provide consistent field feedback; backend validation remains unchanged.
+
+### Workspace finance feature telemetry
+- Added catalog entries for successful workspace ledger transaction creation, financial category creation, and cost-center creation.
+- `resources/js/pages/workspaces/ledger/index.tsx` emits those events only from successful Inertia mutation callbacks.
+- These events use the existing consent-gated feature event pipeline; the per-account Intelligence view can include them through the catalog.
+
+### Contextual help route coverage
+- `resources/js/components/contextual-help.tsx` now maps direct `/branches/{id}`, `/organizations/{id}`, invitation and ownership-transfer routes to the existing Workspace guide rather than the generic guide.
+- No new guide ID or server-side allowlist change was necessary.
+
+## Additional files changed in this continuation
+
+- `resources/js/lib/smart-form-validation.ts`
+- `resources/js/lib/locale.ts`
+- `resources/js/pages/verticals/personal-finance/transactions/index.tsx`
+- `resources/js/components/verticals/personal-finance/finance-select.tsx`
+- `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- `resources/js/pages/workspaces/budgets/index.tsx`
+- `resources/js/pages/workspaces/ledger/index.tsx`
+- `app/Support/PlatformIntelligence/PlatformFeatureCatalog.php`
+- `resources/js/components/contextual-help.tsx`
+
+## Verification status
+
+- Automated tests, type-check, lint and production build remain deferred to the final phase as requested.
+- No test/build success is claimed; latest changes have source review only.
+- No local runtime or CI output is available from this session.
+- `main` remains untouched; all implementation commits are on `development`.
+
+## Next actions
+
+- Continue extending the shared validation pattern only to high-value forms where it improves feedback without duplicating established domain rules.
+- Continue checking telemetry catalog alignment and consent behavior, recording actions only after successful mutations.
+- Perform the final test/type-check/lint/build pass together at the end and record actual outcomes.
+- Preserve `main`; no merge is authorized.
