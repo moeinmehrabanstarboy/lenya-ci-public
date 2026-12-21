@@ -9,6 +9,7 @@ import {
     Building2,
     CalendarDays,
     Check,
+    Clock3,
     ChevronsUpDown,
     ClipboardList,
     Command,
@@ -25,6 +26,8 @@ import {
     MessageSquare,
     Monitor,
     Package,
+    Pin,
+    PinOff,
     PieChart,
     Plus,
     Repeat,
@@ -43,9 +46,16 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { toast } from 'sonner';
 
 import '../../css/app-navigation.css';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import {
+    DEFAULT_NAVIGATION_PREFERENCES,
+    recordNavigationShortcutUse,
+    setNavigationShortcutPinned,
+    type NavigationShortcutPreferences,
+} from '@/lib/navigation-preferences';
 
 import AppLogo from '@/components/app-logo';
 import { NotificationCenter } from '@/components/notification-center';
@@ -1472,10 +1482,14 @@ export function AppTopNavigation({
         tenancy,
         auth,
         locale: localePreference,
+        uxPreferences,
     } = usePage<{
         tenancy: Tenancy;
         auth: { user: User | null };
         locale?: string;
+        uxPreferences?: {
+            navigation?: NavigationShortcutPreferences;
+        };
     }>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
@@ -1496,6 +1510,54 @@ export function AppTopNavigation({
     const shortcutGroups = useMemo(
         () => buildShortcutGroups(activeWorkspace, canCreateWorkspace, locale),
         [activeWorkspace, canCreateWorkspace, locale],
+    );
+    const navigationPreferences =
+        uxPreferences?.navigation ?? DEFAULT_NAVIGATION_PREFERENCES;
+    const shortcutItems = useMemo(
+        () => shortcutGroups.flatMap((group) => group.items),
+        [shortcutGroups],
+    );
+    const shortcutItemsByHref = useMemo(
+        () => new Map(shortcutItems.map((item) => [item.href, item] as const)),
+        [shortcutItems],
+    );
+    const pinnedShortcuts = useMemo(
+        () =>
+            navigationPreferences.pinned
+                .map((href) => shortcutItemsByHref.get(href))
+                .filter((item): item is ShortcutItem => item !== undefined)
+                .sort(
+                    (left, right) =>
+                        (navigationPreferences.usage[right.href] ?? 0) -
+                        (navigationPreferences.usage[left.href] ?? 0),
+                ),
+        [
+            navigationPreferences.pinned,
+            navigationPreferences.usage,
+            shortcutItemsByHref,
+        ],
+    );
+    const recentShortcuts = useMemo(
+        () =>
+            navigationPreferences.recent
+                .map((href) => shortcutItemsByHref.get(href))
+                .filter((item): item is ShortcutItem => item !== undefined),
+        [navigationPreferences.recent, shortcutItemsByHref],
+    );
+    const frequentShortcuts = useMemo(
+        () =>
+            [...shortcutItems]
+                .filter(
+                    (item) =>
+                        (navigationPreferences.usage[item.href] ?? 0) >= 2,
+                )
+                .sort(
+                    (left, right) =>
+                        (navigationPreferences.usage[right.href] ?? 0) -
+                        (navigationPreferences.usage[left.href] ?? 0),
+                )
+                .slice(0, 6),
+        [navigationPreferences.usage, shortcutItems],
     );
 
     const visibleGroups = useMemo(() => {
@@ -1553,6 +1615,98 @@ export function AppTopNavigation({
         setSearch('');
     }
 
+    async function toggleShortcutPin(item: ShortcutItem) {
+        const pinned = navigationPreferences.pinned.includes(item.href);
+        const saved = await setNavigationShortcutPinned(item.href, !pinned);
+
+        if (!saved) {
+            toast.error(translate(locale, 'navigation.pinError'));
+            return;
+        }
+
+        toast.success(
+            translate(
+                locale,
+                pinned ? 'navigation.shortcutUnpinned' : 'navigation.shortcutPinned',
+                { title: item.title },
+            ),
+        );
+        router.reload({
+            only: ['uxPreferences'],
+            preserveScroll: true,
+            preserveState: true,
+        });
+    }
+
+    function renderShortcutCard(item: ShortcutItem) {
+        const Icon = item.icon;
+        const active = isCurrentUrl(item.href);
+        const pinned = navigationPreferences.pinned.includes(item.href);
+
+        return (
+            <div className="lenya-command-card-row" key={item.href}>
+                <SheetClose asChild>
+                    <Link
+                        href={item.href}
+                        prefetch={
+                            !item.requiresActiveBranch ||
+                            (activeWorkspace?.active_branches_count ?? 0) > 0
+                        }
+                        aria-current={active ? 'page' : undefined}
+                        onClick={(event) => handleShortcutClick(event, item)}
+                        className={
+                            'lenya-command-card group min-w-0 rounded-2xl border p-3.5 text-start ' +
+                            (active ? 'is-active' : '')
+                        }
+                    >
+                        <span className="lenya-command-icon flex size-11 shrink-0 items-center justify-center rounded-xl">
+                            <Icon className="size-5" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-bold">
+                                {item.title}
+                            </span>
+                            {item.description ? (
+                                <span className="mt-1 line-clamp-2 block text-xs leading-5 text-muted-foreground">
+                                    {item.description}
+                                </span>
+                            ) : null}
+                        </span>
+                        {direction === 'rtl' ? (
+                            <ArrowUpLeft className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
+                        ) : (
+                            <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        )}
+                    </Link>
+                </SheetClose>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="lenya-command-pin"
+                    aria-label={translate(
+                        locale,
+                        pinned ? 'navigation.unpinShortcut' : 'navigation.pinShortcut',
+                        { title: item.title },
+                    )}
+                    title={translate(
+                        locale,
+                        pinned ? 'navigation.unpinShortcut' : 'navigation.pinShortcut',
+                        { title: item.title },
+                    )}
+                    aria-pressed={pinned}
+                    onClick={() => void toggleShortcutPin(item)}
+                >
+                    {pinned ? (
+                        <PinOff aria-hidden="true" className="size-4" />
+                    ) : (
+                        <Pin aria-hidden="true" className="size-4" />
+                    )}
+                </Button>
+            </div>
+        );
+    }
+
     function handleShortcutClick(event: MouseEvent, item: ShortcutItem) {
         const needsBranchSetup =
             item.requiresActiveBranch &&
@@ -1561,6 +1715,8 @@ export function AppTopNavigation({
         if (needsBranchSetup) {
             event.preventDefault();
             setBranchGuideOpen(true);
+        } else {
+            recordNavigationShortcutUse(item.href);
         }
 
         closeCommandCenter();
@@ -1766,6 +1922,44 @@ export function AppTopNavigation({
                             <kbd className="lenya-command-kbd">ESC</kbd>
                         </div>
 
+                        {!search.trim() ? (
+                            <div className="space-y-5">
+                                {pinnedShortcuts.length > 0 ? (
+                                    <section className="lenya-command-quick-section">
+                                        <h3>
+                                            <Pin aria-hidden="true" />
+                                            {translate(locale, 'navigation.pinnedShortcuts')}
+                                        </h3>
+                                        <div className="grid gap-2 sm:grid-cols-2">
+                                            {pinnedShortcuts.map(renderShortcutCard)}
+                                        </div>
+                                    </section>
+                                ) : null}
+                                {recentShortcuts.length > 0 ? (
+                                    <section className="lenya-command-quick-section">
+                                        <h3>
+                                            <Clock3 aria-hidden="true" />
+                                            {translate(locale, 'navigation.recentShortcuts')}
+                                        </h3>
+                                        <div className="grid gap-2 sm:grid-cols-2">
+                                            {recentShortcuts.map(renderShortcutCard)}
+                                        </div>
+                                    </section>
+                                ) : null}
+                                {frequentShortcuts.length > 0 ? (
+                                    <section className="lenya-command-quick-section">
+                                        <h3>
+                                            <Zap aria-hidden="true" />
+                                            {translate(locale, 'navigation.frequentShortcuts')}
+                                        </h3>
+                                        <div className="grid gap-2 sm:grid-cols-2">
+                                            {frequentShortcuts.map(renderShortcutCard)}
+                                        </div>
+                                    </section>
+                                ) : null}
+                            </div>
+                        ) : null}
+
                         {visibleGroups.length > 0 ? (
                             <div className="space-y-7">
                                 {visibleGroups.map((group) => (
@@ -1801,67 +1995,9 @@ export function AppTopNavigation({
                                         </div>
 
                                         <div className="grid gap-2 sm:grid-cols-2">
-                                            {group.items.map((item) => {
-                                                const Icon = item.icon;
-                                                const active = isCurrentUrl(
-                                                    item.href,
-                                                );
-
-                                                return (
-                                                    <SheetClose
-                                                        asChild
-                                                        key={item.href}
-                                                    >
-                                                        <Link
-                                                            href={item.href}
-                                                            prefetch={
-                                                                !item.requiresActiveBranch ||
-                                                                (activeWorkspace?.active_branches_count ??
-                                                                    0) > 0
-                                                            }
-                                                            aria-current={
-                                                                active
-                                                                    ? 'page'
-                                                                    : undefined
-                                                            }
-                                                            onClick={(event) =>
-                                                                handleShortcutClick(
-                                                                    event,
-                                                                    item,
-                                                                )
-                                                            }
-                                                            className={
-                                                                'lenya-command-card group flex min-w-0 items-center gap-3 rounded-2xl border p-3.5 text-start ' +
-                                                                (active
-                                                                    ? 'is-active'
-                                                                    : '')
-                                                            }
-                                                        >
-                                                            <span className="lenya-command-icon flex size-11 shrink-0 items-center justify-center rounded-xl">
-                                                                <Icon className="size-5" />
-                                                            </span>
-                                                            <span className="min-w-0 flex-1">
-                                                                <span className="block truncate text-sm font-bold">
-                                                                    {item.title}
-                                                                </span>
-                                                                {item.description ? (
-                                                                    <span className="mt-1 line-clamp-2 block text-xs leading-5 text-muted-foreground">
-                                                                        {
-                                                                            item.description
-                                                                        }
-                                                                    </span>
-                                                                ) : null}
-                                                            </span>
-                                                            {direction ===
-                                                            'rtl' ? (
-                                                                <ArrowUpLeft className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
-                                                            ) : (
-                                                                <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                                                            )}
-                                                        </Link>
-                                                    </SheetClose>
-                                                );
-                                            })}
+                                            {group.items.map((item) =>
+                                                renderShortcutCard(item),
+                                            )}
                                         </div>
                                     </section>
                                 ))}
