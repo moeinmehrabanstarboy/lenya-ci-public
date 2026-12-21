@@ -5646,3 +5646,73 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Account anonymization and a complete legal-retention workflow remain unimplemented. The conservative deletion guard is not described as an erasure feature.
 - No migration was added or executed. No Tenant, Workspace, Branch, membership or user data was modified.
 - Continue the remaining route/service access review on `development`; run all tests and full verification together at the end. Preserve `main` and do not integrate the divergent feature branch without explicit authorization.
+
+
+---
+
+## Tenant membership administration — owner lifecycle checkpoint — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Active development branch: `development`
+- Development HEAD before this checkpoint append: `bd6832c46c960f2a5d84fcdb2607953b78992aaa`
+- Main last observed: `0339f608ea3055254128e7008210a1311838a14d` (unchanged; no write to main).
+- Separate `feature/lenya-identity-access-governance` branch remains unmerged and isolated. At this snapshot it is 207 commits ahead and 78 behind development, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase, cherry-pick, merge, PR integration or force update was attempted.
+
+### Delivered
+
+- Added `ManageTenantMembers` service:
+  - Lists active and inactive Tenant memberships for the selected Tenant, with member identity, disabled-account state, role and active/inactive Workspace membership counts.
+  - Requires the persisted main account to be enabled and the actor to be an active Tenant owner.
+  - Allows an active Tenant owner to suspend or restore a regular Tenant member.
+  - Protects self-management and all Tenant owner memberships.
+  - Prevents Tenant-level restoration when the target's main account is disabled.
+  - Uses a transaction and deterministic User/pivot row locking before changing the Tenant membership state.
+  - Updates only `tenant_user.status`; Workspace/Branch membership rows and their history remain unchanged.
+- Added `TenantMembersController` and routes:
+  - `GET /tenant/members` — `tenant.members.index`
+  - `PATCH /tenant/members/{member}/status` — `tenant.members.status`, with a 15/minute throttle.
+- Shared the active Tenant owner capability through Inertia as `tenancy.isTenantOwner`. The existing owner computation uses the Tenant relationship, whose pivot scope requires active membership.
+- Added a Tenant-member management entry point to the Workspace directory and a new responsive RTL/LTR localized member directory at `resources/js/pages/tenancy/members/index.tsx`.
+- Added 11 `tenant.members.*` translations across all five supported locales: Persian, English, Chinese, French and Russian.
+- Added the `tenant.member.status_changed` audit event with allowlisted `status_before` and `status_after` metadata; the service records the transition in the append-only audit log.
+- Updated `docs/security/access-control-matrix.md` with the Tenant-owner lifecycle, protection rules and the separation between Tenant, Workspace and Branch membership state.
+
+### Files changed in this slice
+
+- `app/Services/Tenancy/ManageTenantMembers.php`
+- `app/Http/Controllers/Tenancy/TenantMembersController.php`
+- `app/Services/Audit/RecordAuditEvent.php`
+- `app/Http/Middleware/HandleInertiaRequests.php`
+- `routes/web.php`
+- `resources/js/lib/locale.ts`
+- `resources/js/pages/workspaces/index.tsx`
+- `resources/js/pages/tenancy/members/index.tsx`
+- `tests/Feature/Tenancy/TenantMembershipLifecycleTest.php`
+- `docs/security/access-control-matrix.md`
+- This checkpoint file.
+
+### Regression tests authored — not executed
+
+Six tests were added for:
+1. Tenant owner suspend/restore while Workspace membership remains unchanged, including audit before/after state.
+2. Non-owner cannot view or change Tenant membership.
+3. Tenant owner cannot suspend themselves or another owner.
+4. Disabled main account cannot be restored through Tenant member administration.
+5. Suspended Tenant owner cannot view the member directory.
+6. Disabled main account cannot access member administration through a stale in-memory User object.
+
+**Verification status:** PHPUnit, PHP formatting/static analysis, frontend type-check/tests, production build, browser checks, migration execution, security audit and CI have not been run. Tests remain source additions only; no passing result is claimed. Run all tests together in the final validation phase, as requested.
+
+### Remaining work
+
+1. Continue route-to-controller/service authorization reconciliation and inspect remaining business modules for persisted account/Tenant/Workspace/Branch state checks.
+2. Review Tenant-member lifecycle edge cases in the context of multiple owners, stale sessions and concurrent member status changes.
+3. Complete any remaining account export/anonymization or retention-policy work only within the documented safe scope. Full anonymization and legally defined retention periods are not yet implemented.
+4. At final validation, run the full SQLite/MySQL suites, membership concurrency coverage, route authorization tests, frontend type-check/tests, formatting/static analysis, production build and security checks; record actual commands and outcomes.
+
+### Safety and branch discipline
+
+- No migration was added or executed.
+- No user, Tenant, Workspace, Branch, membership or business data was modified.
+- No PR, merge, rebase, cherry-pick, release or branch deletion occurred.
+- `main` remains unchanged. Continue implementation only on `development`; do not integrate the divergent feature branch without explicit owner authorization.
