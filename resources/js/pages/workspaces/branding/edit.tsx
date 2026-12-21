@@ -149,7 +149,9 @@ export default function EditWorkspaceBrand({
             file.size > 5_242_880
                 ? translate(locale, 'brand.upload.tooLarge')
                 : file.type &&
-                    !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
+                    !['image/jpeg', 'image/png', 'image/webp'].includes(
+                        file.type,
+                    )
                   ? translate(locale, 'brand.upload.invalidType')
                   : null;
 
@@ -248,14 +250,23 @@ export default function EditWorkspaceBrand({
                                         maxLength={150}
                                         value={form.data.display_name}
                                         onChange={(event) => {
-                                            form.setData('display_name', event.target.value);
+                                            form.setData(
+                                                'display_name',
+                                                event.target.value,
+                                            );
                                             form.clearErrors('display_name');
-                                            validation.clearFieldError('display_name');
+                                            validation.clearFieldError(
+                                                'display_name',
+                                            );
                                         }}
-                                        onBlur={() => validation.validateField('display_name')}
+                                        onBlur={() =>
+                                            validation.validateField(
+                                                'display_name',
+                                            )
+                                        }
                                         aria-invalid={Boolean(
                                             form.errors.display_name ??
-                                                validation.errors.display_name,
+                                            validation.errors.display_name,
                                         )}
                                         aria-describedby={
                                             form.errors.display_name ||
@@ -284,14 +295,21 @@ export default function EditWorkspaceBrand({
                                         maxLength={180}
                                         value={form.data.slogan}
                                         onChange={(event) => {
-                                            form.setData('slogan', event.target.value);
+                                            form.setData(
+                                                'slogan',
+                                                event.target.value,
+                                            );
                                             form.clearErrors('slogan');
-                                            validation.clearFieldError('slogan');
+                                            validation.clearFieldError(
+                                                'slogan',
+                                            );
                                         }}
-                                        onBlur={() => validation.validateField('slogan')}
+                                        onBlur={() =>
+                                            validation.validateField('slogan')
+                                        }
                                         aria-invalid={Boolean(
                                             form.errors.slogan ??
-                                                validation.errors.slogan,
+                                            validation.errors.slogan,
                                         )}
                                         aria-describedby={
                                             form.errors.slogan ||
@@ -320,14 +338,21 @@ export default function EditWorkspaceBrand({
                                     maxLength={1000}
                                     value={form.data.description}
                                     onChange={(event) => {
-                                        form.setData('description', event.target.value);
+                                        form.setData(
+                                            'description',
+                                            event.target.value,
+                                        );
                                         form.clearErrors('description');
-                                        validation.clearFieldError('description');
+                                        validation.clearFieldError(
+                                            'description',
+                                        );
                                     }}
-                                    onBlur={() => validation.validateField('description')}
+                                    onBlur={() =>
+                                        validation.validateField('description')
+                                    }
                                     aria-invalid={Boolean(
                                         form.errors.description ??
-                                            validation.errors.description,
+                                        validation.errors.description,
                                     )}
                                     aria-describedby={
                                         form.errors.description ||
@@ -348,8 +373,14 @@ export default function EditWorkspaceBrand({
                             </div>
                             {(Object.keys(form.errors).length > 0 ||
                                 Object.keys(validation.errors).length > 0) && (
-                                <p role="alert" className="text-sm text-destructive">
-                                    {translate(locale, 'forms.validation.summary')}
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive"
+                                >
+                                    {translate(
+                                        locale,
+                                        'forms.validation.summary',
+                                    )}
                                 </p>
                             )}
                             <div className="flex justify-end">
@@ -440,12 +471,15 @@ export default function EditWorkspaceBrand({
                                     onChange={(event) => {
                                         logoForm.setData(
                                             'variant',
-                                            event.target.value as LogoForm['variant'],
+                                            event.target
+                                                .value as LogoForm['variant'],
                                         );
                                         logoForm.clearErrors('variant');
                                     }}
                                     required
-                                    aria-invalid={Boolean(logoForm.errors.variant)}
+                                    aria-invalid={Boolean(
+                                        logoForm.errors.variant,
+                                    )}
                                     aria-describedby={
                                         logoForm.errors.variant
                                             ? 'logo-variant-error'
@@ -490,15 +524,25 @@ export default function EditWorkspaceBrand({
                                         if (selectedFile.size > 5_242_880) {
                                             logoForm.setError(
                                                 'file',
-                                                translate(locale, 'brand.upload.tooLarge'),
+                                                translate(
+                                                    locale,
+                                                    'brand.upload.tooLarge',
+                                                ),
                                             );
                                         } else if (
                                             selectedFile.type &&
-                                            !['image/jpeg', 'image/png', 'image/webp'].includes(selectedFile.type)
+                                            ![
+                                                'image/jpeg',
+                                                'image/png',
+                                                'image/webp',
+                                            ].includes(selectedFile.type)
                                         ) {
                                             logoForm.setError(
                                                 'file',
-                                                translate(locale, 'brand.upload.invalidType'),
+                                                translate(
+                                                    locale,
+                                                    'brand.upload.invalidType',
+                                                ),
                                             );
                                         }
                                     }}
@@ -517,10 +561,7 @@ export default function EditWorkspaceBrand({
                             </div>
                             <Button
                                 type="submit"
-                                disabled={
-                                    !canManage ||
-                                    logoForm.processing
-                                }
+                                disabled={!canManage || logoForm.processing}
                             >
                                 <Upload
                                     className="ml-2 size-4"
