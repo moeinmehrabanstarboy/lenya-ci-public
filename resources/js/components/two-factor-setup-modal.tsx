@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { Check, Copy, ScanLine } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -22,6 +22,7 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
 import { confirm } from '@/routes/two-factor';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 function GridScanIcon() {
     return (
@@ -62,6 +63,7 @@ function TwoFactorSetupStep({
     onNextStep: () => void;
     errors: string[];
 }) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const { resolvedAppearance } = useAppearance();
     const [copiedText, copy] = useClipboard();
     const IconComponent = copiedText === manualSetupKey ? Check : Copy;
@@ -104,7 +106,7 @@ function TwoFactorSetupStep({
                     <div className="relative flex w-full items-center justify-center">
                         <div className="absolute inset-0 top-1/2 h-px w-full bg-border" />
                         <span className="relative bg-card px-2 py-1">
-                            یا کد را به‌صورت دستی وارد کنید
+                            {translate(locale, 'security.twoFactor.modal.manualEntry')}
                         </span>
                     </div>
 
@@ -119,14 +121,14 @@ function TwoFactorSetupStep({
                                     <input
                                         type="text"
                                         dir="ltr"
-                                        aria-label="کلید راه‌اندازی"
+                                        aria-label={translate(locale, 'security.twoFactor.modal.setupKey')}
                                         readOnly
                                         value={manualSetupKey}
                                         className="h-full w-full bg-background p-3 text-foreground outline-none"
                                     />
                                     <button
                                         type="button"
-                                        aria-label="کپی کلید راه‌اندازی"
+                                        aria-label={translate(locale, 'security.twoFactor.modal.copyKey')}
                                         onClick={() => copy(manualSetupKey)}
                                         className="lenya-two-factor-copy-control flex min-h-11 min-w-11 items-center justify-center border-s border-border px-3 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                     >
@@ -149,6 +151,7 @@ function TwoFactorVerificationStep({
     onClose: () => void;
     onBack: () => void;
 }) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const [code, setCode] = useState<string>('');
     const pinInputContainerRef = useRef<HTMLDivElement>(null);
 
@@ -182,7 +185,7 @@ function TwoFactorVerificationStep({
                                 id="otp"
                                 name="code"
                                 dir="ltr"
-                                aria-label="کد تأیید دومرحله‌ای"
+                                aria-label={translate(locale, 'security.twoFactor.modal.code')}
                                 maxLength={OTP_MAX_LENGTH}
                                 onChange={setCode}
                                 disabled={processing}
@@ -216,7 +219,7 @@ function TwoFactorVerificationStep({
                                 onClick={onBack}
                                 disabled={processing}
                             >
-                                بازگشت
+                                {translate(locale, 'security.twoFactor.modal.back')}
                             </Button>
                             <Button
                                 type="submit"
@@ -225,7 +228,7 @@ function TwoFactorVerificationStep({
                                     processing || code.length < OTP_MAX_LENGTH
                                 }
                             >
-                                تأیید
+                                {translate(locale, 'security.twoFactor.modal.confirm')}
                             </Button>
                         </div>
                     </div>
@@ -258,6 +261,8 @@ export default function TwoFactorSetupModal({
     fetchSetupData,
     errors,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const [showVerificationStep, setShowVerificationStep] =
         useState<boolean>(false);
 
@@ -268,28 +273,28 @@ export default function TwoFactorSetupModal({
     }>(() => {
         if (twoFactorEnabled) {
             return {
-                title: 'تأیید دومرحله‌ای فعال شد',
+                title: translate(locale, 'security.twoFactor.modal.successTitle'),
                 description:
-                    'تأیید دومرحله‌ای فعال شد. کد QR را اسکن کنید یا کلید راه‌اندازی را در برنامه احراز هویت وارد کنید.',
-                buttonText: 'بستن',
+                    translate(locale, 'security.twoFactor.modal.successDescription'),
+                buttonText: translate(locale, 'security.twoFactor.modal.close'),
             };
         }
 
         if (showVerificationStep) {
             return {
-                title: 'تأیید کد احراز هویت',
-                description: 'کد شش‌رقمی برنامه احراز هویت خود را وارد کنید.',
-                buttonText: 'ادامه',
+                title: translate(locale, 'security.twoFactor.modal.verifyTitle'),
+                description: translate(locale, 'security.twoFactor.modal.verifyDescription'),
+                buttonText: translate(locale, 'security.twoFactor.modal.next'),
             };
         }
 
         return {
-            title: 'فعال‌کردن تأیید دومرحله‌ای',
+            title: translate(locale, 'security.twoFactor.modal.enableTitle'),
             description:
-                'برای تکمیل فعال‌سازی، کد QR را اسکن کنید یا کلید راه‌اندازی را در برنامه احراز هویت وارد کنید.',
+                translate(locale, 'security.twoFactor.modal.enableDescription'),
             buttonText: 'ادامه',
         };
-    }, [twoFactorEnabled, showVerificationStep]);
+    }, [twoFactorEnabled, showVerificationStep, locale]);
 
     const resetModalState = useCallback(() => {
         if (twoFactorEnabled) {
@@ -329,7 +334,7 @@ export default function TwoFactorSetupModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-            <DialogContent dir="rtl" className="sm:max-w-md">
+            <DialogContent dir={direction} className="sm:max-w-md">
                 <DialogHeader className="flex items-center justify-center">
                     <GridScanIcon />
                     <DialogTitle>{modalConfig.title}</DialogTitle>
