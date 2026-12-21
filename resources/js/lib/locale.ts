@@ -503,7 +503,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.create.field.optionalModules': 'ماژول‌های اختیاری',
         'brand.field.displayName': 'نام نمایشی برند',
         'brand.field.slogan': 'شعار برند',
-        'brand.field.description': 'معرفی کسب‌وکار'
+        'brand.field.description': 'معرفی کسب‌وکار',
+        'brand.upload.required': 'یک فایل تصویر لوگو انتخاب کنید.',
+        'brand.upload.invalidType': 'فقط فایل JPEG، PNG یا WebP قابل بارگذاری است.',
+        'brand.upload.tooLarge': 'حجم فایل لوگو نباید بیش از ۵ مگابایت باشد.'
         'dashboard.workspace.viewPlans': 'مشاهده پلن‌ها',
         'dashboard.workspace.sectionLabel': 'WORKSPACE OVERVIEW',
         'dashboard.workspace.sectionTitle': 'فضاهای کاری شما',
@@ -2165,7 +2168,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.create.field.optionalModules': 'Optional modules',
         'brand.field.displayName': 'Brand display name',
         'brand.field.slogan': 'Brand slogan',
-        'brand.field.description': 'Business description'
+        'brand.field.description': 'Business description',
+        'brand.upload.required': 'Choose a logo image file.',
+        'brand.upload.invalidType': 'Only JPEG, PNG or WebP image files are accepted.',
+        'brand.upload.tooLarge': 'The logo file must not exceed 5 MB.'
         'dashboard.workspace.viewPlans': 'View plans',
         'dashboard.workspace.sectionLabel': 'WORKSPACE OVERVIEW',
         'dashboard.workspace.sectionTitle': 'Your workspaces',
@@ -3889,7 +3895,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.create.field.optionalModules': '可选模块',
         'brand.field.displayName': '品牌展示名称',
         'brand.field.slogan': '品牌标语',
-        'brand.field.description': '业务介绍'
+        'brand.field.description': '业务介绍',
+        'brand.upload.required': '请选择一个徽标图片文件。',
+        'brand.upload.invalidType': '仅支持 JPEG、PNG 或 WebP 图片。',
+        'brand.upload.tooLarge': '徽标文件不得超过 5 MB。'
         'dashboard.workspace.viewPlans': '查看套餐',
         'dashboard.workspace.sectionLabel': '工作区概览',
         'dashboard.workspace.sectionTitle': '您的工作区',
@@ -5441,7 +5450,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.create.field.optionalModules': 'Modules facultatifs',
         'brand.field.displayName': 'Nom de marque affiché',
         'brand.field.slogan': 'Slogan de la marque',
-        'brand.field.description': 'Présentation de l’activité'
+        'brand.field.description': 'Présentation de l’activité',
+        'brand.upload.required': 'Choisissez un fichier image pour le logo.',
+        'brand.upload.invalidType': 'Seules les images JPEG, PNG ou WebP sont acceptées.',
+        'brand.upload.tooLarge': 'Le fichier du logo ne doit pas dépasser 5 Mo.'
         'dashboard.workspace.viewPlans': 'Voir les offres',
         'dashboard.workspace.sectionLabel': 'VUE DES ESPACES DE TRAVAIL',
         'dashboard.workspace.sectionTitle': 'Vos espaces de travail',
@@ -7234,7 +7246,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.create.field.optionalModules': 'Дополнительные модули',
         'brand.field.displayName': 'Отображаемое название бренда',
         'brand.field.slogan': 'Слоган бренда',
-        'brand.field.description': 'Описание бизнеса'
+        'brand.field.description': 'Описание бизнеса',
+        'brand.upload.required': 'Выберите файл изображения логотипа.',
+        'brand.upload.invalidType': 'Допускаются только изображения JPEG, PNG или WebP.',
+        'brand.upload.tooLarge': 'Размер файла логотипа не должен превышать 5 МБ.'
         'dashboard.workspace.viewPlans': 'Посмотреть планы',
         'dashboard.workspace.sectionLabel': 'ОБЗОР РАБОЧИХ ПРОСТРАНСТВ',
         'dashboard.workspace.sectionTitle': 'Ваши рабочие пространства',
