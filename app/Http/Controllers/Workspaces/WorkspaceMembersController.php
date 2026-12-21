@@ -401,6 +401,12 @@ class WorkspaceMembersController extends Controller
                     $members,
                     &$memberName,
                 ): array {
+                    Workspace::query()
+                        ->where('tenant_id', $tenant->getKey())
+                        ->whereKey($workspace->getKey())
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
                     $member = $workspace->users()
                         ->wherePivot('tenant_id', $tenant->getKey())
                         ->whereKey((int) $userId)
