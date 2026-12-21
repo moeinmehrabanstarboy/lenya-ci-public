@@ -5,6 +5,8 @@ export type SmartFormFieldRule = {
     type?: 'string' | 'email' | 'phone' | 'number' | 'date';
     required?: boolean;
     integer?: boolean;
+    maxIntegerDigits?: number;
+    decimalPlaces?: number;
     minLength?: number;
     maxLength?: number;
     min?: number;
@@ -124,6 +126,31 @@ export function validateSmartForm<T extends Record<string, unknown>>(
             if (!Number.isFinite(numeric) || (rule.integer && !Number.isInteger(numeric))) {
                 errors[field] = formatRuleMessage(locale, 'number', { field: label });
                 continue;
+            }
+
+            if (
+                rule.maxIntegerDigits !== undefined ||
+                rule.decimalPlaces !== undefined
+            ) {
+                const decimalParts = normalizedText.match(
+                    /^(0|[1-9][0-9]*)(?:\\.([0-9]+))?$/,
+                );
+                const integerDigits = decimalParts?.[1].length ?? 0;
+                const decimalDigits = decimalParts?.[2]?.length ?? 0;
+                if (
+                    !decimalParts ||
+                    (rule.maxIntegerDigits !== undefined &&
+                        integerDigits > rule.maxIntegerDigits) ||
+                    (rule.decimalPlaces !== undefined &&
+                        decimalDigits > rule.decimalPlaces)
+                ) {
+                    errors[field] = formatRuleMessage(locale, 'decimal', {
+                        field: label,
+                        maxIntegerDigits: rule.maxIntegerDigits ?? '—',
+                        decimalPlaces: rule.decimalPlaces ?? '—',
+                    });
+                    continue;
+                }
             }
 
             if (rule.min !== undefined && numeric < rule.min) {
