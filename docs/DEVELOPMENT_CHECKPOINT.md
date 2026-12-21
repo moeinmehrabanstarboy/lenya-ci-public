@@ -3031,3 +3031,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Updated Fixed Asset domain, acceptance, feature-gap, roadmap and industry checkpoint docs. No depreciation/tax/impairment/valuation policy or journal posting has been added.
 - Exact-head test/format/static/frontend/database/security/browser/WAMP validation remains pending until the development stage is closed.
 - Next: continue Rental/Distribution/specialist reporting and safe import/export workflows; preserve Store/Sales, inventory and ledger as the only authoritative posting owners. development and main remain untouched.
+
+
+## Industry Pack — Distribution fulfilment reporting — 2026-12-21
+
+- Active work remains on `feature/lenya-industry-pack-platform`; implementation/documentation HEAD before the checkpoint commits: `c6551c33d5b6e93e42e16dc744c31acae6dda6d6`.
+- Added branch-scoped Distribution fulfilment reporting to the existing Industry Workflow dashboard: total run/stop status counts, recent 20 runs, expected/registered stop coverage, same-branch posted-order link validity, manifest coverage and delivery/partial/return/open status counts.
+- The report requires `store.view` in addition to Industry Workflow permission, validates linked orders through their branch warehouse and finalized status, and omits order numbers, customer references/contact data, driver identity, collection/payment details and financial amounts. The recent-stop snapshot is bounded and explicitly marked limited if legacy data exceeds the cap.
+- Added regressions for manifest coverage, cross-branch isolation, private-field exclusion and Store-view denial. The Industry Workflow Feature test file has 61 test methods at the recorded source snapshot. Tests remain authored but not executed.
+- Updated `docs/industry-platform/IMPLEMENTATION-ROADMAP.md`, `FEATURE-GAP-MATRIX.md`, `INDUSTRY-WORKFLOWS-DOMAIN-SPEC.md` and `ACCEPTANCE-MATRIX.md`. The open per-order-line fulfilment and settlement/collection work remains gated until the source quantity/unit/payment contract is specified; no stock, payment, return or ledger posting is duplicated.
+- Complete detail and commit history: `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`.
+- No tests, formatting/static analysis, frontend build, DB migration validation, security audit or browser/WAMP acceptance were run. Those remain deferred to the consolidated final phase.
+- No changes to `development` or `main`; no merge/rebase/cherry-pick/force update or PR merge. PR #174 remains Draft/unmerged.
+- Next: specify the source-backed order-line allocation contract and idempotent delivery/return semantics before implementing it. Keep any collection/payment or stock/ledger action in the owning Store/Sales services only.
