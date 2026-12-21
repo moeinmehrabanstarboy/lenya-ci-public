@@ -1084,6 +1084,56 @@ class SharedOperationsService
                 ->withQueryString();
         }
 
+        $manualReservations = collect();
+        if ($section === 'inventory') {
+            $manualReservationsQuery = DB::table('operations_stock_reservations as reservations')
+                ->where('reservations.tenant_id', $tenant->getKey())
+                ->where('reservations.workspace_id', $workspace->getKey())
+                ->whereNull('reservations.sale_order_id')
+                ->join('operations_products as reservation_products', function ($join): void {
+                    $join->on('reservation_products.id', '=', 'reservations.product_id')
+                        ->on('reservation_products.tenant_id', '=', 'reservations.tenant_id')
+                        ->on('reservation_products.workspace_id', '=', 'reservations.workspace_id');
+                })
+                ->join('operations_warehouses as reservation_warehouses', function ($join): void {
+                    $join->on('reservation_warehouses.id', '=', 'reservations.warehouse_id')
+                        ->on('reservation_warehouses.tenant_id', '=', 'reservations.tenant_id')
+                        ->on('reservation_warehouses.workspace_id', '=', 'reservations.workspace_id');
+                })
+                ->leftJoin('users as reservation_actors', 'reservation_actors.id', '=', 'reservations.created_by')
+                ->when($search !== '', fn ($query) => $query->where(function ($nested) use ($search): void {
+                    $nested->where('reservation_products.name', 'like', "%{$search}%")
+                        ->orWhere('reservation_products.sku', 'like', "%{$search}%")
+                        ->orWhere('reservations.reference', 'like', "%{$search}%");
+                }));
+
+            if ($allowedBranchIds !== null) {
+                $manualReservationsQuery->whereIn('reservations.warehouse_id', $visibleWarehouseIds);
+            }
+
+            $manualReservations = $manualReservationsQuery
+                ->select([
+                    'reservations.id',
+                    'reservations.warehouse_id',
+                    'reservations.product_id',
+                    'reservations.quantity',
+                    'reservations.status',
+                    'reservations.reference',
+                    'reservations.reason',
+                    'reservations.created_at',
+                    'reservations.released_at',
+                    'reservations.consumed_at',
+                    'reservation_products.name as product_name',
+                    'reservation_products.sku',
+                    'reservation_warehouses.name as warehouse_name',
+                    'reservation_warehouses.branch_id',
+                    'reservation_actors.name as actor_name',
+                ])
+                ->orderByDesc('reservations.id')
+                ->paginate(20)
+                ->withQueryString();
+        }
+
         $purchaseOrdersQuery = DB::table('operations_purchase_orders')
             ->where('operations_purchase_orders.tenant_id', $tenant->id)
             ->where('operations_purchase_orders.workspace_id', $workspace->id)
@@ -1322,6 +1372,7 @@ class SharedOperationsService
                 'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
                 'transfers' => $transfers, 'stocktakes' => $stocktakes, 'stocktakeItems' => $stocktakeItems,
                 'traceabilityUnits' => $traceabilityUnits, 'traceabilityEvents' => $traceabilityEvents,
+                'manualReservations' => $manualReservations,
                 'categories' => $scope(DB::table('operations_categories'))->orderBy('name')->get(),
                 'units' => $scope(DB::table('operations_units'))->orderBy('name')->get(),
                 'unitConversions' => DB::table('operations_product_unit_conversions as conversions')
