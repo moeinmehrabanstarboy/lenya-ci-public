@@ -425,7 +425,11 @@ final class InventoryTraceabilityService
             return [];
         }
 
-        return DB::table('operations_stock_reservation_traceability_allocations as allocations')
+        // This must be a locking read: a transaction can begin before another
+        // reservation commits while waiting on the same traceability-unit lock.
+        // A normal aggregate SELECT may keep seeing the older REPEATABLE READ
+        // snapshot and allocate the same identity twice.
+        $rows = DB::table('operations_stock_reservation_traceability_allocations as allocations')
             ->join('operations_stock_reservations as reservations', function ($join): void {
                 $join->on('reservations.id', '=', 'allocations.reservation_id')
                     ->on('reservations.tenant_id', '=', 'allocations.tenant_id')
@@ -439,14 +443,23 @@ final class InventoryTraceabilityService
                 $exceptReservationId !== null,
                 fn ($query) => $query->where('reservations.id', '<>', $exceptReservationId),
             )
-            ->select('allocations.traceability_unit_id')
-            ->selectRaw('SUM(allocations.quantity) AS reserved_quantity')
-            ->groupBy('allocations.traceability_unit_id')
-            ->get()
-            ->mapWithKeys(static fn (object $row): array => [
-                (int) $row->traceability_unit_id => (string) $row->reserved_quantity,
-            ])
-            ->all();
+            ->orderBy('allocations.id')
+            ->lockForUpdate()
+            ->get([
+                'allocations.traceability_unit_id',
+                'allocations.quantity',
+            ]);
+
+        $reserved = [];
+        foreach ($rows as $row) {
+            $unitId = (int) $row->traceability_unit_id;
+            $reserved[$unitId] = Decimal::add(
+                $reserved[$unitId] ?? '0.0000',
+                (string) $row->quantity,
+            );
+        }
+
+        return $reserved;
     }
 
     public function consume(
