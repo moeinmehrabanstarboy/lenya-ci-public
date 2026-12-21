@@ -2791,3 +2791,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Updated procurement documentation to distinguish the implemented post-receipt inspection and supplier follow-up from remaining pre-receipt acceptance, multi-request consolidation, category/cost-centre crosswalk and threshold/quorum policy.
 - No application code was changed in this documentation pass. No tests or checks were executed.
 - Next: continue only with safe non-policy-dependent improvements; keep accounting, tax, legal, payment and approval-policy behavior gated until authoritative rules are available. Final exact-head validation remains deferred until implementation closure.
+
+## Exact decimal production policy and documentation reconciliation — 2026-12-21 (1.25.1)
+
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Last implementation commit: `cbc8dd77b87e3b8c18938442eb133a303149a4f4` — `fix(industry-workflows): compare production output with exact decimals`.
+- Trusted Industry Pack version: `1.25.1`.
+- Changed application files: `app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php` and `app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php`; manifest version in `config/industry-packs.php`.
+- Generic manufacturing's optional actual-output input now validates to at most four decimal places. When the Workspace release-evidence policy is enabled, the backend uses `Decimal::compare` instead of PHP float comparison. Zero remains a valid recorded quantity; missing, invalid and negative values are blocked. No stock valuation, ledger posting or migration behavior was changed.
+- Documentation refreshed: `IMPLEMENTATION-ROADMAP.md`, `ACCEPTANCE-MATRIX.md`, `TRACEABILITY-MATRIX.md` and `README.md`. The preceding documentation commit `312593f1d68f43f845d79ce972758626d7e570c6` corrected SPAD, feature-gap and inventory capability claims.
+- Tests and checks were not run in this increment. The authored regressions remain for final exact-HEAD validation. The previously observed run at `88e4133a694cf1682953259f7cb732f74412d213` had a premature PHP termination in an AI extension unit test, a failed MySQL job and a passing security audit; the root cause remains unresolved.
+- Protected refs observed after this commit: `development=abdd55484c8502d63508554e6a93f324cce50d04`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. Branch comparison at this checkpoint: 919 ahead / 2311 behind `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. No merge/rebase/cherry-pick/force-push/PR merge.
+- Remaining implementation gates are policy-dependent procurement crosswalk/consolidation/thresholds, rental customer-facing booking and legal/document/payment contract, fixed-asset accounting policy, general serial/lot/expiry traceability, official vendor edition/manual evidence and owner browser/WAMP acceptance.
+- Next: continue only with safe, evidence-backed workflow and integration work. Keep the full SQLite/PHPUnit, formatter/static, frontend build, MySQL 8.4, migration rollback/reapply, security/dependency and browser/device matrix for the final phase.
