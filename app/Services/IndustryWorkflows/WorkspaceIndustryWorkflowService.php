@@ -1171,12 +1171,6 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
-            if (! in_array($policy->status, ['active', 'renewed'], true)) {
-                throw ValidationException::withMessages([
-                    'details.policy_reference' => 'پرونده خسارت فقط به بیمه‌نامه صادرشده و فعال متصل می‌شود.',
-                ]);
-            }
-
             $policyDetails = $policy->details ?? [];
             $reportedOn = CarbonImmutable::parse((string) ($details['reported_on'] ?? ''))->startOfDay();
             $effectiveDate = CarbonImmutable::parse((string) ($policyDetails['effective_date'] ?? ''))->startOfDay();
