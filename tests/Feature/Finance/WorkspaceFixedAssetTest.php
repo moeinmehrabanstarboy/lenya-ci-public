@@ -435,7 +435,7 @@ class WorkspaceFixedAssetTest extends TestCase
 
         $firstData = $this->assetData($branch);
         $firstData['asset_code'] = 'ASSET-STOCKTAKE-001';
-        $firstData['name'] = 'رایانه ثبت‌شده اول';
+        $firstData['name'] = '=2+2';
         $first = $service->create($workspace, $owner, $firstData);
 
         $secondData = $this->assetData($branch);
@@ -484,7 +484,7 @@ class WorkspaceFixedAssetTest extends TestCase
             'result' => 'found',
             'observed_condition' => 'good',
             'observed_location' => 'اتاق تجهیزات، طبقه دوم',
-            'notes' => 'دارایی با کد و سریال ثبت‌شده مشاهده شد.',
+            'notes' => '=1+1',
             'idempotency_key' => 'fixed-stocktake-found-item-0001',
         ];
         $countedFirst = $service->recordStocktakeItem(
@@ -619,6 +619,21 @@ class WorkspaceFixedAssetTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('stocktake_id', $stocktake->getKey())
             ->count());
+
+        $export = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.fixed-assets.stocktakes.export', [
+                'workspace' => $workspace->getKey(),
+                'stocktake' => $stocktake->getKey(),
+            ]));
+
+        $export->assertOk();
+        $this->assertSame('private, no-store', $export->headers->get('Cache-Control'));
+        $this->assertStringContainsString('text/csv', (string) $export->headers->get('Content-Type'));
+        $csv = $export->streamedContent();
+        $this->assertStringContainsString("'=2+2", $csv);
+        $this->assertStringContainsString("'=1+1", $csv);
+        $this->assertStringNotContainsString('2500.0000', $csv);
     }
 
     private function businessWorkspace(): array
