@@ -65,14 +65,23 @@ void test('appearance page and theme controls are Persian, RTL and expose the se
         "'appearance.dark': 'تاریک'",
         "'appearance.system': 'پیروی از سیستم'",
     ]) {
-        assert.ok(localeDictionary.includes(copy), `Missing Persian locale copy: ${copy}`);
+        assert.ok(
+            localeDictionary.includes(copy),
+            `Missing Persian locale copy: ${copy}`,
+        );
     }
 
     assert.match(appearanceTabs, /normalizeLocale\(pageProps\.locale\)/);
     assert.match(appearanceTabs, /role="group"/);
-    assert.match(appearanceTabs, /aria-label=\{translate\(locale, 'appearance\.displayMode'\)\}/);
+    assert.match(
+        appearanceTabs,
+        /aria-label=\{translate\(locale, 'appearance\.displayMode'\)\}/,
+    );
     assert.match(appearanceTabs, /aria-pressed=\{appearance === value\}/);
     assert.match(appearanceTabs, /type="button"/);
-    assert.match(appearanceTabs, /onClick=\{\(\) => updateAppearance\(value\)\}/);
+    assert.match(
+        appearanceTabs,
+        /onClick=\{\(\) => updateAppearance\(value\)\}/,
+    );
     assert.match(appearanceTabs, /aria-hidden="true"/);
 });

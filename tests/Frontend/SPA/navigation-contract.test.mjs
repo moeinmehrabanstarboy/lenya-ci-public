@@ -24,7 +24,9 @@ async function collectTypeScriptFiles(directory) {
 
 const readSource = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-const localeDictionary = await readSource('../../../resources/js/lib/locale.ts');
+const localeDictionary = await readSource(
+    '../../../resources/js/lib/locale.ts',
+);
 
 const [
     appContent,
@@ -396,8 +398,16 @@ void test('workspace status and command triggers keep valid accessible names in 
         workspaceNavigation,
         /aria-label=\{\s*collapsed\s*\?\s*translate\(locale,\s*'navigation\.commandSearch'\)\s*:\s*undefined\s*\}/,
     );
-    assert.ok(localeDictionary.includes("'navigation.selectedWorkspace': 'فضای کاری انتخاب‌شده'"));
-    assert.ok(localeDictionary.includes("'navigation.commandSearch': 'جست‌وجو و فرمان‌ها'"));
+    assert.ok(
+        localeDictionary.includes(
+            "'navigation.selectedWorkspace': 'فضای کاری انتخاب‌شده'",
+        ),
+    );
+    assert.ok(
+        localeDictionary.includes(
+            "'navigation.commandSearch': 'جست‌وجو و فرمان‌ها'",
+        ),
+    );
 });
 
 void test('mobile dock reuses authorized shortcuts and opens the shared command center', () => {
