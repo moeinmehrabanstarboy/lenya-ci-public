@@ -51,6 +51,24 @@ type ActivityItem = {
     occurred_at: string;
 };
 
+type FeatureUsageItem = {
+    feature_key: string;
+    label: string;
+    module: string;
+    uses: number;
+    first_used_at: string | null;
+    last_used_at: string | null;
+    status: 'used' | 'not_observed';
+};
+
+type UnknownFeatureItem = {
+    feature_key: string;
+    module: string | null;
+    uses: number;
+    first_used_at: string;
+    last_used_at: string;
+};
+
 type Props = {
     data: {
         user: {
@@ -70,6 +88,18 @@ type Props = {
         subscriptions: Subscription[];
         workspaces: Workspace[];
         recent_activity: ActivityItem[];
+        analytics_consent: boolean;
+        feature_usage_status: 'partial' | 'consent_required';
+        feature_usage_summary: {
+            total_recorded_uses: number;
+            known_feature_uses: number;
+            observed_features: number;
+            catalog_features: number;
+            unregistered_features: number;
+            most_used_feature_key: string | null;
+        };
+        feature_usage: FeatureUsageItem[];
+        unknown_features: UnknownFeatureItem[];
     };
     generatedAt: string;
 };
@@ -381,6 +411,123 @@ export default function IntelligenceCustomerProfile({
                         )}
                     </section>
                 </div>
+
+                <section className="intelligence-panel">
+                    <div className="intelligence-panel-heading">
+                        <div>
+                            <span className="intelligence-kicker">
+                                FEATURE ADOPTION
+                            </span>
+                            <h3>استفاده از قابلیت‌ها در این حساب</h3>
+                        </div>
+                        <span className="intelligence-panel-caption">
+                            {data.analytics_consent
+                                ? number(data.feature_usage_summary.total_recorded_uses) +
+                                  ' استفاده ثبت‌شده'
+                                : 'تحلیل غیرفعال'}
+                        </span>
+                    </div>
+
+                    {!data.analytics_consent ? (
+                        <div className="intelligence-empty-inline">
+                            رضایت تحلیل تجربه برای این حساب فعال نیست؛ بنابراین داده‌ای
+                            برای ارزیابی میزان استفاده از قابلیت‌ها جمع‌آوری نشده است.
+                        </div>
+                    ) : (
+                        <>
+                            <div className="intelligence-feature-summary">
+                                <article>
+                                    <strong>
+                                        {number(data.feature_usage_summary.observed_features)}
+                                    </strong>
+                                    <span>قابلیت دارای رویداد</span>
+                                </article>
+                                <article>
+                                    <strong>
+                                        {number(data.feature_usage_summary.catalog_features)}
+                                    </strong>
+                                    <span>قابلیت تحت ردیابی</span>
+                                </article>
+                                <article>
+                                    <strong>
+                                        {number(data.feature_usage_summary.unregistered_features)}
+                                    </strong>
+                                    <span>کلید خارج از کاتالوگ</span>
+                                </article>
+                            </div>
+
+                            <p className="intelligence-inline-note">
+                                این گزارش فقط رویدادهای ساختاریافته‌ای را نشان می‌دهد که
+                                با رضایت کاربر ثبت شده‌اند. «ثبت نشدن» به معنی اثبات
+                                استفاده نکردن نیست؛ پوشش ردیابی هنوز کامل نیست.
+                            </p>
+
+                            <div className="intelligence-table-wrap mt-3">
+                                <table className="intelligence-table">
+                                    <thead>
+                                        <tr>
+                                            <th>قابلیت</th>
+                                            <th>بخش</th>
+                                            <th>تعداد استفاده</th>
+                                            <th>آخرین استفاده</th>
+                                            <th>وضعیت داده</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {data.feature_usage.map((feature) => (
+                                            <tr key={feature.feature_key}>
+                                                <td>
+                                                    <strong>{feature.label}</strong>
+                                                    <span dir="ltr">
+                                                        {feature.feature_key}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    {moduleLabels[feature.module] ??
+                                                        feature.module}
+                                                </td>
+                                                <td>{number(feature.uses)}</td>
+                                                <td>
+                                                    {feature.last_used_at
+                                                        ? formatPersianDateTime(
+                                                              feature.last_used_at,
+                                                          )
+                                                        : '—'}
+                                                </td>
+                                                <td>
+                                                    <span className="intelligence-profile-state">
+                                                        {feature.status === 'used'
+                                                            ? 'استفاده ثبت شده'
+                                                            : 'رویدادی ثبت نشده'}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {data.unknown_features.length > 0 ? (
+                                <div className="intelligence-feature-unknown">
+                                    <strong>کلیدهای ثبت‌شده خارج از کاتالوگ</strong>
+                                    <ul>
+                                        {data.unknown_features.map((feature) => (
+                                            <li key={feature.feature_key}>
+                                                <code>{feature.feature_key}</code>
+                                                <span>
+                                                    {number(feature.uses)} بار · آخرین بار:{' '}
+                                                    {formatPersianDateTime(
+                                                        feature.last_used_at,
+                                                    )}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            ) : null}
+                        </>
+                    )}
+                </section>
 
                 <section className="intelligence-panel">
                     <div className="intelligence-panel-heading">
