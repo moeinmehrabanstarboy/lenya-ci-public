@@ -597,6 +597,45 @@ final class DataExchangeWorkflowTest extends TestCase
             'created_at' => now(),
         ]);
 
+        DB::table('operations_inventory_movements')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'warehouse_id' => $allowedWarehouseId,
+                'product_id' => $lotProductId,
+                'type' => 'sale',
+                'reason' => 'PRIVATE-MOVEMENT-REASON-SHOULD-NOT-EXPORT',
+                'quantity' => '-1.0000',
+                'reference_type' => 'sale_order',
+                'reference_id' => 10,
+                'unit_cost' => '999999.0000',
+                'total_cost' => '999999.0000',
+                'valuation_currency' => 'IRR',
+                'idempotency_key' => 'traceability-export-movement-a-0001',
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'warehouse_id' => $otherWarehouseId,
+                'product_id' => $foreignProductId,
+                'type' => 'purchase_receipt',
+                'reason' => 'PRIVATE-OTHER-BRANCH-MOVEMENT',
+                'quantity' => '6.0000',
+                'reference_type' => 'purchase_receipt',
+                'reference_id' => 11,
+                'unit_cost' => '777777.0000',
+                'total_cost' => '777777.0000',
+                'valuation_currency' => 'IRR',
+                'idempotency_key' => 'traceability-export-movement-b-0001',
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
         $exports = app(DataExportService::class);
         $catalog = $exports->resourceCatalog();
         $this->assertSame('operations.view', $catalog['inventory_traceability']['permission']);
@@ -629,6 +668,30 @@ final class DataExchangeWorkflowTest extends TestCase
             'id' => $serialUnitId,
             'serial_number' => 'SERIAL-EXPORT-A-001',
         ]);
+
+        $this->assertSame('operations.view', $catalog['inventory_movements']['permission']);
+        $movementExportId = $exports->create(
+            $workspaceId,
+            $staff,
+            'inventory_movements',
+            'csv',
+            ['branch_id' => (int) $allowedBranch->getKey()],
+            [],
+            'inventory-movements-export-branch-scope-0001',
+        );
+        $exports->build($movementExportId);
+
+        $movementExport = DB::table('data_exports')->where('id', $movementExportId)->firstOrFail();
+        $this->assertSame('completed', $movementExport->status);
+        $this->assertSame(1, (int) $movementExport->rows_exported);
+        $movementCsv = Storage::disk('local')->get($movementExport->file_path);
+        $this->assertStringContainsString('TRACE-LOT-A', $movementCsv);
+        $this->assertStringContainsString('-1.0000', $movementCsv);
+        $this->assertStringContainsString('sale_order', $movementCsv);
+        $this->assertStringNotContainsString('TRACE-LOT-B', $movementCsv);
+        $this->assertStringNotContainsString('PRIVATE-MOVEMENT-REASON', $movementCsv);
+        $this->assertStringNotContainsString('999999.0000', $movementCsv);
+        $this->assertStringNotContainsString('IRR', $movementCsv);
     }
 
     public function test_stale_export_processing_claim_is_recovered_to_the_queue(): void
