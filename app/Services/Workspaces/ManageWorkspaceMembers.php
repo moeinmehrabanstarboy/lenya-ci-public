@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -87,6 +88,15 @@ class ManageWorkspaceMembers
                     ],
                 );
 
+                app(RecordPlatformIntelligenceEvent::class)->record(
+                    eventName: 'feature.used',
+                    userId: (int) $actor->getKey(),
+                    tenantId: (int) $tenant->getKey(),
+                    workspaceId: (int) $lockedWorkspace->getKey(),
+                    module: 'workspace',
+                    properties: ['feature_key' => 'workspace.member.add'],
+                );
+
                 return;
             }
 
@@ -103,6 +113,15 @@ class ManageWorkspaceMembers
                 'workspace.member.added',
                 (int) $member->getKey(),
                 ['role' => $role, 'status' => 'active'],
+            );
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: 'workspace',
+                properties: ['feature_key' => 'workspace.member.add'],
             );
         });
     }
@@ -191,6 +210,15 @@ class ManageWorkspaceMembers
                 (int) $member->getKey(),
                 ['before' => $before, 'after' => $after],
             );
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: 'workspace',
+                properties: ['feature_key' => 'workspace.member.update'],
+            );
         });
     }
 
@@ -232,6 +260,15 @@ class ManageWorkspaceMembers
                 'workspace.member.removed',
                 (int) $member->getKey(),
                 ['role' => $membership->role, 'status' => $membership->status],
+            );
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: 'workspace',
+                properties: ['feature_key' => 'workspace.member.remove'],
             );
         });
     }
