@@ -5576,7 +5576,8 @@ class SharedOperationsService
         string $filePath,
         string $format,
         string $clientKey,
-    ): int {
+        bool $previewOnly = false,
+    ): int|array {
         if (! in_array($format, ['csv', 'xlsx'], true) || ! is_file($filePath) || ! is_readable($filePath)) {
             throw ValidationException::withMessages(['file' => 'فایل شمارش قابل خواندن نیست یا قالب آن پشتیبانی نمی‌شود.']);
         }
@@ -5702,7 +5703,7 @@ class SharedOperationsService
             'file_hash' => $fileHash,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
-        return DB::transaction(function () use ($workspaceId, $sessionId, $actor, $clientKey, $rowsByProduct, $fileHash, $requestHash): int {
+        return DB::transaction(function () use ($workspaceId, $sessionId, $actor, $clientKey, $rowsByProduct, $fileHash, $requestHash, $previewOnly): int|array {
             $tenant = $this->currentTenant->require();
             $preSession = DB::table('operations_stocktake_sessions')
                 ->where('tenant_id', $tenant->getKey())
@@ -5746,7 +5747,17 @@ class SharedOperationsService
                     ]);
                 }
 
-                return (int) ($payload['count'] ?? 0);
+                $importedCount = (int) ($payload['count'] ?? 0);
+
+                return $previewOnly
+                    ? [
+                        'roundNumber' => (int) ($payload['round_number'] ?? $session->active_round),
+                        'count' => $importedCount,
+                        'items' => [],
+                        'truncated' => false,
+                        'alreadyImported' => true,
+                    ]
+                    : $importedCount;
             }
 
             if ($session->status !== 'counting') {
@@ -5814,7 +5825,7 @@ class SharedOperationsService
                     if ($field !== 'sku' && $field !== 'product_name' && $field !== 'unit_name' && $field !== 'unit_symbol') {
                         continue;
                     }
-                    if ($check['actual'] !== '' && $check['actual'] !== $check['expected']) {
+                    if (isset($headerIndex[$field]) && $check['actual'] !== $check['expected']) {
                         throw ValidationException::withMessages([
                             'file' => 'اطلاعات شناسه کالا در ردیف '.$row['row_number'].' با snapshot جلسه مطابقت ندارد.',
                         ]);
@@ -5841,6 +5852,7 @@ class SharedOperationsService
 
             $now = now();
             $countRows = [];
+            $previewItems = [];
             foreach ($pendingItems as $item) {
                 $row = $rowsByProduct[(int) $item->product_id];
                 $product = $products->get((int) $item->product_id);
@@ -5861,6 +5873,17 @@ class SharedOperationsService
                     'actor_id' => (int) $actor->getKey(),
                 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
+                $previewItems[] = [
+                    'productId' => (int) $item->product_id,
+                    'sku' => (string) ($item->sku_snapshot ?? ''),
+                    'productName' => (string) $item->product_name_snapshot,
+                    'unitName' => (string) ($item->unit_name_snapshot ?? ''),
+                    'unitSymbol' => (string) ($item->unit_symbol_snapshot ?? ''),
+                    'enteredQuantity' => $row['quantity'],
+                    'stockQuantity' => $conversion['quantity'],
+                    'note' => $row['note'],
+                ];
+
                 $countRows[] = [
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
@@ -5878,6 +5901,16 @@ class SharedOperationsService
                     'counted_at' => $now,
                     'created_at' => $now,
                     'updated_at' => $now,
+                ];
+            }
+
+            if ($previewOnly) {
+                return [
+                    'roundNumber' => (int) $session->active_round,
+                    'count' => count($countRows),
+                    'items' => array_slice($previewItems, 0, 20),
+                    'truncated' => count($previewItems) > 20,
+                    'alreadyImported' => false,
                 ];
             }
 

@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useEffect, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -41,6 +41,23 @@ type Event = {
     createdAt: string;
     actorName: string;
 };
+type ImportPreview = {
+    roundNumber: number;
+    count: number;
+    items: {
+        productId: number;
+        sku: string;
+        productName: string;
+        unitName: string;
+        unitSymbol: string;
+        enteredQuantity: string;
+        stockQuantity: string;
+        note: string | null;
+    }[];
+    truncated: boolean;
+    alreadyImported: boolean;
+};
+
 type Props = {
     workspace: { id: number; name: string; currency: string; timezone: string };
     session: {
@@ -68,6 +85,7 @@ type Props = {
     };
     events: Event[];
     canManage: boolean;
+    importPreview?: ImportPreview | null;
 };
 
 function keyFor(prefix: string): string {
@@ -250,13 +268,14 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
     );
 }
 
-export default function StagedStocktakeShow({ workspace, session, items, events, canManage }: Props) {
+export default function StagedStocktakeShow({ workspace, session, items, events, canManage, importPreview }: Props) {
     const roundForm = useForm({ revision: session.revision });
     const cancelForm = useForm({ reason: '' });
     const importForm = useForm({
         file: null as File | null,
         idempotency_key: keyFor('stocktake.import.' + session.id),
     });
+    const [previewReady, setPreviewReady] = useState(false);
     useEffect(() => {
         roundForm.setData('revision', session.revision);
     }, [session.revision]);
@@ -284,13 +303,26 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
         cancelForm.post('/workspaces/' + workspace.id + '/operations/inventory/stocktakes/staged/' + session.id + '/cancel', { preserveScroll: true });
     }
 
-    function importCounts(event: FormEvent<HTMLFormElement>) {
+    function previewCounts(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!canManage || importForm.processing || !importForm.data.file) return;
+        setPreviewReady(false);
+        importForm.post('/workspaces/' + workspace.id + '/operations/inventory/stocktakes/staged/' + session.id + '/counts/preview', {
+            forceFormData: true,
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => setPreviewReady(true),
+        });
+    }
+
+    function confirmImport() {
+        if (!canManage || importForm.processing || !importForm.data.file || !previewReady || !importPreview || importPreview.alreadyImported) return;
         importForm.post('/workspaces/' + workspace.id + '/operations/inventory/stocktakes/staged/' + session.id + '/counts/import', {
             forceFormData: true,
             preserveScroll: true,
+            preserveState: true,
             onSuccess: () => {
+                setPreviewReady(false);
                 importForm.setData('file', null);
                 importForm.setData('idempotency_key', keyFor('stocktake.import.' + session.id));
             },
@@ -359,22 +391,66 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
                                     دریافت قالب دور {session.activeRound}
                                 </a>
                             </div>
-                            <form onSubmit={importCounts} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                            <form onSubmit={previewCounts} className="flex flex-col gap-3 sm:flex-row sm:items-end">
                                 <div className="min-w-0 flex-1 space-y-1.5">
                                     <Label htmlFor="staged-stocktake-import-file">فایل CSV یا XLSX</Label>
                                     <Input
                                         id="staged-stocktake-import-file"
                                         type="file"
                                         accept=".csv,.txt,.xlsx"
-                                        onChange={(event) => importForm.setData('file', event.target.files?.[0] ?? null)}
+                                        onChange={(event) => {
+                                            importForm.setData('file', event.target.files?.[0] ?? null);
+                                            setPreviewReady(false);
+                                        }}
                                         disabled={importForm.processing}
                                     />
                                     <InputError message={importForm.errors.file} />
                                 </div>
                                 <Button type="submit" variant="outline" disabled={importForm.processing || !importForm.data.file}>
-                                    {importForm.processing ? 'در حال بررسی و ورود...' : 'اعتبارسنجی و ورود شمارش'}
+                                    {importForm.processing ? 'در حال اعتبارسنجی...' : 'پیش‌نمایش و اعتبارسنجی فایل'}
                                 </Button>
                             </form>
+                            {previewReady && importPreview && (
+                                <div className="space-y-3 rounded-xl border bg-background p-3" aria-live="polite">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <p className="font-semibold">
+                                                {importPreview.alreadyImported
+                                                    ? 'این فایل قبلاً در همین دور ثبت شده است.'
+                                                    : 'فایل آماده تأیید نهایی است.'}
+                                            </p>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                دور {importPreview.roundNumber} · {importPreview.count.toLocaleString('fa-IR')} قلم معتبر
+                                            </p>
+                                        </div>
+                                        {!importPreview.alreadyImported && (
+                                            <Button type="button" onClick={confirmImport} disabled={importForm.processing}>
+                                                {importForm.processing ? 'در حال ثبت...' : 'تأیید و ثبت شمارش‌ها'}
+                                            </Button>
+                                        )}
+                                    </div>
+                                    {importPreview.items.length > 0 && (
+                                        <div className="space-y-2">
+                                            {importPreview.items.map((row) => (
+                                                <div key={row.productId} className="grid gap-1 rounded-lg bg-muted/40 p-3 text-xs sm:grid-cols-[1.4fr_1fr_1fr]">
+                                                    <div>
+                                                        <p className="font-medium">{row.productName}</p>
+                                                        <p className="mt-1 font-mono text-muted-foreground" dir="ltr">{row.sku || '—'}</p>
+                                                    </div>
+                                                    <p>ورودی: <strong className="font-mono" dir="ltr">{row.enteredQuantity}</strong> {row.unitSymbol || row.unitName}</p>
+                                                    <p>مقدار واحد پایه: <strong className="font-mono" dir="ltr">{row.stockQuantity}</strong> {row.unitSymbol || row.unitName}</p>
+                                                </div>
+                                            ))}
+                                            {importPreview.truncated && (
+                                                <p className="text-xs text-muted-foreground">برای کوتاه ماندن پیش‌نمایش، فقط ۲۰ قلم نخست نمایش داده شده‌اند؛ اعتبارسنجی شامل تمام اقلام است.</p>
+                                            )}
+                                        </div>
+                                    )}
+                                    <p className="text-[11px] leading-5 text-muted-foreground">
+                                        پیش‌نمایش هیچ رکورد شمارش یا تغییر موجودی ایجاد نمی‌کند. پس از تأیید، سرور فایل را دوباره از ابتدا بررسی می‌کند.
+                                    </p>
+                                </div>
+                            )}
                             <p className="text-[11px] leading-5 text-muted-foreground">
                                 ورود فقط وقتی انجام می‌شود که شناسه‌ها یکتا باشند و فایل دقیقاً همه اقلام شمارش‌نشده این دور را داشته باشد. هر خطا کل ورود را متوقف می‌کند.
                             </p>

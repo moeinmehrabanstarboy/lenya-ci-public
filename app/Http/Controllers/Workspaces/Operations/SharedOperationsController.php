@@ -433,6 +433,39 @@ class SharedOperationsController extends Controller
         return back()->with('success', $count.' قلم در دور فعال وارد شد؛ موجودی تا نهایی‌سازی مدیر تغییر نمی‌کند.');
     }
 
+    public function previewStagedStocktakeCounts(Request $request, int $workspace, int $session): RedirectResponse
+    {
+        $data = $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:10240'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $file = $request->file('file');
+        $filePath = $file?->getRealPath();
+
+        if (! is_string($filePath) || $filePath === '') {
+            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                'file' => 'مسیر موقت فایل شمارش در دسترس نیست.',
+            ]);
+        }
+
+        $format = strtolower((string) $file->getClientOriginalExtension()) === 'xlsx' ? 'xlsx' : 'csv';
+        $preview = $this->operations->importStagedStocktakeCounts(
+            $workspace,
+            $session,
+            $request->user(),
+            $filePath,
+            $format,
+            $data['idempotency_key'],
+            true,
+        );
+
+        if (! is_array($preview)) {
+            throw new \\LogicException('Stocktake preview did not return a preview result.');
+        }
+
+        return back()->with('staged_stocktake_import_preview', $preview);
+    }
+
     public function stagedStocktakes(Request $request, int $workspace): Response
     {
         return Inertia::render(
@@ -443,10 +476,10 @@ class SharedOperationsController extends Controller
 
     public function showStagedStocktake(Request $request, int $workspace, int $session): Response
     {
-        return Inertia::render(
-            'workspaces/operations/stocktakes/show',
-            $this->operations->stagedStocktakeShowData($workspace, $session, $request->user()),
-        );
+        $data = $this->operations->stagedStocktakeShowData($workspace, $session, $request->user());
+        $data['importPreview'] = $request->session()->get('staged_stocktake_import_preview');
+
+        return Inertia::render('workspaces/operations/stocktakes/show', $data);
     }
 
     public function storeStagedStocktake(Request $request, int $workspace): RedirectResponse
