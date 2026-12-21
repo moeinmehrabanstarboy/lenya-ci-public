@@ -401,6 +401,38 @@ final class WorkflowSequenceLifecycleTest extends TestCase
     }
 
 
+
+    public function test_workflow_sequence_tool_is_hidden_when_tenant_membership_is_suspended(): void
+    {
+        [$tenant, $workspace, $context] = $this->createBusinessContext();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $context['user']->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertSame(
+            [],
+            app(\App\Ai\Actions\Providers\WorkflowSequenceToolProvider::class)->definitions($context),
+        );
+    }
+
+    public function test_workflow_sequence_tool_is_hidden_for_a_stale_disabled_user_context(): void
+    {
+        [$tenant, $workspace, $context] = $this->createBusinessContext();
+        $staleOwner = User::query()->findOrFail($context['user']->getKey());
+        $context['user'] = $staleOwner;
+
+        DB::table('users')
+            ->where('id', $staleOwner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertSame(
+            [],
+            app(\App\Ai\Actions\Providers\WorkflowSequenceToolProvider::class)->definitions($context),
+        );
+    }
+
     /** @return array{steps: list<array<string, mixed>>} */
     private function dependentProjectPlan(): array
     {
