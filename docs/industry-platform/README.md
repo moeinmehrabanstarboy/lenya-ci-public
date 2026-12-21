@@ -185,4 +185,4 @@ The inventory workspace now supports independent stock holds for active products
 
 ### Rental reporting coverage — V1
 
-Rental V1 includes printable contracts and scoped CSV exports for contracts, utilization and maintenance/inspection history. Maintenance exports omit free-text notes, customer fields and financial values. Customer-facing booking and legal electronic-signature flows remain pending approved identity, consent, legal and payment requirements.
+Rental V1 includes printable contracts and scoped CSV exports for contracts, utilization, maintenance/inspection history, overdue contracts and active returns due within seven local calendar days. Operational exports omit customer fields, free-text notes and financial values. Customer-facing booking and legal electronic-signature flows remain pending approved identity, consent, legal and payment requirements.
