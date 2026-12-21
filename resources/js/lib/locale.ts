@@ -286,7 +286,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.validation.email': 'لطفاً یک نشانی ایمیل معتبر وارد کنید.',
         'forms.validation.phone': 'شماره تلفن واردشده معتبر نیست.',
         'forms.validation.number': 'مقدار {field} باید یک عدد معتبر باشد.',
-        'forms.validation.decimal': '{field} باید حداکثر {maxIntegerDigits} رقم صحیح و {decimalPlaces} رقم اعشار داشته باشد.'
+        'forms.validation.decimal': '{field} باید حداکثر {maxIntegerDigits} رقم صحیح و {decimalPlaces} رقم اعشار داشته باشد.',
         'forms.validation.date': 'تاریخ واردشده برای {field} معتبر نیست.',
         'forms.validation.minLength': '{field} باید حداقل {min} نویسه داشته باشد.',
         'forms.validation.maxLength': '{field} نباید بیشتر از {max} نویسه باشد.',
@@ -1865,7 +1865,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.validation.email': 'Enter a valid email address.',
         'forms.validation.phone': 'Enter a valid phone number.',
         'forms.validation.number': '{field} must be a valid number.',
-        'forms.validation.decimal': '{field} must have at most {maxIntegerDigits} integer digits and {decimalPlaces} decimal places.'
+        'forms.validation.decimal': '{field} must have at most {maxIntegerDigits} integer digits and {decimalPlaces} decimal places.',
         'forms.validation.date': 'Enter a valid date for {field}.',
         'forms.validation.minLength': '{field} must contain at least {min} characters.',
         'forms.validation.maxLength': '{field} must contain no more than {max} characters.',
@@ -3512,7 +3512,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.validation.email': '请输入有效的电子邮箱地址。',
         'forms.validation.phone': '请输入有效的电话号码。',
         'forms.validation.number': '{field}必须是有效数字。',
-        'forms.validation.decimal': '{field}最多可包含 {maxIntegerDigits} 位整数和 {decimalPlaces} 位小数。'
+        'forms.validation.decimal': '{field}最多可包含 {maxIntegerDigits} 位整数和 {decimalPlaces} 位小数。',
         'forms.validation.date': '请输入有效的{field}日期。',
         'forms.validation.minLength': '{field}至少需要 {min} 个字符。',
         'forms.validation.maxLength': '{field}不能超过 {max} 个字符。',
@@ -4974,7 +4974,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.validation.email': 'Saisissez une adresse e-mail valide.',
         'forms.validation.phone': 'Saisissez un numéro de téléphone valide.',
         'forms.validation.number': '{field} doit être un nombre valide.',
-        'forms.validation.decimal': '{field} doit comporter au maximum {maxIntegerDigits} chiffres entiers et {decimalPlaces} décimales.'
+        'forms.validation.decimal': '{field} doit comporter au maximum {maxIntegerDigits} chiffres entiers et {decimalPlaces} décimales.',
         'forms.validation.date': 'Saisissez une date valide pour {field}.',
         'forms.validation.minLength': '{field} doit contenir au moins {min} caractères.',
         'forms.validation.maxLength': '{field} ne doit pas dépasser {max} caractères.',
@@ -6689,7 +6689,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'forms.validation.email': 'Введите корректный адрес электронной почты.',
         'forms.validation.phone': 'Введите корректный номер телефона.',
         'forms.validation.number': 'Поле «{field}» должно содержать корректное число.',
-        'forms.validation.decimal': 'Поле «{field}» должно содержать не более {maxIntegerDigits} цифр до запятой и {decimalPlaces} знаков после запятой.'
+        'forms.validation.decimal': 'Поле «{field}» должно содержать не более {maxIntegerDigits} цифр до запятой и {decimalPlaces} знаков после запятой.',
         'forms.validation.date': 'Введите корректную дату для поля «{field}».',
         'forms.validation.minLength': 'Поле «{field}» должно содержать не менее {min} символов.',
         'forms.validation.maxLength': 'Поле «{field}» должно содержать не более {max} символов.',
