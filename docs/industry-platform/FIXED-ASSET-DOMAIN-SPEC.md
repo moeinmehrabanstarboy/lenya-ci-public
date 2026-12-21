@@ -192,3 +192,13 @@ All mutations should use throttles and server-side authorization. Routes are par
 - An authorized branch member may export the session snapshot and count findings to a private, no-store CSV.
 - Export contains registered identity/status snapshots and physical count evidence only; it excludes financial carrying values, depreciation and ledger data.
 - Text fields are escaped against spreadsheet formula injection. The stream is branch- and Workspace-scoped and does not cache publicly.
+
+
+## Stocktake discrepancy review and closeout
+
+- Missing assets and found assets observed in damaged/maintenance condition are flagged `open` for management review.
+- An authorized branch manager records one of: asset located; transfer reference recorded; maintenance reference recorded; disposal documentation recorded; no change required.
+- A narrative note is always required. Transfer, maintenance and disposal-documentation actions also require a reference.
+- Each resolution is revision controlled, idempotent and appended to the immutable stocktake event history with actor/time.
+- Resolution is evidence only. It must not move the asset, change status, create a disposal, post a journal, adjust carrying value or change inventory by itself.
+- The session cannot be completed until every snapshotted item is counted and every open discrepancy is resolved.

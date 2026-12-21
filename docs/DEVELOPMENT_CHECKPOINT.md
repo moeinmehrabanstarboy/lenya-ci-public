@@ -2625,3 +2625,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Registered all physical fixed-asset verification and stocktake routes in Finance contributions. Industry Pack manifests are now version 1.4.0.
 - Tests, formatter, static analysis, dependency/security audit, migration rollback, frontend build and browser/WAMP acceptance remain deferred until the end of the development phase. No passing status is claimed.
 - Work remains only on `feature/lenya-industry-pack-platform`; no merge, rebase or cherry-pick.
+
+
+## Fixed-asset discrepancy resolution and stocktake completion control — 2026-12-21
+
+- Added a management resolution workflow for missing/damaged/maintenance findings in stocktake items. Decisions record action, note, optional/required evidence reference, actor and time.
+- Session completion is blocked while any item remains uncounted or a discrepancy remains open.
+- Resolution never changes the underlying asset status, location, book value, stock quantity or ledger. Disposal documentation remains a reference-only record.
+- Extended stocktake CSV with discrepancy resolution data and registered the resolution endpoint in Finance pack contributions. Pack manifest is version 1.6.0.
+- Validation and browser/WAMP acceptance remain deferred to the final phase; no test result is claimed.
+- Only `feature/lenya-industry-pack-platform` is modified. No merge or branch integration.

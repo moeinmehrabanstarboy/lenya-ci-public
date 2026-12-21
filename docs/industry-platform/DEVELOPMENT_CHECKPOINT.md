@@ -1274,3 +1274,14 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - The export streams rows rather than loading the full session into memory, contains no acquisition costs, depreciation, ledger balances or customer details, and prefixes formula-like text to reduce spreadsheet formula injection.
 - Export access rechecks active Workspace and branch access; file response is private/no-store.
 - No tests, formatter, static analysis, dependency audit, database migrations or browser checks were run. All remain deferred to the final validation stage.
+
+
+## Fixed-asset stocktake discrepancy resolution — 2026-12-21
+
+- Each stocktake item is marked for review when the result is missing or the observed condition is damaged/maintenance. A recount resets the current resolution state while preserving prior session events.
+- Added revision-controlled, idempotent management resolution actions: asset located, transfer reference recorded, maintenance reference recorded, disposal documentation recorded, or no change required.
+- Documented transfer/maintenance/disposal actions require an evidence reference. Every resolution is appended to immutable session events and records the resolving actor/time.
+- The underlying FixedAsset status, branch assignment, acquisition value and ledger are not changed by resolution. A "disposal documentation recorded" action is an evidence note only, not a disposal posting.
+- Session completion is now blocked until every item is counted and every open discrepancy is resolved. CSV export includes current resolution action/reference/note and attribution.
+- Registered the item-resolution route in the Finance Industry Pack allow-list; trusted manifest version advanced to 1.6.0.
+- No tests, migrations, formatter, static analysis, dependency audit or browser checks were run. All remain deferred until the final phase.

@@ -119,3 +119,14 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 
 
 - Stocktake CSV export revalidates tenant/Workspace/branch access, streams the session snapshot, excludes financial/customer fields and hardens formula-like text.
+
+
+## Stocktake discrepancy review acceptance
+
+- Missing and damaged/maintenance findings become open management discrepancies.
+- Only authorized actors with stocktake management permission and branch access may resolve them.
+- Every action requires an explanatory note; transfer/maintenance/disposal-documentation actions require a reference.
+- Resolution requires optimistic revision and payload-bound idempotency; repeated same-key same-payload submission is harmless and mismatched payload is rejected.
+- Resolution events are append-only and tied to the correct session/tenant/Workspace.
+- A resolved "disposal documentation" does not dispose the underlying asset or change any ledger.
+- Session completion remains rejected if any item is pending count or has open resolution status.

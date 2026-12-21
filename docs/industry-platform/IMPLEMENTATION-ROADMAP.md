@@ -162,3 +162,14 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Exclude financial values and customer data; harden text cells against spreadsheet formula injection.
 - [ ] Add management review and separately authorized discrepancy-resolution workflow; never auto-write off missing assets.
 - [ ] Run exact-head validation only in the final quality stage.
+
+
+## Stocktake discrepancy resolution — 2026-12-21
+
+- [x] Flag missing and damaged/maintenance findings for management review.
+- [x] Record resolution action, evidence reference, explanatory note, reviewer and timestamp with revision/idempotency and immutable session event.
+- [x] Require documented references for transfer, maintenance or disposal-documentation actions.
+- [x] Block session completion until every item is counted and all open discrepancies are resolved.
+- [x] Include resolution status/action/reference/note and attribution in the stocktake CSV export.
+- [x] Register the resolution route in Finance pack contributions; bump pack version to 1.6.0.
+- [ ] Execute exact-head tests, schema rollback/reapply and full DB parity in the final validation stage.
