@@ -3,6 +3,8 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\User;
+use App\Services\UserPreferences\UserPreferenceService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -82,6 +84,40 @@ class UserPreferenceTest extends TestCase
             'user_id' => $secondUser->getKey(),
             'preference_key' => 'palette',
         ]);
+    }
+
+
+    public function test_disabled_account_cannot_read_preferences_through_a_stale_user_model(): void
+    {
+        $user = User::factory()->create();
+        $staleUser = User::query()->findOrFail($user->getKey());
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(UserPreferenceService::class)->forUser($staleUser);
+    }
+
+    public function test_disabled_account_cannot_write_preferences_through_a_stale_user_model(): void
+    {
+        $user = User::factory()->create();
+        $staleUser = User::query()->findOrFail($user->getKey());
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            app(UserPreferenceService::class)->update($staleUser, ['palette' => 'blue']);
+            $this->fail('A disabled account must not update personal preferences.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('user_preferences', [
+                'user_id' => $user->getKey(),
+                'preference_key' => 'palette',
+            ]);
+        }
     }
 
     public function test_guests_cannot_update_palette_preferences(): void
