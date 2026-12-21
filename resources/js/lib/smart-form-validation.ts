@@ -1,0 +1,160 @@
+import { translate } from '@/lib/locale';
+
+export type SmartFormFieldRule = {
+    type?: 'string' | 'email' | 'phone' | 'number' | 'date';
+    required?: boolean;
+    integer?: boolean;
+    minLength?: number;
+    maxLength?: number;
+    min?: number;
+    max?: number;
+    afterOrEqual?: string;
+    equals?: string;
+};
+
+export type SmartFormSchema<T extends Record<string, unknown>> = Partial<
+    Record<keyof T, SmartFormFieldRule>
+>;
+
+export type SmartFormErrors<T extends Record<string, unknown>> = Partial<
+    Record<keyof T, string>
+>;
+
+function isEmpty(value: unknown): boolean {
+    return value === null || value === undefined ||
+        (typeof value === 'string' && value.trim() === '');
+}
+
+function formatRuleMessage(
+    locale: string,
+    key: string,
+    params: Record<string, string | number> = {},
+): string {
+    return translate(locale, 'forms.validation.' + key, params);
+}
+
+/**
+ * Shared client-side validation that mirrors common server rules.
+ * Server validation remains authoritative; this layer provides earlier,
+ * field-level feedback and never replaces authorization or backend checks.
+ */
+export function validateSmartForm<T extends Record<string, unknown>>(
+    values: T,
+    schema: SmartFormSchema<T>,
+    locale: string,
+    onlyField?: keyof T,
+): SmartFormErrors<T> {
+    const errors: SmartFormErrors<T> = {};
+    const fields = onlyField === undefined ? Object.keys(schema) : [String(onlyField)];
+
+    for (const rawField of fields) {
+        const field = rawField as keyof T;
+        const rule = schema[field];
+        if (!rule) continue;
+
+        const value = values[field];
+        const empty = isEmpty(value);
+        const label = String(field);
+
+        if (empty) {
+            if (rule.required) {
+                errors[field] = formatRuleMessage(locale, 'required', {
+                    field: label,
+                });
+            }
+
+            continue;
+        }
+
+        const text = String(value).trim();
+
+        if (rule.type === 'email' &&
+            !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text)) {
+            errors[field] = formatRuleMessage(locale, 'email', { field: label });
+            continue;
+        }
+
+        if (rule.type === 'phone' &&
+            (!/^[+\d][\d\s().-]*$/.test(text) ||
+                text.replace(/\D/g, '').length < 7 ||
+                text.replace(/\D/g, '').length > 15)) {
+            errors[field] = formatRuleMessage(locale, 'phone', { field: label });
+            continue;
+        }
+
+        if (rule.type === 'number') {
+            const numeric = Number(value);
+
+            if (!Number.isFinite(numeric) || (rule.integer && !Number.isInteger(numeric))) {
+                errors[field] = formatRuleMessage(locale, 'number', { field: label });
+                continue;
+            }
+
+            if (rule.min !== undefined && numeric < rule.min) {
+                errors[field] = formatRuleMessage(locale, 'min', {
+                    field: label,
+                    min: rule.min,
+                });
+                continue;
+            }
+
+            if (rule.max !== undefined && numeric > rule.max) {
+                errors[field] = formatRuleMessage(locale, 'max', {
+                    field: label,
+                    max: rule.max,
+                });
+                continue;
+            }
+        }
+
+        if (rule.type === 'date') {
+            const parsedDate = Date.parse(text);
+            if (!Number.isFinite(parsedDate)) {
+                errors[field] = formatRuleMessage(locale, 'date', { field: label });
+                continue;
+            }
+        }
+
+        if (rule.minLength !== undefined && text.length < rule.minLength) {
+            errors[field] = formatRuleMessage(locale, 'minLength', {
+                field: label,
+                min: rule.minLength,
+            });
+            continue;
+        }
+
+        if (rule.maxLength !== undefined && text.length > rule.maxLength) {
+            errors[field] = formatRuleMessage(locale, 'maxLength', {
+                field: label,
+                max: rule.maxLength,
+            });
+            continue;
+        }
+
+        if (rule.afterOrEqual) {
+            const otherValue = values[rule.afterOrEqual as keyof T];
+            if (
+                !isEmpty(otherValue) &&
+                Date.parse(text) < Date.parse(String(otherValue))
+            ) {
+                errors[field] = formatRuleMessage(locale, 'afterOrEqual', {
+                    field: label,
+                    other: rule.afterOrEqual,
+                });
+                continue;
+            }
+        }
+
+        if (rule.equals) {
+            const otherValue = values[rule.equals as keyof T];
+            if (String(value) !== String(otherValue)) {
+                errors[field] = formatRuleMessage(locale, 'matches', {
+                    field: label,
+                    other: rule.equals,
+                });
+            }
+        }
+    }
+
+    return errors;
+}
