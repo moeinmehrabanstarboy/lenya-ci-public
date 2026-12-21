@@ -1,5 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, ImagePlus, Save, Upload } from 'lucide-react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -95,6 +96,7 @@ export default function EditWorkspaceBrand({
         variant: 'primary',
         file: null,
     });
+    const [logoInputKey, setLogoInputKey] = useState(0);
 
     function submitBrand(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -129,14 +131,51 @@ export default function EditWorkspaceBrand({
 
     function submitLogo(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!canManage || logoForm.processing) return;
 
-        if (canManage && !logoForm.processing && logoForm.data.file) {
-            logoForm.post(`/workspaces/${workspace.id}/branding/assets`, {
-                forceFormData: true,
-                preserveScroll: true,
-                onSuccess: () => logoForm.setData('file', null),
+        const file = logoForm.data.file;
+        if (!file) {
+            logoForm.setError(
+                'file',
+                translate(locale, 'brand.upload.required'),
+            );
+            window.requestAnimationFrame(() => {
+                document.getElementById('logo-file')?.focus();
             });
+            return;
         }
+
+        const fileError =
+            file.size > 5_242_880
+                ? translate(locale, 'brand.upload.tooLarge')
+                : file.type &&
+                    !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
+                  ? translate(locale, 'brand.upload.invalidType')
+                  : null;
+
+        if (fileError) {
+            logoForm.setError('file', fileError);
+            window.requestAnimationFrame(() => {
+                document.getElementById('logo-file')?.focus();
+            });
+            return;
+        }
+
+        logoForm.clearErrors('file', 'variant');
+        logoForm.post(`/workspaces/${workspace.id}/branding/assets`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                logoForm.setData('file', null);
+                logoForm.clearErrors();
+                setLogoInputKey((current) => current + 1);
+            },
+            onError: () => {
+                window.requestAnimationFrame(() => {
+                    document.getElementById('logo-file')?.focus();
+                });
+            },
+        });
     }
 
     return (
@@ -383,7 +422,12 @@ export default function EditWorkspaceBrand({
                         })}
                     </div>
 
-                    <form onSubmit={submitLogo} className="mt-6">
+                    <form
+                        id="workspace-brand-logo-form"
+                        noValidate
+                        onSubmit={submitLogo}
+                        className="mt-6"
+                    >
                         <fieldset
                             disabled={!canManage}
                             className="grid gap-4 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end"
@@ -393,12 +437,19 @@ export default function EditWorkspaceBrand({
                                 <select
                                     id="variant"
                                     value={logoForm.data.variant}
-                                    onChange={(event) =>
+                                    onChange={(event) => {
                                         logoForm.setData(
                                             'variant',
-                                            event.target
-                                                .value as LogoForm['variant'],
-                                        )
+                                            event.target.value as LogoForm['variant'],
+                                        );
+                                        logoForm.clearErrors('variant');
+                                    }}
+                                    required
+                                    aria-invalid={Boolean(logoForm.errors.variant)}
+                                    aria-describedby={
+                                        logoForm.errors.variant
+                                            ? 'logo-variant-error'
+                                            : undefined
                                     }
                                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                                 >
@@ -411,7 +462,11 @@ export default function EditWorkspaceBrand({
                                         </option>
                                     ))}
                                 </select>
-                                <InputError message={logoForm.errors.variant} />
+                                <InputError
+                                    id="logo-variant-error"
+                                    role="alert"
+                                    message={logoForm.errors.variant}
+                                />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="logo-file">
@@ -419,25 +474,52 @@ export default function EditWorkspaceBrand({
                                     مگابایت)
                                 </Label>
                                 <Input
+                                    key={logoInputKey}
                                     id="logo-file"
                                     type="file"
                                     accept="image/jpeg,image/png,image/webp"
-                                    onChange={(event) =>
-                                        logoForm.setData(
-                                            'file',
-                                            event.target.files?.[0] ?? null,
-                                        )
-                                    }
+                                    required
+                                    onChange={(event) => {
+                                        const selectedFile =
+                                            event.target.files?.[0] ?? null;
+                                        logoForm.setData('file', selectedFile);
+                                        logoForm.clearErrors('file');
+
+                                        if (!selectedFile) return;
+
+                                        if (selectedFile.size > 5_242_880) {
+                                            logoForm.setError(
+                                                'file',
+                                                translate(locale, 'brand.upload.tooLarge'),
+                                            );
+                                        } else if (
+                                            selectedFile.type &&
+                                            !['image/jpeg', 'image/png', 'image/webp'].includes(selectedFile.type)
+                                        ) {
+                                            logoForm.setError(
+                                                'file',
+                                                translate(locale, 'brand.upload.invalidType'),
+                                            );
+                                        }
+                                    }}
                                     aria-invalid={Boolean(logoForm.errors.file)}
+                                    aria-describedby={
+                                        logoForm.errors.file
+                                            ? 'logo-file-error'
+                                            : undefined
+                                    }
                                 />
-                                <InputError message={logoForm.errors.file} />
+                                <InputError
+                                    id="logo-file-error"
+                                    role="alert"
+                                    message={logoForm.errors.file}
+                                />
                             </div>
                             <Button
                                 type="submit"
                                 disabled={
                                     !canManage ||
-                                    logoForm.processing ||
-                                    !logoForm.data.file
+                                    logoForm.processing
                                 }
                             >
                                 <Upload
