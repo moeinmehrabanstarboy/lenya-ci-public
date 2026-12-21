@@ -910,6 +910,8 @@ class WorkspaceRentalWorkflowTest extends TestCase
             'idempotency_key' => 'rental.privacy.contract.0001',
         ]);
 
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $owner->getKey(), 'viewer');
+
         DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -966,6 +968,8 @@ class WorkspaceRentalWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('name', 'مدیر عملیات اجاره')
             ->firstOrFail();
+
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $owner->getKey(), 'branch_manager');
 
         DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())

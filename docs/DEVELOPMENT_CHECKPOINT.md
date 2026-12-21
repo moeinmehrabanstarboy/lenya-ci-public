@@ -2556,3 +2556,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 
 - Removed the obsolete unguarded `maintenanceResource` implementation from the service. The single remaining serializer requires the `canManage` flag and nulls private notes/external references for roles without `rental.manage`.
 - This cleanup was identified by a final duplicate-method scan before accepting the security increment. Exact-SHA CI is pending; no passing result is claimed for the new head.
+
+
+## Branch-membership fixture correction — 2026-12-21
+
+- The SQLite run on `83f2ee658de25b6072f67c08ccbaea368e7ce87f` completed 1,574 tests / 18,504 assertions / 13 skipped, with only two 403 failures in the new Rental privacy/custom-role tests.
+- Root cause was in the test fixtures: after changing the Workspace role away from owner, the acting user had no active `branch_memberships` row. `FinancialAccountAuthorization::assertCanAccessBranch` correctly denies an unassigned non-owner/non-admin, so the 403s confirmed the branch isolation control was working.
+- Updated the view-only fixture to add a real `viewer` branch membership and the custom operational fixture to add a real `branch_manager` membership through `ManageBranchMembers` before changing Workspace roles. No production authorization code was weakened.
+- Security audit passed on this SHA; MySQL 8.4 run was still in progress when checked. New exact-SHA SQLite/MySQL/static/frontend verification is pending.
