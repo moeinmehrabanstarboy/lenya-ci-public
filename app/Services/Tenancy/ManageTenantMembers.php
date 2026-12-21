@@ -4,6 +4,7 @@ namespace App\Services\Tenancy;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -97,10 +98,14 @@ final class ManageTenantMembers
                     'updated_at' => now(),
                 ]);
 
-            $auditWorkspace = $tenant->personalWorkspace()->first();
+            $auditWorkspace = $tenant->personalWorkspace()->first()
+                ?? Workspace::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->orderBy('id')
+                    ->first();
 
             if (! $auditWorkspace) {
-                throw new \RuntimeException('The Tenant personal Workspace is required to audit membership changes.');
+                throw new \RuntimeException('A Workspace is required to record Tenant membership audit history.');
             }
 
             $this->auditEvents->execute(
