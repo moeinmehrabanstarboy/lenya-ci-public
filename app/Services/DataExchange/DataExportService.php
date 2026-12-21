@@ -65,7 +65,7 @@ final class DataExportService
         $this->permissions->assert($role, $permission, (int) $workspace->getKey());
 
         $allWorkspaceAccess = in_array($role, ['owner', 'admin', 'manager'], true);
-        $branchMemberships = DB::table('branch_memberships as memberships')
+        $branchMembershipQuery = DB::table('branch_memberships as memberships')
             ->join('branches', function ($join): void {
                 $join->on('branches.id', '=', 'memberships.branch_id')
                     ->on('branches.tenant_id', '=', 'memberships.tenant_id')
@@ -75,7 +75,11 @@ final class DataExportService
             ->where('memberships.workspace_id', $workspace->getKey())
             ->where('memberships.user_id', $actor->getKey())
             ->where('memberships.status', 'active')
-            ->where('branches.status', 'active')
+            ->where('branches.status', 'active');
+        if (DB::transactionLevel() > 0) {
+            $branchMembershipQuery->lockForUpdate();
+        }
+        $branchMemberships = $branchMembershipQuery
             ->get(['memberships.branch_id', 'memberships.role', 'branches.organization_id']);
 
         $organizationIds = $branchMemberships
@@ -90,11 +94,15 @@ final class DataExportService
         } else {
             $allowedBranchIds = $branchMemberships->pluck('branch_id')->map(static fn ($id): int => (int) $id);
             if ($organizationIds->isNotEmpty()) {
-                $organizationBranchIds = DB::table('branches')
+                $organizationBranchQuery = DB::table('branches')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->whereIn('organization_id', $organizationIds)
-                    ->where('status', 'active')
+                    ->where('status', 'active');
+                if (DB::transactionLevel() > 0) {
+                    $organizationBranchQuery->lockForUpdate();
+                }
+                $organizationBranchIds = $organizationBranchQuery
                     ->pluck('id')
                     ->map(static fn ($id): int => (int) $id);
                 $allowedBranchIds = $allowedBranchIds->merge($organizationBranchIds);
