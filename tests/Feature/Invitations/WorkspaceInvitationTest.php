@@ -413,4 +413,52 @@ class WorkspaceInvitationTest extends TestCase
 
         return [$owner, $tenant, $workspace];
     }
+
+    public function test_workspace_invitation_does_not_implicitly_reactivate_a_suspended_tenant_membership(): void
+    {
+        Notification::fake();
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+
+        $created = app(CreateWorkspaceInvitation::class)->execute(
+            $workspace,
+            $tenant,
+            $owner,
+            'suspended.member@example.com',
+            'member',
+        );
+        $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
+        $invitee = User::factory()->create(['email' => 'suspended.member@example.com']);
+
+        $tenant->users()->attach($invitee->getKey(), [
+            'role' => 'member',
+            'status' => 'inactive',
+        ]);
+
+        try {
+            app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
+            $this->fail('A Workspace invitation must not silently reactivate a suspended Tenant membership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('invitation', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $invitee->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseMissing('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $invitee->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('workspace_invitations', [
+            'id' => $created['invitation']->getKey(),
+            'accepted_at' => null,
+            'revoked_at' => null,
+        ]);
+        $this->assertNull(app(CurrentTenant::class)->id());
+    }
+
+
 }
