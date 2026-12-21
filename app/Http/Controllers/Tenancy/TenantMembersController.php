@@ -78,7 +78,6 @@ final class TenantMembersController
                     'isOwner' => $isOwner,
                     'canSuspend' => ! $isOwner
                         && ! $isCurrentUser
-                        && ! $accountDisabled
                         && $member->status === 'active',
                     'canReactivate' => ! $isOwner
                         && ! $isCurrentUser
