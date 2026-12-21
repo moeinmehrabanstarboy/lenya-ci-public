@@ -270,7 +270,6 @@ await test('date controls use Gregorian browser inputs for LTR locales and prese
     assert.match(picker, /formatPersianTimeInput/);
 });
 
-
 await test('Persian locale is the only locale that receives the Solar Hijri date picker', () => {
     const picker = read('resources/js/components/ui/persian-date-picker.tsx');
     const locale = read('resources/js/lib/locale.ts');
@@ -278,7 +277,10 @@ await test('Persian locale is the only locale that receives the Solar Hijri date
 
     assert.match(picker, /if \\(locale !== 'fa'\\)/);
     assert.match(picker, /lang=\\{locale\\}/);
-    assert.match(locale, /calendar: normalized === 'fa' \\? 'persian' : 'gregory'/);
+    assert.match(
+        locale,
+        /calendar: normalized === 'fa' \\? 'persian' : 'gregory'/,
+    );
     assert.match(calendar, /language === 'fa' \\? 'persian' : 'gregory'/);
     assert.match(calendar, /document\\.documentElement\\?\\.lang/);
 });
@@ -301,10 +303,7 @@ await test('payroll and reservation date-time displays follow the active interfa
         payrollCorrections,
         /formatPersianDateTime\(value, props\.workspace\.timezone\)/,
     );
-    assert.match(
-        payrollSlip,
-        /formatPersianDateTime\(value, timezone\)/,
-    );
+    assert.match(payrollSlip, /formatPersianDateTime\(value, timezone\)/);
     assert.match(
         restaurantReservations,
         /formatPersianDateTime\(date\.toISOString\(\), timezone\)/,
