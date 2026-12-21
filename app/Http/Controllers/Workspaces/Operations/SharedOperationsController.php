@@ -385,6 +385,7 @@ class SharedOperationsController extends Controller
             'warehouse_id' => ['required', 'integer'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'idempotency_key' => ['required', 'string', 'max:100'],
+            'source_reference' => ['nullable', 'string', 'max:100'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.unit_id' => ['nullable', 'integer', 'min:1'],
