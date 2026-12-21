@@ -21,7 +21,7 @@ class StripeRefundService
             ]);
         }
 
-        $lockedPayment = DB::transaction(function () use ($payment): Payment {
+        $lockedPayment = DB::transaction(function () use ($payment, $actorId): Payment {
             $tenantId = (int) DB::table('payments')
                 ->where('id', $payment->getKey())
                 ->value('tenant_id');
