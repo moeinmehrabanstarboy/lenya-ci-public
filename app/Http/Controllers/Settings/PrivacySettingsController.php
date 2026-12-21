@@ -151,7 +151,8 @@ final class PrivacySettingsController extends Controller
         $retentionDays = min(3650, max(1, (int) config('intelligence.retention_days', 180)));
         $analyticsConsentEnabled = $user->intelligence_analytics_consent_at !== null;
         $analyticsQuery = DB::table('platform_intelligence_events')
-            ->where('user_id', $userId);
+            ->where('user_id', $userId)
+            ->where('occurred_at', '>=', now()->subDays($retentionDays));
 
         $analyticsEventCount = $analyticsConsentEnabled
             ? (clone $analyticsQuery)->count()
