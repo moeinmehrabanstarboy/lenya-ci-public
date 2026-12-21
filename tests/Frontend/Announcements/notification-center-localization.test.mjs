@@ -12,7 +12,7 @@ void test('notification center uses locale-aware numbers, dates, labels and dire
     assert.match(component, /localeDirection\(locale\)/);
     assert.match(component, /new Intl\.NumberFormat\(locale === 'fa' \? 'fa-IR' : locale\)/);
     assert.match(component, /formatLocaleDateTime\(item\.created_at, locale\)/);
-    assert.match(component, /<DropdownMenuContent\s+dir=\{direction\}/);
+    assert.match(component, /<div dir=\{direction\} lang=\{locale\} className="flex w-full flex-col">/);
     assert.doesNotMatch(component, /[\u0600-\u06FF]/);
     assert.doesNotMatch(component, /toLocaleString\('fa-IR'\)/);
 });
