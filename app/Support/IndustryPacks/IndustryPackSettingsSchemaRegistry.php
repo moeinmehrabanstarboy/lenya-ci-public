@@ -513,6 +513,37 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'catering_service.operations' => [
+            'label' => 'تنظیمات سفارش خدمات پذیرایی',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_menu_reference_before_confirmation' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع منو پیش از تأیید سفارش',
+                    'default' => false,
+                ],
+                'require_preparation_reference_before_preparing' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع برنامه آماده‌سازی',
+                    'default' => false,
+                ],
+                'require_food_safety_reference_before_ready' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع کنترل ایمنی غذایی پیش از آماده تحویل',
+                    'default' => false,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool

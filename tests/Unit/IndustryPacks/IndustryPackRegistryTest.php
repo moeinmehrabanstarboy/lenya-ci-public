@@ -702,4 +702,19 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($hvacDefaults['require_technician_before_service']);
     }
 
+
+    #[Test]
+    public function catering_profile_resolves_to_operational_settings_with_safe_defaults(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)->forProfile('commercial.catering');
+        $this->assertSame('1.20.0', $manifest->version());
+        $this->assertSame('catering_service.operations', $manifest->toArray()['settings_schema']);
+
+        $defaults = IndustryPackSettingsSchemaRegistry::defaults('catering_service.operations');
+        $this->assertSame('month', $defaults['default_period']);
+        $this->assertFalse($defaults['require_menu_reference_before_confirmation']);
+        $this->assertFalse($defaults['require_preparation_reference_before_preparing']);
+        $this->assertFalse($defaults['require_food_safety_reference_before_ready']);
+    }
+
 }

@@ -1793,6 +1793,37 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($item->domain_key === 'catering_service' && $item->record_type === 'catering_order') {
+            $requiredFields = match ($toStatus) {
+                'confirmed' => [
+                    'require_menu_reference_before_confirmation' => 'menu_reference',
+                ],
+                'preparing' => [
+                    'require_preparation_reference_before_preparing' => 'preparation_reference',
+                ],
+                'ready' => [
+                    'require_food_safety_reference_before_ready' => 'food_safety_check_reference',
+                ],
+                default => [],
+            };
+
+            foreach ($requiredFields as $setting => $field) {
+                if (
+                    ($settings[$setting] ?? false) === true
+                    && trim((string) ($details[$field] ?? '')) === ''
+                ) {
+                    $labels = [
+                        'menu_reference' => 'مرجع منو یا سفارش اقلام',
+                        'preparation_reference' => 'مرجع برنامه آماده‌سازی',
+                        'food_safety_check_reference' => 'مرجع کنترل ایمنی غذایی',
+                    ];
+                    throw ValidationException::withMessages([
+                        'details.'.$field => 'طبق تنظیمات خدمات پذیرایی، ثبت '.$labels[$field].' برای عبور از این مرحله الزامی است.',
+                    ]);
+                }
+            }
+        }
+
         if ($item->domain_key === 'print_service' && $item->record_type === 'print_job') {
             $requiredFields = match ($toStatus) {
                 'approved' => [

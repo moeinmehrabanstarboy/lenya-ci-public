@@ -50,6 +50,7 @@ final class IndustryPackRegistry
                 'stone_processing' => 'stone_processing.operations',
                 'print_service' => 'print_service.operations',
                 'hvac_service' => 'hvac_service.operations',
+                'catering_service' => 'catering_service.operations',
                 default => in_array('rental', $modules, true)
                     ? 'rental.operations'
                     : 'workspace.reporting_preferences',

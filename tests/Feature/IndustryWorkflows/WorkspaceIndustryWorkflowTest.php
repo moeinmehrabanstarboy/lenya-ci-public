@@ -4854,6 +4854,101 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('in_service', $inService->status);
     }
 
+
+    public function test_catering_settings_gate_menu_preparation_and_food_safety_evidence(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.catering');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_menu_reference_before_confirmation' => true,
+            'require_preparation_reference_before_preparing' => true,
+            'require_food_safety_reference_before_ready' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $order = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'catering_order',
+            'title' => 'سفارش پذیرایی رویداد',
+            'idempotency_key' => 'industry-workflow.catering-settings.order.0001',
+            'details' => [
+                'event_reference' => 'CATERING-EVENT-001',
+                'event_date' => '2027-02-10',
+                'guest_count' => 80,
+            ],
+        ]);
+        $quoted = $service->transition(
+            $workspace, $branch, $order, $owner, 'quoted', 1,
+            'industry-workflow.catering-settings.quoted.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $quoted, $owner, 'confirmed', 2,
+                'industry-workflow.catering-settings.missing-menu.0001',
+            );
+            $this->fail('The configured menu reference must block confirmation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.menu_reference', $exception->errors());
+        }
+
+        $withMenu = $service->updateDetails(
+            $workspace, $branch, $quoted, $owner,
+            ['menu_reference' => 'CATERING-MENU-001'],
+            2, 'industry-workflow.catering-settings.menu.0001',
+        );
+        $confirmed = $service->transition(
+            $workspace, $branch, $withMenu, $owner, 'confirmed', 3,
+            'industry-workflow.catering-settings.confirmed.0001',
+        );
+        $planned = $service->transition(
+            $workspace, $branch, $confirmed, $owner, 'planned', 4,
+            'industry-workflow.catering-settings.planned.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $planned, $owner, 'preparing', 5,
+                'industry-workflow.catering-settings.missing-preparation.0001',
+            );
+            $this->fail('The configured preparation reference must block preparation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.preparation_reference', $exception->errors());
+        }
+
+        $withPreparation = $service->updateDetails(
+            $workspace, $branch, $planned, $owner,
+            ['preparation_reference' => 'CATERING-PREP-001'],
+            5, 'industry-workflow.catering-settings.preparation.0001',
+        );
+        $preparing = $service->transition(
+            $workspace, $branch, $withPreparation, $owner, 'preparing', 6,
+            'industry-workflow.catering-settings.preparing.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $preparing, $owner, 'ready', 7,
+                'industry-workflow.catering-settings.missing-food-safety.0001',
+            );
+            $this->fail('The configured food-safety reference must block ready status.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.food_safety_check_reference', $exception->errors());
+        }
+
+        $withSafetyReference = $service->updateDetails(
+            $workspace, $branch, $preparing, $owner,
+            ['food_safety_check_reference' => 'CATERING-FOOD-SAFETY-001'],
+            7, 'industry-workflow.catering-settings.food-safety.0001',
+        );
+        $ready = $service->transition(
+            $workspace, $branch, $withSafetyReference, $owner, 'ready', 8,
+            'industry-workflow.catering-settings.ready.0001',
+        );
+
+        $this->assertSame('ready', $ready->status);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();
