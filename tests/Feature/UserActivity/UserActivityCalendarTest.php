@@ -436,6 +436,96 @@ class UserActivityCalendarTest extends TestCase
             ->assertSessionHasErrors('timezone');
     }
 
+
+    public function test_activity_event_writer_rejects_disabled_or_suspended_actor_even_with_a_valid_source_audit_event(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $auditEventId = DB::table('audit_events')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'actor_user_id' => $owner->getKey(),
+            'event_key' => 'workspace.updated',
+            'subject_type' => 'workspace',
+            'subject_id' => $workspace->getKey(),
+            'metadata' => json_encode(['changed_fields' => ['name']], JSON_THROW_ON_ERROR),
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        app(RecordUserActivityEvent::class)->execute(
+            $owner,
+            (int) $tenant->getKey(),
+            (int) $auditEventId,
+            'workspace.updated',
+            'workspace',
+            (int) $workspace->getKey(),
+            now(),
+        );
+
+        $this->assertDatabaseMissing('user_activity_events', [
+            'source_audit_event_id' => $auditEventId,
+        ]);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        app(RecordUserActivityEvent::class)->execute(
+            $owner,
+            (int) $tenant->getKey(),
+            (int) $auditEventId,
+            'workspace.updated',
+            'workspace',
+            (int) $workspace->getKey(),
+            now(),
+        );
+
+        $this->assertDatabaseMissing('user_activity_events', [
+            'source_audit_event_id' => $auditEventId,
+        ]);
+    }
+
+    public function test_activity_event_writer_rejects_audit_ids_not_owned_by_the_actor_and_scope(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $other = User::factory()->create();
+        $auditEventId = DB::table('audit_events')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'actor_user_id' => $other->getKey(),
+            'event_key' => 'workspace.updated',
+            'subject_type' => 'workspace',
+            'subject_id' => $workspace->getKey(),
+            'metadata' => json_encode(['changed_fields' => ['name']], JSON_THROW_ON_ERROR),
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(RecordUserActivityEvent::class)->execute(
+            $owner,
+            (int) $tenant->getKey(),
+            (int) $auditEventId,
+            'workspace.updated',
+            'workspace',
+            (int) $workspace->getKey(),
+            now(),
+        );
+
+        $this->assertDatabaseMissing('user_activity_events', [
+            'source_audit_event_id' => $auditEventId,
+        ]);
+    }
+
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
