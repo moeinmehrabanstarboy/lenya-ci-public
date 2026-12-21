@@ -363,28 +363,95 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             9,
             'industry-workflow.update.auto-service.quality-check.0001',
         );
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $qualityCheck,
+                $owner,
+                'ready',
+                10,
+                'industry-workflow.update.auto-service.ready-without-qc.0001',
+            );
+            $this->fail('A vehicle cannot be marked ready without a final quality-check reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $qualityEvidence = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            ['quality_check_reference' => 'AUTO-QC-001'],
+            10,
+            'industry-workflow.update.auto-service.quality-evidence.0001',
+        );
         $ready = $service->transition(
             $workspace,
             $branch,
-            $qualityCheck,
+            $qualityEvidence,
             $owner,
             'ready',
-            10,
+            11,
             'industry-workflow.update.auto-service.ready.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $ready,
+                $owner,
+                'delivered',
+                12,
+                'industry-workflow.update.auto-service.delivered-without-proof.0001',
+            );
+            $this->fail('Vehicle delivery requires a delivery reference and date.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $deliveryEvidence = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            [
+                'delivery_reference' => 'VEHICLE-HANDOVER-001',
+                'delivered_on' => '2027-01-20',
+            ],
+            12,
+            'industry-workflow.update.auto-service.delivery-evidence.0001',
         );
         $delivered = $service->transition(
             $workspace,
             $branch,
-            $ready,
+            $deliveryEvidence,
             $owner,
             'delivered',
-            11,
+            13,
             'industry-workflow.update.auto-service.delivered.0001',
         );
 
         $this->assertSame('delivered', $delivered->status);
-        $this->assertSame(12, (int) $delivered->revision);
-        $this->assertDatabaseCount('industry_workflow_events', 12);
+        $this->assertSame(14, (int) $delivered->revision);
+        $this->assertDatabaseCount('industry_workflow_events', 14);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $item,
+                $owner,
+                ['parts_summary' => 'تغییر پس از تحویل'],
+                14,
+                'industry-workflow.update.auto-service.after-delivery.0001',
+            );
+            $this->fail('A delivered vehicle order is terminal and must not accept detail changes.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
 
         $secondItem = $service->create(
             $workspace,
@@ -410,7 +477,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $this->assertSame(1, (int) $secondItem->fresh()->revision);
         $this->assertDatabaseCount('industry_workflow_items', 2);
-        $this->assertDatabaseCount('industry_workflow_events', 13);
+        $this->assertDatabaseCount('industry_workflow_events', 15);
     }
 
     public function test_workflow_events_are_immutable_and_append_only(): void
