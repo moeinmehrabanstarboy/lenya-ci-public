@@ -424,7 +424,10 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'integrations',
                 title: translate(locale, 'workspace.group.05.title'),
-                description: translate(locale, 'workspace.group.05.description'),
+                description: translate(
+                    locale,
+                    'workspace.group.05.description',
+                ),
                 items: [
                     shortcut(
                         locale,
@@ -433,7 +436,7 @@ export function buildShortcutGroups(
                         workspaceBase + '/api-tokens',
                         KeyRound,
                         'API token کلید اتصال',
-                    
+
                         'workspace.item.027.description',
                     ),
                     shortcut(
@@ -443,7 +446,7 @@ export function buildShortcutGroups(
                         workspaceBase + '/webhooks',
                         Zap,
                         'Webhook رویداد اتصال خودکار',
-                    
+
                         'workspace.item.028.description',
                     ),
                     shortcut(
@@ -453,7 +456,7 @@ export function buildShortcutGroups(
                         workspaceBase + '/data-exchange',
                         Database,
                         'درون‌ریزی برون‌ریزی فایل اکسل CSV',
-                    
+
                         'workspace.item.029.description',
                     ),
                     shortcut(
@@ -463,7 +466,7 @@ export function buildShortcutGroups(
                         workspaceBase + '/sms',
                         MessageSquare,
                         'پیامک ارسال پیام رسانی',
-                    
+
                         'workspace.item.030.description',
                     ),
                 ],
@@ -474,7 +477,10 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'store',
                 title: translate(locale, 'workspace.group.06.title'),
-                description: translate(locale, 'workspace.group.06.description'),
+                description: translate(
+                    locale,
+                    'workspace.group.06.description',
+                ),
                 items: [
                     shortcut(
                         locale,
@@ -482,7 +488,7 @@ export function buildShortcutGroups(
                         'ورود به محیط اصلی فروشگاه',
                         workspaceBase + '/store',
                         Store,
-                    
+
                         '',
                         'workspace.item.031.description',
                     ),
@@ -492,7 +498,7 @@ export function buildShortcutGroups(
                         'کاتالوگ و اطلاعات محصولات',
                         workspaceBase + '/store/products',
                         Package,
-                    
+
                         '',
                         'workspace.item.032.description',
                     ),
@@ -502,7 +508,7 @@ export function buildShortcutGroups(
                         'کنترل موجودی کالاها',
                         workspaceBase + '/store/inventory',
                         Boxes,
-                    
+
                         '',
                         'workspace.item.033.description',
                     ),
@@ -512,7 +518,7 @@ export function buildShortcutGroups(
                         'تأمین و سفارش‌های خرید',
                         workspaceBase + '/store/purchases',
                         ShoppingCart,
-                    
+
                         '',
                         'workspace.item.034.description',
                     ),
@@ -522,7 +528,7 @@ export function buildShortcutGroups(
                         'سفارش‌ها و عملیات فروش',
                         workspaceBase + '/store/sales',
                         ShoppingBag,
-                    
+
                         '',
                         'workspace.item.035.description',
                     ),
@@ -532,7 +538,7 @@ export function buildShortcutGroups(
                         'پیگیری سفارش‌های ثبت‌شده',
                         workspaceBase + '/store/orders',
                         ClipboardList,
-                    
+
                         '',
                         'workspace.item.036.description',
                     ),
@@ -542,7 +548,7 @@ export function buildShortcutGroups(
                         'پرونده و فهرست مشتریان',
                         workspaceBase + '/store/customers',
                         Users,
-                    
+
                         '',
                         'workspace.item.037.description',
                     ),
@@ -552,7 +558,7 @@ export function buildShortcutGroups(
                         'مدیریت فهرست تأمین‌کنندگان',
                         workspaceBase + '/store/suppliers',
                         Building2,
-                    
+
                         '',
                         'workspace.item.038.description',
                     ),
@@ -562,7 +568,7 @@ export function buildShortcutGroups(
                         'تنوع کالا، فهرست قیمت و رزرو موجودی',
                         workspaceBase + '/store-catalog',
                         ClipboardList,
-                    
+
                         '',
                         'workspace.item.039.description',
                     ),
@@ -572,7 +578,7 @@ export function buildShortcutGroups(
                         'ثبت و پیگیری پرداخت سفارش‌های خرید',
                         workspaceBase + '/store/purchase-payments',
                         CreditCard,
-                    
+
                         '',
                         'workspace.item.040.description',
                     ),
@@ -584,7 +590,7 @@ export function buildShortcutGroups(
                                   'گزارش‌های تحلیلی فروش و موجودی',
                                   workspaceBase + '/store/reports',
                                   BarChart3,
-                              
+
                                   '',
                                   'workspace.item.041.description',
                               ),
@@ -598,7 +604,10 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'manufacturing',
                 title: translate(locale, 'workspace.group.07.title'),
-                description: translate(locale, 'workspace.group.07.description'),
+                description: translate(
+                    locale,
+                    'workspace.group.07.description',
+                ),
                 items: [
                     shortcut(
                         locale,
@@ -606,7 +615,7 @@ export function buildShortcutGroups(
                         'ورود به محیط مدیریت تولید و کارخانه',
                         workspaceBase + '/manufacturing',
                         Factory,
-                    
+
                         '',
                         'workspace.item.042.description',
                     ),
@@ -618,7 +627,10 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'projects',
                 title: translate(locale, 'workspace.group.08.title'),
-                description: translate(locale, 'workspace.group.08.description'),
+                description: translate(
+                    locale,
+                    'workspace.group.08.description',
+                ),
                 items: [
                     shortcut(
                         locale,
@@ -626,7 +638,7 @@ export function buildShortcutGroups(
                         'پروژه‌ها و وضعیت اجرایی',
                         workspaceBase + '/projects',
                         FolderKanban,
-                    
+
                         '',
                         'workspace.item.043.description',
                     ),
@@ -636,7 +648,7 @@ export function buildShortcutGroups(
                         'مرور عملکرد و پیشرفت دوره‌ای',
                         workspaceBase + '/projects/reports/period',
                         BarChart3,
-                    
+
                         '',
                         'workspace.item.044.description',
                     ),
@@ -652,7 +664,7 @@ export function buildShortcutGroups(
                     'حساب‌ها، صندوق‌ها و موجودی مالی',
                     workspaceBase + '/financial-accounts',
                     Wallet,
-                
+
                     '',
                     'workspace.item.045.description',
                 ),
@@ -662,7 +674,7 @@ export function buildShortcutGroups(
                     'ثبت و مرور رویدادهای مالی',
                     workspaceBase + '/ledger',
                     FileText,
-                
+
                     '',
                     'workspace.item.046.description',
                 ),
@@ -672,7 +684,7 @@ export function buildShortcutGroups(
                     'برنامه‌ریزی و کنترل بودجه',
                     workspaceBase + '/budgets',
                     PieChart,
-                
+
                     '',
                     'workspace.item.047.description',
                 ),
@@ -682,7 +694,7 @@ export function buildShortcutGroups(
                     'ثبت، پیگیری و تسویه چک‌های دریافتی و پرداختی',
                     workspaceBase + '/cheques',
                     CreditCard,
-                
+
                     '',
                     'workspace.item.048.description',
                 ),
@@ -692,7 +704,7 @@ export function buildShortcutGroups(
                     'نمای سنی و سررسید تعهدات چکی',
                     workspaceBase + '/cheques/aging',
                     CalendarDays,
-                
+
                     '',
                     'workspace.item.049.description',
                 ),
@@ -702,7 +714,7 @@ export function buildShortcutGroups(
                     'یادآوری سررسیدها و پیگیری تعهدات',
                     workspaceBase + '/cheque-reminders',
                     Activity,
-                
+
                     '',
                     'workspace.item.050.description',
                 ),
@@ -712,7 +724,7 @@ export function buildShortcutGroups(
                     'مدیریت صورتحساب‌های الکترونیکی',
                     workspaceBase + '/tax-invoices',
                     FileText,
-                
+
                     '',
                     'workspace.item.051.description',
                 ),
@@ -722,7 +734,7 @@ export function buildShortcutGroups(
                     'مدیریت اطلاعات و ثبت‌های مالیاتی',
                     workspaceBase + '/tax-invoices/registry',
                     Building2,
-                
+
                     '',
                     'workspace.item.052.description',
                 ),
@@ -732,7 +744,7 @@ export function buildShortcutGroups(
                     'مشاهده حافظه و وضعیت ثبت صورتحساب‌ها',
                     workspaceBase + '/tax-invoices/fiscal-memories',
                     FileText,
-                
+
                     '',
                     'workspace.item.053.description',
                 ),
@@ -742,7 +754,7 @@ export function buildShortcutGroups(
                     'تعهدات، بدهی‌ها و پرداخت به طرف حساب‌ها',
                     workspaceBase + '/financial-payables',
                     ShoppingCart,
-                
+
                     '',
                     'workspace.item.054.description',
                 ),
@@ -752,7 +764,7 @@ export function buildShortcutGroups(
                     'مطالبات و دریافت از طرف حساب‌ها',
                     workspaceBase + '/financial-receivables',
                     Wallet,
-                
+
                     '',
                     'workspace.item.055.description',
                 ),
@@ -762,7 +774,7 @@ export function buildShortcutGroups(
                     'تطبیق تراکنش‌های بانکی با اسناد مالی',
                     workspaceBase + '/bank-reconciliation',
                     GitBranch,
-                
+
                     '',
                     'workspace.item.056.description',
                 ),
@@ -772,7 +784,7 @@ export function buildShortcutGroups(
                     'مرور مانده حساب‌ها و وضعیت مالی',
                     workspaceBase + '/financial-balances',
                     BarChart3,
-                
+
                     '',
                     'workspace.item.057.description',
                 ),
@@ -782,7 +794,7 @@ export function buildShortcutGroups(
                     'تحلیل روندها و جریان نقدی',
                     workspaceBase + '/financial-analytics',
                     PieChart,
-                
+
                     '',
                     'workspace.item.058.description',
                 ),
@@ -796,7 +808,7 @@ export function buildShortcutGroups(
                         'گزارش‌های تجمیعی و تحلیلی',
                         workspaceBase + '/financial-reports',
                         BarChart3,
-                    
+
                         '',
                         'workspace.item.059.description',
                     ),
@@ -806,7 +818,10 @@ export function buildShortcutGroups(
             groups.push({
                 id: 'business-finance',
                 title: translate(locale, 'workspace.group.09.title'),
-                description: translate(locale, 'workspace.group.09.description'),
+                description: translate(
+                    locale,
+                    'workspace.group.09.description',
+                ),
                 items: financeItems,
             });
         }
