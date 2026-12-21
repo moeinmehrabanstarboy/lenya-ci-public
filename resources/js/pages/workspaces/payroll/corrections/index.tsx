@@ -8,7 +8,10 @@ import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSectio
 import TaskDisclosure from '@/components/workspaces/core/TaskDisclosure';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatPersianDate } from '@/lib/persian-calendar';
+import {
+    formatPersianDate,
+    formatPersianDateTime,
+} from '@/lib/persian-calendar';
 
 type Run = {
     id: number;
@@ -382,22 +385,8 @@ export default function PayrollCorrectionsIndex(props: Props) {
         );
     }
 
-    const formatDate = (value: string | null) => {
-        if (!value) {
-            return '—';
-        }
-
-        const date = new Date(value);
-        if (Number.isNaN(date.getTime())) {
-            return value;
-        }
-
-        return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-            timeZone: props.workspace.timezone,
-        }).format(date);
-    };
+    const formatDate = (value: string | null) =>
+        formatPersianDateTime(value, props.workspace.timezone);
 
     return (
         <>
