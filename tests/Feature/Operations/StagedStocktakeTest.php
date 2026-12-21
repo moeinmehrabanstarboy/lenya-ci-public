@@ -92,6 +92,106 @@ class StagedStocktakeTest extends TestCase
         return $path;
     }
 
+    public function test_staged_stocktake_can_scope_to_non_zero_stock_and_persist_its_policy(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('دامنه انتخابی موجودی‌برداری');
+        $service = app(SharedOperationsService::class);
+        $stockedProduct = $this->product($owner, $workspace, 'STAGED-SCOPE-001');
+        $zeroProduct = $this->product($owner, $workspace, 'STAGED-SCOPE-002');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STAGED-SCOPE-WH');
+        $this->receiveOpeningStock($service, $workspace, $owner, $stockedProduct, $warehouseId, '4.0000');
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'شمارش کالاهای دارای مانده',
+            'rounds_required' => 1,
+            'count_basis' => 'non_zero_stock',
+            'variance_threshold_percentage' => '5.00',
+            'idempotency_key' => 'staged-session-nonzero-0001',
+        ]);
+
+        $this->assertDatabaseHas('operations_stocktake_sessions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $sessionId,
+            'count_basis' => 'non_zero_stock',
+            'variance_threshold_percentage' => '5.00',
+            'item_count' => 1,
+        ]);
+        $this->assertDatabaseHas('operations_stocktake_session_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'session_id' => $sessionId,
+            'product_id' => $stockedProduct,
+        ]);
+        $this->assertDatabaseMissing('operations_stocktake_session_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'session_id' => $sessionId,
+            'product_id' => $zeroProduct,
+        ]);
+    }
+
+    public function test_stocktake_variance_above_the_configured_threshold_requires_documented_manager_justification(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('توجیه اختلاف موجودی');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'STAGED-VARIANCE-001');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STAGED-VARIANCE-WH');
+        $this->receiveOpeningStock($service, $workspace, $owner, $productId, $warehouseId, '100.0000');
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'بررسی اختلاف بالاتر از آستانه',
+            'rounds_required' => 1,
+            'variance_threshold_percentage' => '10.00',
+            'idempotency_key' => 'staged-session-variance-0001',
+        ]);
+        $itemId = (int) DB::table('operations_stocktake_session_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->value('id');
+
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, $itemId, $owner, [
+            'counted_quantity' => '80.0000',
+            'idempotency_key' => 'staged-variance-count-0001',
+        ]);
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, 1);
+
+        $data = [
+            'revision' => 1,
+            'final_quantity' => '80.0000',
+            'final_note' => 'اختلاف بررسی شد',
+            'idempotency_key' => 'staged-variance-approval-short-001',
+        ];
+        try {
+            $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, $itemId, $owner, $data);
+            $this->fail('A variance above the configured threshold requires a documented reason.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('final_note', $exception->errors());
+        }
+
+        $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, $itemId, $owner, [
+            ...$data,
+            'final_note' => 'اختلاف با برگه شمارش فیزیکی و رسید اصلاحی بررسی و مستند شد.',
+            'idempotency_key' => 'staged-variance-approval-documented-001',
+        ]);
+
+        $event = DB::table('operations_stocktake_session_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->where('event_type', 'item_approved')
+            ->first();
+        $payload = json_decode((string) $event->payload, true) ?: [];
+
+        $this->assertSame('20.0000', $payload['variance_difference']);
+        $this->assertSame('20.0000', $payload['variance_percentage']);
+        $this->assertTrue($payload['variance_exceeded']);
+        $this->assertSame('10.00', $payload['variance_threshold_percentage']);
+    }
+
     public function test_staged_stocktake_keeps_stock_unchanged_until_all_rounds_and_approvals_complete(): void
     {
         [$owner, $tenant, $workspace] = $this->business('شمارش کور دومرحله‌ای');

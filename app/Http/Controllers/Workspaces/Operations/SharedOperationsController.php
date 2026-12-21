@@ -488,6 +488,8 @@ class SharedOperationsController extends Controller
             'warehouse_id' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
             'rounds_required' => ['required', 'integer', Rule::in([1, 2, 3])],
+            'count_basis' => ['nullable', 'string', Rule::in(['all_tracked', 'non_zero_stock'])],
+            'variance_threshold_percentage' => ['nullable', 'numeric', 'gte:0', 'lte:1000', 'decimal:0,2'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 

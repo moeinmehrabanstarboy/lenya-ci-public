@@ -4396,6 +4396,8 @@ class SharedOperationsService
                     'sessions.reason',
                     'sessions.rounds_required',
                     'sessions.active_round',
+                    'sessions.count_basis',
+                    'sessions.variance_threshold_percentage',
                     'sessions.status',
                     'sessions.item_count',
                     'sessions.approved_count',
@@ -4418,6 +4420,8 @@ class SharedOperationsService
                         'reason' => (string) $session->reason,
                         'roundsRequired' => (int) $session->rounds_required,
                         'activeRound' => (int) $session->active_round,
+                        'countBasis' => (string) $session->count_basis,
+                        'varianceThresholdPercentage' => $session->variance_threshold_percentage === null ? null : (string) $session->variance_threshold_percentage,
                         'status' => (string) $session->status,
                         'itemCount' => (int) $session->item_count,
                         'approvedCount' => (int) $session->approved_count,
@@ -4540,6 +4544,22 @@ class SharedOperationsService
                     'counterName' => (string) $count->counter_name,
                 ])->values()->all()
                 : [];
+            $averageCountedQuantity = null;
+            $variance = ['difference' => null, 'percentage' => null, 'exceeded' => false];
+
+            if ($counts !== []) {
+                $totalCounted = array_reduce(
+                    $counts,
+                    static fn (string $total, array $count): string => Decimal::add($total, $count['quantity']),
+                    '0.0000',
+                );
+                $averageCountedQuantity = Decimal::divideByInteger($totalCounted, count($counts));
+                $variance = $this->stagedStocktakeVariance(
+                    (string) $item->system_quantity_snapshot,
+                    $averageCountedQuantity,
+                    $session->variance_threshold_percentage === null ? null : (string) $session->variance_threshold_percentage,
+                );
+            }
 
             return [
                 'id' => (int) $item->id,
@@ -4555,6 +4575,10 @@ class SharedOperationsService
                     ? $countedInActiveRound->has((int) $item->id)
                     : false,
                 'roundCounts' => $counts,
+                'averageCountedQuantity' => $averageCountedQuantity,
+                'varianceDifference' => $variance['difference'],
+                'variancePercentage' => $variance['percentage'],
+                'varianceExceeded' => $variance['exceeded'],
                 'finalQuantity' => $showValues && $item->final_quantity !== null ? (string) $item->final_quantity : null,
                 'finalNote' => $showValues ? $item->final_note : null,
                 'revision' => (int) $item->revision,
@@ -4602,6 +4626,8 @@ class SharedOperationsService
                 'warehouseName' => (string) $session->warehouse_name,
                 'reason' => (string) $session->reason,
                 'roundsRequired' => (int) $session->rounds_required,
+                'countBasis' => (string) $session->count_basis,
+                'varianceThresholdPercentage' => $session->variance_threshold_percentage === null ? null : (string) $session->variance_threshold_percentage,
                 'activeRound' => (int) $session->active_round,
                 'activeRoundCount' => DB::table('operations_stocktake_session_counts')
                     ->where('tenant_id', $tenant->getKey())
@@ -4634,6 +4660,9 @@ class SharedOperationsService
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
             $warehouseId = filter_var($data['warehouse_id'] ?? null, FILTER_VALIDATE_INT);
             $roundsRequired = filter_var($data['rounds_required'] ?? null, FILTER_VALIDATE_INT);
+            $countBasis = trim((string) ($data['count_basis'] ?? 'all_tracked'));
+            $thresholdRaw = trim((string) ($data['variance_threshold_percentage'] ?? ''));
+            $varianceThreshold = null;
             $reason = trim((string) ($data['reason'] ?? ''));
             $clientKey = trim((string) ($data['idempotency_key'] ?? ''));
 
@@ -4642,6 +4671,18 @@ class SharedOperationsService
             }
             if (! in_array($roundsRequired, [1, 2, 3], true)) {
                 throw ValidationException::withMessages(['rounds_required' => 'تعداد دورهای شمارش باید بین ۱ تا ۳ باشد.']);
+            }
+            if (! in_array($countBasis, ['all_tracked', 'non_zero_stock'], true)) {
+                throw ValidationException::withMessages(['count_basis' => 'دامنه اقلام قابل شمارش معتبر نیست.']);
+            }
+            if ($thresholdRaw !== '') {
+                if (preg_match('/^(?:0|[1-9][0-9]{0,3})(?:\\.[0-9]{1,2})?$/D', $thresholdRaw) !== 1) {
+                    throw ValidationException::withMessages(['variance_threshold_percentage' => 'آستانه اختلاف باید عددی با حداکثر دو رقم اعشار باشد.']);
+                }
+                $varianceThreshold = Decimal::add($thresholdRaw, '0');
+                if (Decimal::compare($varianceThreshold, '1000') > 0) {
+                    throw ValidationException::withMessages(['variance_threshold_percentage' => 'آستانه اختلاف نمی‌تواند بیشتر از ۱۰۰۰ درصد باشد.']);
+                }
             }
             if (mb_strlen($reason) < 3 || mb_strlen($reason) > 255) {
                 throw ValidationException::withMessages(['reason' => 'علت موجودی‌گیری باید بین ۳ تا ۲۵۵ نویسه باشد.']);
@@ -4657,6 +4698,8 @@ class SharedOperationsService
                 'workspace_id' => (int) $workspace->getKey(),
                 'warehouse_id' => $warehouseId,
                 'rounds_required' => $roundsRequired,
+                'count_basis' => $countBasis,
+                'variance_threshold_percentage' => $varianceThreshold,
                 'reason' => $reason,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
@@ -4677,12 +4720,26 @@ class SharedOperationsService
                 return (int) $existing->id;
             }
 
-            $products = DB::table('operations_products')
+            $productQuery = DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
                 ->where('type', 'product')
-                ->where('track_inventory', true)
+                ->where('track_inventory', true);
+
+            if ($countBasis === 'non_zero_stock') {
+                $productQuery->whereExists(function ($query) use ($tenant, $workspace, $warehouseId): void {
+                    $query->selectRaw('1')
+                        ->from('operations_stock_balances as balances')
+                        ->whereColumn('balances.product_id', 'operations_products.id')
+                        ->where('balances.tenant_id', $tenant->getKey())
+                        ->where('balances.workspace_id', $workspace->getKey())
+                        ->where('balances.warehouse_id', $warehouseId)
+                        ->where('balances.quantity', '<>', '0.0000');
+                });
+            }
+
+            $products = $productQuery
                 ->orderBy('id')
                 ->limit(5001)
                 ->lockForUpdate()
@@ -4765,6 +4822,8 @@ class SharedOperationsService
                 'warehouse_id' => $warehouseId,
                 'reason' => $reason,
                 'rounds_required' => $roundsRequired,
+                'count_basis' => $countBasis,
+                'variance_threshold_percentage' => $varianceThreshold,
                 'active_round' => 1,
                 'status' => 'counting',
                 'item_count' => $products->count(),
@@ -4808,6 +4867,8 @@ class SharedOperationsService
                 'warehouse_id' => $warehouseId,
                 'item_count' => $products->count(),
                 'rounds_required' => $roundsRequired,
+                'count_basis' => $countBasis,
+                'variance_threshold_percentage' => $varianceThreshold,
             ]);
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.inventory.staged_stocktake_created', 'operations_stocktake_session', $sessionId, [
@@ -4815,6 +4876,8 @@ class SharedOperationsService
                 'warehouse_id' => $warehouseId,
                 'item_count' => $products->count(),
                 'rounds_required' => $roundsRequired,
+                'count_basis' => $countBasis,
+                'variance_threshold_percentage' => $varianceThreshold,
             ]);
 
             return $sessionId;
@@ -5136,6 +5199,16 @@ class SharedOperationsService
             if (mb_strlen($note) < 3 || mb_strlen($note) > 500) {
                 throw ValidationException::withMessages(['final_note' => 'شرح بازبینی باید بین ۳ تا ۵۰۰ نویسه باشد.']);
             }
+            $variance = $this->stagedStocktakeVariance(
+                (string) $item->system_quantity_snapshot,
+                $finalQuantity,
+                $session->variance_threshold_percentage === null ? null : (string) $session->variance_threshold_percentage,
+            );
+            if ($variance['exceeded'] && mb_strlen($note) < 20) {
+                throw ValidationException::withMessages([
+                    'final_note' => 'برای تأیید اختلاف بالاتر از آستانه، توجیه مستند حداقل ۲۰ نویسه‌ای لازم است.',
+                ]);
+            }
 
             $clientKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $clientKey) !== 1) {
@@ -5229,6 +5302,10 @@ class SharedOperationsService
                 'item_id' => $itemId,
                 'final_quantity' => $finalQuantity,
                 'note' => $note,
+                'variance_difference' => $variance['difference'],
+                'variance_percentage' => $variance['percentage'],
+                'variance_threshold_percentage' => $session->variance_threshold_percentage === null ? null : (string) $session->variance_threshold_percentage,
+                'variance_exceeded' => $variance['exceeded'],
                 'request_hash' => $payloadHash,
             ], $idempotencyKey);
         });
@@ -5456,6 +5533,37 @@ class SharedOperationsService
 
             $this->recordStagedStocktakeEvent($sessionId, (int) $tenant->getKey(), (int) $workspace->getKey(), $actor, $revision, 'cancelled', ['reason' => $reason]);
         });
+    }
+
+    /**
+     * Compare final/observed quantity to the immutable opening balance without
+     * floating-point arithmetic. A non-zero result against a zero baseline is
+     * over every configured threshold.
+     *
+     * @return array{difference: string, percentage: ?string, exceeded: bool}
+     */
+    private function stagedStocktakeVariance(string $systemQuantity, string $countedQuantity, ?string $threshold): array
+    {
+        $difference = Decimal::compare($systemQuantity, $countedQuantity) >= 0
+            ? Decimal::subtract($systemQuantity, $countedQuantity)
+            : Decimal::subtract($countedQuantity, $systemQuantity);
+        $baseline = Decimal::compare($systemQuantity, '0') < 0
+            ? Decimal::subtract('0', $systemQuantity)
+            : Decimal::add($systemQuantity, '0');
+        $percentage = Decimal::compare($baseline, '0') === 0
+            ? (Decimal::compare($difference, '0') === 0 ? '0.0000' : null)
+            : Decimal::multiplyDivide($difference, '100', $baseline);
+        $exceeded = $threshold !== null && (
+            Decimal::compare($baseline, '0') === 0
+                ? Decimal::compare($difference, '0') > 0
+                : Decimal::compare((string) $percentage, $threshold) > 0
+        );
+
+        return [
+            'difference' => $difference,
+            'percentage' => $percentage,
+            'exceeded' => $exceeded,
+        ];
     }
 
     private function recordStagedStocktakeEvent(

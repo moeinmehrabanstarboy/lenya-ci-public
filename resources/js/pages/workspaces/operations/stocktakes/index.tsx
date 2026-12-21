@@ -14,6 +14,8 @@ type Session = {
     warehouseName: string;
     reason: string;
     roundsRequired: number;
+    countBasis: 'all_tracked' | 'non_zero_stock';
+    varianceThresholdPercentage: string | null;
     activeRound: number;
     status: 'counting' | 'review' | 'completed' | 'cancelled';
     itemCount: number;
@@ -46,6 +48,8 @@ export default function StagedStocktakeIndex({ workspace, warehouses, sessions, 
         warehouse_id: warehouses[0] ? String(warehouses[0].id) : '',
         reason: 'موجودی‌برداری دوره‌ای',
         rounds_required: 2,
+        count_basis: 'all_tracked' as 'all_tracked' | 'non_zero_stock',
+        variance_threshold_percentage: '',
         idempotency_key: keyFor('stocktake.session.create'),
     });
 
@@ -83,7 +87,7 @@ export default function StagedStocktakeIndex({ workspace, warehouses, sessions, 
                             <h2 className="font-semibold">شروع جلسه جدید</h2>
                             <p className="mt-1 text-sm text-muted-foreground">تمام کالاهای فعال و دارای کنترل موجودی در snapshot اولیه قرار می‌گیرند؛ حداکثر ۵۰۰۰ قلم در هر انبار.</p>
                         </div>
-                        <form onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-3">
+                        <form onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
                             <div className="space-y-1.5">
                                 <Label htmlFor="staged-stocktake-warehouse">انبار</Label>
                                 <select
@@ -129,7 +133,39 @@ export default function StagedStocktakeIndex({ workspace, warehouses, sessions, 
                                 </select>
                                 <InputError message={form.errors.rounds_required} />
                             </div>
-                            <div className="flex justify-end md:col-span-3">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="staged-stocktake-count-basis">دامنه اقلام</Label>
+                                <select
+                                    id="staged-stocktake-count-basis"
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={form.data.count_basis}
+                                    onChange={(event) => form.setData('count_basis', event.target.value as 'all_tracked' | 'non_zero_stock')}
+                                    disabled={form.processing}
+                                >
+                                    <option value="all_tracked">تمام کالاهای فعال دارای کنترل موجودی</option>
+                                    <option value="non_zero_stock">فقط کالاهای دارای مانده غیرصفر در این انبار</option>
+                                </select>
+                                <InputError message={form.errors.count_basis} />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="staged-stocktake-variance-threshold">آستانه هشدار اختلاف (%)</Label>
+                                <Input
+                                    id="staged-stocktake-variance-threshold"
+                                    type="number"
+                                    min="0"
+                                    max="1000"
+                                    step="0.01"
+                                    inputMode="decimal"
+                                    dir="ltr"
+                                    value={form.data.variance_threshold_percentage}
+                                    onChange={(event) => form.setData('variance_threshold_percentage', event.target.value)}
+                                    placeholder="بدون آستانه"
+                                    disabled={form.processing}
+                                />
+                                <InputError message={form.errors.variance_threshold_percentage} />
+                                <p className="text-[11px] text-muted-foreground">اختلاف بیش از این حد، هنگام تأیید نهایی به توجیه مستند نیاز دارد.</p>
+                            </div>
+                            <div className="flex justify-end md:col-span-2 xl:col-span-5">
                                 <Button type="submit" disabled={form.processing || !form.data.warehouse_id || !form.data.reason.trim()}>
                                     {form.processing ? 'در حال ایجاد...' : 'ایجاد جلسه و ثبت snapshot'}
                                 </Button>
@@ -158,6 +194,13 @@ export default function StagedStocktakeIndex({ workspace, warehouses, sessions, 
                                             <h3 className="font-semibold">جلسه #{session.id}</h3>
                                             <p className="mt-1 text-xs text-muted-foreground">{session.warehouseName} · {session.creatorName}</p>
                                             <p className="mt-1 text-sm">{session.reason}</p>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {session.countBasis === 'all_tracked' ? 'همه کالاهای دارای کنترل موجودی' : 'فقط کالاهای با مانده غیرصفر'}
+                                                {' · '}
+                                                {session.varianceThresholdPercentage === null
+                                                    ? 'بدون آستانه اختلاف'
+                                                    : 'آستانه اختلاف '+session.varianceThresholdPercentage+'٪'}
+                                            </p>
                                         </div>
                                         <Badge variant={session.status === 'completed' ? 'default' : session.status === 'cancelled' ? 'destructive' : session.status === 'review' ? 'secondary' : 'outline'}>
                                             {statusLabels[session.status]}

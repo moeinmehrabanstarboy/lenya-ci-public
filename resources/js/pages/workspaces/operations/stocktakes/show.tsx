@@ -26,6 +26,10 @@ type Item = {
     unitName: string | null;
     unitSymbol: string | null;
     systemQuantity: string | null;
+    averageCountedQuantity: string | null;
+    varianceDifference: string | null;
+    variancePercentage: string | null;
+    varianceExceeded: boolean;
     countedInActiveRound: boolean;
     roundCounts: RoundCount[];
     finalQuantity: string | null;
@@ -66,6 +70,8 @@ type Props = {
         warehouseName: string;
         reason: string;
         roundsRequired: number;
+        countBasis: 'all_tracked' | 'non_zero_stock';
+        varianceThresholdPercentage: string | null;
         activeRound: number;
         activeRoundCount: number;
         status: 'counting' | 'review' | 'completed' | 'cancelled';
@@ -206,14 +212,28 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
                     <h3 className="font-semibold">{item.name}</h3>
                     <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{item.sku ?? '—'}</p>
                 </div>
-                <Badge variant={item.approvedAt ? 'default' : !canManage && item.roundCounts.length === 0 ? 'outline' : agreed ? 'secondary' : 'destructive'}>
-                    {item.approvedAt ? 'تأیید شد' : !canManage && item.roundCounts.length === 0 ? 'در انتظار بازبینی مدیر' : agreed ? 'دورها یکسان‌اند' : 'اختلاف بین دورها'}
-                </Badge>
+                <div className="flex flex-wrap gap-2">
+                    <Badge variant={item.approvedAt ? 'default' : !canManage && item.roundCounts.length === 0 ? 'outline' : agreed ? 'secondary' : 'destructive'}>
+                        {item.approvedAt ? 'تأیید شد' : !canManage && item.roundCounts.length === 0 ? 'در انتظار بازبینی مدیر' : agreed ? 'دورها یکسان‌اند' : 'اختلاف بین دورها'}
+                    </Badge>
+                    {item.varianceExceeded && <Badge variant="destructive">عبور از آستانه اختلاف</Badge>}
+                </div>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-xl bg-muted/40 p-3">
                     <p className="text-xs text-muted-foreground">مانده ثبت‌شده در آغاز</p>
                     <p className="mt-1 text-lg font-bold tabular-nums" dir="ltr">{item.systemQuantity ?? '—'}</p>
+                </div>
+                <div className={`rounded-xl border p-3 ${item.varianceExceeded ? 'border-destructive bg-destructive/5' : 'bg-muted/40'}`}>
+                    <p className="text-xs text-muted-foreground">اختلاف میانگین شمارش با مبنا</p>
+                    <p className="mt-1 text-lg font-bold tabular-nums" dir="ltr">
+                        {item.variancePercentage === null
+                            ? (item.varianceExceeded ? 'مبنای صفر' : '—')
+                            : item.variancePercentage+'٪'}
+                    </p>
+                    {item.averageCountedQuantity !== null && (
+                        <p className="mt-1 text-xs text-muted-foreground">میانگین دورها: <span className="font-mono" dir="ltr">{item.averageCountedQuantity}</span></p>
+                    )}
                 </div>
                 {item.roundCounts.map((round) => (
                     <div key={round.round} className="rounded-xl border p-3">
@@ -247,14 +267,20 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
                         <InputError message={form.errors.final_quantity} />
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor={'staged-final-note-' + item.id}>دلیل تأیید مقدار نهایی</Label>
+                        <Label htmlFor={'staged-final-note-' + item.id}>
+                            {item.varianceExceeded ? 'توجیه مستند اختلاف (حداقل ۲۰ نویسه)' : 'دلیل تأیید مقدار نهایی'}
+                        </Label>
                         <Input
                             id={'staged-final-note-' + item.id}
                             value={form.data.final_note}
                             onChange={(event) => form.setData('final_note', event.target.value)}
+                            minLength={item.varianceExceeded ? 20 : 3}
                             maxLength={500}
                             required
                         />
+                        {item.varianceExceeded && (
+                            <p className="text-[11px] leading-5 text-destructive">این اختلاف از آستانه جلسه عبور کرده است؛ پیش از تأیید، علت و مستند تصمیم را دقیق ثبت کنید.</p>
+                        )}
                         <InputError message={form.errors.final_note} />
                     </div>
                     <div className="flex items-end">
@@ -346,6 +372,11 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
                         <p className="text-xs text-muted-foreground">Lenya · موجودی‌برداری مرحله‌ای</p>
                         <h1 className="mt-2 text-2xl font-bold">جلسه #{session.id} · {session.warehouseName}</h1>
                         <p className="mt-2 text-sm text-muted-foreground">{session.reason} · ایجادکننده: {session.creatorName}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            دامنه: {session.countBasis === 'all_tracked' ? 'همه کالاهای دارای کنترل موجودی' : 'مانده‌های غیرصفر'}
+                            {' · '}
+                            آستانه اختلاف: {session.varianceThresholdPercentage === null ? 'غیرفعال' : session.varianceThresholdPercentage+'٪'}
+                        </p>
                     </div>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                         <div className="rounded-xl bg-muted/40 p-3">
