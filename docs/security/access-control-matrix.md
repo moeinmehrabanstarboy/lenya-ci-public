@@ -9,10 +9,11 @@ This matrix documents the authorization behavior implemented by the Core Platfor
 | Tenant owner | Provision a business Workspace and manage the Tenant subscription | The active Tenant must match; owner role is checked under the Tenant membership lock; subscription entitlement is checked in the same transaction |
 | Tenant member | Enter only Tenants in which the user has a Tenant membership | Tenant switching resolves membership before changing session context |
 | User without membership in the active Tenant | No Tenant-owned resource access | Tenant-scoped queries and authorization fail closed |
+| User with inactive Tenant membership | No access to that Tenant or its Workspace/Branch resources | Active `tenant_user.status` is required when resolving the current Tenant and in protected service boundaries |
 | User with inactive Workspace membership | No access through that Workspace | Active `workspace_user.status` is required on protected paths |
 | User with inactive Branch membership | No access through that Branch membership | Active `branch_memberships.status` is required on branch-scoped paths |
 
-The current `tenant_user` pivot does not have an active/inactive status field. Workspace and Branch revocation are represented by their respective membership status fields. The active Tenant context is cleared at the beginning and end of each request.
+The `tenant_user`, `workspace_user`, and `branch_memberships` pivots each carry an independent membership status. Tenant suspension does not erase Workspace or Branch membership history; active Tenant membership is required before that lower-level history can be used. The active Tenant context is cleared at the beginning and end of each request.
 
 ## 2. Built-in Workspace roles
 
@@ -100,6 +101,14 @@ Supported Branch membership role keys are `organization_manager`, `branch_manage
 | Sessions, password confirmation, 2FA and sensitive-route limits | `ActiveSessionManagementTest`, `TwoFactorManagementSecurityTest`, `ProductionSessionCookieConfigurationTest`, `SensitiveRouteRateLimitTest`, `ThrottleFortifySensitiveRoutesTest` |
 
 MySQL 8.4 concurrency coverage starts independent Laravel worker processes and races two requests for the final permitted member seat or Branch. The expected invariant is exactly one successful creation and one plan-quota rejection, with the final database count remaining within the limit.
+
+### AI conversation, memory and request access boundaries
+
+- `ConversationAccess` denies all conversation history to disabled accounts. Workspace conversations additionally require active Tenant and Workspace membership; a suspended Tenant member retains access only to separately scoped private conversations.
+- `AiWorkspaceAccess` requires an enabled account and active Tenant/Workspace membership before reading or managing Workspace knowledge sources and retrieval.
+- `MemoryService` rechecks persisted account state for every private and Workspace memory operation. Private memory remains separate from Workspace memory, but neither is available to a disabled account.
+- AI request status polling and cancellation resolve the owning conversation on every request. A previously known request ID cannot bypass a subsequent Tenant suspension or account disable.
+- The AI web route group also passes through `EnsureAccountIsActive`; the service checks provide defense in depth for stale user models and direct service/controller calls.
 
 ## 7. Payroll, cheque and financial-data access boundaries
 
