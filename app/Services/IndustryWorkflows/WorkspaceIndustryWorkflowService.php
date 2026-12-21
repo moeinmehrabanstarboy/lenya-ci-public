@@ -1375,7 +1375,7 @@ final class WorkspaceIndustryWorkflowService
 
     private function membership(Tenant $tenant, Workspace $workspace, User $actor): object
     {
-        $tenantMembership = DB::table('tenant_user')
+        $tenantMembership = $actor->disabled_at === null && DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
