@@ -673,6 +673,20 @@ export default function BranchTransfersPage({
                                                 warehouse.branch_id ===
                                                 form.data.destination_branch_id,
                                         );
+                                    const itemServerError =
+                                        transferServerErrors[`items.${index}`];
+                                    const productError =
+                                        itemFieldError(index, 'product_id') ??
+                                        itemServerError;
+                                    const sourceWarehouseError =
+                                        itemFieldError(index, 'source_warehouse_id') ??
+                                        itemServerError;
+                                    const destinationWarehouseError =
+                                        itemFieldError(index, 'destination_warehouse_id') ??
+                                        itemServerError;
+                                    const quantityError =
+                                        itemFieldError(index, 'quantity') ??
+                                        itemServerError;
                                     return (
                                         <div
                                             key={index}
@@ -687,7 +701,7 @@ export default function BranchTransfersPage({
                                                         type="button"
                                                         size="sm"
                                                         variant="ghost"
-                                                        onClick={() =>
+                                                        onClick={() => {
                                                             form.setData(
                                                                 'items',
                                                                 form.data.items.filter(
@@ -701,7 +715,7 @@ export default function BranchTransfersPage({
                                                             );
                                                             form.clearErrors();
                                                             validation.clearErrors();
-                                                        }
+                                                        }}
                                                     >
                                                         حذف قلم
                                                     </Button>
@@ -733,6 +747,17 @@ export default function BranchTransfersPage({
                                                                     ) || '',
                                                             })
                                                         }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                `items.${index}.product_id` as keyof typeof validationValues,
+                                                            )
+                                                        }
+                                                        aria-invalid={Boolean(productError)}
+                                                        aria-describedby={
+                                                            productError
+                                                                ? `transfer-product-error-${index}`
+                                                                : undefined
+                                                        }
                                                         required
                                                         className="h-10 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
@@ -761,6 +786,11 @@ export default function BranchTransfersPage({
                                                             ),
                                                         )}
                                                     </select>
+                                                    <InputError
+                                                        id={`transfer-product-error-${index}`}
+                                                        role="alert"
+                                                        message={productError}
+                                                    />
                                                 </div>
                                                 <div className="space-y-1">
                                                     <Label
@@ -788,6 +818,17 @@ export default function BranchTransfersPage({
                                                                             .value,
                                                                     ) || '',
                                                             })
+                                                        }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                `items.${index}.source_warehouse_id` as keyof typeof validationValues,
+                                                            )
+                                                        }
+                                                        aria-invalid={Boolean(sourceWarehouseError)}
+                                                        aria-describedby={
+                                                            sourceWarehouseError
+                                                                ? `transfer-source-error-${index}`
+                                                                : undefined
                                                         }
                                                         required
                                                         className="h-10 w-full rounded-md border bg-background px-2 text-sm"
@@ -817,6 +858,11 @@ export default function BranchTransfersPage({
                                                             ),
                                                         )}
                                                     </select>
+                                                    <InputError
+                                                        id={`transfer-source-error-${index}`}
+                                                        role="alert"
+                                                        message={sourceWarehouseError}
+                                                    />
                                                 </div>
                                                 <div className="space-y-1">
                                                     <Label
@@ -845,6 +891,17 @@ export default function BranchTransfersPage({
                                                                     ) || '',
                                                             })
                                                         }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                `items.${index}.destination_warehouse_id` as keyof typeof validationValues,
+                                                            )
+                                                        }
+                                                        aria-invalid={Boolean(destinationWarehouseError)}
+                                                        aria-describedby={
+                                                            destinationWarehouseError
+                                                                ? `transfer-destination-warehouse-error-${index}`
+                                                                : undefined
+                                                        }
                                                         required
                                                         disabled={
                                                             !form.data
@@ -872,6 +929,11 @@ export default function BranchTransfersPage({
                                                             ),
                                                         )}
                                                     </select>
+                                                    <InputError
+                                                        id={`transfer-destination-warehouse-error-${index}`}
+                                                        role="alert"
+                                                        message={destinationWarehouseError}
+                                                    />
                                                 </div>
                                                 <div className="space-y-1">
                                                     <Label
@@ -896,8 +958,24 @@ export default function BranchTransfersPage({
                                                                         .value,
                                                             })
                                                         }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                `items.${index}.quantity` as keyof typeof validationValues,
+                                                            )
+                                                        }
+                                                        aria-invalid={Boolean(quantityError)}
+                                                        aria-describedby={
+                                                            quantityError
+                                                                ? `transfer-quantity-error-${index}`
+                                                                : undefined
+                                                        }
                                                         required
                                                         placeholder="مثلاً 12.5000"
+                                                    />
+                                                    <InputError
+                                                        id={`transfer-quantity-error-${index}`}
+                                                        role="alert"
+                                                        message={quantityError}
                                                     />
                                                 </div>
                                             </div>
