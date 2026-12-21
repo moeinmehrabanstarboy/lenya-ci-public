@@ -26,7 +26,7 @@ import {
     Users,
     UserRound,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 
 import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBranchSetupDialog';
 import {
@@ -229,7 +229,7 @@ export function AppWorkspaceNavigation({
     }
 
     function handlePinnedShortcutClick(
-        event: React.MouseEvent<HTMLAnchorElement>,
+        event: MouseEvent<HTMLAnchorElement>,
         item: ShortcutItem,
     ) {
         if (needsBranchSetup(item)) {
@@ -510,6 +510,7 @@ export function AppWorkspaceNavigation({
                         {!collapsed ? (
                             <div className="lenya-workspace-pinned-heading">
                                 <strong>
+                                    <Pin aria-hidden="true" />
                                     {translate(locale, 'navigation.pinnedShortcuts')}
                                 </strong>
                                 <span>
