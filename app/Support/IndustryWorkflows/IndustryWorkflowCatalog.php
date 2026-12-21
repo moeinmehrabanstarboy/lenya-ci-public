@@ -193,6 +193,47 @@ final class IndustryWorkflowCatalog
         'general_service' => [
             'service_case' => ['service_category', 'requested_for'],
         ],
+        'hair_salon' => [
+            'appointment' => [
+                'service_name', 'staff_schedule_reference', 'membership_reference',
+                'scheduled_at', 'duration_minutes', 'service_package_reference',
+                'staff_commission_reference', 'reminder_reference', 'service_price_reference',
+            ],
+            'service_package' => [
+                'package_name', 'included_sessions', 'valid_from', 'valid_until',
+                'membership_reference',
+            ],
+        ],
+        'retail_trade' => [
+            'item_specification' => [
+                'sku_reference', 'brand', 'model', 'variant', 'size', 'color',
+                'material', 'grade', 'unit', 'packaging_unit', 'warranty_reference', 'expires_on',
+            ],
+            'auto_part' => [
+                'sku_reference', 'part_number', 'oem_reference',
+                'vehicle_fitment_reference', 'brand', 'supplier_reference',
+            ],
+            'valuable_item' => [
+                'sku_reference', 'material', 'weight_grams', 'purity_reference',
+                'stone_reference', 'serial_number', 'custody_reference',
+            ],
+            'expiry_lot' => [
+                'sku_reference', 'lot_reference', 'received_on', 'expires_on',
+                'quantity_received', 'unit',
+            ],
+            'measured_goods' => [
+                'sku_reference', 'measurement_kind', 'measured_quantity', 'unit',
+                'width_mm', 'length_mm', 'weight_kg', 'grade',
+            ],
+            'special_order' => [
+                'sku_reference', 'requested_variant', 'quantity_requested',
+                'unit', 'expected_ready_on', 'order_reference',
+            ],
+            'assembly_job' => [
+                'device_reference', 'target_model', 'assembly_reference',
+                'technician_reference', 'quality_check_reference', 'warranty_reference',
+            ],
+        ],
     ];
 
     /** @return array<string, array<string, mixed>> */
