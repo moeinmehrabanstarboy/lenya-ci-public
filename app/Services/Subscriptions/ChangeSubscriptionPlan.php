@@ -58,7 +58,7 @@ class ChangeSubscriptionPlan
                 ->lockForUpdate()
                 ->first();
 
-            if (! $membership || $membership->role !== 'owner') {
+            if ($actor->disabled_at !== null || ! $membership || $membership->role !== 'owner') {
                 throw new AuthorizationException(
                     'Only a tenant owner can change the subscription plan.'
                 );
