@@ -1883,3 +1883,48 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Files in this increment: \`app/Services/DataExchange/InventoryTraceabilityEventExportAdapter.php\`, \`app/Providers/AppServiceProvider.php\`, \`tests/Feature/DataExchange/DataExchangeWorkflowTest.php\`, and the four inventory documentation files above.
 - Next: continue policy-independent inventory/reporting gaps. Before Distribution per-line fulfillment, verify the authoritative sales order item, unit conversion, partial-return and posted-order contracts; never duplicate Store/Sales stock, cash, receivable or ledger writes.
 - No changes to \`development\` or \`main\`; no merge, rebase, cherry-pick, force update or PR merge.
+
+
+## Procurement reporting, Rental calendar acceptance and official Spad product audit — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Source HEAD immediately before this checkpoint append: `da5c1f7c18b77e2929c9263f6f94595f866241c0`.
+- PR #174 remains open, Draft and unmerged. The branch still diverges from `development` (approximately 1,201 ahead / 2,534 behind at this snapshot; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`). No reconciliation or integration was attempted.
+- Observed protected refs at this snapshot: `development = 10bc5634f441da21016e4056271f54413fc69359`; `main = 0339f608ea3055254128e7008210a1311838a14d`. This work made no changes to either ref.
+
+### Procurement operational exports
+
+- Added a read-only, branch-scoped operational requisition register CSV. It shows request number/status, required-by date, branch/warehouse, item count, current approval-step counts, supplier quote count, selected-quote/PO presence, commitment state, revision and timestamps. It excludes requester identity, user-entered department/purpose/justification, line notes, supplier quote values/scores and all monetary amounts.
+- Added a separate receipt-inspection register CSV joined through receipt, purchase order, originating procurement request, product and warehouse. It contains receipt/product identity, received quantity, inspection status, discrepancy classification/quantity, resolution state and timestamps. It excludes inspection reasons, supplier follow-up notes/references, supplier/actor identities and all financial amounts.
+- Both exports use the existing `procurement.view` authorization and accessible branch scope; they are throttled, capped at 5,000 rows, streamed, formula-safe, private/no-store and nosniff. Neither export writes inventory, payable, payment or ledger state.
+- Extended the existing Procurement Feature suite with branch isolation, free-text/financial-data exclusion and receipt-inspection lifecycle export assertions. The file currently has 17 Feature test methods; the added/updated cases are authored but **not executed**.
+- Relevant commits: `447e23f8dc36ec3bb9e2c3883597d040b3c6d157`, `127f58df584778c165a74d99476f5184cf25a05a`, `d9af394e049cb7fbf0739cee7470e57baf7d3b97`, `15e684ec2accdc38ecc2181a39842d25507efa1f`, `4f4c0e21590fe93e32cc3ee9ce8ad75ef1bcdac6`, `621a934e179ea6031260c3712c9fc1a3e3681b0f`, `7a47758d91e005a6acf121402dbbf8d5a2df7c1f`, `c3d48d3afd84fa75deec7dddf6e8a3ce66f41c31`, `53eb4c7f6455cf149ed8ae7dc9a28cf16a4962ba`, `0002e96ff98525afa00ae0184c7186a3ad9f2002`, `1d54c370dc75cb281cd06565ac5e2938a5ed3b46`, `e507cd24336e5a9e2bfff78fe60634b0ff9ff560`, `632a4adb31fed7ffdf2f4adc67f67418f7be9578`, `ec4d3be96cb6c0d27e9737ee1fb6955ea3e73a5b` and `07ad916e2cfb2715ea464d83e1084435dfe8fe52`.
+
+### Rental calendar and transfer acceptance
+
+- Confirmed the internal Rental calendar already has month-before/month-after navigation, month-overlap queries for bookings/contracts/maintenance, a 500-item display bound and customer-label redaction for read-only members.
+- Extended the existing view-only Feature test with a booking/contract crossing January into February, a February calendar response assertion and invalid-month rejection. It verifies that read-only calendar items show the limited customer label. The Rental Feature test file currently has 17 test methods; no tests were executed.
+- Confirmed the Rental branch asset transfer service is idempotent and checks source/destination authorization, destination viewer-only restrictions, revision, asset health/status and absence of confirmed bookings, active contracts or active maintenance. Its existing regression checks replay and refuses transfer of a committed asset.
+- Updated roadmap/acceptance wording to separate implemented internal calendar navigation and branch transfer from still-gated public self-service booking and legal/e-signature integration.
+- Relevant commits: `d865594b8e494706150966a0456ad8c8b99b0724` (calendar regression), `b0dc23914c7683e1e6960f299aab4bd2e71f282c` (roadmap correction) and `da5c1f7c18b77e2929c9263f6f94595f866241c0` (Rental acceptance refresh).
+
+### Official Spad / Holoo research refresh
+
+- Updated `HOLoo-SOURCE-CATALOG.md` to snapshot date 2026-12-21 and corrected the Spad product-family count from the old seven-system shorthand to 12 separately named systems.
+- Refreshed `SPAD-CAPABILITY-MAP.md` against official quantity inventory, quantity+value inventory, trade, fixed assets, quantity/quantity+value procurement, quantity/quantity+value production and commerce/service/manufacturing bundle pages. Both procurement product pages explicitly list quantity inventory as a prerequisite; this is documented as a package prerequisite, not a second inventory engine.
+- Vendor claims about FIFO/LIFO/specific identification, device links, depreciation, trade and production are recorded as advertising-level evidence only. Lenya's moving weighted-average valuation and policy gates for depreciation/tax/journals remain unchanged. Product-level software-level/optional-kit eligibility, versioned manuals, full approval matrices and external API schemas remain unresolved.
+- Updated the Spad system row in `FEATURE-GAP-MATRIX.md` and added the product-page refresh to `IMPLEMENTATION-ROADMAP.md`.
+- Relevant commits: `8256d5961f0b8609b446654180472caa2052d6f9` (source catalogue), `54707d049d89e56d1fc96a77d032ac7a9886e906` (source-to-code matrix), `6028fdd787ba23dfcdb354922b75d0d29dd01f0c` (gap matrix) and `8262dce4612d80b04b998826255ac49a2778bd8f` (roadmap).
+
+### Files updated in this stage
+
+- Procurement: `app/Services/Procurement/WorkspaceProcurementService.php`, `app/Http/Controllers/Workspaces/WorkspaceProcurementController.php`, `routes/operations.php`, `resources/js/pages/workspaces/procurement/index.tsx`, `tests/Feature/Procurement/ProcurementPolicyTest.php`.
+- Rental: `tests/Feature/Rental/WorkspaceRentalWorkflowTest.php`, `docs/industry-platform/IMPLEMENTATION-ROADMAP.md`, `docs/industry-platform/ACCEPTANCE-MATRIX.md`.
+- Source/gap docs: `docs/industry-platform/HOLoo-SOURCE-CATALOG.md`, `SPAD-CAPABILITY-MAP.md`, `FEATURE-GAP-MATRIX.md`, `IMPLEMENTATION-ROADMAP.md`.
+
+### Validation and remaining blockers
+
+- No PHPUnit, Pint/static analysis, frontend build/contracts, migration rollback/reapply, MySQL 8.4 suite, Composer/npm audit, browser/RTL/accessibility verification or owner WAMP acceptance was run. Tests are intentionally deferred to the final consolidated phase.
+- Remaining work requiring source/contract/policy decisions: full product/manual and software-level kit eligibility; full route/role/permission/financial posting matrix; per-line Distribution fulfilment/returns and settlement semantics (must not duplicate Store/Sales stock or ledger); richer analytics and specialist handoffs; real vendor APIs/OAuth/webhooks; fixed-asset depreciation/tax/disposal accounting; public rental booking/e-signature legal/payment rules; and exact-head CI/WAMP/browser acceptance.
+- Both checkpoints are updated on this branch. No merge/rebase/cherry-pick/force update or PR merge was performed. `development` and `main` were not modified by this work.
+- Next: finish the source-backed specialist inventory and report gaps that do not require new financial policy, then perform one consolidated exact-head validation pass when implementation closure is reached.
