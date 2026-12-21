@@ -40,7 +40,12 @@ import {
 } from '@/components/app-top-navigation';
 import type { User } from '@/types/auth';
 import type { Tenancy, WorkspaceSummary } from '@/types';
-import { formatLocaleDate, localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import {
+    formatLocaleDate,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
 
 type DashboardAchievement = {
     id: number;
@@ -86,7 +91,11 @@ type WorkspaceFilter =
     | 'contracting'
     | 'shared';
 
-function matchesWorkspaceSearch(workspace: WorkspaceSummary, search: string, locale: string) {
+function matchesWorkspaceSearch(
+    workspace: WorkspaceSummary,
+    search: string,
+    locale: string,
+) {
     if (!search) return true;
 
     return [
@@ -94,7 +103,11 @@ function matchesWorkspaceSearch(workspace: WorkspaceSummary, search: string, loc
         workspace.organization?.name ?? '',
         workspace.ownerName ?? '',
         workspace.workspaceProfile?.name ?? '',
-    ].some((value) => value.toLocaleLowerCase(locale === 'fa' ? 'fa-IR' : locale).includes(search));
+    ].some((value) =>
+        value
+            .toLocaleLowerCase(locale === 'fa' ? 'fa-IR' : locale)
+            .includes(search),
+    );
 }
 
 function StatCard({
@@ -122,7 +135,9 @@ function StatCard({
                 <div className="min-w-0">
                     <p className="text-sm text-muted-foreground">{title}</p>
                     <p className="mt-1 text-2xl font-black tracking-tight tabular-nums">
-                        {new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(value)}
+                        {new Intl.NumberFormat(
+                            locale === 'fa' ? 'fa-IR' : locale,
+                        ).format(value)}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
                         {caption}
@@ -200,14 +215,22 @@ function WorkspaceGroup({
                     </p>
                 </div>
                 <span className="dashboard-count-pill">
-                    `${new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(workspaces.length)} ${translate(locale, 'dashboard.workspace.unit')}`
+                    `$
+                    {new Intl.NumberFormat(
+                        locale === 'fa' ? 'fa-IR' : locale,
+                    ).format(workspaces.length)}{' '}
+                    ${translate(locale, 'dashboard.workspace.unit')}`
                 </span>
             </div>
 
             {workspaces.length === 0 ? (
                 <div className="dashboard-group-empty">
                     <p className="text-sm text-muted-foreground">
-                        {translate(locale, 'dashboard.workspace.groupEmpty', { title: title.toLocaleLowerCase(locale === 'fa' ? 'fa-IR' : locale) })}
+                        {translate(locale, 'dashboard.workspace.groupEmpty', {
+                            title: title.toLocaleLowerCase(
+                                locale === 'fa' ? 'fa-IR' : locale,
+                            ),
+                        })}
                     </p>
                 </div>
             ) : (
@@ -272,11 +295,14 @@ function PersonalProfileCard({
         return () => window.clearInterval(interval);
     }, []);
 
-    const localTime = new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR' : locale, {
-        timeZone: timezone,
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(clock);
+    const localTime = new Intl.DateTimeFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+        {
+            timeZone: timezone,
+            hour: '2-digit',
+            minute: '2-digit',
+        },
+    ).format(clock);
     const selectedAchievement = achievements.find(
         (achievement) => achievement.id === selectedAchievementId,
     );
@@ -292,7 +318,9 @@ function PersonalProfileCard({
                     <CircleUserRound aria-hidden="true" className="size-4" />
                     {translate(locale, 'dashboard.profile.kicker')}
                 </span>
-                <span className="dashboard-period-label">{translate(locale, 'dashboard.profile.account')}</span>
+                <span className="dashboard-period-label">
+                    {translate(locale, 'dashboard.profile.account')}
+                </span>
             </div>
 
             <div className="dashboard-profile-identity">
@@ -322,12 +350,17 @@ function PersonalProfileCard({
                     <dd>
                         {user.email_verified_at
                             ? user.email
-                            : translate(locale, 'dashboard.profile.emailUnverified')}
+                            : translate(
+                                  locale,
+                                  'dashboard.profile.emailUnverified',
+                              )}
                     </dd>
                 </div>
                 <div className="dashboard-profile-detail">
                     <dt>{translate(locale, 'dashboard.profile.joined')}</dt>
-                    <dd>{formatProfileDate(user.created_at, timezone, locale)}</dd>
+                    <dd>
+                        {formatProfileDate(user.created_at, timezone, locale)}
+                    </dd>
                 </div>
                 <div className="dashboard-profile-detail">
                     <dt>{translate(locale, 'dashboard.profile.localTime')}</dt>
@@ -348,7 +381,9 @@ function PersonalProfileCard({
             <div className="dashboard-achievements">
                 <div className="dashboard-achievements-heading">
                     <h2>{translate(locale, 'dashboard.achievements.title')}</h2>
-                    <Link href="/missions">{translate(locale, 'dashboard.achievements.all')}</Link>
+                    <Link href="/missions">
+                        {translate(locale, 'dashboard.achievements.all')}
+                    </Link>
                 </div>
 
                 {achievements.length > 0 ? (
@@ -363,9 +398,11 @@ function PersonalProfileCard({
                                         achievement.description ||
                                         achievement.title
                                     }
-                                    aria-label={
-                                        translate(locale, 'dashboard.achievements.award', { title: achievement.title })
-                                    }
+                                    aria-label={translate(
+                                        locale,
+                                        'dashboard.achievements.award',
+                                        { title: achievement.title },
+                                    )}
                                     aria-pressed={
                                         selectedAchievementId === achievement.id
                                     }
@@ -387,8 +424,23 @@ function PersonalProfileCard({
                                         <strong>{achievement.title}</strong>
                                         <small>
                                             {achievement.points > 0
-                                                ? translate(locale, 'dashboard.achievements.points', { count: new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(achievement.points) })
-                                                : translate(locale, 'dashboard.achievements.completed')}
+                                                ? translate(
+                                                      locale,
+                                                      'dashboard.achievements.points',
+                                                      {
+                                                          count: new Intl.NumberFormat(
+                                                              locale === 'fa'
+                                                                  ? 'fa-IR'
+                                                                  : locale,
+                                                          ).format(
+                                                              achievement.points,
+                                                          ),
+                                                      },
+                                                  )
+                                                : translate(
+                                                      locale,
+                                                      'dashboard.achievements.completed',
+                                                  )}
                                         </small>
                                     </span>
                                 </button>
@@ -402,10 +454,16 @@ function PersonalProfileCard({
                                 <strong>{selectedAchievement.title}</strong>
                                 <p>
                                     {selectedAchievement.description ||
-                                        translate(locale, 'dashboard.achievements.fallback')}
+                                        translate(
+                                            locale,
+                                            'dashboard.achievements.fallback',
+                                        )}
                                 </p>
                                 <span>
-                                    {translate(locale, 'dashboard.achievements.completedAt')}{' '}
+                                    {translate(
+                                        locale,
+                                        'dashboard.achievements.completedAt',
+                                    )}{' '}
                                     {formatProfileDate(
                                         selectedAchievement.completedAt,
                                         timezone,
@@ -413,7 +471,19 @@ function PersonalProfileCard({
                                     )}
                                     {selectedAchievement.points > 0
                                         ? ' · ' +
-                                          translate(locale, 'dashboard.achievements.points', { count: new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(selectedAchievement.points) })
+                                          translate(
+                                              locale,
+                                              'dashboard.achievements.points',
+                                              {
+                                                  count: new Intl.NumberFormat(
+                                                      locale === 'fa'
+                                                          ? 'fa-IR'
+                                                          : locale,
+                                                  ).format(
+                                                      selectedAchievement.points,
+                                                  ),
+                                              },
+                                          )
                                         : ''}
                                 </span>
                             </div>
@@ -455,7 +525,9 @@ function MostActiveWorkspaces({
                     </h2>
                     <p>{translate(locale, 'dashboard.active.description')}</p>
                 </div>
-                <span className="dashboard-period-label">{translate(locale, 'dashboard.active.range')}</span>
+                <span className="dashboard-period-label">
+                    {translate(locale, 'dashboard.active.range')}
+                </span>
             </div>
 
             {workspaces.length > 0 ? (
@@ -487,20 +559,41 @@ function MostActiveWorkspaces({
                                 </div>
                                 <div className="dashboard-active-workspace-stats">
                                     <div className="dashboard-active-workspace-stat">
-                                        <span>{translate(locale, 'dashboard.active.count')}</span>
+                                        <span>
+                                            {translate(
+                                                locale,
+                                                'dashboard.active.count',
+                                            )}
+                                        </span>
                                         <strong>
-                                            {new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(workspace.activityCount)}
+                                            {new Intl.NumberFormat(
+                                                locale === 'fa'
+                                                    ? 'fa-IR'
+                                                    : locale,
+                                            ).format(workspace.activityCount)}
                                         </strong>
                                     </div>
                                     <div className="dashboard-active-workspace-stat">
-                                        <span>{translate(locale, 'dashboard.active.days')}</span>
+                                        <span>
+                                            {translate(
+                                                locale,
+                                                'dashboard.active.days',
+                                            )}
+                                        </span>
                                         <strong>
-                                            {new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(workspace.activeDays)}
+                                            {new Intl.NumberFormat(
+                                                locale === 'fa'
+                                                    ? 'fa-IR'
+                                                    : locale,
+                                            ).format(workspace.activeDays)}
                                         </strong>
                                     </div>
                                 </div>
                                 <p className="dashboard-active-workspace-last">
-                                    {translate(locale, 'dashboard.active.lastActivity')}{' '}
+                                    {translate(
+                                        locale,
+                                        'dashboard.active.lastActivity',
+                                    )}{' '}
                                     {formatProfileDate(
                                         workspace.lastActivityAt,
                                         timezone,
@@ -511,7 +604,10 @@ function MostActiveWorkspaces({
                                     href={workspace.href}
                                     className="dashboard-active-workspace-link"
                                 >
-                                    {translate(locale, 'dashboard.active.enter')}
+                                    {translate(
+                                        locale,
+                                        'dashboard.active.enter',
+                                    )}
                                     <ArrowLeft
                                         aria-hidden="true"
                                         className="size-4"
@@ -527,7 +623,9 @@ function MostActiveWorkspaces({
                         aria-hidden="true"
                         className="mx-auto size-7 text-muted-foreground"
                     />
-                    <strong>{translate(locale, 'dashboard.active.emptyTitle')}</strong>
+                    <strong>
+                        {translate(locale, 'dashboard.active.emptyTitle')}
+                    </strong>
                     <p>
                         {translate(locale, 'dashboard.active.emptyDescription')}
                     </p>
@@ -537,7 +635,13 @@ function MostActiveWorkspaces({
     );
 }
 
-function DashboardInsights({ insights, locale }: { insights: DashboardInsights; locale: string }) {
+function DashboardInsights({
+    insights,
+    locale,
+}: {
+    insights: DashboardInsights;
+    locale: string;
+}) {
     return (
         <section
             className="space-y-4"
@@ -550,7 +654,9 @@ function DashboardInsights({ insights, locale }: { insights: DashboardInsights; 
                         <Activity aria-hidden="true" className="size-4" />
                         {translate(locale, 'dashboard.insights.kicker')}
                     </span>
-                    <h2 id="dashboard-insights-title">{translate(locale, 'dashboard.insights.title')}</h2>
+                    <h2 id="dashboard-insights-title">
+                        {translate(locale, 'dashboard.insights.title')}
+                    </h2>
                 </div>
                 <span className="dashboard-period-label">
                     {translate(locale, 'dashboard.insights.period')}
@@ -559,17 +665,29 @@ function DashboardInsights({ insights, locale }: { insights: DashboardInsights; 
             <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
                 <StatCard
                     locale={locale}
-                    title={translate(locale, 'dashboard.insights.workspaces.title')}
+                    title={translate(
+                        locale,
+                        'dashboard.insights.workspaces.title',
+                    )}
                     value={insights.businessWorkspaces}
-                    caption={translate(locale, 'dashboard.insights.workspaces.caption')}
+                    caption={translate(
+                        locale,
+                        'dashboard.insights.workspaces.caption',
+                    )}
                     tone="blue"
                     icon={<Building2 aria-hidden="true" className="size-5" />}
                 />
                 <StatCard
                     locale={locale}
-                    title={translate(locale, 'dashboard.insights.activities.title')}
+                    title={translate(
+                        locale,
+                        'dashboard.insights.activities.title',
+                    )}
                     value={insights.recentActivities}
-                    caption={translate(locale, 'dashboard.insights.activities.caption')}
+                    caption={translate(
+                        locale,
+                        'dashboard.insights.activities.caption',
+                    )}
                     tone="mint"
                     icon={<Activity aria-hidden="true" className="size-5" />}
                 />
@@ -577,7 +695,10 @@ function DashboardInsights({ insights, locale }: { insights: DashboardInsights; 
                     locale={locale}
                     title={translate(locale, 'dashboard.insights.days.title')}
                     value={insights.activeDays}
-                    caption={translate(locale, 'dashboard.insights.days.caption')}
+                    caption={translate(
+                        locale,
+                        'dashboard.insights.days.caption',
+                    )}
                     tone="violet"
                     icon={
                         <CalendarDays aria-hidden="true" className="size-5" />
@@ -585,9 +706,15 @@ function DashboardInsights({ insights, locale }: { insights: DashboardInsights; 
                 />
                 <StatCard
                     locale={locale}
-                    title={translate(locale, 'dashboard.insights.missions.title')}
+                    title={translate(
+                        locale,
+                        'dashboard.insights.missions.title',
+                    )}
                     value={insights.completedMissions}
-                    caption={translate(locale, 'dashboard.insights.missions.caption')}
+                    caption={translate(
+                        locale,
+                        'dashboard.insights.missions.caption',
+                    )}
                     tone="amber"
                     icon={<Trophy aria-hidden="true" className="size-5" />}
                 />
@@ -655,10 +782,10 @@ function QuickAccess({
                         <Workflow aria-hidden="true" className="size-4" />
                         {translate(locale, 'dashboard.quick.kicker')}
                     </span>
-                    <h2 id="dashboard-quick-access-title">{translate(locale, 'dashboard.quick.title')}</h2>
-                    <p>
-                        {translate(locale, 'dashboard.quick.description')}
-                    </p>
+                    <h2 id="dashboard-quick-access-title">
+                        {translate(locale, 'dashboard.quick.title')}
+                    </h2>
+                    <p>{translate(locale, 'dashboard.quick.description')}</p>
                 </div>
             </div>
             <div className="dashboard-quick-link-grid">
@@ -698,7 +825,9 @@ export default function Dashboard() {
     } = usePage<DashboardProps>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
-    const localeNumber = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
+    const localeNumber = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
     const [workspaceFilter, setWorkspaceFilter] =
         useState<WorkspaceFilter>('all');
     const [workspaceSearch, setWorkspaceSearch] = useState('');
@@ -729,7 +858,11 @@ export default function Dashboard() {
     const filteredPersonal = useMemo(
         () =>
             personal.filter((workspace) =>
-                matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch, locale),
+                matchesWorkspaceSearch(
+                    workspace,
+                    normalizedWorkspaceSearch,
+                    locale,
+                ),
             ),
         [personal, normalizedWorkspaceSearch],
     );
@@ -772,7 +905,11 @@ export default function Dashboard() {
                     );
 
         result = result.filter((workspace) =>
-            matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch, locale),
+            matchesWorkspaceSearch(
+                workspace,
+                normalizedWorkspaceSearch,
+                locale,
+            ),
         );
 
         return [...result].sort((a, b) =>
@@ -1004,7 +1141,11 @@ export default function Dashboard() {
         label: string;
         count: number;
     }[] = [
-        { value: 'all', label: translate(locale, 'dashboard.workspace.filterAll'), count: business.length },
+        {
+            value: 'all',
+            label: translate(locale, 'dashboard.workspace.filterAll'),
+            count: business.length,
+        },
         {
             value: 'commercial',
             label: translate(locale, 'dashboard.workspace.filterCommercial'),
@@ -1045,7 +1186,10 @@ export default function Dashboard() {
             >
                 <section
                     className="dashboard-profile-activity-grid"
-                    aria-label={translate(locale, 'dashboard.profile.activityAria')}
+                    aria-label={translate(
+                        locale,
+                        'dashboard.profile.activityAria',
+                    )}
                 >
                     <PersonalProfileCard
                         locale={locale}
@@ -1083,7 +1227,10 @@ export default function Dashboard() {
                 />
                 <section
                     className="dashboard-account-bar"
-                    aria-label={translate(locale, 'dashboard.workspace.accountLabel')}
+                    aria-label={translate(
+                        locale,
+                        'dashboard.workspace.accountLabel',
+                    )}
                     data-dashboard-reveal
                 >
                     <div className="dashboard-account-switcher">
@@ -1092,7 +1239,10 @@ export default function Dashboard() {
                         </div>
                         <div className="min-w-0 flex-1">
                             <p className="dashboard-account-label">
-                                {translate(locale, 'dashboard.workspace.accountLabel')}
+                                {translate(
+                                    locale,
+                                    'dashboard.workspace.accountLabel',
+                                )}
                             </p>
                             <WorkspaceTenantSwitcher
                                 currentTenant={tenancy.currentTenant}
@@ -1107,17 +1257,40 @@ export default function Dashboard() {
                         </div>
                         <div className="min-w-0 flex-1">
                             <p className="dashboard-account-label">
-                                {translate(locale, 'dashboard.workspace.subscriptionLabel')}
+                                {translate(
+                                    locale,
+                                    'dashboard.workspace.subscriptionLabel',
+                                )}
                             </p>
                             <p className="mt-1 truncate text-sm font-bold text-foreground">
                                 {subscription
-                                    ? translate(locale, 'dashboard.workspace.subscriptionSummary', { plan: subscription.plan.name, status: subscription.status })
-                                    : translate(locale, 'dashboard.workspace.subscriptionUnavailable')}
+                                    ? translate(
+                                          locale,
+                                          'dashboard.workspace.subscriptionSummary',
+                                          {
+                                              plan: subscription.plan.name,
+                                              status: subscription.status,
+                                          },
+                                      )
+                                    : translate(
+                                          locale,
+                                          'dashboard.workspace.subscriptionUnavailable',
+                                      )}
                             </p>
                         </div>
                         <Link href="/plans" className="dashboard-plan-link">
                             {translate(locale, 'dashboard.workspace.plans')}{' '}
-                            {direction === 'rtl' ? <ArrowLeft aria-hidden="true" className="size-4" /> : <ArrowRight aria-hidden="true" className="size-4" />}
+                            {direction === 'rtl' ? (
+                                <ArrowLeft
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            ) : (
+                                <ArrowRight
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            )}
                         </Link>
                     </div>
                 </section>
@@ -1138,21 +1311,39 @@ export default function Dashboard() {
                 {totalWorkspaceCount === 0 ? (
                     <section id="workspaces">
                         <WorkspaceEmptyState
-                            title={translate(locale, 'dashboard.workspace.emptyTitle')}
+                            title={translate(
+                                locale,
+                                'dashboard.workspace.emptyTitle',
+                            )}
                             description={
                                 archivedWorkspaces.length > 0
-                                    ? translate(locale, 'dashboard.workspace.archivedDescription')
+                                    ? translate(
+                                          locale,
+                                          'dashboard.workspace.archivedDescription',
+                                      )
                                     : canCreate
-                                      ? translate(locale, 'dashboard.workspace.createDescription')
-                                      : translate(locale, 'dashboard.workspace.plansDescription')
+                                      ? translate(
+                                            locale,
+                                            'dashboard.workspace.createDescription',
+                                        )
+                                      : translate(
+                                            locale,
+                                            'dashboard.workspace.plansDescription',
+                                        )
                             }
                             actionHref={
                                 canCreate ? '/workspaces/business' : '/plans'
                             }
                             actionLabel={
                                 canCreate
-                                    ? translate(locale, 'dashboard.workspace.createFirst')
-                                    : translate(locale, 'dashboard.workspace.viewPlans')
+                                    ? translate(
+                                          locale,
+                                          'dashboard.workspace.createFirst',
+                                      )
+                                    : translate(
+                                          locale,
+                                          'dashboard.workspace.viewPlans',
+                                      )
                             }
                         />
                     </section>
@@ -1170,25 +1361,39 @@ export default function Dashboard() {
                                         aria-hidden="true"
                                         className="size-3.5"
                                     />
-                                    {translate(locale, 'dashboard.workspace.sectionLabel')}
+                                    {translate(
+                                        locale,
+                                        'dashboard.workspace.sectionLabel',
+                                    )}
                                 </span>
                                 <h2
                                     id="workspaces-heading"
                                     className="mt-2 text-2xl font-black tracking-tight"
                                 >
-                                    {translate(locale, 'dashboard.workspace.sectionTitle')}
+                                    {translate(
+                                        locale,
+                                        'dashboard.workspace.sectionTitle',
+                                    )}
                                 </h2>
                                 <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                    {translate(locale, 'dashboard.workspace.sectionDescription')}
+                                    {translate(
+                                        locale,
+                                        'dashboard.workspace.sectionDescription',
+                                    )}
                                 </p>
                             </div>
                             <p
                                 className="dashboard-results-count"
                                 aria-live="polite"
                             >
-                                {translate(locale, 'dashboard.workspace.resultPrefix')}{' '}
+                                {translate(
+                                    locale,
+                                    'dashboard.workspace.resultPrefix',
+                                )}{' '}
                                 <strong>
-                                    {visibleWorkspaceCount.toLocaleString(locale === 'fa' ? 'fa-IR' : locale)}
+                                    {visibleWorkspaceCount.toLocaleString(
+                                        locale === 'fa' ? 'fa-IR' : locale,
+                                    )}
                                 </strong>{' '}
                                 {translate(locale, 'dashboard.workspace.unit')}
                             </p>
@@ -1210,14 +1415,28 @@ export default function Dashboard() {
                                                 event.target.value,
                                             )
                                         }
-                                        placeholder={translate(locale, 'dashboard.workspace.searchPlaceholder')}
-                                        aria-label={translate(locale, 'dashboard.workspace.searchAria')}
+                                        placeholder={translate(
+                                            locale,
+                                            'dashboard.workspace.searchPlaceholder',
+                                        )}
+                                        aria-label={translate(
+                                            locale,
+                                            'dashboard.workspace.searchAria',
+                                        )}
                                     />
                                 </label>
                                 <label className="dashboard-sort-field">
-                                    <span>{translate(locale, 'dashboard.workspace.sortLabel')}</span>
+                                    <span>
+                                        {translate(
+                                            locale,
+                                            'dashboard.workspace.sortLabel',
+                                        )}
+                                    </span>
                                     <select
-                                        aria-label={translate(locale, 'dashboard.workspace.sortAria')}
+                                        aria-label={translate(
+                                            locale,
+                                            'dashboard.workspace.sortAria',
+                                        )}
                                         value={workspaceSort}
                                         onChange={(event) =>
                                             setWorkspaceSort(
@@ -1227,9 +1446,17 @@ export default function Dashboard() {
                                             )
                                         }
                                     >
-                                        <option value="name">{translate(locale, 'dashboard.workspace.sortName')}</option>
+                                        <option value="name">
+                                            {translate(
+                                                locale,
+                                                'dashboard.workspace.sortName',
+                                            )}
+                                        </option>
                                         <option value="branches">
-                                            {translate(locale, 'dashboard.workspace.sortBranches')}
+                                            {translate(
+                                                locale,
+                                                'dashboard.workspace.sortBranches',
+                                            )}
                                         </option>
                                     </select>
                                 </label>
@@ -1244,7 +1471,10 @@ export default function Dashboard() {
                                             setWorkspaceSort('name');
                                         }}
                                     >
-                                        {translate(locale, 'dashboard.workspace.resetFilters')}
+                                        {translate(
+                                            locale,
+                                            'dashboard.workspace.resetFilters',
+                                        )}
                                     </Button>
                                 )}
                             </div>
@@ -1252,7 +1482,10 @@ export default function Dashboard() {
                             <div
                                 className="dashboard-filter-list"
                                 role="group"
-                                aria-label={translate(locale, 'dashboard.workspace.filterAria')}
+                                aria-label={translate(
+                                    locale,
+                                    'dashboard.workspace.filterAria',
+                                )}
                             >
                                 {filterOptions.map((option) => (
                                     <button
@@ -1285,9 +1518,17 @@ export default function Dashboard() {
                                     />
                                 </div>
                                 <div>
-                                    <h3>{translate(locale, 'dashboard.workspace.noResultsTitle')}</h3>
+                                    <h3>
+                                        {translate(
+                                            locale,
+                                            'dashboard.workspace.noResultsTitle',
+                                        )}
+                                    </h3>
                                     <p>
-                                        {translate(locale, 'dashboard.workspace.noResultsDescription')}
+                                        {translate(
+                                            locale,
+                                            'dashboard.workspace.noResultsDescription',
+                                        )}
                                     </p>
                                 </div>
                                 <Button
@@ -1298,7 +1539,10 @@ export default function Dashboard() {
                                         setWorkspaceFilter('all');
                                     }}
                                 >
-                                    {translate(locale, 'dashboard.workspace.showAll')}
+                                    {translate(
+                                        locale,
+                                        'dashboard.workspace.showAll',
+                                    )}
                                 </Button>
                             </div>
                         ) : (
@@ -1307,8 +1551,14 @@ export default function Dashboard() {
                                     <WorkspaceGroup
                                         locale={locale}
                                         kind="personal"
-                                        title={translate(locale, 'dashboard.workspace.personal.title')}
-                                        description={translate(locale, 'dashboard.workspace.personal.description')}
+                                        title={translate(
+                                            locale,
+                                            'dashboard.workspace.personal.title',
+                                        )}
+                                        description={translate(
+                                            locale,
+                                            'dashboard.workspace.personal.description',
+                                        )}
                                         workspaces={filteredPersonal}
                                     />
                                 )}
@@ -1316,8 +1566,14 @@ export default function Dashboard() {
                                     <WorkspaceGroup
                                         locale={locale}
                                         kind="commercial"
-                                        title={translate(locale, 'dashboard.workspace.commercial.title')}
-                                        description={translate(locale, 'dashboard.workspace.commercial.description')}
+                                        title={translate(
+                                            locale,
+                                            'dashboard.workspace.commercial.title',
+                                        )}
+                                        description={translate(
+                                            locale,
+                                            'dashboard.workspace.commercial.description',
+                                        )}
                                         workspaces={familyWorkspaces.commercial}
                                     />
                                 )}
@@ -1325,8 +1581,14 @@ export default function Dashboard() {
                                     <WorkspaceGroup
                                         locale={locale}
                                         kind="industrial"
-                                        title={translate(locale, 'dashboard.workspace.industrial.title')}
-                                        description={translate(locale, 'dashboard.workspace.industrial.description')}
+                                        title={translate(
+                                            locale,
+                                            'dashboard.workspace.industrial.title',
+                                        )}
+                                        description={translate(
+                                            locale,
+                                            'dashboard.workspace.industrial.description',
+                                        )}
                                         workspaces={familyWorkspaces.industrial}
                                     />
                                 )}
@@ -1334,8 +1596,14 @@ export default function Dashboard() {
                                     <WorkspaceGroup
                                         locale={locale}
                                         kind="contracting"
-                                        title={translate(locale, 'dashboard.workspace.contracting.title')}
-                                        description={translate(locale, 'dashboard.workspace.contracting.description')}
+                                        title={translate(
+                                            locale,
+                                            'dashboard.workspace.contracting.title',
+                                        )}
+                                        description={translate(
+                                            locale,
+                                            'dashboard.workspace.contracting.description',
+                                        )}
                                         workspaces={
                                             familyWorkspaces.contracting
                                         }
@@ -1345,8 +1613,14 @@ export default function Dashboard() {
                                     <WorkspaceGroup
                                         locale={locale}
                                         kind="shared"
-                                        title={translate(locale, 'dashboard.workspace.shared.title')}
-                                        description={translate(locale, 'dashboard.workspace.shared.description')}
+                                        title={translate(
+                                            locale,
+                                            'dashboard.workspace.shared.title',
+                                        )}
+                                        description={translate(
+                                            locale,
+                                            'dashboard.workspace.shared.description',
+                                        )}
                                         workspaces={filteredSharedBusiness}
                                     />
                                 )}
@@ -1359,10 +1633,14 @@ export default function Dashboard() {
                     <WorkspaceGroup
                         locale={locale}
                         kind="archived"
-                        title={translate(locale, 'dashboard.workspace.archived.title')}
-                        description={
-                            translate(locale, 'dashboard.workspace.archived.description')
-                        }
+                        title={translate(
+                            locale,
+                            'dashboard.workspace.archived.title',
+                        )}
+                        description={translate(
+                            locale,
+                            'dashboard.workspace.archived.description',
+                        )}
                         workspaces={archivedWorkspaces}
                     />
                 )}
@@ -1377,7 +1655,10 @@ export default function Dashboard() {
                     <div>
                         <h2>{translate(locale, 'dashboard.security.title')}</h2>
                         <p>
-                            {translate(locale, 'dashboard.security.description')}
+                            {translate(
+                                locale,
+                                'dashboard.security.description',
+                            )}
                         </p>
                     </div>
                 </section>
