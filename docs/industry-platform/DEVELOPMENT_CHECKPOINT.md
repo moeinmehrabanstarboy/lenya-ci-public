@@ -1331,3 +1331,18 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Not implemented in this increment: Excel count import, configurable count basis, barcode scanning in the staged count form, flexible variance thresholds or alternate inventory valuation methods.
 - No local tests, formatter, static analysis, dependency audit or migration rollback were run. Automatic CI is triggered by branch commits, but results for the latest HEAD are not yet confirmed. WAMP/browser acceptance remains outstanding.
 - Next: verify current automatic CI runs; then address high-priority remaining inventory gaps (Excel import/reconciliation or barcode flow) and vendor-specific evidence. Only `feature/lenya-industry-pack-platform` is modified; no merge/rebase/cherry-pick.
+
+
+## Checkpoint sync — staged inventory and Spad capability review — 2026-12-20
+
+- Current branch at sync start: `feature/lenya-industry-pack-platform`.
+- Starting HEAD for this checkpoint-only update: `0bb103e532669de4807c2ddd57067cd4bf39881c`; application/code HEAD: `09e0957a6cd5da3a9b3cc5b8cb9fe857f988548b`. This sync changes documentation only.
+- Manifest version: `1.9.0`.
+- New staged stocktake flow: separate from legacy immediate stocktake; one-to-three blind rounds; all active inventory-tracked products in the selected warehouse (maximum 5,000); immutable count rows and events; manager review for every final quantity; atomic adjustment through `applyStock` only after all approvals.
+- Concurrency guard: initial balance rows are made lockable at snapshot time; finalization locks product, warehouse and balance rows and verifies both quantity and last-updated timestamp still match the opening snapshot. Any drift aborts the whole operation.
+- Updated `SPAD-CAPABILITY-MAP.md` against current public quantity and quantity+value product pages. The map explicitly marks Excel stocktake import, configurable count basis, barcode-led staged entry and alternative FIFO/LIFO/specific-identification valuation as remaining gaps. Historical CI statements are labeled historical and not current-HEAD validation.
+- Added `docs/industry-platform/INVENTORY-DOMAIN-SPEC.md` and updated product spec, roadmap and acceptance matrix.
+- Automatic CI for code SHA `09e0957a6cd5da3a9b3cc5b8cb9fe857f988548b`: security-audit run `50732886685` = success; full tests run `50732886674` = pending; operations-MySQL run `50732886693` = in progress at checkpoint time. These are automatic CI results for the code SHA, not local/manual final validation. Documentation HEAD is newer and does not change application code.
+- No local tests, formatter, static analysis, dependency audit or migration rollback/reapply were run manually. WAMP/browser acceptance remains outstanding.
+- Next: add focused automated tests for the staged stocktake flow (without executing them until final validation), then continue remaining high-priority inventory gaps.
+- No edits to `development` or `main`; no merge, rebase, cherry-pick or PR merge.

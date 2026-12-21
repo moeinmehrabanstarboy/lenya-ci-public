@@ -2674,3 +2674,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Excel import, count-basis selection, staged barcode entry and variance thresholds remain gaps. Alternate FIFO/LIFO/identification valuation is not implemented; WAC policy is preserved.
 - No tests, formatter, static analysis, dependency audit, rollback/reapply or browser/WAMP acceptance have been run manually. CI status at the newest code SHA remains to be verified; do not treat this feature as tested or merge-ready.
 - Only `feature/lenya-industry-pack-platform` is changed; `development` and `main` were not targeted. No merge/rebase/cherry-pick/PR merge.
+
+
+## Checkpoint sync — staged inventory and Spad capability review — 2026-12-20
+
+- Active feature branch: `feature/lenya-industry-pack-platform`.
+- Documentation sync started from HEAD `0bb103e532669de4807c2ddd57067cd4bf39881c`; staged stocktake application code is at `09e0957a6cd5da3a9b3cc5b8cb9fe857f988548b`; manifest version `1.9.0`.
+- Added blind 1–3 round staged stocktaking separately from the legacy immediate stocktake. System/prior counts remain hidden during counting; the manager approves each final value; all movements post in one transaction after quantity and last-updated timestamp drift checks.
+- Added composite unit scoping, immutable count/session events, retry-safe counts, manager-review visibility rules, new routes and two Inertia screens.
+- Refreshed Spad quantity/quantity+value evidence and clearly recorded gaps: Excel count import, configurable basis, staged barcode entry and alternate valuation methods.
+- Automated CI for code SHA `09e0957a6cd5da3a9b3cc5b8cb9fe857f988548b`: security-audit success (`50732886685`); full tests pending (`50732886674`); MySQL operations run in progress (`50732886693`). No manual/local test or browser pass is claimed.
+- Next: add automated test coverage without running it until final validation; continue remaining domain gaps.
+- No changes to `development` or `main`; no merge/rebase/cherry-pick.
