@@ -320,7 +320,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ledger.type.income': 'درآمد',
         'ledger.type.expense': 'هزینه',
         'ledger.type.transfer': 'انتقال وجه',
-        'ledger.validation.fixErrors': 'اطلاعات فرم کامل یا معتبر نیست؛ فیلدهای مشخص‌شده را اصلاح کنید.'
+        'ledger.validation.fixErrors': 'اطلاعات فرم کامل یا معتبر نیست؛ فیلدهای مشخص‌شده را اصلاح کنید.',
         'forms.field.branch': 'شعبه',
         'forms.field.client': 'کارفرما',
         'forms.field.contractor': 'پیمانکار اصلی',
@@ -1899,7 +1899,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ledger.type.income': 'Income',
         'ledger.type.expense': 'Expense',
         'ledger.type.transfer': 'Transfer',
-        'ledger.validation.fixErrors': 'The form is incomplete or contains invalid values. Review the highlighted fields.'
+        'ledger.validation.fixErrors': 'The form is incomplete or contains invalid values. Review the highlighted fields.',
         'forms.field.branch': 'Branch',
         'forms.field.client': 'Client',
         'forms.field.contractor': 'Main contractor',
@@ -3546,7 +3546,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ledger.type.income': '收入',
         'ledger.type.expense': '支出',
         'ledger.type.transfer': '转账',
-        'ledger.validation.fixErrors': '表单信息不完整或无效。请检查标记的字段。'
+        'ledger.validation.fixErrors': '表单信息不完整或无效。请检查标记的字段。',
         'forms.field.branch': '分支',
         'forms.field.client': '客户',
         'forms.field.contractor': '总承包商',
@@ -5008,7 +5008,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ledger.type.income': 'Revenu',
         'ledger.type.expense': 'Dépense',
         'ledger.type.transfer': 'Virement',
-        'ledger.validation.fixErrors': 'Le formulaire est incomplet ou contient des valeurs invalides. Vérifiez les champs signalés.'
+        'ledger.validation.fixErrors': 'Le formulaire est incomplet ou contient des valeurs invalides. Vérifiez les champs signalés.',
         'forms.field.branch': 'Agence',
         'forms.field.client': 'Client',
         'forms.field.contractor': 'Entrepreneur principal',
@@ -6723,7 +6723,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'ledger.type.income': 'Доход',
         'ledger.type.expense': 'Расход',
         'ledger.type.transfer': 'Перевод',
-        'ledger.validation.fixErrors': 'Форма заполнена не полностью или содержит недопустимые значения. Проверьте отмеченные поля.'
+        'ledger.validation.fixErrors': 'Форма заполнена не полностью или содержит недопустимые значения. Проверьте отмеченные поля.',
         'forms.field.branch': 'Филиал',
         'forms.field.client': 'Заказчик',
         'forms.field.contractor': 'Генеральный подрядчик',
