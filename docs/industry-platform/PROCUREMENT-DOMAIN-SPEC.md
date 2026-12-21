@@ -151,3 +151,12 @@ Pack contributions must be registered server-side for the relevant operations, i
 ## Decisions intentionally left configurable
 
 No source inspected so far establishes a universal approval threshold, department hierarchy, supplier-score weighting, budget override threshold, or cross-currency conversion authority. V1 therefore uses an explicitly configured role sequence, separate score fields, same-currency quotes, and a manager-recorded award reason. Monetary approval thresholds, quorum rules, category-to-budget mappings and request consolidation remain future, policy-driven work rather than invented defaults.
+
+
+## Receipt-line quality inspection and discrepancy tracking
+
+A receipt line linked to a procurement-created purchase order may have one current inspection record and an immutable sequence of inspection/resolution events. Outcomes are accepted, accepted with discrepancy, or rejected for follow-up. Discrepancy types are bounded to quantity shortage, damage, quality, wrong item, documentation or other; recorded discrepancy quantity cannot exceed the received quantity.
+
+Supplier follow-up moves forward through open, supplier contacted, return recorded, credit recorded or closed. A recorded return or credit requires an evidence reference. Inspection uses branch/Workspace authorization, optimistic revision and payload-bound idempotency; event changes/deletes are blocked by application and database controls.
+
+**Accounting and stock boundary:** purchase receipt processing may already have posted stock and a supplier payable. Inspection records are post-receipt quality evidence only; they do not reverse stock or payable balances. A physical supplier return must use the existing purchase-return workflow, and a supplier credit must use an authorized financial credit document.

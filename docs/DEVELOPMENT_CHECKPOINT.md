@@ -2615,3 +2615,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Missing items remain review exceptions only: no automatic asset disposal, carrying-value adjustment, inventory adjustment or journal posting.
 - Added route/controller/UI and dedicated migration/models. Exact-head tests, migration rollback, static/frontend checks, security audit and browser acceptance remain intentionally deferred until the end.
 - No edits to `development` or `main`; no merge, rebase or cherry-pick.
+
+
+## Industry workflow reports and procurement receipt quality — 2026-12-21
+
+- Added receipt quality inspection and discrepancy follow-up to the Procurement UI, linked only to procurement-created purchase orders and received line items.
+- Inspection/resolution records are tenant/Workspace/branch authorized, revision-controlled and idempotent, with immutable event history. The feature does not alter already-posted stock or payable movements.
+- Added privacy-safe branch-scoped Industry Workflow operational reports and registered their route/report contributions in the server-owned pack catalogue.
+- Registered all physical fixed-asset verification and stocktake routes in Finance contributions. Industry Pack manifests are now version 1.4.0.
+- Tests, formatter, static analysis, dependency/security audit, migration rollback, frontend build and browser/WAMP acceptance remain deferred until the end of the development phase. No passing status is claimed.
+- Work remains only on `feature/lenya-industry-pack-platform`; no merge, rebase or cherry-pick.

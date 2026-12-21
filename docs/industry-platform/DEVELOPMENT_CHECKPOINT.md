@@ -1255,3 +1255,14 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Added branch-scoped list/detail/create/count/complete/cancel endpoints and RTL Workspace pages.
 - No tests, migrations, formatter, static analysis, dependency audit or browser checks were run. All validation remains deferred to the final phase.
 - Next: connect the stocktake module to profile/route contributions, extend operational reporting for specialist workflow profiles and continue procurement receipt-inspection traceability. Keep `development` and `main` unchanged; no merge.
+
+
+## Procurement receipt inspection and specialist workflow reporting — 2026-12-21
+
+- Added receipt-line quality inspection for procurement-created orders. Inspection outcomes are accepted, accepted with discrepancy, or follow-up required; discrepancy type, quantity and reason are bounded, branch-authorized and revisioned.
+- Added documented supplier follow-up with forward-only resolution states, evidence references for recorded returns/credits, payload-bound idempotency and immutable inspection/resolution events with database triggers.
+- Added a bounded receipt, line and recent-event read model and Procurement UI. The inspection layer records evidence only: it does not reverse goods already received, stock quantity, supplier payable, or financial ledger entries. Actual returns/credits still use the purchase-return and financial-document workflows.
+- Added branch-scoped operational reporting for profile-bound industry workflows: total counts, record-type and status distribution, open overdue items, next-seven-day scheduled items, and a 30-day creation trend. The report excludes customer contact data, free-form details and financial amounts.
+- Registered the new fixed-asset verification/stocktake routes and specialist workflow report in the server-owned Industry Pack contribution catalog. Trusted pack version advanced to 1.4.0 for normal audited upgrade.
+- No tests, migrations, formatter, static analysis, dependency audit or browser checks were run; all validation remains deferred to the final phase.
+- Next: continue closing non-policy-dependent vertical gaps, then run one consolidated validation stage. Do not merge or modify another branch.

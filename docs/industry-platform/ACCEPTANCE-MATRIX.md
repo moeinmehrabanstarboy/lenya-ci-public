@@ -107,3 +107,12 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - Stocktake history events cannot be updated/deleted by ORM or direct database statements.
 - Missing items do not change asset status, carrying value, stock quantity or ledger balances automatically.
 - Exact-head tests, migration rollback and browser acceptance are pending the final validation stage.
+
+
+## Industry workflow operational report acceptance
+
+- Report queries must remain within the active tenant, Workspace and authorized branch and resolve the domain from the Workspace's server-owned profile.
+- Include total, per-type and per-status counts, open overdue items, scheduled items in the next seven days and a 30-day daily creation trend.
+- Exclude customer contact data, arbitrary JSON detail payloads and financial amounts.
+- Overdue and upcoming operational counts exclude terminal statuses derived from each record type's state graph.
+- Route must be registered in the Industry Pack allow-list; exact-head tests and browser acceptance remain pending final validation.
