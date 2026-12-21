@@ -37,6 +37,7 @@ type Member = {
     status: string;
     canReceiveOwnership: boolean;
     canManage: boolean;
+    canBulkManage: boolean;
     isCurrentUser: boolean;
 };
 
@@ -141,7 +142,7 @@ export default function WorkspaceMembers({
     const [selectedMemberIds, setSelectedMemberIds] = useState<number[]>([]);
     const selectableMembers = members.filter(
         (member) =>
-            member.canManage &&
+            member.canBulkManage &&
             member.role !== 'owner' &&
             !member.isCurrentUser,
     );
@@ -1020,7 +1021,7 @@ export default function WorkspaceMembers({
                                 <Checkbox
                                     checked={selectedMemberIds.includes(member.id)}
                                     disabled={
-                                        !member.canManage ||
+                                        !member.canBulkManage ||
                                         member.role === 'owner' ||
                                         member.isCurrentUser ||
                                         pendingMutation !== null
