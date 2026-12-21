@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
+const dashboard = readFileSync(fromRoot('../../../resources/js/pages/dashboard.tsx'), 'utf8');
+const locale = readFileSync(fromRoot('../../../resources/js/lib/locale.ts'), 'utf8');
+
+void test('the complete dashboard chrome has translated messages for every supported locale', () => {
+    for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
+        const start = locale.indexOf(`    ${language}: {`);
+        const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
+            .map((candidate) => locale.indexOf(`    ${candidate}: {`, start + 1))
+            .filter((index) => index > start)
+            .sort((left, right) => left - right)[0] ?? locale.length;
+        const dictionary = locale.slice(start, nextLocale);
+
+        for (const key of ["dashboard.title","dashboard.breadcrumb","dashboard.profile.kicker","dashboard.profile.account","dashboard.profile.subtitle","dashboard.profile.email","dashboard.profile.emailUnverified","dashboard.profile.joined","dashboard.profile.localTime","dashboard.profile.edit","dashboard.achievements.title","dashboard.achievements.all","dashboard.achievements.award","dashboard.achievements.points","dashboard.achievements.completed","dashboard.achievements.fallback","dashboard.achievements.completedAt","dashboard.achievements.empty","dashboard.active.kicker","dashboard.active.title","dashboard.active.description","dashboard.active.range","dashboard.active.count","dashboard.active.days","dashboard.active.lastActivity","dashboard.active.enter","dashboard.active.emptyTitle","dashboard.active.emptyDescription","dashboard.insights.kicker","dashboard.insights.title","dashboard.insights.period","dashboard.insights.workspaces.title","dashboard.insights.workspaces.caption","dashboard.insights.activities.title","dashboard.insights.activities.caption","dashboard.insights.days.title","dashboard.insights.days.caption","dashboard.insights.missions.title","dashboard.insights.missions.caption","dashboard.quick.kicker","dashboard.quick.title","dashboard.quick.description","dashboard.workspace.groupEmpty","dashboard.workspace.accountLabel","dashboard.workspace.subscriptionLabel","dashboard.workspace.subscriptionSummary","dashboard.workspace.subscriptionUnavailable","dashboard.workspace.plans","dashboard.workspace.emptyTitle","dashboard.workspace.archivedDescription","dashboard.workspace.createDescription","dashboard.workspace.plansDescription","dashboard.workspace.createFirst","dashboard.workspace.viewPlans","dashboard.workspace.sectionLabel","dashboard.workspace.sectionTitle","dashboard.workspace.sectionDescription","dashboard.workspace.resultPrefix","dashboard.workspace.unit","dashboard.workspace.searchPlaceholder","dashboard.workspace.searchAria","dashboard.workspace.sortLabel","dashboard.workspace.sortAria","dashboard.workspace.sortName","dashboard.workspace.sortBranches","dashboard.workspace.resetFilters","dashboard.workspace.filterAria","dashboard.workspace.filterAll","dashboard.workspace.filterCommercial","dashboard.workspace.filterIndustrial","dashboard.workspace.filterContracting","dashboard.workspace.filterShared","dashboard.workspace.noResultsTitle","dashboard.workspace.noResultsDescription","dashboard.workspace.showAll","dashboard.workspace.personal.title","dashboard.workspace.personal.description","dashboard.workspace.commercial.title","dashboard.workspace.commercial.description","dashboard.workspace.industrial.title","dashboard.workspace.industrial.description","dashboard.workspace.contracting.title","dashboard.workspace.contracting.description","dashboard.workspace.shared.title","dashboard.workspace.shared.description","dashboard.workspace.archived.title","dashboard.workspace.archived.description","dashboard.security.title","dashboard.security.description"]) {
+            assert.ok(dictionary.includes(`'${key}':`), `${language} is missing ${key}`);
+        }
+    }
+});
+
+void test('dashboard uses the selected locale for labels, direction, numbers, search and dates', () => {
+    assert.match(dashboard, /locale: localePreference/);
+    assert.match(dashboard, /const locale = normalizeLocale\(localePreference\)/);
+    assert.match(dashboard, /const direction = localeDirection\(locale\)/);
+    assert.match(dashboard, /<div dir=\{direction\} className="dashboard-experience/);
+    assert.match(dashboard, /formatLocaleDate\(date, locale, timezone\)/);
+    assert.match(dashboard, /new Intl\.NumberFormat\(locale === 'fa' \? 'fa-IR' : locale\)/);
+    assert.match(dashboard, /buildShortcutGroups\(workspace, canCreateWorkspace, locale\)/);
+    assert.doesNotMatch(dashboard, /toLocaleLowerCase\('fa-IR'\)/);
+    assert.doesNotMatch(dashboard, /dir="rtl"/);
+});

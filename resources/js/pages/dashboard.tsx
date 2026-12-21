@@ -4,6 +4,7 @@ import {
     Activity,
     Archive,
     ArrowLeft,
+    ArrowRight,
     ArrowUpLeft,
     Building2,
     CalendarDays,
@@ -39,6 +40,7 @@ import {
 } from '@/components/app-top-navigation';
 import type { User } from '@/types/auth';
 import type { Tenancy, WorkspaceSummary } from '@/types';
+import { formatLocaleDate, localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type DashboardAchievement = {
     id: number;
@@ -75,6 +77,7 @@ type DashboardProps = {
     achievements: DashboardAchievement[];
     mostActiveWorkspaces: MostActiveWorkspace[];
     dashboardInsights: DashboardInsights;
+    locale?: string;
 };
 type WorkspaceFilter =
     | 'all'
@@ -83,7 +86,7 @@ type WorkspaceFilter =
     | 'contracting'
     | 'shared';
 
-function matchesWorkspaceSearch(workspace: WorkspaceSummary, search: string) {
+function matchesWorkspaceSearch(workspace: WorkspaceSummary, search: string, locale: string) {
     if (!search) return true;
 
     return [
@@ -91,16 +94,18 @@ function matchesWorkspaceSearch(workspace: WorkspaceSummary, search: string) {
         workspace.organization?.name ?? '',
         workspace.ownerName ?? '',
         workspace.workspaceProfile?.name ?? '',
-    ].some((value) => value.toLocaleLowerCase('fa-IR').includes(search));
+    ].some((value) => value.toLocaleLowerCase(locale === 'fa' ? 'fa-IR' : locale).includes(search));
 }
 
 function StatCard({
+    locale,
     title,
     value,
     icon,
     caption,
     tone,
 }: {
+    locale: string;
     title: string;
     value: number;
     icon: ReactNode;
@@ -117,7 +122,7 @@ function StatCard({
                 <div className="min-w-0">
                     <p className="text-sm text-muted-foreground">{title}</p>
                     <p className="mt-1 text-2xl font-black tracking-tight tabular-nums">
-                        {value.toLocaleString('fa-IR')}
+                        {new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(value)}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
                         {caption}
@@ -129,11 +134,13 @@ function StatCard({
 }
 
 function WorkspaceGroup({
+    locale,
     title,
     description,
     workspaces,
     kind,
 }: {
+    locale: string;
     title: string;
     description: string;
     workspaces: WorkspaceSummary[];
@@ -193,14 +200,14 @@ function WorkspaceGroup({
                     </p>
                 </div>
                 <span className="dashboard-count-pill">
-                    {workspaces.length.toLocaleString('fa-IR')} فضا
+                    {translate(locale, 'dashboard.workspace.groupEmpty', { title: '' }).length === 0 ? '' : `${new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(workspaces.length)} ${translate(locale, 'dashboard.workspace.unit')}`}
                 </span>
             </div>
 
             {workspaces.length === 0 ? (
                 <div className="dashboard-group-empty">
                     <p className="text-sm text-muted-foreground">
-                        هنوز {title.toLocaleLowerCase('fa-IR')} ثبت نشده است.
+                        {translate(locale, 'dashboard.workspace.groupEmpty', { title: title.toLocaleLowerCase(locale === 'fa' ? 'fa-IR' : locale) })}
                     </p>
                 </div>
             ) : (
@@ -223,18 +230,14 @@ function WorkspaceGroup({
 function formatProfileDate(
     value: string | null | undefined,
     timezone: string,
+    locale: string,
 ): string {
     if (!value) return '—';
 
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '—';
 
-    return new Intl.DateTimeFormat('fa-IR', {
-        timeZone: timezone,
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-    }).format(date);
+    return formatLocaleDate(date, locale, timezone) || '—';
 }
 
 function profileInitials(name: string): string {
@@ -249,10 +252,12 @@ function profileInitials(name: string): string {
 }
 
 function PersonalProfileCard({
+    locale,
     user,
     timezone,
     achievements,
 }: {
+    locale: string;
     user: User;
     timezone: string;
     achievements: DashboardAchievement[];
@@ -267,7 +272,7 @@ function PersonalProfileCard({
         return () => window.clearInterval(interval);
     }, []);
 
-    const localTime = new Intl.DateTimeFormat('fa-IR', {
+    const localTime = new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR' : locale, {
         timeZone: timezone,
         hour: '2-digit',
         minute: '2-digit',
@@ -285,9 +290,9 @@ function PersonalProfileCard({
             <div className="dashboard-profile-heading">
                 <span className="dashboard-profile-kicker">
                     <CircleUserRound aria-hidden="true" className="size-4" />
-                    پروفایل شخصی
+                    {translate(locale, 'dashboard.profile.kicker')}
                 </span>
-                <span className="dashboard-period-label">حساب من</span>
+                <span className="dashboard-period-label">{translate(locale, 'dashboard.profile.account')}</span>
             </div>
 
             <div className="dashboard-profile-identity">
@@ -306,26 +311,26 @@ function PersonalProfileCard({
                         {user.name}
                     </h1>
                     <p className="dashboard-profile-subtitle">
-                        نمای شخصی شما در اکوسیستم لنیا
+                        {translate(locale, 'dashboard.profile.subtitle')}
                     </p>
                 </div>
             </div>
 
             <dl className="dashboard-profile-details">
                 <div className="dashboard-profile-detail">
-                    <dt>ایمیل حساب</dt>
+                    <dt>{translate(locale, 'dashboard.profile.email')}</dt>
                     <dd>
                         {user.email_verified_at
                             ? user.email
-                            : 'ایمیل هنوز تأیید نشده است'}
+                            : translate(locale, 'dashboard.profile.emailUnverified')}
                     </dd>
                 </div>
                 <div className="dashboard-profile-detail">
-                    <dt>عضویت از</dt>
-                    <dd>{formatProfileDate(user.created_at, timezone)}</dd>
+                    <dt>{translate(locale, 'dashboard.profile.joined')}</dt>
+                    <dd>{formatProfileDate(user.created_at, timezone, locale)}</dd>
                 </div>
                 <div className="dashboard-profile-detail">
-                    <dt>زمان محلی</dt>
+                    <dt>{translate(locale, 'dashboard.profile.localTime')}</dt>
                     <dd className="dashboard-profile-time">
                         <Clock3 aria-hidden="true" className="size-3.5" />
                         <time dateTime={clock.toISOString()}>{localTime}</time>
@@ -336,14 +341,14 @@ function PersonalProfileCard({
 
             <Link href="/settings/profile" className="dashboard-profile-edit">
                 <CircleUserRound aria-hidden="true" className="size-4" />
-                ویرایش پروفایل
+                {translate(locale, 'dashboard.profile.edit')}
                 <ArrowUpLeft aria-hidden="true" className="size-4" />
             </Link>
 
             <div className="dashboard-achievements">
                 <div className="dashboard-achievements-heading">
-                    <h2>دستاوردهای کسب‌شده</h2>
-                    <Link href="/missions">همه مأموریت‌ها</Link>
+                    <h2>{translate(locale, 'dashboard.achievements.title')}</h2>
+                    <Link href="/missions">{translate(locale, 'dashboard.achievements.all')}</Link>
                 </div>
 
                 {achievements.length > 0 ? (
@@ -359,7 +364,7 @@ function PersonalProfileCard({
                                         achievement.title
                                     }
                                     aria-label={
-                                        'نمایش دستاورد ' + achievement.title
+                                        translate(locale, 'dashboard.achievements.award', { title: achievement.title })
                                     }
                                     aria-pressed={
                                         selectedAchievementId === achievement.id
@@ -382,10 +387,8 @@ function PersonalProfileCard({
                                         <strong>{achievement.title}</strong>
                                         <small>
                                             {achievement.points > 0
-                                                ? achievement.points.toLocaleString(
-                                                      'fa-IR',
-                                                  ) + ' امتیاز'
-                                                : 'تکمیل‌شده'}
+                                                ? translate(locale, 'dashboard.achievements.points', { count: new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(achievement.points) })
+                                                : translate(locale, 'dashboard.achievements.completed')}
                                         </small>
                                     </span>
                                 </button>
@@ -399,20 +402,18 @@ function PersonalProfileCard({
                                 <strong>{selectedAchievement.title}</strong>
                                 <p>
                                     {selectedAchievement.description ||
-                                        'این مأموریت با موفقیت تکمیل شده است.'}
+                                        translate(locale, 'dashboard.achievements.fallback')}
                                 </p>
                                 <span>
-                                    تاریخ تکمیل:{' '}
+                                    {translate(locale, 'dashboard.achievements.completedAt')}{' '}
                                     {formatProfileDate(
                                         selectedAchievement.completedAt,
                                         timezone,
+                                        locale,
                                     )}
                                     {selectedAchievement.points > 0
                                         ? ' · ' +
-                                          selectedAchievement.points.toLocaleString(
-                                              'fa-IR',
-                                          ) +
-                                          ' امتیاز'
+                                          translate(locale, 'dashboard.achievements.points', { count: new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(selectedAchievement.points) })
                                         : ''}
                                 </span>
                             </div>
@@ -420,9 +421,7 @@ function PersonalProfileCard({
                     </>
                 ) : (
                     <div className="dashboard-achievements-empty" role="status">
-                        هنوز دستاورد تأییدشده‌ای در حساب شما ثبت نشده است. با
-                        تکمیل مأموریت‌های لنیا، نشان‌های واقعی شما در این بخش
-                        نمایش داده می‌شوند.
+                        {translate(locale, 'dashboard.achievements.empty')}
                     </div>
                 )}
             </div>
@@ -431,9 +430,11 @@ function PersonalProfileCard({
 }
 
 function MostActiveWorkspaces({
+    locale,
     workspaces,
     timezone,
 }: {
+    locale: string;
     workspaces: MostActiveWorkspace[];
     timezone: string;
 }) {
@@ -447,14 +448,14 @@ function MostActiveWorkspaces({
                 <div>
                     <span className="dashboard-section-kicker">
                         <Activity aria-hidden="true" className="size-4" />
-                        تمرکز فعالیت‌ها
+                        {translate(locale, 'dashboard.active.kicker')}
                     </span>
                     <h2 id="most-active-workspaces-title">
-                        فعال‌ترین فضاهای کسب‌وکار من
+                        {translate(locale, 'dashboard.active.title')}
                     </h2>
-                    <p>بر پایه اقدام‌های واقعی و موفق شما در ۳۰ روز گذشته.</p>
+                    <p>{translate(locale, 'dashboard.active.description')}</p>
                 </div>
-                <span className="dashboard-period-label">۳۰ روز اخیر</span>
+                <span className="dashboard-period-label">{translate(locale, 'dashboard.active.range')}</span>
             </div>
 
             {workspaces.length > 0 ? (
@@ -486,34 +487,31 @@ function MostActiveWorkspaces({
                                 </div>
                                 <div className="dashboard-active-workspace-stats">
                                     <div className="dashboard-active-workspace-stat">
-                                        <span>فعالیت معتبر</span>
+                                        <span>{translate(locale, 'dashboard.active.count')}</span>
                                         <strong>
-                                            {workspace.activityCount.toLocaleString(
-                                                'fa-IR',
-                                            )}
+                                            {new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(workspace.activityCount)}
                                         </strong>
                                     </div>
                                     <div className="dashboard-active-workspace-stat">
-                                        <span>روز فعال</span>
+                                        <span>{translate(locale, 'dashboard.active.days')}</span>
                                         <strong>
-                                            {workspace.activeDays.toLocaleString(
-                                                'fa-IR',
-                                            )}
+                                            {new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale).format(workspace.activeDays)}
                                         </strong>
                                     </div>
                                 </div>
                                 <p className="dashboard-active-workspace-last">
-                                    آخرین فعالیت:{' '}
+                                    {translate(locale, 'dashboard.active.lastActivity')}{' '}
                                     {formatProfileDate(
                                         workspace.lastActivityAt,
                                         timezone,
+                                        locale,
                                     )}
                                 </p>
                                 <Link
                                     href={workspace.href}
                                     className="dashboard-active-workspace-link"
                                 >
-                                    ورود به فضای کسب‌وکار
+                                    {translate(locale, 'dashboard.active.enter')}
                                     <ArrowLeft
                                         aria-hidden="true"
                                         className="size-4"
@@ -529,11 +527,9 @@ function MostActiveWorkspaces({
                         aria-hidden="true"
                         className="mx-auto size-7 text-muted-foreground"
                     />
-                    <strong>هنوز فعالیتی برای رتبه‌بندی ثبت نشده است</strong>
+                    <strong>{translate(locale, 'dashboard.active.emptyTitle')}</strong>
                     <p>
-                        پس از انجام اقدام‌های معتبر در فضاهای کسب‌وکاری که به آن‌ها
-                        دسترسی دارید، فعال‌ترین فضاها در این قسمت نمایش داده
-                        می‌شوند.
+                        {translate(locale, 'dashboard.active.emptyDescription')}
                     </p>
                 </div>
             )}
@@ -541,7 +537,7 @@ function MostActiveWorkspaces({
     );
 }
 
-function DashboardInsights({ insights }: { insights: DashboardInsights }) {
+function DashboardInsights({ insights, locale }: { insights: DashboardInsights; locale: string }) {
     return (
         <section
             className="space-y-4"
@@ -552,42 +548,46 @@ function DashboardInsights({ insights }: { insights: DashboardInsights }) {
                 <div>
                     <span className="dashboard-section-kicker">
                         <Activity aria-hidden="true" className="size-4" />
-                        نمای عملکرد
+                        {translate(locale, 'dashboard.insights.kicker')}
                     </span>
-                    <h2 id="dashboard-insights-title">بینش‌های حساب من</h2>
+                    <h2 id="dashboard-insights-title">{translate(locale, 'dashboard.insights.title')}</h2>
                 </div>
                 <span className="dashboard-period-label">
-                    فعالیت ۳۰ روز اخیر
+                    {translate(locale, 'dashboard.insights.period')}
                 </span>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
                 <StatCard
-                    title="فضاهای کسب‌وکار مجاز"
+                    locale={locale}
+                    title={translate(locale, 'dashboard.insights.workspaces.title')}
                     value={insights.businessWorkspaces}
-                    caption="فضاهای فعال با دسترسی معتبر"
+                    caption={translate(locale, 'dashboard.insights.workspaces.caption')}
                     tone="blue"
                     icon={<Building2 aria-hidden="true" className="size-5" />}
                 />
                 <StatCard
-                    title="اقدام‌های معتبر"
+                    locale={locale}
+                    title={translate(locale, 'dashboard.insights.activities.title')}
                     value={insights.recentActivities}
-                    caption="اقدام‌های ثبت‌شده توسط شما"
+                    caption={translate(locale, 'dashboard.insights.activities.caption')}
                     tone="mint"
                     icon={<Activity aria-hidden="true" className="size-5" />}
                 />
                 <StatCard
-                    title="روزهای فعال"
+                    locale={locale}
+                    title={translate(locale, 'dashboard.insights.days.title')}
                     value={insights.activeDays}
-                    caption="روزهای دارای اقدام معتبر"
+                    caption={translate(locale, 'dashboard.insights.days.caption')}
                     tone="violet"
                     icon={
                         <CalendarDays aria-hidden="true" className="size-5" />
                     }
                 />
                 <StatCard
-                    title="مأموریت تکمیل‌شده"
+                    locale={locale}
+                    title={translate(locale, 'dashboard.insights.missions.title')}
                     value={insights.completedMissions}
-                    caption="تکمیل‌های ثبت‌شده در حساب"
+                    caption={translate(locale, 'dashboard.insights.missions.caption')}
                     tone="amber"
                     icon={<Trophy aria-hidden="true" className="size-5" />}
                 />
@@ -597,13 +597,15 @@ function DashboardInsights({ insights }: { insights: DashboardInsights }) {
 }
 
 function QuickAccess({
+    locale,
     workspace,
     canCreateWorkspace,
 }: {
+    locale: string;
     workspace: WorkspaceSummary | null;
     canCreateWorkspace: boolean;
 }) {
-    const groups = buildShortcutGroups(workspace, canCreateWorkspace);
+    const groups = buildShortcutGroups(workspace, canCreateWorkspace, locale);
     const allItems = groups.flatMap((group) => group.items);
     const globalPaths = [
         '/dashboard',
@@ -651,11 +653,11 @@ function QuickAccess({
                 <div>
                     <span className="dashboard-section-kicker">
                         <Workflow aria-hidden="true" className="size-4" />
-                        ابزارهای در دسترس
+                        {translate(locale, 'dashboard.quick.kicker')}
                     </span>
-                    <h2 id="dashboard-quick-access-title">دسترسی سریع</h2>
+                    <h2 id="dashboard-quick-access-title">{translate(locale, 'dashboard.quick.title')}</h2>
                     <p>
-                        میانبرها بر اساس مجوزهای فضای کاری فعال انتخاب شده‌اند.
+                        {translate(locale, 'dashboard.quick.description')}
                     </p>
                 </div>
             </div>
@@ -692,7 +694,11 @@ export default function Dashboard() {
         achievements,
         mostActiveWorkspaces,
         dashboardInsights,
+        locale: localePreference,
     } = usePage<DashboardProps>().props;
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
+    const localeNumber = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
     const [workspaceFilter, setWorkspaceFilter] =
         useState<WorkspaceFilter>('all');
     const [workspaceSearch, setWorkspaceSearch] = useState('');
@@ -719,11 +725,11 @@ export default function Dashboard() {
     );
     const normalizedWorkspaceSearch = workspaceSearch
         .trim()
-        .toLocaleLowerCase('fa-IR');
+        .toLocaleLowerCase(locale === 'fa' ? 'fa-IR' : locale);
     const filteredPersonal = useMemo(
         () =>
             personal.filter((workspace) =>
-                matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch),
+                matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch, locale),
             ),
         [personal, normalizedWorkspaceSearch],
     );
@@ -739,13 +745,14 @@ export default function Dashboard() {
                     matchesWorkspaceSearch(
                         workspace,
                         normalizedWorkspaceSearch,
+                        locale,
                     ),
                 )
                 .sort((a, b) =>
                     workspaceSort === 'branches'
                         ? b.branches_count - a.branches_count ||
-                          a.name.localeCompare(b.name, 'fa')
-                        : a.name.localeCompare(b.name, 'fa'),
+                          a.name.localeCompare(b.name, locale)
+                        : a.name.localeCompare(b.name, locale),
                 ),
         [collaborativeBusiness, normalizedWorkspaceSearch, workspaceSort],
     );
@@ -765,14 +772,14 @@ export default function Dashboard() {
                     );
 
         result = result.filter((workspace) =>
-            matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch),
+            matchesWorkspaceSearch(workspace, normalizedWorkspaceSearch, locale),
         );
 
         return [...result].sort((a, b) =>
             workspaceSort === 'branches'
                 ? b.branches_count - a.branches_count ||
-                  a.name.localeCompare(b.name, 'fa')
-                : a.name.localeCompare(b.name, 'fa'),
+                  a.name.localeCompare(b.name, locale)
+                : a.name.localeCompare(b.name, locale),
         );
     }, [
         business,
@@ -1031,9 +1038,9 @@ export default function Dashboard() {
 
     return (
         <>
-            <Head title="خانه Lenya" />
+            <Head title={translate(locale, 'dashboard.title')} />
             <div
-                dir="rtl"
+                dir={direction}
                 className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"
             >
                 <section
@@ -1041,6 +1048,7 @@ export default function Dashboard() {
                     aria-label="پروفایل شخصی و تقویم فعالیت"
                 >
                     <PersonalProfileCard
+                        locale={locale}
                         user={auth.user}
                         timezone={userActivityTimezone ?? 'UTC'}
                         achievements={achievements ?? []}
@@ -1053,10 +1061,12 @@ export default function Dashboard() {
 
                 <ProgressiveOnboardingChecklist />
                 <MostActiveWorkspaces
+                    locale={locale}
                     workspaces={mostActiveWorkspaces ?? []}
                     timezone={userActivityTimezone ?? 'UTC'}
                 />
                 <DashboardInsights
+                    locale={locale}
                     insights={
                         dashboardInsights ?? {
                             businessWorkspaces: 0,
@@ -1067,12 +1077,13 @@ export default function Dashboard() {
                     }
                 />
                 <QuickAccess
+                    locale={locale}
                     workspace={activeWorkspace}
                     canCreateWorkspace={canCreate}
                 />
                 <section
                     className="dashboard-account-bar"
-                    aria-label="تنظیمات فضای حساب و اشتراک"
+                    aria-label={translate(locale, 'dashboard.workspace.accountLabel')}
                     data-dashboard-reveal
                 >
                     <div className="dashboard-account-switcher">
@@ -1081,7 +1092,7 @@ export default function Dashboard() {
                         </div>
                         <div className="min-w-0 flex-1">
                             <p className="dashboard-account-label">
-                                حساب انتخاب‌شده
+                                {translate(locale, 'dashboard.workspace.accountLabel')}
                             </p>
                             <WorkspaceTenantSwitcher
                                 currentTenant={tenancy.currentTenant}
@@ -1096,20 +1107,17 @@ export default function Dashboard() {
                         </div>
                         <div className="min-w-0 flex-1">
                             <p className="dashboard-account-label">
-                                وضعیت اشتراک فعال
+                                {translate(locale, 'dashboard.workspace.subscriptionLabel')}
                             </p>
                             <p className="mt-1 truncate text-sm font-bold text-foreground">
                                 {subscription
-                                    ? 'پلن ' +
-                                      subscription.plan.name +
-                                      ' · وضعیت ' +
-                                      subscription.status
-                                    : 'اطلاعات اشتراک در دسترس نیست'}
+                                    ? translate(locale, 'dashboard.workspace.subscriptionSummary', { plan: subscription.plan.name, status: subscription.status })
+                                    : translate(locale, 'dashboard.workspace.subscriptionUnavailable')}
                             </p>
                         </div>
                         <Link href="/plans" className="dashboard-plan-link">
-                            پلن‌ها{' '}
-                            <ArrowLeft aria-hidden="true" className="size-4" />
+                            {translate(locale, 'dashboard.workspace.plans')}{' '}
+                            <{direction === 'rtl' ? <{direction === 'rtl' ? <ArrowLeft aria-hidden="true" className="size-4" /> : <ArrowRight aria-hidden="true" className="size-4" />} /> : <ArrowRight aria-hidden="true" className="size-4" />} />
                         </Link>
                     </div>
                 </section>
@@ -1130,21 +1138,21 @@ export default function Dashboard() {
                 {totalWorkspaceCount === 0 ? (
                     <section id="workspaces">
                         <WorkspaceEmptyState
-                            title="هنوز فضای کاری فعالی ندارید"
+                            title={translate(locale, 'dashboard.workspace.emptyTitle')}
                             description={
                                 archivedWorkspaces.length > 0
-                                    ? 'فضاهای بایگانی‌شده در بخش جداگانه بایگانی در دسترس هستند و در صورت داشتن مجوز می‌توانید آن‌ها را بازیابی کنید.'
+                                    ? translate(locale, 'dashboard.workspace.archivedDescription')
                                     : canCreate
-                                      ? 'برای شروع، اولین فضای کسب‌وکار خود را بسازید. اطلاعات سازمان و شعب بعداً از بخش تنظیمات قابل مدیریت هستند.'
-                                      : 'برای آشنایی با امکان ایجاد فضای کسب‌وکار، پلن‌های موجود را بررسی کنید.'
+                                      ? translate(locale, 'dashboard.workspace.createDescription')
+                                      : translate(locale, 'dashboard.workspace.plansDescription')
                             }
                             actionHref={
                                 canCreate ? '/workspaces/business' : '/plans'
                             }
                             actionLabel={
                                 canCreate
-                                    ? 'ایجاد اولین کسب‌وکار'
-                                    : 'مشاهده پلن‌ها'
+                                    ? translate(locale, 'dashboard.workspace.createFirst')
+                                    : translate(locale, 'dashboard.workspace.viewPlans')
                             }
                         />
                     </section>
@@ -1162,30 +1170,27 @@ export default function Dashboard() {
                                         aria-hidden="true"
                                         className="size-3.5"
                                     />
-                                    WORKSPACE OVERVIEW
+                                    {translate(locale, 'dashboard.workspace.sectionLabel')}
                                 </span>
                                 <h2
                                     id="workspaces-heading"
                                     className="mt-2 text-2xl font-black tracking-tight"
                                 >
-                                    فضاهای کاری شما
+                                    {translate(locale, 'dashboard.workspace.sectionTitle')}
                                 </h2>
                                 <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                    فضای موردنظرت را انتخاب کن تا به ابزارها و
-                                    بخش‌های مجاز همان فضا دسترسی پیدا کنی.
+                                    {translate(locale, 'dashboard.workspace.sectionDescription')}
                                 </p>
                             </div>
                             <p
                                 className="dashboard-results-count"
                                 aria-live="polite"
                             >
-                                نمایش{' '}
+                                {translate(locale, 'dashboard.workspace.resultPrefix', { count: localeNumber.format(visibleWorkspaceCount) })}{' '}
                                 <strong>
-                                    {visibleWorkspaceCount.toLocaleString(
-                                        'fa-IR',
-                                    )}
+                                    {visibleWorkspaceCount.toLocaleString(locale === 'fa' ? 'fa-IR' : locale)}
                                 </strong>{' '}
-                                فضا
+                                {translate(locale, 'dashboard.workspace.unit')}
                             </p>
                         </div>
 
@@ -1198,21 +1203,21 @@ export default function Dashboard() {
                                     />
                                     <input
                                         type="search"
-                                        dir="rtl"
+                                        dir={direction}
                                         value={workspaceSearch}
                                         onChange={(event) =>
                                             setWorkspaceSearch(
                                                 event.target.value,
                                             )
                                         }
-                                        placeholder="جست‌وجو در نام فضا، سازمان یا مالک"
-                                        aria-label="جست‌وجوی فضای کاری"
+                                        placeholder={translate(locale, 'dashboard.workspace.searchPlaceholder')}
+                                        aria-label={translate(locale, 'dashboard.workspace.searchAria')}
                                     />
                                 </label>
                                 <label className="dashboard-sort-field">
-                                    <span>مرتب‌سازی</span>
+                                    <span>{translate(locale, 'dashboard.workspace.sortLabel')}</span>
                                     <select
-                                        aria-label="مرتب‌سازی فضاهای کاری"
+                                        aria-label={translate(locale, 'dashboard.workspace.sortAria')}
                                         value={workspaceSort}
                                         onChange={(event) =>
                                             setWorkspaceSort(
@@ -1222,9 +1227,9 @@ export default function Dashboard() {
                                             )
                                         }
                                     >
-                                        <option value="name">نام فضا</option>
+                                        <option value="name">{translate(locale, 'dashboard.workspace.sortName')}</option>
                                         <option value="branches">
-                                            تعداد شعب
+                                            {translate(locale, 'dashboard.workspace.sortBranches')}
                                         </option>
                                     </select>
                                 </label>
@@ -1239,7 +1244,7 @@ export default function Dashboard() {
                                             setWorkspaceSort('name');
                                         }}
                                     >
-                                        پاک‌کردن فیلترها
+                                        {translate(locale, 'dashboard.workspace.resetFilters')}
                                     </Button>
                                 )}
                             </div>
@@ -1247,7 +1252,7 @@ export default function Dashboard() {
                             <div
                                 className="dashboard-filter-list"
                                 role="group"
-                                aria-label="فیلتر خانواده‌های فضای کاری"
+                                aria-label={translate(locale, 'dashboard.workspace.filterAria')}
                             >
                                 {filterOptions.map((option) => (
                                     <button
@@ -1263,9 +1268,7 @@ export default function Dashboard() {
                                     >
                                         {option.label}
                                         <span>
-                                            {option.count.toLocaleString(
-                                                'fa-IR',
-                                            )}
+                                            {localeNumber.format(option.count)}
                                         </span>
                                     </button>
                                 ))}
@@ -1282,10 +1285,9 @@ export default function Dashboard() {
                                     />
                                 </div>
                                 <div>
-                                    <h3>فضایی با این مشخصات پیدا نشد</h3>
+                                    <h3>{translate(locale, 'dashboard.workspace.noResultsTitle')}</h3>
                                     <p>
-                                        عبارت جست‌وجو یا نوع فضای انتخاب‌شده را
-                                        تغییر بده تا نتایج بیشتری ببینی.
+                                        {translate(locale, 'dashboard.workspace.noResultsDescription')}
                                     </p>
                                 </div>
                                 <Button
@@ -1296,40 +1298,44 @@ export default function Dashboard() {
                                         setWorkspaceFilter('all');
                                     }}
                                 >
-                                    نمایش همه فضاها
+                                    {translate(locale, 'dashboard.workspace.showAll')}
                                 </Button>
                             </div>
                         ) : (
                             <div className="space-y-8">
                                 {visibleGroups.personal && (
                                     <WorkspaceGroup
+                                        locale={locale}
                                         kind="personal"
-                                        title="فضای شخصی"
-                                        description="ورودی ثابت و رایگان امور شخصی شما؛ مستقل از پلن و Tenant انتخاب‌شده."
+                                        title={translate(locale, 'dashboard.workspace.personal.title')}
+                                        description={translate(locale, 'dashboard.workspace.personal.description')}
                                         workspaces={filteredPersonal}
                                     />
                                 )}
                                 {visibleGroups.commercial && (
                                     <WorkspaceGroup
+                                        locale={locale}
                                         kind="commercial"
-                                        title="فضاهای تجاری"
-                                        description="فروشگاه، رستوران، کافه، گیم‌نت، هتل و اقامتگاه."
+                                        title={translate(locale, 'dashboard.workspace.commercial.title')}
+                                        description={translate(locale, 'dashboard.workspace.commercial.description')}
                                         workspaces={familyWorkspaces.commercial}
                                     />
                                 )}
                                 {visibleGroups.industrial && (
                                     <WorkspaceGroup
+                                        locale={locale}
                                         kind="industrial"
-                                        title="فضاهای صنعتی"
-                                        description="کارخانه، کارگاه تولیدی، واحد تولید و مونتاژ."
+                                        title={translate(locale, 'dashboard.workspace.industrial.title')}
+                                        description={translate(locale, 'dashboard.workspace.industrial.description')}
                                         workspaces={familyWorkspaces.industrial}
                                     />
                                 )}
                                 {visibleGroups.contracting && (
                                     <WorkspaceGroup
+                                        locale={locale}
                                         kind="contracting"
-                                        title="فضاهای پیمانکاری"
-                                        description="پیمانکار مستقل، شرکت پیمانکاری و مجموعه‌های پروژه‌محور."
+                                        title={translate(locale, 'dashboard.workspace.contracting.title')}
+                                        description={translate(locale, 'dashboard.workspace.contracting.description')}
                                         workspaces={
                                             familyWorkspaces.contracting
                                         }
@@ -1337,9 +1343,10 @@ export default function Dashboard() {
                                 )}
                                 {visibleGroups.shared && (
                                     <WorkspaceGroup
+                                        locale={locale}
                                         kind="shared"
-                                        title="فضاهای مشارکتی"
-                                        description="فضاهایی که در آن‌ها عضو هستید اما مالک Workspace نیستید؛ نقش و مالک در هر کارت مشخص است."
+                                        title={translate(locale, 'dashboard.workspace.shared.title')}
+                                        description={translate(locale, 'dashboard.workspace.shared.description')}
                                         workspaces={filteredSharedBusiness}
                                     />
                                 )}
@@ -1351,9 +1358,9 @@ export default function Dashboard() {
                 {archivedWorkspaces.length > 0 && (
                     <WorkspaceGroup
                         kind="archived"
-                        title="بایگانی فضاهای کاری"
+                        title={translate(locale, 'dashboard.workspace.archived.title')}
                         description={
-                            'این فضاها از فهرست فعال خارج شده‌اند. فقط مالک هر فضای کاری امکان بازیابی آن را دارد.'
+                            translate(locale, 'dashboard.workspace.archived.description')
                         }
                         workspaces={archivedWorkspaces}
                     />
@@ -1367,12 +1374,9 @@ export default function Dashboard() {
                         <ShieldCheck aria-hidden="true" className="size-5" />
                     </span>
                     <div>
-                        <h2>هر فضا، محدوده و دسترسی مشخص خودش را دارد.</h2>
+                        <h2>{translate(locale, 'dashboard.security.title')}</h2>
                         <p>
-                            مسیرهای مالی، عملیاتی و مدیریتی هر فضای کاری بر اساس
-                            دسترسی‌هایی نمایش داده می‌شوند که سرور برای همان فضا
-                            تعیین کرده است. تغییر فضای حساب و فضای کاری نیز از
-                            مسیرهای فعلی سیستم انجام می‌شود.
+                            {translate(locale, 'dashboard.security.description')}
                         </p>
                     </div>
                 </section>
@@ -1382,5 +1386,5 @@ export default function Dashboard() {
 }
 
 Dashboard.layout = {
-    breadcrumbs: [{ title: 'خانه Lenya' }],
+    breadcrumbs: [{ title: 'dashboard.breadcrumb' }],
 };
