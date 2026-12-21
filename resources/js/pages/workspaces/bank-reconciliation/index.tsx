@@ -147,7 +147,7 @@ export default function BankReconciliationPage() {
     function match(item: Transaction) {
         const entryId = entryIds[item.id];
         if (!/^[1-9][0-9]*$/.test((entryId ?? '').trim()) || busy !== null) {
-            setNotice('شناسه ثبت دفترکل باید یک عدد صحیح مثبت باشد.');
+            setNotice(translate(locale, 'bankReconciliation.validation.positiveLedgerEntryId'));
             return;
         }
         setBusy(item.id);
@@ -200,7 +200,7 @@ export default function BankReconciliationPage() {
         if (reason.length < 5 || reason.length > 500 || busy !== null) {
             setIgnoreReasonErrors((values) => ({
                 ...values,
-                [item.id]: 'دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
+                [item.id]: '{translate(locale, 'bankReconciliation.validation.ignoreReasonRange')}',
             }));
             setNotice(
                 'برای نادیده‌گرفتن تراکنش، دلیل ۵ تا ۵۰۰ نویسه‌ای وارد کنید.',
@@ -680,7 +680,7 @@ export default function BankReconciliationPage() {
                                                             (values) => ({
                                                                 ...values,
                                                                 [item.id]:
-                                                                    'دلیل باید بین ۵ تا ۵۰۰ نویسه باشد.',
+                                                                    '{translate(locale, 'bankReconciliation.validation.ignoreReasonRange')}',
                                                             }),
                                                         );
                                                     }
@@ -1048,14 +1048,14 @@ function BankMultiAllocationForm({
                                     validation.errors[
                                         `allocations.${index}.ledger_entry_id`
                                     ])
-                                        ? `allocation-entry-error-${index}`
+                                        ? `allocation-entry-error-${transactionId}-${index}`
                                         : undefined
                                 }
                                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                                 placeholder="مثلاً 125"
                             />
                             <InputError
-                                id={`allocation-entry-error-${index}`}
+                                id={`allocation-entry-error-${transactionId}-${index}`}
                                 role="alert"
                                 message={
                                     allocationServerErrors[
@@ -1108,13 +1108,13 @@ function BankMultiAllocationForm({
                                     validation.errors[
                                         `allocations.${index}.amount`
                                     ])
-                                        ? `allocation-amount-error-${index}`
+                                        ? `allocation-amount-error-${transactionId}-${index}`
                                         : undefined
                                 }
                                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                             />
                             <InputError
-                                id={`allocation-amount-error-${index}`}
+                                id={`allocation-amount-error-${transactionId}-${index}`}
                                 role="alert"
                                 message={
                                     allocationServerErrors[
