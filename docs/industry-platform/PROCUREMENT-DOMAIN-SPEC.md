@@ -175,3 +175,11 @@ Supplier follow-up moves forward through open, supplier contacted, return record
 - Fields are limited to request number/status, required-by date, branch and warehouse labels, line count, current approval-step counts, supplier quote count, presence of a selected quote/purchase order, budget commitment state, revision and record timestamps.
 - The export excludes requester identity, department free text, purpose/justification, item notes, product pricing, quote values/supplier scoring, commitment amounts, reconciliation variance and all other monetary amounts.
 - It is streamed as UTF-8 CSV with spreadsheet-formula neutralization, throttling, private/no-store caching and nosniff. Read authorization is the existing `procurement.view` boundary; it does not grant any mutation or financial permission.
+
+
+## Receipt inspection register export — 2026-12-21
+
+- A separate read-only CSV export lists receipt lines that have a recorded quality inspection, joined through the originating procurement request and purchase order, then scoped to the actor's authorized branches.
+- The report contains request/order references, receipt date, branch/warehouse, product identity, received quantity, classification/discrepancy fields, resolution status, revision and timestamps.
+- It deliberately excludes inspection reason, supplier follow-up note/reference, supplier or actor identity, unit price, line totals, payable amounts and budget/reconciliation values.
+- The query and export are bounded at 5,000 rows, streamed with formula neutralization, throttled, private/no-store and nosniff. It remains informational only and never creates a stock return, supplier credit or ledger action.
