@@ -45,17 +45,25 @@ const avatarDescriptionKeys: Record<FlameAvatarFigure, string> = {
 };
 
 export default function AvatarSettings() {
-    const { selectedAvatar, currentXp, avatarOptions, locale: localePreference } =
-        usePage<PageProps & { locale?: string }>().props;
+    const {
+        selectedAvatar,
+        currentXp,
+        avatarOptions,
+        locale: localePreference,
+    } = usePage<PageProps & { locale?: string }>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
-    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
+    const numberFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
     const number = (value: number) => numberFormatter.format(value);
     const [draftAvatar, setDraftAvatar] = useState(selectedAvatar);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
     const hasChanges = draftAvatar !== selectedAvatar;
-    const selectedOption = avatarOptions.find((option) => option.key === draftAvatar);
+    const selectedOption = avatarOptions.find(
+        (option) => option.key === draftAvatar,
+    );
 
     useEffect(() => {
         setDraftAvatar(selectedAvatar);
@@ -73,7 +81,8 @@ export default function AvatarSettings() {
                 onStart: () => setSaving(true),
                 onError: (errors) => {
                     setSaveError(
-                        errors.flame_avatar_figure ?? translate(locale, 'avatar.save.error'),
+                        errors.flame_avatar_figure ??
+                            translate(locale, 'avatar.save.error'),
                     );
                 },
                 onSuccess: () => setSaveError(null),
@@ -85,13 +94,18 @@ export default function AvatarSettings() {
     return (
         <>
             <Head title={translate(locale, 'avatar.page.title')} />
-            <h1 className="sr-only">{translate(locale, 'avatar.page.title')}</h1>
+            <h1 className="sr-only">
+                {translate(locale, 'avatar.page.title')}
+            </h1>
 
             <div className="lenya-avatar-settings" dir={direction}>
                 <Heading
                     variant="small"
                     title={translate(locale, 'avatar.page.title')}
-                    description={translate(locale, 'avatar.heading.description')}
+                    description={translate(
+                        locale,
+                        'avatar.heading.description',
+                    )}
                 />
 
                 <section
@@ -105,16 +119,21 @@ export default function AvatarSettings() {
                     <div className="lenya-avatar-preview__copy">
                         <span className="lenya-avatar-preview__eyebrow">
                             <Sparkles aria-hidden="true" />
-{translate(locale, 'avatar.selected')}
+                            {translate(locale, 'avatar.selected')}
                         </span>
                         <h2>
-                            {translate(locale, selectedOption ? avatarNameKeys[selectedOption.key] : 'avatar.figure.flame.name')}
+                            {translate(
+                                locale,
+                                selectedOption
+                                    ? avatarNameKeys[selectedOption.key]
+                                    : 'avatar.figure.flame.name',
+                            )}
                         </h2>
-                        <p>
-                            {translate(locale, 'avatar.description')}
-                        </p>
+                        <p>{translate(locale, 'avatar.description')}</p>
                         <p className="mt-2 text-sm font-semibold text-primary">
-                            {translate(locale, 'avatar.xp', { xp: number(currentXp) })}
+                            {translate(locale, 'avatar.xp', {
+                                xp: number(currentXp),
+                            })}
                         </p>
                     </div>
                     <div className="lenya-avatar-preview__figure">
@@ -139,7 +158,10 @@ export default function AvatarSettings() {
                                 {translate(locale, 'avatar.gallery.title')}
                             </h2>
                             <p>
-                                {translate(locale, 'avatar.gallery.description')}
+                                {translate(
+                                    locale,
+                                    'avatar.gallery.description',
+                                )}
                             </p>
                         </div>
                         <span>
@@ -148,7 +170,14 @@ export default function AvatarSettings() {
                                     (option) => option.unlocked,
                                 ).length
                             }{' '}
-                            {translate(locale, 'avatar.gallery.unlockedCount', { unlocked: number(avatarOptions.filter((option) => option.unlocked).length), total: number(avatarOptions.length) })}
+                            {translate(locale, 'avatar.gallery.unlockedCount', {
+                                unlocked: number(
+                                    avatarOptions.filter(
+                                        (option) => option.unlocked,
+                                    ).length,
+                                ),
+                                total: number(avatarOptions.length),
+                            })}
                         </span>
                     </div>
 
@@ -177,8 +206,20 @@ export default function AvatarSettings() {
                                         <span className="lenya-avatar-option__body" />
                                     </span>
                                     <span className="lenya-avatar-option__copy">
-                                        <strong>{translate(locale, avatarNameKeys[option.key])}</strong>
-                                        <small>{translate(locale, avatarDescriptionKeys[option.key])}</small>
+                                        <strong>
+                                            {translate(
+                                                locale,
+                                                avatarNameKeys[option.key],
+                                            )}
+                                        </strong>
+                                        <small>
+                                            {translate(
+                                                locale,
+                                                avatarDescriptionKeys[
+                                                    option.key
+                                                ],
+                                            )}
+                                        </small>
                                         <small
                                             className={
                                                 locked
@@ -187,10 +228,29 @@ export default function AvatarSettings() {
                                             }
                                         >
                                             {locked
-                                                ? translate(locale, 'avatar.requirement.locked', { xp: number(option.requiredXp) })
+                                                ? translate(
+                                                      locale,
+                                                      'avatar.requirement.locked',
+                                                      {
+                                                          xp: number(
+                                                              option.requiredXp,
+                                                          ),
+                                                      },
+                                                  )
                                                 : option.requiredXp === 0
-                                                  ? translate(locale, 'avatar.requirement.base')
-                                                  : translate(locale, 'avatar.requirement.unlocked', { xp: number(option.requiredXp) })}
+                                                  ? translate(
+                                                        locale,
+                                                        'avatar.requirement.base',
+                                                    )
+                                                  : translate(
+                                                        locale,
+                                                        'avatar.requirement.unlocked',
+                                                        {
+                                                            xp: number(
+                                                                option.requiredXp,
+                                                            ),
+                                                        },
+                                                    )}
                                         </small>
                                     </span>
                                     <span
@@ -222,7 +282,9 @@ export default function AvatarSettings() {
                         onClick={saveAvatar}
                         disabled={!hasChanges || saving}
                     >
-                        {saving ? translate(locale, 'avatar.save.pending') : translate(locale, 'avatar.save.action')}
+                        {saving
+                            ? translate(locale, 'avatar.save.pending')
+                            : translate(locale, 'avatar.save.action')}
                     </Button>
                 </div>
             </div>
