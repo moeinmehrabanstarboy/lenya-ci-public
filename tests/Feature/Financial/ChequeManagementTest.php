@@ -1173,8 +1173,16 @@ class ChequeManagementTest extends TestCase
             $branchManager = User::factory()->create();
             $unassignedManager = User::factory()->create();
             $eligibleBranchManager = User::factory()->create();
+            $suspendedTenantManager = User::factory()->create();
+            $inactiveWorkspaceManager = User::factory()->create();
 
-            foreach ([$branchManager, $unassignedManager, $eligibleBranchManager] as $member) {
+            foreach ([
+                $branchManager,
+                $unassignedManager,
+                $eligibleBranchManager,
+                $suspendedTenantManager,
+                $inactiveWorkspaceManager,
+            ] as $member) {
                 DB::table('tenant_user')->insert([
                     'tenant_id' => $tenant->getKey(),
                     'user_id' => $member->getKey(),
@@ -1215,6 +1223,38 @@ class ChequeManagementTest extends TestCase
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            DB::table('branch_memberships')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'user_id' => $suspendedTenantManager->getKey(),
+                'role' => 'branch_manager',
+                'status' => 'active',
+                'is_default' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('branch_memberships')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'user_id' => $inactiveWorkspaceManager->getKey(),
+                'role' => 'branch_manager',
+                'status' => 'active',
+                'is_default' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $suspendedTenantManager->getKey())
+                ->update(['status' => 'suspended']);
+            DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $inactiveWorkspaceManager->getKey())
+                ->update(['status' => 'inactive']);
 
             DB::table('users')
                 ->where('id', $branchManager->getKey())
@@ -1256,6 +1296,18 @@ class ChequeManagementTest extends TestCase
                 'workspace_id' => $workspace->getKey(),
                 'reminder_id' => $reminderId,
                 'recipient_user_id' => $unassignedManager->getKey(),
+            ]);
+            $this->assertDatabaseMissing('financial_cheque_reminder_inbox', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'reminder_id' => $reminderId,
+                'recipient_user_id' => $suspendedTenantManager->getKey(),
+            ]);
+            $this->assertDatabaseMissing('financial_cheque_reminder_inbox', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'reminder_id' => $reminderId,
+                'recipient_user_id' => $inactiveWorkspaceManager->getKey(),
             ]);
             $this->assertSame(1, DB::table('financial_cheque_reminder_events')
                 ->where('tenant_id', $tenant->getKey())
