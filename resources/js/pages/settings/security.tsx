@@ -141,6 +141,8 @@ export default function Security(props: Props) {
                                 className="mt-1 block w-full"
                                 dir="ltr"
                                 autoComplete="current-password"
+                            showPasswordLabel={translate(locale, 'security.password.show')}
+                            hidePasswordLabel={translate(locale, 'security.password.hide')}
                                 aria-invalid={Boolean(
                                     passwordForm.errors.current_password ??
                                         passwordValidation.errors.current_password,
@@ -185,6 +187,8 @@ export default function Security(props: Props) {
                                 className="mt-1 block w-full"
                                 dir="ltr"
                                 autoComplete="new-password"
+                            showPasswordLabel={translate(locale, 'security.password.show')}
+                            hidePasswordLabel={translate(locale, 'security.password.hide')}
                                 passwordrules={props.passwordRules}
                                 aria-invalid={Boolean(
                                     passwordForm.errors.password ??
@@ -232,6 +236,8 @@ export default function Security(props: Props) {
                                 className="mt-1 block w-full"
                                 dir="ltr"
                                 autoComplete="new-password"
+                            showPasswordLabel={translate(locale, 'security.password.show')}
+                            hidePasswordLabel={translate(locale, 'security.password.hide')}
                                 passwordrules={props.passwordRules}
                                 aria-invalid={Boolean(
                                     passwordForm.errors.password_confirmation ??
@@ -346,6 +352,8 @@ export default function Security(props: Props) {
                                                                     name="current_password"
                                                                     dir="ltr"
                                                                     autoComplete="current-password"
+                            showPasswordLabel={translate(locale, 'security.password.show')}
+                            hidePasswordLabel={translate(locale, 'security.password.hide')}
                                                                 />
                                                                 <InputError
                                                                     message={
@@ -395,6 +403,8 @@ export default function Security(props: Props) {
                                                 name="current_password"
                                                 dir="ltr"
                                                 autoComplete="current-password"
+                            showPasswordLabel={translate(locale, 'security.password.show')}
+                            hidePasswordLabel={translate(locale, 'security.password.hide')}
                                             />
                                             <InputError
                                                 message={
