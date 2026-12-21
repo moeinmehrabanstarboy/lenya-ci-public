@@ -215,3 +215,12 @@ Acceptance coverage: create/replay/mismatched-idempotency rejection, overlapping
 - CSV output is streamed with UTF-8 BOM, spreadsheet-formula neutralization, private/no-store caching and nosniff. Route is throttled. It does not trigger notices, penalties, payments, write-offs or ledger postings.
 - This completes the V1 overdue-contract report alongside the contract, utilization/asset-availability and maintenance exports. Rich dashboards remain open pending approved role-scoped metrics and privacy boundaries. Public self-service booking and legal electronic signature remain gated by approved identity, consent, legal, payment and retention contracts.
 - Regression coverage is authored for two-branch isolation, private customer/financial data exclusion, bounded export and response headers; tests remain deferred to the final validation phase.
+
+## 13. Upcoming return report — 2026-12-21
+
+- The Rental dashboard counts active contracts whose expected return date falls from the organization-local current date through the next seven calendar days, inclusive.
+- A separate read-only report lists those active contracts and their asset code/name, contract number, start date, expected return date, days until return, status and revision.
+- The query is tenant/Workspace/branch scoped, joins the asset using the same branch key, sorts by expected return date and contract number, and rejects more than 25,000 rows.
+- Customer names/contact, free-text notes, deposit/rent/late-fee/damage-fee/outstanding values and accounting references are not selected or exported.
+- CSV is streamed, UTF-8 BOM encoded, formula-safe, private/no-store and nosniff. The report does not change contract status, add penalties, send notices or create payments/journals.
+- The summary metric uses the same branch scope and organization timezone as the report. Regression coverage is authored but not run.
