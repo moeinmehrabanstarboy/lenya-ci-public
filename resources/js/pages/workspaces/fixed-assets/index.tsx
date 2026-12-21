@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Building2, ClipboardList, Plus, Search, ShieldCheck, Wrench } from 'lucide-react';
+import { ArrowRight, Building2, ClipboardList, Download, Plus, Search, ShieldCheck, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -468,6 +468,18 @@ export default function WorkspaceFixedAssets({
         });
     }
 
+    const exportQuery = [
+        ['search', search],
+        ['category', categoryFilter],
+        ['branch_id', branchFilter],
+        ['status', statusFilter],
+    ]
+        .filter(([, value]) => value !== '')
+        .map(([key, value]) => encodeURIComponent(key) + '=' + encodeURIComponent(value))
+        .join('&');
+    const exportHref = '/workspaces/' + workspace.id + '/fixed-assets/export.csv'
+        + (exportQuery ? '?' + exportQuery : '');
+
     const countCards: { key: Status; label: string; icon: typeof ShieldCheck }[] = [
         { key: 'active', label: 'دارایی فعال', icon: ShieldCheck },
         { key: 'idle', label: 'راکد', icon: ClipboardList },
@@ -488,6 +500,10 @@ export default function WorkspaceFixedAssets({
                         <ClipboardList className="size-4" />
                         جلسات موجودی‌برداری و شمارش فیزیکی
                     </Link>
+                    <a href={exportHref} className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+                        <Download className="size-4" />
+                        خروجی دفتر دارایی‌ها (CSV)
+                    </a>
                     <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
                             <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">مدیریت دارایی‌های ثابت</h1>
