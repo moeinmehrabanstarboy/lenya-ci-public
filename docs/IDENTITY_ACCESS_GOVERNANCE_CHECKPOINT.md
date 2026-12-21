@@ -323,3 +323,29 @@ Continue auditing queued and scheduled operations that accept user IDs or persis
 #### Next exact action
 
 Continue auditing scheduled/system queue jobs for tenant/workspace lifecycle validity and registered-route reconciliation; retain the existing explicit distinction between user-authorized work and durable business outbox/system processing. Keep all changes on `feature/lenya-identity-access-governance`; integration remains unauthorized.
+
+
+### Owner-authorized continuation and scheduled notification hardening — 2026-12-21
+
+- The project owner explicitly reaffirmed this exact personal workstream branch. Registered the narrow Assistant 3 assignment and scope in `AGENTS.md` and `docs/coordination/branch-governance.md` on this branch only.
+- Latest branch head before this checkpoint write: `dda3bb30eb910aef2442f8218212fd94cd06e6d3`.
+- Latest observed refs: `development=ebba2e586178403a533cd96456caae472c204807`; `main=0339f608ea3055254128e7008210a1311838a14d` (unchanged). Compare status is diverged: 346 commits ahead / 194 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase, merge, cherry-pick, PR creation/merge, or protected-branch write was performed.
+- Hardened `DeliverChequeReminders`: recipient candidates are no longer trusted as a stale query snapshot. Before inbox insertion the worker locks and rechecks the persisted user row, active Tenant membership, active Workspace membership, current Workspace role permissions and active Branch memberships. The Workspace itself is locked and must remain an unarchived business Workspace.
+- Added unexecuted regression coverage for suspended Tenant members and inactive Workspace members in cheque reminder delivery.
+- Hardened the scheduled Hospitality due-stay transition's notification fan-out in `routes/console.php`: candidate recipient IDs are revalidated under locks against enabled account state, active Tenant membership, active Workspace membership, and either an eligible active branch role or an eligible active Workspace manager role before notifications are created.
+- Added unexecuted regression coverage for suspended Tenant membership, inactive Workspace membership and inactive Branch membership in Hospitality checkout-due notifications. Existing disabled-account coverage remains.
+- Extended `docs/security/identity-route-permission-matrix.md` with the concrete `routes/settings.php` paths, middleware/verification gates, per-account ownership and throttles, and the explicitly public non-sensitive passkey discovery endpoint. The complete registered `route:list` proof remains outstanding; source-level reconciliation is not described as route-list verification.
+- Files changed in this continuation: `AGENTS.md`, `docs/coordination/branch-governance.md`, `app/Console/Commands/DeliverChequeReminders.php`, `routes/console.php`, `tests/Feature/Financial/ChequeManagementTest.php`, `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php`, this checkpoint, `docs/DEVELOPMENT_CHECKPOINT.md`, and `docs/security/identity-route-permission-matrix.md`.
+- Commits in this continuation: governance `c29c52426b7190873d2bbad4c437ac4df8d86312`; agent instructions `2a142c1f87922e212a76f7666d6d8d7eb6d1a903`; cheque recipient authorization `e4b18b8d312b861336bd3776e1cda8647c2041e5`; cheque regression tests `d9104cc7bdf84c8dbba6ab7738494701a7b82583`; Hospitality recipient authorization `4b7cb273b68785221dc9fd1c7b800f36005b2237`; Hospitality regression tests `67af21e7d92ff89e6d482947ffd239060f136b7c`; settings route matrix `dda3bb30eb910aef2442f8218212fd94cd06e6d3`.
+- **No tests, migrations, static analysis, formatting, browser checks, or CI were run.** All execution and final validation remain deferred as requested.
+
+#### Remaining work
+
+1. Reconcile remaining registered route groups and endpoints with their actual middleware, controller, policy and service guards; run `route:list` and create the exact route inventory only in the final verification stage.
+2. Continue the queued/scheduled operation audit, distinguishing actor-authorized actions from explicitly system-owned durable outbox work.
+3. Finish documenting identity export and analytics consent boundaries without assuming legal retention or destructive erasure requirements.
+4. At the final stage run the complete SQLite/MySQL, concurrency, backend, frontend, static-analysis, security and production-build checks; record exact command results and fix confirmed failures.
+
+#### Next exact action
+
+Continue source-level reconciliation of the remaining identity-sensitive route modules and scheduled/queued entry points on `feature/lenya-identity-access-governance`. Keep `development` and `main` unchanged; no PR, merge, rebase or cherry-pick is authorized.
