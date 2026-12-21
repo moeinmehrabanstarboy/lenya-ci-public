@@ -125,8 +125,8 @@ export function AppWorkspaceNavigation({
     const canCreateWorkspace =
         tenancy?.subscription?.businessWorkspace.canCreate ?? false;
     const groups = useMemo(
-        () => buildShortcutGroups(activeWorkspace, canCreateWorkspace),
-        [activeWorkspace, canCreateWorkspace],
+        () => buildShortcutGroups(activeWorkspace, canCreateWorkspace, locale),
+        [activeWorkspace, canCreateWorkspace, locale],
     );
 
     const activeGroupId =
