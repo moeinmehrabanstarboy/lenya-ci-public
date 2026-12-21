@@ -161,7 +161,55 @@ final class LoyaltyReadToolProviderTest extends TestCase
             'workspace_id',
         ] as $sensitiveValue) {
             $this->assertStringNotContainsString(mb_strtolower($sensitiveValue), mb_strtolower($encoded));
-        }
+        
+    public function test_loyalty_read_tools_are_hidden_for_disabled_accounts_and_suspended_tenant_memberships(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => Plan::query()->where('code', 'growth')->value('id'),
+        ]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Loyalty identity scope workspace'],
+            ['name' => 'Loyalty identity scope organization', 'business_type' => 'retail'],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $context = [
+            'conversation_scope' => 'workspace',
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+        ];
+        $provider = app(LoyaltyReadToolProvider::class);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertSame([], $provider->definitions($context));
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'active']);
+
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+        $context['user'] = $staleOwner;
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertSame([], $provider->definitions($context));
+    }
+
+
+}
     }
 
     public function test_manager_can_read_one_loyalty_balance_without_customer_identity_or_ledger_data(): void
