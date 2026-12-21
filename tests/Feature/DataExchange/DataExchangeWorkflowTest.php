@@ -692,6 +692,120 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->assertStringNotContainsString('PRIVATE-MOVEMENT-REASON', $movementCsv);
         $this->assertStringNotContainsString('999999.0000', $movementCsv);
         $this->assertStringNotContainsString('IRR', $movementCsv);
+
+        $allowedMovementId = (int) DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('idempotency_key', 'traceability-export-movement-a-0001')
+            ->value('id');
+        $otherMovementId = (int) DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('idempotency_key', 'traceability-export-movement-b-0001')
+            ->value('id');
+        $foreignTraceUnitId = (int) DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('lot_number', 'LOT-EXPORT-OTHER-BRANCH')
+            ->value('id');
+        $crossBranchMovementId = (int) DB::table('operations_inventory_movements')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'warehouse_id' => $allowedWarehouseId,
+            'product_id' => $lotProductId,
+            'type' => 'transfer_out',
+            'reason' => 'PRIVATE-CROSS-BRANCH-TRANSFER',
+            'quantity' => '-1.0000',
+            'reference_type' => 'branch_transfer',
+            'reference_id' => 12,
+            'unit_cost' => '400000.0000',
+            'total_cost' => '400000.0000',
+            'valuation_currency' => 'IRR',
+            'idempotency_key' => 'traceability-export-cross-branch-movement-0001',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('operations_inventory_traceability_events')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'traceability_unit_id' => $lotUnitId,
+                'inventory_movement_id' => $allowedMovementId,
+                'event_type' => 'sale_out',
+                'quantity' => '1.0000',
+                'from_warehouse_id' => $allowedWarehouseId,
+                'to_warehouse_id' => null,
+                'source_type' => 'sale_order',
+                'source_id' => 10,
+                'source_item_id' => 100,
+                'reverses_event_id' => null,
+                'idempotency_key' => 'traceability-export-event-a-0001',
+                'created_by' => $owner->getKey(),
+                'occurred_at' => now(),
+                'created_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'traceability_unit_id' => $foreignTraceUnitId,
+                'inventory_movement_id' => $otherMovementId,
+                'event_type' => 'purchase_receipt_in',
+                'quantity' => '6.0000',
+                'from_warehouse_id' => null,
+                'to_warehouse_id' => $otherWarehouseId,
+                'source_type' => 'purchase_receipt',
+                'source_id' => 11,
+                'source_item_id' => 110,
+                'reverses_event_id' => null,
+                'idempotency_key' => 'traceability-export-event-b-0001',
+                'created_by' => $owner->getKey(),
+                'occurred_at' => now(),
+                'created_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'traceability_unit_id' => $lotUnitId,
+                'inventory_movement_id' => $crossBranchMovementId,
+                'event_type' => 'transfer_out',
+                'quantity' => '1.0000',
+                'from_warehouse_id' => $allowedWarehouseId,
+                'to_warehouse_id' => $otherWarehouseId,
+                'source_type' => 'branch_transfer',
+                'source_id' => 12,
+                'source_item_id' => 120,
+                'reverses_event_id' => null,
+                'idempotency_key' => 'traceability-export-event-cross-branch-0001',
+                'created_by' => $owner->getKey(),
+                'occurred_at' => now(),
+                'created_at' => now(),
+            ],
+        ]);
+
+        $this->assertSame('operations.view', $catalog['inventory_traceability_events']['permission']);
+        $eventExportId = $exports->create(
+            $workspaceId,
+            $staff,
+            'inventory_traceability_events',
+            'csv',
+            ['branch_id' => (int) $allowedBranch->getKey()],
+            [],
+            'traceability-events-export-branch-scope-0001',
+        );
+        $exports->build($eventExportId);
+
+        $eventExport = DB::table('data_exports')->where('id', $eventExportId)->firstOrFail();
+        $this->assertSame('completed', $eventExport->status);
+        $this->assertSame(1, (int) $eventExport->rows_exported);
+        $eventCsv = Storage::disk('local')->get($eventExport->file_path);
+        $this->assertStringContainsString('LOT-EXPORT-A-001', $eventCsv);
+        $this->assertStringContainsString('sale_out', $eventCsv);
+        $this->assertStringContainsString('انبار رهگیری مجاز', $eventCsv);
+        $this->assertStringNotContainsString('LOT-EXPORT-OTHER-BRANCH', $eventCsv);
+        $this->assertStringNotContainsString('انبار رهگیری دیگر', $eventCsv);
+        $this->assertStringNotContainsString('branch_transfer', $eventCsv);
+        $this->assertStringNotContainsString('PRIVATE-CROSS-BRANCH-TRANSFER', $eventCsv);
     }
 
     public function test_stale_export_processing_claim_is_recovered_to_the_queue(): void
