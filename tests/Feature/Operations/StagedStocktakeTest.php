@@ -1,0 +1,361 @@
+<?php
+
+namespace Tests\Feature\Operations;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class StagedStocktakeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function business(string $name = 'موجودی‌برداری مرحله‌ای'): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => $name],
+            ['name' => $name.' سازمان', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        return [$owner, $tenant, $workspace];
+    }
+
+    private function product(User $owner, Workspace $workspace, string $sku): int
+    {
+        return app(SharedOperationsService::class)->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'staged-stocktake-product-'.$sku,
+            'sku' => $sku,
+            'name' => 'کالای '.$sku,
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+    }
+
+    private function warehouse(User $owner, Workspace $workspace, string $code): int
+    {
+        return app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => $code,
+            'name' => 'انبار '.$code,
+        ]);
+    }
+
+    private function receiveOpeningStock(
+        SharedOperationsService $service,
+        Workspace $workspace,
+        User $owner,
+        int $productId,
+        int $warehouseId,
+        string $quantity = '5.0000',
+    ): void {
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => $quantity,
+            'idempotency_key' => 'staged-stocktake-opening-'.$productId,
+        ]);
+    }
+
+    public function test_staged_stocktake_keeps_stock_unchanged_until_all_rounds_and_approvals_complete(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('شمارش کور دومرحله‌ای');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'STAGED-001');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STAGED-WH-01');
+        $this->receiveOpeningStock($service, $workspace, $owner, $productId, $warehouseId);
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'موجودی‌برداری پایان ماه',
+            'rounds_required' => 2,
+            'idempotency_key' => 'staged-session-create-0001',
+        ]);
+
+        $item = DB::table('operations_stocktake_session_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->first();
+        $this->assertNotNull($item);
+        $this->assertSame('5.0000', (string) $item->system_quantity_snapshot);
+
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, (int) $item->id, $owner, [
+            'counted_quantity' => '7.0000',
+            'note' => 'شمارش دور اول',
+            'idempotency_key' => 'staged-count-item-1-round-1',
+        ]);
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '5.0000',
+        ]);
+
+        // Blind-count projection hides both the system balance and round-one value.
+        $blind = $service->stagedStocktakeShowData($workspace->getKey(), $sessionId, $owner);
+        $blindItem = $blind['items']->items()[0];
+        $this->assertNull($blindItem['systemQuantity']);
+        $this->assertSame([], $blindItem['roundCounts']);
+
+        $session = DB::table('operations_stocktake_sessions')->where('id', $sessionId)->first();
+        $this->assertSame(2, (int) $session->revision);
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, (int) $session->revision);
+
+        // A retry after round advancement is still a retry of round one, not a new round-two count.
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, (int) $item->id, $owner, [
+            'counted_quantity' => '7',
+            'note' => 'شمارش دور اول',
+            'idempotency_key' => 'staged-count-item-1-round-1',
+        ]);
+        $this->assertDatabaseCount('operations_stocktake_session_counts', 1);
+
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, (int) $item->id, $owner, [
+            'counted_quantity' => '8.0000',
+            'note' => 'شمارش دور دوم',
+            'idempotency_key' => 'staged-count-item-1-round-2',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '5.0000',
+        ]);
+
+        $session = DB::table('operations_stocktake_sessions')->where('id', $sessionId)->first();
+        $this->assertSame('counting', $session->status);
+        $this->assertSame(2, (int) $session->active_round);
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, (int) $session->revision);
+
+        $review = $service->stagedStocktakeShowData($workspace->getKey(), $sessionId, $owner);
+        $reviewItem = $review['items']->items()[0];
+        $this->assertSame('5.0000', $reviewItem['systemQuantity']);
+        $this->assertSame(['7.0000', '8.0000'], array_column($reviewItem['roundCounts'], 'quantity'));
+        $this->assertSame('review', $review['session']['status']);
+
+        $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, (int) $item->id, $owner, [
+            'revision' => 1,
+            'final_quantity' => '7.5000',
+            'final_note' => 'میانگین دو شمارش با بازبینی مدیر تأیید شد',
+            'idempotency_key' => 'staged-stocktake-approval-0001',
+        ]);
+
+        // Approval is evidence only; no movement is posted until whole-session completion.
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '5.0000',
+        ]);
+        $this->assertSame(1, (int) DB::table('operations_stocktake_sessions')->where('id', $sessionId)->value('approved_count'));
+
+        $service->completeStagedStocktake($workspace->getKey(), $sessionId, $owner);
+
+        $this->assertDatabaseHas('operations_stocktake_sessions', [
+            'id' => $sessionId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'completed',
+            'item_count' => 1,
+            'approved_count' => 1,
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '7.5000',
+        ]);
+        $this->assertDatabaseCount('operations_stocktake_session_counts', 2);
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'type' => 'stocktake_adjustment',
+            'quantity' => '2.5000',
+        ]);
+    }
+
+    public function test_staged_stocktake_rejects_a_changed_balance_snapshot_without_partial_adjustment(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('کنترل تغییر موجودی طی شمارش');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'STAGED-DRIFT-001');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STAGED-DRIFT-WH');
+        $this->receiveOpeningStock($service, $workspace, $owner, $productId, $warehouseId);
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'کنترل تغییر مانده',
+            'rounds_required' => 1,
+            'idempotency_key' => 'staged-session-drift-0001',
+        ]);
+        $item = DB::table('operations_stocktake_session_items')->where('session_id', $sessionId)->first();
+
+        // Simulate a later inventory document touching the balance while preserving its on-hand quantity.
+        DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->update(['updated_at' => now()->addMinute()]);
+
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, (int) $item->id, $owner, [
+            'counted_quantity' => '5.0000',
+            'idempotency_key' => 'staged-count-drift-0001',
+        ]);
+        $session = DB::table('operations_stocktake_sessions')->where('id', $sessionId)->first();
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, (int) $session->revision);
+        $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, (int) $item->id, $owner, [
+            'revision' => 1,
+            'final_quantity' => '5.0000',
+            'final_note' => 'مانده فیزیکی بدون اختلاف تأیید شد',
+            'idempotency_key' => 'staged-approval-drift-0001',
+        ]);
+
+        try {
+            $service->completeStagedStocktake($workspace->getKey(), $sessionId, $owner);
+            $this->fail('A balance changed since the snapshot must block finalization, even when its quantity is unchanged.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('session', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_stocktake_sessions', [
+            'id' => $sessionId,
+            'status' => 'review',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '5.0000',
+        ]);
+        $this->assertDatabaseCount('operations_inventory_movements', 1);
+    }
+
+    public function test_staged_stocktake_does_not_advance_a_round_until_every_item_has_a_count(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('کامل‌بودن دور موجودی‌برداری');
+        $service = app(SharedOperationsService::class);
+        $firstProduct = $this->product($owner, $workspace, 'STAGED-ROUND-A');
+        $secondProduct = $this->product($owner, $workspace, 'STAGED-ROUND-B');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STAGED-ROUND-WH');
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'کنترل کامل بودن شمارش',
+            'rounds_required' => 2,
+            'idempotency_key' => 'staged-session-round-guard',
+        ]);
+        $items = DB::table('operations_stocktake_session_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->orderBy('product_id')
+            ->get();
+
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, (int) $items[0]->id, $owner, [
+            'counted_quantity' => '1.0000',
+            'idempotency_key' => 'staged-round-one-a',
+        ]);
+        $session = DB::table('operations_stocktake_sessions')->where('id', $sessionId)->first();
+
+        try {
+            $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, (int) $session->revision);
+            $this->fail('A round cannot close while an item remains uncounted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('round', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_stocktake_sessions', [
+            'id' => $sessionId,
+            'status' => 'counting',
+            'active_round' => 1,
+        ]);
+        $this->assertSame(1, (int) DB::table('operations_stocktake_session_counts')
+            ->where('session_id', $sessionId)
+            ->where('round_number', 1)
+            ->count());
+
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, (int) $items[1]->id, $owner, [
+            'counted_quantity' => '2.0000',
+            'idempotency_key' => 'staged-round-one-b',
+        ]);
+        $session = DB::table('operations_stocktake_sessions')->where('id', $sessionId)->first();
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, (int) $session->revision);
+
+        $this->assertDatabaseHas('operations_stocktake_sessions', [
+            'id' => $sessionId,
+            'status' => 'counting',
+            'active_round' => 2,
+        ]);
+    }
+
+    public function test_staged_stocktake_count_and_event_history_reject_direct_mutation(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تغییرناپذیری شمارش مرحله‌ای');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'STAGED-IMMUTABLE-001');
+        $warehouseId = $this->warehouse($owner, $workspace, 'STAGED-IMMUTABLE-WH');
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'تست تغییرناپذیری',
+            'rounds_required' => 1,
+            'idempotency_key' => 'staged-session-immutable-0001',
+        ]);
+        $itemId = (int) DB::table('operations_stocktake_session_items')
+            ->where('session_id', $sessionId)->value('id');
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, $itemId, $owner, [
+            'counted_quantity' => '0.0000',
+            'idempotency_key' => 'staged-count-immutable-0001',
+        ]);
+
+        try {
+            DB::table('operations_stocktake_session_counts')
+                ->where('session_id', $sessionId)
+                ->update(['note' => 'tampered']);
+            $this->fail('Round count rows must be immutable.');
+        } catch (QueryException) {
+            $this->assertTrue(true);
+        }
+
+        try {
+            DB::table('operations_stocktake_session_events')
+                ->where('session_id', $sessionId)
+                ->delete();
+            $this->fail('Session event rows must be immutable.');
+        } catch (QueryException) {
+            $this->assertTrue(true);
+        }
+
+        $this->assertDatabaseCount('operations_stocktake_session_counts', 1);
+        $this->assertDatabaseHas('operations_stocktake_session_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'session_id' => $sessionId,
+            'event_type' => 'item_counted',
+        ]);
+    }
+}
