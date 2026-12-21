@@ -134,6 +134,38 @@ type ProcurementRequest = {
 type Props = {
     workspace: { id: number; name: string; currency: string };
     requests: ProcurementRequest[];
+    receiptInspections: Array<{
+        id: number;
+        purchaseOrderId: number;
+        purchaseOrderNumber: string;
+        purchaseOrderStatus: string;
+        supplierName: string;
+        warehouseName: string;
+        branchName: string | null;
+        receivedAt: string;
+        canInspect: boolean;
+        items: Array<{
+            id: number;
+            productName: string;
+            sku: string | null;
+            receivedQuantity: string;
+            inspection: {
+                id: number;
+                status: 'accepted' | 'accepted_with_discrepancy' | 'rejected_for_followup';
+                discrepancyType: string | null;
+                discrepancyQuantity: string;
+                reason: string | null;
+                resolutionStatus: 'open' | 'supplier_contacted' | 'return_recorded' | 'credit_recorded' | 'closed';
+                resolutionReference: string | null;
+                resolutionNote: string | null;
+                revision: number;
+                inspectedAt: string | null;
+                inspectorName: string | null;
+                lastChangedByName: string | null;
+            } | null;
+        }>;
+    }>;
+    canManageReceiptInspections: boolean;
     warehouses: Array<Option & { branch_id: number | null }>;
     products: ProductOption[];
     suppliers: Option[];
@@ -213,6 +245,208 @@ const quoteStatusLabels: Record<string, string> = {
     awarded: 'منتخب',
     not_selected: 'انتخاب‌نشده',
 };
+
+const inspectionStatusLabels: Record<string, string> = {
+    accepted: 'پذیرفته‌شده',
+    accepted_with_discrepancy: 'پذیرفته‌شده با مغایرت',
+    rejected_for_followup: 'نیازمند پیگیری تأمین‌کننده',
+};
+const discrepancyTypeLabels: Record<string, string> = {
+    quantity_shortage: 'کسری مقدار',
+    damage: 'آسیب فیزیکی',
+    quality: 'عدم انطباق کیفیت',
+    wrong_item: 'کالای اشتباه',
+    documentation: 'مغایرت اسناد',
+    other: 'سایر موارد',
+};
+const resolutionStatusLabels: Record<string, string> = {
+    open: 'باز',
+    supplier_contacted: 'تأمین‌کننده مطلع شده',
+    return_recorded: 'مرجع برگشت ثبت شده',
+    credit_recorded: 'مرجع بستانکاری ثبت شده',
+    closed: 'بسته‌شده',
+};
+
+function inspectionIdempotencyKey(prefix: string): string {
+    return `${prefix}.${Date.now()}.${Math.random().toString(16).slice(2, 12)}`;
+}
+
+function ReceiptInspectionItemCard({
+    receiptId,
+    item,
+    canInspect,
+    base,
+}: {
+    receiptId: number;
+    item: Props['receiptInspections'][number]['items'][number];
+    canInspect: boolean;
+    base: string;
+}) {
+    const inspection = item.inspection;
+    const inspectionForm = useForm({
+        revision: inspection?.revision ?? 0,
+        inspection_status: (inspection?.status ?? 'accepted') as 'accepted' | 'accepted_with_discrepancy' | 'rejected_for_followup',
+        discrepancy_type: inspection?.discrepancyType ?? 'quality',
+        discrepancy_quantity: inspection?.discrepancyQuantity ?? '0',
+        reason: inspection?.reason ?? '',
+        idempotency_key: inspectionIdempotencyKey('receipt.inspect'),
+    });
+    const resolutionForm = useForm({
+        revision: inspection?.revision ?? 1,
+        resolution_status: (inspection?.resolutionStatus === 'open' || !inspection?.resolutionStatus
+            ? 'supplier_contacted'
+            : inspection.resolutionStatus) as 'supplier_contacted' | 'return_recorded' | 'credit_recorded' | 'closed',
+        resolution_reference: inspection?.resolutionReference ?? '',
+        resolution_note: inspection?.resolutionNote ?? '',
+        idempotency_key: inspectionIdempotencyKey('receipt.resolve'),
+    });
+
+    function submitInspection(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!canInspect || inspectionForm.processing) return;
+        inspectionForm.patch(base + '/receipts/' + receiptId + '/items/' + item.id + '/inspection', {
+            preserveScroll: true,
+            onSuccess: () => {
+                inspectionForm.setData('revision', inspectionForm.data.revision + 1);
+                inspectionForm.setData('idempotency_key', inspectionIdempotencyKey('receipt.inspect'));
+            },
+        });
+    }
+
+    function submitResolution(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!canInspect || resolutionForm.processing || !inspection || inspection.status === 'accepted') return;
+        resolutionForm.patch(base + '/receipts/' + receiptId + '/items/' + item.id + '/inspection/resolution', {
+            preserveScroll: true,
+            onSuccess: () => {
+                resolutionForm.setData('revision', resolutionForm.data.revision + 1);
+                resolutionForm.setData('idempotency_key', inspectionIdempotencyKey('receipt.resolve'));
+            },
+        });
+    }
+
+    const needsFollowup = inspection !== null && inspection.status !== 'accepted';
+
+    return (
+        <article className="rounded-xl border bg-background p-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <p className="font-semibold">{item.productName}</p>
+                    <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
+                        {item.sku ?? '—'} · مقدار دریافت‌شده: {item.receivedQuantity}
+                    </p>
+                </div>
+                <Badge variant={!inspection ? 'outline' : inspection.status === 'accepted' ? 'default' : inspection.status === 'rejected_for_followup' ? 'destructive' : 'secondary'}>
+                    {!inspection ? 'بازرسی ثبت‌نشده' : inspectionStatusLabels[inspection.status]}
+                </Badge>
+            </div>
+
+            {inspection && (
+                <div className="mt-3 rounded-lg bg-muted/30 p-3 text-xs leading-5">
+                    <p>بازرس: {inspection.inspectorName ?? inspection.lastChangedByName ?? 'نامشخص'} · وضعیت پیگیری: {resolutionStatusLabels[inspection.resolutionStatus]}</p>
+                    {inspection.discrepancyType && <p className="mt-1">نوع مغایرت: {discrepancyTypeLabels[inspection.discrepancyType] ?? inspection.discrepancyType}</p>}
+                    {inspection.discrepancyQuantity !== '0.0000' && <p className="mt-1">مقدار مورد اختلاف: {inspection.discrepancyQuantity}</p>}
+                    {inspection.reason && <p className="mt-1">شرح: {inspection.reason}</p>}
+                    {inspection.resolutionReference && <p className="mt-1">مرجع پیگیری: {inspection.resolutionReference}</p>}
+                    {inspection.resolutionNote && <p className="mt-1">آخرین اقدام: {inspection.resolutionNote}</p>}
+                </div>
+            )}
+
+            {canInspect && (
+                <div className="mt-3 grid gap-3 border-t pt-3 xl:grid-cols-2">
+                    <form onSubmit={submitInspection} className="space-y-2">
+                        <h5 className="text-sm font-semibold">نتیجه بازرسی</h5>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="space-y-1">
+                                <Label htmlFor={`receipt-inspection-status-${item.id}`}>نتیجه</Label>
+                                <select
+                                    id={`receipt-inspection-status-${item.id}`}
+                                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                    value={inspectionForm.data.inspection_status}
+                                    onChange={(event) => inspectionForm.setData('inspection_status', event.target.value as typeof inspectionForm.data.inspection_status)}
+                                >
+                                    <option value="accepted">پذیرش</option>
+                                    <option value="accepted_with_discrepancy">پذیرش با مغایرت</option>
+                                    <option value="rejected_for_followup">مردود برای پیگیری</option>
+                                </select>
+                            </div>
+                            {inspectionForm.data.inspection_status !== 'accepted' && (
+                                <>
+                                    <div className="space-y-1">
+                                        <Label htmlFor={`receipt-inspection-type-${item.id}`}>نوع مغایرت</Label>
+                                        <select
+                                            id={`receipt-inspection-type-${item.id}`}
+                                            className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                            value={inspectionForm.data.discrepancy_type}
+                                            onChange={(event) => inspectionForm.setData('discrepancy_type', event.target.value)}
+                                        >
+                                            {Object.entries(discrepancyTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                        </select>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label htmlFor={`receipt-inspection-quantity-${item.id}`}>مقدار مغایرت</Label>
+                                        <Input id={`receipt-inspection-quantity-${item.id}`} type="number" min="0" max={item.receivedQuantity} step="0.0001" value={inspectionForm.data.discrepancy_quantity} onChange={(event) => inspectionForm.setData('discrepancy_quantity', event.target.value)} />
+                                    </div>
+                                    <div className="space-y-1 sm:col-span-2">
+                                        <Label htmlFor={`receipt-inspection-reason-${item.id}`}>شرح مغایرت</Label>
+                                        <Input id={`receipt-inspection-reason-${item.id}`} value={inspectionForm.data.reason} onChange={(event) => inspectionForm.setData('reason', event.target.value)} maxLength={500} required />
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                        <div className="flex justify-end">
+                            <Button size="sm" type="submit" disabled={inspectionForm.processing}>
+                                {inspectionForm.processing ? 'در حال ثبت...' : 'ثبت / به‌روزرسانی بازرسی'}
+                            </Button>
+                        </div>
+                    </form>
+
+                    {needsFollowup && (
+                        <form onSubmit={submitResolution} className="space-y-2">
+                            <h5 className="text-sm font-semibold">پیگیری مستند مغایرت</h5>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                <div className="space-y-1">
+                                    <Label htmlFor={`receipt-resolution-status-${item.id}`}>وضعیت پیگیری</Label>
+                                    <select
+                                        id={`receipt-resolution-status-${item.id}`}
+                                        className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                        value={resolutionForm.data.resolution_status}
+                                        onChange={(event) => resolutionForm.setData('resolution_status', event.target.value as typeof resolutionForm.data.resolution_status)}
+                                    >
+                                        <option value="supplier_contacted">تأمین‌کننده مطلع شده</option>
+                                        <option value="return_recorded">برگشت در سامانه ثبت شده</option>
+                                        <option value="credit_recorded">بستانکاری/اصلاحیه ثبت شده</option>
+                                        <option value="closed">بسته‌شدن پیگیری</option>
+                                    </select>
+                                </div>
+                                <div className="space-y-1">
+                                    <Label htmlFor={`receipt-resolution-reference-${item.id}`}>مرجع برگشت/اصلاحیه</Label>
+                                    <Input id={`receipt-resolution-reference-${item.id}`} value={resolutionForm.data.resolution_reference} onChange={(event) => resolutionForm.setData('resolution_reference', event.target.value)} maxLength={150} />
+                                </div>
+                                <div className="space-y-1 sm:col-span-2">
+                                    <Label htmlFor={`receipt-resolution-note-${item.id}`}>شرح اقدام</Label>
+                                    <Input id={`receipt-resolution-note-${item.id}`} value={resolutionForm.data.resolution_note} onChange={(event) => resolutionForm.setData('resolution_note', event.target.value)} maxLength={1000} required />
+                                </div>
+                            </div>
+                            <div className="flex justify-end">
+                                <Button size="sm" type="submit" variant="outline" disabled={resolutionForm.processing}>
+                                    ثبت پیگیری
+                                </Button>
+                            </div>
+                        </form>
+                    )}
+                </div>
+            )}
+
+            {needsFollowup && (
+                <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-xs leading-5 text-muted-foreground">
+                    این ثبت فقط سابقه کنترل کیفیت و پیگیری را نگه می‌دارد. چون رسید و ورود اولیه به موجودی قبلاً انجام شده‌اند، این فرم موجودی یا دفترکل را تغییر نمی‌دهد؛ برگشت فیزیکی کالا و سند اصلاحی باید از گردش رسمی برگشت خرید انجام شود.
+                </p>
+            )}
+        </article>
+    );
+}
+
 
 function statusVariant(status: string): 'default' | 'secondary' | 'destructive' | 'outline' {
     if (['approved', 'awarded', 'converted'].includes(status)) return 'default';
@@ -851,6 +1085,8 @@ function RequestCard({
 export default function WorkspaceProcurement({
     workspace,
     requests,
+    receiptInspections,
+    canManageReceiptInspections,
     warehouses,
     products,
     suppliers,
@@ -1132,6 +1368,51 @@ export default function WorkspaceProcurement({
                                     currentRole={currentRole}
                                     currentUserId={currentUserId}
                                 />
+                            ))}
+                        </div>
+                    )}
+                </BusinessTaskSection>
+
+                <BusinessTaskSection
+                    title="بازرسی و مغایرت رسیدهای خرید"
+                    description="رسیدهای سفارش‌های ایجادشده از تدارکات را بررسی کنید؛ ثبت بازرسی و پیگیری به تاریخچه می‌افزاید و جایگزین سند برگشت خرید نیست."
+                    icon={<ClipboardCheck className="size-5" />}
+                >
+                    {receiptInspections.length === 0 ? (
+                        <div className="rounded-xl border border-dashed p-6 text-center">
+                            <p className="font-semibold">رسید متصل به درخواست‌های تدارکات پیدا نشد.</p>
+                            <p className="mt-1 text-xs text-muted-foreground">پس از تبدیل درخواست به سفارش و ثبت دریافت در گردش خرید، رسیدها در این بخش ظاهر می‌شوند.</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {receiptInspections.map((receipt) => (
+                                <article key={receipt.id} className="rounded-2xl border bg-card p-4 sm:p-5">
+                                    <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
+                                        <div>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <h3 className="font-semibold">رسید سفارش {receipt.purchaseOrderNumber}</h3>
+                                                <Badge variant="outline">رسید #{receipt.id}</Badge>
+                                            </div>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {receipt.supplierName} · {receipt.warehouseName}
+                                                {receipt.branchName ? ' · ' + receipt.branchName : ''}
+                                            </p>
+                                            <p className="mt-1 text-xs text-muted-foreground">{new Date(receipt.receivedAt).toLocaleString('fa-IR')}</p>
+                                        </div>
+                                        {receipt.canInspect && <Badge variant="secondary">قابل بازرسی</Badge>}
+                                    </div>
+                                    <div className="mt-3 space-y-3">
+                                        {receipt.items.map((item) => (
+                                            <ReceiptInspectionItemCard
+                                                key={item.id}
+                                                receiptId={receipt.id}
+                                                item={item}
+                                                canInspect={receipt.canInspect && canManageReceiptInspections}
+                                                base={base}
+                                            />
+                                        ))}
+                                    </div>
+                                </article>
                             ))}
                         </div>
                     )}
