@@ -5612,3 +5612,37 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No user, Tenant, Workspace, Branch, analytics event or AI data was modified.
 - No PR, merge, rebase, cherry-pick, release or branch deletion occurred.
 - `main` remains unchanged. Continue development on `development`; do not integrate the divergent feature branch without explicit authorization.
+
+
+---
+
+## Account deletion safety — retained membership and ownership guard — 2026-12-21
+
+- Active branch: `development`
+- Development HEAD before this checkpoint append: `1beef683b899330823fc2e519fe0885538407166`
+- Main observed: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- The separate `feature/lenya-identity-access-governance` branch remains isolated; latest comparison is 194 commits ahead / 64 behind development with merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick, PR integration or force update occurred.
+
+### Delivered
+
+- Replaced relation-only account deletion eligibility with explicit database checks for any retained `tenant_user`, `workspace_user` and `branch_memberships` rows, regardless of active/inactive status.
+- Deletion is also blocked when the user is either `tenants.created_by` or `tenants.personal_owner_id`, including a personal Tenant created by a different account.
+- The deletion decision and physical delete now execute in one transaction while the User row is locked. The guard raises a validation error before logout/deletion if any retained identity or ownership reference exists.
+- Session invalidation and security logging happen only after the guarded deletion transaction succeeds.
+- Added regression coverage for inactive Tenant membership history and a personal-Tenant owner reference whose creator is another user.
+- Updated the security matrix to describe the expanded retention guard and its limits.
+
+### Files changed in this slice
+
+- `app/Http/Controllers/Settings/ProfileController.php`
+- `tests/Feature/Settings/ProfileUpdateTest.php`
+- `docs/security/access-control-matrix.md`
+- This checkpoint file.
+
+### Verification and remaining work
+
+- Tests authored but not executed: inactive Tenant history blocks deletion; personal-owner reference blocks deletion when creator differs.
+- PHPUnit, PHP formatting/static analysis, frontend type-check/build, browser checks, migration execution, security audit and CI remain deferred to the final consolidated phase. No passing result is claimed.
+- Account anonymization and a complete legal-retention workflow remain unimplemented. The conservative deletion guard is not described as an erasure feature.
+- No migration was added or executed. No Tenant, Workspace, Branch, membership or user data was modified.
+- Continue the remaining route/service access review on `development`; run all tests and full verification together at the end. Preserve `main` and do not integrate the divergent feature branch without explicit authorization.
