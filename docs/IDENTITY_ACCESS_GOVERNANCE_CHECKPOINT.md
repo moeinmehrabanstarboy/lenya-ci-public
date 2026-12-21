@@ -398,3 +398,30 @@ Continue source review of the remaining sensitive controller/service entry point
 #### Next exact action
 
 Continue the direct-service authorization review of the remaining sensitive platform and Workspace operations. Do not touch `development` or `main`, and do not merge/rebase/open/merge a PR without separate explicit permission.
+
+
+### Cheque mutation transaction authorization and concurrency regression — 2026-12-21
+
+- Active branch: `feature/lenya-identity-access-governance`.
+- Latest branch head before this checkpoint write: `e10c1e18d44d3c30e146544d973e0cea83f2aebc`.
+- Latest observed refs: `development=ee028b1cc7290927899e26aa1f1e046dae18c7e2`; `main=0339f608ea3055254128e7008210a1311838a14d` (unchanged). Comparison is diverged: 424 commits ahead / 231 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No changes to protected branches, no rebase/merge/cherry-pick, and no PR operation.
+- Added `ChequeManagementService::lockActorScope`: inside the mutation transaction it locks and reloads the persisted User row, active Tenant membership, current Workspace, and active Workspace membership; reruns financial and cheque permissions/entitlement checks; and refreshes both Branch scope and payroll-compensation Branch scope.
+- Revalidated all actor-initiated cheque mutation transactions: print layout, working calendar, calendar overrides, cheque books, cheque registration, status transitions, holder transfers, multi-allocation settlement, settlement, settlement reversal, reminder creation/status changes, and inbox read-state updates. Shared calendar/print changes require refreshed Workspace-wide authority; branch-scoped managers cannot rely on a stale preflight result.
+- Updated payroll-compensation Branch scope resolution to read/lock active Branch membership rows within the transaction.
+- Added a concurrency regression test that changes the Tenant membership to suspended immediately after the initial `workspace_user` preflight query and verifies the transactional cheque-book write is rejected without creating a cheque book. Existing direct suspended-owner coverage remains. The new and existing tests were not executed.
+- Extended `docs/security/identity-route-permission-matrix.md` with the two-stage cheque authorization model, explicit mutation coverage and the remaining distinction between early request rejection and final in-transaction authorization.
+- Files changed in this slice: `app/Services/Financial/ChequeManagementService.php`, `tests/Feature/Financial/ChequeManagementTest.php`, `docs/security/identity-route-permission-matrix.md`, this checkpoint, and `docs/DEVELOPMENT_CHECKPOINT.md`.
+- Commits: helper `f2f4f89b2e292216614d44831b008416e092e1d1`; payroll branch locking `823058c8351494289f9771a49aa46134cc5e5129`; transaction-boundary enforcement `b3c5547d9f0674b1f08ec24e1855ea8bba4d0994`; concurrency regression `1d7a2981458beaf718df1b022f6d191859b72a5b`; route matrix `e10c1e18d44d3c30e146544d973e0cea83f2aebc`.
+- **No tests, migrations, formatter, static analysis, browser checks, or CI were run.** Full validation remains deferred until implementation work is complete.
+
+#### Remaining work
+
+1. Continue direct-service authorization review for the remaining financial and platform services; confirm every write path does final actor/scope validation inside its transaction.
+2. Continue scheduled/queued actor and Workspace lifecycle review, retaining explicit system-owned durable outbox boundaries.
+3. Finish registered-route reconciliation using the actual runtime `route:list` output at the final validation stage; the current matrix remains source-level documentation, not a verified runtime inventory.
+4. Complete privacy export/analytics-consent boundary documentation without assuming legal retention or destructive erasure policy.
+5. Run all targeted tests, SQLite/MySQL concurrency, backend/frontend suites, formatter/static analysis, browser/security and production-build checks only at the final stage; record exact outputs and remediate failures.
+
+#### Next exact action
+
+Continue auditing remaining direct-service financial and platform mutation entry points; then finish the scheduled/queued operation classification and route inventory. All work remains on `feature/lenya-identity-access-governance`; do not touch, merge, rebase or cherry-pick into `development` or `main`, and do not create/merge a PR without separate explicit authorization.
