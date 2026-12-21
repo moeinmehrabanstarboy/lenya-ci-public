@@ -1000,6 +1000,23 @@ class WorkspacePayrollAccessTest extends TestCase
     /**
      * @return array{User, Tenant, Workspace, Branch, Branch, int, int, string, string, int, int, int}
      */
+
+    public function test_disabled_main_account_cannot_authorize_payroll_with_existing_active_memberships(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createPayrollScenario('Disabled account payroll guard');
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+        app(PayrollAuthorization::class)->branchScope(
+            $workspace,
+            $owner,
+            'payroll.view',
+        );
+    }
+
+
     private function createPayrollScenario(string $name): array
     {
         $owner = User::factory()->create();
