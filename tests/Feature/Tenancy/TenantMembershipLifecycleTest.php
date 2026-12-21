@@ -212,10 +212,9 @@ class TenantMembershipLifecycleTest extends TestCase
             'user_id' => $member->getKey(),
             'status' => 'inactive',
         ]);
-        $this->assertDatabaseHas('users', [
-            'id' => $member->getKey(),
-            'disabled_at' => DB::table('users')->where('id', $member->getKey())->value('disabled_at'),
-        ]);
+        $this->assertNotNull(
+            DB::table('users')->where('id', $member->getKey())->value('disabled_at'),
+        );
     }
 
     /**
