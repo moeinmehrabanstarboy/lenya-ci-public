@@ -684,9 +684,10 @@ class ManageBranchMembers
         Workspace $workspace,
         User $actor,
     ): ?object {
-        if ($actor->disabled_at !== null) {
-            return null;
-        }
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
 
         $hasTenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
@@ -694,7 +695,7 @@ class ManageBranchMembers
             ->where('status', 'active')
             ->exists();
 
-        if (! $hasTenantMembership) {
+        if (! $accountIsEnabled || ! $hasTenantMembership) {
             return null;
         }
 
