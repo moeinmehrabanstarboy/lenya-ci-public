@@ -121,6 +121,7 @@ class RespondToWorkspaceOwnershipTransfer
             $tenantMemberIds = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->whereIn('user_id', [$lockedTransfer->from_user_id, $recipient->getKey()])
+                ->where('status', 'active')
                 ->orderBy('user_id')
                 ->lockForUpdate()
                 ->pluck('user_id')
@@ -140,6 +141,7 @@ class RespondToWorkspaceOwnershipTransfer
             if (
                 ! $senderStillBelongsToTenant
                 || ! $recipientStillBelongsToTenant
+                || $recipient->disabled_at !== null
                 || ! $currentOwner
                 || $currentOwner->role !== 'owner'
                 || $currentOwner->status !== 'active'
