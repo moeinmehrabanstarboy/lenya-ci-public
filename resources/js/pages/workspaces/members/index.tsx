@@ -31,7 +31,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
-import { normalizeLocale } from '@/lib/locale';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type Member = {
     id: number;
@@ -152,13 +152,13 @@ export default function WorkspaceMembers({
         form.data,
         {
             email: {
-                label: 'ایمیل دعوت‌شونده',
+                label: translate(locale, 'forms.field.inviteEmail'),
                 type: 'email',
                 required: true,
                 maxLength: 255,
             },
             role: {
-                label: 'نقش',
+                label: translate(locale, 'forms.field.role'),
                 required: true,
                 maxLength: 64,
             },
@@ -169,12 +169,12 @@ export default function WorkspaceMembers({
         roleForm.data,
         {
             name: {
-                label: 'نام نقش',
+                label: translate(locale, 'forms.field.customRoleName'),
                 required: true,
                 maxLength: 100,
             },
             permissions: {
-                label: 'دسترسی‌های نقش',
+                label: translate(locale, 'forms.field.rolePermissions'),
                 required: true,
                 minItems: 1,
                 maxItems: 40,
