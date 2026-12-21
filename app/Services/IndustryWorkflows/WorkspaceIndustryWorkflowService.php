@@ -515,6 +515,7 @@ final class WorkspaceIndustryWorkflowService
                 $lockedItem->record_type,
                 $normalizedDetails,
                 (int) $lockedItem->getKey(),
+                true,
             );
             $this->assertDependentRecordsRemainValid(
                 $tenant,
@@ -853,6 +854,7 @@ final class WorkspaceIndustryWorkflowService
         string $recordType,
         array $details,
         ?int $excludeItemId = null,
+        bool $allowInactivePolicy = false,
     ): void {
         if ($domain === 'insurance_agency' && $recordType === 'policy_record') {
             $policyReference = trim((string) ($details['policy_reference'] ?? ''));
@@ -915,9 +917,9 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
-            if (! in_array($policy->status, ['active', 'renewed'], true)) {
+            if (! $allowInactivePolicy && ! in_array($policy->status, ['active', 'renewed'], true)) {
                 throw ValidationException::withMessages([
-                    'details.policy_reference' => 'پرونده خسارت فقط به بیمه‌نامه صادرشده و فعال متصل می‌شود.',
+                    'details.policy_reference' => 'پرونده خسارت جدید فقط به بیمه‌نامه صادرشده و فعال متصل می‌شود.',
                 ]);
             }
 
@@ -1099,6 +1101,21 @@ final class WorkspaceIndustryWorkflowService
             throw ValidationException::withMessages([
                 'details' => 'پرونده پس از رسیدن به وضعیت نهایی قابل ویرایش نیست.',
             ]);
+        }
+
+        if ($item->domain_key === 'insurance_agency' && $item->record_type === 'claim_case') {
+            $current = $item->details ?? [];
+
+            foreach (['claim_reference', 'policy_reference'] as $field) {
+                if (
+                    array_key_exists($field, $details)
+                    && ($details[$field] ?? null) !== ($current[$field] ?? null)
+                ) {
+                    throw ValidationException::withMessages([
+                        'details.'.$field => 'شناسه پرونده و مرجع بیمه‌نامه پس از ایجاد پرونده خسارت قابل تعویض نیست.',
+                    ]);
+                }
+            }
         }
 
         if ($item->domain_key === 'insurance_agency' && $item->record_type === 'policy_record') {
