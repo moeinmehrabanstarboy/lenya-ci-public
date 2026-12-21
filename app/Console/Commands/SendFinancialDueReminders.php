@@ -68,8 +68,11 @@ final class SendFinancialDueReminders extends Command
                 $membership = DB::table('workspace_user')
                     ->join('tenant_user', function ($join): void {
                         $join->on('tenant_user.user_id', '=', 'workspace_user.user_id')
-                            ->on('tenant_user.tenant_id', '=', 'workspace_user.tenant_id');
+                            ->on('tenant_user.tenant_id', '=', 'workspace_user.tenant_id')
+                            ->where('tenant_user.status', '=', 'active');
                     })
+                    ->join('users', 'users.id', '=', 'workspace_user.user_id')
+                    ->whereNull('users.disabled_at')
                     ->where('workspace_user.tenant_id', $tenant->getKey())
                     ->where('workspace_user.workspace_id', $workspace->getKey())
                     ->where('workspace_user.status', 'active')
