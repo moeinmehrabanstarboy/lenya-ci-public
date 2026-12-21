@@ -295,7 +295,7 @@ Counts are unique identifiers from the server-owned module contribution catalogu
 - The generic workflow layer creates no journal postings. Store/Inventory/Finance/Project Accounting remain authoritative for sales, stock, payables, receivables and ledgers.
 - `commercial.legacy` is present for old Workspace compatibility only, and is excluded from new Workspace onboarding.
 
-- Shared specialist workflow routes are `GET /workspaces/{workspace}/branches/{branch}/industry-workflows`, `POST .../items`, `PATCH .../items/{item}/details` and `POST .../items/{item}/transition`. The PATCH route requires `industry_workflows.manage`, active tenant/Workspace/branch scope, a current revision and payload-bound idempotency; detail fields are revalidated against the selected record type and audited without copying raw field values.
+- Shared specialist workflow routes are `GET /workspaces/{workspace}/branches/{branch}/industry-workflows`, `POST .../items`, `PATCH .../items/{item}/details` and `POST .../items/{item}/transition`. The GET route accepts validated `q`, `record_type`, `status` and bounded `page` query filters; search is limited to title/reference (never raw details), and branch-wide counters remain unfiltered. Results use 25-item pages. The PATCH route requires `industry_workflows.manage`, active tenant/Workspace/branch scope, a current revision and payload-bound idempotency; detail fields are revalidated against the selected record type and audited without copying raw field values.
 
 ## Verification boundaries
 
