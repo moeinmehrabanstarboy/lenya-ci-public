@@ -349,6 +349,178 @@ final class WorkspaceRentalService
      *
      * @return array{columns:list<array{key:string,label:string}>,query:\Illuminate\Database\Query\Builder}
      */
+    /**
+     * Branch-scoped utilization report. Usage and maintenance intervals are unioned
+     * so overlaps never inflate occupied days or produce negative availability.
+     *
+     * @return array{periodDays:int,summary:array<string,int|float>,rows:list<array<string,int|string|float>>}
+     */
+    public function utilizationReportData(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        string $from,
+        string $to,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, false);
+        $periodStart = CarbonImmutable::createFromFormat('!Y-m-d', $from);
+        $periodEnd = CarbonImmutable::createFromFormat('!Y-m-d', $to);
+
+        if (! $periodStart || ! $periodEnd || $periodEnd->lessThan($periodStart)) {
+            throw ValidationException::withMessages(['from' => 'بازه گزارش معتبر نیست.']);
+        }
+
+        $periodDays = (int) $periodStart->diffInDays($periodEnd) + 1;
+        $assets = RentalAsset::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->orderBy('asset_code')
+            ->limit(5001)
+            ->get(['id', 'asset_code', 'name', 'category', 'status']);
+
+        if ($assets->count() > 5000) {
+            throw ValidationException::withMessages([
+                'to' => 'تعداد دارایی‌ها برای این خروجی زیاد است؛ گزارش را برای شعبه یا بازه کوچک‌تری اجرا کنید.',
+            ]);
+        }
+
+        $rentalIntervals = [];
+        $maintenanceIntervals = [];
+        $appendInterval = static function (array &$target, int $assetId, string $start, string $end) use ($from, $to): void {
+            $clippedStart = $start < $from ? $from : $start;
+            $clippedEnd = $end > $to ? $to : $end;
+
+            if ($clippedStart <= $clippedEnd) {
+                $target[$assetId][] = [$clippedStart, $clippedEnd];
+            }
+        };
+
+        $bookings = RentalBooking::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('status', 'confirmed')
+            ->whereDate('start_date', '<=', $to)
+            ->whereDate('expected_return_date', '>=', $from)
+            ->limit(25001)
+            ->get(['rental_asset_id', 'start_date', 'expected_return_date']);
+
+        $contracts = RentalContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('status', 'active')
+            ->whereDate('start_date', '<=', $to)
+            ->whereDate('expected_return_date', '>=', $from)
+            ->limit(25001)
+            ->get(['rental_asset_id', 'start_date', 'expected_return_date']);
+
+        $maintenance = RentalMaintenanceRecord::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->whereIn('status', ['scheduled', 'in_progress'])
+            ->whereDate('starts_on', '<=', $to)
+            ->whereDate('ends_on', '>=', $from)
+            ->limit(25001)
+            ->get(['rental_asset_id', 'starts_on', 'ends_on']);
+
+        if ($bookings->count() > 25000 || $contracts->count() > 25000 || $maintenance->count() > 25000) {
+            throw ValidationException::withMessages([
+                'to' => 'حجم داده‌های بازه انتخابی بیش از حد مجاز است؛ گزارش را برای بازه کوتاه‌تری اجرا کنید.',
+            ]);
+        }
+
+        foreach ($bookings as $booking) {
+            $appendInterval($rentalIntervals, (int) $booking->rental_asset_id, $booking->start_date->toDateString(), $booking->expected_return_date->toDateString());
+        }
+        foreach ($contracts as $contract) {
+            $appendInterval($rentalIntervals, (int) $contract->rental_asset_id, $contract->start_date->toDateString(), $contract->expected_return_date->toDateString());
+        }
+        foreach ($maintenance as $record) {
+            $appendInterval($maintenanceIntervals, (int) $record->rental_asset_id, $record->starts_on->toDateString(), $record->ends_on->toDateString());
+        }
+
+        $unionDays = static function (array $intervals): int {
+            if ($intervals === []) {
+                return 0;
+            }
+
+            usort($intervals, static fn (array $left, array $right): int => [$left[0], $left[1]] <=> [$right[0], $right[1]]);
+            $currentStart = null;
+            $currentEnd = null;
+            $total = 0;
+
+            foreach ($intervals as [$start, $end]) {
+                if ($currentStart === null) {
+                    $currentStart = $start;
+                    $currentEnd = $end;
+                    continue;
+                }
+
+                $nextAvailableDate = CarbonImmutable::parse($currentEnd)->addDay()->toDateString();
+                if ($start <= $nextAvailableDate) {
+                    if ($end > $currentEnd) {
+                        $currentEnd = $end;
+                    }
+                    continue;
+                }
+
+                $total += (int) CarbonImmutable::parse($currentStart)->diffInDays(CarbonImmutable::parse($currentEnd)) + 1;
+                $currentStart = $start;
+                $currentEnd = $end;
+            }
+
+            return $total + (int) CarbonImmutable::parse($currentStart)->diffInDays(CarbonImmutable::parse($currentEnd)) + 1;
+        };
+
+        $rows = [];
+        $totalRentalDays = 0;
+        $totalMaintenanceDays = 0;
+        $totalAvailableDays = 0;
+
+        foreach ($assets as $asset) {
+            $assetId = (int) $asset->getKey();
+            $rental = $rentalIntervals[$assetId] ?? [];
+            $repair = $maintenanceIntervals[$assetId] ?? [];
+            $rentalDays = min($periodDays, $unionDays($rental));
+            $maintenanceDays = min($periodDays, $unionDays($repair));
+            $busyDays = min($periodDays, $unionDays([...$rental, ...$repair]));
+            $availableDays = max(0, $periodDays - $busyDays);
+            $totalRentalDays += $rentalDays;
+            $totalMaintenanceDays += $maintenanceDays;
+            $totalAvailableDays += $availableDays;
+
+            $rows[] = [
+                'assetCode' => (string) $asset->asset_code,
+                'name' => (string) $asset->name,
+                'category' => (string) $asset->category,
+                'status' => (string) $asset->status,
+                'periodDays' => $periodDays,
+                'rentalDays' => $rentalDays,
+                'maintenanceDays' => $maintenanceDays,
+                'availableDays' => $availableDays,
+                'utilizationPercent' => round(($rentalDays / $periodDays) * 100, 1),
+            ];
+        }
+
+        $capacityDays = $assets->count() * $periodDays;
+
+        return [
+            'periodDays' => $periodDays,
+            'summary' => [
+                'assets' => $assets->count(),
+                'capacityDays' => $capacityDays,
+                'rentalDays' => $totalRentalDays,
+                'maintenanceDays' => $totalMaintenanceDays,
+                'availableDays' => $totalAvailableDays,
+                'utilizationPercent' => $capacityDays > 0 ? round(($totalRentalDays / $capacityDays) * 100, 1) : 0.0,
+            ],
+            'rows' => $rows,
+        ];
+    }
+
     public function contractReportDefinition(
         Workspace $workspace,
         Branch $branch,

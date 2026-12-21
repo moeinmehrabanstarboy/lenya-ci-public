@@ -257,6 +257,82 @@ final class WorkspaceRentalController extends Controller
         return back()->with('status', 'rental-balance-received')->with('updated_rental_contract_id', $updated->getKey());
     }
 
+    public function exportUtilization(
+        Request $request,
+        Workspace $workspace,
+        Branch $branch,
+        WorkspaceRentalService $rental,
+    ): \Symfony\Component\HttpFoundation\StreamedResponse {
+        $validated = $request->validate([
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+
+        if (\Carbon\CarbonImmutable::parse($validated['from'])
+            ->diffInDays(\Carbon\CarbonImmutable::parse($validated['to'])) > 366) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'to' => 'بازه گزارش نمی‌تواند بیشتر از ۳۶۶ روز باشد.',
+            ]);
+        }
+
+        $report = $rental->utilizationReportData($workspace, $branch, $request->user(), $validated['from'], $validated['to']);
+
+        return response()->streamDownload(function () use ($report): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string|int|float {
+                if (! is_string($value)) {
+                    return is_numeric($value) ? $value + 0 : (string) $value;
+                }
+
+                return preg_match('/^[\t\r\n ]*[=+\-@]/u', $value) === 1 ? "'".$value : $value;
+            };
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, ['کد دارایی', 'نام دارایی', 'دسته‌بندی', 'وضعیت', 'روزهای دوره', 'روزهای اجاره', 'روزهای تعمیر', 'روزهای آزاد', 'درصد بهره‌برداری']);
+
+            foreach ($report['rows'] as $row) {
+                fputcsv($stream, array_map($safe, [
+                    $row['assetCode'],
+                    $row['name'],
+                    $row['category'],
+                    match ($row['status']) {
+                        'available' => 'آماده اجاره',
+                        'rented' => 'در اختیار مشتری',
+                        'maintenance' => 'در تعمیر',
+                        'retired' => 'خارج از چرخه',
+                        default => $row['status'],
+                    },
+                    $row['periodDays'],
+                    $row['rentalDays'],
+                    $row['maintenanceDays'],
+                    $row['availableDays'],
+                    $row['utilizationPercent'],
+                ]));
+            }
+
+            fputcsv($stream, []);
+            fputcsv($stream, ['جمع کل']);
+            fputcsv($stream, ['تعداد دارایی', 'ظرفیت روز', 'روزهای اجاره', 'روزهای تعمیر', 'روزهای آزاد', 'درصد بهره‌برداری']);
+            fputcsv($stream, array_map($safe, [
+                $report['summary']['assets'],
+                $report['summary']['capacityDays'],
+                $report['summary']['rentalDays'],
+                $report['summary']['maintenanceDays'],
+                $report['summary']['availableDays'],
+                $report['summary']['utilizationPercent'],
+            ]));
+
+            fclose($stream);
+        }, 'rental-utilization-'.$validated['from'].'-'.$validated['to'].'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function printContract(
         Request $request,
         Workspace $workspace,
