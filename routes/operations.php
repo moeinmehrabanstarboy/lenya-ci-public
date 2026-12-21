@@ -90,6 +90,14 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
             Route::post('/requests/{requisition}/convert', [WorkspaceProcurementController::class, 'convertRequest'])
                 ->middleware('throttle:10,1')
                 ->name('workspaces.procurement.requests.convert');
+            Route::patch('/receipts/{receipt}/items/{item}/inspection', [WorkspaceProcurementController::class, 'inspectReceiptItem'])
+                ->whereNumber('receipt')->whereNumber('item')
+                ->middleware('throttle:20,1')
+                ->name('workspaces.procurement.receipts.items.inspection');
+            Route::patch('/receipts/{receipt}/items/{item}/inspection/resolution', [WorkspaceProcurementController::class, 'resolveReceiptInspection'])
+                ->whereNumber('receipt')->whereNumber('item')
+                ->middleware('throttle:20,1')
+                ->name('workspaces.procurement.receipts.items.inspection.resolution');
         });
     });
 });

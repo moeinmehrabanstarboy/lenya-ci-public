@@ -153,6 +153,47 @@ final class WorkspaceProcurementController extends Controller
         return back()->with('success', 'پیشنهاد منتخب ثبت شد.');
     }
 
+    public function inspectReceiptItem(
+        Workspace $workspace,
+        int $receipt,
+        int $item,
+        Request $request,
+        WorkspaceProcurementService $procurement,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'revision' => ['required', 'integer', 'min:0'],
+            'inspection_status' => ['required', 'in:accepted,accepted_with_discrepancy,rejected_for_followup'],
+            'discrepancy_type' => ['required_unless:inspection_status,accepted', 'nullable', 'in:quantity_shortage,damage,quality,wrong_item,documentation,other'],
+            'discrepancy_quantity' => ['nullable', 'numeric', 'gte:0', 'decimal:0,4'],
+            'reason' => ['required_unless:inspection_status,accepted', 'nullable', 'string', 'min:2', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $procurement->inspectReceiptItem($workspace, $receipt, $item, $request->user(), $validated);
+
+        return back()->with('success', 'نتیجه بازرسی کیفیت رسید ثبت شد.');
+    }
+
+    public function resolveReceiptInspection(
+        Workspace $workspace,
+        int $receipt,
+        int $item,
+        Request $request,
+        WorkspaceProcurementService $procurement,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'resolution_status' => ['required', 'in:supplier_contacted,return_recorded,credit_recorded,closed'],
+            'resolution_reference' => ['required_if:resolution_status,return_recorded,credit_recorded', 'nullable', 'string', 'max:150'],
+            'resolution_note' => ['required', 'string', 'min:2', 'max:1000'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $procurement->resolveReceiptInspection($workspace, $receipt, $item, $request->user(), $validated);
+
+        return back()->with('success', 'پیگیری مغایرت رسید به‌روزرسانی شد.');
+    }
+
     public function convertRequest(
         Workspace $workspace,
         int $requisition,
