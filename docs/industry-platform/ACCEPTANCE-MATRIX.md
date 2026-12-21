@@ -305,3 +305,12 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Lot/serial products are rejected until reservations can carry exact trace identity allocations.
 - Branch managers can reserve/release/consume only within their managed branch; read projections return only permitted warehouse reservations.
 - The regression methods have been authored; they remain intentionally unexecuted until final validation.
+
+## Rental maintenance export acceptance
+
+- The maintenance CSV includes asset code/name, maintenance type/title, priority/status, planned interval, completion date, before/after condition and revision.
+- The query is restricted to the selected tenant, Workspace and branch; an asset must match the same branch as its maintenance record.
+- Date windows longer than 366 days and exports over the report row cap are rejected.
+- Free-text notes, customer details, external maintenance references, payment values and accounting data are excluded.
+- CSV formula-leading strings are neutralized and the response is marked private/no-store.
+- Regression coverage is authored in `test_maintenance_report_export_is_branch_scoped_bounded_and_excludes_private_notes`; test execution remains deferred.

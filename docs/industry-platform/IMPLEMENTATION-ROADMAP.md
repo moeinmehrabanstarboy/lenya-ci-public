@@ -100,7 +100,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Add bounded maintenance read model and branch-level operational summary counters.
 - [ ] Validate the exact implementation SHA on SQLite/PHPUnit, MySQL 8.4, static quality, frontend contracts/build and dependency audit.
 - [ ] Complete owner WAMP/browser RTL, responsive, keyboard and accessibility acceptance.
-- [ ] Continue with customer-facing booking calendar, contract print/export/signature, full reports/export and branch-safe cross-branch asset transfer.
+- [x] Add contract print view and branch-scoped CSV exports for contracts and utilization.
+- [x] Add branch-scoped maintenance/inspection CSV export with a bounded 366-day window, row cap and privacy-safe projection.
+- [x] Implement branch asset transfer with revision/idempotency and immutable event history.
+- [ ] Define and implement customer-facing booking/calendar only after customer identity, consent, legal, payment and cancellation contracts are approved.
+- [ ] Define legal electronic-signature and contract-template integration with the relevant external product/policy owner.
+- [ ] Extend Rental reporting to richer operational dashboards only after the required role-scoped metrics and privacy boundaries are specified.
 
 
 ## Rental privacy and financial permission hardening — 2026-12-21
@@ -312,3 +317,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - The existing same-tenant/Workspace/branch, product name/SKU and exact produced-quantity checks remain in force.
 - The new Feature fixture includes a completed order with no posted output receipt and confirms it is rejected. The positive case includes both the output row and canonical inventory movement. No additional stock movement or ledger post is created by the Industry Workflow.
 - No migration was added; inventory and WIP ownership remain inside Manufacturing. Regression tests are authored but not executed pending final validation.
+
+## Rental maintenance CSV export — 2026-12-21
+
+- [x] Export branch-scoped maintenance/inspection intervals and before/after condition.
+- [x] Limit the report to 366 days and reject result sets above the configured cap.
+- [x] Exclude maintenance notes, customer details, external references and financial fields.
+- [x] Neutralize formula-leading CSV strings and mark the response private/no-store.
+- [ ] Run report regression and exact-head export/browser acceptance during the final validation phase.

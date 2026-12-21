@@ -141,7 +141,7 @@ Headline summary metrics are **not** calculated from those truncated collections
 
 The regression fixture seeds 201 assets, 101 confirmed bookings and 101 overdue active contracts. Expected visible counts remain 200/100/100, while the full summary reports 201 assets, 201 available assets, 101 bookings, 101 active contracts, 101 overdue contracts and 505.0000 outstanding balance.
 
-A separate full operational reporting/export screen is not part of V1 and must not be implied by the summary counters.
+A separate full operational reporting/export screen is not part of V1 and must not be implied by the summary counters. V1 does provide scoped CSV exports for contracts, utilization and maintenance/inspection records.
 
 ## 7. Event and idempotency contract
 
@@ -171,7 +171,7 @@ These eight methods are authored in `tests/Feature/Rental/WorkspaceRentalWorkflo
 - Exact-head MySQL 8.4 migrations, full Laravel suite and rollback/reapply; especially reservation overlap, return/payment/refund idempotency under contention.
 - Exact-head Composer/npm dependency security audit.
 - Owner WAMP/browser checks for RTL, responsive states, keyboard/focus, accessibility, upload/error feedback and all workflow validation states.
-- Contract print/export, customer-facing booking calendar, maintenance/inspection workflow, reporting/export and cross-branch transfer need separate product requirements and acceptance tests before implementation.
+- Customer-facing booking/calendar and externally enforceable electronic signature or legal contract templates remain open pending approved identity, consent, legal and payment requirements. Contract print view, contract CSV export, utilization CSV export, maintenance/inspection register, maintenance CSV export and branch-scoped asset transfer are implemented. Full operational dashboards and advanced rental analytics remain beyond the current V1 CSV/read-model scope.
 - Complete official product-level software-level/kit eligibility and help/manual review. Do not equate Lenya V1 with full vendor parity.
 
 

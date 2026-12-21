@@ -182,3 +182,7 @@ The insurance workflow now exposes only genuinely optional Workspace policy sett
 ### Standalone inventory reservations
 
 The inventory workspace now supports independent stock holds for active products without lot/serial tracking. Holds are branch-scoped, idempotent and event-audited; users can release them or consume them through the existing inventory movement ledger. This is operational stock allocation only and does not post accounting entries. Lot/serial reservations and identity-aware stocktake remain gated until exact trace-unit allocation is supported.
+
+### Rental reporting coverage — V1
+
+Rental V1 includes printable contracts and scoped CSV exports for contracts, utilization and maintenance/inspection history. Maintenance exports omit free-text notes, customer fields and financial values. Customer-facing booking and legal electronic-signature flows remain pending approved identity, consent, legal and payment requirements.

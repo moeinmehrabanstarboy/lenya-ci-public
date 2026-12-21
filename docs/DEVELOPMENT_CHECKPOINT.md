@@ -2912,3 +2912,17 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Updated inventory gaps: core identity-aware stocktake and multi-stage inter-branch transfer are implemented. Remaining inventory-specific gaps include standalone lot/serial reservations pending trace-unit allocation and alternative costing valuations (which remain out of scope pending an explicit policy).
 - No tests or validation were run. PHPUnit, formatting/static analysis, TypeScript/frontend build, MySQL 8.4, migration rollback/reapply, security/dependency audit and WAMP/browser acceptance remain deferred until implementation is closed.
 - Next development focus: inspect the remaining Rental and Fixed Asset handoffs for safe, policy-independent implementation; do not invent legal/payment/tax/accounting rules. Then refresh this checkpoint to the final feature HEAD before the consolidated validation phase.
+
+## Rental maintenance reporting increment — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`.
+- Source HEAD before this checkpoint documentation commit: `8531342c95026262ddc7d5f327cc3d973d04a4f8`.
+- Added `maintenanceReportDefinition` to `WorkspaceRentalService`, scoped to the selected tenant/Workspace/branch and joined only to assets in that same branch. It validates the date interval, caps it at 366 days and rejects reports above 25,000 rows.
+- Added `GET /workspaces/{workspace}/branches/{branch}/rental/reports/maintenance.csv`, throttled, streamed and marked private/no-store. CSV formula-leading text is neutralized. Fields are operational only: asset identity, maintenance type/title, priority/status, dates, before/after condition and revision; notes, customer data, external references and financial data are excluded.
+- Added a Rental page link for the maintenance report covering the recent 12 months.
+- Added regression `test_maintenance_report_export_is_branch_scoped_bounded_and_excludes_private_notes` (authored, not run).
+- Updated Rental domain specification, feature-gap, acceptance, roadmap and README. Contract print view, contract/utilization CSV, maintenance workflow/report and branch asset transfer are implemented. Public/customer-facing booking and legal electronic signature remain open pending explicit customer identity/consent/legal/payment requirements.
+- Pack version remains `1.26.2`. No pack manifest or accounting valuation policy changes.
+- No test suite, formatter, static analysis, frontend build, migration rollback/reapply, MySQL or security audit was run; all remain deferred until implementation closure.
+- No changes to `development` or `main`; no merge, rebase, cherry-pick, force update or PR merge.
+- Next: continue policy-independent procurement/asset/reporting gaps. Reassess customer-facing Rental requirements only after their legal and identity contracts are specified. Consolidated validation remains the final stage.
