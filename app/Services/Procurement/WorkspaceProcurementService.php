@@ -637,7 +637,6 @@ final class WorkspaceProcurementService
                 'requests.request_number',
                 'requests.status',
                 'requests.required_by',
-                'requests.department',
                 'requests.revision',
                 'requests.approval_round',
                 'requests.selected_quote_id',
