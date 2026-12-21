@@ -1002,11 +1002,7 @@ class SharedOperationsService
                     'trace_units.lot_number',
                     'trace_units.serial_number',
                     'trace_units.expires_on',
-                    'trace_units.received_quantity',
                     'trace_units.remaining_quantity',
-                    'trace_units.source_type',
-                    'trace_units.source_id',
-                    'trace_units.source_item_id',
                     'trace_units.received_at',
                     'trace_products.name as product_name',
                     'trace_products.sku',
@@ -1069,18 +1065,18 @@ class SharedOperationsService
                     'trace_events.event_type',
                     'trace_events.quantity',
                     'trace_events.occurred_at',
-                    'trace_events.source_type',
-                    'trace_events.source_id',
-                    'trace_events.source_item_id',
-                    'trace_events.reverses_event_id',
                     'event_units.tracking_mode',
                     'event_units.lot_number',
                     'event_units.serial_number',
                     'event_units.expires_on',
                     'event_products.name as product_name',
                     'event_products.sku',
-                    'from_warehouses.name as from_warehouse_name',
-                    'to_warehouses.name as to_warehouse_name',
+                    ...($allowedBranchIds === null
+                        ? [
+                            'from_warehouses.name as from_warehouse_name',
+                            'to_warehouses.name as to_warehouse_name',
+                        ]
+                        : []),
                     'trace_actors.name as actor_name',
                 ])
                 ->orderByDesc('trace_events.id')
