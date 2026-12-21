@@ -12,6 +12,7 @@ use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Credentials\TaxCredentialProviderUnavailable;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -24,6 +25,7 @@ final class AssignTaxInvoiceSubmissionFiscalMemory
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceAuthorization $authorization,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
         private readonly TaxCredentialKeyProvider $keyProvider,
@@ -54,6 +56,7 @@ final class AssignTaxInvoiceSubmissionFiscalMemory
                 ->firstOrFail();
 
             abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'tax_invoices.manage');
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
 
             $membership = DB::table('workspace_user')
