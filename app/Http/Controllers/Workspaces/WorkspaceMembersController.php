@@ -21,9 +21,11 @@ use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -182,6 +184,7 @@ class WorkspaceMembersController extends Controller
                     'role' => $invitation->role,
                     'expiresAt' => $invitation->expires_at->toIso8601String(),
                 ]),
+            'bulkResult' => $request->session()->get('workspace_members_bulk_result'),
             'auditEvents' => $auditEvents->execute($workspace, $tenant, $request->user())
                 ->map(fn (AuditEvent $event) => [
                     'id' => $event->id,
@@ -348,6 +351,130 @@ class WorkspaceMembersController extends Controller
         );
 
         return back()->with('status', 'workspace-member-updated');
+    }
+
+    public function bulkUpdateStatus(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        WorkspaceAuthorization $authorization,
+        ManageWorkspaceMembers $members,
+    ): RedirectResponse {
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 403);
+
+        $tenant = $currentTenant->require();
+        $authorization->assertCanManage(
+            $workspace,
+            $tenant,
+            $actor,
+            false,
+            'members.manage',
+        );
+
+        $validated = $request->validate([
+            'user_ids' => ['required', 'array', 'min:1', 'max:50'],
+            'user_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+        ]);
+
+        $results = [];
+
+        foreach ($validated['user_ids'] as $userId) {
+            $member = $workspace->users()
+                ->wherePivot('tenant_id', $tenant->getKey())
+                ->whereKey((int) $userId)
+                ->first();
+
+            if (! $member instanceof User) {
+                $results[] = [
+                    'userId' => (int) $userId,
+                    'name' => 'عضو نامشخص',
+                    'outcome' => 'failed',
+                    'message' => 'این عضویت در فضای کاری فعال پیدا نشد.',
+                ];
+
+                continue;
+            }
+
+            if ((int) $member->getKey() === (int) $actor->getKey()) {
+                $results[] = [
+                    'userId' => (int) $member->getKey(),
+                    'name' => $member->name,
+                    'outcome' => 'failed',
+                    'message' => 'حساب خودتان از عملیات گروهی مستثنا است.',
+                ];
+
+                continue;
+            }
+
+            if ((string) $member->pivot->status === $validated['status']) {
+                $results[] = [
+                    'userId' => (int) $member->getKey(),
+                    'name' => $member->name,
+                    'outcome' => 'unchanged',
+                    'message' => 'وضعیت عضو از قبل همین مقدار است.',
+                ];
+
+                continue;
+            }
+
+            try {
+                $members->update(
+                    $workspace,
+                    $tenant,
+                    $actor,
+                    $member,
+                    (string) $member->pivot->role,
+                    $validated['status'],
+                );
+
+                $results[] = [
+                    'userId' => (int) $member->getKey(),
+                    'name' => $member->name,
+                    'outcome' => 'updated',
+                    'message' => 'وضعیت عضو به‌روزرسانی شد.',
+                ];
+            } catch (AuthorizationException) {
+                $results[] = [
+                    'userId' => (int) $member->getKey(),
+                    'name' => $member->name,
+                    'outcome' => 'failed',
+                    'message' => 'مجوز لازم برای تغییر این عضو وجود ندارد.',
+                ];
+            } catch (ValidationException $exception) {
+                $message = collect($exception->errors())->flatten()->first();
+
+                $results[] = [
+                    'userId' => (int) $member->getKey(),
+                    'name' => $member->name,
+                    'outcome' => 'failed',
+                    'message' => is_string($message)
+                        ? $message
+                        : 'تغییر وضعیت این عضو مجاز نیست.',
+                ];
+            }
+        }
+
+        $summary = [
+            'requested' => count($results),
+            'updated' => count(array_filter(
+                $results,
+                static fn (array $item): bool => $item['outcome'] === 'updated',
+            )),
+            'unchanged' => count(array_filter(
+                $results,
+                static fn (array $item): bool => $item['outcome'] === 'unchanged',
+            )),
+            'failed' => count(array_filter(
+                $results,
+                static fn (array $item): bool => $item['outcome'] === 'failed',
+            )),
+            'status' => $validated['status'],
+            'items' => $results,
+        ];
+
+        return back()->with('workspace_members_bulk_result', $summary);
     }
 
     public function transferOwnership(
