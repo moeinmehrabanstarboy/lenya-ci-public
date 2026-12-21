@@ -4500,7 +4500,7 @@ class SharedOperationsService
                     ->pluck('session_item_id')
                     ->map(static fn ($id): int => (int) $id)
                     ->flip();
-            } elseif ($session->status === 'review' && $canManage || $session->status === 'completed') {
+            } elseif (($session->status === 'review' && $canManage) || $session->status === 'completed') {
                 $roundCounts = DB::table('operations_stocktake_session_counts as counts')
                     ->join('users', 'users.id', '=', 'counts.counted_by')
                     ->leftJoin('operations_units as units', function ($join): void {
@@ -4575,14 +4575,23 @@ class SharedOperationsService
                 'events.payload',
                 'events.created_at',
                 'users.name as actor_name',
-            ])->map(static fn ($event): array => [
-                'id' => (int) $event->id,
-                'revision' => (int) $event->revision,
-                'type' => (string) $event->event_type,
-                'payload' => is_string($event->payload) ? (json_decode($event->payload, true) ?: []) : ($event->payload ?? []),
-                'createdAt' => (string) $event->created_at,
-                'actorName' => (string) ($event->actor_name ?? 'سامانه'),
-            ])->values()->all();
+            ])->map(function ($event) use ($session, $canManage): array {
+                $payload = is_string($event->payload)
+                    ? (json_decode($event->payload, true) ?: [])
+                    : ($event->payload ?? []);
+                if ($session->status === 'review' && ! $canManage) {
+                    $payload = [];
+                }
+
+                return [
+                    'id' => (int) $event->id,
+                    'revision' => (int) $event->revision,
+                    'type' => (string) $event->event_type,
+                    'payload' => $payload,
+                    'createdAt' => (string) $event->created_at,
+                    'actorName' => (string) ($event->actor_name ?? 'سامانه'),
+                ];
+            })->values()->all();
 
         return [
             'workspace' => $page['workspace'],
@@ -4807,10 +4816,7 @@ class SharedOperationsService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $session || $session->status !== 'counting') {
-                throw ValidationException::withMessages(['session' => 'این جلسه در وضعیت شمارش قرار ندارد.']);
-            }
-
+            abort_unless($session, 404);
             $clientKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $clientKey) !== 1) {
                 throw ValidationException::withMessages(['idempotency_key' => 'کلید تکرار درخواست معتبر نیست.']);
@@ -4818,7 +4824,7 @@ class SharedOperationsService
 
             try {
                 $enteredQuantity = Decimal::add(trim((string) ($data['counted_quantity'] ?? '')), '0');
-            } catch (\\InvalidArgumentException) {
+            } catch (\InvalidArgumentException) {
                 throw ValidationException::withMessages(['counted_quantity' => 'مقدار شمارش‌شده معتبر نیست.']);
             }
             if (Decimal::compare($enteredQuantity, '0') < 0) {
@@ -4835,6 +4841,49 @@ class SharedOperationsService
 
             if (! $item) {
                 abort(404);
+            }
+
+            $note = filled($data['note'] ?? null) ? trim((string) $data['note']) : null;
+            if ($note !== null && mb_strlen($note) > 255) {
+                throw ValidationException::withMessages(['note' => 'یادداشت حداکثر ۲۵۵ نویسه است.']);
+            }
+
+            // The request key is stable across round advancement. This makes a
+            // network retry after round completion resolve to its original count
+            // rather than being interpreted as a count for the next round.
+            $keyHash = hash('sha256', implode('|', [
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $sessionId,
+                $itemId,
+                $clientKey,
+            ]));
+            $existingByKey = DB::table('operations_stocktake_session_counts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $keyHash)
+                ->first();
+
+            if ($existingByKey) {
+                $requestedUnitId = isset($data['unit_id']) && $data['unit_id'] !== ''
+                    ? (int) $data['unit_id']
+                    : (int) $existingByKey->entered_unit_id;
+                $matches = Decimal::compare((string) $existingByKey->entered_quantity, $enteredQuantity) === 0
+                    && (int) $existingByKey->entered_unit_id === $requestedUnitId
+                    && (string) ($existingByKey->note ?? '') === (string) ($note ?? '')
+                    && (int) $existingByKey->counted_by === (int) $actor->getKey();
+
+                if (! $matches) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای محتوای متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            if ($session->status !== 'counting') {
+                throw ValidationException::withMessages(['session' => 'این جلسه در وضعیت شمارش قرار ندارد.']);
             }
 
             $product = DB::table('operations_products')
@@ -4862,10 +4911,6 @@ class SharedOperationsService
                 $unitId,
                 'inventory',
             );
-            $note = filled($data['note'] ?? null) ? trim((string) $data['note']) : null;
-            if ($note !== null && mb_strlen($note) > 255) {
-                throw ValidationException::withMessages(['note' => 'یادداشت حداکثر ۲۵۵ نویسه است.']);
-            }
 
             $roundNumber = (int) $session->active_round;
             $payloadHash = hash('sha256', json_encode([
@@ -4878,28 +4923,6 @@ class SharedOperationsService
                 'note' => $note,
                 'actor_id' => (int) $actor->getKey(),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-            $keyHash = hash('sha256', implode('|', [
-                $tenant->getKey(),
-                $workspace->getKey(),
-                $sessionId,
-                $itemId,
-                $roundNumber,
-                $clientKey,
-            ]));
-
-            $existingByKey = DB::table('operations_stocktake_session_counts')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $keyHash)
-                ->first();
-
-            if ($existingByKey) {
-                if (! hash_equals((string) $existingByKey->payload_hash, $payloadHash)) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای محتوای دیگری استفاده شده است.']);
-                }
-
-                return;
-            }
 
             $existingRound = DB::table('operations_stocktake_session_counts')
                 ->where('tenant_id', $tenant->getKey())
@@ -4939,6 +4962,7 @@ class SharedOperationsService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $sessionId)
+                ->where('revision', $session->revision)
                 ->update(['revision' => $revision, 'updated_at' => $now]);
 
             $this->recordStagedStocktakeEvent($sessionId, (int) $tenant->getKey(), (int) $workspace->getKey(), $actor, $revision, 'item_counted', [
@@ -4951,9 +4975,9 @@ class SharedOperationsService
     /**
      * Advance a blind count round only after every snapshotted product has a count.
      */
-    public function completeStagedStocktakeRound(int $workspaceId, int $sessionId, User $actor): void
+    public function completeStagedStocktakeRound(int $workspaceId, int $sessionId, User $actor, int $expectedRevision): void
     {
-        DB::transaction(function () use ($workspaceId, $sessionId, $actor): void {
+        DB::transaction(function () use ($workspaceId, $sessionId, $actor, $expectedRevision): void {
             $tenant = $this->currentTenant->require();
             $preSession = DB::table('operations_stocktake_sessions')
                 ->where('tenant_id', $tenant->getKey())
@@ -4974,6 +4998,9 @@ class SharedOperationsService
 
             if (! $session || $session->status !== 'counting') {
                 throw ValidationException::withMessages(['session' => 'این جلسه در وضعیت شمارش قرار ندارد.']);
+            }
+            if ((int) $session->revision !== $expectedRevision) {
+                throw ValidationException::withMessages(['revision' => 'جلسه هم‌زمان تغییر کرده است؛ صفحه را تازه‌سازی کنید.']);
             }
 
             $roundCount = DB::table('operations_stocktake_session_counts')
