@@ -41,10 +41,15 @@ final class DataExportService
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
-        $tenantMember = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->exists();
+        $tenantMember = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
 
         $membership = $tenantMember
             ? DB::table('workspace_user')
@@ -882,9 +887,14 @@ final class DataExportService
                 throw new AuthorizationException('فضای کاری یا مالک خروجی دیگر معتبر نیست.');
             }
 
-            $hasTenant = DB::table('tenant_user')
+            $hasEnabledAccount = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->whereNull('disabled_at')
+                ->exists();
+            $hasTenant = $hasEnabledAccount && DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
                 ->exists();
             $membership = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
