@@ -7,8 +7,14 @@ import { cn } from '@/lib/utils';
 export default function PasswordInput({
     className,
     ref,
+    showPasswordLabel = 'نمایش رمز عبور',
+    hidePasswordLabel = 'پنهان‌کردن رمز عبور',
     ...props
-}: Omit<ComponentProps<'input'>, 'type'> & { ref?: Ref<HTMLInputElement> }) {
+}: Omit<ComponentProps<'input'>, 'type'> & {
+    ref?: Ref<HTMLInputElement>;
+    showPasswordLabel?: string;
+    hidePasswordLabel?: string;
+}) {
     const [showPassword, setShowPassword] = useState(false);
 
     return (
@@ -24,7 +30,7 @@ export default function PasswordInput({
                 onClick={() => setShowPassword((prev) => !prev)}
                 className="absolute inset-y-0 end-0 flex min-h-11 min-w-11 items-center justify-center rounded-e-xl px-3 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 aria-label={
-                    showPassword ? 'پنهان‌کردن رمز عبور' : 'نمایش رمز عبور'
+                    showPassword ? hidePasswordLabel : showPasswordLabel
                 }
                 aria-pressed={showPassword}
             >
