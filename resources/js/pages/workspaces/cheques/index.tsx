@@ -1,6 +1,9 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 import {
     Card,
     CardContent,
@@ -111,7 +114,11 @@ const statusLabels: Record<string, string> = {
 };
 
 export default function WorkspaceChequesPage() {
-    const props = usePage().props as unknown as Props;
+    const page = usePage();
+    const props = page.props as unknown as Props;
+    const locale = normalizeLocale(
+        (page.props as { locale?: string }).locale,
+    );
     const printLayoutForm = useForm({
         template_name: props.printLayout.templateName,
         paper_size: props.printLayout.paperSize,
@@ -169,6 +176,182 @@ export default function WorkspaceChequesPage() {
         note: '',
         idempotency_key: idempotencyKey(),
     });
+    const bookValidation = useSmartFormValidation(
+        book.data,
+        {
+            financial_account_id: {
+                label: translate(locale, 'cheques.field.account'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            branch_id: {
+                label: translate(locale, 'cheques.field.branch'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            bank_name: {
+                label: translate(locale, 'cheques.field.bank'),
+                required: true,
+                maxLength: 120,
+            },
+            account_reference: {
+                label: translate(locale, 'cheques.field.accountReference'),
+                required: true,
+                maxLength: 80,
+            },
+            series: {
+                label: translate(locale, 'cheques.field.series'),
+                maxLength: 40,
+            },
+            first_number: {
+                label: translate(locale, 'cheques.field.firstNumber'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            last_number: {
+                label: translate(locale, 'cheques.field.lastNumber'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+                max: 999999999999,
+            },
+        },
+        locale,
+    );
+    const chequeValidation = useSmartFormValidation(
+        cheque.data,
+        {
+            direction: {
+                label: translate(locale, 'cheques.field.direction'),
+                required: true,
+            },
+            cheque_book_id: {
+                label: translate(locale, 'cheques.field.chequeBook'),
+                type: 'number',
+                integer: true,
+                required: cheque.data.direction === 'outgoing',
+                min: 1,
+            },
+            financial_account_id: {
+                label: translate(locale, 'cheques.field.account'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            branch_id: {
+                label: translate(locale, 'cheques.field.branch'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            cheque_number: {
+                label: translate(locale, 'cheques.field.number'),
+                required: true,
+                maxLength: 80,
+            },
+            bank_name: {
+                label: translate(locale, 'cheques.field.bank'),
+                required: true,
+                maxLength: 120,
+            },
+            party_name: {
+                label: translate(locale, 'cheques.field.party'),
+                required: true,
+                maxLength: 180,
+            },
+            amount: {
+                label: translate(locale, 'cheques.field.amount'),
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                decimalPlaces: 4,
+            },
+            currency: {
+                label: translate(locale, 'cheques.field.currency'),
+                required: true,
+                minLength: 3,
+                maxLength: 3,
+            },
+            exchange_rate: {
+                label: translate(locale, 'cheques.field.exchangeRate'),
+                type: 'number',
+                min: 0.0001,
+                decimalPlaces: 4,
+            },
+            issue_date: {
+                label: translate(locale, 'cheques.field.issueDate'),
+                type: 'date',
+            },
+            due_date: {
+                label: translate(locale, 'cheques.field.dueDate'),
+                type: 'date',
+                required: true,
+            },
+            payable_id: {
+                label: translate(locale, 'cheques.field.payable'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            receivable_id: {
+                label: translate(locale, 'cheques.field.receivable'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            reference: {
+                label: translate(locale, 'cheques.field.reference'),
+                maxLength: 120,
+            },
+            note: {
+                label: translate(locale, 'cheques.field.note'),
+                maxLength: 255,
+            },
+        },
+        locale,
+    );
+    const holderValidation = useSmartFormValidation(
+        holder.data,
+        {
+            to_holder_name: {
+                label: translate(locale, 'cheques.field.holderName'),
+                required: true,
+                maxLength: 180,
+            },
+            to_holder_reference: {
+                label: translate(locale, 'cheques.field.holderReference'),
+                maxLength: 120,
+            },
+            transfer_type: {
+                label: translate(locale, 'cheques.field.transferType'),
+                required: true,
+                maxLength: 16,
+            },
+            note: {
+                label: translate(locale, 'cheques.field.note'),
+                maxLength: 255,
+            },
+        },
+        locale,
+    );
+
+    function focusInvalid(formId: string): void {
+        window.requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(
+                    `#${formId} [aria-invalid="true"]`,
+                )
+                ?.focus();
+        });
+    }
+
     function submitPrintLayout(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         printLayoutForm.post(
@@ -181,20 +364,64 @@ export default function WorkspaceChequesPage() {
 
     function submitBook(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!props.canManage || book.processing) return;
+
+        if (!bookValidation.validate()) {
+            focusInvalid('cheque-book-create-form');
+            return;
+        }
+        if (
+            Number(book.data.last_number) <
+            Number(book.data.first_number)
+        ) {
+            book.setError(
+                'last_number',
+                translate(locale, 'cheques.validation.numberOrder'),
+            );
+            focusInvalid('cheque-book-create-form');
+            return;
+        }
+
         book.post('/workspaces/' + props.workspace.id + '/cheque-books', {
             preserveScroll: true,
-            onSuccess: () =>
+            onSuccess: () => {
                 book.reset(
                     'bank_name',
                     'account_reference',
                     'series',
                     'first_number',
                     'last_number',
-                ),
+                );
+                bookValidation.clearErrors();
+            },
+            onError: () => focusInvalid('cheque-book-create-form'),
         });
     }
     function submitCheque(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!props.canManage || cheque.processing) return;
+
+        if (!chequeValidation.validate()) {
+            focusInvalid('cheque-create-form');
+            return;
+        }
+        if (!/^[0-9A-Za-z-]+$/.test(cheque.data.cheque_number)) {
+            cheque.setError(
+                'cheque_number',
+                translate(locale, 'cheques.validation.numberFormat'),
+            );
+            focusInvalid('cheque-create-form');
+            return;
+        }
+        if (!/^[A-Z]{3}$/.test(cheque.data.currency)) {
+            cheque.setError(
+                'currency',
+                translate(locale, 'cheques.validation.currency'),
+            );
+            focusInvalid('cheque-create-form');
+            return;
+        }
+
         cheque.post('/workspaces/' + props.workspace.id + '/cheques', {
             preserveScroll: true,
             onSuccess: () => {
@@ -210,11 +437,20 @@ export default function WorkspaceChequesPage() {
                     'note',
                 );
                 cheque.setData('idempotency_key', idempotencyKey());
+                chequeValidation.clearErrors();
             },
+            onError: () => focusInvalid('cheque-create-form'),
         });
     }
     function submitHolder(event: FormEvent<HTMLFormElement>, item: Cheque) {
         event.preventDefault();
+        if (!props.canManage || holder.processing) return;
+
+        if (!holderValidation.validate()) {
+            focusInvalid(`cheque-holder-form-${item.id}`);
+            return;
+        }
+
         holder.transform((data) => ({
             ...data,
             transfer_type:
@@ -230,7 +466,12 @@ export default function WorkspaceChequesPage() {
                 '/holder',
             {
                 preserveScroll: true,
-                onSuccess: () => holder.reset(),
+                onSuccess: () => {
+                    holder.reset();
+                    holderValidation.clearErrors();
+                },
+                onError: () =>
+                    focusInvalid(`cheque-holder-form-${item.id}`),
             },
         );
     }
