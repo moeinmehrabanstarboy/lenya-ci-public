@@ -3,6 +3,7 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -285,6 +286,34 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertFalse($payload['usage_analytics']['included']);
         $this->assertSame(0, $payload['usage_analytics']['event_count']);
         $this->assertSame([], $payload['usage_analytics']['events']);
+    }
+
+
+
+    public function test_account_export_includes_personal_tenant_owner_references_created_by_another_account(): void
+    {
+        $creator = User::factory()->create();
+        $personalOwner = User::factory()->create();
+
+        $tenant = Tenant::query()->create([
+            'name' => 'Tenant personally owned by export subject',
+            'created_by' => $creator->getKey(),
+            'personal_owner_id' => $personalOwner->getKey(),
+        ]);
+
+        $response = $this->actingAs($personalOwner)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->get('/settings/privacy/export')
+            ->assertOk()
+            ->assertDownload();
+
+        $encoded = $response->streamedContent();
+        $payload = json_decode($encoded, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame([], $payload['created_tenants']);
+        $this->assertCount(1, $payload['personal_tenant_ownerships']);
+        $this->assertSame($tenant->getKey(), $payload['personal_tenant_ownerships'][0]['id']);
+        $this->assertSame($creator->getKey(), $payload['personal_tenant_ownerships'][0]['created_by'] ?? null);
     }
 
 
