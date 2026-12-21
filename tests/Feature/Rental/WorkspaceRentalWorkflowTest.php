@@ -1184,6 +1184,152 @@ class WorkspaceRentalWorkflowTest extends TestCase
         CarbonImmutable::setTestNow(CarbonImmutable::instance($now));
     }
 
+    public function test_upcoming_return_report_is_branch_scoped_bounded_and_excludes_customer_and_financial_data(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('گزارش بازگشت‌های نزدیک');
+        $service = app(WorkspaceRentalService::class);
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $timezone = $timezone !== '' ? $timezone : 'UTC';
+        $asOf = CarbonImmutable::now($timezone)->toDateString();
+        $dueSoon = CarbonImmutable::now($timezone)->addDays(3)->toDateString();
+
+        $asset = $service->createAsset(
+            $workspace,
+            $branch,
+            $owner,
+            $this->assetData('RENT-UPCOMING-001', '100.0000', '10.0000', '0.0000'),
+        );
+        $bookingData = $this->bookingData($asset, 'rental.upcoming.booking.0001');
+        $bookingData['customer_name'] = 'PRIVATE-UPCOMING-CUSTOMER';
+        $bookingData['customer_phone'] = '+981111111111';
+        $booking = $service->createBooking($workspace, $branch, $owner, $bookingData);
+        $contract = $service->handover($workspace, $branch, $booking, $owner, [
+            'handover_condition' => 'good',
+            'handover_notes' => 'PRIVATE-UPCOMING-NOTES',
+            'idempotency_key' => 'rental.upcoming.handover.0001',
+        ]);
+        $contractNumber = (string) $contract->contract_number;
+
+        DB::table('rental_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $contract->getKey())
+            ->update([
+                'expected_return_date' => $dueSoon,
+                'outstanding_amount' => '9876.0000',
+            ]);
+
+        $overdueAsset = $service->createAsset(
+            $workspace,
+            $branch,
+            $owner,
+            $this->assetData('RENT-UPCOMING-OVERDUE', '100.0000', '10.0000', '0.0000'),
+        );
+        $overdueBooking = $service->createBooking(
+            $workspace,
+            $branch,
+            $owner,
+            $this->bookingData($overdueAsset, 'rental.upcoming.overdue.booking.0001'),
+        );
+        $overdueContract = $service->handover($workspace, $branch, $overdueBooking, $owner, [
+            'handover_condition' => 'good',
+            'idempotency_key' => 'rental.upcoming.overdue.handover.0001',
+        ]);
+        DB::table('rental_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $overdueContract->getKey())
+            ->update(['expected_return_date' => CarbonImmutable::now($timezone)->subDay()->toDateString()]);
+
+        $laterAsset = $service->createAsset(
+            $workspace,
+            $branch,
+            $owner,
+            $this->assetData('RENT-UPCOMING-LATER', '100.0000', '10.0000', '0.0000'),
+        );
+        $laterBooking = $service->createBooking(
+            $workspace,
+            $branch,
+            $owner,
+            $this->bookingData($laterAsset, 'rental.upcoming.later.booking.0001'),
+        );
+        $laterContract = $service->handover($workspace, $branch, $laterBooking, $owner, [
+            'handover_condition' => 'good',
+            'idempotency_key' => 'rental.upcoming.later.handover.0001',
+        ]);
+        DB::table('rental_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $laterContract->getKey())
+            ->update(['expected_return_date' => CarbonImmutable::now($timezone)->addDays(10)->toDateString()]);
+
+        $otherBranch = $this->createBranch($workspace, $owner, 'شعبه دیگر بازگشت', 'RENT-UPCOMING-OTHER');
+        $otherAsset = $service->createAsset(
+            $workspace,
+            $otherBranch,
+            $owner,
+            $this->assetData('RENT-UPCOMING-OTHER-001', '100.0000', '10.0000', '0.0000'),
+        );
+        $otherBooking = $service->createBooking(
+            $workspace,
+            $otherBranch,
+            $owner,
+            $this->bookingData($otherAsset, 'rental.upcoming.other.booking.0001'),
+        );
+        $otherContract = $service->handover($workspace, $otherBranch, $otherBooking, $owner, [
+            'handover_condition' => 'good',
+            'idempotency_key' => 'rental.upcoming.other.handover.0001',
+        ]);
+        DB::table('rental_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $otherContract->getKey())
+            ->update(['expected_return_date' => $dueSoon]);
+
+        $report = $service->upcomingContractsReportDefinition($workspace, $branch, $owner);
+        $rows = $report['query']->get();
+
+        $this->assertSame($asOf, $report['asOf']);
+        $this->assertSame(CarbonImmutable::now($timezone)->addDays(7)->toDateString(), $report['windowEnd']);
+        $this->assertCount(1, $rows);
+        $this->assertSame($contractNumber, $rows[0]->contract_number);
+        $this->assertSame('RENT-UPCOMING-001', $rows[0]->asset_code);
+        $this->assertSame($dueSoon, $rows[0]->expected_return_date);
+        $this->assertNotContains('customer_name', array_column($report['columns'], 'key'));
+        $this->assertNotContains('customer_phone', array_column($report['columns'], 'key'));
+        $this->assertNotContains('outstanding_amount', array_column($report['columns'], 'key'));
+        $this->assertNotContains('handover_notes', array_column($report['columns'], 'key'));
+
+        $page = $service->pageData($workspace, $branch, $owner);
+        $this->assertSame(1, $page['summary']['upcomingReturns']);
+
+        $response = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.rental.reports.upcoming-returns.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+
+        $response->assertOk();
+        $this->assertSame('private, no-store', $response->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString($contractNumber, $csv);
+        $this->assertStringContainsString('RENT-UPCOMING-001', $csv);
+        $this->assertStringContainsString('روز تا موعد بازگشت', $csv);
+        $this->assertStringNotContainsString('RENT-UPCOMING-OVERDUE', $csv);
+        $this->assertStringNotContainsString('RENT-UPCOMING-LATER', $csv);
+        $this->assertStringNotContainsString('RENT-UPCOMING-OTHER-001', $csv);
+        $this->assertStringNotContainsString('PRIVATE-UPCOMING-CUSTOMER', $csv);
+        $this->assertStringNotContainsString('+981111111111', $csv);
+        $this->assertStringNotContainsString('PRIVATE-UPCOMING-NOTES', $csv);
+        $this->assertStringNotContainsString('9876.0000', $csv);
+    }
+
     public function test_overdue_contract_report_is_branch_scoped_bounded_and_excludes_customer_and_financial_data(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->rentalWorkspace('گزارش قراردادهای معوق');
