@@ -5,9 +5,11 @@ import {
     Check,
     CircleUserRound,
     Layers3,
+    Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type AvailableWorkspace = {
     id: number;
@@ -19,7 +21,9 @@ type AvailableWorkspace = {
 };
 
 type WorkspaceDirectoryPageProps = {
+    locale?: string;
     tenancy?: {
+        isTenantOwner?: boolean;
         availableWorkspaces?: AvailableWorkspace[];
         currentWorkspaceId?: number | null;
         currentWorkspace?: {
@@ -34,6 +38,7 @@ export default function WorkspaceDirectory() {
     const { props } = usePage<WorkspaceDirectoryPageProps>();
     const workspaces = props.tenancy?.availableWorkspaces ?? [];
     const currentWorkspaceId = props.tenancy?.currentWorkspaceId ?? null;
+    const locale = normalizeLocale(props.locale);
     const [switchingId, setSwitchingId] = useState<number | null>(null);
 
     const switchWorkspace = (workspaceId: number): void => {
@@ -76,9 +81,23 @@ export default function WorkspaceDirectory() {
                             معتبر آن‌ها برای حساب شما تأیید شده است.
                         </p>
                     </div>
-                    <div className="inline-flex min-h-10 items-center gap-2 self-start rounded-full bg-muted px-3 text-xs font-medium text-muted-foreground sm:self-auto">
-                        <span>{workspaces.length.toLocaleString('fa-IR')}</span>
-                        <span>فضای در دسترس</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="inline-flex min-h-10 items-center gap-2 self-start rounded-full bg-muted px-3 text-xs font-medium text-muted-foreground sm:self-auto">
+                            <span>{workspaces.length.toLocaleString(locale === 'fa' ? 'fa-IR' : locale)}</span>
+                            <span>فضای در دسترس</span>
+                        </div>
+                        {props.tenancy?.isTenantOwner && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="min-h-10"
+                                onClick={() => router.visit('/tenant/members')}
+                            >
+                                <Users className="size-4" aria-hidden="true" />
+                                {translate(locale, 'tenant.members.title')}
+                            </Button>
+                        )}
                     </div>
                 </header>
 
