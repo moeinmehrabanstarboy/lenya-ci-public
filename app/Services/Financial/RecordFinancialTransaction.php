@@ -10,6 +10,7 @@ use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -524,6 +525,21 @@ class RecordFinancialTransaction
                 [
                     'type' => $type,
                     'currency' => $currency,
+                ],
+            );
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: $gamingPayment
+                    ? 'gaming'
+                    : ($lockedWorkspace->isPersonal() ? 'personal-finance' : 'workspace'),
+                properties: [
+                    'feature_key' => $gamingPayment
+                        ? 'gaming.payment.receive'
+                        : 'financial.transaction.record',
                 ],
             );
 
