@@ -111,3 +111,17 @@ The Rental read model omits money fields without `finance.view`/`finance.manage`
 - `industrial.wood_mdf` maps to `wood_mdf.production`; the configured estimated `waste_percent` ceiling is enforced before transition to `planned`.
 - `industrial.recycling` maps to `recycling.traceability`; when enabled, a source reference is required before a non-hazardous material lot transitions to `weighed`.
 - Both schemas are server-owned, bounded and backward-compatible by default. They do not introduce machine-control, hazardous handling, settlement execution or ledger postings.
+
+
+## Industry Pack 1.14.0 — hair salon and property workflow policies
+
+- `commercial.hair_salon` maps to `hair_salon.appointments`; the backend enforces the maximum duration, optional schedule-reference gate and optional service-price-reference gate.
+- `commercial.property_agency` maps to `property_agency.pipeline`; the backend can require a visit schedule before negotiation and a listing reference before reservation.
+- Both schemas are bounded, data-only and default to preserving the prior workflow behavior.
+
+
+## Industry Pack 1.15.0 — administrative medical appointment limits
+
+- `commercial.medical_practice` maps to `medical_practice.administrative_appointments`.
+- The Workspace maximum appointment duration is bounded to the existing catalog range of 5–480 minutes and enforced before `confirmed`.
+- `privacy_mode=administrative_only` remains unchanged; no clinical data, diagnosis, prescription or direct patient identity/contact data is collected by the new setting.

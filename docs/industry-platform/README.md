@@ -127,3 +127,13 @@ Workspace owners can configure data-only policies for automotive service orders,
 ### Operational settings expanded in 1.13.0
 
 Wood/MDF workspaces can configure a maximum estimated-waste percentage before production planning. Recycling workspaces can require source-reference evidence before weighing allow-listed non-hazardous recyclable material lots. Both policies are enforced server-side and preserve existing behavior by default.
+
+
+### Operational settings expanded in 1.14.0
+
+Hair-salon workspaces can limit appointment duration and optionally require schedule/price references at the relevant stages. Property-agency workspaces can require visit scheduling before negotiation and a listing reference before reservation. These are operational workflow checks only; they do not calculate property values or draft legal agreements.
+
+
+### Administrative medical appointment setting in 1.15.0
+
+Medical-practice workspaces can configure the maximum duration of an administrative appointment within the domain's existing 5–480 minute range. The server checks the limit before confirmation. No patient identity, clinical notes, diagnoses, prescriptions or contact details are added.

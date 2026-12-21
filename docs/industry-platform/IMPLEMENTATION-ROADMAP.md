@@ -239,3 +239,19 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 4. Add registry/profile/default/range unit coverage and feature regressions for both workflow gates. Tests are authored but unexecuted.
 5. Inventory staged stocktake now has CSV/XLSX preview-and-confirm import, configurable all-tracked/non-zero-stock scope, variance threshold with documented manager justification, and barcode/SKU scanner input. The new barcode regression is authored; the full suite remains deferred.
 6. Final validation still includes exact-head SQLite/PHPUnit, formatting/static/frontend checks, MySQL 8.4 migration/full-suite/rollback-reapply, dependency/security audit and owner WAMP/browser acceptance.
+
+
+## Delivered increment — Industry Pack 1.14.0
+
+1. Add bounded Workspace settings for hair-salon appointments: maximum duration, optional employee-schedule reference before confirmation and optional service-price reference before starting service.
+2. Add property-agency pipeline settings: optional visit scheduling evidence before negotiation and listing reference before reservation.
+3. Keep these controls server-owned and enforced on lifecycle transitions. Defaults preserve current behavior.
+4. Add profile/schema/default/bounds coverage and feature workflow regressions; tests are deferred to final validation.
+
+
+## Delivered increment — Industry Pack 1.15.0
+
+1. Add a bounded duration setting for administrative medical-practice appointments (5–480 minutes, default 480).
+2. Enforce the configured limit when an administrative appointment is confirmed; default behavior matches the existing catalog maximum.
+3. Keep medical data boundaries unchanged: no diagnosis, prescription, clinical notes, patient identity, or contact details were added. The workflow remains administrative-only.
+4. Add profile mapping, default/range unit coverage and a revision-aware feature regression. Tests remain unexecuted.

@@ -2743,3 +2743,17 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No new DB migration was added for the 1.13.0 settings. Barcode snapshots use the separately added additive migration; its migration/rollback remains unverified.
 - PR #174 remains Draft/open/unmerged. Feature branch is divergent from `development`; no merge, rebase, cherry-pick, force-push or PR state change was attempted.
 - Remaining: complete remaining business-specific operational/reporting and inventory/ledger handoffs; vendor product/manual/edition/kit verification; route/role acceptance; physical barcode-device review; final exact-HEAD validation. Next action is to continue closing domain-specific handoffs and evidence without running tests prematurely.
+
+
+## Industry Pack service-profile settings — 2026-12-21 (1.14.0–1.15.0)
+
+- Active branch: `feature/lenya-industry-pack-platform`. Feature HEAD before this checkpoint: `139acd2df363d33c865cb67164f825d244780e80`; observed `development`: `abdd55484c8502d63508554e6a93f324cce50d04`; observed `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was changed.
+- Application commits: `3bbb081183596ef0a291ae0764b8bc3dc5a13517` adds `hair_salon.appointments` and `property_agency.pipeline` policies; `139acd2df363d33c865cb67164f825d244780e80` adds `medical_practice.administrative_appointments`. Trusted pack version is now `1.15.0`.
+- Hair salon: optional schedule evidence before confirmation, maximum appointment duration, and optional service-price evidence before service.
+- Property agency: optional visit schedule before negotiation and listing reference before reservation.
+- Medical practice: a configurable 5–480 minute limit checked before appointment confirmation. The administrative-only privacy boundary is retained; no clinical or direct patient identity/contact data is added.
+- Updated profile mapping and settings schema unit expectations. Added/updated feature coverage for hair-salon/property workflows in the preceding 1.14.0 change and a revision-aware medical appointment duration regression in 1.15.0.
+- Application files changed for 1.15.0: settings schema registry, pack registry, workflow service, and `config/industry-packs.php`. Test files: `tests/Unit/IndustryPacks/IndustryPackRegistryTest.php`, `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`.
+- Tests remain authored but **not run**. Formatters, static analysis, frontend build, SQLite/MySQL suites, migration rollback/reapply, security/dependency audits, WAMP/browser acceptance and hardware scanner acceptance remain deferred.
+- Next: inspect still-unmapped operational policy gaps (e.g. car-wash and insurance administration) and the fixed-asset/procurement/inventory handoffs; continue verifying vendor products and official manuals. Preserve final validation as one phase after implementation is complete.
+- No change to `development` or `main`; no merge, rebase, cherry-pick, force push or PR merge.

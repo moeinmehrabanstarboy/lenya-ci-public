@@ -1406,3 +1406,14 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No tests, formatter/static checks, frontend build, SQLite/MySQL migration tests, security/dependency audit, WAMP/browser or physical scanner validation were run.
 - No changes to `development` or `main`; PR #174 remains open/Draft/unmerged. No merge/rebase/cherry-pick/force push.
 - Next: review remaining procurement/rental/fixed-asset/industry workflow handoffs and vendor evidence; execute the consolidated validation matrix only after development is complete.
+
+
+## Industry Pack service-profile settings — 1.14.0–1.15.0
+
+- Starting HEAD for these two increments: `3bbb081183596ef0a291ae0764b8bc3dc5a13517` (after the 1.14.0 salon/property commit); final code commit: `139acd2df363d33c865cb67164f825d244780e80`; manifest version: `1.15.0`.
+- Hair salon (`hair_salon.appointments`): duration ceiling; optional staff schedule reference before confirmation; optional service-price reference before service.
+- Property agency (`property_agency.pipeline`): optional visit schedule before negotiation and listing reference before reservation.
+- Medical practice (`medical_practice.administrative_appointments`): maximum appointment duration from 5–480 minutes, checked before confirmation. Existing administrative-only privacy restrictions remain unchanged.
+- Unit tests cover profile mapping, schema IDs/defaults and range limits; workflow feature tests cover the new lifecycle gates. No tests were executed.
+- No new DB migration was required. No changes to `development` or `main`; PR remains Draft/open/unmerged.
+- Next: review additional domain gaps and integrations without running the final verification matrix yet.

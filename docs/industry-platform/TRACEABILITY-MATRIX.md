@@ -74,3 +74,20 @@ Only ordinary operational fields and opaque evidence references are used. No cli
 | `industrial.recycling` | `recycling.traceability` | optional source reference before `weighed` |
 
 The recycling setting is limited to the catalog's allow-listed non-hazardous material groups. No external settlement or hazardous-material workflow is represented.
+
+
+## Profile settings traceability — 1.14.0
+
+| Workspace profile | Settings schema | Server-enforced state boundary |
+|---|---|---|
+| `commercial.hair_salon` | `hair_salon.appointments` | appointment duration and optional staff schedule before confirmation; service-price reference before service |
+| `commercial.property_agency` | `property_agency.pipeline` | optional visit schedule before negotiation; listing reference before reservation |
+
+
+## Profile settings traceability — 1.15.0
+
+| Workspace profile | Settings schema | Server-enforced state boundary |
+|---|---|---|
+| `commercial.medical_practice` | `medical_practice.administrative_appointments` | maximum duration before administrative appointment `confirmed` |
+
+The medical-practice feature remains administrative-only; this schema does not add patient identity, clinical notes, diagnoses or prescriptions.

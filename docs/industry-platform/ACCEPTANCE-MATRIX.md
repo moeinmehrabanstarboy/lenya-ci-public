@@ -196,3 +196,17 @@ Remaining V1+ scope includes contract print/export/signature, a customer-facing 
 - Recycling source traceability can be required before allowed non-hazardous material lots move to `weighed`.
 - Both policies are validated and enforced by the server-side workflow service; schema defaults preserve existing workflows.
 - No machine-control, hazardous-material handling, external settlement or accounting posting is added.
+
+
+## Industry Pack 1.14.0 — hair salon and property agency
+
+- Hair salon: configured appointment-duration ceiling and optional staff schedule evidence are checked before confirmation; optional service-price reference is checked before work starts.
+- Property agency: when enabled, a visit time is required before negotiation and a listing reference before reservation.
+- The settings are optional and backward-compatible by default. They do not perform property valuation, legal drafting or regulated financial calculations.
+
+
+## Industry Pack 1.15.0 — administrative medical appointment scheduling
+
+- The workspace-configured duration ceiling (5–480 minutes) is checked by the server before an administrative appointment is confirmed.
+- The default is the existing domain maximum. Only the appointment duration is affected; no clinical content or direct identity/contact fields are introduced.
+- The authored feature regression checks rejection above the setting and a successful correction/confirmation within the limit; it has not been executed.
