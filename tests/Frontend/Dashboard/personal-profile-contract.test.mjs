@@ -80,7 +80,11 @@ void test('personal dashboard layout is persisted per account with keyboard alte
     );
     assert.match(
         dashboardLayoutBuilder,
-        /'dashboard-layout'|dashboardLayout/,
+        /normalizeDashboardLayout/,
+    );
+    assert.match(
+        dashboardLayoutBuilder,
+        /DEFAULT_DASHBOARD_LAYOUT/,
     );
     assert.match(
         dashboardPreferences,
