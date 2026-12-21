@@ -151,7 +151,8 @@ The Industry Workflow reads the Manufacturing order only. Manufacturing retains 
 | Immutable trace history | Traceability event ledger joined to lot/serial identity and warehouse endpoints | Branch reads restricted to events whose source/destination warehouse is visible |
 | Manual lot outbound | Optional exact lot filter; otherwise trace service applies FEFO ordering | Canonical inventory movement remains the quantity/valuation authority |
 | Manual serial outbound | Exact number of unique serials equal to the normalized base quantity | Rejects ambiguous quantity-only serial output |
-| Stocktake variance | Existing quick/staged stocktake refuses a non-zero delta for traceable products | Prevents WAC balance diverging from trace units until identity-aware count allocation exists |
+| Quick stocktake variance | `recordStocktake` requires a lot identity for inbound lot deltas and exact serial count for serial deltas; outbound lot can select a lot or use FEFO | Canonical stock movement and trace-unit/event update share the same transaction |
+| Staged stocktake variance | Blind count rounds capture quantity; manager approval captures lot/serial identities in immutable session event; finalization applies those identities | Missing/mismatched identities fail the whole completion transaction; CSV/XLSX import is quantity-only and requires identity at review |
 
 
 ## Standalone inventory reservations
