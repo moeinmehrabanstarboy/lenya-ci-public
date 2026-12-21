@@ -600,7 +600,7 @@ final class WorkspaceIndustryWorkflowService
                     $stopDetails = is_array($runStop->details) ? $runStop->details : [];
                     $stopSequences[] = (int) ($stopDetails['stop_sequence'] ?? 0);
 
-                    $linkedOrderId = $runStop->linked_sales_order_id === null
+                    $linkedOrderId = ! $canViewStoreOrders || $runStop->linked_sales_order_id === null
                         ? null
                         : (int) $runStop->linked_sales_order_id;
                     $orderNumber = $linkedOrderId === null
