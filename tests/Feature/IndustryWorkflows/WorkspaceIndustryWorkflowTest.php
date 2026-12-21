@@ -2230,6 +2230,347 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_sports_medical_and_beauty_workflows_require_their_operational_evidence(): void
+    {
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        [$sportOwner, $sportTenant, $sportWorkspace, $sportBranch] = $this->industryWorkspace('commercial.sports_facility');
+        $membership = $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+            'record_type' => 'membership',
+            'title' => 'عضویت فصل جدید',
+            'idempotency_key' => 'industry-workflow.sport-evidence.membership.0001',
+            'details' => [
+                'plan_name' => 'عضویت سالانه',
+                'start_date' => '2027-01-01',
+                'end_date' => '2027-12-31',
+                'sessions_included' => 24,
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $sportWorkspace,
+                $sportBranch,
+                $membership,
+                $sportOwner,
+                'active',
+                1,
+                'industry-workflow.sport-evidence.membership-active-missing.0001',
+            );
+            $this->fail('A sports membership cannot be activated without a member reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $membershipDetails = $service->updateDetails(
+            $sportWorkspace,
+            $sportBranch,
+            $membership,
+            $sportOwner,
+            ['member_reference' => 'SPORT-MEMBER-001'],
+            1,
+            'industry-workflow.sport-evidence.member-reference.0001',
+        );
+        $activeMembership = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $membershipDetails,
+            $sportOwner,
+            'active',
+            2,
+            'industry-workflow.sport-evidence.membership-active.0001',
+        );
+        $this->assertSame('active', $activeMembership->status);
+
+        $booking = $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+            'record_type' => 'facility_booking',
+            'title' => 'رزرو کلاس گروهی',
+            'idempotency_key' => 'industry-workflow.sport-evidence.booking.0001',
+            'details' => [
+                'facility_name' => 'سالن شماره یک',
+                'instructor_name' => 'مربی نمونه',
+                'capacity' => 20,
+                'scheduled_at' => '2027-01-20 10:00:00',
+                'duration_minutes' => 60,
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $sportWorkspace,
+                $sportBranch,
+                $booking,
+                $sportOwner,
+                'confirmed',
+                1,
+                'industry-workflow.sport-evidence.booking-confirm-missing.0001',
+            );
+            $this->fail('A facility booking requires a booking reference before confirmation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $bookingDetails = $service->updateDetails(
+            $sportWorkspace,
+            $sportBranch,
+            $booking,
+            $sportOwner,
+            ['booking_reference' => 'SPORT-BOOKING-001'],
+            1,
+            'industry-workflow.sport-evidence.booking-reference.0001',
+        );
+        $confirmedBooking = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $bookingDetails,
+            $sportOwner,
+            'confirmed',
+            2,
+            'industry-workflow.sport-evidence.booking-confirmed.0001',
+        );
+
+        try {
+            $service->transition(
+                $sportWorkspace,
+                $sportBranch,
+                $confirmedBooking,
+                $sportOwner,
+                'checked_in',
+                3,
+                'industry-workflow.sport-evidence.booking-checkin-missing.0001',
+            );
+            $this->fail('Sports attendance requires an attendance reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $attendance = $service->updateDetails(
+            $sportWorkspace,
+            $sportBranch,
+            $booking,
+            $sportOwner,
+            ['attendance_reference' => 'SPORT-ATTENDANCE-001'],
+            3,
+            'industry-workflow.sport-evidence.attendance-reference.0001',
+        );
+        $checkedInBooking = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $attendance,
+            $sportOwner,
+            'checked_in',
+            4,
+            'industry-workflow.sport-evidence.booking-checked-in.0001',
+        );
+        $completedBooking = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $checkedInBooking,
+            $sportOwner,
+            'completed',
+            5,
+            'industry-workflow.sport-evidence.booking-completed.0001',
+        );
+        $this->assertSame('completed', $completedBooking->status);
+
+        [$medicalOwner, $medicalTenant, $medicalWorkspace, $medicalBranch] = $this->industryWorkspace('commercial.medical_practice');
+        $appointment = $service->create($medicalWorkspace, $medicalBranch, $medicalOwner, [
+            'record_type' => 'appointment',
+            'idempotency_key' => 'industry-workflow.medical-evidence.appointment.0001',
+            'details' => [
+                'patient_reference' => '1f48be8e-6b13-4f90-bd65-bb20750c8f11',
+                'practitioner' => 'ارائه‌دهنده نمونه',
+                'appointment_type' => 'اداری',
+                'scheduled_at' => '2027-01-20 11:00:00',
+                'duration_minutes' => 20,
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $medicalWorkspace,
+                $medicalBranch,
+                $appointment,
+                $medicalOwner,
+                'confirmed',
+                1,
+                'industry-workflow.medical-evidence.confirm-missing.0001',
+            );
+            $this->fail('A medical administrative appointment requires a confirmation reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $medicalConfirmation = $service->updateDetails(
+            $medicalWorkspace,
+            $medicalBranch,
+            $appointment,
+            $medicalOwner,
+            ['confirmation_reference' => 'MEDICAL-CONFIRM-001'],
+            1,
+            'industry-workflow.medical-evidence.confirmation.0001',
+        );
+        $confirmedAppointment = $service->transition(
+            $medicalWorkspace,
+            $medicalBranch,
+            $medicalConfirmation,
+            $medicalOwner,
+            'confirmed',
+            2,
+            'industry-workflow.medical-evidence.confirmed.0001',
+        );
+
+        try {
+            $service->transition(
+                $medicalWorkspace,
+                $medicalBranch,
+                $confirmedAppointment,
+                $medicalOwner,
+                'checked_in',
+                3,
+                'industry-workflow.medical-evidence.checkin-missing.0001',
+            );
+            $this->fail('Medical appointment check-in requires an administrative attendance reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $medicalAttendance = $service->updateDetails(
+            $medicalWorkspace,
+            $medicalBranch,
+            $appointment,
+            $medicalOwner,
+            ['attendance_reference' => 'MEDICAL-ATTENDANCE-001'],
+            3,
+            'industry-workflow.medical-evidence.attendance.0001',
+        );
+        $checkedInAppointment = $service->transition(
+            $medicalWorkspace,
+            $medicalBranch,
+            $medicalAttendance,
+            $medicalOwner,
+            'checked_in',
+            4,
+            'industry-workflow.medical-evidence.checked-in.0001',
+        );
+        $completedAppointment = $service->transition(
+            $medicalWorkspace,
+            $medicalBranch,
+            $checkedInAppointment,
+            $medicalOwner,
+            'completed',
+            5,
+            'industry-workflow.medical-evidence.completed.0001',
+        );
+        $this->assertSame('completed', $completedAppointment->status);
+        $this->assertSame('نوبت اداری', $completedAppointment->title);
+        $this->assertNull($completedAppointment->contact_name);
+        $this->assertNull($completedAppointment->contact_phone);
+
+        [$beautyOwner, $beautyTenant, $beautyWorkspace, $beautyBranch] = $this->industryWorkspace('commercial.beauty_clinic');
+        $beautyAppointment = $service->create($beautyWorkspace, $beautyBranch, $beautyOwner, [
+            'record_type' => 'appointment',
+            'title' => 'رزرو خدمت زیبایی',
+            'idempotency_key' => 'industry-workflow.beauty-evidence.appointment.0001',
+            'details' => [
+                'service_name' => 'خدمت نمونه',
+                'specialist_name' => 'کارشناس نمونه',
+                'room_name' => 'اتاق شماره یک',
+                'scheduled_at' => '2027-01-20 12:00:00',
+                'duration_minutes' => 45,
+            ],
+        ]);
+        $beautyConfirmed = $service->transition(
+            $beautyWorkspace,
+            $beautyBranch,
+            $beautyAppointment,
+            $beautyOwner,
+            'confirmed',
+            1,
+            'industry-workflow.beauty-evidence.confirmed.0001',
+        );
+        $beautyCheckedIn = $service->transition(
+            $beautyWorkspace,
+            $beautyBranch,
+            $beautyConfirmed,
+            $beautyOwner,
+            'checked_in',
+            2,
+            'industry-workflow.beauty-evidence.checked-in.0001',
+        );
+
+        try {
+            $service->transition(
+                $beautyWorkspace,
+                $beautyBranch,
+                $beautyCheckedIn,
+                $beautyOwner,
+                'in_service',
+                3,
+                'industry-workflow.beauty-evidence.in-service-missing.0001',
+            );
+            $this->fail('A beauty-clinic service cannot start without a consent reference.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $consent = $service->updateDetails(
+            $beautyWorkspace,
+            $beautyBranch,
+            $beautyAppointment,
+            $beautyOwner,
+            ['consent_reference' => 'BEAUTY-CONSENT-001'],
+            3,
+            'industry-workflow.beauty-evidence.consent.0001',
+        );
+        $inService = $service->transition(
+            $beautyWorkspace,
+            $beautyBranch,
+            $consent,
+            $beautyOwner,
+            'in_service',
+            4,
+            'industry-workflow.beauty-evidence.in-service.0001',
+        );
+
+        try {
+            $service->transition(
+                $beautyWorkspace,
+                $beautyBranch,
+                $inService,
+                $beautyOwner,
+                'completed',
+                5,
+                'industry-workflow.beauty-evidence.completed-missing.0001',
+            );
+            $this->fail('A beauty-clinic service requires completion evidence.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $completion = $service->updateDetails(
+            $beautyWorkspace,
+            $beautyBranch,
+            $beautyAppointment,
+            $beautyOwner,
+            ['service_completion_reference' => 'BEAUTY-COMPLETION-001'],
+            5,
+            'industry-workflow.beauty-evidence.completion.0001',
+        );
+        $completedBeauty = $service->transition(
+            $beautyWorkspace,
+            $beautyBranch,
+            $completion,
+            $beautyOwner,
+            'completed',
+            6,
+            'industry-workflow.beauty-evidence.completed.0001',
+        );
+        $this->assertSame('completed', $completedBeauty->status);
+        $this->assertDatabaseCount('industry_workflow_items', 4);
+        $this->assertDatabaseCount('industry_workflow_events', 22);
+    }
+
     public function test_creation_idempotency_key_cannot_replay_an_item_across_branches(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
