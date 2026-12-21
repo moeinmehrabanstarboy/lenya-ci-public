@@ -138,6 +138,8 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
 
     public function test_password_confirmed_account_export_contains_only_the_users_identity_memberships_and_consent_analytics(): void
     {
+        config(['intelligence.retention_days' => 30]);
+
         $tenantOwner = User::factory()->create(['name' => 'Tenant owner']);
         $tenant = app(ProvisionPersonalTenant::class)->execute($tenantOwner);
         $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
@@ -211,6 +213,24 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        $expiredEventUuid = (string) Str::uuid();
+        DB::table('platform_intelligence_events')->insert([
+            'event_uuid' => $expiredEventUuid,
+            'event_name' => 'feature.used',
+            'user_id' => $user->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'module' => 'workspace',
+            'feature_key' => 'workspace.member.view',
+            'source' => 'web',
+            'session_fingerprint' => str_repeat('d', 64),
+            'properties' => null,
+            'schema_version' => 1,
+            'occurred_at' => now()->subDays(31),
+            'created_at' => now()->subDays(31),
+            'updated_at' => now()->subDays(31),
+        ]);
+
         $otherUser = User::factory()->create([
             'email' => 'other.person@example.test',
         ]);
@@ -258,12 +278,17 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertSame(1, count($payload['branch_memberships']));
         $this->assertSame('inactive', $payload['branch_memberships'][0]['status']);
         $this->assertSame($eventUuid, $payload['usage_analytics']['events'][0]['event_uuid']);
+        $this->assertSame(1, $payload['usage_analytics']['event_count']);
+        $this->assertSame(1, $payload['usage_analytics']['exported_event_count']);
+        $this->assertFalse($payload['usage_analytics']['truncated']);
         $this->assertTrue($payload['usage_analytics']['included']);
         $this->assertArrayNotHasKey('session_fingerprint', $payload['usage_analytics']['events'][0]);
         $this->assertArrayNotHasKey('properties', $payload['usage_analytics']['events'][0]);
 
         $this->assertStringNotContainsString('other.person@example.test', $encoded);
         $this->assertStringNotContainsString('other-user-secret', $encoded);
+        $this->assertStringNotContainsString($expiredEventUuid, $encoded);
+        $this->assertStringNotContainsString(str_repeat('d', 64), $encoded);
         $this->assertStringNotContainsString('must-not-be-exported', $encoded);
         $this->assertStringNotContainsString(str_repeat('a', 64), $encoded);
         $this->assertArrayNotHasKey('password', $payload['account']);
