@@ -1065,6 +1065,8 @@ export default function OperationsLivePage({
             : parties.length;
     const balances = rows(records.balances),
         movements = rows(records.movements),
+        traceabilityUnits = rows(records.traceabilityUnits),
+        traceabilityEvents = rows(records.traceabilityEvents),
         orders = rows(records.orders),
         orderItems = rows(records.orderItems);
     const shifts = rows(records.shifts),
@@ -3242,17 +3244,29 @@ export default function OperationsLivePage({
                                     />
                                 </>
                             )}
-                            {val('direction', 'in') === 'in' && val('opening_valuation', '0') !== '1' && val('product_id') && (
+                            {val('opening_valuation', '0') !== '1' && val('product_id') && (
                                 <>
                                     {products.find((product) => Number(product.id) === Number(val('product_id')))?.tracking_mode === 'lot' && (
-                                        <Field label="شماره بچ / محموله" value={val('adjustment_lot_number')} onChange={(v) => set('adjustment_lot_number', v)} />
+                                        <Field
+                                            label={val('direction', 'in') === 'in' ? 'شماره بچ / محموله' : 'بچ خروج (اختیاری؛ خالی = انتخاب خودکار بر اساس تاریخ انقضا)'}
+                                            value={val('adjustment_lot_number')}
+                                            onChange={(v) => set('adjustment_lot_number', v)}
+                                            required={val('direction', 'in') === 'in'}
+                                        />
                                     )}
                                     {products.find((product) => Number(product.id) === Number(val('product_id')))?.tracking_mode === 'serial' && (
-                                        <Field label="شماره‌سریال‌ها (هر مورد در یک خط یا با ویرگول)" value={val('adjustment_serial_numbers')} onChange={(v) => set('adjustment_serial_numbers', v)} />
+                                        <Field
+                                            label="شماره‌سریال‌ها (برای ورود و خروج، دقیقاً یک شماره برای هر واحد)"
+                                            value={val('adjustment_serial_numbers')}
+                                            onChange={(v) => set('adjustment_serial_numbers', v)}
+                                            required
+                                        />
                                     )}
-                                    {products.find((product) => Number(product.id) === Number(val('product_id')))?.requires_expiry_date && products.find((product) => Number(product.id) === Number(val('product_id')))?.tracking_mode !== 'none' && (
-                                        <Field label="تاریخ انقضا" type="date" value={val('adjustment_expires_on')} onChange={(v) => set('adjustment_expires_on', v)} required />
-                                    )}
+                                    {val('direction', 'in') === 'in'
+                                        && products.find((product) => Number(product.id) === Number(val('product_id')))?.requires_expiry_date
+                                        && products.find((product) => Number(product.id) === Number(val('product_id')))?.tracking_mode !== 'none' && (
+                                            <Field label="تاریخ انقضا" type="date" value={val('adjustment_expires_on')} onChange={(v) => set('adjustment_expires_on', v)} required />
+                                        )}
                                 </>
                             )}
                             <Field
@@ -3750,6 +3764,95 @@ export default function OperationsLivePage({
                                 ]}
                             />
                             <Pager value={records.balances} />
+                        </>,
+                    )}
+                    {panel(
+                        'رهگیری بچ، سریال و انقضا',
+                        'مانده آزاد هر بچ یا شماره‌سریال در انبارهای مجاز؛ این نما فقط خواندنی است.',
+                        <>
+                            <DataTable
+                                data={traceabilityUnits}
+                                empty="موجودی رهگیری‌شده‌ای برای این محدوده وجود ندارد."
+                                columns={[
+                                    { key: 'product_name', label: 'کالا' },
+                                    { key: 'sku', label: 'کد کالا' },
+                                    { key: 'warehouse_name', label: 'انبار' },
+                                    {
+                                        key: 'tracking_mode',
+                                        label: 'روش',
+                                        render: (row) => row.tracking_mode === 'serial' ? 'سریال' : 'بچ',
+                                    },
+                                    { key: 'lot_number', label: 'شماره بچ' },
+                                    { key: 'serial_number', label: 'شماره سریال' },
+                                    { key: 'remaining_quantity', label: 'مانده رهگیری' },
+                                    {
+                                        key: 'unit_symbol',
+                                        label: 'واحد',
+                                        render: (row) => display(row.unit_symbol || row.unit_name || 'واحد پایه'),
+                                    },
+                                    {
+                                        key: 'expires_on',
+                                        label: 'انقضا',
+                                        render: (row) => {
+                                            const labels: Record<string, string> = {
+                                                no_expiry: 'بدون تاریخ',
+                                                expired: 'منقضی',
+                                                expiring: 'نزدیک انقضا',
+                                                valid: 'معتبر',
+                                            };
+                                            return (
+                                                <span className={row.expiry_status === 'expired' ? 'text-destructive font-semibold' : row.expiry_status === 'expiring' ? 'text-amber-600 font-semibold' : 'text-muted-foreground'}>
+                                                    {row.expires_on ? display(row.expires_on) : labels[String(row.expiry_status)] ?? '—'}
+                                                    {row.expires_on && labels[String(row.expiry_status)] ? ' · ' + labels[String(row.expiry_status)] : ''}
+                                                </span>
+                                            );
+                                        },
+                                    },
+                                    { key: 'received_at', label: 'تاریخ ورود' },
+                                ]}
+                            />
+                            <Pager value={records.traceabilityUnits} />
+                        </>,
+                    )}
+                    {panel(
+                        'تاریخچه گردش بچ و سریال',
+                        'رویدادهای ورود، خروج، انتقال و برگشت به‌صورت تاریخچه تغییرناپذیر نمایش داده می‌شوند.',
+                        <>
+                            <DataTable
+                                data={traceabilityEvents}
+                                empty="رویداد رهگیری ثبت نشده است."
+                                columns={[
+                                    { key: 'occurred_at', label: 'زمان' },
+                                    { key: 'product_name', label: 'کالا' },
+                                    { key: 'sku', label: 'کد کالا' },
+                                    { key: 'lot_number', label: 'شماره بچ' },
+                                    { key: 'serial_number', label: 'شماره سریال' },
+                                    {
+                                        key: 'event_type',
+                                        label: 'رویداد',
+                                        render: (row) => {
+                                            const labels: Record<string, string> = {
+                                                receipt: 'ورود',
+                                                sale_out: 'خروج فروش',
+                                                adjustment_out: 'خروج تعدیل',
+                                                transfer_out: 'انتقال خروجی',
+                                                transfer_in: 'انتقال ورودی',
+                                                sale_return_in: 'برگشت فروش',
+                                                purchase_return_out: 'برگشت خرید',
+                                                manufacturing_issue: 'مصرف تولید',
+                                                manufacturing_return: 'برگشت تولید',
+                                                restaurant_issue: 'مصرف دستور غذا',
+                                            };
+                                            return labels[String(row.event_type)] ?? display(row.event_type);
+                                        },
+                                    },
+                                    { key: 'quantity', label: 'مقدار' },
+                                    { key: 'from_warehouse_name', label: 'از انبار' },
+                                    { key: 'to_warehouse_name', label: 'به انبار' },
+                                    { key: 'actor_name', label: 'ثبت‌کننده' },
+                                ]}
+                            />
+                            <Pager value={records.traceabilityEvents} />
                         </>,
                     )}
                     {panel(

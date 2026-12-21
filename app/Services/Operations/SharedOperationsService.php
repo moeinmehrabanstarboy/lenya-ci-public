@@ -958,6 +958,136 @@ class SharedOperationsService
             ->orderByDesc('operations_inventory_movements.id')
             ->paginate(20)
             ->withQueryString();
+
+        $traceabilityUnits = collect();
+        $traceabilityEvents = collect();
+
+        if ($section === 'inventory') {
+            $traceabilityUnitsQuery = DB::table('operations_inventory_traceability_units as trace_units')
+                ->where('trace_units.tenant_id', $tenant->getKey())
+                ->where('trace_units.workspace_id', $workspace->getKey())
+                ->where('trace_units.remaining_quantity', '>', 0)
+                ->join('operations_products as trace_products', function ($join): void {
+                    $join->on('trace_products.id', '=', 'trace_units.product_id')
+                        ->on('trace_products.tenant_id', '=', 'trace_units.tenant_id')
+                        ->on('trace_products.workspace_id', '=', 'trace_units.workspace_id');
+                })
+                ->join('operations_warehouses as trace_warehouses', function ($join): void {
+                    $join->on('trace_warehouses.id', '=', 'trace_units.warehouse_id')
+                        ->on('trace_warehouses.tenant_id', '=', 'trace_units.tenant_id')
+                        ->on('trace_warehouses.workspace_id', '=', 'trace_units.workspace_id');
+                })
+                ->leftJoin('operations_units as trace_stock_units', function ($join): void {
+                    $join->on('trace_stock_units.id', '=', 'trace_products.unit_id')
+                        ->on('trace_stock_units.tenant_id', '=', 'trace_units.tenant_id')
+                        ->on('trace_stock_units.workspace_id', '=', 'trace_units.workspace_id');
+                })
+                ->when($search !== '', fn ($query) => $query->where(function ($nested) use ($search): void {
+                    $nested->where('trace_products.name', 'like', "%{$search}%")
+                        ->orWhere('trace_products.sku', 'like', "%{$search}%")
+                        ->orWhere('trace_units.lot_number', 'like', "%{$search}%")
+                        ->orWhere('trace_units.serial_number', 'like', "%{$search}%");
+                }));
+
+            if ($allowedBranchIds !== null) {
+                $traceabilityUnitsQuery->whereIn('trace_units.warehouse_id', $visibleWarehouseIds);
+            }
+
+            $traceabilityUnits = $traceabilityUnitsQuery
+                ->select([
+                    'trace_units.id',
+                    'trace_units.product_id',
+                    'trace_units.warehouse_id',
+                    'trace_units.tracking_mode',
+                    'trace_units.lot_number',
+                    'trace_units.serial_number',
+                    'trace_units.expires_on',
+                    'trace_units.received_quantity',
+                    'trace_units.remaining_quantity',
+                    'trace_units.source_type',
+                    'trace_units.source_id',
+                    'trace_units.source_item_id',
+                    'trace_units.received_at',
+                    'trace_products.name as product_name',
+                    'trace_products.sku',
+                    'trace_warehouses.name as warehouse_name',
+                    'trace_stock_units.name as unit_name',
+                    'trace_stock_units.symbol as unit_symbol',
+                ])
+                ->selectRaw(
+                    "CASE WHEN trace_units.expires_on IS NULL THEN 'no_expiry' WHEN trace_units.expires_on < ? THEN 'expired' WHEN trace_units.expires_on <= ? THEN 'expiring' ELSE 'valid' END AS expiry_status",
+                    [now()->toDateString(), now()->addDays(30)->toDateString()],
+                )
+                ->orderBy('trace_products.name')
+                ->orderByRaw('CASE WHEN trace_units.expires_on IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('trace_units.expires_on')
+                ->orderBy('trace_units.id')
+                ->paginate(20)
+                ->withQueryString();
+
+            $traceabilityEventsQuery = DB::table('operations_inventory_traceability_events as trace_events')
+                ->where('trace_events.tenant_id', $tenant->getKey())
+                ->where('trace_events.workspace_id', $workspace->getKey())
+                ->join('operations_inventory_traceability_units as event_units', function ($join): void {
+                    $join->on('event_units.id', '=', 'trace_events.traceability_unit_id')
+                        ->on('event_units.tenant_id', '=', 'trace_events.tenant_id')
+                        ->on('event_units.workspace_id', '=', 'trace_events.workspace_id');
+                })
+                ->join('operations_products as event_products', function ($join): void {
+                    $join->on('event_products.id', '=', 'event_units.product_id')
+                        ->on('event_products.tenant_id', '=', 'event_units.tenant_id')
+                        ->on('event_products.workspace_id', '=', 'event_units.workspace_id');
+                })
+                ->leftJoin('operations_warehouses as from_warehouses', function ($join): void {
+                    $join->on('from_warehouses.id', '=', 'trace_events.from_warehouse_id')
+                        ->on('from_warehouses.tenant_id', '=', 'trace_events.tenant_id')
+                        ->on('from_warehouses.workspace_id', '=', 'trace_events.workspace_id');
+                })
+                ->leftJoin('operations_warehouses as to_warehouses', function ($join): void {
+                    $join->on('to_warehouses.id', '=', 'trace_events.to_warehouse_id')
+                        ->on('to_warehouses.tenant_id', '=', 'trace_events.tenant_id')
+                        ->on('to_warehouses.workspace_id', '=', 'trace_events.workspace_id');
+                })
+                ->leftJoin('users as trace_actors', 'trace_actors.id', '=', 'trace_events.created_by')
+                ->when($search !== '', fn ($query) => $query->where(function ($nested) use ($search): void {
+                    $nested->where('event_products.name', 'like', "%{$search}%")
+                        ->orWhere('event_products.sku', 'like', "%{$search}%")
+                        ->orWhere('event_units.lot_number', 'like', "%{$search}%")
+                        ->orWhere('event_units.serial_number', 'like', "%{$search}%");
+                }));
+
+            if ($allowedBranchIds !== null) {
+                $traceabilityEventsQuery->where(function ($query) use ($visibleWarehouseIds): void {
+                    $query->whereIn('trace_events.from_warehouse_id', $visibleWarehouseIds)
+                        ->orWhereIn('trace_events.to_warehouse_id', $visibleWarehouseIds);
+                });
+            }
+
+            $traceabilityEvents = $traceabilityEventsQuery
+                ->select([
+                    'trace_events.id',
+                    'trace_events.event_type',
+                    'trace_events.quantity',
+                    'trace_events.occurred_at',
+                    'trace_events.source_type',
+                    'trace_events.source_id',
+                    'trace_events.source_item_id',
+                    'trace_events.reverses_event_id',
+                    'event_units.tracking_mode',
+                    'event_units.lot_number',
+                    'event_units.serial_number',
+                    'event_units.expires_on',
+                    'event_products.name as product_name',
+                    'event_products.sku',
+                    'from_warehouses.name as from_warehouse_name',
+                    'to_warehouses.name as to_warehouse_name',
+                    'trace_actors.name as actor_name',
+                ])
+                ->orderByDesc('trace_events.id')
+                ->paginate(20)
+                ->withQueryString();
+        }
+
         $purchaseOrdersQuery = DB::table('operations_purchase_orders')
             ->where('operations_purchase_orders.tenant_id', $tenant->id)
             ->where('operations_purchase_orders.workspace_id', $workspace->id)
@@ -1195,6 +1325,7 @@ class SharedOperationsService
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
                 'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
                 'transfers' => $transfers, 'stocktakes' => $stocktakes, 'stocktakeItems' => $stocktakeItems,
+                'traceabilityUnits' => $traceabilityUnits, 'traceabilityEvents' => $traceabilityEvents,
                 'categories' => $scope(DB::table('operations_categories'))->orderBy('name')->get(),
                 'units' => $scope(DB::table('operations_units'))->orderBy('name')->get(),
                 'unitConversions' => DB::table('operations_product_unit_conversions as conversions')
@@ -4305,11 +4436,44 @@ class SharedOperationsService
                     'manual_adjustment', null, null, $data,
                 );
             } else {
+                $traceabilityFilters = [];
+                $trackingMode = (string) ($product->tracking_mode ?? 'none');
+
+                if ($trackingMode === 'serial') {
+                    $serialInput = $data['serial_numbers'] ?? null;
+                    $serialNumbers = is_array($serialInput)
+                        ? array_values(array_map(static fn ($serial): string => trim((string) $serial), $serialInput))
+                        : [];
+                    $serialNumbers = array_values(array_filter($serialNumbers, static fn (string $serial): bool => $serial !== ''));
+                    $invalidSerial = count(array_unique($serialNumbers)) !== count($serialNumbers);
+                    foreach ($serialNumbers as $serialNumber) {
+                        if (mb_strlen($serialNumber) > 100) {
+                            $invalidSerial = true;
+                            break;
+                        }
+                    }
+
+                    if (
+                        Decimal::compare($baseQuantity, (string) ((int) $baseQuantity)) !== 0
+                        || count($serialNumbers) !== (int) $baseQuantity
+                        || $invalidSerial
+                    ) {
+                        throw ValidationException::withMessages([
+                            'serial_numbers' => 'برای خروج کالای سریالی، دقیقاً یک شماره‌سریال یکتا برای هر واحد وارد کنید.',
+                        ]);
+                    }
+
+                    $traceabilityFilters['serial_numbers'] = $serialNumbers;
+                } elseif ($trackingMode === 'lot' && filled($data['lot_number'] ?? null)) {
+                    $traceabilityFilters['lot_number'] = trim((string) $data['lot_number']);
+                }
+
                 $this->inventoryTraceability->consume(
                     (int) $tenant->getKey(), (int) $workspace->getKey(),
                     (int) $data['product_id'], (int) $data['warehouse_id'],
                     $movementId, $baseQuantity, $actor,
                     'adjustment_out', 'manual_adjustment', null, null,
+                    $traceabilityFilters,
                 );
             }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.adjusted', 'operations_product', (int) $data['product_id'], [

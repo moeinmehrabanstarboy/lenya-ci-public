@@ -46,11 +46,22 @@ class SharedOperationsServiceTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
-    private function product(User $owner, Workspace $workspace, string $sku = 'SKU-1'): int
-    {
+    private function product(
+        User $owner,
+        Workspace $workspace,
+        string $sku = 'SKU-1',
+        string $trackingMode = 'none',
+        bool $requiresExpiryDate = false,
+    ): int {
         return app(SharedOperationsService::class)->storeProduct($workspace->id, $owner, [
             'idempotency_key' => 'test-product-'.$sku,
-            'sku' => $sku, 'name' => 'کالای آزمایشی', 'type' => 'product', 'unit' => 'عدد', 'track_inventory' => true,
+            'sku' => $sku,
+            'name' => 'کالای آزمایشی',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'tracking_mode' => $trackingMode,
+            'requires_expiry_date' => $requiresExpiryDate,
         ]);
     }
 
@@ -3326,6 +3337,113 @@ class SharedOperationsServiceTest extends TestCase
             'exchange_rate' => '1.1000',
             'base_amount' => '4.4000',
         ]);
+    }
+
+
+    public function test_traceability_adjustments_require_exact_serials_and_list_scoped_read_models(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('رهگیری موجودی و تاریخچه');
+        $service = app(SharedOperationsService::class);
+        $lotProductId = $this->product($owner, $workspace, 'TRACE-READ-LOT', 'lot', true);
+        $serialProductId = $this->product($owner, $workspace, 'TRACE-READ-SERIAL', 'serial');
+        $warehouseId = $this->warehouse($owner, $workspace, 'TRACE-READ-WH');
+
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $lotProductId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'lot_number' => 'LOT-READ-001',
+            'expires_on' => '2027-12-31',
+            'reason' => 'ورود بچ آزمایشی',
+            'idempotency_key' => 'trace-read-lot-inbound-0001',
+        ]);
+
+        try {
+            $service->adjustInventory($workspace->getKey(), $owner, [
+                'product_id' => $lotProductId,
+                'warehouse_id' => $warehouseId,
+                'direction' => 'out',
+                'quantity' => '2.0000',
+                'lot_number' => 'LOT-NOT-FOUND',
+                'reason' => 'خروج بچ ناشناخته',
+                'idempotency_key' => 'trace-read-lot-wrong-out-0001',
+            ]);
+            $this->fail('An outbound lot adjustment must not consume a different lot.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertSame(1, (int) DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $lotProductId)
+            ->count());
+
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $lotProductId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'out',
+            'quantity' => '2.0000',
+            'lot_number' => 'LOT-READ-001',
+            'reason' => 'خروج از بچ مشخص',
+            'idempotency_key' => 'trace-read-lot-out-0001',
+        ]);
+
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $serialProductId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'serial_numbers' => ['SERIAL-READ-001', 'SERIAL-READ-002'],
+            'reason' => 'ورود سریال آزمایشی',
+            'idempotency_key' => 'trace-read-serial-inbound-0001',
+        ]);
+
+        try {
+            $service->adjustInventory($workspace->getKey(), $owner, [
+                'product_id' => $serialProductId,
+                'warehouse_id' => $warehouseId,
+                'direction' => 'out',
+                'quantity' => '1.0000',
+                'serial_numbers' => ['SERIAL-READ-001', 'SERIAL-READ-002'],
+                'reason' => 'خروج با دو شماره برای یک واحد',
+                'idempotency_key' => 'trace-read-serial-invalid-out-0001',
+            ]);
+            $this->fail('A serial adjustment must receive exactly one unique serial for each unit.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('serial_numbers', $exception->errors());
+        }
+
+        $service->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $serialProductId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'out',
+            'quantity' => '1.0000',
+            'serial_numbers' => ['SERIAL-READ-002'],
+            'reason' => 'خروج سریال مشخص',
+            'idempotency_key' => 'trace-read-serial-out-0001',
+        ]);
+
+        $page = $service->pageData($workspace->getKey(), $owner, 'inventory');
+        $units = $page['records']['traceabilityUnits'];
+        $events = $page['records']['traceabilityEvents'];
+
+        $this->assertSame(2, $units->total());
+        $this->assertSame(5, $events->total());
+        $lotUnit = collect($units->items())->firstWhere('lot_number', 'LOT-READ-001');
+        $remainingSerial = collect($units->items())->firstWhere('serial_number', 'SERIAL-READ-001');
+
+        $this->assertNotNull($lotUnit);
+        $this->assertSame('3.0000', (string) $lotUnit->remaining_quantity);
+        $this->assertSame('valid', $lotUnit->expiry_status);
+        $this->assertNotNull($remainingSerial);
+        $this->assertSame('1.0000', (string) $remainingSerial->remaining_quantity);
+
+        $this->assertTrue(collect($events->items())->contains(
+            fn (object $event): bool => $event->event_type === 'adjustment_out'
+                && $event->serial_number === 'SERIAL-READ-002',
+        ));
     }
 
     public function test_operations_dashboard_prerequisite_counts_use_active_workspace_records(): void
