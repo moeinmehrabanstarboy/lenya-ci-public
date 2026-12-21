@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import OrganizationSection from '@/components/workspaces/core/OrganizationSection';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type Organization = {
     id: number;
@@ -152,6 +154,7 @@ const fields: {
 ];
 
 export default function EditOrganization({ workspace, organization }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const form = useForm<OrganizationForm>({
         name: organization.name ?? '',
         legal_name: organization.legal_name ?? '',
@@ -172,10 +175,96 @@ export default function EditOrganization({ workspace, organization }: Props) {
         rounding_mode: organization.rounding_mode ?? 'half_up',
         status: organization.status ?? 'active',
     });
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            name: {
+                label: translate(locale, 'workspace.create.field.organizationName'),
+                required: true,
+                maxLength: 150,
+            },
+            legal_name: {
+                label: translate(locale, 'workspace.create.field.legalName'),
+                maxLength: 200,
+            },
+            business_type: {
+                label: translate(locale, 'workspace.create.field.businessType'),
+                required: true,
+                maxLength: 50,
+            },
+            registration_number: {
+                label: translate(locale, 'workspace.create.field.registrationNumber'),
+                maxLength: 100,
+            },
+            tax_id: {
+                label: translate(locale, 'workspace.create.field.taxId'),
+                maxLength: 100,
+            },
+            email: {
+                label: translate(locale, 'workspace.create.field.email'),
+                type: 'email',
+                maxLength: 150,
+            },
+            phone: {
+                label: translate(locale, 'workspace.create.field.phone'),
+                maxLength: 30,
+            },
+            website: {
+                label: translate(locale, 'workspace.create.field.website'),
+                maxLength: 255,
+            },
+            country_code: {
+                label: translate(locale, 'workspace.create.field.countryCode'),
+                minLength: 2,
+                maxLength: 2,
+            },
+            province: {
+                label: translate(locale, 'workspace.create.field.province'),
+                maxLength: 100,
+            },
+            city: {
+                label: translate(locale, 'workspace.create.field.city'),
+                maxLength: 100,
+            },
+            address: {
+                label: translate(locale, 'workspace.create.field.address'),
+                maxLength: 1000,
+            },
+            postal_code: {
+                label: translate(locale, 'workspace.create.field.postalCode'),
+                maxLength: 20,
+            },
+            currency: {
+                label: translate(locale, 'workspace.create.field.currency'),
+                minLength: 3,
+                maxLength: 3,
+            },
+            currency_precision: {
+                label: 'تعداد رقم اعشار ارز',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 0,
+                max: 4,
+            },
+        },
+        locale,
+    );
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (form.processing) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#organization-update-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
+            });
+            return;
+        }
 
         if (form.data.status !== organization.status) {
             const confirmation =
@@ -188,7 +277,19 @@ export default function EditOrganization({ workspace, organization }: Props) {
             if (!window.confirm(confirmation)) return;
         }
 
-        form.put('/organizations/' + organization.id, { preserveScroll: true });
+        form.put('/organizations/' + organization.id, {
+            preserveScroll: true,
+            onSuccess: () => validation.clearErrors(),
+            onError: () => {
+                window.requestAnimationFrame(() => {
+                    document
+                        .querySelector<HTMLElement>(
+                            '#organization-update-form [aria-invalid="true"]',
+                        )
+                        ?.focus();
+                });
+            },
+        });
     }
 
     function renderFields(
@@ -204,13 +305,22 @@ export default function EditOrganization({ workspace, organization }: Props) {
                             id={field.name}
                             required={field.required}
                             value={form.data.business_type ?? ''}
-                            onChange={(event) =>
-                                form.setData(
-                                    'business_type',
-                                    event.target.value,
-                                )
+                            onChange={(event) => {
+                                form.setData('business_type', event.target.value);
+                                form.clearErrors('business_type');
+                                validation.clearFieldError('business_type');
+                            }}
+                            onBlur={() => validation.validateField('business_type')}
+                            aria-invalid={Boolean(
+                                form.errors.business_type ??
+                                    validation.errors.business_type,
+                            )}
+                            aria-describedby={
+                                form.errors.business_type ||
+                                validation.errors.business_type
+                                    ? 'organization-business-type-error'
+                                    : undefined
                             }
-                            aria-invalid={Boolean(form.errors.business_type)}
                             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                         >
                             {!businessTypeOptions.some(
@@ -241,13 +351,32 @@ export default function EditOrganization({ workspace, organization }: Props) {
                             required={field.required}
                             maxLength={field.maxLength}
                             value={form.data[field.name] ?? ''}
-                            onChange={(event) =>
-                                form.setData(field.name, event.target.value)
+                            onChange={(event) => {
+                                form.setData(field.name, event.target.value);
+                                form.clearErrors(field.name);
+                                validation.clearFieldError(field.name);
+                            }}
+                            onBlur={() => validation.validateField(field.name)}
+                            aria-invalid={Boolean(
+                                form.errors[field.name] ??
+                                    validation.errors[field.name],
+                            )}
+                            aria-describedby={
+                                form.errors[field.name] ||
+                                validation.errors[field.name]
+                                    ? `${field.name}-error`
+                                    : undefined
                             }
-                            aria-invalid={Boolean(form.errors[field.name])}
                         />
                     )}
-                    <InputError message={form.errors[field.name]} />
+                    <InputError
+                        id={`${field.name}-error`}
+                        role="alert"
+                        message={
+                            form.errors[field.name] ??
+                            validation.errors[field.name]
+                        }
+                    />
                 </div>
             ));
     }
@@ -287,6 +416,8 @@ export default function EditOrganization({ workspace, organization }: Props) {
                 </header>
 
                 <form
+                    id="organization-update-form"
+                    noValidate
                     onSubmit={submit}
                     className="workspace-organization-form space-y-5"
                 >
@@ -322,13 +453,30 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                 rows={4}
                                 maxLength={1000}
                                 value={form.data.address ?? ''}
-                                onChange={(event) =>
-                                    form.setData('address', event.target.value)
+                                onChange={(event) => {
+                                    form.setData('address', event.target.value);
+                                    form.clearErrors('address');
+                                    validation.clearFieldError('address');
+                                }}
+                                onBlur={() => validation.validateField('address')}
+                                aria-invalid={Boolean(
+                                    form.errors.address ?? validation.errors.address,
+                                )}
+                                aria-describedby={
+                                    form.errors.address || validation.errors.address
+                                        ? 'address-error'
+                                        : undefined
                                 }
-                                aria-invalid={Boolean(form.errors.address)}
                                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             />
-                            <InputError message={form.errors.address} />
+                            <InputError
+                                id="address-error"
+                                role="alert"
+                                message={
+                                    form.errors.address ??
+                                    validation.errors.address
+                                }
+                            />
                         </div>
                     </OrganizationSection>
 
@@ -351,19 +499,36 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                     max={4}
                                     step={1}
                                     value={form.data.currency_precision}
-                                    onChange={(event) =>
+                                    onChange={(event) => {
                                         form.setData(
                                             'currency_precision',
                                             Number(event.target.value),
-                                        )
+                                        );
+                                        form.clearErrors('currency_precision');
+                                        validation.clearFieldError('currency_precision');
+                                    }}
+                                    onBlur={() =>
+                                        validation.validateField('currency_precision')
                                     }
                                     aria-invalid={Boolean(
-                                        form.errors.currency_precision,
+                                        form.errors.currency_precision ??
+                                            validation.errors.currency_precision,
                                     )}
+                                    aria-describedby={
+                                        form.errors.currency_precision ||
+                                        validation.errors.currency_precision
+                                            ? 'currency-precision-error'
+                                            : undefined
+                                    }
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 />
                                 <InputError
-                                    message={form.errors.currency_precision}
+                                    id="currency-precision-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.currency_precision ??
+                                        validation.errors.currency_precision
+                                    }
                                 />
                             </div>
                             <div className="space-y-2">
