@@ -11,6 +11,7 @@ use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -710,9 +711,26 @@ class WorkspaceRolesTest extends TestCase
             'role' => $role->role_key,
         ]);
 
-        $catalog = app(\App\Support\Workspaces\WorkspacePermissionCatalog::class);
-        $adminPermissions = app(WorkspacePermission::class)->permissionsFor('admin', (int) $workspace->getKey());
-        $this->assertSame([], array_values(array_diff($catalog->assignableKeys(), $adminPermissions)));
+        $admin = $this->addMember($tenant, $workspace, 'role-admin', 'admin');
+
+        try {
+            app(ManageWorkspaceRoles::class)->create(
+                $workspace,
+                $tenant,
+                $admin,
+                'نقش با مجوز خارج از اختیار مدیر',
+                ['projects.manage'],
+            );
+            $this->fail('An admin must not delegate permissions outside their own effective grant set.');
+        } catch (AuthorizationException $exception) {
+            $this->assertStringContainsString('واگذار', $exception->getMessage());
+        }
+
+        $this->assertDatabaseMissing('workspace_roles', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'نقش با مجوز خارج از اختیار مدیر',
+        ]);
     }
 
 
