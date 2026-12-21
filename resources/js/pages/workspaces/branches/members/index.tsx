@@ -127,6 +127,7 @@ export default function BranchMembersPage({
         selectedIds: selectedMemberIds,
         validSelectedIds,
         selectedCount,
+        selectionLimitReached: branchSelectionLimitReached,
         allSelected: allSelectableSelected,
         toggle: toggleMemberSelection,
         toggleAll: toggleAllMembers,
@@ -647,6 +648,8 @@ export default function BranchMembersPage({
                                                 disabled={
                                                     !canManageMember(member) ||
                                                     member.user_id === currentUserId ||
+                                                    (branchSelectionLimitReached &&
+                                                        !selectedMemberIds.includes(member.user_id)) ||
                                                     bulkProcessing
                                                 }
                                                 onCheckedChange={(checked) =>
