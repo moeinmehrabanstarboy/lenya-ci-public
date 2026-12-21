@@ -1023,6 +1023,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.saving': 'در حال ذخیره…',
         'privacy.action.disable': 'غیرفعال‌سازی و حذف سوابق تحلیلی',
         'privacy.action.enable': 'موافقت و فعال‌سازی تحلیل استفاده',
+        'privacy.action.savedEnabled': 'رضایت تحلیل استفاده فعال شد.',
+        'privacy.action.savedDisabled': 'رضایت تحلیل استفاده غیرفعال و سوابق تحلیلی این حساب حذف شد.',
+        'privacy.action.failed': 'ذخیره تنظیم حریم خصوصی انجام نشد؛ دوباره تلاش کنید.',
+        'privacy.export.reauth': 'برای دریافت فایل، ممکن است لازم باشد رمز عبور حساب را دوباره تأیید کنید.'
         'privacy.consentDate': 'زمان فعال‌سازی رضایت: {date}',
         'privacy.recorded.title': 'چه اطلاعاتی ثبت می‌شوند؟',
         'privacy.recorded.event':
@@ -2713,6 +2717,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.saving': 'Saving…',
         'privacy.action.disable': 'Disable and delete analytics history',
         'privacy.action.enable': 'Agree and enable usage analytics',
+        'privacy.action.savedEnabled': 'Usage analytics consent has been enabled.',
+        'privacy.action.savedDisabled': 'Usage analytics consent was disabled and this account’s analytics history was deleted.',
+        'privacy.action.failed': 'The privacy setting could not be saved. Please try again.',
+        'privacy.export.reauth': 'You may be asked to confirm your account password again before downloading the file.'
         'privacy.consentDate': 'Consent enabled at: {date}',
         'privacy.recorded.title': 'What information is recorded?',
         'privacy.recorded.event':
@@ -4273,6 +4281,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.saving': '正在保存…',
         'privacy.action.disable': '关闭并删除分析记录',
         'privacy.action.enable': '同意并启用使用分析',
+        'privacy.action.savedEnabled': '已启用使用分析授权。',
+        'privacy.action.savedDisabled': '已关闭使用分析授权，并删除此账户的分析记录。',
+        'privacy.action.failed': '无法保存隐私设置，请重试。',
+        'privacy.export.reauth': '下载文件前，系统可能会要求再次确认账户密码。'
         'privacy.consentDate': '同意启用时间：{date}',
         'privacy.recorded.title': '会记录哪些信息？',
         'privacy.recorded.event': '事件名称以及使用的结构化模块或功能。',
@@ -5962,6 +5974,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.disable':
             'Désactiver et supprimer l’historique analytique',
         'privacy.action.enable': 'Accepter et activer l’analyse d’utilisation',
+        'privacy.action.savedEnabled': 'Le consentement à l’analyse d’utilisation a été activé.',
+        'privacy.action.savedDisabled': 'Le consentement a été retiré et l’historique analytique de ce compte a été supprimé.',
+        'privacy.action.failed': 'Le paramètre de confidentialité n’a pas pu être enregistré. Réessayez.',
+        'privacy.export.reauth': 'Il peut vous être demandé de confirmer à nouveau le mot de passe du compte avant le téléchargement.'
         'privacy.consentDate': 'Consentement activé le : {date}',
         'privacy.recorded.title': 'Quelles informations sont enregistrées ?',
         'privacy.recorded.event':
@@ -7709,6 +7725,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.disable': 'Отключить и удалить историю аналитики',
         'privacy.action.enable':
             'Согласиться и включить аналитику использования',
+        'privacy.action.savedEnabled': 'Согласие на аналитику использования включено.',
+        'privacy.action.savedDisabled': 'Согласие отключено, а история аналитики этого аккаунта удалена.',
+        'privacy.action.failed': 'Не удалось сохранить настройку конфиденциальности. Повторите попытку.',
+        'privacy.export.reauth': 'Перед загрузкой файла может потребоваться повторно подтвердить пароль аккаунта.'
         'privacy.consentDate': 'Согласие включено: {date}',
         'privacy.recorded.title': 'Какая информация записывается?',
         'privacy.recorded.event':
