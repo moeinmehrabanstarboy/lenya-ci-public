@@ -164,3 +164,12 @@ The Industry Workflow reads the Manufacturing order only. Manufacturing retains 
 | Consume hold | `consumeManualInventoryReservation` and canonical `applyStock` | Atomically decrements reserved and on-hand quantities and records an immutable movement with reservation reference |
 | Read model | `records.manualReservations` | Tenant/Workspace and permitted warehouse scope; reservation history is read-only in the list |
 | Tracked stock | — | Lot/serial products are rejected until exact identity allocations are implemented |
+
+## Multi-stage inter-branch transfer traceability
+
+| Transfer stage | Stock / trace operation | Identity handling |
+|---|---|---|
+| Source dispatch | Source warehouse → temporary transit warehouse | FEFO lot selection; partial lots create linked destination units; serial units move individually |
+| Destination receipt | Transit warehouse → selected destination warehouse | Preserves lot number, expiry date and serial number |
+| Event history | Canonical inventory movement IDs and branch_operation_transfer references | Immutable transfer_out / transfer_in events include source and destination warehouse IDs |
+| Completion | Requires zero on-hand quantity in transit warehouse; deactivates that warehouse | Prevents an in-transit stock balance from being silently abandoned |
