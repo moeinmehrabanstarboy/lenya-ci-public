@@ -38,11 +38,18 @@ class ManageWorkspaceMembers
             $normalizedEmail = Str::lower(trim($email));
             $member = $tenant->users()
                 ->whereRaw('LOWER(users.email) = ?', [$normalizedEmail])
+                ->lockForUpdate()
                 ->first();
 
             if (! $member) {
                 throw ValidationException::withMessages([
                     'email' => 'این کاربر عضو فضای حساب فعال نیست.',
+                ]);
+            }
+
+            if ($member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'email' => 'حساب غیرفعال را نمی‌توان به فضای کاری اضافه یا دوباره فعال کرد.',
                 ]);
             }
 
@@ -141,9 +148,35 @@ class ManageWorkspaceMembers
             $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
+            $member = User::query()
+                ->whereKey($member->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
             abort_unless($membership && $actorMembership, 404);
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $member->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $tenantMembership) {
+                abort(404);
+            }
+
+            if ($status === 'active' && $tenantMembership->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'status' => 'ابتدا مالک حساب باید عضویت Tenant کاربر را دوباره فعال کند.',
+                ]);
+            }
+
+            if ($status === 'active' && $member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'status' => 'حساب اصلی کاربر غیرفعال است و عضویت فضای کاری قابل فعال‌سازی نیست.',
+                ]);
+            }
 
             if (
                 ($membership->role === 'admin' || $role === 'admin')
@@ -174,6 +207,18 @@ class ManageWorkspaceMembers
             $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role, (int) $lockedWorkspace->getKey());
             $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey());
             $grantsAdditionalPermissions = array_diff($requestedPermissions, $currentPermissions) !== [];
+
+            if ($grantsAdditionalPermissions && $member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'role' => 'تا زمان فعال‌بودن حساب اصلی، افزایش مجوزهای عضو غیرفعال مجاز نیست.',
+                ]);
+            }
+
+            if ($grantsAdditionalPermissions && $tenantMembership->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'role' => 'برای افزایش مجوزها، عضویت فعال در Tenant لازم است.',
+                ]);
+            }
 
             // Downgrades and deactivations stay available in read-only workspaces.
             // Activations or permission grants require an eligible writable workspace.
