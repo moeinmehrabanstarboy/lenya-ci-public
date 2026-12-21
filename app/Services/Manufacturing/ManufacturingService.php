@@ -59,6 +59,7 @@ final class ManufacturingService
         if (! $membership || ! DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
             ->exists()) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
         }
@@ -4492,6 +4493,7 @@ final class ManufacturingService
                 ->where('workspace_members.workspace_id', $workspace->getKey())
                 ->where('workspace_members.user_id', $operatorId)
                 ->where('workspace_members.status', 'active')
+                ->where('tenant_members.status', 'active')
                 ->lockForUpdate()
                 ->first(['workspace_members.user_id']);
 
@@ -5346,7 +5348,8 @@ final class ManufacturingService
             ->join('users as operators', 'operators.id', '=', 'workspace_members.user_id')
             ->where('workspace_members.tenant_id', $tenant->getKey())
             ->where('workspace_members.workspace_id', $workspace->getKey())
-            ->where('workspace_members.status', 'active');
+            ->where('workspace_members.status', 'active')
+            ->where('tenant_members.status', 'active');
 
         if ($order->branch_id !== null) {
             $eligibleOperatorsQuery
