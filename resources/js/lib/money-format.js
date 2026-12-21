@@ -44,17 +44,31 @@ function isMoneyDigit(character) {
     return /[0-9۰-۹٠-٩]/.test(character);
 }
 
-function isDecimalToken(character, locale, decimalSeparator) {
-    return (
-        character === decimalSeparator ||
-        character === '٫' ||
-        character === '.'
-    );
+function decimalTokenFor(value, decimalSeparator) {
+    const source = String(value);
+    const candidates = [...new Set([decimalSeparator, '.', '٫'])];
+    let selected = null;
+    let selectedIndex = -1;
+
+    for (const candidate of candidates) {
+        const index = source.lastIndexOf(candidate);
+        if (index > selectedIndex) {
+            selected = index >= 0 ? candidate : selected;
+            selectedIndex = index;
+        }
+    }
+
+    return selected;
+}
+
+function isDecimalToken(character, decimalToken) {
+    return decimalToken !== null && character === decimalToken;
 }
 
 export function normalizeMoneyInput(value, maximumFractionDigits = 4, locale = 'fa') {
     const normalizedLocale = normalizeLocale(locale);
     const { decimal: decimalSeparator, group: groupSeparator } = localeSeparators(normalizedLocale);
+    const decimalToken = decimalTokenFor(value, decimalSeparator);
     const fractionLimit = Math.max(0, Math.floor(maximumFractionDigits));
     let whole = '';
     let fraction = '';
@@ -72,7 +86,7 @@ export function normalizeMoneyInput(value, maximumFractionDigits = 4, locale = '
             continue;
         }
 
-        if (isDecimalToken(character, normalizedLocale, decimalSeparator)) {
+        if (isDecimalToken(character, decimalToken)) {
             if (!hasDecimal) hasDecimal = true;
             continue;
         }
@@ -147,9 +161,10 @@ export function formatRialAsToman(value, locale = 'fa') {
 export function countMoneyTokens(value, locale = 'fa') {
     const normalizedLocale = normalizeLocale(locale);
     const decimalSeparator = localeSeparators(normalizedLocale).decimal;
+    const decimalToken = decimalTokenFor(value, decimalSeparator);
     return Array.from(String(value)).filter((character) =>
         isMoneyDigit(character) ||
-        isDecimalToken(character, normalizedLocale, decimalSeparator),
+        isDecimalToken(character, decimalToken),
     ).length;
 }
 
@@ -158,15 +173,14 @@ export function caretAfterMoneyTokens(formattedValue, tokenCount, locale = 'fa')
 
     const normalizedLocale = normalizeLocale(locale);
     const { group, decimal } = localeSeparators(normalizedLocale);
+    const decimalToken = decimalTokenFor(formattedValue, decimal);
     let seen = 0;
 
     for (let index = 0; index < formattedValue.length; index += 1) {
         const character = formattedValue[index];
         if (
             isMoneyDigit(character) ||
-            character === decimal ||
-            character === '٫' ||
-            (normalizedLocale === 'fa' && character === '.')
+            isDecimalToken(character, decimalToken)
         ) {
             seen += 1;
             if (seen >= tokenCount) {

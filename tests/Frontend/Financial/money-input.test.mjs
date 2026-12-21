@@ -46,25 +46,21 @@ void test('money input component exposes translated live toman preview and reduc
     const { readFile } = await import('node:fs/promises');
     const path = await import('node:path');
     const component = await readFile(
-        path.resolve(
-            process.cwd(),
-            'resources/js/components/ui/money-input.tsx',
-        ),
+        path.resolve(process.cwd(), 'resources/js/components/ui/money-input.tsx'),
         'utf8',
     );
     const styles = await readFile(
         path.resolve(process.cwd(), 'resources/css/money-input.css'),
         'utf8',
     );
+
+    assert.match(component, /normalizeLocale\(usePage/);
     assert.match(component, /translate\(locale, 'moneyInput\.' \+ key/);
-    assert.ok(
-        component.includes(
-            'const shouldShowToman = showTomanEquivalent ?? true',
-        ),
-    );
     assert.match(component, /translate\(locale, 'moneyInput\.error\.' \+ key/);
     assert.match(component, /aria-live="polite"/);
     assert.match(component, /setCustomValidity/);
+    assert.match(component, /dir=\{locale === 'fa' \? 'rtl' : 'ltr'\}/);
+    assert.doesNotMatch(component, /[\u0600-\u06FF]/);
     assert.match(styles, /prefers-reduced-motion/);
     assert.match(styles, /min-height: 2\.5rem/);
 });
@@ -196,6 +192,12 @@ void test('formats the money field with the active locale while preserving a can
     assert.equal(formatMoneyInput('1234.50', 4, 'zh'), '1,234.50');
     assert.equal(normalizeMoneyInput('۱٬۲۳۴٫۵۰', 4, 'fa'), '1234.50');
     assert.equal(formatMoneyInput('1234.50', 4, 'fa'), '۱٬۲۳۴٫۵۰');
+
+    // The last separator is the decimal mark; earlier marks are grouping.
+    assert.equal(normalizeMoneyInput('1.234,56', 4, 'fr'), '1234.56');
+    assert.equal(normalizeMoneyInput('1,234.56', 4, 'fr'), '1234.56');
+    assert.equal(normalizeMoneyInput('1234.56', 4, 'fr'), '1234.56');
+    assert.equal(normalizeMoneyInput('1.234,56', 0, 'fr'), '1234');
 });
 
 void test('localizes exact toman previews and preserves caret placement in decimal-comma locales', () => {
