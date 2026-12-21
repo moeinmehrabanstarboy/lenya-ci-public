@@ -79,6 +79,17 @@ final class TenantMembershipLifecycleTest extends TestCase
             'status' => 'active',
         ]);
         $this->assertDatabaseCount('audit_events', 2);
+
+        $firstAuditEvent = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('event_key', 'tenant.member.status_changed')
+            ->orderBy('id')
+            ->first();
+
+        $this->assertSame([
+            'status_before' => 'active',
+            'status_after' => 'inactive',
+        ], json_decode((string) $firstAuditEvent->metadata, true, flags: JSON_THROW_ON_ERROR));
     }
 
     public function test_only_an_active_tenant_owner_can_view_or_change_tenant_members(): void
@@ -168,7 +179,7 @@ final class TenantMembershipLifecycleTest extends TestCase
         ]);
     }
 
-    public function test_disabled_or_suspended_tenant_owner_cannot_open_member_administration(): void
+    public function test_suspended_tenant_owner_cannot_open_member_administration(): void
     {
         [$owner, $tenant] = $this->scenario();
 
@@ -186,6 +197,21 @@ final class TenantMembershipLifecycleTest extends TestCase
     /**
      * @return array{User, \App\Models\Tenant, int, User}
      */
+
+    public function test_disabled_main_account_cannot_manage_tenant_members_through_a_stale_user_model(): void
+    {
+        [$owner, $tenant] = $this->scenario();
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+        app(ManageTenantMembers::class)->members($owner);
+    }
+
     private function scenario(): array
     {
         $owner = User::factory()->create();
