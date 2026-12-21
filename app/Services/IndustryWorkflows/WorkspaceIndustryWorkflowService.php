@@ -1307,6 +1307,10 @@ final class WorkspaceIndustryWorkflowService
                 $branch,
                 $details,
             );
+            $this->assertDistributionOrderInRunManifest(
+                $run,
+                (string) ($details['order_reference'] ?? ''),
+            );
 
             $duplicateSequence = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -1331,6 +1335,113 @@ final class WorkspaceIndustryWorkflowService
         }
 
         return $linkedSalesOrderId;
+    }
+
+    /**
+     * Split the optional manifest using comma, semicolon or newline separators.
+     *
+     * @return array<int, string>
+     */
+    private function distributionOrderManifest(IndustryWorkflowItem $run): array
+    {
+        $raw = $run->details['order_references'] ?? null;
+        if (! is_string($raw) || trim($raw) === '') {
+            return [];
+        }
+
+        $references = preg_split('/[\r\n,;]+/u', $raw) ?: [];
+        $normalized = [];
+        foreach ($references as $reference) {
+            $reference = Str::upper(trim($reference));
+            if ($reference !== '') {
+                $normalized[] = $reference;
+            }
+        }
+
+        if ($normalized === [] || count($normalized) > 500) {
+            throw ValidationException::withMessages([
+                'details.order_references' => 'فهرست سفارش‌های سری ارسال معتبر نیست.',
+            ]);
+        }
+
+        return $normalized;
+    }
+
+    private function assertDistributionOrderInRunManifest(
+        IndustryWorkflowItem $run,
+        string $orderReference,
+    ): void {
+        $manifest = $this->distributionOrderManifest($run);
+        if ($manifest === []) {
+            return;
+        }
+
+        if (! in_array(Str::upper(trim($orderReference)), $manifest, true)) {
+            throw ValidationException::withMessages([
+                'details.order_reference' => 'شماره سفارش توقف در فهرست سفارش‌های همین سری ارسال ثبت نشده است.',
+            ]);
+        }
+    }
+
+    /**
+     * Before dispatch, reconcile the declared manifest with all registered stops
+     * and backfill scoped order identities for legacy stops created before the FK.
+     *
+     * @param \Illuminate\Support\Collection<int, IndustryWorkflowItem> $stops
+     */
+    private function assertDistributionRunOrderManifest(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $run,
+        $stops,
+    ): void {
+        $stopReferences = [];
+
+        foreach ($stops as $stop) {
+            $currentOrderId = $this->resolvePostedDistributionSalesOrderId(
+                $tenant,
+                $workspace,
+                $branch,
+                $stop->details ?? [],
+            );
+
+            if ($stop->linked_sales_order_id !== null
+                && (int) $stop->linked_sales_order_id !== $currentOrderId) {
+                throw ValidationException::withMessages([
+                    'status' => 'ارتباط یکی از توقف‌ها با سفارش فروش با شماره ثبت‌شده تطبیق ندارد.',
+                ]);
+            }
+
+            if ($stop->linked_sales_order_id === null) {
+                DB::table('industry_workflow_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->getKey())
+                    ->where('id', $stop->getKey())
+                    ->whereNull('linked_sales_order_id')
+                    ->update([
+                        'linked_sales_order_id' => $currentOrderId,
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            $stopReferences[] = Str::upper(trim((string) ($stop->details['order_reference'] ?? '')));
+        }
+
+        $manifest = $this->distributionOrderManifest($run);
+        if ($manifest === []) {
+            return;
+        }
+
+        sort($manifest, SORT_STRING);
+        sort($stopReferences, SORT_STRING);
+
+        if (count($manifest) !== count($stopReferences) || $manifest !== $stopReferences) {
+            throw ValidationException::withMessages([
+                'status' => 'فهرست سفارش‌های سری ارسال باید دقیقاً با سفارش‌های ثبت‌شده در توقف‌ها تطبیق داشته باشد.',
+            ]);
+        }
     }
 
     /**
@@ -1659,6 +1770,7 @@ final class WorkspaceIndustryWorkflowService
             ->get();
 
         if ($toStatus === 'dispatched') {
+            $this->assertDistributionRunOrderManifest($tenant, $workspace, $branch, $item, $stops);
             $sequences = $stops
                 ->map(static fn (IndustryWorkflowItem $stop): int => (int) ($stop->details['stop_sequence'] ?? 0))
                 ->sort()
