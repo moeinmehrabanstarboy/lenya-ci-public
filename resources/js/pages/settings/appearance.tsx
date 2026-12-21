@@ -40,7 +40,7 @@ export default function Appearance() {
 Appearance.layout = {
     breadcrumbs: [
         {
-            title: 'تنظیمات ظاهر',
+            title: 'appearance.title',
             href: editAppearance(),
         },
     ],
