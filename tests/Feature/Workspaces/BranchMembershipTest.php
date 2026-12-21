@@ -527,6 +527,20 @@ class BranchMembershipTest extends TestCase
         ]);
     }
 
+
+    public function test_disabled_account_cannot_read_branch_staff_with_a_stale_user_model(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $staleOwner = User::query()->findOrFail($owner->getKey());
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        app(ManageBranchMembers::class)->listing($branch, $staleOwner);
+    }
+
     private function createScenario(): array
     {
         $owner = User::factory()->create();
