@@ -11,6 +11,7 @@ use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Credentials\TaxCredentialProviderUnavailable;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -18,6 +19,7 @@ final class RegisterTaxCredential
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceAuthorization $authorization,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
         private readonly TaxCredentialKeyProvider $keyProvider,
@@ -57,6 +59,7 @@ final class RegisterTaxCredential
             ->firstOrFail();
 
         abort_unless($authorizedWorkspace->isBusiness() && ! $authorizedWorkspace->isArchived(), 404);
+        $this->authorization->assertCanManage($authorizedWorkspace, $tenant, $actor, true, 'tax_invoices.manage');
         $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $authorizedWorkspace);
 
         $membership = DB::table('workspace_user')
@@ -125,6 +128,7 @@ final class RegisterTaxCredential
                 ->firstOrFail();
 
             abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'tax_invoices.manage');
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
 
             $membership = DB::table('workspace_user')
