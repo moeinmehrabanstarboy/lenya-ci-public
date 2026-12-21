@@ -363,6 +363,37 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'car_wash.operations' => [
+            'label' => 'تنظیمات عملیاتی کارواش',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_bay_before_assignment' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام تخصیص جایگاه پیش از تعیین وضعیت',
+                    'default' => false,
+                ],
+                'require_wash_staff_before_service' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام تعیین مسئول شست‌وشو پیش از شروع خدمت',
+                    'default' => false,
+                ],
+                'require_service_price_reference_before_service' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع قیمت خدمت پیش از شروع',
+                    'default' => false,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool

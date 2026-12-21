@@ -1793,6 +1793,39 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($item->domain_key === 'car_wash' && $item->record_type === 'service_order') {
+            if (
+                $toStatus === 'assigned'
+                && ($settings['require_bay_before_assignment'] ?? false) === true
+                && trim((string) ($details['bay_name'] ?? '')) === ''
+            ) {
+                throw ValidationException::withMessages([
+                    'details.bay_name' => 'طبق تنظیمات کارواش، تخصیص جایگاه پیش از تعیین وضعیت سفارش الزامی است.',
+                ]);
+            }
+
+            if ($toStatus === 'in_service') {
+                $requiredFields = [
+                    'require_wash_staff_before_service' => 'wash_staff_reference',
+                    'require_service_price_reference_before_service' => 'service_price_reference',
+                ];
+                foreach ($requiredFields as $setting => $field) {
+                    if (
+                        ($settings[$setting] ?? false) === true
+                        && trim((string) ($details[$field] ?? '')) === ''
+                    ) {
+                        $labels = [
+                            'wash_staff_reference' => 'مرجع مسئول شست‌وشو',
+                            'service_price_reference' => 'مرجع قیمت خدمت',
+                        ];
+                        throw ValidationException::withMessages([
+                            'details.'.$field => 'طبق تنظیمات کارواش، ثبت '.$labels[$field].' پیش از شروع خدمت الزامی است.',
+                        ]);
+                    }
+                }
+            }
+        }
+
         if ($item->domain_key === 'hair_salon' && $item->record_type === 'appointment') {
             if ($toStatus === 'confirmed') {
                 $maximumDuration = (int) ($settings['maximum_appointment_duration_minutes'] ?? 600);

@@ -4420,6 +4420,89 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(3, (int) $confirmed->revision);
     }
 
+
+    public function test_car_wash_settings_gate_bay_staff_and_service_price_references(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.car_wash');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_bay_before_assignment' => true,
+            'require_wash_staff_before_service' => true,
+            'require_service_price_reference_before_service' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $order = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'service_order',
+            'title' => 'سفارش شست‌وشوی خودرو',
+            'idempotency_key' => 'industry-workflow.car-wash-settings.order.0001',
+            'details' => [
+                'vehicle_plate' => '12الف345',
+                'vehicle_type' => 'سواری',
+                'service_name' => 'شست‌وشوی کامل',
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $workspace, $branch, $order, $owner, 'assigned', 1,
+                'industry-workflow.car-wash-settings.missing-bay.0001',
+            );
+            $this->fail('The configured bay requirement must block assignment.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.bay_name', $exception->errors());
+        }
+
+        $withBay = $service->updateDetails(
+            $workspace, $branch, $order, $owner,
+            ['bay_name' => 'جایگاه شماره یک'],
+            1, 'industry-workflow.car-wash-settings.bay.0001',
+        );
+        $assigned = $service->transition(
+            $workspace, $branch, $withBay, $owner, 'assigned', 2,
+            'industry-workflow.car-wash-settings.assigned.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $assigned, $owner, 'in_service', 3,
+                'industry-workflow.car-wash-settings.missing-staff.0001',
+            );
+            $this->fail('The configured wash-staff reference must block service start.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.wash_staff_reference', $exception->errors());
+        }
+
+        $withStaff = $service->updateDetails(
+            $workspace, $branch, $assigned, $owner,
+            ['wash_staff_reference' => 'WASH-STAFF-001'],
+            3, 'industry-workflow.car-wash-settings.staff.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $withStaff, $owner, 'in_service', 4,
+                'industry-workflow.car-wash-settings.missing-price.0001',
+            );
+            $this->fail('The configured service-price reference must block service start.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.service_price_reference', $exception->errors());
+        }
+
+        $withPrice = $service->updateDetails(
+            $workspace, $branch, $withStaff, $owner,
+            ['service_price_reference' => 'WASH-PRICE-001'],
+            4, 'industry-workflow.car-wash-settings.price.0001',
+        );
+        $inService = $service->transition(
+            $workspace, $branch, $withPrice, $owner, 'in_service', 5,
+            'industry-workflow.car-wash-settings.in-service.0001',
+        );
+
+        $this->assertSame('in_service', $inService->status);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();
