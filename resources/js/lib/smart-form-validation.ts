@@ -147,7 +147,7 @@ export function validateSmartForm<T extends Record<string, unknown>>(
                 rule.decimalPlaces !== undefined
             ) {
                 const decimalParts = normalizedText.match(
-                    /^(0|[1-9][0-9]*)(?:\\.([0-9]+))?$/,
+                    /^(0|[1-9][0-9]*)(?:\.([0-9]+))?$/,
                 );
                 const integerDigits = decimalParts?.[1].length ?? 0;
                 const decimalDigits = decimalParts?.[2]?.length ?? 0;
