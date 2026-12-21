@@ -86,6 +86,185 @@ class BranchOperationTransferTest extends TestCase
         ]);
     }
 
+
+    public function test_multi_stage_branch_transfer_preserves_lot_serial_identity_and_fefo_allocation(): void
+    {
+        [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();
+        $operations = app(SharedOperationsService::class);
+
+        $lotProduct = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'branch-transfer-trace-lot-product',
+            'sku' => 'TRANSFER-TRACE-LOT',
+            'name' => 'کالای بچ‌محور انتقال',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'tracking_mode' => 'lot',
+            'requires_expiry_date' => true,
+        ]);
+        $serialProduct = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'branch-transfer-trace-serial-product',
+            'sku' => 'TRANSFER-TRACE-SERIAL',
+            'name' => 'کالای سریالی انتقال',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'tracking_mode' => 'serial',
+        ]);
+        $sourceWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRANSFER-TRACE-SOURCE',
+            'name' => 'انبار رهگیری مبدأ',
+            'branch_id' => $source->getKey(),
+        ]);
+        $destinationWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TRANSFER-TRACE-DEST',
+            'name' => 'انبار رهگیری مقصد',
+            'branch_id' => $destination->getKey(),
+        ]);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $lotProduct,
+            'warehouse_id' => $sourceWarehouse,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'lot_number' => 'LOT-FEFO-EARLY',
+            'expires_on' => '2027-01-31',
+            'idempotency_key' => 'branch-transfer-trace-lot-early-in',
+        ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $lotProduct,
+            'warehouse_id' => $sourceWarehouse,
+            'direction' => 'in',
+            'quantity' => '3.0000',
+            'lot_number' => 'LOT-FEFO-LATE',
+            'expires_on' => '2028-01-31',
+            'idempotency_key' => 'branch-transfer-trace-lot-late-in',
+        ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $serialProduct,
+            'warehouse_id' => $sourceWarehouse,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'serial_numbers' => ['BRANCH-SERIAL-001', 'BRANCH-SERIAL-002'],
+            'idempotency_key' => 'branch-transfer-trace-serial-in',
+        ]);
+
+        $service = app(BranchOperationTransferService::class);
+        $transferId = $service->createDraft($source, $owner, [
+            'destination_branch_id' => (int) $destination->getKey(),
+            'idempotency_key' => 'branch-transfer-trace-identities-001',
+            'reason' => 'انتقال بچ و سریال بین شعب',
+            'notes' => 'انتقال باید هویت رهگیری را در طول انبار واسط حفظ کند.',
+            'items' => [
+                [
+                    'product_id' => $lotProduct,
+                    'source_warehouse_id' => $sourceWarehouse,
+                    'destination_warehouse_id' => $destinationWarehouse,
+                    'quantity' => '2.0000',
+                ],
+                [
+                    'product_id' => $serialProduct,
+                    'source_warehouse_id' => $sourceWarehouse,
+                    'destination_warehouse_id' => $destinationWarehouse,
+                    'quantity' => '2.0000',
+                ],
+            ],
+        ]);
+
+        $service->request($source, $owner, $transferId);
+        $service->approve($destination, $admin, $transferId);
+        $service->ship($source, $owner, $transferId);
+
+        $transitWarehouseId = (int) DB::table('branch_operation_transfers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $transferId)
+            ->value('transit_warehouse_id');
+        $this->assertGreaterThan(0, $transitWarehouseId);
+
+        // FEFO selects the earliest-expiring lot; later-expiring stock remains at source.
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $lotProduct,
+            'warehouse_id' => $transitWarehouseId,
+            'lot_number' => 'LOT-FEFO-EARLY',
+            'remaining_quantity' => '2.0000',
+            'expires_on' => '2027-01-31',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $lotProduct,
+            'warehouse_id' => $sourceWarehouse,
+            'lot_number' => 'LOT-FEFO-LATE',
+            'remaining_quantity' => '3.0000',
+            'expires_on' => '2028-01-31',
+        ]);
+        foreach (['BRANCH-SERIAL-001', 'BRANCH-SERIAL-002'] as $serial) {
+            $this->assertDatabaseHas('operations_inventory_traceability_units', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $serialProduct,
+                'warehouse_id' => $transitWarehouseId,
+                'serial_number' => $serial,
+                'remaining_quantity' => '1.0000',
+            ]);
+        }
+
+        $transferEvents = DB::table('operations_inventory_traceability_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'branch_operation_transfer')
+            ->where('source_id', $transferId);
+        $this->assertSame(3, (clone $transferEvents)->where('event_type', 'transfer_out')->count());
+        $this->assertSame(3, (clone $transferEvents)->where('event_type', 'transfer_in')->count());
+
+        $service->receive($destination, $admin, $transferId);
+
+        $this->assertDatabaseHas('branch_operation_transfers', [
+            'id' => $transferId,
+            'status' => 'received',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $lotProduct,
+            'warehouse_id' => $destinationWarehouse,
+            'lot_number' => 'LOT-FEFO-EARLY',
+            'remaining_quantity' => '2.0000',
+            'expires_on' => '2027-01-31',
+        ]);
+        $this->assertDatabaseMissing('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $lotProduct,
+            'warehouse_id' => $transitWarehouseId,
+            'lot_number' => 'LOT-FEFO-EARLY',
+        ]);
+        foreach (['BRANCH-SERIAL-001', 'BRANCH-SERIAL-002'] as $serial) {
+            $this->assertDatabaseHas('operations_inventory_traceability_units', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $serialProduct,
+                'warehouse_id' => $destinationWarehouse,
+                'serial_number' => $serial,
+                'remaining_quantity' => '1.0000',
+            ]);
+        }
+
+        $service->complete($destination, $admin, $transferId);
+        $this->assertDatabaseHas('branch_operation_transfers', [
+            'id' => $transferId,
+            'status' => 'completed',
+        ]);
+        $this->assertDatabaseHas('operations_warehouses', [
+            'id' => $transitWarehouseId,
+            'status' => 'inactive',
+        ]);
+        $this->assertSame(6, (clone $transferEvents)->count());
+    }
+
     public function test_workspace_member_without_branch_membership_cannot_view_transfer_history(): void
     {
         [$owner, , $tenant, $workspace, $source] = $this->scenario();
