@@ -243,6 +243,11 @@ function resolveGuide(url: string): ContextualGuide {
     if (
         path.startsWith('/workspace') ||
         path.startsWith('/workspaces') ||
+        path === '/branches' ||
+        path.startsWith('/branches/') ||
+        path.startsWith('/organizations/') ||
+        path.startsWith('/invitations/') ||
+        path.startsWith('/workspace-ownership-transfers/') ||
         path.startsWith('/projects')
     ) {
         return GUIDES.workspace;
