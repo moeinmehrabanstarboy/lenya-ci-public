@@ -12,6 +12,8 @@ import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
 import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 
 type EntryType = 'income' | 'expense' | 'transfer' | 'journal' | 'reversal';
@@ -89,6 +91,7 @@ type Props = {
     filterBranches: Branch[];
     filterAccounts: { id: number; name: string; currency: string }[];
     filters: LedgerFilters;
+    locale?: string;
     entries: {
         data: Entry[];
         current_page: number;
@@ -119,6 +122,14 @@ const typeLabels: Record<EntryType, string> = {
     reversal: 'ثبت معکوس',
     journal: 'سند حسابداری',
 };
+
+function focusFirstInvalid(formId: string): void {
+    window.requestAnimationFrame(() => {
+        document
+            .querySelector<HTMLElement>(`#${formId} [aria-invalid="true"]`)
+            ?.focus();
+    });
+}
 
 function localDateTime(timeZone: string): string {
     const parts = new Intl.DateTimeFormat('en-CA', {
@@ -160,7 +171,10 @@ export default function WorkspaceLedger({
     filterAccounts,
     filters,
     entries,
+    locale: localePreference,
 }: Props) {
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
     const [categoryType, setCategoryType] = useState<'income' | 'expense'>(
         'expense',
     );
@@ -334,6 +348,103 @@ export default function WorkspaceLedger({
         name: '',
     });
     const costCenter = useForm({ name: '', branch_id: '' });
+    const transactionValidation = useSmartFormValidation(
+        transaction.data,
+        {
+            type: {
+                label: translate(locale, 'ledger.field.type'),
+                required: true,
+            },
+            amount: {
+                label: translate(locale, 'ledger.field.amount'),
+                type: 'number',
+                min: 0.0001,
+                maxIntegerDigits: 16,
+                decimalPlaces: 4,
+            },
+            currency: {
+                label: translate(locale, 'ledger.field.currency'),
+                required: true,
+                minLength: 3,
+                maxLength: 3,
+            },
+            financial_account_id: {
+                label: translate(locale, 'ledger.field.account'),
+                type: 'number',
+                integer: true,
+                min: 1,
+                required: true,
+            },
+            destination_account_id: {
+                label: translate(locale, 'ledger.field.destinationAccount'),
+                type: 'number',
+                integer: true,
+                min: 1,
+                required: transaction.data.type === 'transfer',
+            },
+            category_id: {
+                label: translate(locale, 'ledger.field.category'),
+                type: 'number',
+                integer: true,
+                min: 1,
+                required: transaction.data.type !== 'transfer',
+            },
+            branch_id: {
+                label: translate(locale, 'ledger.field.branch'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            cost_center_id: {
+                label: translate(locale, 'ledger.field.costCenter'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            occurred_at: {
+                label: translate(locale, 'ledger.field.occurredAt'),
+                type: 'date',
+                required: true,
+            },
+            description: {
+                label: translate(locale, 'ledger.field.description'),
+                maxLength: 255,
+            },
+        },
+        locale,
+    );
+    const categoryValidation = useSmartFormValidation(
+        category.data,
+        {
+            type: {
+                label: translate(locale, 'ledger.field.type'),
+                required: true,
+            },
+            name: {
+                label: translate(locale, 'ledger.field.categoryName'),
+                required: true,
+                maxLength: 120,
+            },
+        },
+        locale,
+    );
+    const costCenterValidation = useSmartFormValidation(
+        costCenter.data,
+        {
+            name: {
+                label: translate(locale, 'ledger.field.costCenterName'),
+                required: true,
+                maxLength: 120,
+            },
+            branch_id: {
+                label: translate(locale, 'ledger.field.branch'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+        },
+        locale,
+    );
 
     const visibleCategories = categories.filter(
         (item) => item.is_active && item.type === transaction.data.type,
@@ -360,6 +471,15 @@ export default function WorkspaceLedger({
 
     function submitTransaction(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (transaction.processing) return;
+        if (!transactionValidation.validate()) {
+            setStatusFeedback({
+                type: 'alert',
+                message: translate(locale, 'ledger.validation.fixErrors'),
+            });
+            focusFirstInvalid('ledger-transaction-form');
+            return;
+        }
         transaction.post('/workspaces/' + workspace.id + '/ledger', {
             preserveScroll: true,
             onSuccess: () => {
@@ -376,12 +496,28 @@ export default function WorkspaceLedger({
                     'description',
                 );
                 transaction.setData('idempotency_key', crypto.randomUUID());
+                transactionValidation.clearErrors();
+                setStatusFeedback(null);
             },
+            onError: () =>
+                setStatusFeedback({
+                    type: 'alert',
+                    message: translate(locale, 'ledger.validation.fixErrors'),
+                }),
         });
     }
 
     function submitCategory(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (category.processing) return;
+        if (!categoryValidation.validate()) {
+            setStatusFeedback({
+                type: 'alert',
+                message: translate(locale, 'ledger.validation.fixErrors'),
+            });
+            focusFirstInvalid('ledger-category-form');
+            return;
+        }
         category.post('/workspaces/' + workspace.id + '/financial-categories', {
             preserveScroll: true,
             onSuccess: () => {
@@ -390,12 +526,28 @@ export default function WorkspaceLedger({
                     'workspace.financial-category.create',
                 );
                 category.reset('name');
+                categoryValidation.clearErrors();
+                setStatusFeedback(null);
             },
+            onError: () =>
+                setStatusFeedback({
+                    type: 'alert',
+                    message: translate(locale, 'ledger.validation.fixErrors'),
+                }),
         });
     }
 
     function submitCostCenter(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (costCenter.processing) return;
+        if (!costCenterValidation.validate()) {
+            setStatusFeedback({
+                type: 'alert',
+                message: translate(locale, 'ledger.validation.fixErrors'),
+            });
+            focusFirstInvalid('ledger-cost-center-form');
+            return;
+        }
         costCenter.post('/workspaces/' + workspace.id + '/cost-centers', {
             preserveScroll: true,
             onSuccess: () => {
@@ -404,7 +556,14 @@ export default function WorkspaceLedger({
                     'workspace.cost-center.create',
                 );
                 costCenter.reset();
+                costCenterValidation.clearErrors();
+                setStatusFeedback(null);
             },
+            onError: () =>
+                setStatusFeedback({
+                    type: 'alert',
+                    message: translate(locale, 'ledger.validation.fixErrors'),
+                }),
         });
     }
 
@@ -417,7 +576,7 @@ export default function WorkspaceLedger({
         <>
             <Head title={'دفترکل ـ ' + workspace.name} />
             <div
-                dir="rtl"
+                dir={direction}
                 className="financial-command-page financial-command-page--ledger mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
                 <header>
