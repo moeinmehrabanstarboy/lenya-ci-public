@@ -55,6 +55,7 @@ class ProcurementPolicyTest extends TestCase
         foreach ([
             'workspaces.procurement.index',
             'workspaces.procurement.reports.requests.export',
+            'workspaces.procurement.reports.receipt-inspections.export',
             'workspaces.procurement.policy.update',
             'workspaces.procurement.requests.store',
             'workspaces.procurement.requests.update',
@@ -1383,6 +1384,19 @@ class ProcurementPolicyTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('purchase_order_id', $purchaseOrderId)
             ->value('id');
+        $firstReceiptItemId = (int) DB::table('operations_purchase_receipt_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receipt_id', $firstReceiptId)
+            ->value('id');
+        $procurement->inspectReceiptItem($workspace, $firstReceiptId, $firstReceiptItemId, $owner, [
+            'revision' => 0,
+            'inspection_status' => 'accepted_with_discrepancy',
+            'discrepancy_type' => 'quality',
+            'discrepancy_quantity' => '0.2500',
+            'reason' => 'PRIVATE-RECEIPT-INSPECTION-REASON',
+            'idempotency_key' => 'procurement-e2e-inspection-0001',
+        ]);
         $firstPayableId = (int) DB::table('financial_payables')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -1390,7 +1404,32 @@ class ProcurementPolicyTest extends TestCase
             ->value('id');
 
         $this->assertGreaterThan(0, $firstReceiptId);
+        $this->assertGreaterThan(0, $firstReceiptItemId);
         $this->assertGreaterThan(0, $firstPayableId);
+        $inspectionExport = $procurement->receiptInspectionExportData($workspace, $owner);
+        $this->assertSame(1, $inspectionExport['count']);
+        $inspectionRow = $inspectionExport['query']->first();
+        $this->assertSame($request->request_number, $inspectionRow->request_number);
+        $this->assertSame('accepted_with_discrepancy', $inspectionRow->inspection_status);
+        $this->assertSame('quality', $inspectionRow->discrepancy_type);
+
+        $inspectionCsvResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.procurement.reports.receipt-inspections.export', [
+                'workspace' => $workspace->getKey(),
+            ]));
+        $inspectionCsvResponse->assertOk();
+        $this->assertSame('private, no-store', $inspectionCsvResponse->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $inspectionCsvResponse->headers->get('X-Content-Type-Options'));
+        $inspectionCsv = $inspectionCsvResponse->streamedContent();
+        $this->assertStringContainsString($request->request_number, $inspectionCsv);
+        $this->assertStringContainsString('کالای آزمایشی تدارکات', $inspectionCsv);
+        $this->assertStringContainsString('عدم انطباق کیفیت', $inspectionCsv);
+        $this->assertStringContainsString('0.2500', $inspectionCsv);
+        $this->assertStringNotContainsString('PRIVATE-RECEIPT-INSPECTION-REASON', $inspectionCsv);
+        $this->assertStringNotContainsString('11.7500', $inspectionCsv);
+        $this->assertStringNotContainsString('12.5000', $inspectionCsv);
+
         $this->assertDatabaseHas('operations_purchase_orders', [
             'id' => $purchaseOrderId,
             'status' => 'partially_received',
