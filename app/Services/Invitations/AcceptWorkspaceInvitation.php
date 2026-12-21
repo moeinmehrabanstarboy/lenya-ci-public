@@ -74,6 +74,10 @@ class AcceptWorkspaceInvitation
                 );
             }
 
+            if ($user->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot accept Workspace invitations.');
+            }
+
             $existingMembership = DB::table('workspace_user')
                 ->where('tenant_id', $invitation->tenant_id)
                 ->where('workspace_id', $invitation->workspace_id)
@@ -110,15 +114,33 @@ class AcceptWorkspaceInvitation
                 $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
                 $this->entitlements->assertCanAddWorkspaceMember($tenant, $workspace);
 
+                // A Workspace invitation may create a new Tenant membership, but
+                // it must not silently reactivate an explicitly suspended Tenant
+                // membership. Tenant suspension is a separate authority boundary.
+                $tenantMembership = DB::table('tenant_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('user_id', $user->getKey())
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($tenantMembership && $tenantMembership->status !== 'active') {
+                    throw ValidationException::withMessages([
+                        'invitation' => 'عضویت حساب شما در این فضای حساب غیرفعال است؛ ابتدا مدیر حساب باید دسترسی Tenant را دوباره فعال کند.',
+                    ]);
+                }
+
                 $timestamp = now();
 
-                DB::table('tenant_user')->insertOrIgnore([
-                    'tenant_id' => $invitation->tenant_id,
-                    'user_id' => $user->getKey(),
-                    'role' => 'member',
-                    'created_at' => $timestamp,
-                    'updated_at' => $timestamp,
-                ]);
+                if (! $tenantMembership) {
+                    DB::table('tenant_user')->insert([
+                        'tenant_id' => $invitation->tenant_id,
+                        'user_id' => $user->getKey(),
+                        'role' => 'member',
+                        'status' => 'active',
+                        'created_at' => $timestamp,
+                        'updated_at' => $timestamp,
+                    ]);
+                }
 
                 if ($existingMembership) {
                     DB::table('workspace_user')
