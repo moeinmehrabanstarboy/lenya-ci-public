@@ -155,6 +155,23 @@ export default function WorkspaceMembers({
         setSelectedMemberIds([]);
     }, [workspace.id]);
 
+    useEffect(() => {
+        const availableIds = new Set(
+            members
+                .filter(
+                    (member) =>
+                        member.canBulkManage &&
+                        member.role !== 'owner' &&
+                        !member.isCurrentUser,
+                )
+                .map((member) => member.id),
+        );
+
+        setSelectedMemberIds((current) =>
+            current.filter((id) => availableIds.has(id)),
+        );
+    }, [members]);
+
     function toggleMemberSelection(id: number, selected: boolean) {
         setSelectedMemberIds((current) =>
             selected
