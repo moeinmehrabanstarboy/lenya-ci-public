@@ -5472,3 +5472,33 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
   - The mission remains incomplete.
 - Next action:
   - Continue auditing remaining high-impact settings and workspace forms against their exact server-side requests; add shared client validation only where the rules can be mirrored safely. Preserve the test/build phase for the end.
+
+
+---
+
+## UX continuation checkpoint — session revocation smart forms — 2026-12-21
+
+- Active branch: `development`.
+- Implementation HEAD before this checkpoint update: `76a981b0c9366b7f9841d6da178aeffb953c8947`.
+- Only implementation file changed in this slice: `resources/js/pages/settings/security.tsx`.
+- Delivered:
+  - Replaced the two remaining uncontrolled Inertia forms for ending one session and logging out all sessions with a shared `CurrentPasswordConfirmationForm` component.
+  - Both session operations now use `useForm` and `useSmartFormValidation` with a required current-password rule, blur feedback, pre-submit validation, accessible error association, and focus management.
+  - The existing DELETE endpoints and server-side `current_password` validation remain unchanged. This only improves client feedback; it does not validate the actual password or grant additional permissions.
+  - Password values are reset after success and server errors; the separate logout-all disabled state when there are no active sessions is preserved.
+  - Show/hide password labels remain localized through the shared PasswordInput labels.
+- Source checks after the update:
+  - Two instances of the shared session confirmation component are present.
+  - No old Inertia `Form` tags or import remain in the security screen.
+  - The screen uses two shared validation hooks: one for password update and one inside the reusable session confirmation component.
+  - Locale dictionary scan found no adjacent translation entries missing a comma.
+  - These are source inspections only, not test or compile results.
+- Branch safety:
+  - Development HEAD at review: `76a981b0c9366b7f9841d6da178aeffb953c8947`.
+  - GitHub comparison with `main`: merge base `0339f608ea3055254128e7008210a1311838a14d`; development is behind main by 3396 commits and ahead by 0 at this comparison point.
+  - No operations were performed on `main`; no PR, merge, rebase or branch deletion was performed.
+- Verification:
+  - No tests, type-check, lint, formatter, build, migrations, browser checks, security audit or CI were run. They remain deferred to the final consolidated phase.
+- Remaining:
+  - The complete UX mission and comprehensive privacy/accessibility/localization audit remain open.
+  - Continue checking other high-impact forms and security workflows; do not claim test success until the final phase.
