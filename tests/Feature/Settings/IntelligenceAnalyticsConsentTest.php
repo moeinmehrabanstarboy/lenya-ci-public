@@ -316,4 +316,26 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertSame($personalOwner->getKey(), $payload['personal_tenant_ownerships'][0]['personal_owner_id']);
     }
 
+
+    public function test_account_export_requires_recent_password_confirmation(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/settings/privacy/export')
+            ->assertRedirect();
+    }
+
+    public function test_disabled_account_cannot_export_account_data(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->get('/settings/privacy/export')
+            ->assertRedirect();
+    }
+
+
 }
