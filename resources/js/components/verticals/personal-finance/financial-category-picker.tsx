@@ -99,6 +99,18 @@ export const financialCategoryColors = [
     '#64748B',
 ];
 
+const colorKeys: Record<string, string> = {
+    '#0F766E': 'teal',
+    '#D97706': 'amber',
+    '#2563EB': 'blue',
+    '#E11D48': 'rose',
+    '#7C3AED': 'violet',
+    '#0891B2': 'cyan',
+    '#059669': 'green',
+    '#DB2777': 'pink',
+    '#64748B': 'slate',
+};
+
 export function FinancialCategoryPicker({
     categories,
     type,
@@ -153,7 +165,6 @@ export function FinancialCategoryPicker({
         },
         locale,
     );
-    const createNameErrorId = createFormId + '-name-error';
     const filtered = useMemo(
         () =>
             categories.filter(
@@ -238,7 +249,12 @@ export function FinancialCategoryPicker({
             <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">
                     {label ??
-                        (type === 'expense' ? 'دسته هزینه' : 'دسته درآمد')}
+                        translate(
+                            locale,
+                            type === 'expense'
+                                ? 'financialCategoryPicker.expense'
+                                : 'financialCategoryPicker.income',
+                        )}
                 </span>
                 {canCreate && createUrl && (
                     <Button
@@ -255,7 +271,12 @@ export function FinancialCategoryPicker({
                         }}
                     >
                         <Plus className="ml-1 size-4" />
-                        {showCreate ? 'بستن' : 'افزودن دسته'}
+                        {translate(
+                            locale,
+                            showCreate
+                                ? 'financialCategoryPicker.close'
+                                : 'financialCategoryPicker.add',
+                        )}
                     </Button>
                 )}
             </div>
@@ -309,12 +330,14 @@ export function FinancialCategoryPicker({
                             onClick={submitCreateCategory}
                             disabled={disabled || creating}
                         >
-                            {creating ? 'در حال ثبت…' : 'ثبت دسته'}
+                            {creating
+                                ? translate(locale, 'financialCategoryPicker.saving')
+                                : translate(locale, 'financialCategoryPicker.save')}
                         </Button>
                     </div>
                     <div className="space-y-2">
                         <span className="text-xs font-medium text-muted-foreground">
-                            انتخاب آیکون
+                            {translate(locale, 'financialCategoryPicker.chooseIcon')}
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                             {financialCategoryIconChoices.map(
@@ -323,7 +346,7 @@ export function FinancialCategoryPicker({
                                         key={iconName}
                                         type="button"
                                         disabled={disabled || creating}
-                                        aria-label={'آیکون ' + iconName}
+                                        aria-label={translate(locale, 'financialCategoryPicker.icon.' + iconName)}
                                         aria-pressed={
                                             newCategoryIcon === iconName
                                         }
@@ -345,7 +368,7 @@ export function FinancialCategoryPicker({
                     </div>
                     <div className="space-y-2">
                         <span className="text-xs font-medium text-muted-foreground">
-                            انتخاب رنگ
+                            {translate(locale, 'financialCategoryPicker.chooseColor')}
                         </span>
                         <div className="flex flex-wrap gap-2">
                             {financialCategoryColors.map((color) => (
@@ -353,7 +376,7 @@ export function FinancialCategoryPicker({
                                     key={color}
                                     type="button"
                                     disabled={disabled || creating}
-                                    aria-label={'رنگ ' + color}
+                                    aria-label={translate(locale, 'financialCategoryPicker.color.' + colorKeys[color])}
                                     aria-pressed={newCategoryColor === color}
                                     onClick={() => setNewCategoryColor(color)}
                                     className={
@@ -381,8 +404,8 @@ export function FinancialCategoryPicker({
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     className="pr-9"
-                    placeholder="جست‌وجو میان دسته‌ها…"
-                    aria-label="جست‌وجوی دسته‌بندی"
+                    placeholder={translate(locale, 'financialCategoryPicker.searchPlaceholder')}
+                    aria-label={translate(locale, 'financialCategoryPicker.search')}
                 />
             </div>
             {selected && (
@@ -443,7 +466,7 @@ export function FinancialCategoryPicker({
                 })}
                 {filtered.length === 0 && (
                     <p className="col-span-full rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
-                        دسته‌ای با این نام پیدا نشد.
+                        {translate(locale, 'financialCategoryPicker.empty')}
                     </p>
                 )}
             </div>
