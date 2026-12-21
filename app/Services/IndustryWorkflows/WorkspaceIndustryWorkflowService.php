@@ -453,7 +453,6 @@ final class WorkspaceIndustryWorkflowService
             $existing = IndustryWorkflowEvent::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('item_id', $lockedItem->getKey())
                 ->where('idempotency_key', $eventKey)
                 ->lockForUpdate()
                 ->first();
