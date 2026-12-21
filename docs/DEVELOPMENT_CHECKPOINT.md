@@ -5716,3 +5716,48 @@ Six tests were added for:
 - No user, Tenant, Workspace, Branch, membership or business data was modified.
 - No PR, merge, rebase, cherry-pick, release or branch deletion occurred.
 - `main` remains unchanged. Continue implementation only on `development`; do not integrate the divergent feature branch without explicit owner authorization.
+
+
+---
+
+## UX continuation checkpoint — privacy consent, feedback and destructive-form safeguards — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Development HEAD observed before this documentation write: `9ca28bfdd565956beb8547278458fae8616c329e`.
+- Previous Checkpoint commit observed through the Checkpoint file history: `7033237d6b1b176d194dedf7dcbce7a3ffd94068`.
+- Main/development comparison:
+  - Merge base: `0339f608ea3055254128e7008210a1311838a14d`.
+  - Comparison from that main checkpoint to `development` reports `ahead` by 3499 commits and `behind` by 0 at this review point.
+  - No write was sent to `main`. No merge, rebase, PR, cherry-pick or branch deletion was performed.
+- This checkpoint section records only the UX changes below. The wider development comparison includes other concurrently developed AI, tenancy, financial and authorization work; those unrelated changes are not attributed to this UX slice.
+- Files changed in this UX slice:
+  - `resources/js/lib/locale.ts`
+  - `resources/js/pages/settings/privacy.tsx`
+  - `resources/js/pages/settings/feedback.tsx`
+  - `resources/js/components/delete-user.tsx`
+  - `resources/js/components/password-input.tsx`
+  - `resources/js/pages/settings/profile.tsx`
+- Delivered:
+  - Privacy consent actions now share a single busy guard, preventing enable/disable requests from being submitted concurrently. Success and failure results are announced with appropriate live-region roles.
+  - The privacy export action now programmatically associates its description, scope exclusions and re-authentication explanation with the action control.
+  - Added the privacy consent and export re-authentication messages in all five supported locales (fa/en/zh/fr/ru).
+  - The existing account export route remains protected by `RequirePassword` and a request throttle. The controller continues to stream a private, `no-store` JSON export and excludes shared operational/financial data, private AI conversations and authentication/recovery secrets.
+  - Product feedback now uses `useSmartFormValidation` for the required 1–5 integer rating and category. Invalid controls receive focus, field errors are associated accessibly, server errors remain visible, and successful submission resets the form.
+  - Account deletion retains its existing confirmation dialog, eligibility guard and server-side current-password verification. The password entry now uses the shared validator, a controlled dialog, duplicate-submit protection, accessible error display and password clearing after server rejection or dialog close. The `DELETE /settings/profile` endpoint and server rules were not changed.
+  - `PasswordInput` now obtains default show/hide labels from the active locale, while still permitting explicit caller overrides. This also localizes password visibility controls on consumers that do not pass explicit labels.
+  - Profile update clears the current-password confirmation field and returns focus to it when the server rejects that confirmation; other form values remain available for correction.
+- Source verification performed:
+  - Re-read the updated privacy, feedback, delete-user, password-input and profile files from GitHub.
+  - Confirmed consent busy-state wiring and localized feedback; feedback validator and existing POST route; account-delete dialog, shared validator and existing DELETE route; locale-aware PasswordInput defaults; and current-password reset on rejected profile confirmation.
+  - Confirmed the existing privacy export route still uses `RequirePassword` plus throttling, and the export controller returns `Cache-Control: no-store, private`.
+  - These are source inspection checks only; no compilation or runtime behavior is claimed.
+- Test/build status:
+  - No PHPUnit, Vitest/Jest, type-check, lint, formatter, production build, migration, browser interaction, accessibility scan, security audit or CI command was run during this UX slice.
+  - All tests remain deferred to the final consolidated phase as requested.
+- Remaining work:
+  - Complete the full five-locale review of auth screens and the broader product, not just settings controls.
+  - Continue migrating remaining eligible forms to shared validation with exact server-rule parity.
+  - Continue the still-open accessibility, adaptive experience, navigation/search, collaboration, analytics and performance tasks from the comprehensive UX mission.
+  - The comprehensive UX mission is not complete and this branch is not ready for final acceptance.
+- Next action: audit remaining major business and authentication forms for untranslated fixed copy, missing labels and required client validation, without changing existing endpoints or server authorization rules. Keep the full test/build pass for the final stage.
