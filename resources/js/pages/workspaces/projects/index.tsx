@@ -35,6 +35,7 @@ import {
 import { formatPersianDate } from '@/lib/persian-calendar';
 import { normalizeLocale } from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Party = { id: number; name: string; type: string };
 type Branch = { id: number; name: string; code: string };
@@ -412,6 +413,7 @@ export default function ProjectsIndex() {
         form.post(base, {
             preserveScroll: true,
             onSuccess: () => {
+                recordPlatformFeatureUse('projects', 'projects.project.create');
                 form.reset(
                     'title',
                     'branch_id',
