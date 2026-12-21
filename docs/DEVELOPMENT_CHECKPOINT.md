@@ -5744,3 +5744,10 @@ Continue a focused authorization review of the remaining Workspace data, financi
 - On `feature/lenya-identity-access-governance`, `LeaveWorkspace` now locks and checks the persisted account state and requires an active Tenant membership before deactivating Workspace/Branch membership. Historical rows are retained.
 - Added direct-service regression cases for disabled accounts and suspended Tenant members; tests remain unexecuted until the final validation stage.
 - No changes to `development` or `main`; no rebase, merge, cherry-pick, or PR merge. See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` for branch-specific commit and continuation detail.
+
+
+## Identity governance parallel-branch reference — 2026-12-21 (latest refresh)
+
+- Latest observed `development`: `914bd083fa761b0b3a73cd7e221ea5b4e1c49d7f`; `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Identity branch comparison: 309 commits ahead / 171 behind, diverged at merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase/merge/cherry-pick or changes to development/main; continue only on the dedicated branch.
+- Current continuation includes Workspace restore and leave service-level account/Tenant guards with unexecuted regression tests. Detailed commit list and next action are in `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
