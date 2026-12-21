@@ -1,0 +1,210 @@
+<?php
+
+namespace Tests\Feature\Integrations;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Integrations\WorkspaceIntegrationHealthService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+final class WorkspaceIntegrationHealthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_workspace_integration_health_reports_queue_and_configuration_without_secrets(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Integration health scope');
+        config([
+            'services.api_webhooks.allowed_hosts' => ['hooks.partner.example'],
+            'services.sms.enabled' => true,
+            'services.sms.provider' => 'generic_http',
+            'services.sms.api_url' => 'https://sms.partner.example/v1/send',
+            'services.sms.allowed_hosts' => ['sms.partner.example'],
+            'services.sms.api_key' => 'test-only-fake-api-key',
+            'services.sms.sender_id' => 'LENYA-TEST',
+            'mail.default' => 'log',
+        ]);
+
+        DB::table('sms_workspace_settings')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sender_id' => 'LENYA-TEST',
+            'enabled' => true,
+            'transactional_enabled' => true,
+            'marketing_enabled' => false,
+            'daily_message_limit' => 40,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $endpointId = (int) DB::table('api_webhook_endpoints')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'Health test endpoint',
+            'url' => 'https://hooks.partner.example/events',
+            'signing_secret_encrypted' => Crypt::encryptString('never-expose-this-signing-secret'),
+            'events' => json_encode(['sale.posted'], JSON_THROW_ON_ERROR),
+            'is_active' => true,
+            'max_attempts' => 6,
+            'timeout_seconds' => 10,
+            'last_success_at' => now()->subMinutes(5),
+            'created_by' => $owner->getKey(),
+            'created_at' => now()->subDay(),
+            'updated_at' => now(),
+        ]);
+
+        $baseDelivery = [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'payload' => json_encode(['event' => 'sale.posted'], JSON_THROW_ON_ERROR),
+            'attempts' => 1,
+            'manual_retry_count' => 0,
+            'created_at' => now()->subMinutes(30),
+            'updated_at' => now()->subMinutes(30),
+        ];
+
+        DB::table('api_webhook_deliveries')->insert([
+            ...$baseDelivery,
+            'idempotency_key' => 'health-webhook-queued-0001',
+            'status' => 'queued',
+            'next_attempt_at' => now(),
+        ]);
+        DB::table('api_webhook_deliveries')->insert([
+            ...$baseDelivery,
+            'idempotency_key' => 'health-webhook-sending-0001',
+            'status' => 'sending',
+            'sending_at' => now()->subMinutes(20),
+        ]);
+        DB::table('api_webhook_deliveries')->insert([
+            ...$baseDelivery,
+            'idempotency_key' => 'health-webhook-retry-0001',
+            'status' => 'retrying',
+            'next_attempt_at' => now()->subMinute(),
+        ]);
+
+        $baseSms = [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'party_id' => null,
+            'category' => 'transactional',
+            'recipient_phone_encrypted' => Crypt::encryptString('+989120000000'),
+            'body_encrypted' => Crypt::encryptString('health message body'),
+            'attempts' => 1,
+            'created_by' => $owner->getKey(),
+            'created_at' => now()->subMinutes(90),
+            'updated_at' => now()->subMinutes(90),
+        ];
+
+        DB::table('sms_messages')->insert([
+            ...$baseSms,
+            'idempotency_key' => 'health-sms-queued-0001',
+            'status' => 'queued',
+        ]);
+        DB::table('sms_messages')->insert([
+            ...$baseSms,
+            'idempotency_key' => 'health-sms-sending-0001',
+            'status' => 'sending',
+            'sending_at' => now()->subMinutes(20),
+        ]);
+        DB::table('sms_messages')->insert([
+            ...$baseSms,
+            'idempotency_key' => 'health-sms-retrying-0001',
+            'status' => 'retrying',
+        ]);
+
+        $health = app(WorkspaceIntegrationHealthService::class)->dashboard(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+
+        $this->assertSame(1, $health['webhooks']['endpoint_count']);
+        $this->assertSame(1, $health['webhooks']['active_endpoints']);
+        $this->assertTrue($health['webhooks']['delivery_verified']);
+        $this->assertSame(3, $health['webhooks']['deliveries_30d']);
+        $this->assertSame(1, $health['webhooks']['queue']['stale_queued']);
+        $this->assertSame(1, $health['webhooks']['queue']['stale_sending']);
+        $this->assertSame(1, $health['webhooks']['queue']['retry_due']);
+
+        $this->assertTrue($health['sms']['environment_enabled']);
+        $this->assertTrue($health['sms']['environment_configured']);
+        $this->assertTrue($health['sms']['workspace_enabled']);
+        $this->assertSame(3, $health['sms']['messages_30d']);
+        $this->assertSame(1, $health['sms']['queue']['stale_queued']);
+        $this->assertSame(1, $health['sms']['queue']['stale_sending']);
+        $this->assertSame(1, $health['sms']['queue']['stale_retrying']);
+
+        $this->assertFalse($health['email']['configuration_present']);
+        $this->assertFalse($health['email']['delivery_verified']);
+        $this->assertSame('non_delivery_transport', $health['email']['status']);
+        $this->assertTrue($health['recovery']['scheduler_declared']);
+        $this->assertFalse($health['recovery']['runtime_verified']);
+
+        $this->assertArrayNotHasKey('api_key', $health['sms']);
+        $this->assertArrayNotHasKey('url', $health['webhooks']);
+        $this->assertArrayNotHasKey('endpoint_url', $health['webhooks']);
+        $this->assertArrayNotHasKey('signing_secret', $health['webhooks']);
+        $this->assertArrayNotHasKey('recipient_phone', $health['sms']);
+        $this->assertArrayNotHasKey('body', $health['sms']);
+    }
+
+    public function test_workspace_health_counts_do_not_include_other_workspaces_or_tenants(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('First health workspace');
+        [$otherOwner, $otherTenant, $otherWorkspace] = $this->business('Second health workspace');
+
+        DB::table('api_webhook_endpoints')->insert([
+            'tenant_id' => $otherTenant->getKey(),
+            'workspace_id' => $otherWorkspace->getKey(),
+            'name' => 'Other workspace endpoint',
+            'url' => 'https://hooks.other.example/events',
+            'signing_secret_encrypted' => Crypt::encryptString('other-workspace-secret'),
+            'events' => json_encode(['sale.posted'], JSON_THROW_ON_ERROR),
+            'is_active' => true,
+            'max_attempts' => 6,
+            'timeout_seconds' => 10,
+            'created_by' => $otherOwner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $health = app(WorkspaceIntegrationHealthService::class)->dashboard(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+
+        $this->assertSame(0, $health['webhooks']['endpoint_count']);
+        $this->assertSame(0, $health['webhooks']['active_endpoints']);
+        $this->assertSame(0, $health['webhooks']['deliveries_30d']);
+    }
+
+    /**
+     * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace}
+     */
+    private function business(string $name): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => $name],
+            ['name' => $name.' organization', 'business_type' => 'retail'],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+
+        return [$owner, $tenant, $workspace];
+    }
+}
