@@ -5385,3 +5385,41 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Continue checking telemetry catalog alignment and consent behavior, recording actions only after successful mutations.
 - Perform the final test/type-check/lint/build pass together at the end and record actual outcomes.
 - Preserve `main`; no merge is authorized.
+
+
+---
+
+## UX continuation checkpoint — localized branch management smart forms — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `development`.
+- Development HEAD immediately before this slice: `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Latest implementation HEAD before this checkpoint append: `fe809bb5c68d47ee54b68fa15c568a8697bd03f8`.
+- Files changed:
+  - `resources/js/lib/locale.ts`
+  - `resources/js/pages/workspaces/branches/index.tsx`
+- Implementation commits:
+  - `81142eaa4e726df7662450e65460150959b994d5` — add branch field labels and form summary message in fa/en/zh/fr/ru.
+  - `3a21c813ca2b23dc5c394d499383272df12d9db6` — integrate the shared smart-form validator into branch create/edit.
+  - `c3632021d969018f35ce85ccb735b27827e1ef69` — localize the address label and clear stale server-side errors when a field changes.
+  - `fe809bb5c68d47ee54b68fa15c568a8697bd03f8` — let the localized validator own client feedback and show the summary for client-side errors.
+- Delivered:
+  - Branch creation and editing now use `useSmartFormValidation`.
+  - Client rules mirror the server rules in `StoreBranchController` and `UpdateBranchController`: required name (150 chars), optional phone (30), valid optional email (150), optional two-character country code, province/city (100), address (1000), and postal code (20).
+  - Field validation runs on blur; edits clear stale client and server errors; server errors take display priority.
+  - Submit prevents invalid requests, displays localized summary feedback, and moves focus to the first invalid control.
+  - Browser-native validation is disabled for this form only, while semantic `required` attributes and authoritative server validation remain intact.
+  - Branch field labels and the validation summary have entries in all five supported locales. Email uses LTR input direction while other fields follow the active locale direction.
+- Verification:
+  - Post-write GitHub source read confirms the hook, rules, all five translations, address validation, error clearing, focus handling, and `noValidate` wiring.
+  - No tests, type-check, formatter, lint, build, migrations, browser checks, security audit, or CI were run. They remain deferred to the final phase as requested.
+  - No test or build success is claimed.
+- Known remaining scope:
+  - The wider branch-management page still contains legacy Persian copy outside the form labels and this validation summary; complete page localization is not claimed.
+  - Draft recovery/autosave and the rest of product-wide Smart Forms adoption remain open.
+  - The overall mission remains incomplete; the broad status matrix in the previous UX snapshot is not a substitute for final acceptance.
+- Branch safety:
+  - All implementation commits in this slice target `development`.
+  - `main` was observed at `0339f608ea3055254128e7008210a1311838a14d` via the comparison merge base and was not modified.
+  - No PR, merge, rebase, or branch deletion was performed.
+- Next action: continue auditing high-value forms and integrate the existing shared validator only where its constraints exactly match the authoritative server rules; keep all tests and experiments for the final phase.
