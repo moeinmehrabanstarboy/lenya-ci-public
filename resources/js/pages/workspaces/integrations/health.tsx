@@ -1,0 +1,352 @@
+import { Head, Link } from '@inertiajs/react';
+import {
+    Activity,
+    AlertTriangle,
+    ArrowLeft,
+    CheckCircle2,
+    Clock3,
+    Mail,
+    MessageSquare,
+    RefreshCw,
+    Webhook,
+} from 'lucide-react';
+
+type StatusCount = { status: string; count: number };
+type QueueHealth = Record<string, number>;
+type Props = {
+    workspace: { id: number; name: string };
+    webhooks: {
+        allowed_hosts_configured: boolean;
+        allowed_hosts_count: number;
+        endpoint_count: number;
+        active_endpoints: number;
+        inactive_endpoints: number;
+        last_success_at: string | null;
+        deliveries_30d: number;
+        by_status: StatusCount[];
+        queue: QueueHealth;
+        delivery_verified: boolean;
+    };
+    sms: {
+        environment_enabled: boolean;
+        provider: string;
+        environment_configured: boolean;
+        configuration_issue: string | null;
+        workspace_enabled: boolean;
+        transactional_enabled: boolean;
+        marketing_enabled: boolean;
+        sender_configured: boolean;
+        daily_message_limit: number;
+        messages_30d: number;
+        by_status: StatusCount[];
+        queue: QueueHealth;
+        delivery_verified: boolean;
+    };
+    email: {
+        mailer: string;
+        transport: string;
+        configuration_present: boolean;
+        from_address_configured: boolean;
+        development_transport: boolean;
+        delivery_verified: boolean;
+        status: string;
+    };
+    recovery: {
+        command: string;
+        scheduler_declared: boolean;
+        declared_cadence: string;
+        runtime_verified: boolean;
+        note: string;
+    };
+};
+
+const statusLabels: Record<string, string> = {
+    queued: 'در صف',
+    sending: 'در حال ارسال',
+    retrying: 'در انتظار تلاش مجدد',
+    delivered: 'تحویل‌شده',
+    sent: 'پذیرفته‌شده توسط Provider',
+    failed: 'ناموفق',
+    other: 'سایر',
+};
+
+const smsIssueLabels: Record<string, string> = {
+    provider_disabled: 'ارسال پیامک در Environment غیرفعال است.',
+    api_key_missing: 'کلید API پیامک در Environment تنظیم نشده است.',
+    https_host_not_allowlisted: 'نشانی Provider باید HTTPS باشد و میزبان دقیق آن در SMS_ALLOWED_HOSTS قرار گیرد.',
+    provider_adapter_not_registered: 'Adapter مربوط به Provider انتخاب‌شده ثبت نشده است.',
+};
+
+function Status({ ok, good = 'پیکربندی موجود', bad = 'نیازمند بررسی' }: {
+    ok: boolean;
+    good?: string;
+    bad?: string;
+}) {
+    return (
+        <span className={'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ' + (
+            ok
+                ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300'
+                : 'border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-300'
+        )}>
+            {ok ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
+            {ok ? good : bad}
+        </span>
+    );
+}
+
+function Metric({ label, value, note }: { label: string; value: string | number; note?: string }) {
+    return (
+        <div className="min-w-0 rounded-lg border bg-background p-3">
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
+            {note ? <p className="mt-1 text-xs text-muted-foreground">{note}</p> : null}
+        </div>
+    );
+}
+
+function StatusRows({ rows }: { rows: StatusCount[] }) {
+    return (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {rows.map((row) => (
+                <Metric
+                    key={row.status}
+                    label={statusLabels[row.status] ?? row.status}
+                    value={row.count.toLocaleString('fa-IR')}
+                />
+            ))}
+        </div>
+    );
+}
+
+function QueueWarnings({ title, queue, keys }: {
+    title: string;
+    queue: QueueHealth;
+    keys: { key: string; label: string }[];
+}) {
+    const items = keys.map((item) => ({ ...item, count: Number(queue[item.key] ?? 0) }));
+    return (
+        <div className="space-y-2">
+            <h3 className="text-sm font-medium">{title}</h3>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {items.map((item) => (
+                    <Metric
+                        key={item.key}
+                        label={item.label}
+                        value={item.count.toLocaleString('fa-IR')}
+                        note={item.count > 0 ? 'نیازمند پایش Worker یا صف' : 'مورد معطل‌شده‌ای شناسایی نشد'}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function dateLabel(value: string | null): string {
+    if (!value) return 'هنوز تحویل موفقی ثبت نشده است.';
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime())
+        ? value
+        : parsed.toLocaleString('fa-IR');
+}
+
+export default function IntegrationHealth({ workspace, webhooks, sms, email, recovery }: Props) {
+    const webhookWarnings =
+        Number(webhooks.queue.retry_due ?? 0) +
+        Number(webhooks.queue.stale_queued ?? 0) +
+        Number(webhooks.queue.stale_sending ?? 0);
+    const smsWarnings =
+        Number(sms.queue.stale_queued ?? 0) +
+        Number(sms.queue.stale_sending ?? 0) +
+        Number(sms.queue.stale_retrying ?? 0);
+
+    return (
+        <>
+            <Head title={'سلامت یکپارچگی‌ها ـ ' + workspace.name} />
+            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+                <header className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <p className="text-sm text-muted-foreground">{workspace.name}</p>
+                        <h1 className="mt-1 text-2xl font-bold">سلامت یکپارچگی‌ها</h1>
+                        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+                            وضعیت پیکربندی و سلامت صف‌های Webhook، پیامک و ایمیل. این گزارش هیچ کلید، Secret، نشانی مقصد یا محتوای پیام را نمایش نمی‌دهد.
+                        </p>
+                    </div>
+                    <Link
+                        href={'/workspaces/' + workspace.id + '/webhooks'}
+                        className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                    >
+                        مدیریت Webhookها
+                        <ArrowLeft className="size-4" />
+                    </Link>
+                </header>
+
+                <section className="grid gap-3 md:grid-cols-3">
+                    <article className="rounded-xl border p-4">
+                        <div className="flex items-center gap-2 font-semibold">
+                            <Webhook className="size-5" />
+                            Webhook
+                        </div>
+                        <div className="mt-3 space-y-2">
+                            <Status
+                                ok={webhooks.allowed_hosts_configured}
+                                good="میزبان‌های مجاز تنظیم شده‌اند"
+                                bad="فهرست میزبان‌های مجاز خالی است"
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                {webhooks.allowed_hosts_count.toLocaleString('fa-IR')} میزبان مجاز در Environment
+                            </p>
+                            <p className="text-sm">
+                                {webhooks.active_endpoints.toLocaleString('fa-IR')} از {webhooks.endpoint_count.toLocaleString('fa-IR')} Endpoint فعال است.
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                آخرین تحویل موفق: {dateLabel(webhooks.last_success_at)}
+                            </p>
+                            <Status
+                                ok={webhooks.delivery_verified}
+                                good="حداقل یک تحویل موفق ثبت شده"
+                                bad="هنوز تحویل موفقی ثبت نشده"
+                            />
+                        </div>
+                    </article>
+
+                    <article className="rounded-xl border p-4">
+                        <div className="flex items-center gap-2 font-semibold">
+                            <MessageSquare className="size-5" />
+                            پیامک
+                        </div>
+                        <div className="mt-3 space-y-2">
+                            <Status
+                                ok={sms.environment_configured}
+                                good="پیکربندی Environment کامل است"
+                                bad="پیکربندی Provider کامل نیست"
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Provider: {sms.provider} · محیط: {sms.environment_enabled ? 'فعال' : 'غیرفعال'}
+                            </p>
+                            <p className="text-sm">
+                                Workspace: {sms.workspace_enabled ? 'فعال' : 'غیرفعال'} · تراکنشی: {sms.transactional_enabled ? 'فعال' : 'غیرفعال'} · بازاریابی: {sms.marketing_enabled ? 'فعال' : 'غیرفعال'}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                {smsIssueLabels[sms.configuration_issue ?? ''] ?? (sms.environment_configured ? 'اطلاعات پیکربندی وجود دارد؛ اتصال واقعی آزمایش نشده است.' : 'تنظیمات Provider را بررسی کنید.')}
+                            </p>
+                            <Status
+                                ok={sms.delivery_verified}
+                                good="اتصال واقعی تأیید شده"
+                                bad="اتصال واقعی به Provider آزمایش نشده"
+                            />
+                        </div>
+                    </article>
+
+                    <article className="rounded-xl border p-4">
+                        <div className="flex items-center gap-2 font-semibold">
+                            <Mail className="size-5" />
+                            ایمیل
+                        </div>
+                        <div className="mt-3 space-y-2">
+                            <p className="text-sm">Mailer: {email.mailer} · Transport: {email.transport}</p>
+                            <Status
+                                ok={email.configuration_present}
+                                good="تنظیمات Environment موجود است"
+                                bad={email.development_transport ? 'Transport توسعه‌ای؛ ارسال واقعی انجام نمی‌شود' : 'تنظیمات ناقص است'}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                آدرس فرستنده: {email.from_address_configured ? 'تنظیم شده' : 'تنظیم نشده'}
+                            </p>
+                            <Status
+                                ok={email.delivery_verified}
+                                good="ارسال واقعی آزمایش شده"
+                                bad="ارسال واقعی آزمایش نشده"
+                            />
+                        </div>
+                    </article>
+                </section>
+
+                <section className="space-y-3 rounded-xl border p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 font-semibold">
+                            <Activity className="size-5" />
+                            تحویل‌های اخیر Webhook
+                        </div>
+                        <span className="text-xs text-muted-foreground">۳۰ روز اخیر · {webhooks.deliveries_30d.toLocaleString('fa-IR')} تحویل</span>
+                    </div>
+                    <StatusRows rows={webhooks.by_status} />
+                    <QueueWarnings
+                        title="صف و بازیابی"
+                        queue={webhooks.queue}
+                        keys={[
+                            { key: 'queued', label: 'در صف' },
+                            { key: 'retrying', label: 'در انتظار تلاش مجدد' },
+                            { key: 'retry_due', label: 'تلاش مجدد سررسیدشده' },
+                            { key: 'stale_queued', label: 'صف قدیمی‌تر از ۱۵ دقیقه' },
+                            { key: 'stale_sending', label: 'ارسال متوقف‌شده بیش از ۱۵ دقیقه' },
+                        ]}
+                    />
+                    {webhookWarnings > 0 ? (
+                        <p className="text-sm text-amber-700 dark:text-amber-300">
+                            بخشی از تحویل‌ها نیازمند بررسی صف یا Worker است.
+                        </p>
+                    ) : null}
+                </section>
+
+                <section className="space-y-3 rounded-xl border p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 font-semibold">
+                            <MessageSquare className="size-5" />
+                            وضعیت ارسال پیامک
+                        </div>
+                        <span className="text-xs text-muted-foreground">۳۰ روز اخیر · {sms.messages_30d.toLocaleString('fa-IR')} پیام</span>
+                    </div>
+                    <StatusRows rows={sms.by_status} />
+                    <QueueWarnings
+                        title="صف و بازیابی"
+                        queue={sms.queue}
+                        keys={[
+                            { key: 'queued', label: 'در صف' },
+                            { key: 'sending', label: 'در حال ارسال' },
+                            { key: 'retrying', label: 'در تلاش مجدد' },
+                            { key: 'stale_queued', label: 'صف قدیمی‌تر از ۱۵ دقیقه' },
+                            { key: 'stale_sending', label: 'ارسال متوقف‌شده بیش از ۱۵ دقیقه' },
+                            { key: 'stale_retrying', label: 'تلاش مجدد قدیمی‌تر از ۸۰ دقیقه' },
+                        ]}
+                    />
+                    {smsWarnings > 0 ? (
+                        <p className="text-sm text-amber-700 dark:text-amber-300">
+                            پیام‌های معطل‌شده مشاهده شده‌اند؛ صف و Worker را بررسی کنید.
+                        </p>
+                    ) : null}
+                </section>
+
+                <section className="rounded-xl border p-4">
+                    <div className="flex items-center gap-2 font-semibold">
+                        <RefreshCw className="size-5" />
+                        بازیابی خودکار تحویل‌ها
+                    </div>
+                    <div className="mt-3 grid gap-3 md:grid-cols-3">
+                        <Metric
+                            label="فرمان بازیابی"
+                            value={recovery.command}
+                            note="برای SMS، Webhook و Import"
+                        />
+                        <Metric
+                            label="بازه تعریف‌شده"
+                            value="هر ۱۵ دقیقه"
+                            note={recovery.scheduler_declared ? 'در Laravel Scheduler ثبت شده است.' : 'زمان‌بندی ثبت نشده است.'}
+                        />
+                        <Metric
+                            label="وضعیت اجرای زنده"
+                            value="قابل تأیید نیست"
+                            note="فعال‌بودن Scheduler و Queue Worker باید در محیط اجرا بررسی شود."
+                        />
+                    </div>
+                    <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
+                        <Clock3 className="mt-0.5 size-4 shrink-0" />
+                        {recovery.note}
+                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                        گزارش صف بر اساس رکوردهای ذخیره‌شده محاسبه می‌شود؛ دسترسی به وضعیت پردازشگر Queue یا اتصال واقعی Provider از این صفحه وجود ندارد.
+                    </p>
+                </section>
+            </main>
+        </>
+    );
+}
