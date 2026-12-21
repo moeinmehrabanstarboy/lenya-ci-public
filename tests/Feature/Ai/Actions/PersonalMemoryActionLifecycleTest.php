@@ -305,4 +305,32 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
 
         return app(ActionsContextFactory::class)->fromRequest($request, $publicId);
     }
+
+    public function test_private_memory_provider_rechecks_persisted_account_state_before_direct_tool_actions(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createPrivateOwnerContext();
+        $provider = app(PersonalMemoryActionToolProvider::class);
+        $context = [
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'personal_memory_private_action' => true,
+        ];
+
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($workspace);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+        $provider->preview('personal.memory.create', [
+            'title' => 'Private note',
+            'content' => 'Must not be created after disable.',
+            'consent' => true,
+        ], $context);
+    }
+
+
 }
