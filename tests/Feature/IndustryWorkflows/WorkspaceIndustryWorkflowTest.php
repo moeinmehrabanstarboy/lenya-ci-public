@@ -5596,6 +5596,27 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertArrayHasKey('appointment_type', $medicalFields);
         $this->assertArrayNotHasKey('patient_reference', $medicalFields);
         $this->assertArrayNotHasKey('practitioner', $medicalFields);
+
+        foreach ([
+            ['sports_facility', 'membership'],
+            ['sports_facility', 'facility_booking'],
+            ['medical_practice', 'appointment'],
+            ['bakery_grains', 'production_batch'],
+            ['distribution', 'delivery_run'],
+            ['distribution', 'delivery_stop'],
+            ['recycling', 'material_lot'],
+            ['insurance_agency', 'policy_record'],
+            ['insurance_agency', 'claim_case'],
+            ['property_agency', 'property_listing'],
+            ['wood_mdf', 'production_job'],
+            ['stone_processing', 'stone_job'],
+            ['currency_exchange', 'exchange_service_case'],
+        ] as [$domain, $recordType]) {
+            $this->assertNotEmpty(
+                IndustryWorkflowCatalog::reportExportFields($domain, $recordType),
+                'Expected a valid reviewed report field list for '.$domain.'/'.$recordType,
+            );
+        }
     }
 
     private function industryWorkspace(string $profileId): array
