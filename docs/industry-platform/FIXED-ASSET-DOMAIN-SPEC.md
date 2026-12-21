@@ -1,7 +1,7 @@
 # Fixed Asset Management — Domain Specification
 
 **Mission:** Lenya Industry Pack Platform  
-**Status:** Approved for implementation planning. Depreciation and disposal journal formulas are intentionally not approved by this specification.  
+**Status:** Operational V1 register and physical stocktake implementation are available. Depreciation and disposal journal formulas remain intentionally unapproved by this specification.  
 **Source baseline:** Spad fixed-assets product page, refreshed 2026-12-19.  
 **Primary source:** https://spad.ir/product/نرم-افزار-دارایی-ثابت-اموال/
 
@@ -138,14 +138,37 @@ Do not add an independent design system or copy the Spad UI.
 
 ## 7. API and route contract
 
-Proposed route names:
+Implemented finance-contribution route names:
 - `workspaces.fixed-assets.index`
 - `workspaces.fixed-assets.store`
 - `workspaces.fixed-assets.update`
 - `workspaces.fixed-assets.transfer`
 - `workspaces.fixed-assets.transition`
+- `workspaces.fixed-assets.verify`
+- `workspaces.fixed-assets.stocktakes.index`
+- `workspaces.fixed-assets.stocktakes.store`
+- `workspaces.fixed-assets.stocktakes.export`
+- `workspaces.fixed-assets.stocktakes.show`
+- `workspaces.fixed-assets.stocktakes.items.update`
+- `workspaces.fixed-assets.stocktakes.items.resolution`
+- `workspaces.fixed-assets.stocktakes.complete`
+- `workspaces.fixed-assets.stocktakes.cancel`
 
 All mutations should use throttles and server-side authorization. Routes are part of the finance Industry Pack contribution only for profiles whose trusted manifest includes the finance module.
+
+## 7.1. Physical stocktake implementation routes
+
+The operational stocktake route set is part of the finance contribution and shares the same finance authorization boundary as the register:
+
+- `GET /fixed-assets/stocktakes`: branch-scoped session index.
+- `POST /fixed-assets/stocktakes`: snapshot the active branch register for a stocktake session.
+- `GET /fixed-assets/stocktakes/{stocktake}`: show immutable snapshot and current counts.
+- `PATCH /fixed-assets/stocktakes/{stocktake}/items/{item}`: record a count result with revision/idempotency.
+- `PATCH /fixed-assets/stocktakes/{stocktake}/items/{item}/resolution`: separately authorize and record a discrepancy resolution with evidence.
+- `POST /fixed-assets/stocktakes/{stocktake}/complete` / `cancel`: close or cancel without deleting history.
+- `GET /fixed-assets/stocktakes/{stocktake}/export.csv`: private/no-store reconciliation export; financial carrying values and customer data are excluded.
+
+The session cannot complete while any item is uncounted or any open discrepancy remains. A missing or damaged observation never creates an automatic write-off, disposal or journal.
 
 ## 8. Acceptance matrix
 

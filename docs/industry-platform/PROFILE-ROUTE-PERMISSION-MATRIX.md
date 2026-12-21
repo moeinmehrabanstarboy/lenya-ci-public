@@ -170,9 +170,9 @@ Counts are unique identifiers from the server-owned module contribution catalogu
 ### `finance`
 
 - Navigation (1): `business-finance`
-- Routes (13): `workspaces.financial-accounts.index`, `workspaces.financial-reports.index`, `workspaces.budgets.index`, `workspaces.ledger.index`, `workspaces.cheques.index`, `workspaces.tax-invoices.index`, `workspaces.financial-analytics.index`, `workspaces.fixed-assets.index`, `workspaces.fixed-assets.store`, `workspaces.fixed-assets.update`, `workspaces.fixed-assets.transfer`, `workspaces.fixed-assets.transition`, `workspaces.cheques.aging`
+- Routes (22): `workspaces.financial-accounts.index`, `workspaces.financial-reports.index`, `workspaces.budgets.index`, `workspaces.ledger.index`, `workspaces.cheques.index`, `workspaces.tax-invoices.index`, `workspaces.financial-analytics.index`, `workspaces.fixed-assets.index`, `workspaces.fixed-assets.store`, `workspaces.fixed-assets.update`, `workspaces.fixed-assets.transfer`, `workspaces.fixed-assets.transition`, `workspaces.fixed-assets.verify`, `workspaces.fixed-assets.stocktakes.index`, `workspaces.fixed-assets.stocktakes.store`, `workspaces.fixed-assets.stocktakes.export`, `workspaces.fixed-assets.stocktakes.show`, `workspaces.fixed-assets.stocktakes.items.update`, `workspaces.fixed-assets.stocktakes.items.resolution`, `workspaces.fixed-assets.stocktakes.complete`, `workspaces.fixed-assets.stocktakes.cancel`, `workspaces.cheques.aging`
 - Permissions (6): `finance.view`, `finance.manage`, `cheques.view`, `cheques.manage`, `tax_invoices.view`, `tax_invoices.manage`
-- Reports (3): `workspaces.financial-reports.index`, `workspaces.financial-analytics.index`, `workspaces.cheques.aging`
+- Reports (4): `workspaces.financial-reports.index`, `workspaces.financial-analytics.index`, `workspaces.cheques.aging`, `workspaces.fixed-assets.stocktakes.export`
 
 ### `gaming`
 
@@ -247,9 +247,9 @@ Counts are unique identifiers from the server-owned module contribution catalogu
 ### `rental`
 
 - Navigation (1): `rental`
-- Routes (14): `workspaces.rental.entry`, `workspaces.rental.show`, `workspaces.rental.assets`, `workspaces.rental.bookings`, `workspaces.rental.contracts`, `workspaces.rental.assets.store`, `workspaces.rental.assets.update`, `workspaces.rental.assets.status`, `workspaces.rental.bookings.store`, `workspaces.rental.bookings.cancel`, `workspaces.rental.bookings.handover`, `workspaces.rental.contracts.return`, `workspaces.rental.contracts.deposit-refunds`, `workspaces.rental.contracts.payments`
+- Routes (24): `workspaces.rental.entry`, `workspaces.rental.show`, `workspaces.rental.assets`, `workspaces.rental.bookings`, `workspaces.rental.calendar`, `workspaces.rental.contracts`, `workspaces.rental.maintenance`, `workspaces.rental.reports.contracts.export`, `workspaces.rental.reports.utilization.export`, `workspaces.rental.reports.maintenance.export`, `workspaces.rental.contracts.print`, `workspaces.rental.maintenance.store`, `workspaces.rental.maintenance.update`, `workspaces.rental.maintenance.status`, `workspaces.rental.assets.store`, `workspaces.rental.assets.update`, `workspaces.rental.assets.status`, `workspaces.rental.assets.transfer`, `workspaces.rental.bookings.store`, `workspaces.rental.bookings.cancel`, `workspaces.rental.bookings.handover`, `workspaces.rental.contracts.return`, `workspaces.rental.contracts.deposit-refunds`, `workspaces.rental.contracts.payments`
 - Permissions (2): `rental.view`, `rental.manage`
-- Reports (0): none
+- Reports (3): `workspaces.rental.reports.contracts.export`, `workspaces.rental.reports.utilization.export`, `workspaces.rental.reports.maintenance.export`
 
 ### `reports`
 

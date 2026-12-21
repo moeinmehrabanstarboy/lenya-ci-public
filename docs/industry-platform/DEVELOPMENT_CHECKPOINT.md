@@ -1581,3 +1581,16 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No test suite, formatter, static analysis, frontend build, migration rollback/reapply, MySQL or security audit was run; all remain deferred until implementation closure.
 - No changes to `development` or `main`; no merge, rebase, cherry-pick, force update or PR merge.
 - Next: continue policy-independent procurement/asset/reporting gaps. Reassess customer-facing Rental requirements only after their legal and identity contracts are specified. Consolidated validation remains the final stage.
+
+## Fixed Asset physical stocktake and route-contribution reconciliation — 2026-12-21
+
+- Source implementation HEAD before this documentation commit: `2aaba4ec09ef36c41fb986cc02ad471bdfa45a75`.
+- Fixed Asset V1 route contribution is reconciled to `routes/advanced-finance.php`: 14 finance-contribution routes for register, update/transfer/lifecycle/verification, stocktake index/store/show, item count/resolution, completion/cancellation and private CSV export. Finance contribution count in this matrix is 22 routes and 4 reports.
+- Rental contribution is reconciled to 24 routes, including calendar, maintenance, contract print, contracts/utilization/maintenance CSV exports, maintenance CRUD/status and branch asset transfer. It provides 3 report/export routes.
+- Physical stocktake snapshots asset identity within one branch, records found/missing/condition and resolution evidence with immutable events, and blocks closeout until all items are counted and discrepancies resolved. Private CSV export excludes financial and customer fields.
+- Roadmap tasks for authorized discrepancy review and stocktake reconciliation export are now marked delivered; their tests remain authored but unexecuted.
+- Pack version remains `1.26.2`; 22 bounded server-owned settings schemas, 72 selectable profiles plus one compatibility definition, 65 workflow-bound profiles and 23 shared domains.
+- Protected refs at this snapshot: `development` = `6e3b22436e0db7cbe15462da1ef4ca91bd6715ee`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified. No merge/rebase/cherry-pick/force update/PR merge.
+- Branch comparison at this snapshot: 993 ahead / 2,376 behind development; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- No tests, format/static analysis, frontend build, migration rollback/reapply, MySQL 8.4, security audit or browser/WAMP acceptance were run; all remain intentionally deferred until implementation closure. No current exact-head pass is claimed.
+- Next: continue policy-independent procurement/reporting gaps and correct any further stale module/route inventories; refresh exact-head checkpoints before final integrated validation.

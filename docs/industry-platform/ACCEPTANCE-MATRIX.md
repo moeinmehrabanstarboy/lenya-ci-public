@@ -314,3 +314,12 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Free-text notes, customer details, external maintenance references, payment values and accounting data are excluded.
 - CSV formula-leading strings are neutralized and the response is marked private/no-store.
 - Regression coverage is authored in `test_maintenance_report_export_is_branch_scoped_bounded_and_excludes_private_notes`; test execution remains deferred.
+
+## Fixed Asset physical stocktake reconciliation — V1 implementation
+
+- Asset stocktake sessions snapshot active assets in one branch and keep source identity/status fixed at session creation.
+- Each item records found/missing status, observed condition, location and custodian with revision/idempotency controls.
+- Missing and damaged/maintenance observations open management review. A separately authorized manager records an evidence-based resolution; no automatic write-off, disposal, status change or journal is posted.
+- Sessions cannot complete with pending counts or unresolved discrepancies.
+- Private CSV export includes snapshot, count evidence, resolution status/action/reference and attribution; financial values and customer data are excluded.
+- Regression coverage is authored in `WorkspaceFixedAssetTest.php`; execution remains deferred to final validation.

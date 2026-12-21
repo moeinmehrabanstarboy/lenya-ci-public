@@ -143,8 +143,8 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Store per-item found/missing, observed condition, location, custodian and notes with optimistic revision control and request idempotency.
 - [x] Add immutable event history and database triggers that reject event mutation/deletion.
 - [x] Require all snapshotted items to be counted before session completion; cancellation preserves the session and its findings.
-- [ ] Add management review and separately authorized discrepancy-resolution workflow; never auto-write off missing assets.
-- [ ] Add report/export for stocktake variances and reconciliation status.
+- [x] Add management review and separately authorized discrepancy-resolution workflow; never auto-write off missing assets.
+- [x] Add private branch-scoped CSV report/export for stocktake variances, reconciliation status and evidence.
 - [ ] Run exact-head validation only in the final quality stage.
 
 
@@ -165,7 +165,7 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - [x] Add a private, branch-authorized streamed CSV export for a stocktake session.
 - [x] Include the snapshot identity/status and count result, condition, location, custodian, note and count attribution.
 - [x] Exclude financial values and customer data; harden text cells against spreadsheet formula injection.
-- [ ] Add management review and separately authorized discrepancy-resolution workflow; never auto-write off missing assets.
+- [x] Add management review and separately authorized discrepancy-resolution workflow; never auto-write off missing assets.
 - [ ] Run exact-head validation only in the final quality stage.
 
 
