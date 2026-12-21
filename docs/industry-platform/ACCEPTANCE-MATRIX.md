@@ -282,3 +282,15 @@ The 1.26.2 handoff regression now includes a completed order with a real invento
 - Inventory page trace balances and immutable trace events are read-only and scoped to the actor's permitted warehouse branches.
 - Quick and staged stocktake deltas for lot/serial products remain blocked pending identity-aware stocktake allocation.
 - Regression methods are authored but intentionally unexecuted until final validation.
+
+
+## Standalone inventory reservation acceptance
+
+- A standalone reservation may target only an active stock-controlled product with tracking mode `none`, in an active warehouse the actor may manage.
+- The reservation is rejected when free stock (`quantity - reserved_quantity`) is insufficient; no reservation rows or balance changes remain after rejection.
+- Repeating the same payload-bound idempotency key returns the original reservation set without increasing reserved quantity twice.
+- Releasing a reserved item decreases reserved quantity only; consuming it decreases on-hand and reserved quantities and creates one canonical inventory movement.
+- Repeating the same release/consume request key does not duplicate events or inventory movements.
+- Lot/serial products are rejected until reservations can carry exact trace identity allocations.
+- Branch managers can reserve/release/consume only within their managed branch; read projections return only permitted warehouse reservations.
+- The regression methods have been authored; they remain intentionally unexecuted until final validation.
