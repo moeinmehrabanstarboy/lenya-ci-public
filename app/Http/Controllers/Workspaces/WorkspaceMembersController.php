@@ -195,6 +195,7 @@ class WorkspaceMembersController extends Controller
                     'expiresAt' => $invitation->expires_at->toIso8601String(),
                 ]),
             'bulkResult' => $request->session()->get('workspace_members_bulk_result'),
+            'invitationBulkResult' => $request->session()->get('workspace_invitations_bulk_result'),
             'auditEvents' => $auditEvents->execute($workspace, $tenant, $request->user())
                 ->map(fn (AuditEvent $event) => [
                     'id' => $event->id,
@@ -266,6 +267,110 @@ class WorkspaceMembersController extends Controller
         );
 
         return back()->with('status', 'workspace-role-deleted');
+    }
+
+    public function bulkRevokeInvitations(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        RevokeWorkspaceInvitation $revokeInvitation,
+    ): RedirectResponse {
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 403);
+
+        $tenant = $currentTenant->require();
+        $validated = $request->validate([
+            'invitation_ids' => ['required', 'array', 'min:1', 'max:50'],
+            'invitation_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
+        ]);
+
+        $results = [];
+
+        foreach ($validated['invitation_ids'] as $invitationId) {
+            $invitation = WorkspaceInvitation::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey((int) $invitationId)
+                ->first();
+
+            if (! $invitation) {
+                $results[] = [
+                    'invitationId' => (int) $invitationId,
+                    'email' => 'دعوت نامشخص',
+                    'outcome' => 'failed',
+                    'message' => 'این دعوت در فضای کاری جاری پیدا نشد.',
+                ];
+
+                continue;
+            }
+
+            try {
+                $revokeInvitation->execute(
+                    $workspace,
+                    $tenant,
+                    $actor,
+                    $invitation,
+                );
+
+                $results[] = [
+                    'invitationId' => (int) $invitation->getKey(),
+                    'email' => $invitation->email,
+                    'outcome' => 'revoked',
+                    'message' => 'دعوت لغو شد و پیوند قبلی دیگر قابل استفاده نیست.',
+                ];
+            } catch (AuthorizationException) {
+                $results[] = [
+                    'invitationId' => (int) $invitation->getKey(),
+                    'email' => $invitation->email,
+                    'outcome' => 'failed',
+                    'message' => 'مجوز لازم برای لغو این دعوت وجود ندارد.',
+                ];
+            } catch (ValidationException $exception) {
+                $message = collect($exception->errors())->flatten()->first();
+
+                $results[] = [
+                    'invitationId' => (int) $invitation->getKey(),
+                    'email' => $invitation->email,
+                    'outcome' => 'failed',
+                    'message' => is_string($message)
+                        ? $message
+                        : 'این دعوت دیگر قابل لغو نیست.',
+                ];
+            } catch (ModelNotFoundException) {
+                $results[] = [
+                    'invitationId' => (int) $invitation->getKey(),
+                    'email' => $invitation->email,
+                    'outcome' => 'failed',
+                    'message' => 'دعوت هم‌زمان تغییر کرده یا حذف شده است.',
+                ];
+            } catch (HttpExceptionInterface $exception) {
+                if ($exception->getStatusCode() !== 404) {
+                    throw $exception;
+                }
+
+                $results[] = [
+                    'invitationId' => (int) $invitation->getKey(),
+                    'email' => $invitation->email,
+                    'outcome' => 'failed',
+                    'message' => 'دعوت هم‌زمان تغییر کرده یا حذف شده است.',
+                ];
+            }
+        }
+
+        $summary = [
+            'requested' => count($results),
+            'revoked' => count(array_filter(
+                $results,
+                static fn (array $item): bool => $item['outcome'] === 'revoked',
+            )),
+            'failed' => count(array_filter(
+                $results,
+                static fn (array $item): bool => $item['outcome'] === 'failed',
+            )),
+            'items' => $results,
+        ];
+
+        return back()->with('workspace_invitations_bulk_result', $summary);
     }
 
     public function revokeInvitation(
