@@ -245,6 +245,8 @@ type ManualReservationLine = {
     key: number;
     product_id: string;
     quantity: string;
+    lot_number: string;
+    serial_numbers_text: string;
 };
 
 function Field({
@@ -1100,7 +1102,7 @@ export default function OperationsLivePage({
         { product_id: '', counted_quantity: '', note: '', lot_number: '', serial_numbers_text: '', expires_on: '' },
     ]);
     const [manualReservationLines, setManualReservationLines] = useState<ManualReservationLine[]>([
-        { key: 0, product_id: '', quantity: '1' },
+        { key: 0, product_id: '', quantity: '1', lot_number: '', serial_numbers_text: '' },
     ]);
     const manualReservationLineKey = useRef(1);
     const [editingProductId, setEditingProductId] = useState<number | null>(
@@ -3927,15 +3929,32 @@ export default function OperationsLivePage({
                                         warehouse_id: Number(val('manual_reservation_warehouse_id')),
                                         reference: val('manual_reservation_reference') || null,
                                         reason: val('manual_reservation_reason'),
-                                        items: manualReservationLines.map((line) => ({
-                                            product_id: Number(line.product_id),
-                                            quantity: line.quantity,
-                                        })),
+                                        items: manualReservationLines.map((line) => {
+                                            const trackingMode = String(
+                                                products.find((product) => Number(product.id) === Number(line.product_id))?.tracking_mode ?? 'none',
+                                            );
+
+                                            return {
+                                                product_id: Number(line.product_id),
+                                                quantity: line.quantity,
+                                                ...(trackingMode === 'lot' && line.lot_number.trim() !== ''
+                                                    ? { lot_number: line.lot_number.trim() }
+                                                    : {}),
+                                                ...(trackingMode === 'serial'
+                                                    ? {
+                                                          serial_numbers: line.serial_numbers_text
+                                                              .split(/[,\r\n;]+/)
+                                                              .map((serial) => serial.trim())
+                                                              .filter((serial) => serial !== ''),
+                                                      }
+                                                    : {}),
+                                            };
+                                        }),
                                         idempotency_key: key(),
                                     }),
                                     'اقلام انتخاب‌شده از موجودی آزاد انبار رزرو شوند؟',
                                     () => {
-                                        setManualReservationLines([{ key: 0, product_id: '', quantity: '1' }]);
+                                        setManualReservationLines([{ key: 0, product_id: '', quantity: '1', lot_number: '', serial_numbers_text: '' }]);
                                         manualReservationLineKey.current = 1;
                                         set('manual_reservation_reference', '');
                                         set('manual_reservation_reason', '');
@@ -3971,20 +3990,25 @@ export default function OperationsLivePage({
                                     const eligibleProducts = products.filter((product) =>
                                         product.status === 'active'
                                         && product.track_inventory
-                                        && (product.tracking_mode ?? 'none') === 'none'
                                         && !selectedProductIds.includes(String(product.id))
                                     );
+                                    const selectedProduct = products.find(
+                                        (product) => Number(product.id) === Number(line.product_id),
+                                    );
+                                    const trackingMode = String(selectedProduct?.tracking_mode ?? 'none');
 
                                     return (
                                         <div
                                             key={line.key}
-                                            className="grid gap-3 rounded-xl border p-3 md:grid-cols-[2fr_1fr_auto]"
+                                            className="grid gap-3 rounded-xl border p-3 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1.5fr_auto]"
                                         >
                                             <SelectField
                                                 label={`کالا ${index + 1}`}
                                                 value={line.product_id}
                                                 onChange={(value) => setManualReservationLines((old) =>
-                                                    old.map((item) => item.key === line.key ? { ...item, product_id: value } : item)
+                                                    old.map((item) => item.key === line.key
+                                                        ? { ...item, product_id: value, lot_number: '', serial_numbers_text: '' }
+                                                        : item)
                                                 )}
                                                 options={optionRows(eligibleProducts)}
                                                 required
@@ -4000,6 +4024,27 @@ export default function OperationsLivePage({
                                                 )}
                                                 required
                                             />
+                                            {trackingMode === 'lot' ? (
+                                                <Field
+                                                    label="شماره بچ/لات (اختیاری)"
+                                                    value={line.lot_number}
+                                                    placeholder="در صورت خالی بودن، FEFO اعمال می‌شود"
+                                                    onChange={(value) => setManualReservationLines((old) =>
+                                                        old.map((item) => item.key === line.key ? { ...item, lot_number: value } : item)
+                                                    )}
+                                                />
+                                            ) : null}
+                                            {trackingMode === 'serial' ? (
+                                                <Field
+                                                    label="شماره‌سریال‌ها"
+                                                    value={line.serial_numbers_text}
+                                                    placeholder="SERIAL-001, SERIAL-002"
+                                                    required
+                                                    onChange={(value) => setManualReservationLines((old) =>
+                                                        old.map((item) => item.key === line.key ? { ...item, serial_numbers_text: value } : item)
+                                                    )}
+                                                />
+                                            ) : null}
                                             <div className="flex items-end">
                                                 <Button
                                                     type="button"
@@ -4022,7 +4067,7 @@ export default function OperationsLivePage({
                                         disabled={manualReservationLines.length >= 100 || processing}
                                         onClick={() => setManualReservationLines((old) => [
                                             ...old,
-                                            { key: manualReservationLineKey.current++, product_id: '', quantity: '1' },
+                                            { key: manualReservationLineKey.current++, product_id: '', quantity: '1', lot_number: '', serial_numbers_text: '' },
                                         ])}
                                     >
                                         افزودن قلم
@@ -4032,7 +4077,7 @@ export default function OperationsLivePage({
                                     </Button>
                                 </div>
                                 <p className="text-xs text-muted-foreground">
-                                    حداکثر ۱۰۰ قلم در هر درخواست. کالاهای بچ‌محور و سریالی تا زمان پشتیبانی تخصیص شناسه در رزرو، قابل انتخاب نیستند.
+                                    حداکثر ۱۰۰ قلم در هر درخواست. برای کالای بچ‌محور می‌توانید بچ مشخص کنید یا تخصیص FEFO را به سیستم بسپارید؛ برای کالای سریالی باید به تعداد واحدها، شماره‌سریال یکتا وارد شود.
                                 </p>
                             </form>
                             <DataTable
@@ -4045,6 +4090,11 @@ export default function OperationsLivePage({
                                     { key: 'warehouse_name', label: 'انبار' },
                                     { key: 'reference', label: 'مرجع' },
                                     { key: 'quantity', label: 'مقدار' },
+                                    {
+                                        key: 'traceability_summary',
+                                        label: 'شناسه رهگیری',
+                                        render: (row) => String(row.traceability_summary ?? 'بدون رهگیری'),
+                                    },
                                     {
                                         key: 'status',
                                         label: 'وضعیت',
