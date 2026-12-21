@@ -223,12 +223,12 @@ void test('money input component uses the active language for copy and validatio
         path.resolve(process.cwd(), 'resources/css/money-input.css'),
         'utf8',
     );
-    assert.match(component, /normalizeLocale\\(usePage/);
-    assert.match(component, /moneyInput\\.toman\\.title/);
-    assert.match(component, /moneyInput\\.error\\.minimum/);
+    assert.match(component, /normalizeLocale\(usePage/);
+    assert.match(component, /moneyInput\.toman\.title/);
+    assert.match(component, /moneyInput\.error\.minimum/);
     assert.match(component, /aria-live="polite"/);
     assert.match(component, /setCustomValidity/);
-    assert.match(component, /dir=\\{locale === 'fa' \\? 'rtl' : 'ltr'\\}/);
+    assert.match(component, /dir=\{locale === 'fa' \? 'rtl' : 'ltr'\}/);
     assert.match(styles, /prefers-reduced-motion/);
-    assert.match(styles, /min-height: 2\\.5rem/);
+    assert.match(styles, /min-height: 2\.5rem/);
 });
