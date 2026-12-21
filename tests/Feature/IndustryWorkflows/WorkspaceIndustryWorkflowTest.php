@@ -6077,6 +6077,133 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         }
     }
 
+    public function test_distribution_report_reconciles_branch_manifest_and_linked_stops_without_order_or_customer_details(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
+        $firstOrderId = $this->createDistributionSalesOrder(
+            $tenant,
+            $workspace,
+            $branch,
+            $owner,
+            'ORDER-REPORT-PRIVATE-001',
+        );
+        $secondOrderId = $this->createDistributionSalesOrder(
+            $tenant,
+            $workspace,
+            $branch,
+            $owner,
+            'ORDER-REPORT-PRIVATE-002',
+        );
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $run = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری گزارش مانیفست',
+            'idempotency_key' => 'industry-workflow.distribution-report.run.0001',
+            'details' => [
+                'route_name' => 'مسیر گزارش مرکزی',
+                'driver_name' => 'راننده خصوصی آزمون',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 2,
+                'order_references' => "ORDER-REPORT-PRIVATE-001;\nORDER-REPORT-PRIVATE-002",
+            ],
+        ]);
+
+        foreach ([
+            [1, 'ORDER-REPORT-PRIVATE-001', 'PRIVATE-REPORT-CUSTOMER-001', 'industry-workflow.distribution-report.stop.0001'],
+            [2, 'ORDER-REPORT-PRIVATE-002', 'PRIVATE-REPORT-CUSTOMER-002', 'industry-workflow.distribution-report.stop.0002'],
+        ] as [$sequence, $orderReference, $customerReference, $idempotencyKey]) {
+            $stop = $service->create($workspace, $branch, $owner, [
+                'record_type' => 'delivery_stop',
+                'title' => 'توقف گزارش '.$sequence,
+                'idempotency_key' => $idempotencyKey,
+                'details' => [
+                    'run_reference' => $run->reference,
+                    'stop_sequence' => $sequence,
+                    'customer_reference' => $customerReference,
+                    'order_reference' => $orderReference,
+                ],
+            ]);
+
+            $expectedOrderId = $sequence === 1 ? $firstOrderId : $secondOrderId;
+            $this->assertSame($expectedOrderId, (int) $stop->linked_sales_order_id);
+        }
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از گزارش',
+            'code' => 'DISTREPORTBR02',
+        ]);
+        $this->createDistributionSalesOrder(
+            $tenant,
+            $workspace,
+            $otherBranch,
+            $owner,
+            'ORDER-REPORT-OTHER-BRANCH',
+        );
+        $otherRun = $service->create($workspace, $otherBranch, $owner, [
+            'record_type' => 'delivery_run',
+            'title' => 'سری شعبه دیگر',
+            'idempotency_key' => 'industry-workflow.distribution-report.other-run.0001',
+            'details' => [
+                'route_name' => 'مسیر شعبه دیگر',
+                'driver_name' => 'راننده دیگر',
+                'dispatch_date' => '2027-01-15',
+                'stop_count' => 1,
+                'order_references' => 'ORDER-REPORT-OTHER-BRANCH',
+            ],
+        ]);
+        $service->create($workspace, $otherBranch, $owner, [
+            'record_type' => 'delivery_stop',
+            'title' => 'توقف خارج از گزارش',
+            'idempotency_key' => 'industry-workflow.distribution-report.other-stop.0001',
+            'details' => [
+                'run_reference' => $otherRun->reference,
+                'stop_sequence' => 1,
+                'customer_reference' => 'PRIVATE-OTHER-BRANCH-CUSTOMER',
+                'order_reference' => 'ORDER-REPORT-OTHER-BRANCH',
+            ],
+        ]);
+
+        $report = $service->reportData($workspace, $branch, $owner);
+        $fulfilment = $report['distributionFulfilment'];
+
+        $this->assertSame(1, $fulfilment['totalRuns']);
+        $this->assertSame(2, $fulfilment['totalStops']);
+        $this->assertSame(2, $fulfilment['linkedStopCount']);
+        $this->assertSame(0, $fulfilment['unlinkedStopCount']);
+        $this->assertSame(2, $fulfilment['stopCounts']['pending']);
+        $this->assertCount(1, $fulfilment['recentRuns']);
+
+        $recentRun = $fulfilment['recentRuns'][0];
+        $this->assertSame($run->reference, $recentRun['reference']);
+        $this->assertSame('مسیر گزارش مرکزی', $recentRun['routeName']);
+        $this->assertSame(2, $recentRun['expectedStopCount']);
+        $this->assertSame(2, $recentRun['registeredStopCount']);
+        $this->assertSame(2, $recentRun['linkedOrderCount']);
+        $this->assertSame(0, $recentRun['unlinkedStopCount']);
+        $this->assertTrue($recentRun['stopSetComplete']);
+        $this->assertTrue($recentRun['manifestConfigured']);
+        $this->assertTrue($recentRun['manifestValid']);
+        $this->assertTrue($recentRun['manifestComplete']);
+        $this->assertSame(0, $recentRun['missingManifestOrders']);
+
+        $serialized = json_encode($fulfilment, JSON_THROW_ON_ERROR);
+        foreach ([
+            'ORDER-REPORT-PRIVATE-001',
+            'ORDER-REPORT-PRIVATE-002',
+            'PRIVATE-REPORT-CUSTOMER-001',
+            'PRIVATE-REPORT-CUSTOMER-002',
+            'راننده خصوصی آزمون',
+            '9876.0000',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $serialized);
+        }
+
+        $this->assertArrayNotHasKey('orderNumbers', $recentRun);
+        $this->assertArrayNotHasKey('customerReferences', $recentRun);
+        $this->assertArrayNotHasKey('financialAmounts', $recentRun);
+    }
+
     private function createDistributionSalesOrder(
         Tenant $tenant,
         Workspace $workspace,
