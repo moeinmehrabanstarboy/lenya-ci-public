@@ -188,6 +188,10 @@ class WorkspaceFixedAssetTest extends TestCase
         $service = app(WorkspaceFixedAssetService::class);
 
         $restrictedAsset = $service->create($workspace, $owner, $this->assetData($restrictedBranch));
+        $allowedData = $this->assetData($allowedBranch);
+        $allowedData['asset_code'] = 'ASSET-ALLOWED-EXPORT';
+        $allowedData['serial_number'] = 'SERIAL-ALLOWED-EXPORT';
+        $allowedAsset = $service->create($workspace, $owner, $allowedData);
 
         $branchManager = User::factory()->create();
         $tenant->users()->attach($branchManager->getKey(), ['role' => 'member']);
@@ -220,6 +224,16 @@ class WorkspaceFixedAssetTest extends TestCase
                 'revision' => 1,
             ]);
         }
+
+        $registerExport = $this->actingAs($branchManager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.fixed-assets.export', [
+                'workspace' => $workspace->getKey(),
+            ]));
+        $registerExport->assertOk();
+        $registerCsv = $registerExport->streamedContent();
+        $this->assertStringContainsString('ASSET-ALLOWED-EXPORT', $registerCsv);
+        $this->assertStringNotContainsString($restrictedAsset->asset_code, $registerCsv);
 
         $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
