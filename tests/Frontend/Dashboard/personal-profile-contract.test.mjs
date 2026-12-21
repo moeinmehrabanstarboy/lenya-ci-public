@@ -44,3 +44,73 @@ void test('dashboard excludes GitHub README, repositories and project activity c
         /github\.com\/|README\.md|repositories|GitHub Activity Feed/i,
     );
 });
+
+
+const [
+    dashboardLayoutBuilder,
+    dashboardLayoutStyles,
+    dashboardPreferences,
+    dashboardLayoutController,
+    dashboardLayoutRoutes,
+    dashboardLocale,
+] = await Promise.all([
+    read('../../../resources/js/components/dashboard/dashboard-layout-builder.tsx'),
+    read('../../../resources/css/dashboard-experience.css'),
+    read('../../../app/Services/UserPreferences/UserPreferenceService.php'),
+    read('../../../app/Http/Controllers/Settings/UpdateDashboardLayoutPreferenceController.php'),
+    read('../../../routes/settings.php'),
+    read('../../../resources/js/lib/locale.ts'),
+]);
+
+void test('personal dashboard layout is persisted per account with keyboard alternatives', () => {
+    assert.match(dashboard, /<DashboardLayoutBuilder/);
+    assert.match(dashboard, /initialLayout=\{uxPreferences\?\.dashboardLayout\}/);
+    assert.match(dashboardLayoutBuilder, /router\.patch\(/);
+    assert.match(
+        dashboardLayoutBuilder,
+        /settings\/preferences\/dashboard-layout/,
+    );
+    assert.match(dashboardLayoutBuilder, /function moveBy/);
+    assert.match(dashboardLayoutBuilder, /dashboard\.layout\.moveUp/);
+    assert.match(dashboardLayoutBuilder, /dashboard\.layout\.moveDown/);
+    assert.match(dashboardLayoutBuilder, /draggable/);
+    assert.match(
+        dashboardLayoutBuilder,
+        /profile-card[\s\S]*?activity-calendar[\s\S]*?onboarding-checklist/,
+    );
+    assert.match(
+        dashboardLayoutBuilder,
+        /'dashboard-layout'|dashboardLayout/,
+    );
+    assert.match(
+        dashboardPreferences,
+        /DASHBOARD_LAYOUT_WIDGETS/,
+    );
+    assert.match(
+        dashboardPreferences,
+        /DASHBOARD_LAYOUT_HIDEABLE_WIDGETS/,
+    );
+    assert.match(
+        dashboardPreferences,
+        /'dashboard_layout' => \$this->isValidDashboardLayout\(\$value\)/,
+    );
+    assert.match(
+        dashboardLayoutController,
+        /UserPreferenceService::DASHBOARD_LAYOUT_WIDGETS/,
+    );
+    assert.match(
+        dashboardLayoutRoutes,
+        /settings\/preferences\/dashboard-layout/,
+    );
+    assert.match(dashboardLayoutStyles, /\.dashboard-layout-grid/);
+    assert.match(
+        dashboardLayoutStyles,
+        /@media \(prefers-reduced-motion: reduce\)/,
+    );
+    assert.equal(
+        (dashboardLocale.match(/'dashboard\.layout\.widget\.profile':/g) ?? [])
+            .length,
+        5,
+        'dashboard layout widget labels must exist in all supported locales',
+    );
+});
