@@ -355,3 +355,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Policy and claim references are now unique case-insensitively within the same tenant, Workspace and branch, including legacy mixed-case values.
 - Claim-to-policy linking resolves the registered policy case-insensitively while retaining strict tenant/Workspace/branch scope and policy lifecycle/date checks.
 - Added Feature coverage for case-variant duplicate policy create/edit, mixed-case policy linkage and duplicate claim identifiers. Tests remain deferred to the consolidated final phase.
+
+
+## Delivered increment — complete specialist workflow report allowlists — 2026-12-21
+
+- Expanded the reviewed operational CSV field allowlists from 11 to all 23 registered Industry Workflow domains.
+- Added safe structured fields for Beauty, Print, HVAC, Catering, General Manufacturing, Car Wash, After-sales, Contracting, Food Retail, General Service, Hair Salon and Retail Trade record types.
+- Excluded textarea/free-form, file, customer/patient identity, employee names and financial amount fields from the newly added allowlists; the catalog continues to reject unsafe field types centrally.
+- Expanded the report schema regression inventory to cover every newly supported record type. Tests remain authored and deferred to the final consolidated validation phase.
