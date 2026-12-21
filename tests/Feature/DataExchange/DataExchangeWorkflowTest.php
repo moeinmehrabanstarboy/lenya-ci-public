@@ -182,7 +182,7 @@ final class DataExchangeWorkflowTest extends TestCase
     }
 
 
-    public function test_queued_import_stops_when_tenant_membership_is_suspended_after_claim(): void
+    public function test_queued_import_stops_when_creator_tenant_membership_is_inactive(): void
     {
         Storage::fake('local');
         Bus::fake();
