@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/card';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 
 export type ReportMetric = { label: string; value: string; hint: string };
 export type ReportRow = { name: string; quantity: string };
@@ -90,6 +91,10 @@ export function OperationalReportsPage(props: OperationalReportProps) {
     const sessionHistoryCount = props.sessionHistoryCount ?? 0;
     const stationEvents = props.stationEvents ?? [];
     const sessionEvents = props.sessionEvents ?? [];
+    const displayTimezone =
+        Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const formatEventDateTime = (value: string) =>
+        formatPersianDateTime(value, displayTimezone);
 
     const changeSessionLimit = (nextLimit: string) => {
         router.get(
@@ -398,11 +403,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                             <Clock3 className="size-3.5 shrink-0" />
                                                             پایان:
                                                             <span className="font-medium text-foreground">
-                                                                {new Date(
-                                                                    session.endedAt,
-                                                                ).toLocaleString(
-                                                                    'fa-IR',
-                                                                )}
+                                                                {formatEventDateTime(session.endedAt)}
                                                             </span>
                                                         </p>
                                                         <p className="flex items-center gap-2">
@@ -522,11 +523,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                         )}
                                                     </p>
                                                     <p className="mt-1 text-muted-foreground">
-                                                        {new Date(
-                                                            event.occurredAt,
-                                                        ).toLocaleString(
-                                                            'fa-IR',
-                                                        )}
+                                                        {formatEventDateTime(event.occurredAt)}
                                                         {' · '}
                                                         {event.actorName ??
                                                             'کاربر'}
@@ -573,9 +570,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                     )}
                                                 </p>
                                                 <p className="mt-1 text-xs text-muted-foreground">
-                                                    {new Date(
-                                                        event.occurredAt,
-                                                    ).toLocaleString('fa-IR')}
+                                                    {formatEventDateTime(event.occurredAt)}
                                                     {' · '}
                                                     {event.actorName ?? 'کاربر'}
                                                 </p>
