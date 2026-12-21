@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, ImagePlus, Save, Upload } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import OrganizationSection from '@/components/workspaces/core/OrganizationSection';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type Logo = {
     id: number;
@@ -65,11 +67,30 @@ export default function EditWorkspaceBrand({
     brand,
     canManage,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const form = useForm<BrandForm>({
         display_name: brand.displayName ?? '',
         slogan: brand.slogan ?? '',
         description: brand.description ?? '',
     });
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            display_name: {
+                label: translate(locale, 'brand.field.displayName'),
+                maxLength: 150,
+            },
+            slogan: {
+                label: translate(locale, 'brand.field.slogan'),
+                maxLength: 180,
+            },
+            description: {
+                label: translate(locale, 'brand.field.description'),
+                maxLength: 1000,
+            },
+        },
+        locale,
+    );
     const logoForm = useForm<LogoForm>({
         variant: 'primary',
         file: null,
@@ -78,11 +99,32 @@ export default function EditWorkspaceBrand({
     function submitBrand(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        if (canManage && !form.processing) {
-            form.patch(`/workspaces/${workspace.id}/branding`, {
-                preserveScroll: true,
+        if (!canManage || form.processing) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#workspace-brand-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
             });
+            return;
         }
+
+        form.patch(`/workspaces/${workspace.id}/branding`, {
+            preserveScroll: true,
+            onSuccess: () => validation.clearErrors(),
+            onError: () => {
+                window.requestAnimationFrame(() => {
+                    document
+                        .querySelector<HTMLElement>(
+                            '#workspace-brand-form [aria-invalid="true"]',
+                        )
+                        ?.focus();
+                });
+            },
+        });
     }
 
     function submitLogo(event: FormEvent<HTMLFormElement>) {
@@ -151,7 +193,11 @@ export default function EditWorkspaceBrand({
                     title="پروفایل برند"
                     description="این اطلاعات در فضای کاری و بخش‌های مجاز نمایش داده می‌شوند."
                 >
-                    <form onSubmit={submitBrand}>
+                    <form
+                        id="workspace-brand-form"
+                        noValidate
+                        onSubmit={submitBrand}
+                    >
                         <fieldset disabled={!canManage} className="space-y-4">
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-2">
@@ -162,18 +208,30 @@ export default function EditWorkspaceBrand({
                                         id="display_name"
                                         maxLength={150}
                                         value={form.data.display_name}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'display_name',
-                                                event.target.value,
-                                            )
-                                        }
+                                        onChange={(event) => {
+                                            form.setData('display_name', event.target.value);
+                                            form.clearErrors('display_name');
+                                            validation.clearFieldError('display_name');
+                                        }}
+                                        onBlur={() => validation.validateField('display_name')}
                                         aria-invalid={Boolean(
-                                            form.errors.display_name,
+                                            form.errors.display_name ??
+                                                validation.errors.display_name,
                                         )}
+                                        aria-describedby={
+                                            form.errors.display_name ||
+                                            validation.errors.display_name
+                                                ? 'display_name-error'
+                                                : undefined
+                                        }
                                     />
                                     <InputError
-                                        message={form.errors.display_name}
+                                        id="display_name-error"
+                                        role="alert"
+                                        message={
+                                            form.errors.display_name ??
+                                            validation.errors.display_name
+                                        }
                                     />
                                     <p className="text-xs text-muted-foreground">
                                         نام رسمی سازمان:{' '}
@@ -186,17 +244,31 @@ export default function EditWorkspaceBrand({
                                         id="slogan"
                                         maxLength={180}
                                         value={form.data.slogan}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'slogan',
-                                                event.target.value,
-                                            )
-                                        }
+                                        onChange={(event) => {
+                                            form.setData('slogan', event.target.value);
+                                            form.clearErrors('slogan');
+                                            validation.clearFieldError('slogan');
+                                        }}
+                                        onBlur={() => validation.validateField('slogan')}
                                         aria-invalid={Boolean(
-                                            form.errors.slogan,
+                                            form.errors.slogan ??
+                                                validation.errors.slogan,
                                         )}
+                                        aria-describedby={
+                                            form.errors.slogan ||
+                                            validation.errors.slogan
+                                                ? 'slogan-error'
+                                                : undefined
+                                        }
                                     />
-                                    <InputError message={form.errors.slogan} />
+                                    <InputError
+                                        id="slogan-error"
+                                        role="alert"
+                                        message={
+                                            form.errors.slogan ??
+                                            validation.errors.slogan
+                                        }
+                                    />
                                 </div>
                             </div>
                             <div className="space-y-2">
@@ -208,19 +280,39 @@ export default function EditWorkspaceBrand({
                                     rows={4}
                                     maxLength={1000}
                                     value={form.data.description}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'description',
-                                            event.target.value,
-                                        )
-                                    }
+                                    onChange={(event) => {
+                                        form.setData('description', event.target.value);
+                                        form.clearErrors('description');
+                                        validation.clearFieldError('description');
+                                    }}
+                                    onBlur={() => validation.validateField('description')}
                                     aria-invalid={Boolean(
-                                        form.errors.description,
+                                        form.errors.description ??
+                                            validation.errors.description,
                                     )}
+                                    aria-describedby={
+                                        form.errors.description ||
+                                        validation.errors.description
+                                            ? 'description-error'
+                                            : undefined
+                                    }
                                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 />
-                                <InputError message={form.errors.description} />
+                                <InputError
+                                    id="description-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.description ??
+                                        validation.errors.description
+                                    }
+                                />
                             </div>
+                            {(Object.keys(form.errors).length > 0 ||
+                                Object.keys(validation.errors).length > 0) && (
+                                <p role="alert" className="text-sm text-destructive">
+                                    {translate(locale, 'forms.validation.summary')}
+                                </p>
+                            )}
                             <div className="flex justify-end">
                                 <Button
                                     type="submit"
