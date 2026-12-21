@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Ai\Core;
 
+use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Http\AiApiResponse;
 use App\Http\Controllers\Controller;
@@ -12,14 +13,14 @@ use Illuminate\Support\Facades\DB;
 
 class AiRequestController extends Controller
 {
-    public function __construct(private readonly RequestCancellationRegistry $cancellations) {}
+    public function __construct(
+        private readonly RequestCancellationRegistry $cancellations,
+        private readonly ConversationAccess $conversationAccess,
+    ) {}
 
     public function show(Request $request, string $requestId): JsonResponse
     {
-        $record = AiRequest::query()
-            ->whereKey($requestId)
-            ->where('user_id', $request->user()->getKey())
-            ->firstOrFail();
+        $record = $this->authorizedRequest($request, $requestId);
 
         $staleAfter = max(60, (int) config('ai.runtime.timeout', 60) + 30);
 
@@ -68,6 +69,21 @@ class AiRequestController extends Controller
         ]);
     }
 
+    private function authorizedRequest(Request $request, string $requestId): AiRequest
+    {
+        $record = AiRequest::query()
+            ->whereKey($requestId)
+            ->where('user_id', $request->user()->getKey())
+            ->firstOrFail();
+
+        $this->conversationAccess->findFor(
+            $request->user(),
+            (int) $record->conversation_id,
+        );
+
+        return $record;
+    }
+
     public function cancel(Request $request, string $requestId): JsonResponse
     {
         $state = DB::transaction(function () use ($request, $requestId): string {
@@ -76,6 +92,11 @@ class AiRequestController extends Controller
                 ->where('user_id', $request->user()->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $this->conversationAccess->findFor(
+                $request->user(),
+                (int) $record->conversation_id,
+            );
 
             if ($record->status === 'cancelled') {
                 return 'cancelled';
