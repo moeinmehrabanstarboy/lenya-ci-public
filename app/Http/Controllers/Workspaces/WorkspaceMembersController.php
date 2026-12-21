@@ -22,12 +22,14 @@ use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class WorkspaceMembersController extends Controller
 {
@@ -477,6 +479,24 @@ class WorkspaceMembersController extends Controller
                     'message' => is_string($message)
                         ? $message
                         : 'تغییر وضعیت این عضو مجاز نیست.',
+                ];
+            } catch (ModelNotFoundException) {
+                $results[] = [
+                    'userId' => (int) $userId,
+                    'name' => $memberName,
+                    'outcome' => 'failed',
+                    'message' => 'عضویت در حین عملیات تغییر کرده یا حذف شده است.',
+                ];
+            } catch (HttpExceptionInterface $exception) {
+                if ($exception->getStatusCode() !== 404) {
+                    throw $exception;
+                }
+
+                $results[] = [
+                    'userId' => (int) $userId,
+                    'name' => $memberName,
+                    'outcome' => 'failed',
+                    'message' => 'عضویت در حین عملیات تغییر کرده یا حذف شده است.',
                 ];
             }
         }
