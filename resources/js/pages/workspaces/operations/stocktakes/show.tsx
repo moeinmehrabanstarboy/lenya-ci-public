@@ -23,6 +23,8 @@ type Item = {
     name: string;
     sku: string | null;
     barcode: string | null;
+    trackingMode: 'none' | 'lot' | 'serial' | string;
+    requiresExpiryDate: boolean;
     unitId: number | null;
     unitName: string | null;
     unitSymbol: string | null;
@@ -199,15 +201,28 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
         revision: item.revision,
         final_quantity: item.finalQuantity ?? suggested,
         final_note: item.finalNote ?? '',
+        lot_number: '',
+        serial_numbers_text: '',
+        expires_on: '',
         idempotency_key: keyFor('stocktake.approval.' + item.id),
     });
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!canManage || form.processing || item.approvedAt) return;
-        form.post('/workspaces/' + workspaceId + '/operations/inventory/stocktakes/staged/' + sessionId + '/items/' + item.id + '/approval', {
+        form.transform((data) => ({
+            ...data,
+            lot_number: data.lot_number.trim() || null,
+            serial_numbers: data.serial_numbers_text.trim()
+                ? data.serial_numbers_text.split(/[\\n,;]+/).map((value) => value.trim()).filter(Boolean)
+                : [],
+            expires_on: data.expires_on || null,
+        })).post('/workspaces/' + workspaceId + '/operations/inventory/stocktakes/staged/' + sessionId + '/items/' + item.id + '/approval', {
             preserveScroll: true,
-            onSuccess: () => form.setData('idempotency_key', keyFor('stocktake.approval.' + item.id)),
+            onSuccess: () => {
+                form.setData('idempotency_key', keyFor('stocktake.approval.' + item.id));
+                form.setData('serial_numbers_text', '');
+            },
         });
     }
 
@@ -256,7 +271,7 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
                 </div>
             )}
             {canManage && !item.approvedAt && (
-                <form onSubmit={submit} className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1.5fr_auto]">
+                <form onSubmit={submit} className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div className="space-y-1.5">
                         <Label htmlFor={'staged-final-quantity-' + item.id}>مقدار نهایی مصوب</Label>
                         <Input
@@ -272,6 +287,33 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
                         />
                         <InputError message={form.errors.final_quantity} />
                     </div>
+                    {item.trackingMode === 'lot' && (
+                        <div className="space-y-1.5">
+                            <Label htmlFor={'staged-lot-number-' + item.id}>شماره بچ (افزایش الزامی؛ کاهش برای انتخاب بچ)</Label>
+                            <Input id={'staged-lot-number-' + item.id} value={form.data.lot_number}
+                                onChange={(event) => form.setData('lot_number', event.target.value)}
+                                maxLength={100} placeholder="خالی = تخصیص FEFO هنگام کاهش" dir="ltr" />
+                            <InputError message={form.errors.lot_number} />
+                        </div>
+                    )}
+                    {item.trackingMode === 'serial' && (
+                        <div className="space-y-1.5 sm:col-span-2">
+                            <Label htmlFor={'staged-serial-numbers-' + item.id}>شماره‌سریال دقیق اقلام اضافه یا کسرشده</Label>
+                            <Input id={'staged-serial-numbers-' + item.id} value={form.data.serial_numbers_text}
+                                onChange={(event) => form.setData('serial_numbers_text', event.target.value)}
+                                placeholder="هر شماره در یک خط یا با کاما جدا شود" dir="ltr" />
+                            <p className="text-xs text-muted-foreground">تعداد شماره‌ها باید دقیقاً برابر قدرمطلق اختلاف مقدار نهایی با مانده آغاز جلسه باشد.</p>
+                            <InputError message={form.errors.serial_numbers} />
+                        </div>
+                    )}
+                    {item.requiresExpiryDate && Number(form.data.final_quantity || 0) > Number(item.systemQuantity || 0) && (
+                        <div className="space-y-1.5">
+                            <Label htmlFor={'staged-expires-on-' + item.id}>تاریخ انقضای موجودی ورودی</Label>
+                            <Input id={'staged-expires-on-' + item.id} type="date" value={form.data.expires_on}
+                                onChange={(event) => form.setData('expires_on', event.target.value)} />
+                            <InputError message={form.errors.expires_on} />
+                        </div>
+                    )}
                     <div className="space-y-1.5">
                         <Label htmlFor={'staged-final-note-' + item.id}>
                             {item.varianceExceeded ? 'توجیه مستند اختلاف (حداقل ۲۰ نویسه)' : 'دلیل تأیید مقدار نهایی'}
@@ -289,7 +331,7 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
                         )}
                         <InputError message={form.errors.final_note} />
                     </div>
-                    <div className="flex items-end">
+                    <div className="flex items-end sm:col-span-2 xl:col-span-4 sm:justify-end">
                         <Button type="submit" size="sm" disabled={form.processing || !form.data.final_note.trim()}>
                             {form.processing ? 'در حال ثبت...' : 'تأیید مدیر'}
                         </Button>
