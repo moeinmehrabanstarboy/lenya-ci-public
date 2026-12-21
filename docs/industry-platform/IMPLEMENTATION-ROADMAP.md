@@ -296,6 +296,14 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - No valuation policy, stock movement, ledger posting or migration was changed. Regression tests remain deferred to final validation.
 
 
+## Delivered reporting and inventory visibility increment — 2026-12-21
+
+- Industry workflow branch reports now include exact-decimal operational quantity totals grouped by record type and unit. The aggregation streams only generic `quantity`/`unit` columns, uses the existing Decimal helper, and excludes monetary amount/currency and free-form specialist JSON.
+- The report page presents these totals in a separate, unit-aware table and preserves the branch-scoped report contract.
+- Inventory traceability read models now show physical remaining quantity, active reserved quantity and free available quantity for each visible lot/serial unit.
+- Added regression coverage for exact aggregation across multiple quantities and separate units, and for lot/serial physical/reserved/free read projections. Tests are authored but not executed pending the final validation phase.
+- No financial policy, WAC valuation, journal posting or external integration was changed.
+
 ## Delivered increment — Industry Pack 1.26.0: manufacturing order handoff
 
 1. Add the opt-in setting `require_completed_manufacturing_order_before_release` to generic manufacturing (off by default).
