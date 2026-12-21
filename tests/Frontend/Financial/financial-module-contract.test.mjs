@@ -124,10 +124,10 @@ await test('rental fee totals use precise decimal strings and surface server-lev
     assert.doesNotMatch(rental, /Number\(contract\.lateFeeAmount\)/);
     assert.match(
         rental,
-        /formErrorMessage\(\s*handover\.errors,\s*'booking'\s*\)/,
+        /formErrorMessage\(\s*handover\.errors,\s*'booking',?\s*\)/,
     );
     assert.match(
         rental,
-        /formErrorMessage\(\s*returnForm\.errors,\s*'contract'\s*\)/,
+        /formErrorMessage\(\s*returnForm\.errors,\s*'contract',?\s*\)/,
     );
 });

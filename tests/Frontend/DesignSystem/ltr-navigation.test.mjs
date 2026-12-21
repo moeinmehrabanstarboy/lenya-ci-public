@@ -156,7 +156,7 @@ void test('platform administrator navigation is translated in all supported loca
     );
     assert.match(
         workspaceNavigation,
-        /translate\(\s*locale,\s*'navigation\.currentLocation'\s*\)/,
+        /translate\(\s*locale,\s*'navigation\.currentLocation',?\s*\)/,
     );
     assert.ok(workspaceNavigation.includes('workspaceBrand?.displayName'));
     assert.ok(workspaceNavigation.includes('workspaceBrand?.slogan'));

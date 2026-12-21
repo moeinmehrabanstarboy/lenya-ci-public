@@ -138,7 +138,7 @@ void test('dashboard uses the selected locale for labels, direction, numbers, se
     assert.match(dashboard, /formatLocaleDate\(date, locale, timezone\)/);
     assert.match(
         dashboard,
-        /new Intl\.NumberFormat\(locale === 'fa' \? 'fa-IR' : locale\)/,
+        /new Intl\.NumberFormat\(\s*locale === 'fa' \? 'fa-IR' : locale,?\s*\)/,
     );
     assert.match(
         dashboard,

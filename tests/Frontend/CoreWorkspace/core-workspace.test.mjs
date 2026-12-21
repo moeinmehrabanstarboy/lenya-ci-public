@@ -262,19 +262,19 @@ await test('business workspace cards expose the dedicated dashboard for every su
         'workspace.card.open.manufacturing',
         'workspace.card.open.projects',
         'workspace.active_branches_count === 0',
-        'ایجاد شعبه اول',
-        'فعال‌سازی شعب',
+        'workspace.card.branch.first',
+        'workspace.card.branch.activate',
         "'/branches'",
         "'/store'",
         "'/restaurant'",
         "'/gaming'",
         "'/hospitality'",
-        'ورود به داشبورد فروشگاه',
-        'ورود به داشبورد رستوران',
-        'ورود به داشبورد کافه',
-        'ورود به داشبورد گیم‌نت',
-        'ورود به داشبورد هتل',
-        'ورود به داشبورد اقامتگاه',
+        'workspace.card.open.store',
+        'workspace.card.open.restaurant',
+        'workspace.card.open.cafe',
+        'workspace.card.open.gaming',
+        'workspace.card.open.hotel',
+        'workspace.card.open.hospitality',
     ]) {
         assert.ok(
             source.includes(token),
@@ -326,7 +326,11 @@ await test('business workspace cards expose the dedicated dashboard for every su
 await test('Lenya Home is named consistently and all specialized dashboards can return to it', () => {
     const dashboard = read(pages.dashboard);
     assert.match(dashboard, /translate\(locale,\s*'dashboard\.title'\)/);
-    assert.match(dashboard, /translate\(locale,\s*'dashboard\.breadcrumb'\)/);
+    assert.ok(
+        dashboard.includes("breadcrumbs: [{ title: 'dashboard.breadcrumb' }]"),
+    );
+    const breadcrumbComponent = read('resources/js/components/breadcrumbs.tsx');
+    assert.match(breadcrumbComponent, /translate\(locale,\s*item\.title\)/);
     for (const key of ['dashboard.title', 'dashboard.breadcrumb']) {
         assert.equal(
             (localeCatalog.match(new RegExp("'" + key + "':", 'g')) ?? [])
@@ -1114,7 +1118,7 @@ await test('branchless business dashboard shortcuts open a shared setup guide wi
     assert.match(guide, /workspace\.canManageBranches/);
     assert.match(
         guide,
-        /translate\(locale,\s*'workspace\.branchDialog\.noPermission'/,
+        /translate\(\s*locale,\s*'workspace\.branchDialog\.noPermission',?\s*\)/,
     );
     assert.match(guide, /workspace\.branchDialog\.actionCreate/);
     assert.match(guide, /workspace\.branchDialog\.actionManage/);
