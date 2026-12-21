@@ -315,7 +315,7 @@ class FinancialDocumentService
             return '1.0000';
         }
 
-        if ((! is_string($rate) && ! is_int($rate)) || trim((string) $rate) === '') {
+        if ($rate === null || $rate === '') {
             $date = $effectiveOn
                 ?? CarbonImmutable::now((string) $organization->timezone)->toDateString();
 
@@ -326,6 +326,12 @@ class FinancialDocumentService
                 $currency,
                 $date,
             );
+        }
+
+        if (! is_string($rate) && ! is_int($rate)) {
+            throw ValidationException::withMessages([
+                'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست؛ مبلغ باید به‌صورت رشته عددی ارسال شود.',
+            ]);
         }
 
         $normalized = $this->currencyPolicy->normalize((string) $rate, 4);
