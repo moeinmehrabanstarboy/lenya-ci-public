@@ -720,3 +720,61 @@
         border-radius: var(--lenya-radius-card);
     }
 }
+
+
+.bulk-action-toolbar {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 1rem;
+    background: var(--lenya-color-surface-secondary);
+}
+
+.bulk-action-toolbar-selection {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.bulk-action-toolbar-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.bulk-action-toolbar :where(button, [role='checkbox']):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.workspace-members-bulk-result {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.workspace-members-bulk-result li {
+    line-height: 1.7;
+}
+
+@media (max-width: 640px) {
+    .bulk-action-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .bulk-action-toolbar-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bulk-action-toolbar-actions > button {
+        min-width: 0;
+    }
+}
