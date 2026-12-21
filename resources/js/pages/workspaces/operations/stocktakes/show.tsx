@@ -188,8 +188,8 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
                     <h3 className="font-semibold">{item.name}</h3>
                     <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{item.sku ?? '—'}</p>
                 </div>
-                <Badge variant={item.approvedAt ? 'default' : agreed ? 'secondary' : 'destructive'}>
-                    {item.approvedAt ? 'تأیید شد' : agreed ? 'دورها یکسان‌اند' : 'اختلاف بین دورها'}
+                <Badge variant={item.approvedAt ? 'default' : !canManage && item.roundCounts.length === 0 ? 'outline' : agreed ? 'secondary' : 'destructive'}>
+                    {item.approvedAt ? 'تأیید شد' : !canManage && item.roundCounts.length === 0 ? 'در انتظار بازبینی مدیر' : agreed ? 'دورها یکسان‌اند' : 'اختلاف بین دورها'}
                 </Badge>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">

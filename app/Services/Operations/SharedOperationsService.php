@@ -4676,18 +4676,6 @@ class SharedOperationsService
                 return (int) $existing->id;
             }
 
-            $warehouse = DB::table('operations_warehouses')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $warehouseId)
-                ->where('status', 'active')
-                ->lockForUpdate()
-                ->first();
-
-            if (! $warehouse) {
-                throw ValidationException::withMessages(['warehouse_id' => 'انبار فعال متعلق به همین فضای کاری انتخاب کنید.']);
-            }
-
             $products = DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -4713,6 +4701,18 @@ class SharedOperationsService
                 ]);
             }
 
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $warehouseId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages(['warehouse_id' => 'انبار فعال متعلق به همین فضای کاری انتخاب کنید.']);
+            }
+
             $unitIds = $products->pluck('unit_id')->filter()->map(static fn ($id): int => (int) $id)->unique()->all();
             $units = $unitIds === []
                 ? collect()
@@ -4723,6 +4723,7 @@ class SharedOperationsService
                     ->get(['id', 'name', 'symbol'])
                     ->keyBy('id');
 
+            $now = now();
             $zeroBalanceRows = $products->map(static fn ($product): array => [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -4747,7 +4748,6 @@ class SharedOperationsService
                 ->get(['product_id', 'quantity', 'updated_at'])
                 ->keyBy('product_id');
 
-            $now = now();
             $sessionId = (int) DB::table('operations_stocktake_sessions')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -5112,7 +5112,7 @@ class SharedOperationsService
 
             try {
                 $finalQuantity = Decimal::add(trim((string) ($data['final_quantity'] ?? '')), '0');
-            } catch (\\InvalidArgumentException) {
+            } catch (\InvalidArgumentException) {
                 throw ValidationException::withMessages(['final_quantity' => 'مقدار نهایی معتبر نیست.']);
             }
 
@@ -5255,18 +5255,6 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['session' => 'همه اقلام باید توسط مدیر بازبینی و تأیید شوند.']);
             }
 
-            $warehouse = DB::table('operations_warehouses')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $session->warehouse_id)
-                ->where('status', 'active')
-                ->lockForUpdate()
-                ->first();
-
-            if (! $warehouse) {
-                throw ValidationException::withMessages(['warehouse_id' => 'انبار در زمان نهایی‌سازی فعال نیست.']);
-            }
-
             $items = DB::table('operations_stocktake_session_items')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -5287,6 +5275,18 @@ class SharedOperationsService
 
             if ($products->count() !== count($productIds)) {
                 throw ValidationException::withMessages(['items' => 'فهرست کالاهای این جلسه دیگر کامل نیست.']);
+            }
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $session->warehouse_id)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages(['warehouse_id' => 'انبار در زمان نهایی‌سازی فعال نیست.']);
             }
 
             $balances = DB::table('operations_stock_balances')
