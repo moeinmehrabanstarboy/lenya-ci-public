@@ -306,8 +306,8 @@ final class UserPreferenceService
             || strlen($href) > 256
             || ! str_starts_with($href, '/')
             || str_starts_with($href, '//')
-            || str_contains($href, ['?', '#', '%', '\\'])
-            || preg_match('~^/(?!/)[A-Za-z0-9_~-][A-Za-z0-9._~/-]*$~D', $href) !== 1
+            || strpbrk($href, "?#%\\\\") !== false
+            || preg_match('~^/(?!/)[A-Za-z0-9_~-]+(?:/[A-Za-z0-9_~-]+)*$~D', $href) !== 1
             || preg_match('~(?:^|/)\\.{1,2}(?:/|$)~', $href) === 1
         ) {
             return false;
@@ -436,14 +436,14 @@ final class UserPreferenceService
 
         foreach (['pinned', 'recent'] as $listKey) {
             $items = $value[$listKey];
-            if (count(array_unique($items)) !== count($items)) {
-                return false;
-            }
-
             foreach ($items as $href) {
                 if (! $this->isAllowedNavigationHref($href)) {
                     return false;
                 }
+            }
+
+            if (count(array_unique($items)) !== count($items)) {
+                return false;
             }
         }
 
