@@ -350,7 +350,9 @@ export default function DataImportReview({
                                             </span>
                                             <select
                                                 id={`mapping-${field}`}
-                                                required={resource.required.includes(field)}
+                                                required={resource.required.includes(
+                                                    field,
+                                                )}
                                                 value={
                                                     form.data.mapping[field] ??
                                                     ''
@@ -358,21 +360,34 @@ export default function DataImportReview({
                                                 onChange={(event) => {
                                                     form.setData('mapping', {
                                                         ...form.data.mapping,
-                                                        [field]: event.target.value,
+                                                        [field]:
+                                                            event.target.value,
                                                     });
                                                     form.clearErrors('mapping');
-                                                    mappingValidation.clearFieldError(field);
+                                                    mappingValidation.clearFieldError(
+                                                        field,
+                                                    );
                                                 }}
                                                 onBlur={() =>
-                                                    mappingValidation.validateField(field)
+                                                    mappingValidation.validateField(
+                                                        field,
+                                                    )
                                                 }
                                                 aria-invalid={Boolean(
-                                                    mappingServerErrors[`mapping.${field}`] ??
-                                                        mappingValidation.errors[field],
+                                                    mappingServerErrors[
+                                                        `mapping.${field}`
+                                                    ] ??
+                                                    mappingValidation.errors[
+                                                        field
+                                                    ],
                                                 )}
                                                 aria-describedby={
-                                                    mappingServerErrors[`mapping.${field}`] ||
-                                                    mappingValidation.errors[field]
+                                                    mappingServerErrors[
+                                                        `mapping.${field}`
+                                                    ] ||
+                                                    mappingValidation.errors[
+                                                        field
+                                                    ]
                                                         ? `mapping-${field}-error`
                                                         : undefined
                                                 }
@@ -396,8 +411,12 @@ export default function DataImportReview({
                                                 id={`mapping-${field}-error`}
                                                 role="alert"
                                                 message={
-                                                    mappingServerErrors[`mapping.${field}`] ??
-                                                    mappingValidation.errors[field]
+                                                    mappingServerErrors[
+                                                        `mapping.${field}`
+                                                    ] ??
+                                                    mappingValidation.errors[
+                                                        field
+                                                    ]
                                                 }
                                             />
                                         </label>
@@ -406,7 +425,10 @@ export default function DataImportReview({
                             </div>
                             <label className="grid gap-1 text-sm sm:max-w-sm">
                                 <span>
-                                    {translate(locale, 'dataExchange.field.duplicatePolicy')}
+                                    {translate(
+                                        locale,
+                                        'dataExchange.field.duplicatePolicy',
+                                    )}
                                 </span>
                                 <select
                                     id="duplicate-policy"
@@ -418,18 +440,24 @@ export default function DataImportReview({
                                             event.target.value,
                                         );
                                         form.clearErrors('duplicate_policy');
-                                        duplicatePolicyValidation.clearFieldError('duplicate_policy');
+                                        duplicatePolicyValidation.clearFieldError(
+                                            'duplicate_policy',
+                                        );
                                     }}
                                     onBlur={() =>
-                                        duplicatePolicyValidation.validateField('duplicate_policy')
+                                        duplicatePolicyValidation.validateField(
+                                            'duplicate_policy',
+                                        )
                                     }
                                     aria-invalid={Boolean(
                                         form.errors.duplicate_policy ??
-                                            duplicatePolicyValidation.errors.duplicate_policy,
+                                        duplicatePolicyValidation.errors
+                                            .duplicate_policy,
                                     )}
                                     aria-describedby={
                                         form.errors.duplicate_policy ||
-                                        duplicatePolicyValidation.errors.duplicate_policy
+                                        duplicatePolicyValidation.errors
+                                            .duplicate_policy
                                             ? 'duplicate-policy-error'
                                             : undefined
                                     }
@@ -450,7 +478,8 @@ export default function DataImportReview({
                                     role="alert"
                                     message={
                                         form.errors.duplicate_policy ??
-                                        duplicatePolicyValidation.errors.duplicate_policy
+                                        duplicatePolicyValidation.errors
+                                            .duplicate_policy
                                     }
                                 />
                             </label>
@@ -468,10 +497,18 @@ export default function DataImportReview({
                                 </p>
                             ))}
                             {(Object.keys(form.errors).length > 0 ||
-                                Object.keys(mappingValidation.errors).length > 0 ||
-                                Object.keys(duplicatePolicyValidation.errors).length > 0) && (
-                                <p role="alert" className="text-sm text-destructive">
-                                    {translate(locale, 'forms.validation.summary')}
+                                Object.keys(mappingValidation.errors).length >
+                                    0 ||
+                                Object.keys(duplicatePolicyValidation.errors)
+                                    .length > 0) && (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive"
+                                >
+                                    {translate(
+                                        locale,
+                                        'forms.validation.summary',
+                                    )}
                                 </p>
                             )}
                             <Button type="submit" disabled={form.processing}>
