@@ -19,6 +19,7 @@ use App\Services\DataExchange\ProductExportAdapter;
 use App\Services\DataExchange\ProductImportAdapter;
 use App\Services\DataExchange\PurchaseExportAdapter;
 use App\Services\DataExchange\SalesExportAdapter;
+use App\Services\DataExchange\WarehousesExportAdapter;
 use App\Services\Integrations\HttpSmsProvider;
 use App\Services\Integrations\SmsProvider;
 use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
@@ -103,6 +104,7 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(PartyExportAdapter::class),
                 $app->make(ProductExportAdapter::class),
                 $app->make(InventoryExportAdapter::class),
+                $app->make(WarehousesExportAdapter::class),
                 $app->make(SalesExportAdapter::class),
                 $app->make(PurchaseExportAdapter::class),
                 $app->make(LedgerExportAdapter::class),
