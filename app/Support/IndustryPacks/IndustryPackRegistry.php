@@ -40,6 +40,8 @@ final class IndustryPackRegistry
                 'auto_service' => 'auto_service.operations',
                 'sports_facility' => 'sports_facility.operations',
                 'beauty_clinic' => 'beauty_clinic.appointments',
+                'wood_mdf' => 'wood_mdf.production',
+                'recycling' => 'recycling.traceability',
                 default => in_array('rental', $modules, true)
                     ? 'rental.operations'
                     : 'workspace.reporting_preferences',

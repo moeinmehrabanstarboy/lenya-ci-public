@@ -237,6 +237,11 @@ final class IndustryPackRegistryTest extends TestCase
                 'distribution.operations',
                 'food_retail.traceability',
                 'bakery_grains.production',
+                'auto_service.operations',
+                'sports_facility.operations',
+                'beauty_clinic.appointments',
+                'wood_mdf.production',
+                'recycling.traceability',
             ],
             IndustryPackSettingsSchemaRegistry::ids(),
         );
@@ -267,6 +272,14 @@ final class IndustryPackRegistryTest extends TestCase
             'rental.operations',
             $registry->forProfile('commercial.rental_goods')->toArray()['settings_schema'],
         );
+        $this->assertSame(
+            'wood_mdf.production',
+            $registry->forProfile('industrial.wood_mdf')->toArray()['settings_schema'],
+        );
+        $this->assertSame(
+            'recycling.traceability',
+            $registry->forProfile('industrial.recycling')->toArray()['settings_schema'],
+        );
     }
 
     #[Test]
@@ -275,6 +288,8 @@ final class IndustryPackRegistryTest extends TestCase
         $distribution = IndustryPackSettingsSchemaRegistry::defaults('distribution.operations');
         $food = IndustryPackSettingsSchemaRegistry::defaults('food_retail.traceability');
         $bakery = IndustryPackSettingsSchemaRegistry::defaults('bakery_grains.production');
+        $woodMdf = IndustryPackSettingsSchemaRegistry::defaults('wood_mdf.production');
+        $recycling = IndustryPackSettingsSchemaRegistry::defaults('recycling.traceability');
 
         $this->assertTrue($distribution['allow_partial_delivery']);
         $this->assertFalse($distribution['require_proof_of_delivery']);
@@ -282,6 +297,8 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertSame(0, $food['minimum_remaining_shelf_life_days']);
         $this->assertFalse($food['require_quality_reference_before_release']);
         $this->assertSame(100, $bakery['maximum_waste_percentage']);
+        $this->assertSame(100, $woodMdf['maximum_waste_percentage']);
+        $this->assertFalse($recycling['require_source_reference_before_weighing']);
 
         $this->expectException(InvalidArgumentException::class);
         IndustryPackSettingsSchemaRegistry::normalize(
@@ -290,6 +307,26 @@ final class IndustryPackRegistryTest extends TestCase
         );
     }
 
+
+    #[Test]
+    public function new_industry_policy_schemas_reject_out_of_range_and_unknown_settings(): void
+    {
+        try {
+            IndustryPackSettingsSchemaRegistry::normalize(
+                'wood_mdf.production',
+                ['maximum_waste_percentage' => 101],
+            );
+            $this->fail('An MDF waste percentage above 100 must be rejected.');
+        } catch (InvalidArgumentException) {
+            $this->assertTrue(true);
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        IndustryPackSettingsSchemaRegistry::normalize(
+            'recycling.traceability',
+            ['allow_hazardous_materials' => true],
+        );
+    }
 
     #[Test]
     public function settings_schema_applies_defaults_and_rejects_unknown_or_invalid_values(): void

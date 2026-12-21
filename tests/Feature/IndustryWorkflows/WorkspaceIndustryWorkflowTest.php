@@ -4101,6 +4101,97 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('in_service', $inService->status);
     }
 
+    public function test_wood_mdf_settings_enforce_the_estimated_waste_ceiling_before_planning(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.wood_mdf');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'maximum_waste_percentage' => 10,
+        ]);
+
+        $record = IndustryWorkflowCatalog::forRecordType('wood_mdf', 'production_job');
+        $details = [
+            ...$this->requiredIndustryWorkflowDetails($record),
+            'work_order_reference' => 'MDF-WORK-ORDER-001',
+            'formula_reference' => 'MDF-FORMULA-001',
+            'waste_percent' => 15,
+        ];
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $job = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'production_job',
+            'title' => 'سفارش MDF با پرت بالاتر از سقف',
+            'idempotency_key' => 'industry-workflow.mdf-waste-policy.0001',
+            'details' => $details,
+        ]);
+        $measured = $service->transition(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            'measured',
+            1,
+            'industry-workflow.mdf-measured.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $measured,
+                $owner,
+                'planned',
+                2,
+                'industry-workflow.mdf-planned-over-waste.0001',
+            );
+            $this->fail('The configured MDF waste ceiling must block planning above the limit.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.waste_percent', $exception->errors());
+        }
+
+        $this->assertSame('measured', $job->fresh()->status);
+    }
+
+    public function test_recycling_pack_can_require_source_reference_before_weighing(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.recycling');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_source_reference_before_weighing' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $lot = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'material_lot',
+            'title' => 'محموله قابل‌بازیافت',
+            'idempotency_key' => 'industry-workflow.recycling-source-policy.0001',
+            'details' => [
+                'material_group' => 'paper',
+                'net_weight' => 250,
+                'weight_unit' => 'kg',
+                'weigh_ticket_reference' => 'WEIGH-TICKET-001',
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $workspace,
+                $branch,
+                $lot,
+                $owner,
+                'weighed',
+                1,
+                'industry-workflow.recycling-weigh-without-source.0001',
+            );
+            $this->fail('The configured traceability policy must require a source reference before weighing.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.source_reference', $exception->errors());
+        }
+
+        $this->assertSame('received', $lot->fresh()->status);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();

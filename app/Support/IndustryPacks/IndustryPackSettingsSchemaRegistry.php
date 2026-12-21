@@ -237,6 +237,50 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'wood_mdf.production' => [
+            'label' => 'تنظیمات کنترل ضایعات تولید چوب و MDF',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'maximum_waste_percentage' => [
+                    'type' => 'integer',
+                    'label' => 'حداکثر درصد پرت برآوردی مجاز',
+                    'min' => 0,
+                    'max' => 100,
+                    'default' => 100,
+                ],
+            ],
+        ],
+        'recycling.traceability' => [
+            'label' => 'تنظیمات رهگیری محموله‌های بازیافت',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_source_reference_before_weighing' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع مبدأ پیش از وزن‌کشی',
+                    'default' => false,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool

@@ -1751,6 +1751,33 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if (
+            $item->domain_key === 'wood_mdf'
+            && $item->record_type === 'production_job'
+            && $toStatus === 'planned'
+        ) {
+            $maximumWaste = (int) ($settings['maximum_waste_percentage'] ?? 100);
+            $estimatedWaste = (string) ($details['waste_percent'] ?? '0');
+
+            if (Decimal::compare($estimatedWaste, (string) $maximumWaste) > 0) {
+                throw ValidationException::withMessages([
+                    'details.waste_percent' => 'درصد پرت برآوردی از سقف تعیین‌شده در تنظیمات تولید این فضای کاری بیشتر است.',
+                ]);
+            }
+        }
+
+        if (
+            $item->domain_key === 'recycling'
+            && $item->record_type === 'material_lot'
+            && $toStatus === 'weighed'
+            && ($settings['require_source_reference_before_weighing'] ?? false) === true
+            && trim((string) ($details['source_reference'] ?? '')) === ''
+        ) {
+            throw ValidationException::withMessages([
+                'details.source_reference' => 'پیش از ثبت وزن محموله، مرجع مبدأ آن طبق تنظیمات رهگیری باید ثبت شود.',
+            ]);
+        }
+
         if ($item->domain_key === 'auto_service' && $item->record_type === 'service_order') {
             $requiredFields = match ($toStatus) {
                 'approved' => [
