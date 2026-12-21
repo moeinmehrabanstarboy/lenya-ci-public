@@ -44,16 +44,18 @@ type Props = {
         disabledAt: string | null;
     } | null;
     enabledModules: string[];
-    settings: Record<string, string | boolean>;
+    settings: Record<string, string | boolean | number>;
     settingsSchema: {
         id: string;
         label: string;
         fields: {
             key: string;
             label: string;
-            type: 'enum' | 'boolean';
+            type: 'enum' | 'boolean' | 'integer';
             values?: string[];
-            default: string | boolean;
+            default: string | boolean | number;
+            min?: number;
+            max?: number;
         }[];
     } | null;
     events: {
@@ -109,8 +111,9 @@ export default function WorkspaceIndustryPackIndex({
         ),
     });
     const canEnable = canManage && !isActive && pack.platformCompatible;
+    const canUpgrade = canManage && isActive && installation?.version !== pack.version && pack.platformCompatible;
     const canDisable = canManage && isActive;
-    const settingsForm = useForm<{ settings: Record<string, string | boolean> }>({
+    const settingsForm = useForm<{ settings: Record<string, string | boolean | number> }>({
         settings,
     });
 
@@ -129,7 +132,7 @@ export default function WorkspaceIndustryPackIndex({
         );
     }
 
-    function updateSetting(key: string, value: string | boolean) {
+    function updateSetting(key: string, value: string | boolean | number) {
         settingsForm.setData('settings', {
             ...settingsForm.data.settings,
             [key]: value,
@@ -315,6 +318,12 @@ export default function WorkspaceIndustryPackIndex({
                                     نصب / فعال‌سازی مجدد
                                 </Button>
                             )}
+                            {canUpgrade && (
+                                <Button type="button" onClick={enablePack}>
+                                    <PlayCircle className="ml-2 size-4" aria-hidden="true" />
+                                    ارتقای بسته به نسخه {pack.version}
+                                </Button>
+                            )}
                         </div>
                     )}
 
@@ -346,7 +355,7 @@ export default function WorkspaceIndustryPackIndex({
                                                 />
                                                 <span className="text-sm font-medium">{field.label}</span>
                                             </label>
-                                        ) : (
+                                        ) : field.type === 'enum' ? (
                                             <>
                                                 <label htmlFor={`pack-setting-${field.key}`} className="block text-sm font-medium">
                                                     {field.label}
@@ -360,10 +369,27 @@ export default function WorkspaceIndustryPackIndex({
                                                 >
                                                     {(field.values ?? []).map((value) => (
                                                         <option key={value} value={value}>
-                                                            {value === 'week' ? 'هفتگی' : value === 'month' ? 'ماهانه' : value === 'quarter' ? 'سه‌ماهه' : value}
+                                                            {value === 'week' ? 'هفتگی' : value === 'month' ? 'ماهانه' : value === 'quarter' ? 'سه‌ماهه' : value === 'saturday' ? 'شنبه' : value === 'sunday' ? 'یکشنبه' : value === 'monday' ? 'دوشنبه' : value}
                                                         </option>
                                                     ))}
                                                 </select>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <label htmlFor={`pack-setting-${field.key}`} className="block text-sm font-medium">
+                                                    {field.label}
+                                                </label>
+                                                <input
+                                                    id={`pack-setting-${field.key}`}
+                                                    type="number"
+                                                    min={field.min}
+                                                    max={field.max}
+                                                    step={1}
+                                                    value={Number(settingsForm.data.settings[field.key] ?? field.default)}
+                                                    disabled={!canManage || !isActive || settingsForm.processing}
+                                                    onChange={(event) => updateSetting(field.key, Number(event.target.value))}
+                                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                />
                                             </>
                                         )}
                                     </div>
