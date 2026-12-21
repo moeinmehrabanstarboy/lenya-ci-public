@@ -1,4 +1,4 @@
-import { Form, Head, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
@@ -11,6 +11,7 @@ import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type PageProps = {
     auth: Auth;
@@ -31,6 +32,57 @@ export default function Profile() {
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
     const verificationForm = useForm({});
+    const profileForm = useForm({
+        name: auth.user.name,
+        email: auth.user.email,
+        current_password: '',
+    });
+    const profileValidation = useSmartFormValidation(
+        profileForm.data,
+        {
+            name: {
+                label: translate(locale, 'profile.field.name'),
+                required: true,
+                maxLength: 255,
+            },
+            email: {
+                label: translate(locale, 'profile.field.email'),
+                type: 'email',
+                required: true,
+                maxLength: 255,
+            },
+            current_password: {
+                label: translate(locale, 'profile.field.currentPassword'),
+                required: profileForm.data.email !== auth.user.email,
+            },
+        },
+        locale,
+    );
+
+    function updateProfile(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (profileForm.processing) return;
+
+        if (!profileValidation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#profile-update-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
+            });
+            return;
+        }
+
+        profileForm.patch('/settings/profile', {
+            preserveScroll: true,
+            onSuccess: () => {
+                void markOnboardingStepCompleted('profile');
+                profileForm.setData('current_password', '');
+                profileValidation.clearErrors();
+            },
+        });
+    }
 
     function resendVerification(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -102,104 +154,174 @@ export default function Profile() {
                     </section>
                 )}
 
-                <Form
-                    {...ProfileController.update.form()}
-                    options={{
-                        preserveScroll: true,
-                        onSuccess: () => {
-                            void markOnboardingStepCompleted('profile');
-                        },
-                    }}
+                <form
+                    id="profile-update-form"
+                    noValidate
+                    onSubmit={updateProfile}
                     className="space-y-6"
                 >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">
-                                    {translate(locale, 'profile.field.name')}
-                                </Label>
-                                <Input
-                                    id="name"
-                                    dir={direction}
-                                    className="mt-1 block w-full"
-                                    defaultValue={auth.user.name}
-                                    name="name"
-                                    required
-                                    autoComplete="name"
-                                    placeholder={translate(
-                                        locale,
-                                        'profile.field.namePlaceholder',
-                                    )}
-                                />
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.name}
-                                />
-                            </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="name">
+                            {translate(locale, 'profile.field.name')}
+                        </Label>
+                        <Input
+                            id="name"
+                            dir={direction}
+                            className="mt-1 block w-full"
+                            value={profileForm.data.name}
+                            onChange={(event) => {
+                                profileForm.setData('name', event.target.value);
+                                profileForm.clearErrors('name');
+                                profileValidation.clearFieldError('name');
+                            }}
+                            onBlur={() => profileValidation.validateField('name')}
+                            name="name"
+                            required
+                            autoComplete="name"
+                            aria-invalid={Boolean(
+                                profileForm.errors.name ??
+                                    profileValidation.errors.name,
+                            )}
+                            aria-describedby={
+                                profileForm.errors.name ||
+                                profileValidation.errors.name
+                                    ? 'profile-name-error'
+                                    : undefined
+                            }
+                            placeholder={translate(
+                                locale,
+                                'profile.field.namePlaceholder',
+                            )}
+                        />
+                        <InputError
+                            id="profile-name-error"
+                            role="alert"
+                            className="mt-2"
+                            message={
+                                profileForm.errors.name ??
+                                profileValidation.errors.name
+                            }
+                        />
+                    </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">
-                                    {translate(locale, 'profile.field.email')}
-                                </Label>
-                                <Input
-                                    id="email"
-                                    dir="ltr"
-                                    type="email"
-                                    className="mt-1 block w-full text-left"
-                                    defaultValue={auth.user.email}
-                                    name="email"
-                                    required
-                                    autoComplete="username"
-                                    placeholder="name@example.com"
-                                />
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.email}
-                                />
-                            </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="email">
+                            {translate(locale, 'profile.field.email')}
+                        </Label>
+                        <Input
+                            id="email"
+                            dir="ltr"
+                            type="email"
+                            className="mt-1 block w-full text-left"
+                            value={profileForm.data.email}
+                            onChange={(event) => {
+                                profileForm.setData('email', event.target.value);
+                                profileForm.clearErrors('email', 'current_password');
+                                profileValidation.clearFieldError('email');
+                                profileValidation.clearFieldError('current_password');
+                            }}
+                            onBlur={() => profileValidation.validateField('email')}
+                            name="email"
+                            required
+                            autoComplete="username"
+                            aria-invalid={Boolean(
+                                profileForm.errors.email ??
+                                    profileValidation.errors.email,
+                            )}
+                            aria-describedby={
+                                profileForm.errors.email ||
+                                profileValidation.errors.email
+                                    ? 'profile-email-error'
+                                    : undefined
+                            }
+                            placeholder="name@example.com"
+                        />
+                        <InputError
+                            id="profile-email-error"
+                            role="alert"
+                            className="mt-2"
+                            message={
+                                profileForm.errors.email ??
+                                profileValidation.errors.email
+                            }
+                        />
+                    </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="current_password">
-                                    {translate(
-                                        locale,
-                                        'profile.field.currentPassword',
-                                    )}
-                                </Label>
-                                <Input
-                                    id="current_password"
-                                    dir="ltr"
-                                    type="password"
-                                    name="current_password"
-                                    autoComplete="current-password"
-                                    placeholder={translate(
-                                        locale,
-                                        'profile.field.currentPasswordPlaceholder',
-                                    )}
-                                />
-                                <p className="text-sm text-muted-foreground">
-                                    {translate(
-                                        locale,
-                                        'profile.field.currentPasswordHelp',
-                                    )}
-                                </p>
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.current_password}
-                                />
-                            </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="current_password">
+                            {translate(
+                                locale,
+                                'profile.field.currentPassword',
+                            )}
+                        </Label>
+                        <Input
+                            id="current_password"
+                            dir="ltr"
+                            type="password"
+                            value={profileForm.data.current_password}
+                            onChange={(event) => {
+                                profileForm.setData(
+                                    'current_password',
+                                    event.target.value,
+                                );
+                                profileForm.clearErrors('current_password');
+                                profileValidation.clearFieldError('current_password');
+                            }}
+                            onBlur={() =>
+                                profileValidation.validateField('current_password')
+                            }
+                            name="current_password"
+                            autoComplete="current-password"
+                            required={profileForm.data.email !== auth.user.email}
+                            aria-invalid={Boolean(
+                                profileForm.errors.current_password ??
+                                    profileValidation.errors.current_password,
+                            )}
+                            aria-describedby={
+                                profileForm.errors.current_password ||
+                                profileValidation.errors.current_password
+                                    ? 'profile-current-password-error'
+                                    : undefined
+                            }
+                            placeholder={translate(
+                                locale,
+                                'profile.field.currentPasswordPlaceholder',
+                            )}
+                        />
+                        <p className="text-sm text-muted-foreground">
+                            {translate(
+                                locale,
+                                'profile.field.currentPasswordHelp',
+                            )}
+                        </p>
+                        <InputError
+                            id="profile-current-password-error"
+                            role="alert"
+                            className="mt-2"
+                            message={
+                                profileForm.errors.current_password ??
+                                profileValidation.errors.current_password
+                            }
+                        />
+                    </div>
 
-                            <div className="flex items-center gap-4">
-                                <Button
-                                    type="submit"
-                                    disabled={processing}
-                                    data-test="update-profile-button"
-                                >
-                                    {translate(locale, 'profile.action.save')}
-                                </Button>
-                            </div>
-                        </>
+                    {(Object.keys(profileForm.errors).length > 0 ||
+                        Object.keys(profileValidation.errors).length > 0) && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {translate(locale, 'forms.validation.summary')}
+                        </p>
                     )}
-                </Form>
+
+                    <div className="flex items-center gap-4">
+                        <Button
+                            type="submit"
+                            disabled={profileForm.processing}
+                            data-test="update-profile-button"
+                        >
+                            {translate(locale, 'profile.action.save')}
+                        </Button>
+                    </div>
+                </form>
             </div>
 
             <DeleteUser canDeleteAccount={canDeleteAccount} />
