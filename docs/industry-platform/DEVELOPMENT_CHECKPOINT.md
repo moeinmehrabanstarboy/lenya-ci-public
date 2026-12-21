@@ -1941,3 +1941,15 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Next: continue policy-independent specialist reports and inventory/procurement handoffs. Keep Distribution per-line fulfilment gated until the canonical Store/Sales line, unit-conversion and return contracts are verified.
 - No tests/format/static/frontend/DB/security/browser/WAMP validation was run. Consolidated validation remains deferred to the final phase.
 - `development` and `main` untouched; no merge/rebase/cherry-pick/force update or PR merge. PR #174 remains Draft and unmerged.
+
+
+## Insurance reference consistency follow-up — 2026-12-21
+
+- Active branch: `feature/lenya-industry-pack-platform`; source HEAD before this follow-up: `cdcddbdc1d3c3b034f5e89731425ea6dc5f299b8`.
+- Policy/claim reference uniqueness now uses case-insensitive comparison within tenant/Workspace/branch. Claim-to-policy resolution also accepts case variants while retaining the existing strict scope, active-policy and coverage-date checks.
+- Added Feature assertions for mixed-case policy references on create/edit, mixed-case claim-to-policy linkage and duplicate claim identifiers. Authored only; no tests were executed.
+- Implementation commits: `8390b85f4dc2f9f8c6450e8dbb30dbb519050885`, `663d4d565ede3a80a6359106038e1d80fdb6b51a`; regression commits: `a74cb6c949163841eab9cc2c3f51d760c6b845cf`, `8222b148a87cdd01cbdefd51e3081c05facfa5bd`.
+- Updated `FEATURE-GAP-MATRIX.md` and `IMPLEMENTATION-ROADMAP.md` to record the completed defensive change.
+- Validation remains deferred: no PHPUnit, Pint/static, frontend, DB parity, security audit, browser or WAMP tests were run.
+- Next: continue remaining policy-independent specialist reporting/handoff work; keep line-level Distribution fulfilment gated by authoritative Store/Sales contracts.
+- No changes to `development` or `main`; no merge/rebase/cherry-pick/force update or PR merge.
