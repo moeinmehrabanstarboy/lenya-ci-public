@@ -16,13 +16,17 @@ class PersonalFinanceWorkspaceScope
      */
     public function resolve(Tenant $tenant, User $actor): array
     {
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
         $hasActiveTenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->exists();
 
-        if (! $hasActiveTenantMembership || $actor->disabled_at !== null) {
+        if (! $accountIsEnabled || ! $hasActiveTenantMembership) {
             throw new \\Illuminate\\Auth\\Access\\AuthorizationException(
                 'عضویت فعال در Tenant برای مشاهده اطلاعات مالی شخصی لازم است.',
             );
