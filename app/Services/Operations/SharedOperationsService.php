@@ -1237,20 +1237,18 @@ class SharedOperationsService
                 ])
                 ->groupBy('sale_order_id');
 
-            if ($canManageFinancials) {
-                $policy = DB::table('operations_sales_discount_policies')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->first();
+            $policy = DB::table('operations_sales_discount_policies')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first();
 
-                $salesDiscountPolicy = [
-                    'configured' => $policy !== null,
-                    'max_discount_percent' => $policy ? (string) $policy->max_discount_percent : '0.00',
-                    'approval_level_1_threshold_percent' => $policy ? (string) $policy->approval_level_1_threshold_percent : '0.00',
-                    'approval_level_2_threshold_percent' => $policy ? (string) $policy->approval_level_2_threshold_percent : '0.00',
-                    'revision' => $policy ? (int) $policy->revision : 0,
-                ];
-            }
+            $salesDiscountPolicy = [
+                'configured' => $policy !== null,
+                'max_discount_percent' => $policy ? (string) $policy->max_discount_percent : '0.00',
+                'approval_level_1_threshold_percent' => $policy ? (string) $policy->approval_level_1_threshold_percent : '0.00',
+                'approval_level_2_threshold_percent' => $policy ? (string) $policy->approval_level_2_threshold_percent : '0.00',
+                'revision' => $policy ? (int) $policy->revision : 0,
+            ];
         }
 
         $shiftsQuery = $scope(DB::table('operations_cash_shifts'));
