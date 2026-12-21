@@ -1,6 +1,8 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Wallet } from 'lucide-react';
 
+import { formatPersianDate } from '@/lib/persian-calendar';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -195,11 +197,9 @@ export default function MissionsUserDetail({
                                             {entry.reason || entry.entry_type}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
-                                            {new Intl.DateTimeFormat('fa-IR', {
-                                                dateStyle: 'medium',
-                                                timeZone: 'Asia/Tehran',
-                                            }).format(
-                                                new Date(entry.occurred_at),
+                                            {formatPersianDate(
+                                                entry.occurred_at,
+                                                'Asia/Tehran',
                                             )}
                                         </p>
                                     </div>
