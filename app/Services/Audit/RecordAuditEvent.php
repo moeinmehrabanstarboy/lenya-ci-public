@@ -936,6 +936,37 @@ class RecordAuditEvent
             $encodedMetadata,
             $timestamp,
         ): void {
+            if ($actor !== null) {
+                $actorAccount = DB::table('users')
+                    ->where('id', $actor->getKey())
+                    ->lockForUpdate()
+                    ->first(['disabled_at', 'email']);
+
+                $activeTenantMembership = DB::table('tenant_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('user_id', $actor->getKey())
+                    ->where('status', 'active')
+                    ->exists();
+
+                $canDeclineOwnInvitation = $eventKey === 'workspace.invitation.declined'
+                    && $actorAccount !== null
+                    && DB::table('workspace_invitations')
+                        ->where('id', $subjectId)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim((string) $actorAccount->email))])
+                        ->whereNotNull('declined_at')
+                        ->exists();
+
+                if (
+                    $actorAccount === null
+                    || $actorAccount->disabled_at !== null
+                    || (! $activeTenantMembership && ! $canDeclineOwnInvitation)
+                ) {
+                    throw new AuthorizationException('An enabled account with active Tenant membership is required to record this audit event.');
+                }
+            }
+
             $auditEventId = (int) DB::table('audit_events')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
