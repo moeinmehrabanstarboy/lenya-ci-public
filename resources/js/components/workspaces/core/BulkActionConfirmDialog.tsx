@@ -1,0 +1,137 @@
+import {
+    AlertTriangle,
+    CheckCircle2,
+    X,
+} from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+
+export type BulkActionPreviewItem = {
+    id: string | number;
+    label: string;
+    description?: string;
+};
+
+type BulkActionConfirmDialogProps = {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    title: string;
+    description: string;
+    confirmLabel: string;
+    cancelLabel: string;
+    items: BulkActionPreviewItem[];
+    pending?: boolean;
+    warning?: string;
+    onConfirm: () => void;
+};
+
+export default function BulkActionConfirmDialog({
+    open,
+    onOpenChange,
+    title,
+    description,
+    confirmLabel,
+    cancelLabel,
+    items,
+    pending = false,
+    warning,
+    onConfirm,
+}: BulkActionConfirmDialogProps) {
+    const previewItems = items.slice(0, 8);
+    const remaining = Math.max(0, items.length - previewItems.length);
+
+    return (
+        <Dialog
+            open={open}
+            onOpenChange={(nextOpen) => {
+                if (!pending) onOpenChange(nextOpen);
+            }}
+        >
+            <DialogContent
+                dir="rtl"
+                className="bulk-action-confirm-dialog"
+            >
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                        <AlertTriangle
+                            aria-hidden="true"
+                            className="size-5 text-amber-600"
+                        />
+                        {title}
+                    </DialogTitle>
+                    <DialogDescription>{description}</DialogDescription>
+                </DialogHeader>
+
+                <div className="bulk-action-preview-summary">
+                    <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm font-medium">
+                            موارد انتخاب‌شده
+                        </span>
+                        <strong className="tabular-nums">
+                            {items.length.toLocaleString()}
+                        </strong>
+                    </div>
+
+                    <ul className="bulk-action-preview-list">
+                        {previewItems.map((item) => (
+                            <li key={item.id}>
+                                <span className="min-w-0 flex-1 truncate">
+                                    {item.label}
+                                </span>
+                                {item.description ? (
+                                    <span className="text-xs text-muted-foreground">
+                                        {item.description}
+                                    </span>
+                                ) : null}
+                                <CheckCircle2
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0 text-muted-foreground"
+                                />
+                            </li>
+                        ))}
+                    </ul>
+
+                    {remaining > 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                            و {remaining.toLocaleString()} مورد دیگر
+                        </p>
+                    ) : null}
+                </div>
+
+                {warning ? (
+                    <p className="bulk-action-preview-warning" role="note">
+                        <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
+                        {warning}
+                    </p>
+                ) : null}
+
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={pending}
+                        onClick={() => onOpenChange(false)}
+                    >
+                        <X aria-hidden="true" className="size-4" />
+                        {cancelLabel}
+                    </Button>
+                    <Button
+                        type="button"
+                        disabled={pending || items.length === 0}
+                        onClick={onConfirm}
+                    >
+                        {pending ? 'در حال اجرا...' : confirmLabel}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
