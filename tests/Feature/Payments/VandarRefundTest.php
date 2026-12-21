@@ -170,7 +170,7 @@ class VandarRefundTest extends TestCase
         $service = app(VandarRefundService::class);
 
         try {
-            $service->requestFullRefund($payment);
+            $service->requestFullRefund($payment, (int) $user->getKey());
             $this->fail('A partial provider refund must not be accepted as a full refund.');
         } catch (ValidationException) {
             $pending = $payment->fresh();
@@ -181,7 +181,7 @@ class VandarRefundTest extends TestCase
         }
 
         try {
-            $service->requestFullRefund($payment->fresh());
+            $service->requestFullRefund($payment->fresh(), (int) $user->getKey());
             $this->fail('A refund requiring manual review must not be submitted again.');
         } catch (ValidationException) {
             Http::assertSentCount(1);
