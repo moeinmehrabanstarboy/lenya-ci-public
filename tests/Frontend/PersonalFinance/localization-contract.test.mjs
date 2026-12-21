@@ -57,7 +57,7 @@ void test('Personal Finance shared shell is localized and supports RTL and LTR',
     assert.match(kit, /personalFinance\.shell\.demoNotice/);
     assert.match(kit, /personalFinance\.shell\.cashflowAria/);
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
-        const start = locale.indexOf(`    ${language}: {`);
+        const start = locale.indexOf('    ' + language + ': {');
         const nextLocale =
             ['fa', 'en', 'zh', 'fr', 'ru']
                 .map((candidate) =>
@@ -101,7 +101,7 @@ void test('Personal Finance accounts page uses localized controls and preserves 
     assert.match(accountsPage, /new Intl\.ListFormat\(\s*locale,?\s*\)/);
     assert.doesNotMatch(accountsPage, /[\u0600-\u06FF]/);
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
-        const start = locale.indexOf(`    ${language}: {`);
+        const start = locale.indexOf('    ' + language + ': {');
         const nextLocale =
             ['fa', 'en', 'zh', 'fr', 'ru']
                 .map((candidate) =>
@@ -185,7 +185,7 @@ void test('Personal Finance budgets page is localized and retains exact ledger-b
     assert.doesNotMatch(budgetsPage, /[\u0600-\u06FF]/);
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
-        const start = locale.indexOf(`    ${language}: {`);
+        const start = locale.indexOf('    ' + language + ': {');
         const nextLocale =
             ['fa', 'en', 'zh', 'fr', 'ru']
                 .map((candidate) =>
@@ -289,14 +289,14 @@ void test('Personal Finance goals and reports pages are localized in all five lo
     ];
 
     for (const language of ['fa', 'en', 'zh', 'fr', 'ru']) {
-        const start = locale.indexOf(\`    \${language}: {\`);
+        const start = locale.indexOf('    ' + language + ': {');
         const nextLocale = ['fa', 'en', 'zh', 'fr', 'ru']
-            .map((candidate) => locale.indexOf(\`    \${candidate}: {\`, start + 1))
+            .map((candidate) => locale.indexOf('    ' + candidate + ': {', start + 1))
             .filter((index) => index > start)
             .sort((left, right) => left - right)[0] ?? locale.length;
         const dictionary = locale.slice(start, nextLocale);
         for (const key of requiredKeys) {
-            assert.ok(dictionary.includes(\`'\${key}':\`), \`\${language} is missing \${key}\`);
+            assert.ok(dictionary.includes("'" + key + "':"), language + ' is missing ' + key);
         }
     }
 });
