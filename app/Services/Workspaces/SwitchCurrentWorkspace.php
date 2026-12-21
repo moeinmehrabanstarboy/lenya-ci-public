@@ -18,6 +18,15 @@ class SwitchCurrentWorkspace
      */
     public function execute(User $user, int $workspaceId, Request $request): bool
     {
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $accountIsEnabled) {
+            throw new AuthorizationException('Disabled accounts cannot switch Workspace context.');
+        }
+
         $workspace = DB::table('workspaces')
             ->join('workspace_user as workspace_membership', function ($join) use ($user): void {
                 $join->on('workspace_membership.workspace_id', '=', 'workspaces.id')
