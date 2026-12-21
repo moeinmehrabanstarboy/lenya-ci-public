@@ -213,21 +213,29 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                         >
                             <div className="space-y-2 md:col-span-3">
                                 <Label htmlFor="reminder-cheque">
-                                    {translate(locale, 'chequeReminders.field.cheque')}
+                                    {translate(
+                                        locale,
+                                        'chequeReminders.field.cheque',
+                                    )}
                                 </Label>
                                 <select
                                     id="reminder-cheque"
                                     required
                                     value={form.data.cheque_id}
                                     onChange={(event) => {
-                                        form.setData('cheque_id', event.target.value);
+                                        form.setData(
+                                            'cheque_id',
+                                            event.target.value,
+                                        );
                                         form.clearErrors('cheque_id');
                                         validation.clearFieldError('cheque_id');
                                     }}
-                                    onBlur={() => validation.validateField('cheque_id')}
+                                    onBlur={() =>
+                                        validation.validateField('cheque_id')
+                                    }
                                     aria-invalid={Boolean(
                                         form.errors.cheque_id ??
-                                            validation.errors.cheque_id,
+                                        validation.errors.cheque_id,
                                     )}
                                     aria-describedby={
                                         form.errors.cheque_id ||
@@ -266,7 +274,10 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="reminder-date">
-                                    {translate(locale, 'chequeReminders.field.remindOn')}
+                                    {translate(
+                                        locale,
+                                        'chequeReminders.field.remindOn',
+                                    )}
                                 </Label>
                                 <PersianDateInput
                                     id="reminder-date"
@@ -275,14 +286,19 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                     min={props.today}
                                     value={form.data.remind_on}
                                     onChange={(event) => {
-                                        form.setData('remind_on', event.target.value);
+                                        form.setData(
+                                            'remind_on',
+                                            event.target.value,
+                                        );
                                         form.clearErrors('remind_on');
                                         validation.clearFieldError('remind_on');
                                     }}
-                                    onBlur={() => validation.validateField('remind_on')}
+                                    onBlur={() =>
+                                        validation.validateField('remind_on')
+                                    }
                                     aria-invalid={Boolean(
                                         form.errors.remind_on ??
-                                            validation.errors.remind_on,
+                                        validation.errors.remind_on,
                                     )}
                                     aria-describedby={
                                         form.errors.remind_on ||
@@ -302,24 +318,34 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                             </div>
                             <div className="space-y-2 md:col-span-2">
                                 <Label htmlFor="reminder-note">
-                                    {translate(locale, 'chequeReminders.field.note')} (اختیاری)
+                                    {translate(
+                                        locale,
+                                        'chequeReminders.field.note',
+                                    )}{' '}
+                                    (اختیاری)
                                 </Label>
                                 <Input
                                     id="reminder-note"
                                     maxLength={255}
                                     value={form.data.note}
                                     onChange={(event) => {
-                                        form.setData('note', event.target.value);
+                                        form.setData(
+                                            'note',
+                                            event.target.value,
+                                        );
                                         form.clearErrors('note');
                                         validation.clearFieldError('note');
                                     }}
-                                    onBlur={() => validation.validateField('note')}
+                                    onBlur={() =>
+                                        validation.validateField('note')
+                                    }
                                     aria-invalid={Boolean(
                                         form.errors.note ??
-                                            validation.errors.note,
+                                        validation.errors.note,
                                     )}
                                     aria-describedby={
-                                        form.errors.note || validation.errors.note
+                                        form.errors.note ||
+                                        validation.errors.note
                                             ? 'reminder-note-error'
                                             : undefined
                                     }
@@ -329,15 +355,23 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                     id="reminder-note-error"
                                     role="alert"
                                     message={
-                                        form.errors.note ?? validation.errors.note
+                                        form.errors.note ??
+                                        validation.errors.note
                                     }
                                 />
                             </div>
                             <div className="md:col-span-3">
                                 {(Object.keys(form.errors).length > 0 ||
-                                    Object.keys(validation.errors).length > 0) && (
-                                    <p role="alert" className="mb-3 text-sm text-destructive">
-                                        {translate(locale, 'forms.validation.summary')}
+                                    Object.keys(validation.errors).length >
+                                        0) && (
+                                    <p
+                                        role="alert"
+                                        className="mb-3 text-sm text-destructive"
+                                    >
+                                        {translate(
+                                            locale,
+                                            'forms.validation.summary',
+                                        )}
                                     </p>
                                 )}
                                 <Button
