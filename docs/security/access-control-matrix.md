@@ -129,6 +129,15 @@ The central `WorkspaceAuthorization::assertCanManage` now independently rejects 
 
 MySQL 8.4 concurrency coverage starts independent Laravel worker processes and races two requests for the final permitted member seat or Branch. The expected invariant is exactly one successful creation and one plan-quota rejection, with the final database count remaining within the limit.
 
+### AI and platform engagement account boundaries
+
+- The AI API route group is mounted under Laravel's `web` middleware and also uses `AiApiSessionAuth`; the `/ai` page uses `web + auth`. `EnsureAccountIsActive` therefore invalidates sessions for disabled users before they reach AI routes.
+- `ToolPermissionGuard` rechecks the persisted `users.disabled_at` value and active `tenant_user.status` for both tool visibility filtering and action execution. AI write actions still require the declared Workspace permission and exact active Tenant/Workspace context.
+- Manual mission submission rejects disabled accounts. Mission review locks subject and reviewer accounts in deterministic ID order; disabled reviewers cannot decide submissions, and disabled recipients cannot receive approval rewards.
+- Automatic event mission completion rechecks the account under the user-row lock, so late registration/profile/workspace events cannot award points after account disable.
+- Platform reward redemption, Lenya Club game start/submission, XP awards and achievement synchronization all recheck the persisted account state under lock before balance or progress mutation.
+- These controls supplement session middleware and are intended to protect service-level calls and stale in-memory User models. They do not erase already-earned mission points, XP, badges, or historical activity.
+
 ## 7. Payroll, cheque and financial-data access boundaries
 
 | Capability | Intended access | Enforcement details |
