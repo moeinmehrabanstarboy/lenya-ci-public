@@ -37,6 +37,23 @@ final class UserPreferenceService
         'learning',
     ];
 
+    public const DASHBOARD_LAYOUT_WIDGETS = [
+        'profile-card',
+        'activity-calendar',
+        'onboarding-checklist',
+        'most-active-workspaces',
+        'dashboard-insights',
+        'quick-access',
+    ];
+
+    public const DASHBOARD_LAYOUT_HIDEABLE_WIDGETS = [
+        'activity-calendar',
+        'onboarding-checklist',
+        'most-active-workspaces',
+        'dashboard-insights',
+        'quick-access',
+    ];
+
     /**
      * @var array<string, mixed>
      */
@@ -45,6 +62,10 @@ final class UserPreferenceService
         'locale' => 'fa',
         'contextualHelpDismissed' => [],
         'onboardingChecklist' => [],
+        'dashboardLayout' => [
+            'order' => self::DASHBOARD_LAYOUT_WIDGETS,
+            'hidden' => [],
+        ],
     ];
 
     /**
@@ -80,6 +101,12 @@ final class UserPreferenceService
 
             if (in_array($key, ['palette', 'locale'], true) && $this->isValidPreference($key, $value)) {
                 $preferences[$key] = $value;
+
+                continue;
+            }
+
+            if ($key === 'dashboard_layout' && $this->isValidDashboardLayout($value)) {
+                $preferences['dashboardLayout'] = $value;
 
                 continue;
             }
@@ -240,6 +267,43 @@ final class UserPreferenceService
         return $this->forUser($user);
     }
 
+
+    /**
+     * A layout is a complete permutation of the supported widget IDs plus a
+     * subset of hideable widgets. Arbitrary component names are never accepted.
+     *
+     * @param  mixed  $value
+     */
+    private function isValidDashboardLayout(mixed $value): bool
+    {
+        if (
+            ! is_array($value)
+            || array_diff(array_keys($value), ['order', 'hidden']) !== []
+            || ! array_key_exists('order', $value)
+            || ! array_key_exists('hidden', $value)
+        ) {
+            return false;
+        }
+
+        $order = $value['order'];
+        $hidden = $value['hidden'];
+
+        if (
+            ! is_array($order)
+            || ! array_is_list($order)
+            || count($order) !== count(self::DASHBOARD_LAYOUT_WIDGETS)
+            || count(array_unique($order)) !== count(self::DASHBOARD_LAYOUT_WIDGETS)
+            || array_diff($order, self::DASHBOARD_LAYOUT_WIDGETS) !== []
+        ) {
+            return false;
+        }
+
+        return is_array($hidden)
+            && array_is_list($hidden)
+            && count(array_unique($hidden)) === count($hidden)
+            && array_diff($hidden, self::DASHBOARD_LAYOUT_HIDEABLE_WIDGETS) === [];
+    }
+
     private function isValidPreference(string $key, mixed $value): bool
     {
         return match ($key) {
@@ -247,6 +311,7 @@ final class UserPreferenceService
                 && in_array($value, self::PALETTES, true),
             'locale' => is_string($value)
                 && in_array($value, self::LOCALES, true),
+            'dashboard_layout' => $this->isValidDashboardLayout($value),
             default => false,
         };
     }
