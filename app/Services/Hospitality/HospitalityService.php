@@ -88,12 +88,24 @@ class HospitalityService
 
         abort_unless($branch, 404);
 
-        $membership = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+        $tenantMembershipIsActive = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
+
+        $membership = $tenantMembershipIsActive
+            ? DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->first()
+            : null;
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace برای عملیات اقامتگاه لازم است.');
