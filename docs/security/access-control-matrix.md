@@ -14,6 +14,12 @@ This matrix documents the authorization behavior implemented by the Core Platfor
 | User with inactive Workspace membership | No access through that Workspace | Active `workspace_user.status` is required on protected paths |
 | User with inactive Branch membership | No access through that Branch membership | Active `branch_memberships.status` is required on branch-scoped paths |
 
+### Account identity export and retention boundary
+
+- `GET /settings/privacy/export` requires recent password confirmation and is rate-limited. It exports only the authenticated user's profile metadata, Tenant/Workspace/Branch membership history, created Tenant references and consented structured analytics event metadata.
+- The export omits session fingerprints, arbitrary analytics properties, audit metadata, AI conversation contents, shared Workspace operational/financial records, passwords, tokens and 2FA secrets/recovery material. The JSON response is marked `no-store` and `nosniff`.
+- This is an identity-and-membership export, not a certified comprehensive data-subject export or erasure service. Account anonymization and legal retention policy remain deferred; no shared Workspace data is deleted.
+
 ### Tenant membership lifecycle
 
 - Tenant owners can view active and inactive Tenant membership records through `GET /tenant/members`.
