@@ -169,9 +169,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             setNotice(null);
             setPreview(null);
             document
-                .getElementById(
-                    `ai-field-${draft.id}-${missingFields[0].key}`,
-                )
+                .getElementById(`ai-field-${draft.id}-${missingFields[0].key}`)
                 ?.focus();
 
             return;
@@ -236,7 +234,9 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 const firstInvalidField = Object.keys(mappedErrors)[0];
                 if (firstInvalidField) {
                     document
-                        .getElementById(`ai-field-${draft.id}-${firstInvalidField}`)
+                        .getElementById(
+                            `ai-field-${draft.id}-${firstInvalidField}`,
+                        )
                         ?.focus();
                 }
             }
@@ -355,7 +355,9 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                     }
                                     className="min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm"
                                 >
-                                    <option value="">{translate(locale, 'ai.selectOption')}</option>
+                                    <option value="">
+                                        {translate(locale, 'ai.selectOption')}
+                                    </option>
                                     {(field.options ?? []).map((option) => (
                                         <option
                                             key={option.value}
@@ -371,7 +373,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                         id={fieldId}
                                         aria-invalid={Boolean(fieldError)}
                                         aria-describedby={describedBy}
-                                    aria-required={Boolean(field.required)}
+                                        aria-required={Boolean(field.required)}
                                         type="checkbox"
                                         checked={Boolean(value)}
                                         onChange={(event) =>
@@ -447,7 +449,9 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
             {draft.missingFields?.length ? (
                 <p className="mt-2 text-xs text-muted-foreground">
                     {translate(locale, 'ai.serverMissingFields', {
-                        fields: draft.missingFields.join(locale === 'fa' ? '، ' : ', '),
+                        fields: draft.missingFields.join(
+                            locale === 'fa' ? '، ' : ', ',
+                        ),
                     })}
                 </p>
             ) : null}
@@ -480,10 +484,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                 <button
                     type="button"
                     onClick={() => void saveDraft(true)}
-                    disabled={
-                        Boolean(busy) ||
-                        Boolean(preview?.actionPreview)
-                    }
+                    disabled={Boolean(busy) || Boolean(preview?.actionPreview)}
                     className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                     {busy === 'preview' ? (
@@ -530,7 +531,8 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                     )}
                     {preview.status ? (
                         <p className="mt-2 text-xs text-muted-foreground">
-                            {translate(locale, 'ai.previewStatus')}: {preview.status}
+                            {translate(locale, 'ai.previewStatus')}:{' '}
+                            {preview.status}
                         </p>
                     ) : null}
                     {preview.impact?.length ? (
