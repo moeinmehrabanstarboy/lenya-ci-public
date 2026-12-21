@@ -211,3 +211,12 @@ Continue the focused authorization review of remaining Workspace data, financial
   - `docs/security/identity-route-permission-matrix.md`
   - This checkpoint.
 - Next: finish reviewing remaining financial, integration, AI and platform-admin entry points and reconcile route/controller/service checks. Then do one consolidated final validation pass and record exact results. No branch merge or PR merge without explicit authorization.
+
+### Further AI authorization hardening — 2026-12-21
+
+- `ToolPermissionGuard` now locks the actor's user row during an active transaction when validating AI write-tool authorization. This serializes action approval/execution against a concurrent account suspension.
+- Added regression coverage proving disabled accounts are rejected by both live voice-session creation and voice synthesis endpoints.
+- `AiWorkspaceAccess` now takes the same conditional account-row lock when invoked inside a transaction. Knowledge ingestion paths re-run workspace-management authorization inside the final persistence transaction, rather than relying only on the initial request check.
+- Reviewed AI route fragments, session auth, conversation ownership/scope, action lifecycle, workflow authorization, AI memory and knowledge access, and live voice ticket issuance. The remaining review is the transactional revalidation of all AI knowledge source lifecycle mutations and broader platform/financial service coverage.
+- Latest verified branch HEAD before this checkpoint update: `355e8c9c886f253484e46e3bfdb7edbbfe2309a5`.
+- `development`: `a3dab0011520bb971c087a87591a3b5ed4ef7752`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. No tests have been executed; final consolidated validation remains deferred.
