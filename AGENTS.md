@@ -162,3 +162,21 @@ The owner-supplied Jozi mission explicitly authorizes the exact branch `feature/
 - Do not commit directly to `development` or `main`. Do not create a Pull Request, merge, rebase or synchronize this branch unless the owner explicitly requests that exact next action.
 - Preserve every other assistant branch and all existing PR history. Never force-push, delete or rewrite branch history.
 - Maintain `docs/checkpoints/FLAME_LIVING_AVATAR.md` and append accurate progress to `docs/DEVELOPMENT_CHECKPOINT.md` on this branch.
+
+
+## Owner-assigned Assistant 4 — Financial, Commercial, Integrations and Platform workstream (2026-12-21)
+
+The project owner explicitly assigned Assistant 4 the financial, commercial operations, external integrations and platform-management mission on the exact branch `feature/lenya-financial-commercial-platform`, created from the verified `development` HEAD `abdd55484c8502d63508554e6a93f324cce50d04`.
+
+Scope is limited to:
+- Complete existing financial reconciliation, reporting, receivables/payables, cheque maturity, branch document flows, reversal history and multi-currency policy.
+- Harden commercial pricing, order approvals, discount controls, cash/stock concurrency and accounting links using existing shared domains.
+- Complete reusable import/export adapters, webhook recovery/idempotency, email/SMS operational status and safe external-integration contracts.
+- Complete platform capacity/usage, workspace/plan lifecycle, audit, retention and organization-account administration.
+
+Rules:
+- Keep all implementation, commits and recovery documents only on `feature/lenya-financial-commercial-platform`; do not commit or push to `development` or `main`.
+- Keep `main` untouched. Do not merge, rebase, cherry-pick, close, or auto-merge any branch or PR without explicit owner authorization.
+- Preserve all other branches and workstream scopes. Reuse existing Financial, Payments, Operations, DataExchange, Integrations, Subscriptions, Tenancy and PlatformAdmin services; do not create parallel ledgers, subscription systems or tenant boundaries.
+- Do not claim live external connectivity without configured credentials and verified provider contracts. Production payment, SMS, email and external side effects remain disabled unless separately approved.
+- Maintain `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md` after each logical implementation slice. Complete implementation before the broad final test matrix; perform only essential safety checks during development.
