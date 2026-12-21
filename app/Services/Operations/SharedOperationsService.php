@@ -5563,6 +5563,16 @@ class SharedOperationsService
                         'session' => 'موجودی یکی از کالاها در زمان شمارش تغییر کرده است؛ برای جلوگیری از تعدیل اشتباه، این جلسه قابل نهایی‌سازی نیست. جلسه را لغو و شمارش تازه‌ای آغاز کنید.',
                     ]);
                 }
+
+                $countDelta = Decimal::add((string) $item->final_quantity, '-'.$currentQuantity);
+                if (
+                    Decimal::compare($countDelta, '0') !== 0
+                    && (string) ($product->tracking_mode ?? 'none') !== 'none'
+                ) {
+                    throw ValidationException::withMessages([
+                        'items' => 'موجودی‌گیری مرحله‌ای هنوز امکان تعدیل شناسه‌محور بچ/سریال را ندارد؛ برای جلوگیری از مغایرت دفتر رهگیری، ابتدا شمارش همان بچ‌ها یا شماره‌سریال‌ها را در مسیر تخصصی انجام دهید.',
+                    ]);
+                }
             }
 
             foreach ($items as $item) {
@@ -6790,6 +6800,15 @@ class SharedOperationsService
                 $systemQuantity = (string) $balance->quantity;
                 $countedQuantity = (string) $item['counted_quantity'];
                 $difference = Decimal::add($countedQuantity, '-'.$systemQuantity);
+
+                if (
+                    Decimal::compare($difference, '0') !== 0
+                    && (string) ($lockedProducts[$productId]->tracking_mode ?? 'none') !== 'none'
+                ) {
+                    throw ValidationException::withMessages([
+                        'items' => 'موجودی‌گیری سریع هنوز تعدیل شناسه‌محور بچ/سریال ندارد؛ برای حفظ تطابق دفتر رهگیری، موجودی این کالا را از طریق رسید یا برگشت دارای شناسه اصلاح کنید.',
+                    ]);
+                }
 
                 // applyStock enforces both non-negative stock and the reserved
                 // quantity floor, so a stocktake cannot consume committed stock.

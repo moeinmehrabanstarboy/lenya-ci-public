@@ -36,7 +36,7 @@ class StagedStocktakeTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
-    private function product(User $owner, Workspace $workspace, string $sku, ?string $barcode = null): int
+    private function product(User $owner, Workspace $workspace, string $sku, ?string $barcode = null, string $trackingMode = 'none', bool $requiresExpiryDate = false): int
     {
         return app(SharedOperationsService::class)->storeProduct($workspace->getKey(), $owner, [
             'idempotency_key' => 'staged-stocktake-product-'.$sku,
@@ -46,6 +46,8 @@ class StagedStocktakeTest extends TestCase
             'type' => 'product',
             'unit' => 'عدد',
             'track_inventory' => true,
+            'tracking_mode' => $trackingMode,
+            'requires_expiry_date' => $requiresExpiryDate,
         ]);
     }
 
@@ -64,12 +66,14 @@ class StagedStocktakeTest extends TestCase
         int $productId,
         int $warehouseId,
         string $quantity = '5.0000',
+        array $traceability = [],
     ): void {
         $service->adjustInventory($workspace->getKey(), $owner, [
             'product_id' => $productId,
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => $quantity,
+            ...$traceability,
             'idempotency_key' => 'staged-stocktake-opening-'.$productId,
         ]);
     }
@@ -795,6 +799,123 @@ class StagedStocktakeTest extends TestCase
             'session_id' => $sessionId,
             'event_type' => 'item_counted',
         ]);
+    }
+
+
+    public function test_quick_stocktake_rejects_unidentified_lot_inventory_adjustments(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('موجودی‌گیری بچ‌محور');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'TRACE-STOCKTAKE-LOT', null, 'lot', true);
+        $warehouseId = $this->warehouse($owner, $workspace, 'TRACE-STOCKTAKE-LOT-WH');
+        $this->receiveOpeningStock(
+            $service,
+            $workspace,
+            $owner,
+            $productId,
+            $warehouseId,
+            '5.0000',
+            ['lot_number' => 'LOT-STOCKTAKE-001', 'expires_on' => '2027-12-31'],
+        );
+
+        try {
+            $service->recordStocktake($workspace->getKey(), $owner, [
+                'warehouse_id' => $warehouseId,
+                'reason' => 'اصلاح شمارش بدون شناسه بچ',
+                'idempotency_key' => 'trace-quick-stocktake-guard-001',
+                'items' => [[
+                    'product_id' => $productId,
+                    'counted_quantity' => '4.0000',
+                    'note' => 'شمارش فیزیکی',
+                ]],
+            ]);
+            $this->fail('Quick stocktake must not adjust a traceable product without lot identity.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertSame(
+            '5.0000',
+            (string) DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $warehouseId)
+                ->value('quantity'),
+        );
+        $this->assertDatabaseCount('operations_stocktakes', 0);
+        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'lot_number' => 'LOT-STOCKTAKE-001',
+            'remaining_quantity' => '5.0000',
+        ]);
+    }
+
+    public function test_staged_stocktake_rejects_unidentified_serial_count_adjustments_without_completing_session(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('شمارش سریال‌محور');
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'TRACE-STAGED-SERIAL', null, 'serial');
+        $warehouseId = $this->warehouse($owner, $workspace, 'TRACE-STAGED-SERIAL-WH');
+        $this->receiveOpeningStock(
+            $service,
+            $workspace,
+            $owner,
+            $productId,
+            $warehouseId,
+            '2.0000',
+            ['serial_numbers' => ['SERIAL-STAGED-001', 'SERIAL-STAGED-002']],
+        );
+
+        $sessionId = $service->createStagedStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'شمارش بدون تطبیق شماره‌سریال',
+            'rounds_required' => 1,
+            'count_basis' => 'all_tracked',
+            'idempotency_key' => 'trace-staged-stocktake-guard-001',
+        ]);
+        $itemId = (int) DB::table('operations_stocktake_session_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->value('id');
+
+        $service->recordStagedStocktakeCount($workspace->getKey(), $sessionId, $itemId, $owner, [
+            'counted_quantity' => '1.0000',
+            'idempotency_key' => 'trace-staged-count-guard-001',
+        ]);
+        $service->completeStagedStocktakeRound($workspace->getKey(), $sessionId, $owner, 1);
+        $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, $itemId, $owner, [
+            'revision' => 1,
+            'final_quantity' => '1.0000',
+            'final_note' => 'یک شماره‌سریال کمتر شمارش شد',
+            'idempotency_key' => 'trace-staged-approval-guard-001',
+        ]);
+
+        try {
+            $service->completeStagedStocktake($workspace->getKey(), $sessionId, $owner);
+            $this->fail('Staged stocktake must not alter serial balances without listing the exact serials.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_stocktake_sessions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $sessionId,
+            'status' => 'review',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'quantity' => '2.0000',
+        ]);
+        $this->assertDatabaseCount('operations_inventory_movements', 1);
     }
 
     public function test_staged_stocktake_scans_the_barcode_snapshot_and_falls_back_to_sku(): void
