@@ -724,7 +724,12 @@ function BookingCard({
                                 حساب مالی هم‌ارز در این شعبه در دسترس نیست.
                             </p>
                         )}
-                        <ErrorText message={formErrorMessage(handover.errors, 'booking')} />
+                        <ErrorText
+                            message={formErrorMessage(
+                                handover.errors,
+                                'booking',
+                            )}
+                        />
                     </form>
                     <form
                         onSubmit={submitCancel}
@@ -1057,7 +1062,12 @@ function ContractCard({
                                     است.
                                 </p>
                             )}
-                            <ErrorText message={formErrorMessage(returnForm.errors, 'contract')} />
+                            <ErrorText
+                                message={formErrorMessage(
+                                    returnForm.errors,
+                                    'contract',
+                                )}
+                            />
                         </form>
                     )}
                     {returned && Number(contract.depositRefundable) > 0 && (

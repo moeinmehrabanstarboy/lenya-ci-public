@@ -125,4 +125,3 @@ await test('rental fee totals use precise decimal strings and surface server-lev
     assert.match(rental, /formErrorMessage\(handover\.errors, 'booking'\)/);
     assert.match(rental, /formErrorMessage\(returnForm\.errors, 'contract'\)/);
 });
-
