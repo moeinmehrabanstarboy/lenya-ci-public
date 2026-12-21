@@ -163,10 +163,10 @@ final class OrderDraftImportAdapterTest extends TestCase
     public function test_order_import_rejects_cross_workspace_references_and_does_not_update_existing_orders(): void
     {
         [$owner, $tenant, $workspace] = $this->business('فضای کاری اول');
-        [, $otherTenant, $otherWorkspace] = $this->business('فضای کاری دوم');
+        [$otherOwner, $otherTenant, $otherWorkspace] = $this->business('فضای کاری دوم');
         $operations = app(SharedOperationsService::class);
 
-        $otherProduct = $operations->storeProduct($otherWorkspace->getKey(), $owner, [
+        $otherProduct = $operations->storeProduct($otherWorkspace->getKey(), $otherOwner, [
             'idempotency_key' => 'other-workspace-order-product-0001',
             'sku' => 'OTHER-ORDER-01',
             'name' => 'کالای فضای دیگر',
@@ -174,7 +174,7 @@ final class OrderDraftImportAdapterTest extends TestCase
             'unit' => 'عدد',
             'track_inventory' => true,
         ]);
-        $otherWarehouse = $operations->storeWarehouse($otherWorkspace->getKey(), $owner, [
+        $otherWarehouse = $operations->storeWarehouse($otherWorkspace->getKey(), $otherOwner, [
             'name' => 'انبار فضای دیگر',
         ]);
 
