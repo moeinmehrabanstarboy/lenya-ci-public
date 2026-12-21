@@ -1037,6 +1037,12 @@ final class WorkspaceIndustryWorkflowService
         }
 
         if ($item->domain_key === 'distribution' && $item->record_type === 'delivery_stop') {
+            if ($item->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'details' => 'توقف لغوشده یا تعیین‌تکلیف‌شده قابل ویرایش نیست.',
+                ]);
+            }
+
             $runReference = trim((string) ($item->details['run_reference'] ?? ''));
             $run = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -1053,6 +1059,21 @@ final class WorkspaceIndustryWorkflowService
                     'details' => 'جزئیات توقف فقط پیش از اعزام سری ارسال قابل ویرایش است.',
                 ]);
             }
+        }
+
+        $terminalByRecordType = match ([$item->domain_key, $item->record_type]) {
+            ['auto_service', 'service_order'] => ['delivered', 'cancelled'],
+            ['bakery_grains', 'production_batch'] => ['sold', 'cancelled'],
+            ['recycling', 'material_lot'] => ['settled', 'rejected'],
+            ['insurance_agency', 'claim_case'] => ['closed', 'withdrawn'],
+            ['insurance_agency', 'policy_record'] => ['cancelled'],
+            default => [],
+        };
+
+        if (in_array($item->status, $terminalByRecordType, true)) {
+            throw ValidationException::withMessages([
+                'details' => 'پرونده پس از رسیدن به وضعیت نهایی قابل ویرایش نیست.',
+            ]);
         }
 
         if ($item->domain_key === 'insurance_agency' && $item->record_type === 'policy_record') {
@@ -1104,18 +1125,22 @@ final class WorkspaceIndustryWorkflowService
     ): void {
         if ($item->domain_key === 'distribution' && $item->record_type === 'delivery_run') {
             $stopCount = (int) ($details['stop_count'] ?? 0);
-            $existingStopCount = IndustryWorkflowItem::query()
+            $existingStops = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->getKey())
                 ->where('domain_key', 'distribution')
                 ->where('record_type', 'delivery_stop')
                 ->where('details->run_reference', $item->reference)
-                ->count();
+                ->get(['id', 'details']);
+            $existingStopCount = $existingStops->count();
+            $highestSequence = (int) $existingStops->max(
+                static fn (IndustryWorkflowItem $stop): int => (int) ($stop->details['stop_sequence'] ?? 0),
+            );
 
-            if ($stopCount < $existingStopCount) {
+            if ($stopCount < $existingStopCount || $stopCount < $highestSequence) {
                 throw ValidationException::withMessages([
-                    'details.stop_count' => 'تعداد توقف‌های سری ارسال نمی‌تواند کمتر از توقف‌های ثبت‌شده باشد.',
+                    'details.stop_count' => 'تعداد توقف‌های سری ارسال نمی‌تواند کمتر از تعداد یا ترتیب توقف‌های ثبت‌شده باشد.',
                 ]);
             }
         }
