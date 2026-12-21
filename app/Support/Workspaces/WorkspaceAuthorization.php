@@ -64,7 +64,7 @@ class WorkspaceAuthorization
         if (DB::transactionLevel() > 0) {
             $tenantMembershipQuery->lockForUpdate();
         }
-        $tenantMembershipExists = $tenantMembershipQuery->exists();
+        $tenantMembershipExists = $tenantMembershipQuery->first(['user_id']) !== null;
 
         if (! $tenantMembershipExists) {
             throw new AuthorizationException(
