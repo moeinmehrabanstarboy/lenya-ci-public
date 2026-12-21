@@ -1,6 +1,6 @@
 # Holoo Source Catalogue
 
-**Snapshot date:** 2026-12-19  
+**Snapshot date:** 2026-12-21  
 **Primary sources:** official Holoo website and Holoo Store.  
 **Evidence rule:** distinguish claims on category pages from detailed product-level behaviour. No capability is considered universal unless the source explicitly states that.
 
@@ -13,7 +13,7 @@
 | Holoo add-on capabilities | https://holoo.co.ir/امکانات-افزودنی/ | Names and short descriptions for many optional add-ons. | Product/level eligibility must be checked on the actual product order page. |
 | Connected products | https://holoostore.com/product-category/افزونه-های-متصل-به-نرم-افزار-هلو | Reports 20 connected-product results and lists connector/CRM/loyalty/web services. | A listed connector is not proof of an open API or an available Lenya integration. |
 | Holoo Help | https://help.holoo.co.ir/ | Online help/manual portal. | Detailed product help was not fully crawled in this baseline. |
-| Spad family | Links surfaced by the official Holoo site/store. | Seven distinct products are listed: accounting, quantitative inventory, quantitative+value inventory, treasury, trade, payroll and fixed assets. | Product-by-product feature parity and API contract still need review. |
+| Spad family | Official Spad site navigation and product pages. | Twelve separately named systems are listed: accounting, treasury, payroll, quantity inventory, quantity+value inventory, trade, fixed assets, quantity procurement, quantity+value procurement, quantity production, quantity+value production and the taxpayer system. | The public menu is a system catalogue, not a guarantee that all systems are included in every bundle; individual product pages state prerequisites and product-level eligibility still needs order-page/manual verification. |
 
 ## Spad product-system review — 2026-12-19
 
@@ -387,3 +387,30 @@ This implementation update refines the **Lenya-side** column in the official pro
 The rows above describe Lenya V1 workflow coverage, not parity with Holoo editions or kits. Official manuals, version-specific configuration, exact kit eligibility, provider APIs, product/stock consumption, sales/tax documents, approved accounting policies and owner browser/WAMP acceptance remain unverified. Keep these items in the research and integration backlog until manufacturer-owned evidence and exact-head test results exist.
 
 - Sports appointments use booking/attendance references; medical appointments use administrative confirmation/attendance references and remain clinical-data-free; beauty services require consent/completion references without storing consent content or treatment notes. These are Lenya V1 gates, not evidence that the official product manual defines the same workflow.
+
+
+## Official Spad product-page refresh — 2026-12-21
+
+The official [Spad system catalogue](https://spad.ir/) was re-opened and the following system pages were inspected on 2026-12-21. These are vendor-advertised capabilities, not a complete software manual or evidence that a feature is included in every bundle/level.
+
+| System page | Publicly described capabilities observed | Explicit package prerequisite or limit |
+|---|---|---|
+| [Quantity inventory](https://spad.ir/product/نرم-افزار-انبار-تعدادی/) | Product classes/groups, serial details, computed units, three-unit conversion, 25 default warehouse operation types, requests converted to receipts/issues, Excel documents, warehouse selection per document line, barcode reader, specific-receipt issue, inter-warehouse receipt approval, assigned warehouse keepers, configurable blind count rounds, Excel count import, automatic stocktake receipts/issues, kardex by quantity/value/document links. | The page also advertises user scopes and financial/quantity roles. It does not expose a versioned API or full role/approval specification. |
+| [Quantity + value inventory](https://spad.ir/product/نرم-افزار-انبار-ریالی/) | Quantity inventory functions plus product valuation options advertised as FIFO, LIFO, average and specific identification/expiry; serial assignment/tracking, computed units and related/replacement products. | These valuation choices are vendor-page claims only; they do not authorize Lenya to change its adopted moving weighted-average policy. |
+| [Trade](https://spad.ir/product/bazargani-spad/) | Purchase/sale, consignment, purchase and sales returns, custom entry/exit forms, barcode/serial, scale and POS device links, temporary invoices, quotes/orders convertible to invoices, variable invoice factors and conditional production on order. | Device names and promotional descriptions do not constitute integration protocol, device certification or a provider API contract. |
+| [Fixed assets](https://spad.ir/product/نرم-افزار-دارایی-ثابت-اموال/) | Hierarchical asset classes and locations, serial/model/plate identity, movable/immovable and tangible/intangible categories, audit and periodic maintenance, group/individual insurance, automatic asset plate numbering, individual/group depreciation, daily depreciation and rate changes, depreciation/transfer/stocktake documents, early disposal and portable asset counts. | The page does not disclose the full statutory depreciation rules, book-vs-tax reconciliation, journal mappings or disposal policy. Keep any Lenya accounting lifecycle gated until policy and exact accounting behavior are approved. |
+| [Quantity procurement](https://spad.ir/product/نرم-افزار-تدارکات-سازمانی-تعدادی/) | Organization purchasing from request to delivery, budget/supplier evaluation language, SKU classes, serials, stock point and blocked quantity, three-unit conversion, Excel imports, warehouse operations, issue/receipt conversion and request/status reporting. | The official page explicitly says quantity inventory must also be purchased to obtain this product. |
+| [Quantity + value procurement](https://spad.ir/product/تدارکات-سازمانی-ریالی/) | Same organization procurement lifecycle, with value/valuation layer and supplier/budget control claims. | The official page likewise states quantity inventory is a prerequisite. Do not infer that quantity+value procurement itself supplies an independent warehouse engine. |
+| [Quantity production](https://spad.ir/product/نرم-افزار-تولید-تعدادی/) | Production formulas, material breakdown formulas, material-shortage visibility, capacity estimate from current stock, automatic issue of materials and receipt of finished goods, and traceable production operation references. | The public page does not provide manufacturing order state graph, WIP accounting, quality policy, costing formulae or full capacity model. |
+| [Quantity + value production](https://spad.ir/product/نرم-افزار-تولید-ریالی/) | Formula and breakdown production with material/cost visibility, finished goods and raw-material inventory coordination; the page's FAQ mentions showing consumed-material cost at production time. | Valuation and overhead/labour/WIP capitalization rules are not fully disclosed and must be compared against Lenya's explicit WAC/manufacturing costing policy. |
+
+### Official bundle composition observed
+
+- [Commerce bundle](https://spad.ir/product/بسته-بازرگانی/) explicitly lists Trade, Quantity+Value Inventory, Treasury and Accounting.
+- [Service bundle](https://spad.ir/product/بسته-خدماتی/) lists Trade, Treasury and Accounting; no separate inventory system is listed among the bundle's product cards in the inspected page.
+- [Manufacturing bundle](https://spad.ir/product/بسته-تولیدی/) lists Trade, Quantity+Value Inventory, Treasury, Accounting and Quantity+Value Production.
+- Each bundle page describes its systems as interconnected, but this does not define an external API or prove every optional kit is licensed in the same way.
+
+### Help/manual evidence status
+
+The official [Holoo Help portal](https://help.holoo.co.ir/) exposes separate categories for SPAD, APEX and Android guides. The [SPAD category](https://help.holoo.co.ir/?knowledgebase_category=holoospad) currently renders an introduction article plus a general description of text/video guides; the APEX category did not render successfully in this browser pass. No complete versioned manual for the twelve SPAD systems was extracted. Manual-level workflows, exact approval matrices, calculation rules, API schemas and level-specific kits therefore remain open.
