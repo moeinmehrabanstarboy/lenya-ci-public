@@ -55,12 +55,14 @@ export function normalizeDashboardLayout(
     value?: Partial<DashboardLayoutValue> | null,
 ): DashboardLayoutValue {
     const proposedOrder = Array.isArray(value?.order)
-        ? value.order.filter(
-              (id): id is DashboardWidgetId =>
-                  DEFAULT_DASHBOARD_LAYOUT.order.includes(
-                      id as DashboardWidgetId,
-                  ),
-          )
+        ? [...new Set(
+              value.order.filter(
+                  (id): id is DashboardWidgetId =>
+                      DEFAULT_DASHBOARD_LAYOUT.order.includes(
+                          id as DashboardWidgetId,
+                      ),
+              ),
+          )]
         : [];
     const order = [
         ...proposedOrder,
@@ -130,7 +132,9 @@ export default function DashboardLayoutBuilder({
             if (sourceIndex < 0 || targetIndex < 0) return current;
 
             order.splice(sourceIndex, 1);
-            order.splice(targetIndex, 0, sourceId);
+            const insertionIndex =
+                sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
+            order.splice(insertionIndex, 0, sourceId);
 
             return { ...current, order };
         });
