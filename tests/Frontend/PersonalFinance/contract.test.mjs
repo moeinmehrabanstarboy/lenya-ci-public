@@ -58,8 +58,8 @@ void test('shared Finance kit separates prototype messaging from route navigatio
         'resources/js/components/verticals/personal-finance/finance-kit.tsx',
     );
     const source = readFileSync(kitPath, 'utf8');
-    assert.match(source, /نمونه نمایشی/);
-    assert.match(source, /هیچ تراکنش، پرداخت، انتقال یا تغییری ذخیره نمی‌شود/);
+    assert.match(source, /personalFinance\.shell\.statusDemo/);
+    assert.match(source, /personalFinance\.shell\.demoNotice/);
     assert.equal((source.match(/href: '\/personal-finance/g) ?? []).length, 8);
 });
 
@@ -140,7 +140,7 @@ void test('Personal Finance navigation uses Inertia links for client-side transi
     const source = read(
         'resources/js/components/verticals/personal-finance/finance-kit.tsx',
     );
-    assert.match(source, /import \{ Head, Link \} from '@inertiajs\/react'/);
+    assert.match(source, /import \\{ Head, Link, usePage \\} from '@inertiajs\\/react'/);
     const navigationLink = source.match(/<Link\b[^>]*>/s)?.[0] ?? '';
     assert.match(navigationLink, /key\s*=\s*\{item\.href\}/);
     assert.match(navigationLink, /href\s*=\s*\{item\.href\}/);
@@ -153,7 +153,7 @@ void test('shared Finance components expose accessible table headers and progres
     );
     assert.match(source, /<th\b[^>]*scope="col"/s);
     assert.match(source, /role="progressbar"[\s\S]{0,160}aria-label=\{label\}/);
-    assert.match(source, /label = 'پیشرفت'/);
+    assert.match(source, /personalFinance\.shell\.progressDefault/);
 });
 
 void test('Personal Finance calendar is marked live and opens on its first event day', () => {

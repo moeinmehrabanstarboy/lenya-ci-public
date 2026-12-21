@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowDownLeft,
     ArrowLeftRight,
@@ -16,6 +16,7 @@ import {
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import {
     Card,
     CardContent,
@@ -27,32 +28,37 @@ import {
 export const demoNotice =
     'داده‌ها و مبالغ این محیط کاملاً ساختگی‌اند. هیچ تراکنش، پرداخت، انتقال یا تغییری ذخیره نمی‌شود.';
 export const navItems = [
-    { href: '/personal-finance', label: 'نمای کلی', icon: LayoutDashboard },
+    { href: '/personal-finance', label: 'نمای کلی', labelKey: 'personalFinance.navigation.overview', icon: LayoutDashboard },
     {
         href: '/personal-finance/accounts',
         label: 'حساب‌ها و دارایی‌ها',
+        labelKey: 'personalFinance.navigation.accounts',
         icon: Wallet,
     },
     {
         href: '/personal-finance/transactions',
         label: 'تراکنش‌ها',
+        labelKey: 'personalFinance.navigation.transactions',
         icon: ArrowLeftRight,
     },
-    { href: '/personal-finance/budgets', label: 'بودجه‌بندی', icon: ListChecks },
-    { href: '/personal-finance/goals', label: 'اهداف پس‌انداز', icon: Goal },
+    { href: '/personal-finance/budgets', label: 'بودجه‌بندی', labelKey: 'personalFinance.navigation.budgets', icon: ListChecks },
+    { href: '/personal-finance/goals', label: 'اهداف پس‌انداز', labelKey: 'personalFinance.navigation.goals', icon: Goal },
     {
         href: '/personal-finance/recurring',
         label: 'تکرارشونده‌ها',
+        labelKey: 'personalFinance.navigation.recurring',
         icon: Repeat2,
     },
     {
         href: '/personal-finance/calendar',
         label: 'تقویم مالی',
+        labelKey: 'personalFinance.navigation.calendar',
         icon: CalendarDays,
     },
     {
         href: '/personal-finance/reports',
         label: 'گزارش‌ها',
+        labelKey: 'personalFinance.navigation.reports',
         icon: ChartNoAxesCombined,
     },
 ];
@@ -72,11 +78,15 @@ export function FinanceShell({
     actions?: ReactNode;
     live?: boolean;
 }) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
+
     return (
         <>
-            <Head title={title + ' | امور مالی شخصی لنیا'} />
+            <Head title={title + ' | ' + translate(locale, 'personalFinance.shell.titleSuffix')} />
             <main
-                dir="rtl"
+                dir={direction}
+                lang={locale}
                 className="personal-finance-shell mx-auto grid max-w-[1500px] gap-6 p-4 md:p-7 xl:grid-cols-[230px_minmax(0,1fr)]"
             >
                 <aside className="personal-finance-sidebar space-y-4 xl:sticky xl:top-6 xl:h-fit">
@@ -87,12 +97,12 @@ export function FinanceShell({
                         <div>
                             <p className="font-bold">لنیا</p>
                             <p className="text-xs text-muted-foreground">
-                                امور مالی شخصی
+                                {translate(locale, 'personalFinance.shell.brandSubtitle')}
                             </p>
                         </div>
                     </div>
                     <nav
-                        aria-label="ناوبری امور مالی شخصی"
+                        aria-label={translate(locale, 'personalFinance.shell.navigationLabel')}
                         className="personal-finance-nav grid grid-cols-2 gap-1 rounded-2xl border p-2 sm:grid-cols-4 xl:grid-cols-1"
                     >
                         {navItems.map((item) => {
@@ -109,7 +119,7 @@ export function FinanceShell({
                                     }
                                 >
                                     <Icon className="size-4 shrink-0" />
-                                    <span>{item.label}</span>
+                                    <span>{translate(locale, item.labelKey)}</span>
                                 </Link>
                             );
                         })}
@@ -120,11 +130,9 @@ export function FinanceShell({
                     >
                         <div className="mb-2 flex items-center gap-2 font-medium text-foreground">
                             <CircleHelp className="size-4" />
-                            {live ? 'اتصال به دفتر مالی' : 'محیط آزمایشی'}
+                            {translate(locale, live ? 'personalFinance.shell.connectedTitle' : 'personalFinance.shell.demoTitle')}
                         </div>
-                        {live
-                            ? 'اطلاعات این بخش از دفتر مالی فضای شخصی دریافت می‌شود. مبالغ هر ارز جداگانه نمایش داده می‌شوند.'
-                            : 'اعداد و رویدادهای این بخش نمونه‌اند و نماینده وضعیت مالی واقعی نیستند.'}
+                        {translate(locale, live ? 'personalFinance.shell.connectedDescription' : 'personalFinance.shell.demoDescription')}
                     </div>
                 </aside>
                 <section className="personal-finance-content min-w-0 space-y-6">
@@ -135,9 +143,7 @@ export function FinanceShell({
                                     {title}
                                 </h1>
                                 <Badge variant="outline">
-                                    {live
-                                        ? 'متصل به دفتر مالی'
-                                        : 'نمونه نمایشی'}
+                                    {translate(locale, live ? 'personalFinance.shell.statusConnected' : 'personalFinance.shell.statusDemo')}
                                 </Badge>
                             </div>
                             <p className="mt-2 text-sm text-muted-foreground">
@@ -155,14 +161,12 @@ export function FinanceShell({
                             role="note"
                             className="rounded-xl border border-dashed bg-muted/30 px-4 py-3 text-sm leading-6 text-muted-foreground"
                         >
-                            {demoNotice}
+                            {translate(locale, 'personalFinance.shell.demoNotice')}
                         </div>
                     )}
                     {children}
                     <footer className="personal-finance-footer border-t pt-4 text-xs leading-6 text-muted-foreground">
-                        {live
-                            ? 'اطلاعات این صفحه از دفترکل و حساب‌های فضای شخصی شما خوانده می‌شود.'
-                            : 'نسخه نمایشی Personal Finance · مبالغ بدون تعیین ارز · اتصال به هسته مالی هنوز انجام نشده است.'}
+                        {translate(locale, live ? 'personalFinance.shell.footerLive' : 'personalFinance.shell.footerDemo')}
                     </footer>
                 </section>
             </main>
@@ -244,12 +248,15 @@ export function SectionCard({
 export function SampleTable({
     headers,
     rows,
-    empty = 'موردی برای نمایش وجود ندارد.',
+    empty,
 }: {
     headers: string[];
     rows: ReactNode[][];
     empty?: string;
 }) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const emptyLabel = empty ?? translate(locale, 'personalFinance.shell.tableEmpty');
+
     return rows.length ? (
         <div className="overflow-x-auto rounded-xl border">
             <table className="w-full min-w-[650px] text-right text-sm">
@@ -281,7 +288,7 @@ export function SampleTable({
         </div>
     ) : (
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-            {empty}
+            {emptyLabel}
         </div>
     );
 }
@@ -289,18 +296,20 @@ export function SampleTable({
 export function ProgressLine({
     value,
     color = 'bg-primary',
-    label = 'پیشرفت',
+    label,
 }: {
     value: number;
     color?: string;
     label?: string;
 }) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const accessibleLabel = label ?? translate(locale, 'personalFinance.shell.progressDefault');
     const bounded = Math.max(0, Math.min(100, value));
     return (
         <div
             className="h-2 overflow-hidden rounded-full bg-muted"
             role="progressbar"
-            aria-label={label}
+            aria-label={accessibleLabel}
             aria-valuenow={bounded}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -314,6 +323,7 @@ export function ProgressLine({
 }
 
 export function CashflowChart() {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const income = [38, 52, 45, 66, 58, 76, 68, 86, 74, 91, 82, 100];
     const expense = [28, 35, 42, 32, 48, 44, 53, 46, 60, 55, 63, 58];
     const points = (values: number[]) =>
@@ -322,17 +332,16 @@ export function CashflowChart() {
         <div className="space-y-3">
             <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
                 <span className="flex items-center gap-2">
-                    <i className="size-2 rounded-full bg-primary" /> درآمد نمونه
+                    <i className="size-2 rounded-full bg-primary" /> {translate(locale, 'personalFinance.shell.cashflowIncome')}
                 </span>
                 <span className="flex items-center gap-2">
-                    <i className="size-2 rounded-full bg-amber-500" /> هزینه
-                    نمونه
+                    <i className="size-2 rounded-full bg-amber-500" /> {translate(locale, 'personalFinance.shell.cashflowExpense')}
                 </span>
             </div>
             <svg
                 viewBox="0 0 660 140"
                 role="img"
-                aria-label="نمودار نمونه روند درآمد و هزینه در دوازده بازه"
+                aria-label={translate(locale, 'personalFinance.shell.cashflowAria')}
                 className="h-44 w-full overflow-visible"
             >
                 {[25, 60, 95, 130].map((y) => (
@@ -366,9 +375,9 @@ export function CashflowChart() {
                 />
             </svg>
             <div className="flex justify-between text-[11px] text-muted-foreground">
-                <span>ابتدای دوره</span>
-                <span>میانه دوره</span>
-                <span>پایان دوره</span>
+                <span>{translate(locale, 'personalFinance.shell.cashflowStart')}</span>
+                <span>{translate(locale, 'personalFinance.shell.cashflowMiddle')}</span>
+                <span>{translate(locale, 'personalFinance.shell.cashflowEnd')}</span>
             </div>
         </div>
     );
@@ -475,8 +484,10 @@ export function TypeBadge({ type }: { type: string }) {
 }
 
 export function DisabledAction({ children }: { children: ReactNode }) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+
     return (
-        <Button disabled title="پس از اتصال هسته مالی فعال می‌شود">
+        <Button disabled title={translate(locale, 'personalFinance.shell.disabledAction')}>
             {children}
         </Button>
     );
