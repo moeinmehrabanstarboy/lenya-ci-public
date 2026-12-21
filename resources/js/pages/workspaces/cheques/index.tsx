@@ -868,14 +868,27 @@ export default function WorkspaceChequesPage() {
                             <label className="space-y-1 text-sm">
                                 حساب بانکی
                                 <select
+                                    id="book-financial-account"
                                     required
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={book.data.financial_account_id}
-                                    onChange={(e) =>
-                                        book.setData(
-                                            'financial_account_id',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        book.setData('financial_account_id', event.target.value);
+                                        book.clearErrors('financial_account_id');
+                                        bookValidation.clearFieldError('financial_account_id');
+                                    }}
+                                    onBlur={() =>
+                                        bookValidation.validateField('financial_account_id')
+                                    }
+                                    aria-invalid={Boolean(
+                                        book.errors.financial_account_id ??
+                                            bookValidation.errors.financial_account_id,
+                                    )}
+                                    aria-describedby={
+                                        book.errors.financial_account_id ||
+                                        bookValidation.errors.financial_account_id
+                                            ? 'book-financial-account-error'
+                                            : undefined
                                     }
                                 >
                                     <option value="">انتخاب حساب</option>
@@ -887,17 +900,34 @@ export default function WorkspaceChequesPage() {
                                             </option>
                                         ))}
                                 </select>
+                                <InputError
+                                    id="book-financial-account-error"
+                                    role="alert"
+                                    message={
+                                        book.errors.financial_account_id ??
+                                        bookValidation.errors.financial_account_id
+                                    }
+                                />
                             </label>
                             <label className="space-y-1 text-sm">
                                 شعبه
                                 <select
+                                    id="book-branch"
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={book.data.branch_id}
-                                    onChange={(e) =>
-                                        book.setData(
-                                            'branch_id',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        book.setData('branch_id', event.target.value);
+                                        book.clearErrors('branch_id');
+                                        bookValidation.clearFieldError('branch_id');
+                                    }}
+                                    onBlur={() => bookValidation.validateField('branch_id')}
+                                    aria-invalid={Boolean(
+                                        book.errors.branch_id ?? bookValidation.errors.branch_id,
+                                    )}
+                                    aria-describedby={
+                                        book.errors.branch_id || bookValidation.errors.branch_id
+                                            ? 'book-branch-error'
+                                            : undefined
                                     }
                                 >
                                     <option value="">بدون محدودیت شعبه</option>
@@ -907,81 +937,166 @@ export default function WorkspaceChequesPage() {
                                         </option>
                                     ))}
                                 </select>
+                                <InputError
+                                    id="book-branch-error"
+                                    role="alert"
+                                    message={book.errors.branch_id ?? bookValidation.errors.branch_id}
+                                />
                             </label>
                             <label className="space-y-1 text-sm">
                                 نام بانک
                                 <input
+                                    id="book-bank-name"
                                     required
                                     maxLength={120}
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={book.data.bank_name}
-                                    onChange={(e) =>
-                                        book.setData(
-                                            'bank_name',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        book.setData('bank_name', event.target.value);
+                                        book.clearErrors('bank_name');
+                                        bookValidation.clearFieldError('bank_name');
+                                    }}
+                                    onBlur={() => bookValidation.validateField('bank_name')}
+                                    aria-invalid={Boolean(
+                                        book.errors.bank_name ?? bookValidation.errors.bank_name,
+                                    )}
+                                    aria-describedby={
+                                        book.errors.bank_name || bookValidation.errors.bank_name
+                                            ? 'book-bank-name-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="book-bank-name-error"
+                                    role="alert"
+                                    message={book.errors.bank_name ?? bookValidation.errors.bank_name}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
                                 شناسه غیرحساس / چهار رقم پایانی
                                 <input
+                                    id="book-account-reference"
                                     required
                                     maxLength={80}
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={book.data.account_reference}
-                                    onChange={(e) =>
-                                        book.setData(
-                                            'account_reference',
-                                            e.target.value,
-                                        )
+                                    onChange={(event) => {
+                                        book.setData('account_reference', event.target.value);
+                                        book.clearErrors('account_reference');
+                                        bookValidation.clearFieldError('account_reference');
+                                    }}
+                                    onBlur={() => bookValidation.validateField('account_reference')}
+                                    aria-invalid={Boolean(
+                                        book.errors.account_reference ??
+                                            bookValidation.errors.account_reference,
+                                    )}
+                                    aria-describedby={
+                                        book.errors.account_reference ||
+                                        bookValidation.errors.account_reference
+                                            ? 'book-account-reference-error'
+                                            : undefined
+                                    }
+                                />
+                                <InputError
+                                    id="book-account-reference-error"
+                                    role="alert"
+                                    message={
+                                        book.errors.account_reference ??
+                                        bookValidation.errors.account_reference
                                     }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
                                 سری
                                 <input
+                                    id="book-series"
                                     maxLength={40}
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={book.data.series}
-                                    onChange={(e) =>
-                                        book.setData('series', e.target.value)
+                                    onChange={(event) => {
+                                        book.setData('series', event.target.value);
+                                        book.clearErrors('series');
+                                        bookValidation.clearFieldError('series');
+                                    }}
+                                    onBlur={() => bookValidation.validateField('series')}
+                                    aria-invalid={Boolean(book.errors.series ?? bookValidation.errors.series)}
+                                    aria-describedby={
+                                        book.errors.series || bookValidation.errors.series
+                                            ? 'book-series-error'
+                                            : undefined
                                     }
+                                />
+                                <InputError
+                                    id="book-series-error"
+                                    role="alert"
+                                    message={book.errors.series ?? bookValidation.errors.series}
                                 />
                             </label>
                             <div className="grid grid-cols-2 gap-2">
                                 <label className="space-y-1 text-sm">
                                     از شماره
                                     <input
+                                        id="book-first-number"
                                         required
                                         inputMode="numeric"
                                         className="h-10 w-full rounded-md border bg-background px-3"
                                         value={book.data.first_number}
-                                        onChange={(e) =>
-                                            book.setData(
-                                                'first_number',
-                                                e.target.value,
-                                            )
+                                        onChange={(event) => {
+                                            book.setData('first_number', event.target.value);
+                                            book.clearErrors('first_number', 'last_number');
+                                            bookValidation.clearFieldError('first_number');
+                                            bookValidation.clearFieldError('last_number');
+                                        }}
+                                        onBlur={() => bookValidation.validateField('first_number')}
+                                        aria-invalid={Boolean(book.errors.first_number ?? bookValidation.errors.first_number)}
+                                        aria-describedby={
+                                            book.errors.first_number || bookValidation.errors.first_number
+                                                ? 'book-first-number-error'
+                                                : undefined
                                         }
+                                    />
+                                    <InputError
+                                        id="book-first-number-error"
+                                        role="alert"
+                                        message={book.errors.first_number ?? bookValidation.errors.first_number}
                                     />
                                 </label>
                                 <label className="space-y-1 text-sm">
                                     تا شماره
                                     <input
+                                        id="book-last-number"
                                         required
                                         inputMode="numeric"
                                         className="h-10 w-full rounded-md border bg-background px-3"
                                         value={book.data.last_number}
-                                        onChange={(e) =>
-                                            book.setData(
-                                                'last_number',
-                                                e.target.value,
-                                            )
+                                        onChange={(event) => {
+                                            book.setData('last_number', event.target.value);
+                                            book.clearErrors('last_number');
+                                            bookValidation.clearFieldError('last_number');
+                                        }}
+                                        onBlur={() => bookValidation.validateField('last_number')}
+                                        aria-invalid={Boolean(book.errors.last_number ?? bookValidation.errors.last_number)}
+                                        aria-describedby={
+                                            book.errors.last_number || bookValidation.errors.last_number
+                                                ? 'book-last-number-error'
+                                                : undefined
                                         }
+                                    />
+                                    <InputError
+                                        id="book-last-number-error"
+                                        role="alert"
+                                        message={book.errors.last_number ?? bookValidation.errors.last_number}
                                     />
                                 </label>
                             </div>
+                            {(Object.keys(book.errors).length > 0 ||
+                                Object.keys(bookValidation.errors).length > 0) && (
+                                <p role="alert" className="text-sm text-destructive md:col-span-3">
+                                    {translate(locale, 'forms.validation.summary')}
+                                </p>
+                            )}
                             <button
+                                type="submit"
                                 disabled={book.processing}
                                 className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
                             >
