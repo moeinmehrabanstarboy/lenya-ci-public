@@ -79,6 +79,10 @@ export default function ApiTokensIndex({
         },
         locale,
     );
+    const scopesError =
+        form.errors.scopes ??
+        Object.entries(form.errors).find(([key]) => key.startsWith('scopes.'))?.[1] ??
+        validation.errors.scopes;
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -239,9 +243,7 @@ export default function ApiTokensIndex({
                             </div>
                             <fieldset
                                 tabIndex={validation.errors.scopes ? -1 : undefined}
-                                aria-invalid={Boolean(
-                                    form.errors.scopes ?? validation.errors.scopes,
-                                )}
+                                aria-invalid={Boolean(scopesError)}
                                 aria-describedby="token-scopes-error"
                                 className="grid gap-3 sm:grid-cols-2"
                             >
@@ -278,9 +280,7 @@ export default function ApiTokensIndex({
                             <InputError
                                 id="token-scopes-error"
                                 role="alert"
-                                message={
-                                    form.errors.scopes ?? validation.errors.scopes
-                                }
+                                message={scopesError}
                             />
                             <Button
                                 type="submit"
