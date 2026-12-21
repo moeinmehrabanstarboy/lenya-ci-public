@@ -193,7 +193,10 @@ class ManageBranchMembers
             $actorAuthority = $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
             $this->assertCanAssignRole($role, $actorAuthority);
 
-            $member = User::query()->whereKey($userId)->firstOrFail();
+            $member = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             if ($member->disabled_at !== null) {
                 throw ValidationException::withMessages([
@@ -285,6 +288,10 @@ class ManageBranchMembers
         return DB::transaction(function () use ($branch, $actor, $member, $role, $status): bool {
             [$tenant, $workspace, $organization, $targetBranch] = $this->context($branch, true);
             $actorAuthority = $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
+            $member = User::query()
+                ->whereKey($member->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
             if ((int) $actor->getKey() === (int) $member->getKey()) {
                 throw new AuthorizationException('تغییر نقش یا وضعیت عضویت شعبه توسط خود کاربر مجاز نیست.');
@@ -296,6 +303,12 @@ class ManageBranchMembers
 
             $nextRole = $role ?? (string) $membership->role;
             $this->assertRole($nextRole);
+
+            if ($status === 'active' && $member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'status' => 'حساب اصلی کاربر غیرفعال است و عضویت شعبه قابل فعال‌سازی نیست.',
+                ]);
+            }
 
             if ($status === 'active' && ! $organization->isActive()) {
                 throw ValidationException::withMessages([
@@ -473,6 +486,16 @@ class ManageBranchMembers
     {
         DB::transaction(function () use ($sourceBranch, $actor, $member, $destinationBranchId): void {
             [$tenant, $workspace, $organization, $source] = $this->context($sourceBranch, true);
+            $member = User::query()
+                ->whereKey($member->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($member->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'member' => 'حساب اصلی غیرفعال است و انتقال عضویت شعبه مجاز نیست.',
+                ]);
+            }
 
             if (! $organization->isActive()) {
                 throw ValidationException::withMessages([
