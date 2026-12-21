@@ -47,7 +47,6 @@ export default function BulkActionToolbar({
                         onToggleAll(checked === true)
                     }
                     aria-label="انتخاب همه موارد قابل مدیریت"
-                    disabled={selectedCount > 0 && totalCount === 0}
                 />
                 <div className="min-w-0">
                     <p className="text-sm font-semibold tabular-nums">
