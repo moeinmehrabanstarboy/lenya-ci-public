@@ -129,15 +129,18 @@ final class WorkspaceIndustryWorkflowController extends Controller
             ]);
 
             foreach ($rows as $row) {
-                $manifestStatus = ! ($row['manifestConfigured'] ?? false)
-                    ? 'ثبت نشده'
-                    : (($row['manifestValid'] ?? false) !== true
+                $manifestConfigured = $row['manifestConfigured'] ?? null;
+                $manifestStatus = $manifestConfigured === null
+                    ? 'نامشخص'
+                    : (! $manifestConfigured
+                        ? 'ثبت نشده'
+                        : (($row['manifestValid'] ?? false) !== true
                         ? 'نامعتبر'
                         : match ($row['manifestComplete'] ?? null) {
                             true => 'کامل',
                             false => 'ناقص',
                             null => 'نامشخص',
-                        });
+                        }));
 
                 fputcsv($stream, [
                     $safe($row['reference'] ?? ''),
@@ -145,13 +148,13 @@ final class WorkspaceIndustryWorkflowController extends Controller
                     $safe($row['statusLabel'] ?? ''),
                     (int) ($row['expectedStopCount'] ?? 0),
                     (int) ($row['registeredStopCount'] ?? 0),
-                    (int) ($row['linkedOrderCount'] ?? 0),
+                    $row['linkedOrderCount'] === null ? '' : (int) $row['linkedOrderCount'],
                     $row['unlinkedStopCount'] === null ? '' : (int) $row['unlinkedStopCount'],
                     (int) ($row['openStopCount'] ?? 0),
                     (int) ($row['deliveredStopCount'] ?? 0),
                     (int) ($row['partiallyDeliveredStopCount'] ?? 0),
                     (int) ($row['returnedStopCount'] ?? 0),
-                    $flag((bool) ($row['manifestConfigured'] ?? false)),
+                    $flag($manifestConfigured),
                     $flag($row['manifestValid'] ?? null),
                     $safe($manifestStatus),
                     $row['missingManifestOrders'] === null ? '' : (int) $row['missingManifestOrders'],
