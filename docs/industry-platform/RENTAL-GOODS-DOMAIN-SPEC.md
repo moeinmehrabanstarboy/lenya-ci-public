@@ -205,3 +205,13 @@ Acceptance coverage: create/replay/mismatched-idempotency rejection, overlapping
 - Only assets with `status=available` and `asset_condition=good` can transfer. Any confirmed booking, active contract, or scheduled/in-progress maintenance prevents transfer.
 - The operation validates the current asset revision and uses the Rental idempotency/event system. It changes the asset's `branch_id` and revision and appends a source-branch event.
 - Transfer does not change bookings, contracts, payments, stock, purchase records or ledger balances.
+
+
+## 12. Overdue contract report — 2026-12-21
+
+- Adds a read-only, branch-scoped export for active contracts whose expected return date is earlier than the organization's current local date.
+- The report uses the existing tenant/Workspace/branch context and asset join, sorts by expected return date and contract reference, and rejects exports above 25,000 rows.
+- The projection contains contract reference, asset code/name, start date, expected return date, days overdue as of the organization-local report date, status and revision only. It does not select or serialize customer name/contact, free-text notes, deposit/rent/balance values or other financial fields.
+- CSV output is streamed with UTF-8 BOM, spreadsheet-formula neutralization, private/no-store caching and nosniff. Route is throttled. It does not trigger notices, penalties, payments, write-offs or ledger postings.
+- This completes the V1 overdue-contract report alongside the contract, utilization/asset-availability and maintenance exports. Rich dashboards remain open pending approved role-scoped metrics and privacy boundaries. Public self-service booking and legal electronic signature remain gated by approved identity, consent, legal, payment and retention contracts.
+- Regression coverage is authored for two-branch isolation, private customer/financial data exclusion, bounded export and response headers; tests remain deferred to the final validation phase.
