@@ -110,6 +110,14 @@ final class IndustryWorkflowCatalogTest extends TestCase
         $this->assertContains('practitioner', $fieldNames);
         $this->assertContains('scheduled_at', $fieldNames);
         $this->assertContains('appointment_type', $fieldNames);
+        $this->assertContains('confirmation_reference', $fieldNames);
+        $this->assertContains('attendance_reference', $fieldNames);
+        $sportsBookingFields = array_keys(IndustryWorkflowCatalog::forRecordType('sports_facility', 'facility_booking')['fields']);
+        $this->assertContains('booking_reference', $sportsBookingFields);
+        $this->assertContains('attendance_reference', $sportsBookingFields);
+        $beautyFields = array_keys(IndustryWorkflowCatalog::forRecordType('beauty_clinic', 'appointment')['fields']);
+        $this->assertContains('consent_reference', $beautyFields);
+        $this->assertContains('service_completion_reference', $beautyFields);
         $this->assertSame('uuid', $appointment['fields']['patient_reference']['rules'][1]);
         $this->assertSame(
             ['مشاوره', 'پیگیری', 'اداری', 'سایر'],
