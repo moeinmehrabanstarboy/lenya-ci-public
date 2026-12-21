@@ -7,6 +7,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 import { MoneyInput } from '@/components/ui/money-input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
@@ -124,8 +125,10 @@ export default function WorkspaceBudgets({
         event.preventDefault();
         form.post('/workspaces/' + workspace.id + '/budgets', {
             preserveScroll: true,
-            onSuccess: () =>
-                form.reset('name', 'category_id', 'target_amount', 'branch_id'),
+            onSuccess: () => {
+                recordPlatformFeatureUse('workspace', 'financial.budget.create');
+                form.reset('name', 'category_id', 'target_amount', 'branch_id');
+            },
         });
     }
 
