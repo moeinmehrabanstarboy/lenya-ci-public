@@ -1404,6 +1404,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
         $service = app(WorkspaceIndustryWorkflowService::class);
+        foreach ([1, 2, 3] as $sequence) {
+            $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-'.$sequence);
+        }
         $run = $service->create($workspace, $branch, $owner, [
             'record_type' => 'delivery_run',
             'title' => 'سری ارسال سه توقف',
@@ -1602,6 +1605,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.distribution');
         $service = app(WorkspaceIndustryWorkflowService::class);
+        $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-CANCEL-001');
         $run = $service->create($workspace, $branch, $owner, [
             'record_type' => 'delivery_run',
             'title' => 'سری ارسال لغوشدنی',
@@ -3754,6 +3758,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ]);
 
         $service = app(WorkspaceIndustryWorkflowService::class);
+        $this->createDistributionSalesOrder($tenant, $workspace, $branch, $owner, 'ORDER-POLICY-001');
         $run = $service->create($workspace, $branch, $owner, [
             'record_type' => 'delivery_run',
             'title' => 'سری ارسال آزمایشی',
