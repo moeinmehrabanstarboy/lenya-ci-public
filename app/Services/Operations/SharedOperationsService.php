@@ -4000,7 +4000,7 @@ class SharedOperationsService
         }
     }
 
-    private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null, ?string $unitCost = null, ?string $currency = null, ?string $enteredQuantity = null, ?int $enteredUnitId = null, ?string $conversionFactor = null): void
+    private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null, ?string $unitCost = null, ?string $currency = null, ?string $enteredQuantity = null, ?int $enteredUnitId = null, ?string $conversionFactor = null): int
     {
         if (DB::table('operations_inventory_movements')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('idempotency_key', $key)->exists()) {
             throw ValidationException::withMessages(['idempotency_key' => 'این درخواست قبلاً ثبت شده است.']);
@@ -4103,7 +4103,7 @@ class SharedOperationsService
                 'valuation_currency' => $valuationCurrency,
                 'updated_at' => now(),
             ]);
-        DB::table('operations_inventory_movements')->insert([
+        $movementId = (int) DB::table('operations_inventory_movements')->insertGetId([
             'tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'warehouse_id' => $warehouseId, 'product_id' => $productId,
             'type' => $type, 'reason' => $reason, 'quantity' => $delta, 'reference_type' => $referenceType, 'reference_id' => $referenceId,
             'entered_quantity' => $enteredQuantity,
@@ -4112,6 +4112,8 @@ class SharedOperationsService
             'unit_cost' => $movementUnitCost, 'total_cost' => $movementTotalCost, 'valuation_currency' => $movementCurrency,
             'idempotency_key' => $key, 'created_by' => $actorId, 'created_at' => now(), 'updated_at' => now(),
         ]);
+
+        return $movementId;
     }
 
     public function adjustInventory(int $workspaceId, User $actor, array $data): void
@@ -4171,6 +4173,13 @@ class SharedOperationsService
                 if (! $balance || Decimal::compare((string) $balance->quantity, '0') <= 0) {
                     throw ValidationException::withMessages(['quantity' => 'برای ارزش‌گذاری افتتاحیه باید موجودی فیزیکی مثبت از قبل ثبت شده باشد.']);
                 }
+                $this->inventoryTraceability->assertBalance(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $data['product_id'],
+                    (int) $data['warehouse_id'],
+                    (string) $balance->quantity,
+                );
                 if ($balance->average_unit_cost !== null || $balance->valuation_currency !== null) {
                     throw ValidationException::withMessages(['unit_cost' => 'این موجودی قبلاً ارزش‌گذاری شده است و ارزش‌گذاری مجدد مستقیم مجاز نیست.']);
                 }
@@ -4236,11 +4245,26 @@ class SharedOperationsService
             }
 
             $delta = $data['direction'] === 'in' ? $baseQuantity : '-'.$baseQuantity;
-            $this->applyStock(
+            $movementId = $this->applyStock(
                 $tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['warehouse_id'],
                 $delta, $data['idempotency_key'], $actor->id, 'adjustment', 'manual_adjustment', null, $reason,
                 $unitCost, $currency, (string) $data['quantity'], (int) $conversion['source_unit']->id, $conversion['factor'],
             );
+            if ($data['direction'] === 'in') {
+                $this->inventoryTraceability->registerInbound(
+                    (int) $tenant->getKey(), (int) $workspace->getKey(),
+                    (int) $data['product_id'], (int) $data['warehouse_id'],
+                    $movementId, $baseQuantity, $actor,
+                    'manual_adjustment', null, null, $data,
+                );
+            } else {
+                $this->inventoryTraceability->consume(
+                    (int) $tenant->getKey(), (int) $workspace->getKey(),
+                    (int) $data['product_id'], (int) $data['warehouse_id'],
+                    $movementId, $baseQuantity, $actor,
+                    'adjustment_out', 'manual_adjustment', null, null,
+                );
+            }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.adjusted', 'operations_product', (int) $data['product_id'], [
                 'branch_id' => $branchIds[0] ?? null,
                 'direction' => $data['direction'], 'has_reason' => $reason !== null, 'has_valuation' => $unitCost !== null,
@@ -4371,17 +4395,22 @@ class SharedOperationsService
                 ? (string) $sourceBalance->valuation_currency
                 : null;
 
-            $this->applyStock(
+            $outMovementId = $this->applyStock(
                 $tenant->id, $workspace->id, $productId, $fromWarehouseId,
                 '-'.$quantity, hash('sha256', $idempotencyKey.':out'), $actor->id,
                 'transfer_out', 'warehouse_transfer', $transferId, $reason, null, null,
                 $enteredQuantity, (int) $conversion['source_unit']->id, $conversion['factor'],
             );
-            $this->applyStock(
+            $inMovementId = $this->applyStock(
                 $tenant->id, $workspace->id, $productId, $toWarehouseId,
                 $quantity, hash('sha256', $idempotencyKey.':in'), $actor->id,
                 'transfer_in', 'warehouse_transfer', $transferId, $reason, $transferUnitCost, $transferCurrency,
                 $enteredQuantity, (int) $conversion['source_unit']->id, $conversion['factor'],
+            );
+            $this->inventoryTraceability->transfer(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
+                $fromWarehouseId, $toWarehouseId, $outMovementId, $inMovementId,
+                $quantity, $actor, 'warehouse_transfer', $transferId,
             );
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.transferred', 'operations_inventory_transfer', $transferId, [
