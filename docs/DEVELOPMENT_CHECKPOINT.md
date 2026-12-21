@@ -5174,3 +5174,88 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Remaining limitation: shortcut use tracking covers the shared command center and workspace sidebar shortcut links. Other product entry points (deep links, cards, notifications and inline actions) are not yet included in the shortcut-usage index.
 - Next development action: proceed with the next mission subsystem: shared bulk-selection/action infrastructure for tables and item lists, while retaining per-item authorization, per-item results, previews for sensitive operations and undo only for operations proven reversible. Continue to defer tests and experiments until the final phase.
 - Preserve `main`; no branch or PR merge is authorized.
+
+
+---
+
+# Checkpoint — UX mission continuation and shared product infrastructure
+
+- Date: 2026-12-21
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Active branch: `development`
+- Implementation commit before this checkpoint update: `5f3bb00a911cbf30b621027210b6f9742683a2a8`
+- Main observed during this work: `0339f608ea3055254128e7008210a1311838a14d` (not modified).
+- No merge, pull request integration, or release action was performed.
+
+## Delivered in this continuation
+
+### Shared bulk-selection and safe bulk actions
+- Added `resources/js/hooks/use-bulk-selection.ts` with scope-aware selection, automatic stale-ID pruning, a 50-item safety cap, eligible-ID filtering, clear/toggle-all operations, and derived selection state.
+- Added `resources/js/components/workspaces/core/BulkActionConfirmDialog.tsx` with an item preview, pending-state locking, warning support, RTL/LTR direction, and localized number formatting.
+- Reused the infrastructure for workspace members, branch members, workspace invitations, and announcement inbox.
+- Workspace member and branch member bulk status actions preserve per-item authorization and server-side processing/result reporting.
+- Added account-scoped bulk invitation revocation with a throttled route and per-invitation outcomes.
+- Added account-scoped bulk announcement mark-as-read with a 50-item server cap, row-level locking, and per-announcement results.
+- Improved shared toolbar accessible labels and responsive dialog styling in `resources/css/operations-workspace.css`.
+
+### Dashboard undo/redo
+- Added `resources/js/hooks/use-undo-redo.ts` with bounded history.
+- Connected undo/redo to profile switching, profile edits, widget ordering/visibility, and profile creation/deletion in `resources/js/components/dashboard/dashboard-layout-builder.tsx`.
+- Added keyboard shortcuts (Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z), disabled mutations while saving, and reset history after a successful save.
+- Added five-locale labels for Undo, Redo and revert-to-saved-layout.
+
+### Shared smart form validation
+- Added `resources/js/lib/smart-form-validation.ts` and `resources/js/hooks/use-smart-form-validation.ts`.
+- Supports required, email, phone, number/integer, min/max, text length, array item bounds, date ordering, and matching fields. Server validation remains authoritative.
+- Connected to project creation, workspace invitations, custom role creation, and branch membership assignment.
+- Added five-locale validation messages and localized field labels.
+- Corrected the custom-role input duplicate value prop and kept the project empty-state guide control outside the label element.
+
+### Feature usage telemetry
+- Extended `app/Support/PlatformIntelligence/PlatformFeatureCatalog.php` for role creation and project creation, and aligned personal-finance feature module identifiers.
+- Added success-only feature events for workspace business creation, branch creation, invitation, member update/removal, custom-role creation, financial account and budget creation, project creation, savings goals, personal-finance transactions/categories, and gaming payment receipts.
+- Client telemetry continues to require explicit analytics consent and uses the existing structured event endpoint; events are emitted from successful mutation callbacks rather than recording failed attempts.
+- Existing admin customer profile already exposes per-account catalog usage, observed features, unknown feature keys and consent status; no duplicate report UI was introduced.
+
+## Files changed in this continuation
+
+- `resources/js/hooks/use-bulk-selection.ts`
+- `resources/js/components/workspaces/core/BulkActionConfirmDialog.tsx`
+- `resources/css/operations-workspace.css`
+- `resources/js/pages/workspaces/members/index.tsx`
+- `resources/js/pages/workspaces/branches/members/index.tsx`
+- `resources/js/pages/announcements/index.tsx`
+- `resources/js/components/workspaces/core/BulkActionToolbar.tsx`
+- `app/Http/Controllers/Workspaces/WorkspaceMembersController.php`
+- `app/Http/Controllers/Announcements/AnnouncementInboxController.php`
+- `routes/web.php`
+- `app/Support/PlatformIntelligence/PlatformFeatureCatalog.php`
+- `resources/js/lib/platform-intelligence.ts` (existing event helper reused; not rewritten)
+- `resources/js/hooks/use-undo-redo.ts`
+- `resources/js/components/dashboard/dashboard-layout-builder.tsx`
+- `resources/js/lib/smart-form-validation.ts`
+- `resources/js/hooks/use-smart-form-validation.ts`
+- `resources/js/lib/locale.ts`
+- `resources/js/pages/workspaces/projects/index.tsx`
+- `resources/js/pages/workspaces/branches/index.tsx`
+- `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- `resources/js/pages/workspaces/budgets/index.tsx`
+- `resources/js/pages/workspaces/create.tsx`
+- `resources/js/pages/verticals/personal-finance/goals/index.tsx`
+- `resources/js/pages/verticals/personal-finance/transactions/index.tsx`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+
+## Verification status
+
+- Tests, type-check, lint and production build have intentionally **not** been run; keep them for the final testing phase as requested.
+- GitHub source updates succeeded. This is not a claim that the modified project compiles or passes tests.
+- No local runtime or CI result is available from this session.
+- Current branch remains `development`; `main` remains untouched.
+
+## Remaining work and next action
+
+- Continue auditing the UX mission for the shared drag/drop interaction across dashboard profile cards and UAC cards, including correct handling of the `is-dashboard-visible` state.
+- Continue wiring structured telemetry to additional successful product actions where a stable catalog feature exists; avoid treating navigation or failed actions as confirmed feature use.
+- Review contextual help, progressive onboarding, and Feature Discovery Hub gaps without duplicating existing infrastructure.
+- Keep automated tests and final build/type-check/lint in the final phase.
+- Preserve `main`; no merge is authorized.
