@@ -6,6 +6,7 @@ use App\Models\BranchMembership;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\Audit\RecordAuditEvent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,26 @@ class LeaveWorkspace
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $lockedUser = User::query()
+                ->whereKey($user->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot leave Workspace memberships.');
+            }
+
+            $tenantMembership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $lockedUser->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $tenantMembership) {
+                throw new AuthorizationException('An active Tenant membership is required to leave a Workspace.');
+            }
+
             if (! $lockedWorkspace->isBusiness()) {
                 throw ValidationException::withMessages([
                     'workspace' => 'از فضای شخصی امکان خروج وجود ندارد.',
@@ -35,7 +56,7 @@ class LeaveWorkspace
             $membership = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('user_id', $user->getKey())
+                ->where('user_id', $lockedUser->getKey())
                 ->lockForUpdate()
                 ->first();
 
@@ -65,7 +86,7 @@ class LeaveWorkspace
                 $this->auditEvents->execute(
                     $tenant,
                     $lockedWorkspace,
-                    $user,
+                    $lockedUser,
                     'workspace.branch.member.workspace_access_revoked',
                     (int) $user->getKey(),
                     [
@@ -79,7 +100,7 @@ class LeaveWorkspace
             $this->auditEvents->execute(
                 $tenant,
                 $lockedWorkspace,
-                $user,
+                $lockedUser,
                 'workspace.member.removed',
                 (int) $user->getKey(),
                 [
@@ -92,7 +113,7 @@ class LeaveWorkspace
                 ->where('id', $membership->id)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('user_id', $user->getKey())
+                ->where('user_id', $lockedUser->getKey())
                 ->update([
                     'status' => 'inactive',
                     'updated_at' => now(),
