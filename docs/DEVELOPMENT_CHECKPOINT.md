@@ -5751,3 +5751,14 @@ Continue a focused authorization review of the remaining Workspace data, financi
 - Latest observed `development`: `914bd083fa761b0b3a73cd7e221ea5b4e1c49d7f`; `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
 - Identity branch comparison: 309 commits ahead / 171 behind, diverged at merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No rebase/merge/cherry-pick or changes to development/main; continue only on the dedicated branch.
 - Current continuation includes Workspace restore and leave service-level account/Tenant guards with unexecuted regression tests. Detailed commit list and next action are in `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md`.
+
+## Identity and access governance — continuation checkpoint (2026-12-21)
+
+- Active isolated branch: `feature/lenya-identity-access-governance`.
+- Latest observed branch head before this checkpoint write: `52785e14743393d31da1f6a3062ccc41e14d104e`.
+- Latest observed protected refs: `development=9377521d99a3cda419b2ca7401a76d8036c9963a`, `main=0339f608ea3055254128e7008210a1311838a14d`. GitHub reports 305 commits ahead / 169 behind development (merge base `abdd55484c8502d63508554e6a93f324cce50d04`). The branch is not integrated; no rebase, merge, cherry-pick or PR merge was performed.
+- Continued hardening covers current persisted account state across web sessions, personal Tenant provisioning, workspace/financial authorization, audit history, user activity history, preferences, Flame private memory, Lenya Club points, gaming discovery and workspace ownership transfer.
+- Account privacy export now carries allow-listed preferences and unexpired private memories owned by the account, with conversation content, shared Workspace records, credentials and arbitrary metadata excluded. This remains an identity export, not a complete legal erasure/export workflow.
+- Regression tests were added/extended, but **no tests have been run**. All test, concurrency, static-analysis, frontend, CI and production-build checks remain deferred until the final validation stage.
+- Next: finish queued/scheduled operation actor checks and reconcile every registered non-public route to middleware/controller/service authorization. See `docs/IDENTITY_ACCESS_GOVERNANCE_CHECKPOINT.md` for the working details.
+- Protected branches remain untouched; integration requires explicit authorization.
