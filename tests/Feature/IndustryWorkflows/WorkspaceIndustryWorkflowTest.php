@@ -951,6 +951,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                     $branch,
                     $first,
                     $owner,
+                    ['scheduled_at' => $firstDetails['scheduled_at']],
+                    1,
+                    'industry-workflow.schedule-noop.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                );
+                $this->fail('A schedule update with no changed details must not increment the revision.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('details', $exception->errors());
+            }
+
+            try {
+                $service->updateDetails(
+                    $workspace,
+                    $branch,
+                    $first,
+                    $owner,
                     ['scheduled_at' => $overlappingDetails['scheduled_at']],
                     1,
                     'industry-workflow.schedule-reschedule-overlap.'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
