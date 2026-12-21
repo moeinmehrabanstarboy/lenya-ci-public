@@ -49,7 +49,7 @@ class RestoreBusinessWorkspace
                 ->where('user_id', $lockedActor->getKey())
                 ->where('status', 'active')
                 ->lockForUpdate()
-                ->exists();
+                ->first();
 
             if (! $tenantMembership) {
                 throw new AuthorizationException('An active Tenant membership is required to restore a Workspace.');
