@@ -205,6 +205,8 @@ export default function ChequeAgingPage() {
                   )
                 : current.filter((value) => Number(value) !== day),
         );
+        workingDaysForm.clearErrors('working_days');
+        workingDaysValidation.clearFieldError('working_days');
     }
 
     function saveWorkingDays(event: FormEvent<HTMLFormElement>) {
