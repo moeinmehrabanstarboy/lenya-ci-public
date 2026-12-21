@@ -385,6 +385,32 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('delivered', $delivered->status);
         $this->assertSame(12, (int) $delivered->revision);
         $this->assertDatabaseCount('industry_workflow_events', 12);
+
+        $secondItem = $service->create(
+            $workspace,
+            $branch,
+            $owner,
+            $this->autoServiceCaseData('industry-workflow.update.auto-service.second-item.0001'),
+        );
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $secondItem,
+                $owner,
+                $updatePayload['details'],
+                1,
+                $updatePayload['idempotency_key'],
+            );
+            $this->fail('A detail-update idempotency key cannot be reused for a different workflow item.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $this->assertSame(1, (int) $secondItem->fresh()->revision);
+        $this->assertDatabaseCount('industry_workflow_items', 2);
+        $this->assertDatabaseCount('industry_workflow_events', 13);
     }
 
     public function test_workflow_events_are_immutable_and_append_only(): void
