@@ -6165,7 +6165,47 @@ class SharedOperationsService
                 if (Decimal::compare((string) $line['quantity'], $available) > 0) {
                     throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار فروخته‌شده باقی‌مانده بیشتر است.']);
                 }
-                $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
+                $grossReturnAmount = Decimal::multiply(
+                    (string) $line['quantity'],
+                    (string) $item->unit_price,
+                );
+                $originalDiscountAmount = (string) ($item->discount_amount ?? '0.0000');
+                $alreadyReturnedDiscount = (string) DB::table('operations_sales_return_items as return_items')
+                    ->join('operations_sales_returns as returns', function ($join): void {
+                        $join->on('returns.id', '=', 'return_items.sale_return_id')
+                            ->on('returns.tenant_id', '=', 'return_items.tenant_id')
+                            ->on('returns.workspace_id', '=', 'return_items.workspace_id');
+                    })
+                    ->where('return_items.tenant_id', $tenant->getKey())
+                    ->where('return_items.workspace_id', $workspace->getKey())
+                    ->where('return_items.sale_order_item_id', $item->id)
+                    ->where('returns.sale_order_id', $orderId)
+                    ->sum('return_items.discount_amount');
+                $remainingDiscountAmount = Decimal::subtract(
+                    $originalDiscountAmount,
+                    $alreadyReturnedDiscount,
+                );
+                $remainingQuantity = $available;
+                $returnDiscountAmount = Decimal::compare((string) $line['quantity'], $remainingQuantity) === 0
+                    ? $remainingDiscountAmount
+                    : Decimal::multiplyDivide(
+                        $originalDiscountAmount,
+                        (string) $line['quantity'],
+                        (string) $item->quantity,
+                    );
+
+                if (Decimal::compare($returnDiscountAmount, $remainingDiscountAmount) > 0) {
+                    $returnDiscountAmount = $remainingDiscountAmount;
+                }
+
+                $netReturnAmount = Decimal::subtract($grossReturnAmount, $returnDiscountAmount);
+                if (Decimal::compare($netReturnAmount, '0') < 0) {
+                    throw ValidationException::withMessages([
+                        'refund_amount' => 'تخصیص تخفیف مرجوعی از ارزش ناخالص قلم بیشتر است.',
+                    ]);
+                }
+
+                $returnTotal = Decimal::add($returnTotal, $netReturnAmount);
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) {
                     $originalSaleMovement = DB::table('operations_inventory_movements')
@@ -6221,8 +6261,14 @@ class SharedOperationsService
                     ->where('id', $item->id)
                     ->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
                 DB::table('operations_sales_return_items')->insert([
-                    'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_return_id' => $returnId,
-                    'sale_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
+                    'tenant_id' => $tenant->id,
+                    'workspace_id' => $workspace->id,
+                    'sale_return_id' => $returnId,
+                    'sale_order_item_id' => $item->id,
+                    'quantity' => $line['quantity'],
+                    'discount_amount' => $returnDiscountAmount,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
             }
 
