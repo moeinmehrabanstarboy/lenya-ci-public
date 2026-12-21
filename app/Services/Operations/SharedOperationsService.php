@@ -5296,7 +5296,7 @@ class SharedOperationsService
                 ->whereIn('product_id', $productIds)
                 ->orderBy('product_id')
                 ->lockForUpdate()
-                ->get(['product_id', 'quantity', 'average_unit_cost', 'valuation_currency'])
+                ->get(['product_id', 'quantity', 'average_unit_cost', 'valuation_currency', 'updated_at'])
                 ->keyBy('product_id');
 
             foreach ($items as $item) {
@@ -5309,7 +5309,11 @@ class SharedOperationsService
 
                 $balance = $balances->get($item->product_id);
                 $currentQuantity = (string) ($balance->quantity ?? '0.0000');
-                if (Decimal::compare($currentQuantity, (string) $item->system_quantity_snapshot) !== 0) {
+                $snapshotTimestamp = $item->system_balance_updated_at === null ? null : (string) $item->system_balance_updated_at;
+                $currentTimestamp = $balance?->updated_at === null ? null : (string) $balance->updated_at;
+                if ($balance === null
+                    || Decimal::compare($currentQuantity, (string) $item->system_quantity_snapshot) !== 0
+                    || $snapshotTimestamp !== $currentTimestamp) {
                     throw ValidationException::withMessages([
                         'session' => 'موجودی یکی از کالاها در زمان شمارش تغییر کرده است؛ برای جلوگیری از تعدیل اشتباه، این جلسه قابل نهایی‌سازی نیست. جلسه را لغو و شمارش تازه‌ای آغاز کنید.',
                     ]);
