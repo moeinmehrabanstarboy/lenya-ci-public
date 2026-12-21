@@ -5423,3 +5423,52 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
   - `main` was observed at `0339f608ea3055254128e7008210a1311838a14d` via the comparison merge base and was not modified.
   - No PR, merge, rebase, or branch deletion was performed.
 - Next action: continue auditing high-value forms and integrate the existing shared validator only where its constraints exactly match the authoritative server rules; keep all tests and experiments for the final phase.
+
+
+---
+
+## UX continuation checkpoint — shared smart forms, finance picker and account security — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active development branch: `development`.
+- Latest implementation HEAD before this checkpoint documentation commit: `994376505efa9163a1a3aacadeca01bdc6d8b9df`.
+- Previous detailed UX checkpoint commit: `f7970193375a4309a707ed258de8392f9e247805`.
+- GitHub comparison at this checkpoint:
+  - `development` exists and was the only write target.
+  - Comparison against `main` reports merge base `0339f608ea3055254128e7008210a1311838a14d`, `development` is behind `main` by 3393 commits and ahead by 0 at the comparison point.
+  - No main ref, commit, tree, file or PR was modified by this work. No synchronization from main was attempted.
+  - No pull request, merge, rebase or branch deletion was performed.
+- Files changed since the previous detailed checkpoint:
+  - `resources/js/components/password-input.tsx`
+  - `resources/js/components/verticals/personal-finance/financial-category-picker.tsx`
+  - `resources/js/lib/locale.ts`
+  - `resources/js/lib/smart-form-validation.ts`
+  - `resources/js/pages/settings/profile.tsx`
+  - `resources/js/pages/settings/security.tsx`
+  - `resources/js/pages/workspaces/ledger/index.tsx`
+  - `resources/js/components/progressive-onboarding-checklist.tsx` also appears in the GitHub comparison for this interval; it was not modified as part of the smart-form implementation slice documented below.
+- Delivered in this slice:
+  - Shared smart validation now supports exact decimal limits through `maxIntegerDigits` and `decimalPlaces`; its decimal parser accepts the literal decimal point and rejects unsupported precision. The server remains authoritative.
+  - Branch create/edit uses the shared validator, server-matched lengths and email rules, localized labels and summary messages in fa/en/zh/fr/ru, blur validation, first-invalid focus, and stale server/client error clearing.
+  - Workspace Ledger create flows for transactions, financial categories and cost centers use the shared validator. Conditional client rules require both accounts for transfers, a category for income/expense, and the relevant mandatory fields; currency/amount/date/description and optional references receive client feedback. Server validation and financial authorization were not changed.
+  - Financial Category Picker has no nested HTML form: inline category creation is a keyboard-operable group with explicit action and Enter handling, shared name validation, focus/error association, localized search/empty state/add/save/icon/color labels, and active-locale case folding.
+  - The category picker icon and color choices have descriptive accessible names; the selected state remains exposed with `aria-pressed`.
+  - Profile settings moved from an uncontrolled Inertia `Form` to controlled `useForm` plus shared validation. Client rules mirror name/email length and required constraints; the current password is conditionally required exactly when the email input differs from the stored email. The same `PATCH /settings/profile` endpoint and onboarding completion event are preserved.
+  - Security password update uses shared validation for required fields and password confirmation equality. The existing `PUT /settings/password` endpoint, server password policy, current-password verification, session revocation behavior and separate session-management forms are preserved. Password values are reset after success and server errors.
+  - `PasswordInput` now accepts localized show/hide labels; the security page passes the labels for all five password inputs in the five supported locales.
+  - Shared locale dictionary now includes form summary, category-picker, password visibility and relevant branch/ledger field messages for Persian, English, Chinese, French and Russian.
+- Source verification performed after writes:
+  - GitHub source was reread for the picker, profile page, security page, password input, locale dictionary, smart validator and ledger page.
+  - Confirmed: one picker input/error ID each, no nested `form` in the picker, three shared validation hooks in Ledger, conditional transaction rules, three no-native-validation forms in Ledger, required/equality checks in profile/security, all 34 picker keys in each locale, and five locale entries for the password visibility and shared summary labels.
+  - These are source inspection checks only. They are not compilation, test, browser, security or CI results.
+- Verification status:
+  - As requested, no tests, type-check, formatter, lint, production build, migrations, browser interaction checks, security audit or CI were run in this stage.
+  - Do not claim that code compiles or tests pass until the final consolidated verification phase.
+- Known limitations and remaining work:
+  - The client-side password form validates required fields and confirmation equality. The configured `Password::default()` strength policy and current-password correctness remain server-enforced; no guessed client password-strength rule was introduced.
+  - The broader profile and security screens contain other workflows beyond the profile/password forms; their full UI localization and complete smart-form coverage are not claimed.
+  - The wider Ledger screen and all product-wide forms are not yet fully localized or migrated.
+  - Autosave/draft recovery, cross-product form adoption, accessibility audit, five-locale page-completeness audit, and the remaining UX mission areas are still open.
+  - The mission remains incomplete.
+- Next action:
+  - Continue auditing remaining high-impact settings and workspace forms against their exact server-side requests; add shared client validation only where the rules can be mirrored safely. Preserve the test/build phase for the end.
