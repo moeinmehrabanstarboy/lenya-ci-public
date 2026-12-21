@@ -87,6 +87,31 @@ final class PlatformIntelligenceAccessTest extends TestCase
         $this->assertSame(64, strlen((string) $event->session_fingerprint));
     }
 
+
+    public function test_disabled_account_cannot_emit_telemetry_even_when_analytics_consent_was_granted(): void
+    {
+        $user = User::factory()->create([
+            'intelligence_analytics_consent_at' => now(),
+        ]);
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $recorded = app(RecordPlatformIntelligenceEvent::class)->record(
+            eventName: 'module.viewed',
+            userId: (int) $user->getKey(),
+            tenantId: null,
+            workspaceId: null,
+            module: 'dashboard',
+        );
+
+        $this->assertFalse($recorded);
+        $this->assertDatabaseMissing('platform_intelligence_events', [
+            'user_id' => $user->getKey(),
+        ]);
+    }
+
     public function test_feature_usage_events_store_allowlisted_keys_in_the_structured_column(): void
     {
         $user = User::factory()->create();
