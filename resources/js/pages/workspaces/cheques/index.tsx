@@ -385,7 +385,9 @@ export default function WorkspaceChequesPage() {
             focusInvalid('cheque-book-create-form');
             return;
         }
-        const accountDigits = (book.data.account_reference.match(/[0-9]/g) ?? []).length;
+        const accountDigits = (
+            book.data.account_reference.match(/[0-9]/g) ?? []
+        ).length;
         if (accountDigits > 4) {
             book.setError(
                 'account_reference',
@@ -873,20 +875,31 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={book.data.financial_account_id}
                                     onChange={(event) => {
-                                        book.setData('financial_account_id', event.target.value);
-                                        book.clearErrors('financial_account_id');
-                                        bookValidation.clearFieldError('financial_account_id');
+                                        book.setData(
+                                            'financial_account_id',
+                                            event.target.value,
+                                        );
+                                        book.clearErrors(
+                                            'financial_account_id',
+                                        );
+                                        bookValidation.clearFieldError(
+                                            'financial_account_id',
+                                        );
                                     }}
                                     onBlur={() =>
-                                        bookValidation.validateField('financial_account_id')
+                                        bookValidation.validateField(
+                                            'financial_account_id',
+                                        )
                                     }
                                     aria-invalid={Boolean(
                                         book.errors.financial_account_id ??
-                                            bookValidation.errors.financial_account_id,
+                                        bookValidation.errors
+                                            .financial_account_id,
                                     )}
                                     aria-describedby={
                                         book.errors.financial_account_id ||
-                                        bookValidation.errors.financial_account_id
+                                        bookValidation.errors
+                                            .financial_account_id
                                             ? 'book-financial-account-error'
                                             : undefined
                                     }
@@ -905,7 +918,8 @@ export default function WorkspaceChequesPage() {
                                     role="alert"
                                     message={
                                         book.errors.financial_account_id ??
-                                        bookValidation.errors.financial_account_id
+                                        bookValidation.errors
+                                            .financial_account_id
                                     }
                                 />
                             </label>
@@ -916,16 +930,27 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={book.data.branch_id}
                                     onChange={(event) => {
-                                        book.setData('branch_id', event.target.value);
+                                        book.setData(
+                                            'branch_id',
+                                            event.target.value,
+                                        );
                                         book.clearErrors('branch_id');
-                                        bookValidation.clearFieldError('branch_id');
+                                        bookValidation.clearFieldError(
+                                            'branch_id',
+                                        );
                                     }}
-                                    onBlur={() => bookValidation.validateField('branch_id')}
+                                    onBlur={() =>
+                                        bookValidation.validateField(
+                                            'branch_id',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
-                                        book.errors.branch_id ?? bookValidation.errors.branch_id,
+                                        book.errors.branch_id ??
+                                        bookValidation.errors.branch_id,
                                     )}
                                     aria-describedby={
-                                        book.errors.branch_id || bookValidation.errors.branch_id
+                                        book.errors.branch_id ||
+                                        bookValidation.errors.branch_id
                                             ? 'book-branch-error'
                                             : undefined
                                     }
@@ -940,7 +965,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="book-branch-error"
                                     role="alert"
-                                    message={book.errors.branch_id ?? bookValidation.errors.branch_id}
+                                    message={
+                                        book.errors.branch_id ??
+                                        bookValidation.errors.branch_id
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -952,16 +980,27 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={book.data.bank_name}
                                     onChange={(event) => {
-                                        book.setData('bank_name', event.target.value);
+                                        book.setData(
+                                            'bank_name',
+                                            event.target.value,
+                                        );
                                         book.clearErrors('bank_name');
-                                        bookValidation.clearFieldError('bank_name');
+                                        bookValidation.clearFieldError(
+                                            'bank_name',
+                                        );
                                     }}
-                                    onBlur={() => bookValidation.validateField('bank_name')}
+                                    onBlur={() =>
+                                        bookValidation.validateField(
+                                            'bank_name',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
-                                        book.errors.bank_name ?? bookValidation.errors.bank_name,
+                                        book.errors.bank_name ??
+                                        bookValidation.errors.bank_name,
                                     )}
                                     aria-describedby={
-                                        book.errors.bank_name || bookValidation.errors.bank_name
+                                        book.errors.bank_name ||
+                                        bookValidation.errors.bank_name
                                             ? 'book-bank-name-error'
                                             : undefined
                                     }
@@ -969,7 +1008,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="book-bank-name-error"
                                     role="alert"
-                                    message={book.errors.bank_name ?? bookValidation.errors.bank_name}
+                                    message={
+                                        book.errors.bank_name ??
+                                        bookValidation.errors.bank_name
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -981,14 +1023,23 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={book.data.account_reference}
                                     onChange={(event) => {
-                                        book.setData('account_reference', event.target.value);
+                                        book.setData(
+                                            'account_reference',
+                                            event.target.value,
+                                        );
                                         book.clearErrors('account_reference');
-                                        bookValidation.clearFieldError('account_reference');
+                                        bookValidation.clearFieldError(
+                                            'account_reference',
+                                        );
                                     }}
-                                    onBlur={() => bookValidation.validateField('account_reference')}
+                                    onBlur={() =>
+                                        bookValidation.validateField(
+                                            'account_reference',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
                                         book.errors.account_reference ??
-                                            bookValidation.errors.account_reference,
+                                        bookValidation.errors.account_reference,
                                     )}
                                     aria-describedby={
                                         book.errors.account_reference ||
@@ -1014,14 +1065,25 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={book.data.series}
                                     onChange={(event) => {
-                                        book.setData('series', event.target.value);
+                                        book.setData(
+                                            'series',
+                                            event.target.value,
+                                        );
                                         book.clearErrors('series');
-                                        bookValidation.clearFieldError('series');
+                                        bookValidation.clearFieldError(
+                                            'series',
+                                        );
                                     }}
-                                    onBlur={() => bookValidation.validateField('series')}
-                                    aria-invalid={Boolean(book.errors.series ?? bookValidation.errors.series)}
+                                    onBlur={() =>
+                                        bookValidation.validateField('series')
+                                    }
+                                    aria-invalid={Boolean(
+                                        book.errors.series ??
+                                        bookValidation.errors.series,
+                                    )}
                                     aria-describedby={
-                                        book.errors.series || bookValidation.errors.series
+                                        book.errors.series ||
+                                        bookValidation.errors.series
                                             ? 'book-series-error'
                                             : undefined
                                     }
@@ -1029,7 +1091,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="book-series-error"
                                     role="alert"
-                                    message={book.errors.series ?? bookValidation.errors.series}
+                                    message={
+                                        book.errors.series ??
+                                        bookValidation.errors.series
+                                    }
                                 />
                             </label>
                             <div className="grid grid-cols-2 gap-2">
@@ -1042,15 +1107,33 @@ export default function WorkspaceChequesPage() {
                                         className="h-10 w-full rounded-md border bg-background px-3"
                                         value={book.data.first_number}
                                         onChange={(event) => {
-                                            book.setData('first_number', event.target.value);
-                                            book.clearErrors('first_number', 'last_number');
-                                            bookValidation.clearFieldError('first_number');
-                                            bookValidation.clearFieldError('last_number');
+                                            book.setData(
+                                                'first_number',
+                                                event.target.value,
+                                            );
+                                            book.clearErrors(
+                                                'first_number',
+                                                'last_number',
+                                            );
+                                            bookValidation.clearFieldError(
+                                                'first_number',
+                                            );
+                                            bookValidation.clearFieldError(
+                                                'last_number',
+                                            );
                                         }}
-                                        onBlur={() => bookValidation.validateField('first_number')}
-                                        aria-invalid={Boolean(book.errors.first_number ?? bookValidation.errors.first_number)}
+                                        onBlur={() =>
+                                            bookValidation.validateField(
+                                                'first_number',
+                                            )
+                                        }
+                                        aria-invalid={Boolean(
+                                            book.errors.first_number ??
+                                            bookValidation.errors.first_number,
+                                        )}
                                         aria-describedby={
-                                            book.errors.first_number || bookValidation.errors.first_number
+                                            book.errors.first_number ||
+                                            bookValidation.errors.first_number
                                                 ? 'book-first-number-error'
                                                 : undefined
                                         }
@@ -1058,7 +1141,10 @@ export default function WorkspaceChequesPage() {
                                     <InputError
                                         id="book-first-number-error"
                                         role="alert"
-                                        message={book.errors.first_number ?? bookValidation.errors.first_number}
+                                        message={
+                                            book.errors.first_number ??
+                                            bookValidation.errors.first_number
+                                        }
                                     />
                                 </label>
                                 <label className="space-y-1 text-sm">
@@ -1070,14 +1156,27 @@ export default function WorkspaceChequesPage() {
                                         className="h-10 w-full rounded-md border bg-background px-3"
                                         value={book.data.last_number}
                                         onChange={(event) => {
-                                            book.setData('last_number', event.target.value);
+                                            book.setData(
+                                                'last_number',
+                                                event.target.value,
+                                            );
                                             book.clearErrors('last_number');
-                                            bookValidation.clearFieldError('last_number');
+                                            bookValidation.clearFieldError(
+                                                'last_number',
+                                            );
                                         }}
-                                        onBlur={() => bookValidation.validateField('last_number')}
-                                        aria-invalid={Boolean(book.errors.last_number ?? bookValidation.errors.last_number)}
+                                        onBlur={() =>
+                                            bookValidation.validateField(
+                                                'last_number',
+                                            )
+                                        }
+                                        aria-invalid={Boolean(
+                                            book.errors.last_number ??
+                                            bookValidation.errors.last_number,
+                                        )}
                                         aria-describedby={
-                                            book.errors.last_number || bookValidation.errors.last_number
+                                            book.errors.last_number ||
+                                            bookValidation.errors.last_number
                                                 ? 'book-last-number-error'
                                                 : undefined
                                         }
@@ -1085,14 +1184,24 @@ export default function WorkspaceChequesPage() {
                                     <InputError
                                         id="book-last-number-error"
                                         role="alert"
-                                        message={book.errors.last_number ?? bookValidation.errors.last_number}
+                                        message={
+                                            book.errors.last_number ??
+                                            bookValidation.errors.last_number
+                                        }
                                     />
                                 </label>
                             </div>
                             {(Object.keys(book.errors).length > 0 ||
-                                Object.keys(bookValidation.errors).length > 0) && (
-                                <p role="alert" className="text-sm text-destructive md:col-span-3">
-                                    {translate(locale, 'forms.validation.summary')}
+                                Object.keys(bookValidation.errors).length >
+                                    0) && (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive md:col-span-3"
+                                >
+                                    {translate(
+                                        locale,
+                                        'forms.validation.summary',
+                                    )}
                                 </p>
                             )}
                             <button
@@ -1129,17 +1238,30 @@ export default function WorkspaceChequesPage() {
                                             | 'outgoing';
                                         cheque.setData('direction', direction);
                                         if (direction === 'incoming') {
-                                            cheque.setData('cheque_book_id', '');
-                                            cheque.clearErrors('cheque_book_id');
-                                            chequeValidation.clearFieldError('cheque_book_id');
+                                            cheque.setData(
+                                                'cheque_book_id',
+                                                '',
+                                            );
+                                            cheque.clearErrors(
+                                                'cheque_book_id',
+                                            );
+                                            chequeValidation.clearFieldError(
+                                                'cheque_book_id',
+                                            );
                                         }
                                         cheque.clearErrors('direction');
-                                        chequeValidation.clearFieldError('direction');
+                                        chequeValidation.clearFieldError(
+                                            'direction',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('direction')}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'direction',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
                                         cheque.errors.direction ??
-                                            chequeValidation.errors.direction,
+                                        chequeValidation.errors.direction,
                                     )}
                                     aria-describedby={
                                         cheque.errors.direction ||
@@ -1154,7 +1276,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-direction-error"
                                     role="alert"
-                                    message={cheque.errors.direction ?? chequeValidation.errors.direction}
+                                    message={
+                                        cheque.errors.direction ??
+                                        chequeValidation.errors.direction
+                                    }
                                 />
                             </label>
                             {cheque.data.direction === 'outgoing' && (
@@ -1173,32 +1298,49 @@ export default function WorkspaceChequesPage() {
                                             );
                                             cheque.setData((values) => ({
                                                 ...values,
-                                                cheque_book_id: event.target.value,
+                                                cheque_book_id:
+                                                    event.target.value,
                                                 financial_account_id: selected
-                                                    ? String(selected.financial_account_id)
+                                                    ? String(
+                                                          selected.financial_account_id,
+                                                      )
                                                     : values.financial_account_id,
                                                 branch_id: selected?.branch_id
                                                     ? String(selected.branch_id)
                                                     : '',
-                                                bank_name: selected?.bank_name ?? values.bank_name,
+                                                bank_name:
+                                                    selected?.bank_name ??
+                                                    values.bank_name,
                                             }));
                                             cheque.clearErrors(
                                                 'cheque_book_id',
                                                 'financial_account_id',
                                                 'bank_name',
                                             );
-                                            chequeValidation.clearFieldError('cheque_book_id');
-                                            chequeValidation.clearFieldError('financial_account_id');
-                                            chequeValidation.clearFieldError('bank_name');
+                                            chequeValidation.clearFieldError(
+                                                'cheque_book_id',
+                                            );
+                                            chequeValidation.clearFieldError(
+                                                'financial_account_id',
+                                            );
+                                            chequeValidation.clearFieldError(
+                                                'bank_name',
+                                            );
                                         }}
-                                        onBlur={() => chequeValidation.validateField('cheque_book_id')}
+                                        onBlur={() =>
+                                            chequeValidation.validateField(
+                                                'cheque_book_id',
+                                            )
+                                        }
                                         aria-invalid={Boolean(
                                             cheque.errors.cheque_book_id ??
-                                                chequeValidation.errors.cheque_book_id,
+                                            chequeValidation.errors
+                                                .cheque_book_id,
                                         )}
                                         aria-describedby={
                                             cheque.errors.cheque_book_id ||
-                                            chequeValidation.errors.cheque_book_id
+                                            chequeValidation.errors
+                                                .cheque_book_id
                                                 ? 'cheque-book-select-error'
                                                 : undefined
                                         }
@@ -1215,7 +1357,11 @@ export default function WorkspaceChequesPage() {
                                     <InputError
                                         id="cheque-book-select-error"
                                         role="alert"
-                                        message={cheque.errors.cheque_book_id ?? chequeValidation.errors.cheque_book_id}
+                                        message={
+                                            cheque.errors.cheque_book_id ??
+                                            chequeValidation.errors
+                                                .cheque_book_id
+                                        }
                                     />
                                 </label>
                             )}
@@ -1228,12 +1374,17 @@ export default function WorkspaceChequesPage() {
                                     value={cheque.data.financial_account_id}
                                     onChange={(event) => {
                                         const account = props.accounts.find(
-                                            (item) => String(item.id) === event.target.value,
+                                            (item) =>
+                                                String(item.id) ===
+                                                event.target.value,
                                         );
                                         cheque.setData((values) => ({
                                             ...values,
-                                            financial_account_id: event.target.value,
-                                            currency: account?.currency ?? values.currency,
+                                            financial_account_id:
+                                                event.target.value,
+                                            currency:
+                                                account?.currency ??
+                                                values.currency,
                                             branch_id: account?.branch_id
                                                 ? String(account.branch_id)
                                                 : '',
@@ -1242,18 +1393,31 @@ export default function WorkspaceChequesPage() {
                                                     ? ''
                                                     : values.cheque_book_id,
                                         }));
-                                        cheque.clearErrors('financial_account_id', 'cheque_book_id');
-                                        chequeValidation.clearFieldError('financial_account_id');
-                                        chequeValidation.clearFieldError('cheque_book_id');
+                                        cheque.clearErrors(
+                                            'financial_account_id',
+                                            'cheque_book_id',
+                                        );
+                                        chequeValidation.clearFieldError(
+                                            'financial_account_id',
+                                        );
+                                        chequeValidation.clearFieldError(
+                                            'cheque_book_id',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('financial_account_id')}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'financial_account_id',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
                                         cheque.errors.financial_account_id ??
-                                            chequeValidation.errors.financial_account_id,
+                                        chequeValidation.errors
+                                            .financial_account_id,
                                     )}
                                     aria-describedby={
                                         cheque.errors.financial_account_id ||
-                                        chequeValidation.errors.financial_account_id
+                                        chequeValidation.errors
+                                            .financial_account_id
                                             ? 'cheque-financial-account-error'
                                             : undefined
                                     }
@@ -1271,7 +1435,11 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-financial-account-error"
                                     role="alert"
-                                    message={cheque.errors.financial_account_id ?? chequeValidation.errors.financial_account_id}
+                                    message={
+                                        cheque.errors.financial_account_id ??
+                                        chequeValidation.errors
+                                            .financial_account_id
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1284,14 +1452,23 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.cheque_number}
                                     onChange={(event) => {
-                                        cheque.setData('cheque_number', event.target.value);
+                                        cheque.setData(
+                                            'cheque_number',
+                                            event.target.value,
+                                        );
                                         cheque.clearErrors('cheque_number');
-                                        chequeValidation.clearFieldError('cheque_number');
+                                        chequeValidation.clearFieldError(
+                                            'cheque_number',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('cheque_number')}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'cheque_number',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
                                         cheque.errors.cheque_number ??
-                                            chequeValidation.errors.cheque_number,
+                                        chequeValidation.errors.cheque_number,
                                     )}
                                     aria-describedby={
                                         cheque.errors.cheque_number ||
@@ -1303,7 +1480,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-number-error"
                                     role="alert"
-                                    message={cheque.errors.cheque_number ?? chequeValidation.errors.cheque_number}
+                                    message={
+                                        cheque.errors.cheque_number ??
+                                        chequeValidation.errors.cheque_number
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1315,14 +1495,27 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.bank_name}
                                     onChange={(event) => {
-                                        cheque.setData('bank_name', event.target.value);
+                                        cheque.setData(
+                                            'bank_name',
+                                            event.target.value,
+                                        );
                                         cheque.clearErrors('bank_name');
-                                        chequeValidation.clearFieldError('bank_name');
+                                        chequeValidation.clearFieldError(
+                                            'bank_name',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('bank_name')}
-                                    aria-invalid={Boolean(cheque.errors.bank_name ?? chequeValidation.errors.bank_name)}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'bank_name',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        cheque.errors.bank_name ??
+                                        chequeValidation.errors.bank_name,
+                                    )}
                                     aria-describedby={
-                                        cheque.errors.bank_name || chequeValidation.errors.bank_name
+                                        cheque.errors.bank_name ||
+                                        chequeValidation.errors.bank_name
                                             ? 'cheque-bank-name-error'
                                             : undefined
                                     }
@@ -1330,7 +1523,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-bank-name-error"
                                     role="alert"
-                                    message={cheque.errors.bank_name ?? chequeValidation.errors.bank_name}
+                                    message={
+                                        cheque.errors.bank_name ??
+                                        chequeValidation.errors.bank_name
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1342,14 +1538,27 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.party_name}
                                     onChange={(event) => {
-                                        cheque.setData('party_name', event.target.value);
+                                        cheque.setData(
+                                            'party_name',
+                                            event.target.value,
+                                        );
                                         cheque.clearErrors('party_name');
-                                        chequeValidation.clearFieldError('party_name');
+                                        chequeValidation.clearFieldError(
+                                            'party_name',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('party_name')}
-                                    aria-invalid={Boolean(cheque.errors.party_name ?? chequeValidation.errors.party_name)}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'party_name',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        cheque.errors.party_name ??
+                                        chequeValidation.errors.party_name,
+                                    )}
                                     aria-describedby={
-                                        cheque.errors.party_name || chequeValidation.errors.party_name
+                                        cheque.errors.party_name ||
+                                        chequeValidation.errors.party_name
                                             ? 'cheque-party-name-error'
                                             : undefined
                                     }
@@ -1357,7 +1566,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-party-name-error"
                                     role="alert"
-                                    message={cheque.errors.party_name ?? chequeValidation.errors.party_name}
+                                    message={
+                                        cheque.errors.party_name ??
+                                        chequeValidation.errors.party_name
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1369,14 +1581,25 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.amount}
                                     onChange={(event) => {
-                                        cheque.setData('amount', event.target.value);
+                                        cheque.setData(
+                                            'amount',
+                                            event.target.value,
+                                        );
                                         cheque.clearErrors('amount');
-                                        chequeValidation.clearFieldError('amount');
+                                        chequeValidation.clearFieldError(
+                                            'amount',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('amount')}
-                                    aria-invalid={Boolean(cheque.errors.amount ?? chequeValidation.errors.amount)}
+                                    onBlur={() =>
+                                        chequeValidation.validateField('amount')
+                                    }
+                                    aria-invalid={Boolean(
+                                        cheque.errors.amount ??
+                                        chequeValidation.errors.amount,
+                                    )}
                                     aria-describedby={
-                                        cheque.errors.amount || chequeValidation.errors.amount
+                                        cheque.errors.amount ||
+                                        chequeValidation.errors.amount
                                             ? 'cheque-amount-error'
                                             : undefined
                                     }
@@ -1384,7 +1607,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-amount-error"
                                     role="alert"
-                                    message={cheque.errors.amount ?? chequeValidation.errors.amount}
+                                    message={
+                                        cheque.errors.amount ??
+                                        chequeValidation.errors.amount
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1397,14 +1623,27 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3 uppercase"
                                     value={cheque.data.currency}
                                     onChange={(event) => {
-                                        cheque.setData('currency', event.target.value.toUpperCase());
+                                        cheque.setData(
+                                            'currency',
+                                            event.target.value.toUpperCase(),
+                                        );
                                         cheque.clearErrors('currency');
-                                        chequeValidation.clearFieldError('currency');
+                                        chequeValidation.clearFieldError(
+                                            'currency',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('currency')}
-                                    aria-invalid={Boolean(cheque.errors.currency ?? chequeValidation.errors.currency)}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'currency',
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        cheque.errors.currency ??
+                                        chequeValidation.errors.currency,
+                                    )}
                                     aria-describedby={
-                                        cheque.errors.currency || chequeValidation.errors.currency
+                                        cheque.errors.currency ||
+                                        chequeValidation.errors.currency
                                             ? 'cheque-currency-error'
                                             : undefined
                                     }
@@ -1412,7 +1651,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-currency-error"
                                     role="alert"
-                                    message={cheque.errors.currency ?? chequeValidation.errors.currency}
+                                    message={
+                                        cheque.errors.currency ??
+                                        chequeValidation.errors.currency
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1423,14 +1665,23 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.exchange_rate}
                                     onChange={(event) => {
-                                        cheque.setData('exchange_rate', event.target.value);
+                                        cheque.setData(
+                                            'exchange_rate',
+                                            event.target.value,
+                                        );
                                         cheque.clearErrors('exchange_rate');
-                                        chequeValidation.clearFieldError('exchange_rate');
+                                        chequeValidation.clearFieldError(
+                                            'exchange_rate',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('exchange_rate')}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'exchange_rate',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
                                         cheque.errors.exchange_rate ??
-                                            chequeValidation.errors.exchange_rate,
+                                        chequeValidation.errors.exchange_rate,
                                     )}
                                     aria-describedby={
                                         cheque.errors.exchange_rate ||
@@ -1442,7 +1693,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-exchange-rate-error"
                                     role="alert"
-                                    message={cheque.errors.exchange_rate ?? chequeValidation.errors.exchange_rate}
+                                    message={
+                                        cheque.errors.exchange_rate ??
+                                        chequeValidation.errors.exchange_rate
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1455,14 +1709,23 @@ export default function WorkspaceChequesPage() {
                                     id="cheque-due-date"
                                     value={cheque.data.due_date}
                                     onChange={(event) => {
-                                        cheque.setData('due_date', event.target.value);
+                                        cheque.setData(
+                                            'due_date',
+                                            event.target.value,
+                                        );
                                         cheque.clearErrors('due_date');
-                                        chequeValidation.clearFieldError('due_date');
+                                        chequeValidation.clearFieldError(
+                                            'due_date',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('due_date')}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'due_date',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
                                         cheque.errors.due_date ??
-                                            chequeValidation.errors.due_date,
+                                        chequeValidation.errors.due_date,
                                     )}
                                     aria-describedby={
                                         cheque.errors.due_date ||
@@ -1474,7 +1737,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-due-date-error"
                                     role="alert"
-                                    message={cheque.errors.due_date ?? chequeValidation.errors.due_date}
+                                    message={
+                                        cheque.errors.due_date ??
+                                        chequeValidation.errors.due_date
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1486,15 +1752,29 @@ export default function WorkspaceChequesPage() {
                                     id="cheque-issue-date"
                                     value={cheque.data.issue_date}
                                     onChange={(event) => {
-                                        cheque.setData('issue_date', event.target.value);
-                                        cheque.clearErrors('issue_date', 'due_date');
-                                        chequeValidation.clearFieldError('issue_date');
-                                        chequeValidation.clearFieldError('due_date');
+                                        cheque.setData(
+                                            'issue_date',
+                                            event.target.value,
+                                        );
+                                        cheque.clearErrors(
+                                            'issue_date',
+                                            'due_date',
+                                        );
+                                        chequeValidation.clearFieldError(
+                                            'issue_date',
+                                        );
+                                        chequeValidation.clearFieldError(
+                                            'due_date',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('issue_date')}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'issue_date',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
                                         cheque.errors.issue_date ??
-                                            chequeValidation.errors.issue_date,
+                                        chequeValidation.errors.issue_date,
                                     )}
                                     aria-describedby={
                                         cheque.errors.issue_date ||
@@ -1506,7 +1786,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-issue-date-error"
                                     role="alert"
-                                    message={cheque.errors.issue_date ?? chequeValidation.errors.issue_date}
+                                    message={
+                                        cheque.errors.issue_date ??
+                                        chequeValidation.errors.issue_date
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1517,16 +1800,27 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.payable_id}
                                     onChange={(event) => {
-                                        cheque.setData('payable_id', event.target.value);
+                                        cheque.setData(
+                                            'payable_id',
+                                            event.target.value,
+                                        );
                                         cheque.clearErrors('payable_id');
-                                        chequeValidation.clearFieldError('payable_id');
+                                        chequeValidation.clearFieldError(
+                                            'payable_id',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('payable_id')}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'payable_id',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
-                                        cheque.errors.payable_id ?? chequeValidation.errors.payable_id,
+                                        cheque.errors.payable_id ??
+                                        chequeValidation.errors.payable_id,
                                     )}
                                     aria-describedby={
-                                        cheque.errors.payable_id || chequeValidation.errors.payable_id
+                                        cheque.errors.payable_id ||
+                                        chequeValidation.errors.payable_id
                                             ? 'cheque-payable-error'
                                             : undefined
                                     }
@@ -1534,7 +1828,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-payable-error"
                                     role="alert"
-                                    message={cheque.errors.payable_id ?? chequeValidation.errors.payable_id}
+                                    message={
+                                        cheque.errors.payable_id ??
+                                        chequeValidation.errors.payable_id
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1545,16 +1842,27 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.receivable_id}
                                     onChange={(event) => {
-                                        cheque.setData('receivable_id', event.target.value);
+                                        cheque.setData(
+                                            'receivable_id',
+                                            event.target.value,
+                                        );
                                         cheque.clearErrors('receivable_id');
-                                        chequeValidation.clearFieldError('receivable_id');
+                                        chequeValidation.clearFieldError(
+                                            'receivable_id',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('receivable_id')}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'receivable_id',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
-                                        cheque.errors.receivable_id ?? chequeValidation.errors.receivable_id,
+                                        cheque.errors.receivable_id ??
+                                        chequeValidation.errors.receivable_id,
                                     )}
                                     aria-describedby={
-                                        cheque.errors.receivable_id || chequeValidation.errors.receivable_id
+                                        cheque.errors.receivable_id ||
+                                        chequeValidation.errors.receivable_id
                                             ? 'cheque-receivable-error'
                                             : undefined
                                     }
@@ -1562,7 +1870,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-receivable-error"
                                     role="alert"
-                                    message={cheque.errors.receivable_id ?? chequeValidation.errors.receivable_id}
+                                    message={
+                                        cheque.errors.receivable_id ??
+                                        chequeValidation.errors.receivable_id
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1573,16 +1884,27 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.reference}
                                     onChange={(event) => {
-                                        cheque.setData('reference', event.target.value);
+                                        cheque.setData(
+                                            'reference',
+                                            event.target.value,
+                                        );
                                         cheque.clearErrors('reference');
-                                        chequeValidation.clearFieldError('reference');
+                                        chequeValidation.clearFieldError(
+                                            'reference',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('reference')}
+                                    onBlur={() =>
+                                        chequeValidation.validateField(
+                                            'reference',
+                                        )
+                                    }
                                     aria-invalid={Boolean(
-                                        cheque.errors.reference ?? chequeValidation.errors.reference,
+                                        cheque.errors.reference ??
+                                        chequeValidation.errors.reference,
                                     )}
                                     aria-describedby={
-                                        cheque.errors.reference || chequeValidation.errors.reference
+                                        cheque.errors.reference ||
+                                        chequeValidation.errors.reference
                                             ? 'cheque-reference-error'
                                             : undefined
                                     }
@@ -1590,7 +1912,10 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-reference-error"
                                     role="alert"
-                                    message={cheque.errors.reference ?? chequeValidation.errors.reference}
+                                    message={
+                                        cheque.errors.reference ??
+                                        chequeValidation.errors.reference
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -1601,16 +1926,25 @@ export default function WorkspaceChequesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.note}
                                     onChange={(event) => {
-                                        cheque.setData('note', event.target.value);
+                                        cheque.setData(
+                                            'note',
+                                            event.target.value,
+                                        );
                                         cheque.clearErrors('note');
-                                        chequeValidation.clearFieldError('note');
+                                        chequeValidation.clearFieldError(
+                                            'note',
+                                        );
                                     }}
-                                    onBlur={() => chequeValidation.validateField('note')}
+                                    onBlur={() =>
+                                        chequeValidation.validateField('note')
+                                    }
                                     aria-invalid={Boolean(
-                                        cheque.errors.note ?? chequeValidation.errors.note,
+                                        cheque.errors.note ??
+                                        chequeValidation.errors.note,
                                     )}
                                     aria-describedby={
-                                        cheque.errors.note || chequeValidation.errors.note
+                                        cheque.errors.note ||
+                                        chequeValidation.errors.note
                                             ? 'cheque-note-error'
                                             : undefined
                                     }
@@ -1618,13 +1952,23 @@ export default function WorkspaceChequesPage() {
                                 <InputError
                                     id="cheque-note-error"
                                     role="alert"
-                                    message={cheque.errors.note ?? chequeValidation.errors.note}
+                                    message={
+                                        cheque.errors.note ??
+                                        chequeValidation.errors.note
+                                    }
                                 />
                             </label>
                             {(Object.keys(cheque.errors).length > 0 ||
-                                Object.keys(chequeValidation.errors).length > 0) && (
-                                <p role="alert" className="text-sm text-destructive md:col-span-3">
-                                    {translate(locale, 'forms.validation.summary')}
+                                Object.keys(chequeValidation.errors).length >
+                                    0) && (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive md:col-span-3"
+                                >
+                                    {translate(
+                                        locale,
+                                        'forms.validation.summary',
+                                    )}
                                 </p>
                             )}
                             <button
