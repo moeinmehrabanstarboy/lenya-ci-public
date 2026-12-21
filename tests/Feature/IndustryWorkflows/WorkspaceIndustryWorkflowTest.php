@@ -6237,6 +6237,31 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertArrayNotHasKey('orderNumbers', $recentRun);
         $this->assertArrayNotHasKey('customerReferences', $recentRun);
         $this->assertArrayNotHasKey('financialAmounts', $recentRun);
+
+        $exportResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-workflows.distribution-fulfilment.export', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]));
+
+        $exportResponse->assertOk();
+        $this->assertSame('private, no-store', $exportResponse->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $exportResponse->headers->get('X-Content-Type-Options'));
+        $csv = $exportResponse->streamedContent();
+        $this->assertStringContainsString($run->reference, $csv);
+        $this->assertStringContainsString('مسیر گزارش مرکزی', $csv);
+        $this->assertStringContainsString('مانیفست کامل', $csv) === false;
+        foreach ([
+            'ORDER-REPORT-PRIVATE-001',
+            'ORDER-REPORT-PRIVATE-002',
+            'PRIVATE-REPORT-CUSTOMER-001',
+            'PRIVATE-REPORT-CUSTOMER-002',
+            'راننده خصوصی آزمون',
+            '9876.0000',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $csv);
+        }
     }
 
     private function createDistributionSalesOrder(
