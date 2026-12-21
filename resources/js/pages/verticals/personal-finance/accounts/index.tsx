@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { Landmark, Plus, Search, Wallet, WalletCards } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatDecimalAmountInLocale } from '@/lib/finance';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { FinanceSelect } from '@/components/verticals/personal-finance/finance-select';
 import {
     FinanceShell,
@@ -28,19 +30,22 @@ type Props = {
     accounts: Account[];
 };
 
-const typeLabels: Record<Account['type'], string> = {
-    bank: 'بانکی',
-    cash: 'نقدی',
-    wallet: 'کیف پول',
-    other: 'سایر',
+const typeLabelKeys: Record<Account['type'], string> = {
+    bank: 'personalFinance.overview.accountType.bank',
+    cash: 'personalFinance.overview.accountType.cash',
+    wallet: 'personalFinance.overview.accountType.wallet',
+    other: 'personalFinance.overview.accountType.other',
 };
 
 export default function PersonalFinanceAccounts({
     accounts,
     workspace,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const t = (key: string, replacements?: Readonly<Record<string, string | number>>) =>
+        translate(locale, key, replacements);
     const [query, setQuery] = useState('');
-    const [kind, setKind] = useState('همه');
+    const [kind, setKind] = useState('all');
     const [editing, setEditing] = useState<Account | null>(null);
     const [showForm, setShowForm] = useState(false);
     const [updatingAccountId, setUpdatingAccountId] = useState<number | null>(
@@ -62,7 +67,7 @@ export default function PersonalFinanceAccounts({
         () =>
             accounts.filter(
                 (account) =>
-                    (kind === 'همه' || typeLabels[account.type] === kind) &&
+                    (kind === 'all' || typeLabelKeys[account.type] === kind) &&
                     (!query.trim() ||
                         [
                             account.name,
@@ -116,16 +121,19 @@ export default function PersonalFinanceAccounts({
     const toggleStatus = (account: Account) => {
         if (updatingAccountId !== null) return;
 
-        const message = account.isActive
-            ? 'وضعیت حساب «' + account.name + '» غیرفعال شود؟'
-            : 'حساب «' + account.name + '» دوباره فعال شود؟';
+        const message = t(
+            account.isActive
+                ? 'personalFinance.accounts.status.confirmDeactivate'
+                : 'personalFinance.accounts.status.confirmActivate',
+            { name: account.name },
+        );
 
         if (!window.confirm(message)) return;
 
         setUpdatingAccountId(account.id);
         setStatusFeedback({
             type: 'status',
-            message: 'در حال تغییر وضعیت حساب…',
+            message: t('personalFinance.accounts.status.pending'),
         });
         router.patch(
             '/personal-finance/accounts/' + account.id + '/status',
@@ -138,14 +146,14 @@ export default function PersonalFinanceAccounts({
                     setStatusFeedback({
                         type: 'status',
                         message: account.isActive
-                            ? 'حساب غیرفعال شد.'
-                            : 'حساب دوباره فعال شد.',
+                            ? t('personalFinance.accounts.status.deactivated')
+                            : t('personalFinance.accounts.status.activated'),
                     }),
                 onError: () =>
                     setStatusFeedback({
                         type: 'alert',
                         message:
-                            'تغییر وضعیت حساب انجام نشد. دوباره وضعیت و دسترسی را بررسی کنید.',
+                            t('personalFinance.accounts.status.error'),
                     }),
                 onFinish: () => setUpdatingAccountId(null),
             },
@@ -159,33 +167,33 @@ export default function PersonalFinanceAccounts({
 
     return (
         <FinanceShell
-            title="حساب‌ها و دارایی‌ها"
-            subtitle={`حساب‌های اصلی شما در فضای شخصی «${workspace.name}»؛ مانده‌ها با احتساب حساب‌های پیوندی کسب‌وکارهای متعلق به شما محاسبه می‌شوند.`}
+            title={t('personalFinance.accounts.title')}
+            subtitle={t('personalFinance.accounts.subtitle', { workspace: workspace.name })}
             active="/personal-finance/accounts"
             live
             actions={
                 <Button onClick={openCreate}>
-                    <Plus className="size-4" /> افزودن حساب
+                    <Plus className="size-4" /> {t('personalFinance.accounts.action.create')}
                 </Button>
             }
         >
             <section className="grid gap-3 sm:grid-cols-3">
                 <MetricCard
-                    label="کل حساب‌ها"
+                    label={t('personalFinance.accounts.metric.total')}
                     value={String(accounts.length)}
-                    hint="حساب‌های ثبت‌شده"
+                    hint={t('personalFinance.accounts.metric.totalHint')}
                     icon={<WalletCards className="size-5" />}
                 />
                 <MetricCard
-                    label="حساب‌های فعال"
+                    label={t('personalFinance.accounts.metric.active')}
                     value={String(activeCount)}
-                    hint="قابل استفاده برای ثبت تراکنش"
+                    hint={t('personalFinance.accounts.metric.activeHint')}
                     icon={<Wallet className="size-5" />}
                 />
                 <MetricCard
-                    label="واحدهای پول"
+                    label={t('personalFinance.accounts.metric.currencies')}
                     value={String(currencies.length)}
-                    hint="مانده‌ها با هم جمع نمی‌شوند"
+                    hint={t('personalFinance.accounts.metric.currenciesHint')}
                     icon={<Landmark className="size-5" />}
                 />
             </section>
@@ -205,15 +213,15 @@ export default function PersonalFinanceAccounts({
 
             {showForm && (
                 <SectionCard
-                    title={editing ? 'ویرایش حساب' : 'افزودن حساب'}
-                    description="واحد پول باید کد سه‌حرفی ISO 4217 باشد؛ برای نمونه EUR یا USD."
+                    title={t(editing ? 'personalFinance.accounts.form.editTitle' : 'personalFinance.accounts.form.createTitle')}
+                    description={t('personalFinance.accounts.form.description')}
                 >
                     <form
                         onSubmit={submit}
                         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
                     >
                         <label className="space-y-1 text-sm">
-                            نام حساب
+                            {t('personalFinance.accounts.field.name')}
                             <Input
                                 value={form.data.name}
                                 onChange={(event) =>
@@ -224,7 +232,7 @@ export default function PersonalFinanceAccounts({
                             />
                         </label>
                         <label className="space-y-1 text-sm">
-                            نوع حساب
+                            {t('personalFinance.accounts.field.type')}
                             <FinanceSelect
                                 value={form.data.type}
                                 onValueChange={(value) =>
@@ -233,35 +241,35 @@ export default function PersonalFinanceAccounts({
                                         value as Account['type'],
                                     )
                                 }
-                                ariaLabel="نوع حساب"
+                                ariaLabel={t('personalFinance.accounts.field.typeAria')}
                                 ariaDescribedBy={
                                     editing?.hasTransactions
                                         ? 'account-locked-fields-help'
                                         : undefined
                                 }
-                                placeholder="انتخاب نوع حساب"
-                                menuLabel="نوع حساب را انتخاب کنید"
+                                placeholder={t('personalFinance.accounts.field.typePlaceholder')}
+                                menuLabel={t('personalFinance.accounts.field.typeMenu')}
                                 density="compact"
                                 disabled={Boolean(editing?.hasTransactions)}
                                 options={[
                                     {
                                         value: 'bank',
-                                        label: 'بانکی',
-                                        description: 'حساب متصل به بانک',
+                                        label: t('personalFinance.overview.accountType.bank'),
+                                        description: t('personalFinance.accounts.option.bankDescription'),
                                         tone: 'sky',
                                         icon: <Landmark className="size-4" />,
                                     },
                                     {
                                         value: 'cash',
-                                        label: 'نقدی',
-                                        description: 'وجه نقد در دسترس',
+                                        label: t('personalFinance.overview.accountType.cash'),
+                                        description: t('personalFinance.accounts.option.cashDescription'),
                                         tone: 'emerald',
                                         icon: <Wallet className="size-4" />,
                                     },
                                     {
                                         value: 'wallet',
-                                        label: 'کیف پول',
-                                        description: 'کیف پول دیجیتال یا داخلی',
+                                        label: t('personalFinance.overview.accountType.wallet'),
+                                        description: t('personalFinance.accounts.option.walletDescription'),
                                         tone: 'violet',
                                         icon: (
                                             <WalletCards className="size-4" />
@@ -269,15 +277,15 @@ export default function PersonalFinanceAccounts({
                                     },
                                     {
                                         value: 'other',
-                                        label: 'سایر',
-                                        description: 'سایر حساب‌های مالی',
+                                        label: t('personalFinance.overview.accountType.other'),
+                                        description: t('personalFinance.accounts.option.otherDescription'),
                                         tone: 'slate',
                                     },
                                 ]}
                             />
                         </label>
                         <label className="space-y-1 text-sm">
-                            واحد پول
+                            {t('personalFinance.accounts.field.currency')}
                             <Input
                                 disabled={Boolean(editing?.hasTransactions)}
                                 aria-describedby={
@@ -301,7 +309,7 @@ export default function PersonalFinanceAccounts({
                             />
                         </label>
                         <label className="space-y-1 text-sm">
-                            نام مؤسسه (اختیاری)
+                            {t('personalFinance.accounts.field.institution')}
                             <Input
                                 value={form.data.institution_name}
                                 onChange={(event) =>
@@ -314,7 +322,7 @@ export default function PersonalFinanceAccounts({
                             />
                         </label>
                         <label className="space-y-1 text-sm">
-                            شناسه نمایشی (اختیاری)
+                            {t('personalFinance.accounts.field.reference')}
                             <Input
                                 value={form.data.reference_hint}
                                 onChange={(event) =>
@@ -329,15 +337,15 @@ export default function PersonalFinanceAccounts({
                         <div className="flex items-end gap-2">
                             <Button type="submit" disabled={form.processing}>
                                 {form.processing
-                                    ? 'در حال ذخیره…'
-                                    : 'ذخیره حساب'}
+                                    ? t('personalFinance.accounts.form.saving')
+                                    : t('personalFinance.accounts.form.save')}
                             </Button>
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => setShowForm(false)}
                             >
-                                انصراف
+                                {t('personalFinance.accounts.form.cancel')}
                             </Button>
                         </div>
                         {Object.values(form.errors).length > 0 && (
@@ -353,9 +361,7 @@ export default function PersonalFinanceAccounts({
                                 id="account-locked-fields-help"
                                 className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3"
                             >
-                                این حساب سابقه دفترکل دارد؛ برای حفظ صحت سوابق،
-                                نوع و واحد پول آن قفل شده‌اند. نام و اطلاعات
-                                نمایشی همچنان قابل ویرایش هستند.
+                                {t('personalFinance.accounts.form.lockedHelp')}
                             </p>
                         )}
                     </form>
@@ -363,8 +369,8 @@ export default function PersonalFinanceAccounts({
             )}
 
             <SectionCard
-                title="فهرست حساب‌ها"
-                description="جست‌وجو و فیلتر حساب‌های متصل به دفترکل"
+                title={t('personalFinance.accounts.list.title')}
+                description={t('personalFinance.accounts.list.description')}
             >
                 <div className="mb-4 flex flex-col gap-3 sm:flex-row">
                     <div className="relative flex-1">
@@ -373,13 +379,19 @@ export default function PersonalFinanceAccounts({
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
                             className="pr-9"
-                            placeholder="جست‌وجوی نام، واحد پول یا شناسه..."
-                            aria-label="جست‌وجوی حساب"
+                            placeholder={t('personalFinance.accounts.search.placeholder')}
+                            aria-label={t('personalFinance.accounts.search.aria')}
                         />
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        {['همه', 'بانکی', 'نقدی', 'کیف پول', 'سایر'].map(
-                            (value) => (
+                        {[
+                            { value: 'all', label: t('personalFinance.accounts.filter.all') },
+                            { value: 'bank', label: t('personalFinance.overview.accountType.bank') },
+                            { value: 'cash', label: t('personalFinance.overview.accountType.cash') },
+                            { value: 'wallet', label: t('personalFinance.overview.accountType.wallet') },
+                            { value: 'other', label: t('personalFinance.overview.accountType.other') },
+                        ].map(
+                            ({ value, label }) => (
                                 <Button
                                     key={value}
                                     size="sm"
@@ -389,7 +401,7 @@ export default function PersonalFinanceAccounts({
                                     aria-pressed={kind === value}
                                     onClick={() => setKind(value)}
                                 >
-                                    {value}
+                                    {label}
                                 </Button>
                             ),
                         )}
@@ -411,26 +423,26 @@ export default function PersonalFinanceAccounts({
                                             {account.name}
                                         </h3>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {typeLabels[account.type]} ·{' '}
+                                            {t(typeLabelKeys[account.type])} ·{' '}
                                             {account.currency} · #{account.id}
                                         </p>
                                     </div>
                                 </div>
                                 <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
-                                    {account.isActive ? 'فعال' : 'غیرفعال'}
+                                    {t(account.isActive ? 'personalFinance.accounts.status.active' : 'personalFinance.accounts.status.inactive')}
                                 </span>
                             </div>
                             <p
                                 className="mt-5 text-2xl font-bold tabular-nums"
                                 dir="ltr"
                             >
-                                {account.balance}{' '}
+                                {formatDecimalAmountInLocale(account.balance, locale)}{' '}
                                 <span className="text-sm font-medium">
                                     {account.currency}
                                 </span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                {account.institutionName || 'بدون مؤسسه ثبت‌شده'}
+                                {account.institutionName || t('personalFinance.accounts.institution.unknown')}
                                 {account.referenceHint
                                     ? ` · ${account.referenceHint}`
                                     : ''}
@@ -440,13 +452,11 @@ export default function PersonalFinanceAccounts({
                                     (name) => name !== workspace.name,
                                 ) && (
                                     <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                                        در کسب‌وکارهای شما:{' '}
-                                        {account.sharedWorkspaces
-                                            .filter(
-                                                (name) =>
-                                                    name !== workspace.name,
-                                            )
-                                            .join('، ')}
+                                        {t('personalFinance.accounts.sharedWorkspaces', {
+                                            workspaces: new Intl.ListFormat(locale).format(
+                                                account.sharedWorkspaces.filter((name) => name !== workspace.name),
+                                            ),
+                                        })}
                                     </p>
                                 )}
                             <div className="mt-4 flex flex-wrap justify-between gap-2 border-t pt-3">
@@ -455,7 +465,7 @@ export default function PersonalFinanceAccounts({
                                     variant="outline"
                                     onClick={() => openEdit(account)}
                                 >
-                                    ویرایش
+                                    {t('personalFinance.accounts.action.edit')}
                                 </Button>
                                 <Button
                                     size="sm"
@@ -464,10 +474,10 @@ export default function PersonalFinanceAccounts({
                                     onClick={() => toggleStatus(account)}
                                 >
                                     {updatingAccountId === account.id
-                                        ? 'در حال ذخیره…'
+                                        ? t('personalFinance.accounts.state.saving')
                                         : account.isActive
-                                          ? 'غیرفعال‌سازی'
-                                          : 'فعال‌سازی'}
+                                          ? t('personalFinance.accounts.action.deactivate')
+                                          : t('personalFinance.accounts.action.activate')}
                                 </Button>
                             </div>
                         </article>
@@ -475,7 +485,7 @@ export default function PersonalFinanceAccounts({
                 </div>
                 {rows.length === 0 && (
                     <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                        حسابی با این فیلتر پیدا نشد.
+                        {t('personalFinance.accounts.empty')}
                     </p>
                 )}
             </SectionCard>
