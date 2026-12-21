@@ -65,6 +65,7 @@ final class DataImportService
         $tenantMember = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
             ->exists();
 
         $membership = $tenantMember
@@ -1502,6 +1503,7 @@ final class DataImportService
             $hasTenant = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
                 ->exists();
             $membership = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
