@@ -124,7 +124,7 @@ final class InventoryTraceabilityExportAdapter implements ExportAdapter
             );
 
         foreach ($query->cursor() as $row) {
-            $reserved = (string) $row->reserved_quantity;
+            $reserved = Decimal::add((string) $row->reserved_quantity, '0.0000');
 
             yield [
                 'product_sku' => $row->product_sku,
