@@ -113,6 +113,9 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
         Route::middleware('workspace.module:operations|inventory')->prefix('/procurement')->group(function (): void {
             Route::get('/', [WorkspaceProcurementController::class, 'index'])
                 ->name('workspaces.procurement.index');
+            Route::get('/reports/requests.csv', [WorkspaceProcurementController::class, 'exportRequests'])
+                ->middleware('throttle:10,1')
+                ->name('workspaces.procurement.reports.requests.export');
             Route::put('/policy', [WorkspaceProcurementController::class, 'configurePolicy'])
                 ->middleware('throttle:10,1')
                 ->name('workspaces.procurement.policy.update');
