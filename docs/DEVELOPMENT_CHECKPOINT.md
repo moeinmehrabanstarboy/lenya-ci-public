@@ -3020,3 +3020,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Changed: \`app/Http/Controllers/Workspaces/WorkspaceFixedAssetController.php\`, \`routes/advanced-finance.php\`, \`resources/js/pages/workspaces/fixed-assets/index.tsx\`, \`tests/Feature/Finance/WorkspaceFixedAssetTest.php\`, and Fixed Asset docs.
 - No tests/formatter/static analysis/frontend build/database validation/security audit/browser/WAMP acceptance was executed. Consolidated validation remains deferred until development closure.
 - Next: continue specialist reporting/import/export and policy-independent inventory/business handoffs; preserve Store/Sales and financial posting ownership. Continue to keep the PR unmerged and protected refs untouched.
+
+## Fixed Asset register export contribution and branch-scope regression — 2026-12-21
+
+- Active branch: feature/lenya-industry-pack-platform.
+- Source HEAD before this root-checkpoint append: 2768d2a844a2a3f444d9447310a07030936b1a90.
+- Observed refs: development = 0353570e19ec541518aa2466be0cfb82c28ffc4c; main = 0339f608ea3055254128e7008210a1311838a14d. Neither was altered. Comparison: 1,094 ahead / 2,498 behind development; PR #174 remains Draft/open/unmerged. No merge/rebase/cherry-pick/force update.
+- Added the private streamed Fixed Asset register export and registered it in the trusted finance module's route/report contributions. The export supports current filters, caps at 25,000 rows, streams branch-scoped operational fields only, hardens formula-like cells and omits financial/private free text.
+- Added export contribution coverage in IndustryPackRegistryTest.php and expanded branch-isolation/export assertions in WorkspaceFixedAssetTest.php. These tests are authored but not run.
+- Updated Fixed Asset domain, acceptance, feature-gap, roadmap and industry checkpoint docs. No depreciation/tax/impairment/valuation policy or journal posting has been added.
+- Exact-head test/format/static/frontend/database/security/browser/WAMP validation remains pending until the development stage is closed.
+- Next: continue Rental/Distribution/specialist reporting and safe import/export workflows; preserve Store/Sales, inventory and ledger as the only authoritative posting owners. development and main remain untouched.
