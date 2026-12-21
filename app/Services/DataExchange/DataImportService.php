@@ -55,33 +55,47 @@ final class DataImportService
     private function context(int $workspaceId, User $actor, bool $write = true): array
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
-
-        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $shouldLock = $write && DB::transactionLevel() > 0;
 
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
-        if ($write && DB::transactionLevel() > 0) {
+        if ($shouldLock) {
             $accountQuery->lockForUpdate();
         }
         $account = $accountQuery->first(['disabled_at']);
         $accountIsEnabled = $account !== null && $account->disabled_at === null;
-        $tenantMember = $accountIsEnabled && DB::table('tenant_user')
+
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMember = $accountIsEnabled && $tenantMembershipQuery->exists();
 
-        $membership = $tenantMember
-            ? DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->first()
-            : null;
+        if (! $tenantMember) {
+            throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant و Workspace لازم است.');
+        }
+
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
+
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
@@ -98,6 +112,7 @@ final class DataImportService
             (int) $workspace->getKey(),
             (int) $actor->getKey(),
             $role,
+            $write,
         );
 
         return [$tenant, $workspace];
@@ -111,17 +126,19 @@ final class DataImportService
                     ->where('id', $actorId)
                     ->lockForUpdate()
                     ->first(['disabled_at']);
-                $tenantMembershipIsActive = DB::table('tenant_user')
+                $tenantMembership = DB::table('tenant_user')
                     ->where('tenant_id', $tenantId)
                     ->where('user_id', $actorId)
-                    ->where('status', 'active')
-                    ->exists();
-                $workspaceMembershipIsActive = DB::table('workspace_user')
+                    ->lockForUpdate()
+                    ->first(['status']);
+                $workspaceMembership = DB::table('workspace_user')
                     ->where('tenant_id', $tenantId)
                     ->where('workspace_id', $workspaceId)
                     ->where('user_id', $actorId)
-                    ->where('status', 'active')
-                    ->exists();
+                    ->lockForUpdate()
+                    ->first(['status']);
+                $tenantMembershipIsActive = $tenantMembership?->status === 'active';
+                $workspaceMembershipIsActive = $workspaceMembership?->status === 'active';
 
                 if ($account === null || $account->disabled_at !== null
                     || ! $tenantMembershipIsActive || ! $workspaceMembershipIsActive) {
@@ -1542,30 +1559,34 @@ final class DataImportService
             ->lockForUpdate()
             ->first(['disabled_at']);
 
-        $tenantMembershipIsActive = DB::table('tenant_user')
+        $tenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+            ->lockForUpdate()
+            ->first(['status']);
 
         $workspaceMembership = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+            ->lockForUpdate()
+            ->first(['status', 'role']);
 
-        $workspaceIsAvailable = DB::table('workspaces')
+        $workspaceState = DB::table('workspaces')
             ->where('tenant_id', $tenant->getKey())
             ->where('id', $workspace->getKey())
-            ->whereNull('archived_at')
-            ->exists();
+            ->lockForUpdate()
+            ->first(['archived_at']);
+
+        $tenantMembershipIsActive = $tenantMembership?->status === 'active';
+        $workspaceIsAvailable = $workspaceState !== null && $workspaceState->archived_at === null;
 
         if (
             $account === null
             || $account->disabled_at !== null
             || ! $tenantMembershipIsActive
             || ! $workspaceMembership
+            || $workspaceMembership->status !== 'active'
             || ! $workspaceIsAvailable
         ) {
             throw new AuthorizationException('The Import actor must remain an enabled active Tenant and Workspace member throughout processing.');
@@ -1578,6 +1599,7 @@ final class DataImportService
             (int) $workspace->getKey(),
             (int) $actor->getKey(),
             $role,
+            true,
         );
     }
 
