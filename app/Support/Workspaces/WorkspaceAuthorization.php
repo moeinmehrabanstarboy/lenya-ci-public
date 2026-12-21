@@ -30,12 +30,16 @@ class WorkspaceAuthorization
         bool $forWrite = false,
         string $requiredPermission = 'workspace.manage',
     ): void {
-        $accountIsEnabled = DB::table('users')
-            ->where('id', $user->getKey())
-            ->whereNull('disabled_at')
-            ->exists();
+        $accountQuery = DB::table('users')
+            ->where('id', $user->getKey());
 
-        if (! $accountIsEnabled) {
+        if ($forWrite && DB::transactionLevel() > 0) {
+            $accountQuery->lockForUpdate();
+        }
+
+        $account = $accountQuery->first(['disabled_at']);
+
+        if (! $account || $account->disabled_at !== null) {
             throw new AuthorizationException('Disabled accounts cannot access Workspace operations.');
         }
 
