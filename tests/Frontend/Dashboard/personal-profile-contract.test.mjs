@@ -86,6 +86,16 @@ void test('personal dashboard layout is persisted per account with keyboard alte
         dashboardLayoutBuilder,
         /DEFAULT_DASHBOARD_LAYOUT/,
     );
+    assert.match(dashboardLayoutBuilder, /activeProfileId/);
+    assert.match(dashboardLayoutBuilder, /addProfile/);
+    assert.match(dashboardLayoutBuilder, /deleteActiveProfile/);
+    assert.match(dashboardLayoutBuilder, /MAX_LAYOUT_PROFILES = 5/);
+    assert.match(dashboardLayoutBuilder, /dashboard\.layout\.profileCreate/);
+    assert.match(dashboardLayoutBuilder, /dashboard\.layout\.profileDelete/);
+    assert.match(
+        dashboardPreferences,
+        /DASHBOARD_LAYOUT_MAX_PROFILES = 5/,
+    );
     assert.match(
         dashboardPreferences,
         /DASHBOARD_LAYOUT_WIDGETS/,
