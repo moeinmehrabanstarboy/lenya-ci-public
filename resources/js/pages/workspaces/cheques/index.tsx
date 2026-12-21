@@ -116,9 +116,7 @@ const statusLabels: Record<string, string> = {
 export default function WorkspaceChequesPage() {
     const page = usePage();
     const props = page.props as unknown as Props;
-    const locale = normalizeLocale(
-        (page.props as { locale?: string }).locale,
-    );
+    const locale = normalizeLocale((page.props as { locale?: string }).locale);
     const printLayoutForm = useForm({
         template_name: props.printLayout.templateName,
         paper_size: props.printLayout.paperSize,
@@ -345,9 +343,7 @@ export default function WorkspaceChequesPage() {
     function focusInvalid(formId: string): void {
         window.requestAnimationFrame(() => {
             document
-                .querySelector<HTMLElement>(
-                    `#${formId} [aria-invalid="true"]`,
-                )
+                .querySelector<HTMLElement>(`#${formId} [aria-invalid="true"]`)
                 ?.focus();
         });
     }
@@ -370,10 +366,7 @@ export default function WorkspaceChequesPage() {
             focusInvalid('cheque-book-create-form');
             return;
         }
-        if (
-            Number(book.data.last_number) <
-            Number(book.data.first_number)
-        ) {
+        if (Number(book.data.last_number) < Number(book.data.first_number)) {
             book.setError(
                 'last_number',
                 translate(locale, 'cheques.validation.numberOrder'),
@@ -470,8 +463,7 @@ export default function WorkspaceChequesPage() {
                     holder.reset();
                     holderValidation.clearErrors();
                 },
-                onError: () =>
-                    focusInvalid(`cheque-holder-form-${item.id}`),
+                onError: () => focusInvalid(`cheque-holder-form-${item.id}`),
             },
         );
     }
