@@ -54,11 +54,15 @@ final class WorkspaceRentalService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->first(['role']);
-        $tenantMembership = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
+        $tenantMembership = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
 
         if (! $membership || ! $tenantMembership
             || ! $this->permissions->allows((string) $membership->role, 'rental.view', (int) $workspace->getKey())) {
