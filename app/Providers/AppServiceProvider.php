@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Services\DataExchange\ExportAdapterRegistry;
+use App\Services\DataExchange\FinancialPayablesExportAdapter;
+use App\Services\DataExchange\FinancialReceivablesExportAdapter;
 use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\DataExchange\InventoryExportAdapter;
 use App\Services\DataExchange\LedgerExportAdapter;
@@ -100,6 +102,8 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(SalesExportAdapter::class),
                 $app->make(PurchaseExportAdapter::class),
                 $app->make(LedgerExportAdapter::class),
+                $app->make(FinancialPayablesExportAdapter::class),
+                $app->make(FinancialReceivablesExportAdapter::class),
                 $app->make(LoyaltyMemberExportAdapter::class),
                 $app->make(LoyaltyPointsLedgerExportAdapter::class),
             ]),
