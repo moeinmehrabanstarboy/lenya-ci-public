@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Link, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 export type CoreBranch = {
     id: number;
@@ -28,6 +29,7 @@ export type CoreBranch = {
 };
 
 type BranchNavigationProps = {
+    locale?: string;
     tenancy?: {
         workspaces?: Array<{
             id: number;
@@ -51,6 +53,8 @@ export default function BranchCard({
 }: Props) {
     const page = usePage();
     const pageProps = page.props as unknown as BranchNavigationProps;
+    const locale = normalizeLocale(pageProps.locale);
+    const direction = localeDirection(locale);
     const workspaceId = Number(
         page.url.match(/^\/workspaces\/(\d+)\/branches(?:\/|\?|$)/)?.[1] ?? 0,
     );
@@ -88,9 +92,9 @@ export default function BranchCard({
             : '';
     const address = [branch.city, branch.province, branch.address]
         .filter(Boolean)
-        .join('، ');
+        .join(locale === 'fa' ? '، ' : ', ');
     return (
-        <article className="workspace-branch-card rounded-xl border bg-card p-4 sm:p-5">
+        <article dir={direction} className="workspace-branch-card rounded-xl border bg-card p-4 sm:p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -99,15 +103,15 @@ export default function BranchCard({
                         </h3>
                         {branch.is_main && (
                             <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-                                شعبه اصلی
+                                {translate(locale, 'branch.card.main')}
                             </span>
                         )}
                         <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-                            {branch.status === 'active' ? 'فعال' : 'غیرفعال'}
+                            {translate(locale, branch.status === 'active' ? 'branch.card.status.active' : 'branch.card.status.inactive')}
                         </span>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        کد شعبه: {branch.code}
+                        {translate(locale, 'branch.card.code', { code: branch.code })}
                     </p>
                     {address && (
                         <p className="flex items-start gap-2 text-sm text-muted-foreground">
@@ -136,7 +140,7 @@ export default function BranchCard({
                     )}
                     {branch.postal_code && (
                         <p className="text-xs text-muted-foreground">
-                            کد پستی: {branch.postal_code}
+                            {translate(locale, 'branch.card.postalCode', { code: branch.postal_code })}
                         </p>
                     )}
                 </div>
@@ -150,13 +154,13 @@ export default function BranchCard({
                         >
                             <Link
                                 href={'/branches/' + branch.id + '/members'}
-                                aria-label={'فهرست کارکنان شعبه ' + branch.name}
+                                aria-label={translate(locale, 'branch.card.staffAria', { name: branch.name })}
                             >
                                 <Users
                                     aria-hidden="true"
-                                    className="ml-1 size-4"
+                                    className="me-1 size-4"
                                 />
-                                کارکنان
+                                {translate(locale, 'branch.card.staff')}
                             </Link>
                         </Button>
                     )}
@@ -169,13 +173,13 @@ export default function BranchCard({
                         >
                             <Link
                                 href={'/branches/' + branch.id + '/transfers'}
-                                aria-label={'انتقال عملیات شعبه ' + branch.name}
+                                aria-label={translate(locale, 'branch.card.transfersAria', { name: branch.name })}
                             >
                                 <ArrowLeftRight
                                     aria-hidden="true"
-                                    className="ml-1 size-4"
+                                    className="me-1 size-4"
                                 />
-                                انتقال
+                                {translate(locale, 'branch.card.transfers')}
                             </Link>
                         </Button>
                     )}
@@ -189,7 +193,7 @@ export default function BranchCard({
                                 asChild
                             >
                                 <Link href={operationsBase + '/restaurant'}>
-                                    عملیات رستوران
+                                    {translate(locale, 'branch.card.operations.restaurant')}
                                 </Link>
                             </Button>
                         )}
@@ -203,7 +207,7 @@ export default function BranchCard({
                                 asChild
                             >
                                 <Link href={operationsBase + '/gaming'}>
-                                    عملیات گیم‌نت
+                                    {translate(locale, 'branch.card.operations.gaming')}
                                 </Link>
                             </Button>
                         )}
@@ -217,7 +221,7 @@ export default function BranchCard({
                                 asChild
                             >
                                 <Link href={operationsBase + '/hospitality'}>
-                                    عملیات هتل
+                                    {translate(locale, 'branch.card.operations.hospitality')}
                                 </Link>
                             </Button>
                         )}
@@ -228,31 +232,31 @@ export default function BranchCard({
                                 size="sm"
                                 variant="outline"
                                 onClick={() => onEdit(branch)}
-                                aria-label={'ویرایش شعبه ' + branch.name}
+                                aria-label={translate(locale, 'branch.card.editAria', { name: branch.name })}
                             >
                                 <Pencil
                                     aria-hidden="true"
-                                    className="ml-1 size-4"
+                                    className="me-1 size-4"
                                 />
-                                ویرایش
+                                {translate(locale, 'branch.card.edit')}
                             </Button>
                             <Button
                                 type="button"
                                 size="sm"
                                 variant="destructive"
                                 onClick={() => onDelete(branch)}
-                                aria-label={'حذف شعبه ' + branch.name}
+                                aria-label={translate(locale, 'branch.card.deleteAria', { name: branch.name })}
                                 title={
                                     branch.is_main
-                                        ? 'حذف شعبه اصلی نیازمند تعیین شعبه جایگزین است'
+                                        ? translate(locale, 'branch.card.deleteMainTitle')
                                         : undefined
                                 }
                             >
                                 <Trash2
                                     aria-hidden="true"
-                                    className="ml-1 size-4"
+                                    className="me-1 size-4"
                                 />
-                                حذف
+                                {translate(locale, 'branch.card.delete')}
                             </Button>
                         </>
                     )}

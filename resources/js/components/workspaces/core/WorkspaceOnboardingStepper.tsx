@@ -1,3 +1,6 @@
+import { usePage } from '@inertiajs/react';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
+
 type Props = {
     steps: string[];
     activeStep: number;
@@ -9,10 +12,15 @@ export default function WorkspaceOnboardingStepper({
     activeStep,
     onStepChange,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
+    const numberFormatter = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : locale);
+
     return (
         <nav
+            dir={direction}
             className="workspace-onboarding-stepper"
-            aria-label="مراحل ایجاد فضای کسب‌وکار"
+            aria-label={translate(locale, 'workspace.onboardingStepper.aria')}
         >
             <ol className="workspace-onboarding-step-list grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                 {steps.map((step, index) => {
@@ -42,7 +50,7 @@ export default function WorkspaceOnboardingStepper({
                                 >
                                     {complete
                                         ? '✓'
-                                        : (index + 1).toLocaleString('fa-IR')}
+                                        : numberFormatter.format(index + 1)}
                                 </span>
                                 <span className="leading-5">{step}</span>
                             </button>
@@ -51,8 +59,11 @@ export default function WorkspaceOnboardingStepper({
                 })}
             </ol>
             <p className="sr-only" aria-live="polite">
-                مرحله {(activeStep + 1).toLocaleString('fa-IR')} از{' '}
-                {steps.length.toLocaleString('fa-IR')}: {steps[activeStep]}
+                {translate(locale, 'workspace.onboardingStepper.announce', {
+                    current: numberFormatter.format(activeStep + 1),
+                    total: numberFormatter.format(steps.length),
+                    step: steps[activeStep] ?? '',
+                })}
             </p>
         </nav>
     );
