@@ -999,6 +999,8 @@ final class WorkspaceIndustryWorkflowService
             ['auto_service', 'service_order', 'approved'] => ['estimate_reference', 'customer_approval_reference'],
             ['auto_service', 'service_order', 'in_service'] => ['technician', 'customer_approval_reference'],
             ['auto_service', 'service_order', 'quality_check'] => ['labor_summary', 'technician'],
+            ['auto_service', 'service_order', 'ready'] => ['quality_check_reference'],
+            ['auto_service', 'service_order', 'delivered'] => ['quality_check_reference', 'delivery_reference', 'delivered_on'],
             ['bakery_grains', 'production_batch', 'produced'] => ['actual_quantity', 'waste_quantity', 'production_lot', 'production_date'],
             ['bakery_grains', 'production_batch', 'released'] => ['quality_check_reference', 'production_lot', 'production_date'],
             ['bakery_grains', 'production_batch', 'sold'] => ['sale_reference'],
@@ -1063,6 +1065,12 @@ final class WorkspaceIndustryWorkflowService
 
         $terminalByRecordType = match ([$item->domain_key, $item->record_type]) {
             ['auto_service', 'service_order'] => ['delivered', 'cancelled'],
+            ['sports_facility', 'facility_booking'] => ['completed', 'cancelled'],
+            ['medical_practice', 'appointment'] => ['completed', 'no_show', 'cancelled'],
+            ['beauty_clinic', 'appointment'] => ['completed', 'cancelled'],
+            ['hair_salon', 'appointment'] => ['completed', 'cancelled'],
+            ['car_wash', 'service_order'] => ['delivered', 'cancelled'],
+            ['car_wash', 'wash_membership'] => ['exhausted', 'expired', 'cancelled'],
             ['bakery_grains', 'production_batch'] => ['sold', 'cancelled'],
             ['recycling', 'material_lot'] => ['settled', 'rejected'],
             ['insurance_agency', 'claim_case'] => ['closed', 'withdrawn'],
