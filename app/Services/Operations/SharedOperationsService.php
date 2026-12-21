@@ -4447,7 +4447,7 @@ class SharedOperationsService
      *
      * @return array<string,mixed>
      */
-    public function stagedStocktakeShowData(int $workspaceId, int $sessionId, User $actor): array
+    public function stagedStocktakeShowData(int $workspaceId, int $sessionId, User $actor, ?string $scan = null): array
     {
         $page = $this->pageData($workspaceId, $actor, 'inventory');
         $tenant = $this->currentTenant->require();
@@ -4481,10 +4481,20 @@ class SharedOperationsService
                 || ($session->branch_id !== null
                     && in_array((int) $session->branch_id, array_map('intval', $page['inventoryManageBranchIds'] ?? []), true)));
 
-        $items = DB::table('operations_stocktake_session_items')
+        $scan = trim((string) $scan);
+        $itemsQuery = DB::table('operations_stocktake_session_items')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspaceId)
-            ->where('session_id', $sessionId)
+            ->where('session_id', $sessionId);
+
+        if ($scan !== '') {
+            $barcodeExists = (clone $itemsQuery)
+                ->where('barcode_snapshot', $scan)
+                ->exists();
+            $itemsQuery->where($barcodeExists ? 'barcode_snapshot' : 'sku_snapshot', $scan);
+        }
+
+        $items = $itemsQuery
             ->orderBy('product_name_snapshot')
             ->orderBy('id')
             ->paginate(50)
@@ -4567,6 +4577,7 @@ class SharedOperationsService
                 'roundNumber' => (int) $session->active_round,
                 'name' => (string) $item->product_name_snapshot,
                 'sku' => $item->sku_snapshot,
+                'barcode' => $item->barcode_snapshot,
                 'unitId' => $item->unit_id_snapshot === null ? null : (int) $item->unit_id_snapshot,
                 'unitName' => $item->unit_name_snapshot,
                 'unitSymbol' => $item->unit_symbol_snapshot,
@@ -4644,6 +4655,8 @@ class SharedOperationsService
                 'completedAt' => $session->completed_at,
             ],
             'items' => $items,
+            'scanQuery' => $scan !== '' ? $scan : null,
+            'scanFound' => $scan !== '' ? $items->total() > 0 : null,
             'events' => $events,
             'canManage' => $canManage,
         ];
@@ -4747,6 +4760,7 @@ class SharedOperationsService
                     'id',
                     'name',
                     'sku',
+                    'barcode',
                     'unit_id',
                 ]);
 
@@ -4847,6 +4861,7 @@ class SharedOperationsService
                     'product_id' => $product->id,
                     'product_name_snapshot' => (string) $product->name,
                     'sku_snapshot' => $product->sku,
+                    'barcode_snapshot' => $product->barcode,
                     'unit_id_snapshot' => $product->unit_id,
                     'unit_name_snapshot' => $unit?->name,
                     'unit_symbol_snapshot' => $unit?->symbol,

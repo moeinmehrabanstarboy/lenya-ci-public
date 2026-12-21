@@ -22,6 +22,7 @@ type Item = {
     productId: number;
     name: string;
     sku: string | null;
+    barcode: string | null;
     unitId: number | null;
     unitName: string | null;
     unitSymbol: string | null;
@@ -91,6 +92,8 @@ type Props = {
     };
     events: Event[];
     canManage: boolean;
+    scanQuery?: string | null;
+    scanFound?: boolean | null;
     importPreview?: ImportPreview | null;
 };
 
@@ -107,12 +110,13 @@ function statusLabel(status: Props['session']['status']): string {
     })[status];
 }
 
-function CountItemCard({ item, workspaceId, sessionId, activeRound, canManage }: {
+function CountItemCard({ item, workspaceId, sessionId, activeRound, canManage, focusCount }: {
     item: Item;
     workspaceId: number;
     sessionId: number;
     activeRound: number;
     canManage: boolean;
+    focusCount: boolean;
 }) {
     const form = useForm({
         counted_quantity: '',
@@ -134,7 +138,8 @@ function CountItemCard({ item, workspaceId, sessionId, activeRound, canManage }:
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h3 className="font-semibold">{item.name}</h3>
-                    <p className="mt-1 font-mono text-xs text-muted-foreground" dir="ltr">{item.sku ?? '—'}</p>
+                    <p className="mt-1 font-mono text-xs text-muted-foreground" dir="ltr">SKU: {item.sku ?? '—'}</p>
+                    {item.barcode && <p className="mt-1 font-mono text-xs text-muted-foreground" dir="ltr">بارکد: {item.barcode}</p>}
                     <p className="mt-1 text-xs text-muted-foreground">واحد پایه: {item.unitName ?? 'تعریف‌نشده'}{item.unitSymbol ? ' · ' + item.unitSymbol : ''}</p>
                 </div>
                 <Badge variant={item.countedInActiveRound ? 'default' : 'outline'}>
@@ -147,6 +152,7 @@ function CountItemCard({ item, workspaceId, sessionId, activeRound, canManage }:
                         <Label htmlFor={'staged-count-quantity-' + item.id}>مقدار شمارش‌شده (واحد پایه)</Label>
                         <Input
                             id={'staged-count-quantity-' + item.id}
+                            autoFocus={focusCount && !item.countedInActiveRound}
                             type="number"
                             min="0"
                             step="0.0001"
@@ -294,7 +300,8 @@ function ReviewItemCard({ item, workspaceId, sessionId, canManage }: {
     );
 }
 
-export default function StagedStocktakeShow({ workspace, session, items, events, canManage, importPreview }: Props) {
+export default function StagedStocktakeShow({ workspace, session, items, events, canManage, importPreview, scanQuery, scanFound }: Props) {
+    const [barcodeScan, setBarcodeScan] = useState('');
     const roundForm = useForm({ revision: session.revision });
     const cancelForm = useForm({ reason: '' });
     const importForm = useForm({
@@ -308,6 +315,23 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
 
     const pendingApproval = Math.max(0, session.itemCount - session.approvedCount);
     const pendingCounts = Math.max(0, session.itemCount - session.activeRoundCount);
+
+    function submitBarcodeScan(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const scan = barcodeScan.trim();
+        if (!canManage || session.status !== 'counting' || !scan) return;
+
+        router.get(
+            '/workspaces/' + workspace.id + '/operations/inventory/stocktakes/staged/' + session.id,
+            { scan },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                replace: true,
+                onSuccess: () => setBarcodeScan(''),
+            },
+        );
+    }
 
     function completeRound() {
         if (!canManage || session.status !== 'counting' || pendingCounts > 0) return;
@@ -520,6 +544,35 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
                     )}
                 </header>
 
+                {session.status === 'counting' && canManage && (
+                    <section className="rounded-2xl border bg-card p-4">
+                        <form onSubmit={submitBarcodeScan} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                                <Label htmlFor="staged-stocktake-barcode-scan">اسکن بارکد یا ورود SKU</Label>
+                                <Input
+                                    id="staged-stocktake-barcode-scan"
+                                    value={barcodeScan}
+                                    onChange={(event) => setBarcodeScan(event.target.value)}
+                                    maxLength={100}
+                                    autoComplete="off"
+                                    autoCapitalize="off"
+                                    spellCheck={false}
+                                    dir="ltr"
+                                    placeholder="بارکدخوان را روی این فیلد متمرکز کنید و Enter بزنید"
+                                />
+                            </div>
+                            <Button type="submit" variant="outline" disabled={!barcodeScan.trim()}>
+                                یافتن کالا
+                            </Button>
+                        </form>
+                        {scanQuery && (
+                            <p className={`mt-2 text-xs ${scanFound ? 'text-muted-foreground' : 'text-destructive'}`} aria-live="polite">
+                                {scanFound ? 'کالای منطبق پیدا شد؛ مقدار شمارش را وارد کنید.' : 'برای این بارکد یا SKU، قلمی در این جلسه پیدا نشد.'}
+                            </p>
+                        )}
+                    </section>
+                )}
+
                 <section className="space-y-3">
                     <div className="flex flex-wrap items-end justify-between gap-3">
                         <div>
@@ -537,7 +590,7 @@ export default function StagedStocktakeShow({ workspace, session, items, events,
                     ) : (
                         <div className="grid gap-3 lg:grid-cols-2">
                             {items.data.map((item) => session.status === 'counting'
-                                ? <CountItemCard key={session.activeRound + '-' + item.id} item={item} workspaceId={workspace.id} sessionId={session.id} activeRound={session.activeRound} canManage={canManage} />
+                                ? <CountItemCard key={session.activeRound + '-' + item.id} item={item} workspaceId={workspace.id} sessionId={session.id} activeRound={session.activeRound} canManage={canManage} focusCount={Boolean(scanQuery && items.data.length === 1)} />
                                 : <ReviewItemCard key={item.id + '-' + item.revision} item={item} workspaceId={workspace.id} sessionId={session.id} canManage={canManage && session.status === 'review'} />
                             )}
                         </div>

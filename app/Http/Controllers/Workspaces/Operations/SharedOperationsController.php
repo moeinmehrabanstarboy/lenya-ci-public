@@ -476,7 +476,15 @@ class SharedOperationsController extends Controller
 
     public function showStagedStocktake(Request $request, int $workspace, int $session): Response
     {
-        $data = $this->operations->stagedStocktakeShowData($workspace, $session, $request->user());
+        $filters = $request->validate([
+            'scan' => ['nullable', 'string', 'max:100'],
+        ]);
+        $data = $this->operations->stagedStocktakeShowData(
+            $workspace,
+            $session,
+            $request->user(),
+            $filters['scan'] ?? null,
+        );
         $data['importPreview'] = $request->session()->get('staged_stocktake_import_preview');
 
         return Inertia::render('workspaces/operations/stocktakes/show', $data);
