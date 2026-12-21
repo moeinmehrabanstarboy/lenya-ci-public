@@ -1560,10 +1560,11 @@ final class WorkspaceProcurementService
         bool $write = true,
     ): array {
         $tenant = $this->currentTenant->require();
+        $shouldLock = $write && DB::transactionLevel() > 0;
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspace->getKey());
-        if ($write) {
+        if ($shouldLock) {
             $workspaceQuery->lockForUpdate();
         }
         $lockedWorkspace = $workspaceQuery->firstOrFail();
@@ -1571,22 +1572,28 @@ final class WorkspaceProcurementService
         $this->profileAccess->assertSupportsAnyModule($lockedWorkspace, ['operations', 'inventory']);
 
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
-        if ($write && DB::transactionLevel() > 0) {
+        if ($shouldLock) {
             $accountQuery->lockForUpdate();
         }
         $account = $accountQuery->first(['disabled_at']);
         $accountIsEnabled = $account !== null && $account->disabled_at === null;
-        $tenantMember = $accountIsEnabled && DB::table('tenant_user')
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists();
-        $membership = DB::table('workspace_user')
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMember = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
+        $membershipQuery = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first(['role']);
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
         if (! $tenantMember || ! $membership) {
             throw new AuthorizationException('عضویت فعال در Tenant و فضای کاری لازم است.');
         }
@@ -1635,12 +1642,15 @@ final class WorkspaceProcurementService
             return null;
         }
 
-        $memberships = DB::table('branch_memberships')
+        $membershipQuery = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->get(['branch_id', 'role']);
+            ->where('status', 'active');
+        if ($write && DB::transactionLevel() > 0) {
+            $membershipQuery->lockForUpdate();
+        }
+        $memberships = $membershipQuery->get(['branch_id', 'role']);
 
         // Workspace managers without branch assignments retain workspace-wide access.
         // Once assigned to one or more branches, their scope is restricted like other members.
@@ -1673,11 +1683,15 @@ final class WorkspaceProcurementService
             ->all();
 
         if ($organizationIds !== []) {
-            $managedOrganizations = DB::table('branches')
+            $managedOrganizationsQuery = DB::table('branches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->whereIn('id', $organizationIds)
-                ->whereNotNull('organization_id')
+                ->whereNotNull('organization_id');
+            if ($write && DB::transactionLevel() > 0) {
+                $managedOrganizationsQuery->lockForUpdate();
+            }
+            $managedOrganizations = $managedOrganizationsQuery
                 ->pluck('organization_id')
                 ->unique()
                 ->values()
@@ -1689,6 +1703,7 @@ final class WorkspaceProcurementService
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
                         ->whereIn('organization_id', $managedOrganizations)
+                        ->when($write && DB::transactionLevel() > 0, fn ($query) => $query->lockForUpdate())
                         ->pluck('id')
                         ->map(static fn ($id): int => (int) $id),
                 );
