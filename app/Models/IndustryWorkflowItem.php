@@ -15,6 +15,7 @@ final class IndustryWorkflowItem extends Model
         'tenant_id',
         'workspace_id',
         'branch_id',
+        'linked_sales_order_id',
         'domain_key',
         'record_type',
         'reference',
