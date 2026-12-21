@@ -1810,3 +1810,19 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - No tests, format/static analysis, frontend build, database validation, security/dependency audit, browser or WAMP acceptance were run. Consolidated validation remains deferred until implementation closure.
 - Next: continue source-backed order-line allocation only after the existing sales-item quantity/unit and return contracts are verified. Keep Store/Sales as sole owner of stock, receivables, cash and ledger. Then continue Rental/Fixed Asset reporting/import-export gaps.
 - No changes to \`development\` or \`main\`; no merge, rebase, cherry-pick, force update or PR merge. PR #174 remains open Draft/unmerged.
+
+
+## Rental upcoming-return report, dashboard metric and Distribution CSV privacy correction — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before these checkpoint appends: \`d8a487b35e9cf143cc1d9b706537461d2c3c99ad\`.
+- Protected refs observed: \`development\` = \`ebba2e586178403a533cd96456caae472c204807\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was changed. Branch comparison: 1,145 ahead / 2,505 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains open Draft/unmerged.
+- Added \`WorkspaceRentalService::upcomingContractsReportDefinition\`: active contracts due from organization-local today through the next seven calendar days (inclusive), scoped by tenant/Workspace/branch and joined to same-branch assets. Query caps at 25,000 rows.
+- Added private streamed CSV route \`workspaces.rental.reports.upcoming-returns.export\`, with contract/asset/date/status/revision columns, seven-day countdown, formula-safe cells, no customer identity/contact, free text, deposits, balances or accounting values, and private/no-store/nosniff headers.
+- Added \`summary.upcomingReturns\` dashboard metric using the same timezone and branch-scoped date window, plus the report link on the Rental contracts page.
+- Added regression \`test_upcoming_return_report_is_branch_scoped_bounded_and_excludes_customer_and_financial_data\`. It covers an in-window contract, overdue contract, later-due contract and other-branch contract, the summary count and private export fields. Authored, not executed.
+- Distribution fulfilment CSV now distinguishes inaccessible Store linkage from a genuinely unconfigured/empty manifest: for workflow-only users, linked-order counts are blank and manifest configuration/validity/completeness are shown as \`نامشخص\`, not zero or \`ثبت نشده\`. The report-data permission flag is initialized explicitly in \`reportData\` before its projection. Regression extended in \`test_distribution_order_link_requires_store_view_permission_in_addition_to_workflow_management\`.
+- Files changed in this increment: \`WorkspaceRentalService.php\`, \`WorkspaceRentalController.php\`, \`routes/rental.php\`, \`resources/js/pages/workspaces/rental/index.tsx\`, \`tests/Feature/Rental/WorkspaceRentalWorkflowTest.php\`, \`WorkspaceIndustryWorkflowService.php\`, \`WorkspaceIndustryWorkflowController.php\`, \`tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php\`, plus Rental and checkpoint docs.
+- No tests, formatting/static analysis, frontend build, DB migration tests, security/dependency audit, browser or WAMP acceptance were executed. All regressions remain authored but unexecuted; broad validation remains deferred until implementation closure.
+- Next: continue remaining policy-independent inventory/import-export and procurement/Rental reporting gaps. For Distribution per-line fulfilment, first verify the precise sales-order item and return contracts; keep Store/Sales as sole owner of stock, cash, receivables and ledger.
+- No changes to \`development\` or \`main\`; no merge, rebase, cherry-pick, force update or PR merge.
