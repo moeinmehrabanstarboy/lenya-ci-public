@@ -607,6 +607,7 @@ export default function BankReconciliationPage() {
                                     </button>
                                     <BankMultiAllocationForm
                                         workspaceId={props.workspace.id}
+                                        locale={locale}
                                         transactionId={item.id}
                                         amount={item.amount}
                                         currency={item.currency}
@@ -737,6 +738,7 @@ function BankMultiAllocationForm({
     amount,
     currency,
     currencyPrecision,
+    locale,
     busy,
     onStarted,
     onFinished,
@@ -747,6 +749,7 @@ function BankMultiAllocationForm({
     amount: string;
     currency: string;
     currencyPrecision: number;
+    locale: string;
     busy: boolean;
     onStarted: () => void;
     onFinished: () => void;
@@ -758,6 +761,45 @@ function BankMultiAllocationForm({
             { ledger_entry_id: '', amount: '' },
         ],
     });
+    const allocationValues = useMemo(() => {
+        const values: Record<string, string> = {};
+        form.data.allocations.forEach((allocation, index) => {
+            values[`allocations.${index}.ledger_entry_id`] =
+                allocation.ledger_entry_id;
+            values[`allocations.${index}.amount`] = allocation.amount;
+        });
+        return values;
+    }, [form.data.allocations]);
+    const allocationSchema = useMemo(() => {
+        const schema: SmartFormSchema<Record<string, string>> = {};
+        form.data.allocations.forEach((_, index) => {
+            schema[`allocations.${index}.ledger_entry_id`] = {
+                label: translate(locale, 'bankReconciliation.field.ledgerEntry'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`allocations.${index}.amount`] = {
+                label: translate(locale, 'bankReconciliation.field.allocationAmount'),
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                maxIntegerDigits: 16,
+                decimalPlaces: 4,
+            };
+        });
+        return schema;
+    }, [form.data.allocations.length, locale]);
+    const validation = useSmartFormValidation(
+        allocationValues,
+        allocationSchema,
+        locale,
+    );
+    const allocationServerErrors = form.errors as Record<
+        string,
+        string | undefined
+    >;
 
     function updateAllocation(
         index: number,
@@ -771,6 +813,10 @@ function BankMultiAllocationForm({
                     ? { ...allocation, [field]: value }
                     : allocation,
             ),
+        );
+        form.clearErrors();
+        validation.clearFieldError(
+            `allocations.${index}.${field}` as keyof typeof allocationValues,
         );
     }
 
@@ -848,6 +894,19 @@ function BankMultiAllocationForm({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (busy || form.processing) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        `#bank-allocation-form-${transactionId} [aria-invalid="true"]`,
+                    )
+                    ?.focus();
+            });
+            return;
+        }
+
         if (!exactAllocation) {
             onNotice(
                 'شناسه‌ها باید یکتا باشند و جمع تخصیص‌ها با دقت اعشار ارز دقیقاً برابر مبلغ بانکی شود.',
@@ -866,6 +925,7 @@ function BankMultiAllocationForm({
                 preserveScroll: true,
                 onSuccess: () => {
                     form.reset();
+                    validation.clearErrors();
                     onNotice('تراکنش بانکی به چند سند دفترکل تخصیص داده شد.');
                 },
                 onError: () =>
@@ -882,7 +942,12 @@ function BankMultiAllocationForm({
             <summary className="cursor-pointer text-sm font-medium">
                 تخصیص به چند سند دفترکل
             </summary>
-            <form onSubmit={submit} className="mt-3 space-y-3">
+            <form
+                id={`bank-allocation-form-${transactionId}`}
+                noValidate
+                onSubmit={submit}
+                className="mt-3 space-y-3"
+            >
                 <p className="text-xs leading-6 text-muted-foreground">
                     مبلغ تراکنش: {amount} {currency}. جمع مبالغ تخصیص باید دقیقاً
                     برابر قدرمطلق مبلغ بانکی باشد. هر سند باید به همین حساب،
@@ -896,7 +961,7 @@ function BankMultiAllocationForm({
                     >
                         <label className="space-y-1">
                             <span className="block text-xs text-muted-foreground">
-                                شناسه سند دفترکل
+                                {translate(locale, 'bankReconciliation.field.ledgerEntry')}
                             </span>
                             <input
                                 required
@@ -909,13 +974,48 @@ function BankMultiAllocationForm({
                                         event.target.value,
                                     )
                                 }
+                                onBlur={() =>
+                                    validation.validateField(
+                                        `allocations.${index}.ledger_entry_id` as keyof typeof allocationValues,
+                                    )
+                                }
+                                aria-invalid={Boolean(
+                                    allocationServerErrors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ] ??
+                                        validation.errors[
+                                            `allocations.${index}.ledger_entry_id`
+                                        ],
+                                )}
+                                aria-describedby={
+                                    allocationServerErrors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ] ??
+                                    validation.errors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ]
+                                        ? `allocation-entry-error-${index}`
+                                        : undefined
+                                }
                                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                                 placeholder="مثلاً 125"
+                            />
+                            <InputError
+                                id={`allocation-entry-error-${index}`}
+                                role="alert"
+                                message={
+                                    allocationServerErrors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ] ??
+                                    validation.errors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ]
+                                }
                             />
                         </label>
                         <label className="space-y-1">
                             <span className="block text-xs text-muted-foreground">
-                                مبلغ تخصیص ({currency})
+                                {translate(locale, 'bankReconciliation.field.allocationAmount')} ({currency})
                             </span>
                             <input
                                 required
@@ -930,20 +1030,57 @@ function BankMultiAllocationForm({
                                         event.target.value,
                                     )
                                 }
+                                onBlur={() =>
+                                    validation.validateField(
+                                        `allocations.${index}.amount` as keyof typeof allocationValues,
+                                    )
+                                }
+                                aria-invalid={Boolean(
+                                    allocationServerErrors[
+                                        `allocations.${index}.amount`
+                                    ] ??
+                                        validation.errors[
+                                            `allocations.${index}.amount`
+                                        ],
+                                )}
+                                aria-describedby={
+                                    allocationServerErrors[
+                                        `allocations.${index}.amount`
+                                    ] ??
+                                    validation.errors[
+                                        `allocations.${index}.amount`
+                                    ]
+                                        ? `allocation-amount-error-${index}`
+                                        : undefined
+                                }
                                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                            />
+                            <InputError
+                                id={`allocation-amount-error-${index}`}
+                                role="alert"
+                                message={
+                                    allocationServerErrors[
+                                        `allocations.${index}.amount`
+                                    ] ??
+                                    validation.errors[
+                                        `allocations.${index}.amount`
+                                    ]
+                                }
                             />
                         </label>
                         {form.data.allocations.length > 2 ? (
                             <button
                                 type="button"
-                                onClick={() =>
+                                onClick={() => {
                                     form.setData(
                                         'allocations',
                                         form.data.allocations.filter(
                                             (_, rowIndex) => rowIndex !== index,
                                         ),
-                                    )
-                                }
+                                    );
+                                    form.clearErrors();
+                                    validation.clearErrors();
+                                }}
                                 className="self-end rounded-md border px-3 py-2 text-xs"
                             >
                                 حذف ردیف
@@ -974,19 +1111,21 @@ function BankMultiAllocationForm({
                     <button
                         type="button"
                         disabled={form.data.allocations.length >= 20}
-                        onClick={() =>
+                        onClick={() => {
                             form.setData('allocations', [
                                 ...form.data.allocations,
                                 { ledger_entry_id: '', amount: '' },
-                            ])
-                        }
+                            ]);
+                            form.clearErrors();
+                            validation.clearErrors();
+                        }}
                         className="rounded-md border px-3 py-2 text-xs disabled:opacity-50"
                     >
                         افزودن سند
                     </button>
                     <button
                         type="submit"
-                        disabled={busy || form.processing || !exactAllocation}
+                        disabled={busy || form.processing}
                         className="rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground disabled:opacity-50"
                     >
                         {form.processing
@@ -999,6 +1138,14 @@ function BankMultiAllocationForm({
                         {form.errors.allocations}
                     </p>
                 ) : null}
+                {(Object.keys(validation.errors).length > 0 ||
+                    Object.entries(form.errors).some(([key]) =>
+                        key.startsWith('allocations.'),
+                    )) && (
+                    <p role="alert" className="text-xs text-destructive">
+                        {translate(locale, 'forms.validation.summary')}
+                    </p>
+                )}
                 {Object.entries(form.errors)
                     .filter(([field]) => field.startsWith('allocations.'))
                     .map(([field, message]) => (
