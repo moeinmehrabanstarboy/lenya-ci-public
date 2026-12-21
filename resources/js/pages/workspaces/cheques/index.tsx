@@ -466,6 +466,33 @@ export default function WorkspaceChequesPage() {
             return;
         }
 
+        const currentHolder = (
+            item.current_holder_name ?? props.workspace.name
+        ).trim();
+        if (
+            holder.data.to_holder_name.trim().toLocaleLowerCase() ===
+            currentHolder.toLocaleLowerCase()
+        ) {
+            holder.setError(
+                'to_holder_name',
+                translate(locale, 'cheques.validation.holderDifferent'),
+            );
+            focusInvalid(`cheque-holder-form-${item.id}`);
+            return;
+        }
+
+        const holderReferenceDigits = (
+            holder.data.to_holder_reference.match(/[0-9]/g) ?? []
+        ).length;
+        if (holderReferenceDigits > 4) {
+            holder.setError(
+                'to_holder_reference',
+                translate(locale, 'cheques.validation.holderReferenceDigits'),
+            );
+            focusInvalid(`cheque-holder-form-${item.id}`);
+            return;
+        }
+
         holder.transform((data) => ({
             ...data,
             transfer_type:
@@ -2037,69 +2064,169 @@ export default function WorkspaceChequesPage() {
                                         (item.direction === 'outgoing' &&
                                             item.status === 'issued')) && (
                                         <form
+                                            id={`cheque-holder-form-${item.id}`}
+                                            noValidate
                                             onSubmit={(event) =>
                                                 submitHolder(event, item)
                                             }
                                             className="flex flex-wrap gap-2"
                                         >
-                                            <input
-                                                required
-                                                maxLength={180}
-                                                aria-label="دارنده جدید"
-                                                placeholder="نام دارنده جدید"
-                                                className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                value={
-                                                    holder.data.to_holder_name
-                                                }
-                                                onChange={(e) =>
-                                                    holder.setData(
-                                                        'to_holder_name',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            />
-                                            <input
-                                                maxLength={120}
-                                                aria-label="شناسه دارنده"
-                                                placeholder="شناسه غیرحساس"
-                                                className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                value={
-                                                    holder.data
-                                                        .to_holder_reference
-                                                }
-                                                onChange={(e) =>
-                                                    holder.setData(
-                                                        'to_holder_reference',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            />
+                                            <label className="min-w-44 space-y-1">
+                                                <span className="sr-only">
+                                                    دارنده جدید
+                                                </span>
+                                                <input
+                                                    id={`cheque-holder-name-${item.id}`}
+                                                    required
+                                                    maxLength={180}
+                                                    aria-label="دارنده جدید"
+                                                    placeholder="نام دارنده جدید"
+                                                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                                    value={holder.data.to_holder_name}
+                                                    onChange={(event) => {
+                                                        holder.setData('to_holder_name', event.target.value);
+                                                        holder.clearErrors('to_holder_name');
+                                                        holderValidation.clearFieldError('to_holder_name');
+                                                    }}
+                                                    onBlur={() => holderValidation.validateField('to_holder_name')}
+                                                    aria-invalid={Boolean(
+                                                        holder.errors.to_holder_name ??
+                                                            holderValidation.errors.to_holder_name,
+                                                    )}
+                                                    aria-describedby={
+                                                        holder.errors.to_holder_name ||
+                                                        holderValidation.errors.to_holder_name
+                                                            ? `cheque-holder-name-error-${item.id}`
+                                                            : undefined
+                                                    }
+                                                />
+                                                <InputError
+                                                    id={`cheque-holder-name-error-${item.id}`}
+                                                    role="alert"
+                                                    message={
+                                                        holder.errors.to_holder_name ??
+                                                        holderValidation.errors.to_holder_name
+                                                    }
+                                                />
+                                            </label>
+                                            <label className="min-w-40 space-y-1">
+                                                <span className="sr-only">
+                                                    شناسه غیرحساس دارنده
+                                                </span>
+                                                <input
+                                                    id={`cheque-holder-reference-${item.id}`}
+                                                    maxLength={120}
+                                                    aria-label="شناسه دارنده"
+                                                    placeholder="شناسه غیرحساس"
+                                                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                                    value={holder.data.to_holder_reference}
+                                                    onChange={(event) => {
+                                                        holder.setData('to_holder_reference', event.target.value);
+                                                        holder.clearErrors('to_holder_reference');
+                                                        holderValidation.clearFieldError('to_holder_reference');
+                                                    }}
+                                                    onBlur={() => holderValidation.validateField('to_holder_reference')}
+                                                    aria-invalid={Boolean(
+                                                        holder.errors.to_holder_reference ??
+                                                            holderValidation.errors.to_holder_reference,
+                                                    )}
+                                                    aria-describedby={
+                                                        holder.errors.to_holder_reference ||
+                                                        holderValidation.errors.to_holder_reference
+                                                            ? `cheque-holder-reference-error-${item.id}`
+                                                            : undefined
+                                                    }
+                                                />
+                                                <InputError
+                                                    id={`cheque-holder-reference-error-${item.id}`}
+                                                    role="alert"
+                                                    message={
+                                                        holder.errors.to_holder_reference ??
+                                                        holderValidation.errors.to_holder_reference
+                                                    }
+                                                />
+                                            </label>
                                             {item.direction === 'incoming' && (
-                                                <select
-                                                    aria-label="نوع انتقال"
-                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                    value={
-                                                        holder.data
-                                                            .transfer_type
+                                                <label className="space-y-1">
+                                                    <span className="sr-only">نوع انتقال</span>
+                                                    <select
+                                                        id={`cheque-holder-transfer-type-${item.id}`}
+                                                        aria-label="نوع انتقال"
+                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                        value={holder.data.transfer_type}
+                                                        onChange={(event) => {
+                                                            holder.setData(
+                                                                'transfer_type',
+                                                                event.target.value as
+                                                                    | 'endorsement'
+                                                                    | 'custody',
+                                                            );
+                                                            holder.clearErrors('transfer_type');
+                                                            holderValidation.clearFieldError('transfer_type');
+                                                        }}
+                                                        onBlur={() => holderValidation.validateField('transfer_type')}
+                                                        aria-invalid={Boolean(
+                                                            holder.errors.transfer_type ??
+                                                                holderValidation.errors.transfer_type,
+                                                        )}
+                                                        aria-describedby={
+                                                            holder.errors.transfer_type ||
+                                                            holderValidation.errors.transfer_type
+                                                                ? `cheque-holder-transfer-type-error-${item.id}`
+                                                                : undefined
+                                                        }
+                                                    >
+                                                        <option value="endorsement">ظهرنویسی</option>
+                                                        <option value="custody">انتقال امانی</option>
+                                                    </select>
+                                                    <InputError
+                                                        id={`cheque-holder-transfer-type-error-${item.id}`}
+                                                        role="alert"
+                                                        message={
+                                                            holder.errors.transfer_type ??
+                                                            holderValidation.errors.transfer_type
+                                                        }
+                                                    />
+                                                </label>
+                                            )}
+                                            <label className="min-w-40 space-y-1">
+                                                <span className="sr-only">یادداشت انتقال</span>
+                                                <input
+                                                    id={`cheque-holder-note-${item.id}`}
+                                                    maxLength={255}
+                                                    aria-label="یادداشت انتقال"
+                                                    placeholder="یادداشت اختیاری"
+                                                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                                    value={holder.data.note}
+                                                    onChange={(event) => {
+                                                        holder.setData('note', event.target.value);
+                                                        holder.clearErrors('note');
+                                                        holderValidation.clearFieldError('note');
+                                                    }}
+                                                    onBlur={() => holderValidation.validateField('note')}
+                                                    aria-invalid={Boolean(
+                                                        holder.errors.note ?? holderValidation.errors.note,
+                                                    )}
+                                                    aria-describedby={
+                                                        holder.errors.note || holderValidation.errors.note
+                                                            ? `cheque-holder-note-error-${item.id}`
+                                                            : undefined
                                                     }
-                                                    onChange={(e) =>
-                                                        holder.setData(
-                                                            'transfer_type',
-                                                            e.target.value as
-                                                                | 'endorsement'
-                                                                | 'custody',
-                                                        )
-                                                    }
-                                                >
-                                                    <option value="endorsement">
-                                                        ظهرنویسی
-                                                    </option>
-                                                    <option value="custody">
-                                                        انتقال امانی
-                                                    </option>
-                                                </select>
+                                                />
+                                                <InputError
+                                                    id={`cheque-holder-note-error-${item.id}`}
+                                                    role="alert"
+                                                    message={holder.errors.note ?? holderValidation.errors.note}
+                                                />
+                                            </label>
+                                            {(Object.keys(holder.errors).length > 0 ||
+                                                Object.keys(holderValidation.errors).length > 0) && (
+                                                <p role="alert" className="w-full text-xs text-destructive">
+                                                    {translate(locale, 'forms.validation.summary')}
+                                                </p>
                                             )}
                                             <button
+                                                type="submit"
                                                 disabled={holder.processing}
                                                 className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
                                             >
