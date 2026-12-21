@@ -56,10 +56,15 @@ class SharedOperationsService
         $workspace = $workspaceQuery->firstOrFail();
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
         $this->profileAccess->assertSupportsAnyModule($workspace, $requiredProfileModules);
-        $tenantMembership = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->id)
-            ->where('user_id', $actor->id)
-            ->exists();
+        $tenantMembership = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->id)
+                ->where('user_id', $actor->id)
+                ->where('status', 'active')
+                ->exists();
 
         $membership = $tenantMembership
             ? DB::table('workspace_user')->where('tenant_id', $tenant->id)
@@ -634,10 +639,15 @@ class SharedOperationsService
             ->where('status', 'active')
             ->first(['role']);
 
-        $tenantMember = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->exists();
+        $tenantMember = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
 
         if (! $membership || ! $tenantMember) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
