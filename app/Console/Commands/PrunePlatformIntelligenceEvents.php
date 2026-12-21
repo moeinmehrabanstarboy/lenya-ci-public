@@ -13,7 +13,8 @@ final class PrunePlatformIntelligenceEvents extends Command
 
     public function handle(): int
     {
-        $cutoff = now()->subDays((int) config('intelligence.retention_days', 180));
+        $retentionDays = min(3650, max(1, (int) config('intelligence.retention_days', 180)));
+        $cutoff = now()->subDays($retentionDays);
         $deleted = 0;
 
         do {
