@@ -269,6 +269,183 @@ final class WorkspaceFixedAssetController extends Controller
         ]);
     }
 
+    public function exportRegister(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): \Symfony\Component\HttpFoundation\StreamedResponse {
+        $tenant = $currentTenant->require();
+        abort_unless(! $workspace->isArchived(), 404);
+        $authorization->assertCanView($workspace, $tenant, $request->user());
+
+        $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $search = mb_substr(trim((string) $request->query('search', '')), 0, 100);
+        $category = mb_substr(trim((string) $request->query('category', '')), 0, 100);
+        $requestedStatus = trim((string) $request->query('status', ''));
+        $status = in_array($requestedStatus, FixedAsset::STATUSES, true) ? $requestedStatus : null;
+        $requestedBranch = trim((string) $request->query('branch_id', ''));
+        $branchId = null;
+        $unassigned = $requestedBranch === 'unassigned';
+        $invalidBranch = false;
+
+        if ($requestedBranch !== '' && ! $unassigned) {
+            $validatedBranchId = filter_var($requestedBranch, FILTER_VALIDATE_INT);
+            if ($validatedBranchId === false || $validatedBranchId < 1) {
+                $invalidBranch = true;
+            } else {
+                $branchId = (int) $validatedBranchId;
+                $validBranch = Branch::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('status', 'active')
+                    ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
+                    ->whereKey($branchId)
+                    ->exists();
+                $invalidBranch = ! $validBranch;
+            }
+        }
+
+        $query = DB::table('fixed_assets as assets')
+            ->where('assets.tenant_id', $tenant->getKey())
+            ->where('assets.workspace_id', $workspace->getKey())
+            ->leftJoin('branches', function ($join): void {
+                $join->on('branches.id', '=', 'assets.branch_id')
+                    ->on('branches.tenant_id', '=', 'assets.tenant_id')
+                    ->on('branches.workspace_id', '=', 'assets.workspace_id');
+            })
+            ->leftJoin('users as custodians', 'custodians.id', '=', 'assets.custodian_user_id')
+            ->when($branchScope !== null, function ($builder) use ($branchScope): void {
+                if ($branchScope === []) {
+                    $builder->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                $builder->whereIn('assets.branch_id', $branchScope);
+            })
+            ->when($search !== '', function ($builder) use ($search): void {
+                $builder->where(function ($nested) use ($search): void {
+                    $like = '%'.$search.'%';
+                    $nested->where('assets.asset_code', 'like', $like)
+                        ->orWhere('assets.name', 'like', $like)
+                        ->orWhere('assets.serial_number', 'like', $like);
+                });
+            })
+            ->when($category !== '', fn ($builder) => $builder->where('assets.category', $category))
+            ->when($status !== null, fn ($builder) => $builder->where('assets.status', $status))
+            ->when($branchId !== null, fn ($builder) => $builder->where('assets.branch_id', $branchId))
+            ->when($unassigned, fn ($builder) => $builder->whereNull('assets.branch_id'))
+            ->when($invalidBranch, fn ($builder) => $builder->whereRaw('1 = 0'));
+
+        $rowCount = (clone $query)->count('assets.id');
+        if ($rowCount > 25000) {
+            abort(422, 'گزارش دفتر دارایی‌ها بیش از سقف ۲۵٬۰۰۰ ردیف است؛ فیلترها را محدودتر کنید.');
+        }
+
+        return response()->streamDownload(function () use ($query): void {
+            $stream = fopen('php://output', 'wb');
+            if ($stream === false) {
+                return;
+            }
+
+            $safe = static function (mixed $value): string {
+                $text = (string) ($value ?? '');
+
+                return preg_match('/^[\\t\\r\\n ]*[=+\\-@]/u', $text) === 1
+                    ? "'".$text
+                    : $text;
+            };
+
+            $statusLabels = [
+                'active' => 'فعال',
+                'idle' => 'راکد',
+                'maintenance' => 'در تعمیر',
+                'disposed' => 'اسقاط‌شده',
+            ];
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, [
+                'شناسه دارایی',
+                'نام دارایی',
+                'دسته',
+                'سازنده',
+                'مدل',
+                'شماره سریال',
+                'تاریخ خرید',
+                'شعبه',
+                'محل نگهداری',
+                'مسئول',
+                'وضعیت',
+                'تاریخ اسقاط',
+                'آخرین زمان شمارش فیزیکی',
+                'نتیجه آخرین شمارش',
+                'وضعیت مشاهده‌شده',
+                'محل مشاهده‌شده',
+                'نسخه رکورد',
+            ]);
+
+            foreach ($query
+                ->select([
+                    'assets.asset_code',
+                    'assets.name',
+                    'assets.category',
+                    'assets.manufacturer',
+                    'assets.model',
+                    'assets.serial_number',
+                    'assets.acquired_on',
+                    'branches.name as branch_name',
+                    'assets.location',
+                    'custodians.name as custodian_name',
+                    'assets.status',
+                    'assets.disposed_at',
+                    'assets.last_verified_at',
+                    'assets.last_verification_status',
+                    'assets.last_verification_condition',
+                    'assets.last_verification_location',
+                    'assets.revision',
+                ])
+                ->orderBy('assets.asset_code')
+                ->cursor() as $asset) {
+                fputcsv($stream, [
+                    $safe($asset->asset_code),
+                    $safe($asset->name),
+                    $safe($asset->category),
+                    $safe($asset->manufacturer),
+                    $safe($asset->model),
+                    $safe($asset->serial_number),
+                    $safe($asset->acquired_on),
+                    $safe($asset->branch_name),
+                    $safe($asset->location),
+                    $safe($asset->custodian_name),
+                    $safe($statusLabels[$asset->status] ?? $asset->status),
+                    $safe($asset->disposed_at),
+                    $safe($asset->last_verified_at),
+                    $safe(match ($asset->last_verification_status) {
+                        'found' => 'پیدا شد',
+                        'missing' => 'پیدا نشد',
+                        default => '',
+                    }),
+                    $safe(match ($asset->last_verification_condition) {
+                        'good' => 'سالم',
+                        'fair' => 'کارکرده',
+                        'damaged' => 'آسیب‌دیده',
+                        'maintenance' => 'نیازمند تعمیر',
+                        default => '',
+                    }),
+                    $safe($asset->last_verification_location),
+                    (int) $asset->revision,
+                ]);
+            }
+
+            fclose($stream);
+        }, 'fixed-asset-register.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function stocktakes(
         Request $request,
         Workspace $workspace,
