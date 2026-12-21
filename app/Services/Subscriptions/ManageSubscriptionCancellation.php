@@ -48,7 +48,7 @@ class ManageSubscriptionCancellation
                 ->lockForUpdate()
                 ->first();
 
-            if ($membership === null || $membership->role !== 'owner') {
+            if ($actor->disabled_at !== null || $membership === null || $membership->role !== 'owner') {
                 throw new AuthorizationException(
                     'Only a tenant owner can manage subscription cancellation.'
                 );
