@@ -1300,6 +1300,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'driver_name' => 'راننده نمونه',
                 'dispatch_date' => '2027-01-15',
                 'stop_count' => 1,
+                'order_references' => 'ORDER-STORE-PERMISSION-001',
             ],
         ]);
 
@@ -1400,6 +1401,18 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertFalse($workflowPage['distributionFulfilment']['canViewStoreOrders']);
         $this->assertNull($workflowPage['distributionFulfilment']['linkedStopCount']);
         $this->assertNull($workflowPage['distributionFulfilment']['unlinkedStopCount']);
+        $recentRun = collect($workflowPage['distributionFulfilment']['recentRuns'])->firstWhere('reference', $run->reference);
+        $this->assertNotNull($recentRun);
+        $this->assertNull($recentRun['linkedOrderCount']);
+        $this->assertNull($recentRun['unlinkedStopCount']);
+        $this->assertNull($recentRun['manifestConfigured']);
+        $this->assertNull($recentRun['manifestOrderCount']);
+        $this->assertNull($recentRun['manifestComplete']);
+        $runRow = collect($workflowPage['items'])->firstWhere('id', (int) $run->getKey());
+        $this->assertNotNull($runRow);
+        $this->assertFalse(collect($runRow['details'])->contains(
+            static fn (array $detail): bool => $detail['key'] === 'order_references',
+        ));
         $stopRow = collect($workflowPage['items'])->firstWhere('id', (int) $stop->getKey());
         $this->assertNotNull($stopRow);
         $this->assertFalse(collect($stopRow['details'])->contains(
