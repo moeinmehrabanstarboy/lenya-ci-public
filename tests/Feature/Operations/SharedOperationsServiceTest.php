@@ -376,8 +376,8 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertFalse($page['canManage']);
         $this->assertTrue($page['canManageInventory']);
         $this->assertSame([$branchA->getKey()], $page['inventoryManageBranchIds']);
-        $this->assertSame(1, $page['guideCounts']['activeCatalogItems']);
-        $this->assertSame(1, $page['guideCounts']['activeInventoryProducts']);
+        $this->assertSame(2, $page['guideCounts']['activeCatalogItems']);
+        $this->assertSame(2, $page['guideCounts']['activeInventoryProducts']);
         $this->assertSame(1, $page['guideCounts']['activeWarehouses']);
         $this->assertSame(0, $page['guideCounts']['activeParties']);
         $this->assertSame(
@@ -388,8 +388,8 @@ class SharedOperationsServiceTest extends TestCase
             [$branchA->getKey(), $branchB->getKey()],
             $page['records']['branches']->pluck('id')->map(static fn ($id): int => (int) $id)->sort()->values()->all(),
         );
-        $this->assertSame(2, $page['records']['balances']->total());
-        $this->assertSame(4, $page['records']['movements']->total());
+        $this->assertSame(3, $page['records']['balances']->total());
+        $this->assertSame(3, $page['records']['movements']->total());
         $this->assertSame(1, $page['records']['traceabilityUnits']->total());
         $this->assertSame(1, $page['records']['traceabilityEvents']->total());
         $visibleTrace = $page['records']['traceabilityUnits']->items()[0];
