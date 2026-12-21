@@ -41,13 +41,20 @@ class ManageSubscriptionCancellation
         }
 
         return DB::transaction(function () use ($tenant, $actor, $schedule): Subscription {
-            $membership = DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $actor->getKey())
+            $account = DB::table('users')
+                ->where('id', $actor->getKey())
                 ->lockForUpdate()
                 ->first();
 
-            if ($membership === null || $membership->role !== 'owner') {
+            $membership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $account || $account->disabled_at !== null
+                || $membership === null || $membership->role !== 'owner') {
                 throw new AuthorizationException(
                     'Only a tenant owner can manage subscription cancellation.'
                 );
