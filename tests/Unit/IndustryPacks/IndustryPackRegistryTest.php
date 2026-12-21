@@ -667,4 +667,17 @@ final class IndustryPackRegistryTest extends TestCase
         $this->assertFalse($defaults['require_resolution_type_before_ready']);
     }
 
+
+    #[Test]
+    public function stone_processing_profile_resolves_to_operational_settings(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)->forProfile('industrial.stone_processing');
+        $this->assertSame('1.18.0', $manifest->version());
+        $this->assertSame('stone_processing.operations', $manifest->toArray()['settings_schema']);
+
+        $defaults = IndustryPackSettingsSchemaRegistry::defaults('stone_processing.operations');
+        $this->assertFalse($defaults['require_dimensions_before_quotation']);
+        $this->assertFalse($defaults['require_quality_reference_before_ready']);
+    }
+
 }

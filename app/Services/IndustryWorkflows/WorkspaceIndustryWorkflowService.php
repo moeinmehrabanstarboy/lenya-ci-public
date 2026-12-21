@@ -1793,6 +1793,36 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($item->domain_key === 'stone_processing' && $item->record_type === 'stone_job') {
+            if (
+                $toStatus === 'quoted'
+                && ($settings['require_dimensions_before_quotation'] ?? false) === true
+            ) {
+                $hasArea = is_numeric($details['area_sqm'] ?? null)
+                    && Decimal::compare((string) $details['area_sqm'], '0') > 0;
+                $hasLengthAndWidth = is_numeric($details['length_mm'] ?? null)
+                    && is_numeric($details['width_mm'] ?? null)
+                    && Decimal::compare((string) $details['length_mm'], '0') > 0
+                    && Decimal::compare((string) $details['width_mm'], '0') > 0;
+
+                if (! $hasArea && ! $hasLengthAndWidth) {
+                    throw ValidationException::withMessages([
+                        'details.area_sqm' => 'برای ارائه برآورد، مساحت یا هر دو بُعد طول و عرض را ثبت کنید.',
+                    ]);
+                }
+            }
+
+            if (
+                $toStatus === 'ready'
+                && ($settings['require_quality_reference_before_ready'] ?? false) === true
+                && trim((string) ($details['quality_check_reference'] ?? '')) === ''
+            ) {
+                throw ValidationException::withMessages([
+                    'details.quality_check_reference' => 'طبق تنظیمات سفارش سنگ، مرجع کنترل کیفیت پیش از آماده تحویل الزامی است.',
+                ]);
+            }
+        }
+
         if ($item->domain_key === 'after_sales' && $item->record_type === 'support_case') {
             $requiredFields = match ($toStatus) {
                 'triaged' => [

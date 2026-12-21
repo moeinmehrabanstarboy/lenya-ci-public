@@ -480,6 +480,7 @@ final class IndustryWorkflowCatalog
                             'thickness_mm' => ['label' => 'ضخامت (میلی‌متر)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'gt:0', 'max:1000']],
                             'diameter_mm' => ['label' => 'قطر (میلی‌متر)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'gt:0', 'max:30000']],
                             'area_sqm' => ['label' => 'مساحت (مترمربع، ثبت‌شده)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'gt:0', 'max:1000000']],
+                            'quality_check_reference' => ['label' => 'مرجع کنترل کیفیت', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'quantity' => ['label' => 'تعداد یا مقدار', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100000']],
                             'unit' => ['label' => 'واحد', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:24']],
                         ],

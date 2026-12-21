@@ -425,6 +425,32 @@ final class IndustryPackSettingsSchemaRegistry
                 ],
             ],
         ],
+        'stone_processing.operations' => [
+            'label' => 'تنظیمات عملیاتی سفارش سنگ',
+            'fields' => [
+                'default_period' => [
+                    'type' => 'enum',
+                    'label' => 'بازه پیش‌فرض گزارش',
+                    'values' => ['week', 'month', 'quarter'],
+                    'default' => 'month',
+                ],
+                'compare_previous_period' => [
+                    'type' => 'boolean',
+                    'label' => 'مقایسه با دوره قبل',
+                    'default' => false,
+                ],
+                'require_dimensions_before_quotation' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مبنای ابعاد پیش از برآورد',
+                    'default' => false,
+                ],
+                'require_quality_reference_before_ready' => [
+                    'type' => 'boolean',
+                    'label' => 'الزام ثبت مرجع کنترل کیفیت پیش از آماده تحویل',
+                    'default' => false,
+                ],
+            ],
+        ],
     ];
 
     public static function has(string $schemaId): bool

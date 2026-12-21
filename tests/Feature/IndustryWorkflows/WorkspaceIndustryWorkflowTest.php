@@ -4589,6 +4589,88 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('ready', $ready->status);
     }
 
+
+    public function test_stone_processing_settings_require_measurement_basis_and_quality_reference(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.stone_processing');
+        app(InstallWorkspaceIndustryPack::class)->configureSettings($workspace, $owner, [
+            'default_period' => 'month',
+            'compare_previous_period' => false,
+            'require_dimensions_before_quotation' => true,
+            'require_quality_reference_before_ready' => true,
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $job = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'stone_job',
+            'title' => 'سفارش برش و آماده‌سازی سنگ',
+            'idempotency_key' => 'industry-workflow.stone-settings.job.0001',
+            'details' => [
+                'stone_type' => 'سنگ نمونه',
+                'quantity' => 12,
+                'unit' => 'قطعه',
+            ],
+        ]);
+        $measured = $service->transition(
+            $workspace, $branch, $job, $owner, 'measured', 1,
+            'industry-workflow.stone-settings.measured.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $measured, $owner, 'quoted', 2,
+                'industry-workflow.stone-settings.missing-dimensions.0001',
+            );
+            $this->fail('A measurement basis must be present before quotation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.area_sqm', $exception->errors());
+        }
+
+        $withDimensions = $service->updateDetails(
+            $workspace, $branch, $measured, $owner,
+            ['length_mm' => 1200, 'width_mm' => 600],
+            2, 'industry-workflow.stone-settings.dimensions.0001',
+        );
+        $quoted = $service->transition(
+            $workspace, $branch, $withDimensions, $owner, 'quoted', 3,
+            'industry-workflow.stone-settings.quoted.0001',
+        );
+        $approved = $service->transition(
+            $workspace, $branch, $quoted, $owner, 'approved', 4,
+            'industry-workflow.stone-settings.approved.0001',
+        );
+        $inProcess = $service->transition(
+            $workspace, $branch, $approved, $owner, 'in_process', 5,
+            'industry-workflow.stone-settings.in-process.0001',
+        );
+        $qualityCheck = $service->transition(
+            $workspace, $branch, $inProcess, $owner, 'quality_check', 6,
+            'industry-workflow.stone-settings.quality-check.0001',
+        );
+
+        try {
+            $service->transition(
+                $workspace, $branch, $qualityCheck, $owner, 'ready', 7,
+                'industry-workflow.stone-settings.missing-quality-reference.0001',
+            );
+            $this->fail('The configured quality reference must block ready status.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.quality_check_reference', $exception->errors());
+        }
+
+        $withQualityReference = $service->updateDetails(
+            $workspace, $branch, $qualityCheck, $owner,
+            ['quality_check_reference' => 'STONE-QA-001'],
+            7, 'industry-workflow.stone-settings.quality-reference.0001',
+        );
+        $ready = $service->transition(
+            $workspace, $branch, $withQualityReference, $owner, 'ready', 8,
+            'industry-workflow.stone-settings.ready.0001',
+        );
+
+        $this->assertSame('ready', $ready->status);
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();
