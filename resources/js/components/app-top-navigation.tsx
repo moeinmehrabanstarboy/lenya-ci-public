@@ -1446,9 +1446,7 @@ export function AppTopNavigation({
                                                 ) : null}
                                             </div>
                                             <span className="text-xs text-muted-foreground tabular-nums">
-                                                {group.items.length.toLocaleString(
-                                                    'fa-IR',
-                                                )}
+                                                {new Intl.NumberFormat(locale).format(group.items.length)}
                                             </span>
                                         </div>
 

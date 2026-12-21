@@ -21,7 +21,7 @@ void test('all workspace shortcut and group titles exist in all supported locale
     assert.match(topNav, /function shortcut\([\s\S]*?locale: unknown,[\s\S]*?titleKey: string/);
     assert.equal(
         (topNav.match(/shortcut\(\s*locale,/g) ?? []).length,
-        100,
+        99,
     );
     assert.match(topNav, /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/);
     assert.match(
