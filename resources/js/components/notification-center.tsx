@@ -76,80 +76,80 @@ export function NotificationCenter() {
                 className="lenya-notification-menu w-[min(92vw,390px)] p-0"
             >
                 <div dir={direction} lang={locale} className="flex w-full flex-col">
-                <div className="flex items-center justify-between gap-3 px-4 py-3">
-                    <div>
-                        <DropdownMenuLabel className="p-0 text-sm font-extrabold">
-                            {translate(locale, 'notifications.title')}
-                        </DropdownMenuLabel>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {unreadSummary}
-                        </p>
+                    <div className="flex items-center justify-between gap-3 px-4 py-3">
+                        <div>
+                            <DropdownMenuLabel className="p-0 text-sm font-extrabold">
+                                {translate(locale, 'notifications.title')}
+                            </DropdownMenuLabel>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {unreadSummary}
+                            </p>
+                        </div>
+                        {unreadCount > 0 && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 gap-1.5 px-2 text-xs"
+                                onClick={() =>
+                                    router.patch('/announcements/read-all', {}, {
+                                        preserveScroll: true,
+                                    })
+                                }
+                            >
+                                <CheckCheck className="size-3.5" /> {translate(locale, 'notifications.action.markAllRead')}
+                            </Button>
+                        )}
                     </div>
-                    {unreadCount > 0 && (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 gap-1.5 px-2 text-xs"
-                            onClick={() =>
-                                router.patch('/announcements/read-all', {}, {
-                                    preserveScroll: true,
-                                })
-                            }
-                        >
-                            <CheckCheck className="size-3.5" /> {translate(locale, 'notifications.action.markAllRead')}
-                        </Button>
+                    <DropdownMenuSeparator />
+                    {announcements.recent.length > 0 ? (
+                        <div className="max-h-[min(65vh,440px)] overflow-y-auto p-2">
+                            {announcements.recent.map((item) => (
+                                <DropdownMenuItem key={item.id} asChild>
+                                    <Link
+                                        href="/announcements"
+                                        className={
+                                            'lenya-notification-row' +
+                                            (!item.read_at ? ' is-unread' : '')
+                                        }
+                                    >
+                                        <span
+                                            className="lenya-notification-state-dot"
+                                            aria-hidden="true"
+                                        />
+                                        <span className="min-w-0 flex-1">
+                                            <strong>{item.title}</strong>
+                                            <span>{item.body}</span>
+                                            <time dateTime={item.created_at}>
+                                                {formatLocaleDateTime(item.created_at, locale)}
+                                            </time>
+                                        </span>
+                                    </Link>
+                                </DropdownMenuItem>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="px-5 py-9 text-center">
+                            <Inbox className="mx-auto size-8 text-muted-foreground/50" />
+                            <p className="mt-2 text-sm font-bold">
+                                {translate(locale, 'notifications.empty.title')}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {translate(locale, 'notifications.empty.description')}
+                            </p>
+                        </div>
                     )}
-                </div>
-                <DropdownMenuSeparator />
-                {announcements.recent.length > 0 ? (
-                    <div className="max-h-[min(65vh,440px)] overflow-y-auto p-2">
-                        {announcements.recent.map((item) => (
-                            <DropdownMenuItem key={item.id} asChild>
-                                <Link
-                                    href="/announcements"
-                                    className={
-                                        'lenya-notification-row' +
-                                        (!item.read_at ? ' is-unread' : '')
-                                    }
-                                >
-                                    <span
-                                        className="lenya-notification-state-dot"
-                                        aria-hidden="true"
-                                    />
-                                    <span className="min-w-0 flex-1">
-                                        <strong>{item.title}</strong>
-                                        <span>{item.body}</span>
-                                        <time dateTime={item.created_at}>
-                                            {formatLocaleDateTime(item.created_at, locale)}
-                                        </time>
-                                    </span>
-                                </Link>
-                            </DropdownMenuItem>
-                        ))}
+                    <DropdownMenuSeparator />
+                    <div className="p-2">
+                        <DropdownMenuItem asChild>
+                            <Link
+                                href="/announcements"
+                                className="justify-center font-bold text-primary"
+                            >
+                                {translate(locale, 'notifications.action.viewAll')}
+                            </Link>
+                        </DropdownMenuItem>
                     </div>
-                ) : (
-                    <div className="px-5 py-9 text-center">
-                        <Inbox className="mx-auto size-8 text-muted-foreground/50" />
-                        <p className="mt-2 text-sm font-bold">
-                            {translate(locale, 'notifications.empty.title')}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {translate(locale, 'notifications.empty.description')}
-                        </p>
-                    </div>
-                )}
-                <DropdownMenuSeparator />
-                <div className="p-2">
-                    <DropdownMenuItem asChild>
-                        <Link
-                            href="/announcements"
-                            className="justify-center font-bold text-primary"
-                        >
-                            {translate(locale, 'notifications.action.viewAll')}
-                        </Link>
-                    </DropdownMenuItem>
-                </div>
                 </div>
             </DropdownMenuContent>
         </DropdownMenu>
