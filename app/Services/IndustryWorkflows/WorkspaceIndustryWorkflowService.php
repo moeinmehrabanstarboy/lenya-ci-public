@@ -2260,6 +2260,7 @@ final class WorkspaceIndustryWorkflowService
                 'title' => match (true) {
                     $definition['key'] === 'medical_practice' => 'نوبت اداری',
                     $definition['key'] === 'sports_facility' && $recordType === 'attendance_entry' => 'ثبت حضور ورزشی',
+                    $definition['key'] === 'auto_service' && $recordType === 'part_request' => 'درخواست قطعه خودرو',
                     default => trim((string) ($data['title'] ?? '')),
                 },
                 'contact_name' => isset($data['contact_name']) ? trim((string) $data['contact_name']) : null,
