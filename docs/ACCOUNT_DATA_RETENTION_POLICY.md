@@ -47,4 +47,4 @@ The account deletion review timeline is stored separately in `account_deletion_r
 
 ## MariaDB role integrity
 
-The identity branch adds MariaDB-specific role-assignment validation triggers for membership and invitation insert/update operations. These complement the shared service-level checks and the assigned-role versioning/delete guards. PostgreSQL and SQL Server currently use the application-level resolver and service protections; equivalent database-trigger enforcement is not claimed for those drivers in this branch.
+The identity branch ensures MySQL/MariaDB role-assignment validation triggers for membership and invitation insert/update operations are present (Laravel commonly reports the MariaDB PDO connection using the `mysql` driver name). These complement the shared service-level checks and the assigned-role versioning/delete guards. PostgreSQL and SQL Server currently use the application-level resolver and service protections; equivalent database-trigger enforcement is not claimed for those drivers in this branch.
