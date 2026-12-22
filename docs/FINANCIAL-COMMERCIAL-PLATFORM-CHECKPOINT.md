@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `6c6fb7ed2d54cf92d7d24cf440fab69529deb732`
-- Current observed `development` HEAD: `068f4232bb70515b52580d3080e217dbf28adb80`
+- Latest implementation commit before this checkpoint update: `b7a06ced39ebcd27520e593d3afe9425ff4df5bf`
+- Current observed `development` HEAD: `3d054db3e828461c9c1cf4b2d1bdd017ab1600f1`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development`: ahead 103 / behind 262; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development`: ahead 118 / behind 276; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,10 +18,10 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 32% | Effective-dated Workspace FX policy, AP/AR export adapters, immutable bank period-close snapshots, ledger-based cash-shift reconciliation, and AP/AR ageing valued at each document's original FX snapshot implemented; cheque regression coverage, expanded reporting and additional reconciliation workflows remain |
-| Commercial operations | 16% | Existing purchase/sales draft, price-list and inventory-reservation flows plus revisioned discount ceilings and two-level approval workflow reviewed; reservations now lock active products, discount creators cannot self-approve, and cash movements enforce base-currency cash account, precision, direction and reason in the service; pricing/margin audit and concurrency coverage remain |
-| External integrations | 22% | Workspace integration health dashboard, source-referenced purchase/sales draft imports and warehouse mapping exports implemented; additional import/export resources and provider-backed delivery verification remain |
-| Platform management | 15% | Existing subscription/entitlement/storage systems inspected; platform-admin capacity metrics for subscriptions, Workspace memberships and tenant storage added; subscription lifecycle, account management and retention/archival reporting remain |
+| Financial platform | 35% | Effective-dated Workspace FX policy, AP/AR export adapters and aging, immutable bank period-close snapshots, import freeze, ledger-posting guard against backdating into closed periods, and ledger-based cash-shift reconciliation implemented; cheque regression coverage, translated report completeness and additional reconciliation workflows remain |
+| Commercial operations | 17% | Existing purchase/sales draft, price-list, reservation and two-level discount approval flows reviewed; reservations lock active products, creators cannot self-approve, cash shifts snapshot ledger expected/count/difference and cash movements enforce base-currency account/precision/direction; pricing/margin audit and final concurrency coverage remain |
+| External integrations | 25% | Workspace integration health dashboard, recoverable Webhook/SMS/data-import queues, draft order import/export adapters and hospitality/marketplace provider contract documented; no live OTA/Channel Manager or marketplace provider is connected, further adapters and provider-backed verification remain |
+| Platform management | 22% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and a data-retention inventory/policy added, including scheduled Growth tracking cleanup; archive workflows, statutory retention decisions and infrastructure backup retention remain |
 
 ## Implemented
 
@@ -296,3 +296,54 @@ Progress percentages are conservative implementation estimates, not test coverag
 - Compare: 103 commits ahead / 262 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - Next: inspect and close any remaining financial reporting/reconciliation gaps, then expand integration recovery/import/export adapters and subscription/retention lifecycle.
 
+
+
+## Bank posting freeze, integrations and platform retention — 2026-12-21
+
+### Immutable bank reconciliation period guard
+
+- The bank statement importer rejects a genuinely new imported fingerprint when its transaction date is inside an immutable closed reconciliation period. An exact previously imported fingerprint remains an idempotent duplicate and is skipped without changing the snapshot.
+- The period-close service locks the bank account and imported statement rows while calculating immutable statement and ledger snapshots. New journal postings must acquire the same linked `financial_accounts` row locks before posting, in ascending account ID order.
+- Added `AssertBankAccountingPeriodOpen`, called from both `RecordFinancialTransaction` and `PostFinancialJournalEntry`. It converts UTC `occurred_at` to the Workspace timezone and rejects new bank-account journal entries backdated into any closed period.
+- Advanced journal posting locks mapped financial accounts before chart-account mapping rows, verifies mappings remain stable, checks linked account activity/branch/currency, and then checks the immutable closed-period guard. The lock order is aligned with the legacy financial transaction and reconciliation flows.
+- This closes the gap where a ledger transaction could otherwise be added after a bank statement period was closed and silently make the historical ledger comparison stale.
+- New helper: `app/Services/Financial/AssertBankAccountingPeriodOpen.php`.
+- Updated: `app/Services/Financial/RecordFinancialTransaction.php` and `app/Services/Financial/PostFinancialJournalEntry.php`.
+- Commits: `e4fef0ae982bb6bef7942a0f2d55c4a79a5f9ce6`, `8d6ca377a765bde362ac5fc6a6eb19366643b4ee`, `55e127c8abde85de748e9b350cc2394083e3ff03`, `b7a06ced39ebcd27520e593d3afe9425ff4df5bf`.
+
+### External integration readiness
+
+- Added `docs/integrations/hospitality-channel-provider-contract.md`. It specifies Provider-neutral mapping for Property/Workspace/Branch, Room Type, Rate Plan, availability, reservation, stay/folio, deposits, cancellations, idempotency, Inbox/Outbox, webhook signatures, retry, conflict handling and security boundaries.
+- The document explicitly states that a live OTA/Channel Manager or Marketplace connection is not implemented or verified. There is no Provider-specific adapter, external reservation mapping table, OTA Inbox/Outbox schema, Sandbox contract or credentials. A Provider and its approved test contract are prerequisites before live integration work can be completed.
+- Existing adapters remain draft/import/export flows; current sales order draft import is one draft per source row and is not a full multi-line Marketplace order/settlement integration.
+- Existing Webhook/SMS/DataImport recovery command `integrations:recover-stuck-deliveries` was verified; no duplicate recovery command was added.
+
+### Platform capacity and data retention
+
+- Added base-plan business Workspace capacity reporting to `PlatformAdminCapacityMetrics` and `resources/js/pages/admin/dashboard.tsx`, grouped by plan with over-quota and unconfigured counts. The report intentionally excludes temporary entitlement reward grants and is labelled a base-plan baseline, not a live Workspace write ACL.
+- Added `PruneGrowthTrackingEvents` and scheduled it daily at 03:25; the command uses the `growth.tracking.retention_days` setting, clamps the value to 30–730 days and removes pseudonymous events in batches.
+- Added `docs/platform/data-retention-and-archival-policy.md`, inventorying current Import/Export, SMS delivery, API idempotency, AI memory, private media, platform intelligence, Growth tracking and mission-evidence retention behavior.
+- Core accounting, ledger, tax, invoice, guest/reservation/Folio, inventory and audit records are not automatically deleted by this policy. Their retention periods require market/legal approval and hold/archive workflows.
+- Backup/snapshot retention, restore verification, RPO/RTO and storage-provider lifecycle policies could not be established from the repository and remain infrastructure operations work.
+- Relevant commits: `02ce38342f0b62ae3e4f68f2db05b01f201be4b7`, `cdd64f3a718e70d3bc2e179f90a0ba9a9425335c`, `07d9426518cf57cbd4e6e2b626339a5ce538f0a9`, `84867b087aefec095105bcae53004fb3eb248428`, `2c7aba4062a28565ef483b6e11a97eba79c24cb3`, `049929607833e5353eaab6eddf6025a4380d47ef`, `56b999efe60edd7475128eb331f54ea5cbd79215`, `c4793d339a574d31184cda8d088b131532b48acb`, `0d85ea2f0490eb3e67d4e235ea0a05979ff2909a`.
+
+### Existing tests found; execution deliberately deferred
+
+The feature branch contains these new tests from the existing mission work:
+- `tests/Feature/Financial/BankReconciliationPeriodCloseTest.php`
+- `tests/Feature/Financial/FinancialExchangeRateManagementTest.php`
+- `tests/Feature/DataExchange/FinancialDocumentExportAdapterTest.php`
+- `tests/Feature/DataExchange/OrderDraftImportAdapterTest.php`
+- `tests/Feature/Integrations/WorkspaceIntegrationHealthTest.php`
+- `tests/Feature/PlatformAdmin/PlatformAdminCapacityMetricsTest.php`
+
+No tests have been executed in this session. Final regression coverage still includes backdated legacy/advanced journal rejection in closed bank periods, importer-vs-period-close concurrency, AP/AR aging FX carrying-value correctness and branch/payroll isolation, cash-shift snapshot/concurrency, stock reservation races, discount approval self-review, Growth tracking pruning and scheduled-command registration, and UI/API authorization boundaries.
+
+### Latest branch state
+
+- Latest implementation commit before this checkpoint update: `b7a06ced39ebcd27520e593d3afe9425ff4df5bf`.
+- Observed `development`: `3d054db3e828461c9c1cf4b2d1bdd017ab1600f1`.
+- Observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 118 commits ahead / 276 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR, push to a protected branch or change to `main`/`development` was performed.
+- Next: continue closing financial report coverage and remaining workflow invariants, then complete commercial pricing/margin, import/export provider breadth and platform archive lifecycle before the final test stage.
