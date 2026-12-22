@@ -11,12 +11,17 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-final class FinancialCategoryImportAdapter implements ImportAdapter
+final class FinancialCategoryImportAdapter implements ImportAdapter, PermissionAwareImportAdapter
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly CreateFinancialCategory $createCategory,
     ) {}
+
+    public function requiredPermission(): string
+    {
+        return 'finance.manage';
+    }
 
     public function key(): string
     {
