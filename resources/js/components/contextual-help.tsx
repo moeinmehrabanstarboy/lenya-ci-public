@@ -95,9 +95,7 @@ export default function ContextualHelp() {
         title: guideText('step.' + step + '.title'),
         description: guideText('step.' + step + '.description'),
     }));
-    const serverDismissed = Array.isArray(
-        preferences?.contextualHelpDismissed,
-    )
+    const serverDismissed = Array.isArray(preferences?.contextualHelpDismissed)
         ? preferences.contextualHelpDismissed
         : [];
     const [sessionDismissed, setSessionDismissed] = useState<string[]>([]);
@@ -108,19 +106,20 @@ export default function ContextualHelp() {
     >(null);
     const dismissalInFlight = useRef(false);
     const dismissed =
-        serverDismissed.includes(guideId) ||
-        sessionDismissed.includes(guideId);
+        serverDismissed.includes(guideId) || sessionDismissed.includes(guideId);
     const currentStep = steps[step] ?? steps[0];
-    const previousIcon = direction === 'rtl' ? (
-        <ChevronRight className="size-4" aria-hidden="true" />
-    ) : (
-        <ChevronLeft className="size-4" aria-hidden="true" />
-    );
-    const nextIcon = direction === 'rtl' ? (
-        <ChevronLeft className="size-4" aria-hidden="true" />
-    ) : (
-        <ChevronRight className="size-4" aria-hidden="true" />
-    );
+    const previousIcon =
+        direction === 'rtl' ? (
+            <ChevronRight className="size-4" aria-hidden="true" />
+        ) : (
+            <ChevronLeft className="size-4" aria-hidden="true" />
+        );
+    const nextIcon =
+        direction === 'rtl' ? (
+            <ChevronLeft className="size-4" aria-hidden="true" />
+        ) : (
+            <ChevronRight className="size-4" aria-hidden="true" />
+        );
 
     useEffect(() => {
         setStep(0);
@@ -275,13 +274,17 @@ export default function ContextualHelp() {
                                     {commonText('tourHeading')}
                                 </h3>
                                 <span className="text-xs text-muted-foreground">
-                                    {commonText('stepCount').replace(
-                                        '{current}',
-                                        numberFormatter.format(step + 1),
-                                    ).replace(
-                                        '{total}',
-                                        numberFormatter.format(steps.length),
-                                    )}
+                                    {commonText('stepCount')
+                                        .replace(
+                                            '{current}',
+                                            numberFormatter.format(step + 1),
+                                        )
+                                        .replace(
+                                            '{total}',
+                                            numberFormatter.format(
+                                                steps.length,
+                                            ),
+                                        )}
                                 </span>
                             </div>
                             <div
@@ -380,9 +383,7 @@ export default function ContextualHelp() {
                                 role="status"
                                 aria-live="polite"
                             >
-                                {syncStatus
-                                    ? commonText(syncStatus)
-                                    : ''}
+                                {syncStatus ? commonText(syncStatus) : ''}
                             </p>
                         </div>
                     </div>
