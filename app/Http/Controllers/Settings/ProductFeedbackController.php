@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -97,32 +99,81 @@ final class ProductFeedbackController extends Controller
             $workspace = null;
         }
 
-        $submittedAt = now();
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $tenantId = $tenant === null ? null : (int) $tenant->getKey();
+        $workspaceId = $workspace === null ? null : (int) $workspace->getKey();
 
-        DB::table('platform_product_feedback')->insert([
-            'user_id' => (int) $request->user()->getAuthIdentifier(),
-            'tenant_id' => $tenant === null ? null : (int) $tenant->getKey(),
-            'workspace_id' => $workspace === null ? null : (int) $workspace->getKey(),
-            'rating' => (int) $validated['rating'],
-            'category' => $validated['category'],
-            'module' => $validated['module'] ?? null,
-            'feature_key' => $validated['feature_key'] ?? null,
-            'status' => 'new',
-            'submitted_at' => $submittedAt,
-            'created_at' => $submittedAt,
-            'updated_at' => $submittedAt,
-        ]);
+        DB::transaction(function () use ($request, $validated, $actorId, $tenantId, $workspaceId): void {
+            $actor = User::query()
+                ->whereKey($actorId)
+                ->lockForUpdate()
+                ->first();
 
-        if ($validated['category'] === 'support') {
-            app(RecordPlatformIntelligenceEvent::class)->record(
-                eventName: 'support.requested',
-                userId: (int) $request->user()->getAuthIdentifier(),
-                tenantId: $tenant === null ? null : (int) $tenant->getKey(),
-                workspaceId: $workspace === null ? null : (int) $workspace->getKey(),
-                module: $validated['module'] ?? 'settings',
-                properties: ['support_category' => 'support'],
-            );
-        }
+            if ($actor === null || $actor->disabled_at !== null) {
+                throw new AuthorizationException('Only an active account can submit product feedback.');
+            }
+
+            if ($tenantId !== null) {
+                $tenantMembership = DB::table('tenant_user')
+                    ->where('tenant_id', $tenantId)
+                    ->where('user_id', $actorId)
+                    ->where('status', 'active')
+                    ->lockForUpdate()
+                    ->first(['user_id']);
+
+                if ($tenantMembership === null) {
+                    throw new AuthorizationException('The active Tenant membership is required for scoped feedback.');
+                }
+            }
+
+            if ($workspaceId !== null) {
+                $workspaceExists = DB::table('workspaces')
+                    ->where('tenant_id', $tenantId)
+                    ->where('id', $workspaceId)
+                    ->whereNull('archived_at')
+                    ->lockForUpdate()
+                    ->exists();
+
+                $workspaceMembership = DB::table('workspace_user')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('user_id', $actorId)
+                    ->where('status', 'active')
+                    ->lockForUpdate()
+                    ->first(['user_id']);
+
+                if (! $workspaceExists || $workspaceMembership === null) {
+                    throw new AuthorizationException('An active Workspace membership is required for scoped feedback.');
+                }
+            }
+
+            $submittedAt = now();
+
+            DB::table('platform_product_feedback')->insert([
+                'user_id' => $actor->getKey(),
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'rating' => (int) $validated['rating'],
+                'category' => $validated['category'],
+                'module' => $validated['module'] ?? null,
+                'feature_key' => $validated['feature_key'] ?? null,
+                'status' => 'new',
+                'submitted_at' => $submittedAt,
+                'created_at' => $submittedAt,
+                'updated_at' => $submittedAt,
+            ]);
+
+            if ($validated['category'] === 'support') {
+                app(RecordPlatformIntelligenceEvent::class)->record(
+                    eventName: 'support.requested',
+                    userId: (int) $actor->getKey(),
+                    tenantId: $tenantId,
+                    workspaceId: $workspaceId,
+                    module: $validated['module'] ?? 'settings',
+                    properties: ['support_category' => 'support'],
+                );
+            }
+        }, 3);
 
         return to_route('feedback.edit')->with('status', 'feedback-submitted');
     }
