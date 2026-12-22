@@ -38,32 +38,43 @@ final class ManufacturingService
     private function context(int $workspaceId, User $actor, bool $write = false): array
     {
         $tenant = $this->currentTenant->require();
+        $shouldLock = $write && DB::transactionLevel() > 0;
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+        $tenantMembershipQuery = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId);
-        if ($write) {
+        if ($shouldLock) {
             $workspaceQuery->lockForUpdate();
         }
         $workspace = $workspaceQuery->firstOrFail();
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
         $this->profileAccess->assertSupportsModule($workspace, 'manufacturing');
 
-        $membership = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+        $membership = $membershipQuery->first();
 
-        if ($actor->disabled_at !== null || ! $membership || ! DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists() || ! DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->exists()) {
+        $tenantMembershipExists = $tenantMembershipQuery->first(['user_id']) !== null;
+        if (! $accountIsEnabled || ! $membership || ! $tenantMembershipExists) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
         }
 
@@ -75,10 +86,13 @@ final class ManufacturingService
         }
 
         if ($write) {
-            $organization = DB::table('organizations')
+            $organizationQuery = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->first(['status']);
+                ->where('workspace_id', $workspace->getKey());
+            if ($shouldLock) {
+                $organizationQuery->lockForUpdate();
+            }
+            $organization = $organizationQuery->first(['status']);
 
             if (! $organization || $organization->status !== 'active') {
                 throw new AuthorizationException('عملیات تولید در سازمان غیرفعال مجاز نیست.');
@@ -122,12 +136,15 @@ final class ManufacturingService
             throw new AuthorizationException('عملیات نوشتن روی منابع مشترک بدون شعبه فقط برای مدیران فضای کاری مجاز است.');
         }
 
-        $branch = DB::table('branches')
+        $branchQuery = DB::table('branches')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('id', $branchId)
-            ->where('status', 'active')
-            ->first(['id', 'organization_id']);
+            ->where('status', 'active');
+        if ($write && DB::transactionLevel() > 0) {
+            $branchQuery->lockForUpdate();
+        }
+        $branch = $branchQuery->first(['id', 'organization_id']);
 
         if (! $branch) {
             throw new AuthorizationException('شعبه فعال و متعلق به همین فضای کاری یافت نشد.');
@@ -141,7 +158,7 @@ final class ManufacturingService
             ? ['branch_manager', 'supervisor', 'employee', 'operator']
             : ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'];
 
-        $allowed = DB::table('branch_memberships as memberships')
+        $allowedQuery = DB::table('branch_memberships as memberships')
             ->join('branches', function ($join): void {
                 $join->on('branches.id', '=', 'memberships.branch_id')
                     ->on('branches.tenant_id', '=', 'memberships.tenant_id')
@@ -160,8 +177,11 @@ final class ManufacturingService
                     $organization->where('memberships.role', 'organization_manager')
                         ->where('branches.organization_id', $branch->organization_id);
                 });
-            })
-            ->exists();
+            });
+        if ($write && DB::transactionLevel() > 0) {
+            $allowedQuery->lockForUpdate();
+        }
+        $allowed = $allowedQuery->first() !== null;
 
         if (! $allowed) {
             throw new AuthorizationException('به انبار یا مرکز تولید این شعبه دسترسی ندارید.');
@@ -4496,6 +4516,7 @@ final class ManufacturingService
                 ->where('workspace_members.workspace_id', $workspace->getKey())
                 ->where('workspace_members.user_id', $operatorId)
                 ->where('workspace_members.status', 'active')
+                ->where('tenant_members.status', 'active')
                 ->lockForUpdate()
                 ->first(['workspace_members.user_id']);
 
@@ -5350,7 +5371,8 @@ final class ManufacturingService
             ->join('users as operators', 'operators.id', '=', 'workspace_members.user_id')
             ->where('workspace_members.tenant_id', $tenant->getKey())
             ->where('workspace_members.workspace_id', $workspace->getKey())
-            ->where('workspace_members.status', 'active');
+            ->where('workspace_members.status', 'active')
+            ->where('tenant_members.status', 'active');
 
         if ($order->branch_id !== null) {
             $eligibleOperatorsQuery
