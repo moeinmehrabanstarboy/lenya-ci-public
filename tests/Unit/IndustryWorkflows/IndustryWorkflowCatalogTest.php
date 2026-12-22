@@ -167,6 +167,8 @@ final class IndustryWorkflowCatalogTest extends TestCase
         $this->assertSame('requested', $record['initial_status']);
         $this->assertSame(['cancelled'], $record['transitions']['requested']);
         $this->assertSame([], $record['transitions']['cancelled']);
+        $this->assertSame(['in_service', 'quality_check'], $record['fields']['required_by_stage']['options']);
+        $this->assertSame(['required', 'string', 'in:in_service,quality_check'], $record['fields']['required_by_stage']['rules']);
         $rules = IndustryWorkflowCatalog::createRules('auto_service', 'part_request');
         $this->assertSame(['prohibited'], $rules['title']);
         $this->assertSame(['prohibited'], $rules['contact_name']);
