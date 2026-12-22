@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `e1aaadb6879ad41757d4861ee2adf500b31d8210`
-- Current observed `development` HEAD: `2cd77c09b42db2908939e24f5d85e1c58ca09a47`
+- Latest implementation commit before this checkpoint update: `87a24f8751f4013b419cdd4cca17ce1ee1ca5401`
+- Current observed `development` HEAD: `75ae76f43a4f78a9464c0bcf04f1ce94a6721653`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 470 / behind 444; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 479 / behind 452; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,9 +18,9 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 52% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, and cheque FX snapshots implemented; P&L category reporting now includes journals/reversals with line-level category snapshots; Workspace exchange-rate import/export preserves immutable revisions and source references; full reconciliation, legacy conversion and statutory reporting remain |
+| Financial platform | 53% | AP/AR ageing at original document FX, immutable bank period-close and statement-row guards, cash-shift ledger reconciliation, FX snapshots on ledger postings/reversals/journals, base-currency P&L, and cheque FX snapshots implemented; P&L category reporting now includes journals/reversals with line-level category snapshots; Workspace exchange-rate import/export preserves immutable revisions and source references; full reconciliation, legacy conversion and statutory reporting remain |
 | Commercial operations | 35% | Workspace max-discount and two-level approval, creator self-approval block, inventory reservations, cash-shift ledger reconciliation, server-side movement controls, minimum margin revalidation, price-list batch import/export and return idempotency/audit implemented; order lifecycle, remaining procurement/sales/purchase reconciliations and concurrency coverage remain |
-| External integrations | 52% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, and privacy-safe operational status implemented; Data Exchange now includes finance categories, cost centers, budgets and immutable exchange-rate histories with domain permission checks; no live OTA/marketplace/provider delivery verification is claimed |
+| External integrations | 53% | Stripe/Vandar billing callbacks, Webhook/SMS recovery and health, source-referenced order imports, Warehouse and price-list imports/exports, and privacy-safe operational status implemented; Data Exchange now includes finance categories, cost centers, budgets and immutable exchange-rate histories with domain permission checks; no live OTA/marketplace/provider delivery verification is claimed |
 | Platform management | 32% | Subscription/Workspace quota and selection controls, archive lifecycle, Platform Admin capacity/storage metrics, and Growth retention dry-run, execution ledger and stale-run visibility implemented; statutory retention decisions, infrastructure backup verification and final operational rehearsal remain |
 
 ## Implemented
@@ -1345,3 +1345,20 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - No merge, rebase, cherry-pick or PR was performed. No commit/file changes were made to `development` or `main`; `development` advanced independently.
 - No tests, migrations, PHP lint, frontend build or CI were executed in this continuation. No passing result is claimed.
 - Next: continue closing financial bank/cheque/report gaps, commercial lifecycle and return controls, provider-independent integration recovery and platform subscription/backup/retention operations. When implementation scope is complete, run the consolidated test/migration/lint/build/security matrix, correct failures, refresh this checkpoint and only then request the owner's explicit merge permission.
+
+
+## Privacy-safe cheque register Data Exchange — 2026-12-22
+
+- Added `FinancialChequesExportAdapter`, resource key `financial_cheques`, with permission `cheques.view`. It is registered in the shared ExportAdapter registry and exposed in the Data Exchange catalog for users whose workspace role grants this specific capability.
+- Export rows are tenant/workspace-scoped and honor branch membership, selected branch, direction (`incoming` / `outgoing`), currency, cheque status, due-date range and server-side search.
+- The export contains cheque direction/number, bank and counterparty names, account label (not account number/reference), branch code/name, amount/currency/recorded FX rate, issue/due dates, status, external reference and creation timestamp.
+- It deliberately omits database IDs, linked payable/receivable IDs, current-holder reference, internal note and private bank-account references.
+- Payroll privacy is enforced independently of payroll-view permissions for this general export: cheques are excluded when their direct `payable_id` points to a payable with `payroll_slip_id`, and also when any immutable cheque-settlement allocation links the cheque to a payroll payable. This covers the legacy primary-payable link and allocation-only multi-document settlements.
+- Added the direction filter end-to-end: Data Export filter normalization and enum validation, controller request validation/payload, UI direction and currency controls, and resource registration. Date/status/branch filters use the existing shared export pipeline.
+- Added `tests/Feature/DataExchange/FinancialChequesExportTest.php` covering registry permission, branch filtering, direction/currency/status filtering, permitted account label and absence of sensitive fields, exclusion of primary payroll-linked cheques, and exclusion of payroll cheques reachable only through a settlement allocation.
+- Added `docs/integrations/financial-cheque-export.md` defining fields, filters, branch rules and payroll privacy boundary.
+- Files changed: `app/Services/DataExchange/FinancialChequesExportAdapter.php`, `app/Providers/AppServiceProvider.php`, `app/Services/DataExchange/DataExportService.php`, `app/Http/Controllers/Workspaces/DataExchangeController.php`, `resources/js/pages/workspaces/data-exchange/index.tsx`, `tests/Feature/DataExchange/FinancialChequesExportTest.php`, and `docs/integrations/financial-cheque-export.md`.
+- Source-level verification confirmed adapter registration, `cheques.view` permission selection, tenant/workspace/branch scoping, both payroll exclusion subqueries, filter propagation and regression method definition. PHPUnit/Pest, PHP lint, migrations, frontend TypeScript/build, browser checks and CI were not run; they remain deferred to the final consolidated validation phase.
+- At this checkpoint, feature HEAD before the checkpoint update was `87a24f8751f4013b419cdd4cca17ce1ee1ca5401`. Current observed `development` HEAD was `75ae76f43a4f78a9464c0bcf04f1ce94a6721653`; `main` remained `0339f608ea3055254128e7008210a1311838a14d`. Comparison before this checkpoint commit: 479 ahead / 452 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick or PR was performed. No commit or file change was made to `development` or `main`.
+- Next: continue cheques/bank reconciliation lifecycle and financial report gaps, then finish the commercial, provider-independent integration recovery and platform administration items before final consolidated tests and explicit merge-readiness review.
