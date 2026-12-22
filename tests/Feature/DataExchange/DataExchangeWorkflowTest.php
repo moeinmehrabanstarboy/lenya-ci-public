@@ -674,4 +674,108 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
         Bus::assertDispatchedTimes(CreateDataExportJob::class, 1);
     }
+    public function test_long_running_export_heartbeat_stops_after_tenant_membership_is_suspended(): void
+    {
+        Bus::fake();
+        Storage::fake('local');
+
+        [$owner, $tenant, $workspace] = $this->business('Export heartbeat identity');
+        $exports = app(DataExportService::class);
+        $exportId = $exports->create(
+            (int) $workspace->getKey(),
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'export-heartbeat-identity-0001',
+        );
+        $processingToken = 'export-heartbeat-test-token';
+
+        DB::table('data_exports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $exportId)
+            ->update([
+                'status' => 'processing',
+                'processing_token' => $processingToken,
+                'processing_at' => now(),
+            ]);
+
+        $heartbeat = new \ReflectionMethod($exports, 'touchExportLease');
+
+        $this->assertTrue($heartbeat->invoke(
+            $exports,
+            $tenant,
+            $workspace,
+            $exportId,
+            $processingToken,
+            null,
+        ));
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertFalse($heartbeat->invoke(
+            $exports,
+            $tenant,
+            $workspace,
+            $exportId,
+            $processingToken,
+            null,
+        ));
+    }
+
+    public function test_long_running_import_heartbeat_stops_after_tenant_membership_is_suspended(): void
+    {
+        Bus::fake();
+        Storage::fake('local');
+
+        [$owner, $tenant, $workspace] = $this->business('Import heartbeat identity');
+        $importId = $this->uploadPartyImport(
+            $owner,
+            (int) $workspace->getKey(),
+            'import-heartbeat-identity-0001',
+        );
+        $imports = app(DataImportService::class);
+        $processingToken = 'import-heartbeat-test-token';
+
+        DB::table('data_imports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $importId)
+            ->update([
+                'status' => 'processing',
+                'processing_token' => $processingToken,
+                'processing_at' => now(),
+            ]);
+
+        $heartbeat = new \ReflectionMethod($imports, 'touchImportLease');
+
+        $this->assertTrue($heartbeat->invoke(
+            $imports,
+            $tenant,
+            $workspace,
+            $importId,
+            'processing',
+            $processingToken,
+        ));
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertFalse($heartbeat->invoke(
+            $imports,
+            $tenant,
+            $workspace,
+            $importId,
+            'processing',
+            $processingToken,
+        ));
+    }
+
 }
