@@ -6269,3 +6269,17 @@ Six tests were added for:
 - Updated the identity route-permission matrix and detailed identity checkpoint.
 - Source inspection only. Tests and all final runtime/build/security validation remain deferred; no passing test or CI result is claimed.
 - Next: trace SMS/Webhook trusted-operation callsites and remaining account-data services, then obtain the local route inventory and execute the consolidated final validation stage.
+
+
+---
+
+## Identity governance v2 — SMS/Webhook and feedback regression coverage — 2026-12-22
+
+- Active work remains isolated to `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this documentation update: `8857eed46a32047551d374ac8329bee165473c2b`.
+- Latest observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 245 ahead / 90 behind; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No merge/rebase/cherry-pick occurred.
+- Rechecked SMS and Webhook Workspace/API controllers, route middleware and worker/callback classes. User-attributed writes retain transaction-level identity checks; delivery callbacks and queue workers remain system-owned.
+- Added unexecuted regression tests for rejecting disabled Webhook actors before DNS and rejecting disabled Product Feedback submitters.
+- No runtime tests or static/build/security validation has been run for these latest changes. No passing outcome is claimed.
+- Next: finish remaining account-data/direct-service review, reconcile runtime routes locally, then execute the consolidated final tests and record exact results.
