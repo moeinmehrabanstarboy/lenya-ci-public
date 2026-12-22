@@ -1,4 +1,4 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import {
     Activity,
@@ -284,6 +284,52 @@ export default function PrivacySettings({
                     >
                         {translate(locale, 'privacy.export.reauth')}
                     </p>
+                </section>
+
+                <section className="grid gap-4 lg:grid-cols-2">
+                    <article className="space-y-3 rounded-2xl border bg-card p-5 sm:p-6">
+                        <div className="flex items-start gap-3">
+                            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted">
+                                <ShieldCheck className="size-5" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <h2 className="text-base font-bold">
+                                    {translate(locale, 'privacy.sessions.title')}
+                                </h2>
+                                <p className="text-sm leading-7 text-muted-foreground">
+                                    {translate(locale, 'privacy.sessions.description')}
+                                </p>
+                            </div>
+                        </div>
+                        <Link
+                            href="/settings/security"
+                            className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        >
+                            {translate(locale, 'privacy.sessions.action')}
+                        </Link>
+                    </article>
+
+                    <article className="space-y-3 rounded-2xl border bg-card p-5 sm:p-6">
+                        <div className="flex items-start gap-3">
+                            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted">
+                                <LockKeyhole className="size-5" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <h2 className="text-base font-bold">
+                                    {translate(locale, 'privacy.account.title')}
+                                </h2>
+                                <p className="text-sm leading-7 text-muted-foreground">
+                                    {translate(locale, 'privacy.account.description')}
+                                </p>
+                            </div>
+                        </div>
+                        <Link
+                            href="/settings/profile"
+                            className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        >
+                            {translate(locale, 'privacy.account.action')}
+                        </Link>
+                    </article>
                 </section>
 
                 <p className="text-xs leading-6 text-muted-foreground">
