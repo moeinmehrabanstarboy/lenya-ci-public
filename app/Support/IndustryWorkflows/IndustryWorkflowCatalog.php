@@ -1119,15 +1119,21 @@ final class IndustryWorkflowCatalog
     {
         $record = self::forRecordType($domain, $recordType);
         $rules = [
-            'title' => ($domain === 'medical_practice' || ($domain === 'sports_facility' && $recordType === 'attendance_entry'))
-                ? ['prohibited']
-                : ['required', 'string', 'max:180'],
-            'contact_name' => ($domain === 'medical_practice' || ($domain === 'sports_facility' && $recordType === 'attendance_entry'))
-                ? ['prohibited']
-                : ['nullable', 'string', 'max:180'],
-            'contact_phone' => ($domain === 'medical_practice' || ($domain === 'sports_facility' && $recordType === 'attendance_entry'))
-                ? ['prohibited']
-                : ['nullable', 'string', 'max:40'],
+            'title' => (
+                $domain === 'medical_practice'
+                || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
+                || ($domain === 'auto_service' && $recordType === 'part_request')
+            ) ? ['prohibited'] : ['required', 'string', 'max:180'],
+            'contact_name' => (
+                $domain === 'medical_practice'
+                || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
+                || ($domain === 'auto_service' && $recordType === 'part_request')
+            ) ? ['prohibited'] : ['nullable', 'string', 'max:180'],
+            'contact_phone' => (
+                $domain === 'medical_practice'
+                || ($domain === 'sports_facility' && $recordType === 'attendance_entry')
+                || ($domain === 'auto_service' && $recordType === 'part_request')
+            ) ? ['prohibited'] : ['nullable', 'string', 'max:40'],
             'scheduled_at' => ['nullable', 'date'],
             'due_on' => ['nullable', 'date'],
             'quantity' => $domain === 'currency_exchange'
