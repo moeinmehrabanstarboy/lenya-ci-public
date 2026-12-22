@@ -19,6 +19,8 @@ import {
     formatPersianDate,
     formatPersianDateTime,
 } from '@/lib/persian-calendar';
+import { normalizeLocale, translate } from '@/lib/locale';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Project = {
     id: number;
@@ -260,6 +262,7 @@ type Props = {
     documents: DocumentRow[];
     dailyLogs: DailyLog[];
     flash?: { success?: string };
+    locale?: string;
 };
 type ContractForm = {
     contract_number: string;
@@ -501,8 +504,28 @@ function send(url: string, prefix: string, body: Record<string, unknown> = {}) {
     );
 }
 
+function sendConfirmed(
+    url: string,
+    prefix: string,
+    featureKey: string,
+    confirmMessage: string,
+): void {
+    if (!window.confirm(confirmMessage)) return;
+
+    router.post(
+        url,
+        { idempotency_key: key(prefix) },
+        {
+            preserveScroll: true,
+            onSuccess: () =>
+                recordPlatformFeatureUse('projects', featureKey),
+        },
+    );
+}
+
 export default function ProjectShow() {
     const props = usePage().props as unknown as Props;
+    const locale = normalizeLocale(props.locale);
     const project = props.project;
     const base = '/workspaces/' + props.workspaceId + '/projects';
     const projectBase = base + '/' + project.id;
@@ -2052,12 +2075,21 @@ export default function ProjectShow() {
                                                                         size="sm"
                                                                         variant="outline"
                                                                         onClick={() =>
-                                                                            send(
+                                                                            sendConfirmed(
                                                                                 base +
                                                                                     '/contract-revisions/' +
                                                                                     revision.id +
                                                                                     '/approve',
                                                                                 'contract-approve',
+                                                                                'projects.contract_revision.approve',
+                                                                                translate(
+                                                                                    locale,
+                                                                                    'projects.confirm.approveContractRevision',
+                                                                                    {
+                                                                                        revision:
+                                                                                            revision.revision_number,
+                                                                                    },
+                                                                                ),
                                                                             )
                                                                         }
                                                                     >
@@ -3019,14 +3051,16 @@ export default function ProjectShow() {
                                     <Button
                                         variant="outline"
                                         onClick={() =>
-                                            send(
+                                            sendConfirmed(
                                                 projectBase +
                                                     '/stages/approve-weights',
                                                 'stage-weights',
-                                                {
-                                                    wbs_revision_id:
-                                                        draftWbsRevision?.id,
-                                                },
+                                                'projects.stage_weights.approve',
+                                                translate(
+                                                    locale,
+                                                    'projects.confirm.approveStageWeights',
+                                                    { project: project.title },
+                                                ),
                                             )
                                         }
                                     >
@@ -3472,12 +3506,18 @@ export default function ProjectShow() {
                                                             <Button
                                                                 size="sm"
                                                                 onClick={() =>
-                                                                    send(
+                                                                    sendConfirmed(
                                                                         base +
                                                                             '/progress-reports/' +
                                                                             report.id +
                                                                             '/approve',
                                                                         'progress-approve',
+                                                                        'projects.progress_report.approve',
+                                                                        translate(
+                                                                            locale,
+                                                                            'projects.confirm.approveProgress',
+                                                                            { report: report.id },
+                                                                        ),
                                                                     )
                                                                 }
                                                             >
@@ -3489,7 +3529,10 @@ export default function ProjectShow() {
                                                                 onClick={() => {
                                                                     const reason =
                                                                         window.prompt(
-                                                                            'دلیل برگشت گزارش برای اصلاح را وارد کنید:',
+                                                                            translate(
+                                                                                locale,
+                                                                                'projects.prompt.progressRejectionReason',
+                                                                            ),
                                                                         );
                                                                     if (
                                                                         reason ===
@@ -3502,8 +3545,25 @@ export default function ProjectShow() {
                                                                         5
                                                                     ) {
                                                                         window.alert(
-                                                                            'دلیل باید حداقل ۵ نویسه باشد.',
+                                                                            translate(
+                                                                                locale,
+                                                                                'projects.validation.progressRejectionReason',
+                                                                            ),
                                                                         );
+                                                                        return;
+                                                                    }
+                                                                    if (
+                                                                        !window.confirm(
+                                                                            translate(
+                                                                                locale,
+                                                                                'projects.confirm.rejectProgress',
+                                                                                {
+                                                                                    report: report.id,
+                                                                                    reason: reason.trim(),
+                                                                                },
+                                                                            ),
+                                                                        )
+                                                                    ) {
                                                                         return;
                                                                     }
                                                                     router.post(
@@ -3517,6 +3577,11 @@ export default function ProjectShow() {
                                                                         },
                                                                         {
                                                                             preserveScroll: true,
+                                                                            onSuccess: () =>
+                                                                                recordPlatformFeatureUse(
+                                                                                    'projects',
+                                                                                    'projects.progress_report.reject',
+                                                                                ),
                                                                         },
                                                                     );
                                                                 }}
@@ -4657,12 +4722,18 @@ export default function ProjectShow() {
                                                     <Button
                                                         size="sm"
                                                         onClick={() =>
-                                                            send(
+                                                            sendConfirmed(
                                                                 base +
                                                                     '/valuations/' +
                                                                     valuation.id +
                                                                     '/approve',
                                                                 'valuation-approve',
+                                                                'projects.valuation.approve',
+                                                                translate(
+                                                                    locale,
+                                                                    'projects.confirm.approveValuation',
+                                                                    { valuation: valuation.id },
+                                                                ),
                                                             )
                                                         }
                                                     >
