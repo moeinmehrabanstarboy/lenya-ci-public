@@ -366,6 +366,3 @@ class ProfileUpdateTest extends TestCase
 
 
 }
-
-
-}
