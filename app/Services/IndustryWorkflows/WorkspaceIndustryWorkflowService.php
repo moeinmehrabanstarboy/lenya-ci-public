@@ -1193,6 +1193,24 @@ final class WorkspaceIndustryWorkflowService
             unset($definition['record_types']['delivery_stop']['fields']['order_reference']);
             unset($definition['record_types']['delivery_run']['fields']['order_references']);
         }
+        $detailFieldsByType = [];
+        $detailSelectKeys = [];
+        foreach ($definition['record_types'] as $recordType => $recordDefinition) {
+            $allowlistedFields = IndustryWorkflowCatalog::reportExportFields(
+                (string) $definition['key'],
+                (string) $recordType,
+            );
+            $detailFieldsByType[$recordType] = array_intersect_key(
+                $allowlistedFields,
+                $recordDefinition['fields'] ?? [],
+            );
+            $detailSelectKeys = array_merge(
+                $detailSelectKeys,
+                array_keys($detailFieldsByType[$recordType]),
+            );
+        }
+        $detailSelectKeys = array_values(array_unique($detailSelectKeys));
+
         $baseQuery = IndustryWorkflowItem::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
@@ -1200,29 +1218,34 @@ final class WorkspaceIndustryWorkflowService
             ->where('domain_key', $definition['key']);
 
         $count = (clone $baseQuery)->count();
+        $selectColumns = [
+            'record_type',
+            'reference',
+            'title',
+            'status',
+            'scheduled_at',
+            'due_on',
+            'quantity',
+            'unit',
+            'created_at',
+            'updated_at',
+        ];
+        foreach ($detailSelectKeys as $fieldKey) {
+            $selectColumns[] = 'details->'.$fieldKey.' as detail_'.$fieldKey;
+        }
+
         $query = (clone $baseQuery)
             ->orderBy('record_type')
             ->orderBy('created_at')
             ->orderBy('id')
             ->limit(5000)
-            ->select([
-                'record_type',
-                'reference',
-                'title',
-                'status',
-                'scheduled_at',
-                'due_on',
-                'quantity',
-                'unit',
-                'details',
-                'created_at',
-                'updated_at',
-            ]);
+            ->select($selectColumns);
 
         return [
             'count' => $count,
             'query' => $query,
             'recordTypes' => $definition['record_types'],
+            'detailFieldsByType' => $detailFieldsByType,
             'domainKey' => $definition['key'],
         ];
     }
