@@ -3167,3 +3167,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Implementation commits: `d715a3a7036e34b372ad740a220dafb387448fa6`, `17feb24ff0ce0ee72fb94c2372ee24fe542a03d4`, `f7b7d0674f89c802e65f24352b817fd0bee2e0d1`, `e2e97a38c0531571f9ea938d082cc66edb217a66`.
 - Test commits: `78df713399cd1f2fc68b7f1303b1d1977957e22e`, `2fb70a2464b3decad4dc6fc001c90620616f8c1c`, `3f3a2e994d9f36e9c5503d15cdab710d8936f4a7`, `0529e5bdbf2aeebd88d8bc0f3622d7f0062c9837`, `b7474a14a0075a65ac5b1581b3e39fab9cada45c`.
 - No tests/formatter/static/frontend/DB/security/browser/WAMP checks were run. `development` and `main` remain untouched; no merge/rebase/PR merge.
+
+
+## Industry Pack branch reactivation — 2026-12-21
+
+- The owner explicitly reassigned `feature/lenya-industry-pack-platform` for continued Industry Pack development. Its prior frozen status was reconciled with repository instructions by updating `AGENTS.md` and `docs/coordination/branch-governance.md` for this exact branch/scope only.
+- No other frozen branch was reactivated. PR #174 remains Draft/open/unmerged and is not merge permission. `development` and `main` remain protected and untouched.
+- Updated the roadmap and acceptance matrix to record full 23-domain specialist CSV coverage and the permission-redaction / least-privilege Distribution report requirements. Tests are still intentionally deferred.
+- Governance/documentation commits: `34b292f1bbe18a492774557bdca3598f20efef00`, `4278bce6dfe4aac11fe64fb87bc6a4fc8ba34361`, `58cd086b72d50e978702409cfcdfa74bfcd1ad06`, `13d50f94d537b71da21a51a0cbaede16d72ac542`.
