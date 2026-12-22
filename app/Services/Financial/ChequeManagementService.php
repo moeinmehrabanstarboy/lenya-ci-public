@@ -103,6 +103,87 @@ final class ChequeManagementService
         ];
     }
 
+    /**
+     * Revalidate the current actor and scope inside the mutation transaction.
+     * Lock order is user -> Tenant membership -> Workspace -> Workspace membership
+     * -> Branch memberships, matching the other actor-scoped services.
+     *
+     * @return array{0: Workspace, 1: list<int>|null, 2: list<int>|null}
+     */
+    private function lockActorScope(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+        string $permission,
+        bool $workspaceWideOnly = false,
+    ): array {
+        $account = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->lockForUpdate()
+            ->first(['disabled_at']);
+
+        if (! $account || $account->disabled_at !== null) {
+            throw new AuthorizationException('حساب فعال برای عملیات چک لازم است.');
+        }
+
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first(['user_id']);
+
+        if (! $tenantMembership) {
+            throw new AuthorizationException('عضویت فعال در Tenant برای عملیات چک لازم است.');
+        }
+
+        $lockedWorkspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if ($permission === 'cheques.manage') {
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+        } else {
+            $this->authorization->assertCanView($lockedWorkspace, $tenant, $actor, 'cheques.view');
+        }
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first(['role']);
+
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در Workspace برای عملیات چک لازم است.');
+        }
+
+        $role = (string) $membership->role;
+        $this->permissions->assert($role, $permission, (int) $lockedWorkspace->getKey());
+
+        if ($permission === 'cheques.manage'
+            && ! $this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey())) {
+            throw new AuthorizationException('مجوز مدیریت مالی برای تغییر اطلاعات چک لازم است.');
+        }
+
+        $branchScope = $this->authorization->branchScope($lockedWorkspace, $tenant, $actor);
+        $payrollBranchScope = $this->payrollCompensationBranchScope(
+            (int) $tenant->getKey(),
+            (int) $lockedWorkspace->getKey(),
+            $actor,
+            $role,
+        );
+
+        if ($workspaceWideOnly && $branchScope !== null) {
+            throw new AuthorizationException('این عملیات فقط برای مدیر مالی در سطح کل فضای کاری مجاز است.');
+        }
+
+        return [$lockedWorkspace, $branchScope, $payrollBranchScope];
+    }
+
     /** @param  list<int>|null  $branchScope */
     private function assertBranchScope(?int $branchId, ?array $branchScope): void
     {
@@ -134,13 +215,25 @@ final class ChequeManagementService
             return null;
         }
 
-        return DB::table('branch_memberships')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->orderBy('branch_id')
-            ->pluck('branch_id')
+        $branchMemberships = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actor->getKey())
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active');
+
+        if (DB::transactionLevel() > 0) {
+            $branchMemberships->lockForUpdate();
+        }
+
+        return $branchMemberships
+            ->orderBy('memberships.branch_id')
+            ->pluck('memberships.branch_id')
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values()
@@ -540,6 +633,8 @@ final class ChequeManagementService
             $footerText,
             $data,
         ): void {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage', true);
+
             DB::table('workspaces')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('id', $workspace->getKey())
@@ -656,6 +751,8 @@ final class ChequeManagementService
         }
 
         DB::transaction(function () use ($tenant, $workspace, $actor, $workingDays): void {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage', true);
+
             DB::table('workspaces')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('id', $workspace->getKey())
@@ -766,6 +863,8 @@ final class ChequeManagementService
             $label,
             $isWorkingDay,
         ): int {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage', true);
+
             DB::table('workspaces')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('id', $workspace->getKey())
@@ -878,6 +977,8 @@ final class ChequeManagementService
         }
 
         DB::transaction(function () use ($tenant, $workspace, $overrideId, $actor): void {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage', true);
+
             DB::table('workspaces')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('id', $workspace->getKey())
@@ -1434,6 +1535,8 @@ final class ChequeManagementService
         [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope): int {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage');
+
             // Serialize range-overlap checks across concurrent cheque-book creations.
             // Locking the shared workspace row prevents two transactions from both
             // observing an empty/available number range and inserting overlapping books.
@@ -1591,6 +1694,8 @@ final class ChequeManagementService
         [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope, $payrollBranchScope): int {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage');
+
             $direction = (string) $data['direction'];
             $dates = $this->validateChequeDates(
                 $data['issue_date'] ?? null,
@@ -1863,6 +1968,8 @@ final class ChequeManagementService
         [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
         DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $nextStatus, $note, $branchScope, $payrollBranchScope): void {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage');
+
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1920,6 +2027,8 @@ final class ChequeManagementService
             $note,
             $payrollBranchScope,
         ): int {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage');
+
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2049,6 +2158,8 @@ final class ChequeManagementService
             $allocations,
             $documents,
         ): int {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage');
+
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2310,6 +2421,8 @@ final class ChequeManagementService
         [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $documents, $branchScope, $payrollBranchScope): int {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage');
+
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2474,6 +2587,8 @@ final class ChequeManagementService
             $actor,
             $reason,
         ): int {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage');
+
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3129,6 +3244,8 @@ final class ChequeManagementService
         }
 
         return DB::transaction(function () use ($tenant, $workspace, $branchScope, $payrollBranchScope, $chequeId, $actor, $remindOn, $note): int {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage');
+
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3213,6 +3330,8 @@ final class ChequeManagementService
         [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
         DB::transaction(function () use ($tenant, $workspace, $branchScope, $payrollBranchScope, $reminderId, $actor, $nextStatus): void {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.manage');
+
             $reminder = DB::table('financial_cheque_reminders')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3284,6 +3403,8 @@ final class ChequeManagementService
         [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor);
 
         DB::transaction(function () use ($tenant, $workspace, $branchScope, $payrollBranchScope, $inboxId, $actor): void {
+            [$workspace, $branchScope, $payrollBranchScope] = $this->lockActorScope($tenant, $workspace, $actor, 'cheques.view');
+
             $inbox = DB::table('financial_cheque_reminder_inbox as inbox')
                 ->join('financial_cheque_reminders as reminders', function ($join): void {
                     $join->on('reminders.id', '=', 'inbox.reminder_id')
