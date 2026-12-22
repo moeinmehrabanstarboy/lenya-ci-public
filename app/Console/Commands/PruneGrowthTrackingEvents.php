@@ -1,9 +1,11 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\\Console\\Commands;
 
-use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
+use App\\Services\\PlatformAdmin\\RecordRetentionRunStatus;
+use Illuminate\\Console\\Command;
+use Illuminate\\Support\\Facades\\DB;
+use Throwable;
 
 final class PruneGrowthTrackingEvents extends Command
 {
@@ -11,7 +13,7 @@ final class PruneGrowthTrackingEvents extends Command
 
     protected $description = 'Delete pseudonymous public Growth tracking events after the configured retention window';
 
-    public function handle(): int
+    public function handle(RecordRetentionRunStatus $runStatus): int
     {
         $configuredDays = $this->option('days') !== null
             ? (int) $this->option('days')
@@ -19,38 +21,49 @@ final class PruneGrowthTrackingEvents extends Command
         $days = min(730, max(30, $configuredDays));
         $batchSize = min(5000, max(100, (int) $this->option('batch')));
         $cutoff = now()->subDays($days);
+        $dryRun = (bool) $this->option('dry-run');
+        $runId = $runStatus->start('growth_tracking_events', $dryRun, $days, $batchSize);
 
-        if ($this->option('dry-run')) {
-            $eligible = DB::table('growth_tracking_events')
+        $selected = 0;
+        $deleted = 0;
+
+        try {
+            $selected = (int) DB::table('growth_tracking_events')
                 ->where('occurred_at', '<', $cutoff)
                 ->count();
 
-            $this->info("Dry run: {$eligible} pseudonymous Growth tracking event(s) older than {$days} days would be pruned; no events were deleted.");
+            if ($dryRun) {
+                $runStatus->complete($runId, $selected, $selected, 0);
+                $this->info("Dry run: {$selected} pseudonymous Growth tracking event(s) older than {$days} days would be pruned; no events were deleted.");
 
-            return self::SUCCESS;
-        }
-
-        $deleted = 0;
-
-        do {
-            $ids = DB::table('growth_tracking_events')
-                ->where('occurred_at', '<', $cutoff)
-                ->orderBy('id')
-                ->limit($batchSize)
-                ->pluck('id');
-
-            if ($ids->isEmpty()) {
-                break;
+                return self::SUCCESS;
             }
 
-            $deleted += DB::table('growth_tracking_events')
-                ->whereIn('id', $ids)
-                ->where('occurred_at', '<', $cutoff)
-                ->delete();
-        } while ($ids->count() === $batchSize);
+            do {
+                $ids = DB::table('growth_tracking_events')
+                    ->where('occurred_at', '<', $cutoff)
+                    ->orderBy('id')
+                    ->limit($batchSize)
+                    ->pluck('id');
 
-        $this->info("Pruned {$deleted} pseudonymous Growth tracking event(s) older than {$days} days.");
+                if ($ids->isEmpty()) {
+                    break;
+                }
 
-        return self::SUCCESS;
+                $deleted += DB::table('growth_tracking_events')
+                    ->whereIn('id', $ids)
+                    ->where('occurred_at', '<', $cutoff)
+                    ->delete();
+            } while ($ids->count() === $batchSize);
+
+            $runStatus->complete($runId, $selected, $selected, $deleted);
+            $this->info("Pruned {$deleted} pseudonymous Growth tracking event(s) older than {$days} days.");
+
+            return self::SUCCESS;
+        } catch (Throwable $exception) {
+            $runStatus->fail($runId, $exception, $selected, $selected, $deleted);
+
+            throw $exception;
+        }
     }
 }
