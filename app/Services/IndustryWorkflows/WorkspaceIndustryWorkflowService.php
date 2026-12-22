@@ -1274,6 +1274,7 @@ final class WorkspaceIndustryWorkflowService
             }
 
             $batchTotalsByUnit = [];
+            $invalidBatchCount = 0;
             $batchRows = (clone $baseQuery)
                 ->where('record_type', 'food_batch')
                 ->orderBy('id')
@@ -1297,19 +1298,29 @@ final class WorkspaceIndustryWorkflowService
                     'actualQuantity' => '0.0000',
                     'wasteQuantity' => '0.0000',
                 ];
+
+                try {
+                    $plannedQuantity = Decimal::add(
+                        $batchTotalsByUnit[$unit]['plannedQuantity'],
+                        (string) ($batchRow->planned_quantity ?? '0'),
+                    );
+                    $actualQuantity = Decimal::add(
+                        $batchTotalsByUnit[$unit]['actualQuantity'],
+                        (string) ($batchRow->actual_quantity ?? '0'),
+                    );
+                    $wasteQuantity = Decimal::add(
+                        $batchTotalsByUnit[$unit]['wasteQuantity'],
+                        (string) ($batchRow->waste_quantity ?? '0'),
+                    );
+                } catch (\\Throwable) {
+                    $invalidBatchCount++;
+                    continue;
+                }
+
                 $batchTotalsByUnit[$unit]['records']++;
-                $batchTotalsByUnit[$unit]['plannedQuantity'] = Decimal::add(
-                    $batchTotalsByUnit[$unit]['plannedQuantity'],
-                    (string) ($batchRow->planned_quantity ?? '0'),
-                );
-                $batchTotalsByUnit[$unit]['actualQuantity'] = Decimal::add(
-                    $batchTotalsByUnit[$unit]['actualQuantity'],
-                    (string) ($batchRow->actual_quantity ?? '0'),
-                );
-                $batchTotalsByUnit[$unit]['wasteQuantity'] = Decimal::add(
-                    $batchTotalsByUnit[$unit]['wasteQuantity'],
-                    (string) ($batchRow->waste_quantity ?? '0'),
-                );
+                $batchTotalsByUnit[$unit]['plannedQuantity'] = $plannedQuantity;
+                $batchTotalsByUnit[$unit]['actualQuantity'] = $actualQuantity;
+                $batchTotalsByUnit[$unit]['wasteQuantity'] = $wasteQuantity;
             }
 
             ksort($batchTotalsByUnit, SORT_NATURAL);
@@ -1317,6 +1328,7 @@ final class WorkspaceIndustryWorkflowService
             $foodRetailAnalytics = [
                 'lotExpiry' => $lotExpiry,
                 'batchTotals' => array_values($batchTotalsByUnit),
+                'invalidBatchCount' => $invalidBatchCount,
             ];
         }
 
