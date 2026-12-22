@@ -957,6 +957,3 @@ class WorkspaceRolesTest extends TestCase
 
 
 }
-
-
-}
