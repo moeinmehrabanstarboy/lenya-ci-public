@@ -31,6 +31,34 @@ class RespondToWorkspaceOwnershipTransfer
                 ->where('tenant_id', $tenant->getKey())
                 ->firstOrFail();
 
+            if ((int) $candidate->to_user_id !== (int) $recipient->getKey()) {
+                throw new AuthorizationException('Only the intended recipient can respond to this ownership transfer.');
+            }
+
+            $userIds = [(int) $candidate->from_user_id, (int) $recipient->getKey()];
+            sort($userIds);
+
+            $accounts = DB::table('users')
+                ->whereIn('id', $userIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id', 'disabled_at'])
+                ->keyBy('id');
+
+            $senderAccount = $accounts->get($candidate->from_user_id);
+            $recipientAccount = $accounts->get($recipient->getKey());
+
+            $tenantMemberships = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->whereIn('user_id', $userIds)
+                ->orderBy('user_id')
+                ->lockForUpdate()
+                ->get(['user_id', 'status'])
+                ->keyBy('user_id');
+
+            $senderTenantMembership = $tenantMemberships->get($candidate->from_user_id);
+            $recipientTenantMembership = $tenantMemberships->get($recipient->getKey());
+
             $workspace = Workspace::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($candidate->workspace_id)
@@ -43,8 +71,11 @@ class RespondToWorkspaceOwnershipTransfer
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ((int) $lockedTransfer->to_user_id !== (int) $recipient->getKey()) {
-                throw new AuthorizationException('Only the intended recipient can respond to this ownership transfer.');
+            if ((int) $lockedTransfer->from_user_id !== (int) $candidate->from_user_id
+                || (int) $lockedTransfer->to_user_id !== (int) $candidate->to_user_id) {
+                throw ValidationException::withMessages([
+                    'ownership' => 'اطلاعات درخواست انتقال مالکیت تغییر کرده است؛ دوباره صفحه را بارگذاری کنید.',
+                ]);
             }
 
             if ($lockedTransfer->status !== 'pending') {
@@ -118,18 +149,6 @@ class RespondToWorkspaceOwnershipTransfer
             $currentOwner = $memberships->get($lockedTransfer->from_user_id);
             $newOwner = $memberships->get($recipient->getKey());
 
-            $tenantMemberIds = DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->whereIn('user_id', [$lockedTransfer->from_user_id, $recipient->getKey()])
-                ->orderBy('user_id')
-                ->lockForUpdate()
-                ->pluck('user_id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
-
-            $senderStillBelongsToTenant = in_array((int) $lockedTransfer->from_user_id, $tenantMemberIds, true);
-            $recipientStillBelongsToTenant = in_array((int) $recipient->getKey(), $tenantMemberIds, true);
-
             $ownerCount = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -138,8 +157,14 @@ class RespondToWorkspaceOwnershipTransfer
                 ->count();
 
             if (
-                ! $senderStillBelongsToTenant
-                || ! $recipientStillBelongsToTenant
+                ! $senderAccount
+                || $senderAccount->disabled_at !== null
+                || ! $recipientAccount
+                || $recipientAccount->disabled_at !== null
+                || ! $senderTenantMembership
+                || $senderTenantMembership->status !== 'active'
+                || ! $recipientTenantMembership
+                || $recipientTenantMembership->status !== 'active'
                 || ! $currentOwner
                 || $currentOwner->role !== 'owner'
                 || $currentOwner->status !== 'active'
