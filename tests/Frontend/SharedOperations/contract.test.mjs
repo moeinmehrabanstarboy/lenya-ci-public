@@ -408,7 +408,6 @@ void test('all seven operations sections share the simplified responsive workspa
     }
 });
 
-
 void test('operations result feedback is localized in all supported locales', () => {
     const component = source(componentPath);
     const locale = source('resources/js/lib/locale.ts');
