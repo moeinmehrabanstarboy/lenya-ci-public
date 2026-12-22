@@ -167,14 +167,14 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             ],
         ]);
 
-        $retentionRuns = app(\\App\\Services\\PlatformAdmin\\RecordRetentionRunStatus::class);
+        $retentionRuns = app(\App\Services\PlatformAdmin\RecordRetentionRunStatus::class);
         $trackingRun = $retentionRuns->start('growth_tracking_events', true, 365, 1000);
         $retentionRuns->complete($trackingRun, 1, 1, 0);
 
         $mediaRun = $retentionRuns->start('growth_media_assets', false, null, 100);
         $retentionRuns->fail(
             $mediaRun,
-            new \\RuntimeException('Private media path must not be exposed in platform dashboard.'),
+            new \RuntimeException('Private media path must not be exposed in platform dashboard.'),
             3,
             1,
             0,
