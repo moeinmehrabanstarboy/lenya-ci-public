@@ -667,3 +667,27 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Feature comparison: 182 ahead / 330 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was changed; no merge, rebase, cherry-pick or PR was made.
 - Next: continue checking commercial branch authorization and Workspace archive/read-only enforcement in remaining mutation services; then complete remaining platform/integration work before the consolidated test stage.
 
+
+
+## Integration Health — Data Exchange Import/Export queues — 2026-12-22
+
+- Extended `WorkspaceIntegrationHealthService::dashboard` with aggregate Data Exchange queue health, scoped only by the active Tenant and requested Workspace. It reads status/count aggregates from `data_imports` and `data_exports`; it does not fetch filenames, file paths, raw rows, payloads, customer details or financial document values.
+- Import status counts include the persisted statuses (for example uploaded, validating, validated, processing, completed, completed_errors, failed, expired and pruning). A separate stale-worker count covers validating/processing leases older than one hour.
+- Export status counts include queued, processing, completed, failed and expired. Stale queued counts only unclaimed rows (`processing_token IS NULL`) older than one hour; stale processing counts expired processing leases older than one hour, including older rows whose `processing_at` is null but `updated_at` proves the lease stale.
+- The one-hour health threshold matches the recovery commands: `integrations:recover-stuck-deliveries` recovers SMS, Webhook, Import and pending SMS delivery reports; `data-exchange:recover-stuck-exports` recovers queued/processing Export jobs. Both are declared every fifteen minutes in Laravel Scheduler. Live Scheduler/Worker execution remains unverified.
+- Updated `resources/js/pages/workspaces/integrations/health.tsx` with Import and Export status summaries, stale-processing/queued counters and separate recovery command/cadence declarations. The page caption now includes Data Exchange and explicitly says no file/row data is displayed.
+
+### Files and commits
+
+- Updated `app/Services/Integrations/WorkspaceIntegrationHealthService.php` — initial aggregate `64ae639a0a392662bf395ae682e0f906ffba19f7`; align lease threshold `6715270bab4e916972de8846510dd36d5f531b08`; capture correction `4ff7110d91a53c1c0ff64ae32ca4215ec71e4b71`; export recovery-condition alignment `ad0cc08a2edba67532462c962d25cc3c36a85469`.
+- Updated `resources/js/pages/workspaces/integrations/health.tsx` — initial Data Exchange panels `d34997284d1c2a8b03303eb873132f7dcc1e16d6`; recovery grid/cadence/status labels `8198e35cdf730d3930a08cb98c3e1f7d7b3a6630`; Data Exchange prop binding `74e1a24bc8440723c6da14226018a22126773bb0`; one-hour lease label correction `ada94b87fdbef797eff3086b26e5785143dfceea`.
+
+### Validation
+
+- Source review verified the recovery command's actual one-hour thresholds and the Scheduler declarations. The health queries now use matching one-hour conditions and Workspace/Tenant filters.
+- No automated integration-health tests, queue simulation, SQL execution, TypeScript check, browser test or runtime Scheduler/Worker check was run. Final tests must assert Tenant/Workspace isolation, all supported status counts, the exact one-hour boundary, processing rows without a processing_at timestamp, and absence of file/payload/Secret fields in the response.
+- Latest feature HEAD before this checkpoint update: `ada94b87fdbef797eff3086b26e5785143dfceea`.
+- Current observed `development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 192 ahead / 333 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
+- Next: continue platform control-plane and financial/commercial authorization audits. Preserve the instruction to run the consolidated tests only after implementation of all four domains is complete.
+
