@@ -139,6 +139,16 @@ class WorkspaceFinancialReportController extends Controller
                 fputcsv($stream, ['خلاصه', 'خالص', 'net', $row['currency'], $row['netTotal']], ',', '"', '');
             }
 
+            foreach ($report['chartAccounts'] as $row) {
+                fputcsv($stream, [
+                    'حساب دفترکل',
+                    $this->safeCsvText((string) $row['code'].' - '.$row['name']),
+                    $row['type'],
+                    $row['currency'],
+                    $row['total'],
+                ], ',', '"', '');
+            }
+
             foreach ($report['categories'] as $row) {
                 fputcsv($stream, [
                     'دسته‌بندی',
