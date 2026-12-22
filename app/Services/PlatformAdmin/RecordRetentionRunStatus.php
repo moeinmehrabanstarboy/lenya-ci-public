@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Services\\PlatformAdmin;
+namespace App\Services\PlatformAdmin;
 
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 final class RecordRetentionRunStatus
@@ -33,7 +33,7 @@ final class RecordRetentionRunStatus
                 ->first(['id']);
 
             if (! $run) {
-                throw new \\RuntimeException('Could not initialize platform retention status.');
+                throw new \RuntimeException('Could not initialize platform retention status.');
             }
 
             DB::table('platform_retention_status')
