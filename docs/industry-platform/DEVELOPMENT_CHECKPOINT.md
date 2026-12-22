@@ -2061,3 +2061,50 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Static source inspection confirms return quantity participates in update caps, report remaining quantities and transition overrun guards. Feature test source count remains 65. No tests were run.
 - No PHPUnit, Pint/static/frontend, MySQL, dependency/security, browser or WAMP validation was run; consolidated validation remains deferred to the final phase.
 - `development` observed at `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`. Both untouched. PR #174 remains Draft/open/unmerged; no integration, rebase or merge.
+
+
+## Distribution order-line fulfilment and receivable visibility — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`.
+- Source HEAD before this checkpoint append: \`024080f0e7fdb1c6d644d044b535bd7901d333f7\`.
+- Protected refs observed: \`development\` = \`86aa3762671f5a6b6a9c64f0f5db4cb92c188773\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was modified.
+- Branch comparison: 1,304 commits ahead / 2,554 behind \`development\`; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`. PR #174 remains open, Draft, targets \`development\`, and is not merged. No merge, rebase, cherry-pick or force update.
+
+### Per-order-line Delivery fulfilment
+
+- Added migration \`2026_12_21_120000_create_industry_delivery_stop_lines.php\` and table \`industry_delivery_stop_lines\`, with scoped foreign keys to the exact Branch, parent Delivery Stop, Sales Order and Sales Order Item, immutable ownership attribution, base-unit snapshot and four-decimal delivered quantity.
+- Added the \`update-delivery-lines\` route/controller/service path. It requires Distribution workflow management and \`store.view\`, revalidates the linked posted same-branch Sales order, requires all and only its product lines, and snapshots each line in the product's canonical stock/base unit. Quantities are exact decimals with revision and payload-bound idempotency.
+- Cumulative delivery allocation across active stops is capped by the posted Sales order line quantity minus canonical Sales returns. Sales return rows remain read-only to this workflow. Branch scoping is enforced in queries and in the composite database FK from \`(tenant, workspace, branch, stop)\` to the parent stop.
+- The generic aggregate \`quantity_delivered\` is derived from the line allocations and cannot be independently edited after line records exist. The UI shows current-stop quantity, other-stop quantities, canonical Sales-return quantity, remaining order quantity and the maximum available to this stop.
+- Transitions require actual current-stop delivered quantity; partial delivery must be positive but incomplete, full delivery requires all Sales order lines to be resolved by deliveries plus canonical Sales returns, and a failed stop cannot retain a positive line allocation.
+- This is a fulfilment record only: it does not post stock movements, Sales returns, cash, receivable payments or ledger entries. Store/Sales remains the sole owner of those domains.
+- Regression coverage authored:
+  - \`test_distribution_delivery_line_allocations_reconcile_posted_order_items_without_posting_stock_or_finance\`
+  - \`test_distribution_delivery_line_database_scope_matches_the_parent_stop_branch\`
+  - \`test_distribution_order_link_requires_store_view_permission_in_addition_to_workflow_management\`
+- Tests remain unexecuted; source fixtures/assertions cover same-order multiple stops, exact base-unit quantities, idempotent replay, return-aware caps, Store-only visibility, database branch isolation, final transitions and no inventory/return/ledger side effects.
+
+### Finance-gated collection summary
+
+- The Distribution page may show an order-wide, read-only collection summary from the canonical \`financial_receivables\` row: total, received, remaining, currency and financial status.
+- Visibility requires both \`store.view\` and \`finance.view\`, and the receivable plus posted Sales order warehouse must match the active branch. Store-only users can see Sales line details but receive no monetary/collection projection; workflow-only users receive neither Sales order data nor collection summary.
+- The UI labels this explicitly as **order-wide collection status**, not a payment assigned to the individual stop. Delivery quantity is never used to infer received money.
+- This does not implement a cash collection at a Delivery Stop. Actual collection allocation, receipt reference, reconciliation and cash-shift integration remain open until a supported contract is specified. No financial entry or payment record is created here.
+
+### Files changed in this increment
+
+- \`database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php\`
+- \`app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php\`
+- \`app/Http/Controllers/Workspaces/WorkspaceIndustryWorkflowController.php\`
+- \`routes/industry-workflows.php\`
+- \`resources/js/pages/workspaces/industry-workflows/index.tsx\`
+- \`tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php\`
+- \`docs/industry-platform/FEATURE-GAP-MATRIX.md\`
+- \`docs/industry-platform/IMPLEMENTATION-ROADMAP.md\`
+- \`docs/industry-platform/ACCEPTANCE-MATRIX.md\`
+
+### Validation and next step
+
+- No PHPUnit, Pint, static analysis, frontend build, migration execution/reapply, MySQL verification, dependency/security audit, browser or WAMP acceptance was run. Regression coverage is authored only; consolidated validation remains deferred until implementation closure.
+- Next: continue remaining safe Industry Pack handoffs/reporting and verify documented vendor gaps. Keep actual collection/payment settlement separate until payment allocation, receipt and shift contracts are defined. Then run consolidated exact-head tests and environment parity checks.
+- \`development\` and \`main\` remain untouched; PR #174 remains Draft/unmerged. No merge, rebase, cherry-pick or force update.
