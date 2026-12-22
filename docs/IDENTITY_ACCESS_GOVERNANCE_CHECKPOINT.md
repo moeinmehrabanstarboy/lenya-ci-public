@@ -169,3 +169,49 @@ Continue the source review of remaining queued identity/knowledge and direct-ser
 
 Continue auditing any remaining direct-service or background operations that can create Workspace-owned data after access revocation or Workspace lifecycle changes. Keep all work on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
 
+---
+
+## AI Workspace knowledge write-time identity revalidation — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Branch HEAD before this checkpoint update: `e5e5a968ad9353ae7ef598c767798af648c0e0c1`.
+- Latest observed `development`: `2b0d35ecc64d88bc6e27f3e59d649b425374b3d2`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Current comparison: branch 139 commits ahead / 55 behind `development`, merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No rebase, merge, cherry-pick, PR operation, or protected-branch write occurred.
+
+### Delivered
+
+- `AiWorkspaceAccess::assertCanView` now uses a consistent write-transaction lock order: Workspace → persisted User → active Tenant membership → active Workspace membership. It checks the live database state rather than trusting a possibly stale User model or pivot snapshot.
+- The Workspace row is locked in a transaction before checking account and membership rows, matching Workspace archive and lifecycle mutation lock ordering. `roleFor` also locks the membership row when called inside a transaction.
+- `KnowledgeSourceManager` now repeats `assertCanManage` inside the final write transaction for synchronous/queued ingestion, text replacement, title update, reprocessing, version promotion, version restoration, and revisioned deletion. The helper also confirms that the active Tenant and Workspace remain the exact scope used by the preflight.
+- The existing direct `delete` path already performed its `assertCanManage` inside the write transaction; it now benefits from the strengthened lock-based access guard.
+- Active personal and business Workspaces remain eligible for AI knowledge access and processing. Only missing or archived Workspaces are rejected; no unrequested business-only restriction was introduced.
+- Added `KnowledgeLifecycleTest::test_knowledge_write_access_rechecks_account_and_memberships_inside_transaction`, which verifies denial after an account is disabled, Tenant membership becomes inactive, or Workspace membership becomes inactive, even when an earlier preflight succeeded.
+- The test callback for the archive-during-parser race now explicitly matches the parser method argument types.
+
+### Files changed in this slice
+
+- `app/Ai/Knowledge/AiWorkspaceAccess.php`
+- `app/Ai/Knowledge/KnowledgeSourceManager.php`
+- `app/Ai/Knowledge/KnowledgeDocumentProcessor.php`
+- `tests/Feature/Ai/KnowledgeLifecycleTest.php`
+- `docs/security/identity-route-permission-matrix.md`
+- This checkpoint.
+
+### Validation status
+
+- The new authorization and lifecycle tests were added and source-reviewed only; they have not been executed.
+- No PHPUnit suites, SQLite/MySQL concurrency tests, migrations, PHP formatter, PHPStan, TypeScript, frontend contracts, production build, browser/accessibility checks, security scan or CI result is claimed as passing.
+- The source review confirms that the new AI access locks are acquired in the same Workspace-first order used by Workspace archive and that final source mutation transactions recheck the actor's scope before acquiring knowledge-source locks.
+
+### Remaining work
+
+1. Continue source review of any remaining direct-service and background operations that can create or mutate Workspace-owned data after account, membership, or Workspace lifecycle changes.
+2. At final local validation, generate `php artisan route:list` and reconcile the full registered route/middleware/controller/service inventory against the source-level matrix.
+3. Run targeted AI/identity regression tests, full PHPUnit, SQLite/MySQL concurrency, formatter/static analysis, frontend contracts, TypeScript/build, browser/accessibility and security checks; record actual outputs and remediate confirmed failures.
+
+### Next exact action
+
+Continue auditing the remaining direct-service write paths outside the AI Knowledge module. Keep all work on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
+
