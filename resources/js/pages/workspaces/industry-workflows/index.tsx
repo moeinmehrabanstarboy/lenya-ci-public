@@ -414,6 +414,11 @@ function ItemCard({
                                 این فقط موجودی دفتری است؛ درخواست قطعه هیچ رزرو یا مصرفی در Store ثبت نکرده است.
                             </p>
                         )}
+                        {item.recordType === 'material_lot' && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                اتصال صرفاً برای تطبیق کالا و مشاهده موجودی دفتری همین شعبه است؛ ثبت محموله هیچ دریافت یا حرکت موجودی در Store ایجاد نمی‌کند.
+                            </p>
+                        )}
                     </div>
                     <Badge variant={item.linkedProduct.status === 'active' ? 'secondary' : 'outline'}>
                         {item.linkedProduct.status === 'active' ? 'فعال در Store' : 'غیرفعال در Store'}

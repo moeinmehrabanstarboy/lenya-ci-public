@@ -517,3 +517,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - The generic report export intentionally excludes raw `supplier_code`; no supplier creation, quote, purchase, weighing, settlement, stock movement, payment, receivable or ledger entry is performed.
 - Added Feature regression source for case-insensitive supplier matching, customer-only/inactive party rejection, CSV projection privacy, field/detail redaction, hidden-link preservation and denied unlinking. Automated tests remain deferred to the final validation stage.
 - Trusted Industry Pack version advanced from `1.26.13` to `1.26.14`; settings schema count remains 22.
+
+
+## Delivered increment — Recycling Store product reference — 2026-12-22
+
+- Recycling `material_lot` can optionally reference an active canonical Store product by `store_sku` in the same tenant and Workspace. The material weight unit must exactly match the product's base unit; edits revalidate the invariant.
+- The existing shared page projection displays the product and branch-scoped book stock from warehouses in the selected branch only. The UI explicitly states that the association is read-only and does not create a Store receipt or stock movement.
+- The field, detail values, canonical product card and audit-field label are permission-gated by `operations.view`; workflow-only users retain hidden links on unrelated edits and cannot clear them. The generic report export excludes the raw SKU.
+- Regression source extends the Recycling supplier-link test with an active product, unit validation path, selected-branch stock balance despite a larger other-branch balance, CSV projection exclusion and restricted-role preservation/denied unlink. No Inventory movement or financial posting is added.
+- Trusted Industry Pack version advanced from `1.26.14` to `1.26.15`; tests remain deferred to the final validation stage.

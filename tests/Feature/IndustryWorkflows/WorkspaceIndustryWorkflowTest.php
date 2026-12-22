@@ -8803,6 +8803,66 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.recycling');
 
+        $productId = (int) DB::table('operations_products')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => null,
+            'sku' => 'RECYCLING-STORE-SKU-001',
+            'name' => 'کاغذ فشرده بازیافتی',
+            'type' => 'product',
+            'unit' => 'kg',
+            'unit_id' => null,
+            'track_inventory' => true,
+            'tracking_mode' => 'lot',
+            'requires_expiry_date' => false,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر بازیافت',
+            'code' => 'RECYCLINGSTOCK02',
+        ]);
+        $mainWarehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'code' => 'RECYCLING-MAIN-WH',
+            'name' => 'انبار اصلی بازیافت',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherWarehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $otherBranch->getKey(),
+            'code' => 'RECYCLING-OTHER-WH',
+            'name' => 'انبار شعبه دیگر بازیافت',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('operations_stock_balances')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $mainWarehouseId,
+                'product_id' => $productId,
+                'quantity' => '12.5000',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $otherWarehouseId,
+                'product_id' => $productId,
+                'quantity' => '90.0000',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
         $supplierId = (int) DB::table('operations_parties')->insertGetId([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -8840,6 +8900,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'source_reference' => 'RECYCLING-SOURCE-001',
                 'net_weight' => 125.5,
                 'weight_unit' => 'kg',
+                'store_sku' => 'RECYCLING-STORE-SKU-001',
                 'supplier_reference' => 'EXTERNAL-SUPPLIER-REF-001',
                 'supplier_code' => 'recycling-supplier-001',
             ],
@@ -8853,6 +8914,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $ownerDefinition = $service->definition($workspace, $branch, $owner);
         $this->assertArrayHasKey('supplier_code', $ownerDefinition['record_types']['material_lot']['fields']);
+        $this->assertArrayHasKey('store_sku', $ownerDefinition['record_types']['material_lot']['fields']);
 
         $ownerPage = $service->pageData($workspace, $branch, $owner);
         $ownerRow = collect($ownerPage['items'])->firstWhere('id', (int) $lot->getKey());
@@ -8863,9 +8925,54 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'status' => 'active',
         ], $ownerRow['linkedSupplier']);
 
+        $this->assertSame([
+            'id' => $productId,
+            'sku' => 'RECYCLING-STORE-SKU-001',
+            'name' => 'کاغذ فشرده بازیافتی',
+            'status' => 'active',
+            'unit' => 'kg',
+            'trackingMode' => 'lot',
+            'branchOnHand' => '12.5000',
+        ], $ownerRow['linkedProduct']);
+
         $export = $service->reportExportData($workspace, $branch, $owner);
         $selectedColumns = $export['query']->getQuery()->columns ?? [];
         $this->assertNotContains('details->supplier_code as detail_supplier_code', $selectedColumns);
+        $this->assertNotContains('details->store_sku as detail_store_sku', $selectedColumns);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'material_lot',
+                'title' => 'محموله با واحد ناسازگار',
+                'idempotency_key' => 'industry-workflow.recycling-store-unit-mismatch.0001',
+                'details' => [
+                    'material_group' => 'paper',
+                    'net_weight' => 3,
+                    'weight_unit' => 'ton',
+                    'store_sku' => 'RECYCLING-STORE-SKU-001',
+                ],
+            ]);
+            $this->fail('A linked Store product requires an exact material weight/base unit match.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.weight_unit', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'material_lot',
+                'title' => 'محموله با SKU نامعتبر',
+                'idempotency_key' => 'industry-workflow.recycling-store-unknown-sku.0001',
+                'details' => [
+                    'material_group' => 'paper',
+                    'net_weight' => 3,
+                    'weight_unit' => 'kg',
+                    'store_sku' => 'MISSING-RECYCLING-SKU',
+                ],
+            ]);
+            $this->fail('A recycling lot cannot link to an unknown Store SKU.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.store_sku', $exception->errors());
+        }
 
         DB::table('operations_parties')
             ->where('tenant_id', $tenant->getKey())
@@ -8931,19 +9038,22 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $restrictedDefinition = $service->definition($workspace, $branch, $owner);
         $this->assertArrayNotHasKey('supplier_code', $restrictedDefinition['record_types']['material_lot']['fields']);
+        $this->assertArrayNotHasKey('store_sku', $restrictedDefinition['record_types']['material_lot']['fields']);
 
         $restrictedPage = $service->pageData($workspace, $branch, $owner);
         $restrictedFormType = collect($restrictedPage['definition']['recordTypes'])->firstWhere('key', 'material_lot');
         $this->assertFalse(collect($restrictedFormType['fields'])->contains(
-            static fn (array $field): bool => $field['key'] === 'supplier_code',
+            static fn (array $field): bool => in_array($field['key'], ['supplier_code', 'store_sku'], true),
         ));
 
         $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $lot->getKey());
         $this->assertNotNull($restrictedRow);
         $this->assertNull($restrictedRow['linkedSupplier']);
+        $this->assertNull($restrictedRow['linkedProduct']);
         $this->assertArrayNotHasKey('supplier_code', $restrictedRow['editableDetails']);
+        $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
         $this->assertFalse(collect($restrictedRow['details'])->contains(
-            static fn (array $detail): bool => $detail['key'] === 'supplier_code',
+            static fn (array $detail): bool => in_array($detail['key'], ['supplier_code', 'store_sku'], true),
         ));
 
         $updated = $service->updateDetails(
@@ -8972,6 +9082,26 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         } catch (AuthorizationException) {
             $this->assertDatabaseHas('industry_workflow_items', [
                 'id' => $lot->getKey(),
+                'linked_supplier_party_id' => $supplierId,
+                'revision' => 2,
+            ]);
+        }
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $lot,
+                $owner,
+                ['store_sku' => ''],
+                2,
+                'industry-workflow.recycling-unlink-store-without-operations-view.0001',
+            );
+            $this->fail('Clearing a canonical Store product link requires operations.view.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $lot->getKey(),
+                'linked_product_id' => $productId,
                 'linked_supplier_party_id' => $supplierId,
                 'revision' => 2,
             ]);

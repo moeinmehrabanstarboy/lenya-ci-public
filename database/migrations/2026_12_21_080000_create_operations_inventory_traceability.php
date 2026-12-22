@@ -9,17 +9,28 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('operations_products', function (Blueprint $table): void {
-            $table->string('tracking_mode', 12)->default('none');
-            $table->boolean('requires_expiry_date')->default(false);
-        });
+        // MySQL DDL is not transactional. A failed prior attempt may have
+        // persisted one or both columns, so re-check before adding them.
+        $addTrackingMode = ! Schema::hasColumn('operations_products', 'tracking_mode');
+        $addRequiresExpiryDate = ! Schema::hasColumn('operations_products', 'requires_expiry_date');
 
-        Schema::table('operations_inventory_movements', function (Blueprint $table): void {
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'id'],
-                'ops_movements_scope_id_unique',
-            );
-        });
+        if ($addTrackingMode || $addRequiresExpiryDate) {
+            Schema::table('operations_products', function (Blueprint $table) use (
+                $addTrackingMode,
+                $addRequiresExpiryDate,
+            ): void {
+                if ($addTrackingMode) {
+                    $table->string('tracking_mode', 12)->default('none');
+                }
+                if ($addRequiresExpiryDate) {
+                    $table->boolean('requires_expiry_date')->default(false);
+                }
+            });
+        }
+
+        // The movement scope key is owned by
+        // 2026_12_06_130000_create_manufacturing_cost_ledger_links.php.
+        // Traceability reuses it for its composite FK; do not recreate it.
 
         Schema::create('operations_inventory_traceability_units', function (Blueprint $table): void {
             $table->id();
@@ -170,10 +181,6 @@ SQL);
 
         Schema::dropIfExists('operations_inventory_traceability_events');
         Schema::dropIfExists('operations_inventory_traceability_units');
-
-        Schema::table('operations_inventory_movements', function (Blueprint $table): void {
-            $table->dropUnique('ops_movements_scope_id_unique');
-        });
 
         Schema::table('operations_products', function (Blueprint $table): void {
             $table->dropColumn(['tracking_mode', 'requires_expiry_date']);

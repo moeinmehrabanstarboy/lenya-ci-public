@@ -86,7 +86,10 @@ final class WorkspaceIndustryWorkflowService
                 (int) $lockedWorkspace->getKey(),
             );
             if (! $canViewOperations && $definition['key'] === 'recycling') {
-                unset($definition['record_types']['material_lot']['fields']['supplier_code']);
+                unset(
+                    $definition['record_types']['material_lot']['fields']['store_sku'],
+                    $definition['record_types']['material_lot']['fields']['supplier_code'],
+                );
             }
 
             if (
@@ -128,7 +131,10 @@ final class WorkspaceIndustryWorkflowService
             );
         }
         if ($definition['key'] === 'recycling' && ! $canViewOperations) {
-            unset($definition['record_types']['material_lot']['fields']['supplier_code']);
+            unset(
+                $definition['record_types']['material_lot']['fields']['store_sku'],
+                $definition['record_types']['material_lot']['fields']['supplier_code'],
+            );
         }
         if ($definition['key'] === 'auto_service' && ! $canViewOperations) {
             unset($definition['record_types']['part_request']['fields']['store_sku']);
@@ -3631,6 +3637,7 @@ final class WorkspaceIndustryWorkflowService
         $skuField = match (true) {
             $domain === 'food_retail' && in_array($recordType, ['food_lot', 'food_batch'], true) => 'store_sku',
             $domain === 'auto_service' && $recordType === 'part_request' => 'store_sku',
+            $domain === 'recycling' && $recordType === 'material_lot' => 'store_sku',
             default => null,
         };
 
@@ -3664,6 +3671,16 @@ final class WorkspaceIndustryWorkflowService
                 ) {
                     throw ValidationException::withMessages([
                         'details.unit' => 'واحد درخواست قطعه باید با واحد پایه کالای متصل در Store یکسان بماند.',
+                    ]);
+                }
+
+                if (
+                    $domain === 'recycling'
+                    && $recordType === 'material_lot'
+                    && Str::lower(trim((string) $existingProduct->unit)) !== Str::lower(trim((string) ($details['weight_unit'] ?? '')))
+                ) {
+                    throw ValidationException::withMessages([
+                        'details.weight_unit' => 'واحد وزن محموله باید با واحد پایه کالای متصل در Store یکسان باشد.',
                     ]);
                 }
 
@@ -3713,6 +3730,16 @@ final class WorkspaceIndustryWorkflowService
         ) {
             throw ValidationException::withMessages([
                 'details.unit' => 'واحد درخواست قطعه باید با واحد پایه کالای انتخاب‌شده در Store یکسان باشد.',
+            ]);
+        }
+
+        if (
+            $domain === 'recycling'
+            && $recordType === 'material_lot'
+            && Str::lower(trim((string) $product->unit)) !== Str::lower(trim((string) ($details['weight_unit'] ?? '')))
+        ) {
+            throw ValidationException::withMessages([
+                'details.weight_unit' => 'واحد وزن محموله باید با واحد پایه کالای انتخاب‌شده در Store یکسان باشد.',
             ]);
         }
 
