@@ -133,16 +133,27 @@ final class DataImportService
         }
     }
 
-    private function filteredResourceCatalog(Tenant $tenant, Workspace $workspace, User $actor): array
+    private function roleFor(Tenant $tenant, Workspace $workspace, User $actor, bool $lock = false): ?string
     {
-        $role = DB::table('workspace_user')
+        $query = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->value('role');
+            ->where('status', 'active');
 
-        if (! is_string($role) || $role === '') {
+        if ($lock && DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        $role = $query->value('role');
+
+        return is_string($role) && $role !== '' ? $role : null;
+    }
+
+    private function filteredResourceCatalog(Tenant $tenant, Workspace $workspace, User $actor): array
+    {
+        $role = $this->roleFor($tenant, $workspace, $actor);
+        if ($role === null) {
             return [];
         }
 
@@ -155,6 +166,28 @@ final class DataImportService
             ),
             ARRAY_FILTER_USE_BOTH,
         );
+    }
+
+    /** @return list<string> */
+    private function unavailableAdapterKeys(Tenant $tenant, Workspace $workspace, User $actor): array
+    {
+        $role = $this->roleFor($tenant, $workspace, $actor);
+        if ($role === null) {
+            return array_keys($this->adapters->catalog());
+        }
+
+        $unavailable = [];
+        foreach ($this->adapters->catalog() as $key => $resource) {
+            if (! $this->canUseAdapter(
+                $this->adapters->get($key),
+                $role,
+                (int) $workspace->getKey(),
+            )) {
+                $unavailable[] = $key;
+            }
+        }
+
+        return $unavailable;
     }
 
     private function audit(int $tenantId, int $workspaceId, ?int $actorId, string $event, int $subjectId, array $metadata = []): void
@@ -381,8 +414,9 @@ final class DataImportService
             ->value('role');
 
         $importsQuery = $scope(DB::table('data_imports'));
-        if (! $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey())) {
-            $importsQuery->whereNotIn('resource_key', ['financial_categories', 'financial_budgets']);
+        $unavailableImportKeys = $this->unavailableAdapterKeys($tenant, $workspace, $actor);
+        if ($unavailableImportKeys !== []) {
+            $importsQuery->whereNotIn('resource_key', $unavailableImportKeys);
         }
 
         return [
@@ -499,6 +533,7 @@ final class DataImportService
 
                 app(EntitlementService::class)
                     ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+                $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
 
                 $existing = DB::table('data_imports')
                     ->where('tenant_id', $tenant->getKey())
@@ -833,6 +868,13 @@ final class DataImportService
                     'import' => 'وضعیت Import تغییر کرده است؛ صفحه را تازه‌سازی کنید.',
                 ]);
             }
+
+            $this->assertAdapterPermission(
+                $this->adapters->get((string) $lockedImport->resource_key),
+                $tenant,
+                $workspace,
+                $actor,
+            );
 
             $updated = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
@@ -1192,6 +1234,13 @@ final class DataImportService
             if (! $locked || $locked->status !== 'validated' || (int) $locked->rows_valid < 1) {
                 throw ValidationException::withMessages(['import' => 'این Import قبلاً تأیید شده یا آماده پردازش نیست.']);
             }
+
+            $this->assertAdapterPermission(
+                $this->adapters->get((string) $locked->resource_key),
+                $tenant,
+                $workspace,
+                $actor,
+            );
 
             DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
