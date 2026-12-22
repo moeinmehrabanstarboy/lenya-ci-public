@@ -37,7 +37,11 @@ SubscriptionEvent update/delete and deletion of a subscription with event histor
 
 ## Refunds and reconciliation
 
-Vandar refund requests move to `refund_pending` and are not automatically resent after an ambiguous response. Confirm final provider status in the Vandar merchant panel before any manual retry. Automated refund reconciliation must wait until the merchant's current official contract confirms the corresponding lookup endpoint and response schema.
+Vandar refund requests move to `refund_pending` and are not automatically resent after an ambiguous response. The integration supplies the optional Vandar `notify_url` and a high-entropy per-refund `payment_number`; the provider's documented refund callback is form-data and is sent after the refund status is determined. See the [Vandar refund API contract](https://vandarpay.github.io/docs/refund/).
+
+The callback is not treated as a cryptographically signed webhook: the documented refund contract does not describe a signature header. Lenya instead treats it as a correlated provider notification and requires the opaque payment number, exact refund `gateway_transaction_id`, and exact amount to match the previously stored request item. Callback processing is idempotent and each confirmed item is recorded in append-only `payment_events`. A Payment becomes `refunded` only when every submitted refund item is `DONE` and the confirmed sum exactly equals the original captured amount. A failed item or a fully resolved total mismatch becomes `refund_failed` with a manual-review marker; no automatic resubmission is attempted.
+
+The callback route is `POST /payments/vandar/refund/notify`, rate-limited and exempted from browser CSRF middleware for the server-to-server provider callback. Its public HTTPS origin is derived from `APP_URL`; production rejects non-HTTPS callback URLs. Configure `APP_URL` as the publicly reachable HTTPS application origin before enabling Vandar refunds.
 
 Run `payments:vandar-reconcile` to reconcile pending or ambiguous Vandar withdrawals. Configure the Laravel scheduler in the deployment environment.
 
