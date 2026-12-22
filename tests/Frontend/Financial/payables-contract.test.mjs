@@ -89,14 +89,8 @@ void test('receivable and payable statuses and payment feedback use all supporte
     );
     const locale = read('resources/js/lib/locale.ts');
 
-    assert.doesNotMatch(
-        receivables,
-        /const labels: Record<string, string>/,
-    );
-    assert.doesNotMatch(
-        payables,
-        /const statusLabel: Record<string, string>/,
-    );
+    assert.doesNotMatch(receivables, /const labels: Record<string, string>/);
+    assert.doesNotMatch(payables, /const statusLabel: Record<string, string>/);
     assert.match(receivables, /financialPayment\.receivable\.status\./);
     assert.match(receivables, /financialPayment\.receivable\.received/);
     assert.match(receivables, /financialPayment\.receivable\.receiveFailed/);
@@ -153,4 +147,3 @@ void test('receivable and payable statuses and payment feedback use all supporte
         }
     }
 });
-
