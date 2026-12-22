@@ -455,6 +455,7 @@ final class IndustryWorkflowCatalog
                             'agreed_rate' => ['label' => 'نرخ توافقی واحد', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'numeric', 'min:0', 'max:100000000000']],
                             'weigh_ticket_reference' => ['label' => 'شماره قبض باسکول', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'supplier_reference' => ['label' => 'شناسه تأمین‌کننده مجاز', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
+                            'supplier_code' => ['label' => 'کد تأمین‌کننده در Operations', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'settlement_reference' => ['label' => 'مرجع تسویه ثبت‌شده بیرونی', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:120']],
                             'settled_on' => ['label' => 'تاریخ ثبت تسویه بیرونی', 'type' => 'date', 'required' => false, 'rules' => ['nullable', 'date']],
                         ],

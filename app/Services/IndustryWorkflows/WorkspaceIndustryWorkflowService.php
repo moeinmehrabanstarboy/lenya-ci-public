@@ -80,13 +80,18 @@ final class WorkspaceIndustryWorkflowService
                 unset($definition['record_types']['delivery_run']['fields']['order_references']);
             }
 
+            $canViewOperations = $this->permissions->allows(
+                $role,
+                'operations.view',
+                (int) $lockedWorkspace->getKey(),
+            );
+            if (! $canViewOperations && $definition['key'] === 'recycling') {
+                unset($definition['record_types']['material_lot']['fields']['supplier_code']);
+            }
+
             if (
                 $definition['key'] === 'auto_service'
-                && ! $this->permissions->allows(
-                    $role,
-                    'operations.view',
-                    (int) $lockedWorkspace->getKey(),
-                )
+                && ! $canViewOperations
             ) {
                 unset($definition['record_types']['part_request']['fields']['store_sku']);
             }
@@ -121,6 +126,9 @@ final class WorkspaceIndustryWorkflowService
                 $definition['record_types']['food_lot']['fields']['supplier_code'],
                 $definition['record_types']['food_batch']['fields']['store_sku'],
             );
+        }
+        if ($definition['key'] === 'recycling' && ! $canViewOperations) {
+            unset($definition['record_types']['material_lot']['fields']['supplier_code']);
         }
         if ($definition['key'] === 'auto_service' && ! $canViewOperations) {
             unset($definition['record_types']['part_request']['fields']['store_sku']);
@@ -2329,7 +2337,7 @@ final class WorkspaceIndustryWorkflowService
                 $recordType,
                 $details,
             );
-            $linkedSupplierPartyId = $this->resolveLinkedFoodSupplierPartyId(
+            $linkedSupplierPartyId = $this->resolveLinkedSupplierPartyId(
                 $tenant,
                 $lockedWorkspace,
                 $actor,
@@ -2584,7 +2592,7 @@ final class WorkspaceIndustryWorkflowService
                 $normalizedDetails,
                 $lockedItem->linked_product_id === null ? null : (int) $lockedItem->linked_product_id,
             );
-            $linkedSupplierPartyId = $this->resolveLinkedFoodSupplierPartyId(
+            $linkedSupplierPartyId = $this->resolveLinkedSupplierPartyId(
                 $tenant,
                 $lockedWorkspace,
                 $actor,
@@ -3712,10 +3720,11 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /**
-     * Resolve an optional Food Retail supplier to an active canonical Operations
-     * party. Supplier metadata remains hidden without operations.view.
+     * Resolve an optional specialist supplier to an active canonical Operations
+     * party. Food Retail lots and Recycling material lots support this link.
+     * Supplier metadata remains hidden without operations.view.
      */
-    private function resolveLinkedFoodSupplierPartyId(
+    private function resolveLinkedSupplierPartyId(
         Tenant $tenant,
         Workspace $workspace,
         User $actor,
@@ -3724,7 +3733,10 @@ final class WorkspaceIndustryWorkflowService
         array $details,
         ?int $existingLinkedSupplierPartyId = null,
     ): ?int {
-        if ($domain !== 'food_retail' || $recordType !== 'food_lot') {
+        $supportsSupplierLink = ($domain === 'food_retail' && $recordType === 'food_lot')
+            || ($domain === 'recycling' && $recordType === 'material_lot');
+
+        if (! $supportsSupplierLink) {
             return null;
         }
 

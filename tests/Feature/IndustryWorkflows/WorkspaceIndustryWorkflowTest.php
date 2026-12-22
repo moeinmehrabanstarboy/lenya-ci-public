@@ -8799,6 +8799,185 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_recycling_material_lot_links_to_active_operations_supplier_and_redacts_it_without_operations_view(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.recycling');
+
+        $supplierId = (int) DB::table('operations_parties')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'RECYCLING-SUPPLIER-001',
+            'name' => 'تأمین‌کننده مواد قابل‌بازیافت',
+            'type' => 'supplier',
+            'phone' => null,
+            'email' => null,
+            'status' => 'active',
+            'revision' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('operations_parties')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'RECYCLING-CUSTOMER-001',
+            'name' => 'طرف تجاری غیرتأمین‌کننده',
+            'type' => 'customer',
+            'phone' => null,
+            'email' => null,
+            'status' => 'active',
+            'revision' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $lot = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'material_lot',
+            'title' => 'محموله کاغذ بازیافتی',
+            'idempotency_key' => 'industry-workflow.recycling-supplier-link.0001',
+            'details' => [
+                'material_group' => 'paper',
+                'source_reference' => 'RECYCLING-SOURCE-001',
+                'net_weight' => 125.5,
+                'weight_unit' => 'kg',
+                'supplier_reference' => 'EXTERNAL-SUPPLIER-REF-001',
+                'supplier_code' => 'recycling-supplier-001',
+            ],
+        ]);
+
+        $this->assertSame($supplierId, (int) $lot->linked_supplier_party_id);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $lot->getKey(),
+            'linked_supplier_party_id' => $supplierId,
+        ]);
+
+        $ownerDefinition = $service->definition($workspace, $branch, $owner);
+        $this->assertArrayHasKey('supplier_code', $ownerDefinition['record_types']['material_lot']['fields']);
+
+        $ownerPage = $service->pageData($workspace, $branch, $owner);
+        $ownerRow = collect($ownerPage['items'])->firstWhere('id', (int) $lot->getKey());
+        $this->assertSame([
+            'id' => $supplierId,
+            'code' => 'RECYCLING-SUPPLIER-001',
+            'name' => 'تأمین‌کننده مواد قابل‌بازیافت',
+            'status' => 'active',
+        ], $ownerRow['linkedSupplier']);
+
+        $export = $service->reportExportData($workspace, $branch, $owner);
+        $selectedColumns = $export['query']->getQuery()->columns ?? [];
+        $this->assertNotContains('details->supplier_code as detail_supplier_code', $selectedColumns);
+
+        DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $supplierId)
+            ->update(['status' => 'inactive']);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'material_lot',
+                'title' => 'محموله با تأمین‌کننده غیرفعال',
+                'idempotency_key' => 'industry-workflow.recycling-inactive-supplier.0001',
+                'details' => [
+                    'material_group' => 'paper',
+                    'net_weight' => 5,
+                    'weight_unit' => 'kg',
+                    'supplier_code' => 'RECYCLING-SUPPLIER-001',
+                ],
+            ]);
+            $this->fail('A new recycling lot cannot link to an inactive Operations supplier.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.supplier_code', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'material_lot',
+                'title' => 'محموله با طرف تجاری نامعتبر',
+                'idempotency_key' => 'industry-workflow.recycling-customer-as-supplier.0001',
+                'details' => [
+                    'material_group' => 'paper',
+                    'net_weight' => 5,
+                    'weight_unit' => 'kg',
+                    'supplier_code' => 'RECYCLING-CUSTOMER-001',
+                ],
+            ]);
+            $this->fail('A customer-only Operations party cannot be linked as a recycling supplier.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.supplier_code', $exception->errors());
+        }
+
+        $roleKey = 'recycling.workflow.without.operations.view';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مدیر گردش‌کار بازیافت بدون مشاهده عملیات',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'industry_workflows.view',
+                'industry_workflows.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $roleKey, 'updated_at' => now()]);
+
+        $restrictedDefinition = $service->definition($workspace, $branch, $owner);
+        $this->assertArrayNotHasKey('supplier_code', $restrictedDefinition['record_types']['material_lot']['fields']);
+
+        $restrictedPage = $service->pageData($workspace, $branch, $owner);
+        $restrictedFormType = collect($restrictedPage['definition']['recordTypes'])->firstWhere('key', 'material_lot');
+        $this->assertFalse(collect($restrictedFormType['fields'])->contains(
+            static fn (array $field): bool => $field['key'] === 'supplier_code',
+        ));
+
+        $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $lot->getKey());
+        $this->assertNotNull($restrictedRow);
+        $this->assertNull($restrictedRow['linkedSupplier']);
+        $this->assertArrayNotHasKey('supplier_code', $restrictedRow['editableDetails']);
+        $this->assertFalse(collect($restrictedRow['details'])->contains(
+            static fn (array $detail): bool => $detail['key'] === 'supplier_code',
+        ));
+
+        $updated = $service->updateDetails(
+            $workspace,
+            $branch,
+            $lot,
+            $owner,
+            ['supplier_reference' => 'EXTERNAL-SUPPLIER-REF-UPDATED'],
+            1,
+            'industry-workflow.recycling-preserve-hidden-supplier.0001',
+        );
+        $this->assertSame(2, (int) $updated->revision);
+        $this->assertSame($supplierId, (int) $updated->linked_supplier_party_id);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $lot,
+                $owner,
+                ['supplier_code' => ''],
+                2,
+                'industry-workflow.recycling-unlink-without-operations-view.0001',
+            );
+            $this->fail('Clearing a canonical Operations supplier link requires operations.view.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $lot->getKey(),
+                'linked_supplier_party_id' => $supplierId,
+                'revision' => 2,
+            ]);
+        }
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();

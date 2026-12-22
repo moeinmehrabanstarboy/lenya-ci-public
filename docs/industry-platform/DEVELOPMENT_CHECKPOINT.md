@@ -2413,3 +2413,16 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Latest comparison: **1,549 ahead / 2,691 behind** `development`, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. `development` observed at `dfc7c38a6d0f32ad0e981514fd74ef14851af5c2`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified by this work.
 - PR #174 remains open, Draft and unmerged. No merge, rebase, cherry-pick, force update or integration.
 - Next: continue source-backed, policy-independent Industry Pack work; leave comprehensive tests for the final stage and keep the unrelated AI PHPUnit termination visible as an unresolved blocker.
+
+
+## Industry Pack — Recycling canonical Operations supplier identity — 2026-12-22
+
+- Work is isolated to `feature/lenya-industry-pack-platform`; verified parent HEAD before this checkpointed update: `9a44d9b09622969c5511e2f467158e59e5cc5f78`.
+- Added optional `supplier_code` to `industrial.recycling` / `material_lot` and resolve it case-insensitively to an active canonical Operations supplier/both party in the same tenant and Workspace. The existing `supplier_reference` remains independent.
+- Supplier field schema and linked party metadata are hidden without `operations.view`. Unrelated workflow edits preserve an existing hidden relationship; attempting to replace or clear it without permission is denied. Event audit records field names only.
+- The export allowlist continues to exclude the raw supplier code. This is reference-only: no supplier creation, PO, quote, weigh ticket, settlement, stock, cash, payable or ledger posting is made.
+- Added one Feature regression method covering canonical match, invalid/inactive party rejection, restricted field/detail/link redaction, unrelated edit preservation, denied unlink, and export projection. Authored source inventory is now **74 Industry Workflow Feature methods**, **19 Workflow Catalog Unit attributes**, and **37 Industry Pack Registry Unit attributes**; no test command has been run manually.
+- Trusted Industry Pack version advanced from `1.26.13` to `1.26.14`; settings schema count remains 22.
+- The preceding exact-head GitHub Actions run `50958421247` on SHA `9a44d9b09622969c5511e2f467158e59e5cc5f78` completed with failure in the `quality` job at the full SQLite PHPUnit step; later MySQL rollback/reapply, static, frontend contract and build steps were skipped. This is an observed CI failure, not a feature test result. Manual tests/quality checks remain deferred to the final consolidated phase.
+- At the last GitHub ref check, `development` was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0` and `main` was `0339f608ea3055254128e7008210a1311838a14d`; neither was modified. The feature branch remains intentionally divergent from `development` (1,555 ahead / 2,705 behind, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`). PR #174 remains Draft/open/unmerged. No rebase, merge, cherry-pick or force update was performed.
+- Next development areas remain source-backed non-hazardous recycling weighing/settlement reconciliation and approved inventory/report handoffs, followed by remaining specialist vertical gaps. Continue to defer the consolidated test run until implementation is ready.

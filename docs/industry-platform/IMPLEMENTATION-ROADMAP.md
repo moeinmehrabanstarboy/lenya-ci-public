@@ -507,3 +507,13 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Structured part-request quantity now enforces positive values, max 1,000,000 and at most four decimal places, matching the canonical Store stock scale. Linked SKUs still require exact canonical product base units.
 - Regression source covers cancellation vs active request, the independent odometer gate, valid 2.1250 quantity preservation and rejection of 1.00001 precision. No tests were executed.
 - Trusted Industry Pack version advanced from `1.26.12` to `1.26.13`.
+
+
+## Delivered increment — Recycling canonical Operations supplier identity — 2026-12-22
+
+- `industrial.recycling` `material_lot` now supports an optional `supplier_code` that resolves case-insensitively to an active canonical `operations_parties` supplier/both record in the exact tenant and Workspace.
+- The canonical link is persisted through the existing composite tenant/Workspace foreign key. The existing `supplier_reference` remains a separate reference field and is not repurposed.
+- The form schema, detail projection and linked supplier metadata are hidden without `operations.view`. Workflow-only users can continue unrelated edits without losing a hidden link; replacing or clearing it requires Operations visibility. Event history stores field names, never submitted values.
+- The generic report export intentionally excludes raw `supplier_code`; no supplier creation, quote, purchase, weighing, settlement, stock movement, payment, receivable or ledger entry is performed.
+- Added Feature regression source for case-insensitive supplier matching, customer-only/inactive party rejection, CSV projection privacy, field/detail redaction, hidden-link preservation and denied unlinking. Automated tests remain deferred to the final validation stage.
+- Trusted Industry Pack version advanced from `1.26.13` to `1.26.14`; settings schema count remains 22.
