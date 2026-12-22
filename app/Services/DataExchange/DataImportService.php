@@ -55,31 +55,47 @@ final class DataImportService
     private function context(int $workspaceId, User $actor, bool $write = true): array
     {
         $tenant = $this->currentTenant->require();
-        $workspace = Workspace::query()
+        $shouldLock = $write && DB::transactionLevel() > 0;
+
+        $accountQuery = DB::table('users')->where('id', $actor->getKey());
+        if ($shouldLock) {
+            $accountQuery->lockForUpdate();
+        }
+        $account = $accountQuery->first(['disabled_at']);
+        $accountIsEnabled = $account !== null && $account->disabled_at === null;
+
+        $tenantMembershipQuery = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
-            ->whereKey($workspaceId)
-            ->firstOrFail();
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $tenantMembershipQuery->lockForUpdate();
+        }
+        $tenantMember = $accountIsEnabled && $tenantMembershipQuery->first(['user_id']) !== null;
+
+        if (! $tenantMember) {
+            throw new AuthorizationException('حساب فعال و عضویت فعال در Tenant و Workspace لازم است.');
+        }
+
+        $workspaceQuery = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId);
+        if ($shouldLock) {
+            $workspaceQuery->lockForUpdate();
+        }
+        $workspace = $workspaceQuery->firstOrFail();
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
-        $tenantMember = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists()
-            && DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->exists();
-
-        $membership = $tenantMember
-            ? DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->first()
-            : null;
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first(['role']);
 
         if (! $membership) {
             throw new AuthorizationException('عضویت فعال در این فضای کاری لازم است.');
@@ -96,6 +112,7 @@ final class DataImportService
             (int) $workspace->getKey(),
             (int) $actor->getKey(),
             $role,
+            $write,
         );
 
         return [$tenant, $workspace];
@@ -103,16 +120,51 @@ final class DataImportService
 
     private function audit(int $tenantId, int $workspaceId, ?int $actorId, string $event, int $subjectId, array $metadata = []): void
     {
-        AuditEvent::query()->create([
-            'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'actor_user_id' => $actorId,
-            'event_key' => $event,
-            'subject_type' => 'data_import',
-            'subject_id' => $subjectId,
-            'metadata' => $metadata,
-            'occurred_at' => now(),
-        ]);
+        $write = function () use ($tenantId, $workspaceId, $actorId, $event, $subjectId, $metadata): void {
+            if ($actorId !== null) {
+                $account = DB::table('users')
+                    ->where('id', $actorId)
+                    ->lockForUpdate()
+                    ->first(['disabled_at']);
+                $tenantMembership = DB::table('tenant_user')
+                    ->where('tenant_id', $tenantId)
+                    ->where('user_id', $actorId)
+                    ->lockForUpdate()
+                    ->first(['status']);
+                $workspaceMembership = DB::table('workspace_user')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('user_id', $actorId)
+                    ->lockForUpdate()
+                    ->first(['status']);
+                $tenantMembershipIsActive = $tenantMembership?->status === 'active';
+                $workspaceMembershipIsActive = $workspaceMembership?->status === 'active';
+
+                if ($account === null || $account->disabled_at !== null
+                    || ! $tenantMembershipIsActive || ! $workspaceMembershipIsActive) {
+                    throw new AuthorizationException('An enabled active Tenant and Workspace member is required for Import audit attribution.');
+                }
+            }
+
+            AuditEvent::query()->create([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'actor_user_id' => $actorId,
+                'event_key' => $event,
+                'subject_type' => 'data_import',
+                'subject_id' => $subjectId,
+                'metadata' => $metadata,
+                'occurred_at' => now(),
+            ]);
+        };
+
+        if (DB::transactionLevel() > 0) {
+            $write();
+
+            return;
+        }
+
+        DB::transaction($write, 3);
     }
 
     public function resourceCatalog(): array
@@ -427,6 +479,8 @@ final class DataImportService
                 if (! $workspaceLock) {
                     throw new AuthorizationException('فضای کاری برای بارگذاری Import دیگر معتبر نیست.');
                 }
+
+                $this->assertImportActorCanContinue($tenant, $workspace, $actor);
 
                 app(EntitlementService::class)
                     ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
@@ -744,7 +798,9 @@ final class DataImportService
             throw ValidationException::withMessages(['duplicate_policy' => 'سیاست داده تکراری معتبر نیست.']);
         }
 
-        DB::transaction(function () use ($tenant, $workspace, $importId, $mapping, $duplicatePolicy): void {
+        DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $mapping, $duplicatePolicy): void {
+            $this->assertImportActorCanContinue($tenant, $workspace, $actor);
+
             app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
@@ -887,11 +943,14 @@ final class DataImportService
     private function storePreparedRows(
         object $tenant,
         Workspace $workspace,
+        User $actor,
         int $importId,
         string $processingToken,
         array $batch,
     ): bool {
-        return DB::transaction(function () use ($tenant, $workspace, $importId, $processingToken, $batch): bool {
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $processingToken, $batch): bool {
+            $this->assertImportActorCanContinue($tenant, $workspace, $actor);
+
             $lockedImport = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -996,7 +1055,7 @@ final class DataImportService
                 ];
 
                 if (count($batch) >= 500) {
-                    if (! $this->storePreparedRows($tenant, $workspace, $importId, $processingToken, $batch)) {
+                    if (! $this->storePreparedRows($tenant, $workspace, $actor, $importId, $processingToken, $batch)) {
                         return;
                     }
 
@@ -1004,11 +1063,13 @@ final class DataImportService
                 }
             }
 
-            if ($batch !== [] && ! $this->storePreparedRows($tenant, $workspace, $importId, $processingToken, $batch)) {
+            if ($batch !== [] && ! $this->storePreparedRows($tenant, $workspace, $actor, $importId, $processingToken, $batch)) {
                 return;
             }
 
             $completed = DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $processingToken, $total, $valid, $rejected): bool {
+                $this->assertImportActorCanContinue($tenant, $workspace, $actor);
+
                 $lockedImport = DB::table('data_imports')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -1094,6 +1155,8 @@ final class DataImportService
         }
 
         DB::transaction(function () use ($importId, $tenant, $workspace, $actor): void {
+            $this->assertImportActorCanContinue($tenant, $workspace, $actor);
+
             app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
@@ -1157,6 +1220,8 @@ final class DataImportService
                 ->chunkById(250, function ($rows) use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $processingToken, &$leaseLost): bool {
                     foreach ($rows as $item) {
                         $owned = DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $item, $processingToken): bool {
+                            $this->assertImportActorCanContinue($tenant, $workspace, $actor);
+
                             app(EntitlementService::class)
                                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
@@ -1538,4 +1603,59 @@ final class DataImportService
             $this->currentTenant->set(null);
         }
     }
+
+    private function assertImportActorCanContinue(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+    ): void {
+        $account = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->lockForUpdate()
+            ->first(['disabled_at']);
+
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->lockForUpdate()
+            ->first(['status']);
+
+        $workspaceMembership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->lockForUpdate()
+            ->first(['status', 'role']);
+
+        $workspaceState = DB::table('workspaces')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('id', $workspace->getKey())
+            ->lockForUpdate()
+            ->first(['archived_at']);
+
+        $tenantMembershipIsActive = $tenantMembership?->status === 'active';
+        $workspaceIsAvailable = $workspaceState !== null && $workspaceState->archived_at === null;
+
+        if (
+            $account === null
+            || $account->disabled_at !== null
+            || ! $tenantMembershipIsActive
+            || ! $workspaceMembership
+            || $workspaceMembership->status !== 'active'
+            || ! $workspaceIsAvailable
+        ) {
+            throw new AuthorizationException('The Import actor must remain an enabled active Tenant and Workspace member throughout processing.');
+        }
+
+        $role = (string) $workspaceMembership->role;
+        $this->permissions->assert($role, 'operations.manage', (int) $workspace->getKey());
+        $this->workspaceWideAccess->assert(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $actor->getKey(),
+            $role,
+            true,
+        );
+    }
+
 }
