@@ -376,44 +376,52 @@ export default function DataExchangeIndex({
                                     </select>
                                 </label>
                             )}
-                            <label className="grid gap-1 text-sm">
-                                <span>از تاریخ</span>
-                                <PersianDateInput
-                                    type="date"
-                                    placeholder="۱۴۰۵/۰۱/۰۱"
-                                    value={exportForm.data.from}
-                                    onChange={(e) =>
-                                        exportForm.setData(
-                                            'from',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </label>
-                            <label className="grid gap-1 text-sm">
-                                <span>تا تاریخ</span>
-                                <PersianDateInput
-                                    type="date"
-                                    placeholder="۱۴۰۵/۰۱/۰۱"
-                                    value={exportForm.data.to}
-                                    onChange={(e) =>
-                                        exportForm.setData('to', e.target.value)
-                                    }
-                                />
-                            </label>
-                            <label className="grid gap-1 text-sm">
-                                <span>وضعیت</span>
-                                <Input
-                                    value={exportForm.data.status}
-                                    onChange={(e) =>
-                                        exportForm.setData(
-                                            'status',
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="مثلاً posted یا active"
-                                />
-                            </label>
+                            {!['financial_categories', 'cost_centers'].includes(exportForm.data.resource_key) ? (
+                                <>
+                                <label className="grid gap-1 text-sm">
+                                    <span>از تاریخ</span>
+                                    <PersianDateInput
+                                        type="date"
+                                        placeholder="۱۴۰۵/۰۱/۰۱"
+                                        value={exportForm.data.from}
+                                        onChange={(e) =>
+                                            exportForm.setData(
+                                                'from',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="grid gap-1 text-sm">
+                                    <span>تا تاریخ</span>
+                                    <PersianDateInput
+                                        type="date"
+                                        placeholder="۱۴۰۵/۰۱/۰۱"
+                                        value={exportForm.data.to}
+                                        onChange={(e) =>
+                                            exportForm.setData('to', e.target.value)
+                                        }
+                                    />
+                                </label>
+    
+                                </>
+                            ) : null}
+                            {!['financial_categories', 'cost_centers', 'financial_budgets', 'financial_exchange_rates'].includes(exportForm.data.resource_key) ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>وضعیت</span>
+                                    <Input
+                                        value={exportForm.data.status}
+                                        onChange={(e) =>
+                                            exportForm.setData(
+                                                'status',
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder="مثلاً posted یا active"
+                                    />
+                                </label>
+    
+                            ) : null}
                             {exportForm.data.resource_key === 'financial_categories' ? (
                                 <label className="grid gap-1 text-sm">
                                     <span>نوع دسته مالی</span>
