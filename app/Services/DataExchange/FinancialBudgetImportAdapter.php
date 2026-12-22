@@ -285,7 +285,7 @@ final class FinancialBudgetImportAdapter implements ImportAdapter
         ?int $branchId,
         string $start,
         string $end,
-    ): \Illuminate\Database\Query\Builder {
+    ): \Illuminate\Database\Eloquent\Builder {
         $query = FinancialBudget::query()
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
