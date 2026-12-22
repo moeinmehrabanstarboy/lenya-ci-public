@@ -1451,6 +1451,69 @@ class ProcurementPolicyTest extends TestCase
             ->where('id', $quoteId)
             ->update(['valid_until' => now()->addDays(14)->toDateString()]);
 
+        // Supplier status and commercial terms are checked again at award,
+        // not trusted solely from the earlier quote-submission validation.
+        DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $supplierId)
+            ->update(['status' => 'inactive']);
+
+        try {
+            $procurement->awardQuote($workspace, $requestId, $quoteId, $manager, 'تأمین‌کننده غیرفعال');
+            $this->fail('A supplier that became inactive after quote submission must not be awarded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('supplier_party_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', ['id' => $requestId, 'status' => 'approved']);
+        $this->assertDatabaseHas('procurement_supplier_quotes', ['id' => $quoteId, 'status' => 'submitted']);
+
+        DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $supplierId)
+            ->update(['status' => 'active']);
+
+        $wrongCurrency = strtoupper((string) $request->currency) === 'USD' ? 'EUR' : 'USD';
+        DB::table('procurement_supplier_quotes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $quoteId)
+            ->update(['currency' => $wrongCurrency]);
+
+        try {
+            $procurement->awardQuote($workspace, $requestId, $quoteId, $manager, 'ارز ناسازگار');
+            $this->fail('A quote with currency changed after submission must not be awarded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('currency', $exception->errors());
+        }
+
+        DB::table('procurement_supplier_quotes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $quoteId)
+            ->update(['currency' => $request->currency]);
+
+        DB::table('procurement_supplier_quote_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('quote_id', $quoteId)
+            ->update(['quantity' => '1.0000', 'line_total' => '11.7500']);
+
+        try {
+            $procurement->awardQuote($workspace, $requestId, $quoteId, $manager, 'تعداد ناسازگار');
+            $this->fail('A quote whose quantity changed after submission must not be awarded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        DB::table('procurement_supplier_quote_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('quote_id', $quoteId)
+            ->update(['quantity' => '2.0000', 'line_total' => '23.5000']);
+
         $procurement->awardQuote(
             $workspace,
             $requestId,
@@ -1464,6 +1527,54 @@ class ProcurementPolicyTest extends TestCase
             'status' => 'awarded',
             'selected_quote_id' => $quoteId,
         ]);
+
+        // Conversion revalidates the awarded snapshot and supplier state too.
+        DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $supplierId)
+            ->update(['status' => 'inactive']);
+
+        try {
+            $procurement->convertToPurchaseOrder($workspace, $requestId, $manager);
+            $this->fail('A supplier that became inactive after award must not convert to a purchase order.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('supplier_party_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'status' => 'awarded',
+            'purchase_order_id' => null,
+        ]);
+        $this->assertDatabaseCount('operations_purchase_orders', 0);
+
+        DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $supplierId)
+            ->update(['status' => 'active']);
+
+        DB::table('procurement_supplier_quote_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('quote_id', $quoteId)
+            ->update(['unit_price' => '12.0000', 'line_total' => '24.0000']);
+
+        try {
+            $procurement->convertToPurchaseOrder($workspace, $requestId, $manager);
+            $this->fail('Commercial terms altered after award must not convert to a purchase order.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('operations_purchase_orders', 0);
+
+        DB::table('procurement_supplier_quote_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('quote_id', $quoteId)
+            ->update(['unit_price' => '11.7500', 'line_total' => '23.5000']);
 
         $purchaseOrderId = $procurement->convertToPurchaseOrder($workspace, $requestId, $manager);
 
