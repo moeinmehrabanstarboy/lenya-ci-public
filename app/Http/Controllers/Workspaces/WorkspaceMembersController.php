@@ -303,6 +303,8 @@ class WorkspaceMembersController extends Controller
     ): RedirectResponse {
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:1', 'max:100'],
+            'permissions' => ['required', 'array', 'min:1', 'max:40'],
+            'permissions.*' => ['required', 'string', 'distinct'],
         ]);
 
         $roles->copy(
@@ -311,6 +313,7 @@ class WorkspaceMembersController extends Controller
             $request->user(),
             $roleKey,
             $validated['name'],
+            $validated['permissions'],
         );
 
         return back()->with('status', 'workspace-role-copied');
