@@ -520,12 +520,24 @@ final class WorkspaceIndustryWorkflowService
                 ->whereNotNull('sales_orders.posted_at')
                 ->count() : null;
 
+            $runColumns = [
+                'id',
+                'reference',
+                'status',
+                'details->route_name as route_name',
+                'details->stop_count as stop_count',
+                'updated_at',
+            ];
+            if ($canViewStoreOrders) {
+                $runColumns[] = 'details->order_references as order_references';
+            }
+
             $recentRunItems = (clone $baseQuery)
                 ->where('record_type', 'delivery_run')
                 ->orderByDesc('updated_at')
                 ->orderByDesc('id')
                 ->limit(20)
-                ->get(['id', 'reference', 'status', 'details', 'updated_at']);
+                ->get($runColumns);
             $runReferences = $recentRunItems->pluck('reference')->map(
                 static fn ($reference): string => (string) $reference,
             )->all();
@@ -597,7 +609,11 @@ final class WorkspaceIndustryWorkflowService
 
             $recentRuns = [];
             foreach ($recentRunItems as $runItem) {
-                $runDetails = is_array($runItem->details) ? $runItem->details : [];
+                $runDetails = [
+                    'route_name' => $runItem->route_name,
+                    'stop_count' => $runItem->stop_count,
+                    'order_references' => $canViewStoreOrders ? $runItem->order_references : null,
+                ];
                 $runStops = $stopsByRun[(string) $runItem->reference] ?? [];
                 $expectedStopCount = max(0, (int) ($runDetails['stop_count'] ?? 0));
                 $stopSequences = [];
