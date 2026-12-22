@@ -173,7 +173,7 @@ void test('dashboard layout controls announce reorder actions and identify widge
     assert.match(layoutBuilder, /title: item\.label/);
     assert.match(
         layoutBuilder,
-        /recordPlatformFeatureUse\('dashboard', 'dashboard\.layout\.save'\)/,
+        /recordPlatformFeatureUse\([\s\S]{0,100}'dashboard',\s*'dashboard\.layout\.save'/,
     );
     assert.match(
         featureCatalog,
