@@ -16,6 +16,7 @@ export type SmartFormFieldRule = {
     maxItemLength?: number;
     afterOrEqual?: string;
     equals?: string;
+    differentFrom?: string;
 };
 
 export type SmartFormSchema<T extends Record<string, unknown>> = Partial<
@@ -253,6 +254,19 @@ export function validateSmartForm<T extends Record<string, unknown>>(
                 errors[field] = formatRuleMessage(locale, 'matches', {
                     field: label,
                     other: schema[rule.equals as keyof T]?.label ?? rule.equals,
+                });
+                continue;
+            }
+        }
+
+        if (rule.differentFrom) {
+            const otherValue = values[rule.differentFrom as keyof T];
+            if (String(value) === String(otherValue)) {
+                errors[field] = formatRuleMessage(locale, 'different', {
+                    field: label,
+                    other:
+                        schema[rule.differentFrom as keyof T]?.label ??
+                        rule.differentFrom,
                 });
             }
         }
