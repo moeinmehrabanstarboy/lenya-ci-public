@@ -6,6 +6,7 @@ use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthCampaignSpend;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +70,61 @@ class GrowthCampaignSpendTest extends TestCase
         $this->actingAs($otherUser)
             ->post('/admin/growth/campaigns/'.$campaign->id.'/spends', [...$payload, 'idempotency_key' => (string) Str::uuid()])
             ->assertForbidden();
+    }
+
+    public function test_campaign_spend_rechecks_admin_account_after_middleware_authorization(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'identity-race',
+            'name' => 'Retail',
+            'name_fa' => 'خرده‌فروشی',
+            'status' => 'active',
+        ]);
+        $campaign = GrowthCampaign::query()->create([
+            'industry_id' => $industry->id,
+            'name' => 'کمپین کنترل دسترسی',
+            'slug' => 'campaign-admin-identity-race',
+            'objective' => 'lead_generation',
+            'channel' => 'social',
+            'status' => 'active',
+            'currency' => 'IRR',
+        ]);
+        $disabledDuringMiddleware = false;
+
+        DB::listen(function (QueryExecuted $query) use ($admin, &$disabledDuringMiddleware): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                ! $disabledDuringMiddleware
+                && str_contains($sql, 'users')
+                && str_contains($sql, 'disabled_at')
+                && str_contains($sql, 'is null')
+            ) {
+                $disabledDuringMiddleware = true;
+                DB::table('users')
+                    ->where('id', $admin->getKey())
+                    ->update(['disabled_at' => now()]);
+            }
+        });
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/campaigns/'.$campaign->id.'/spends', [
+                'amount_minor' => 125000,
+                'spent_at' => now()->toDateString(),
+                'description' => 'هزینه تبلیغات',
+                'reference' => 'RACE-1001',
+                'idempotency_key' => (string) Str::uuid(),
+            ])
+            ->assertForbidden();
+
+        $this->assertTrue($disabledDuringMiddleware);
+        $this->assertDatabaseCount('growth_campaign_spends', 0);
+        $this->assertDatabaseMissing('growth_audit_logs', [
+            'action' => 'campaign.spend_recorded',
+        ]);
     }
 
     public function test_campaign_spend_reversal_is_scoped_audited_idempotent_and_immutable(): void
