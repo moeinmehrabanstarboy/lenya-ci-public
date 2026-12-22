@@ -782,14 +782,18 @@ export default function WorkspaceChequesPage() {
     function settleCheque(item: Cheque): void {
         if (!props.canManage || settlingChequeId !== null) return;
 
-        const directionLabel =
+        const directionLabel = translate(
+            locale,
             item.direction === 'incoming'
-                ? 'وصول چک دریافتی'
-                : 'پرداخت چک صادره';
+                ? 'cheques.direction.incoming'
+                : 'cheques.direction.outgoing',
+        );
         if (
             !window.confirm(
-                directionLabel +
-                    ' با ثبت سند در دفترکل نهایی شود؟ این عملیات اثر مالی دارد.',
+                translate(locale, 'cheques.confirm.settle', {
+                    direction: directionLabel,
+                    cheque: item.cheque_number,
+                }),
             )
         ) {
             return;
@@ -812,12 +816,14 @@ export default function WorkspaceChequesPage() {
                         'workspace.cheque.settlement.record',
                     );
                     setSettlementNotice(
-                        'تسویه چک ' + item.cheque_number + ' در دفترکل ثبت شد.',
+                        translate(locale, 'cheques.settlement.recorded', {
+                            cheque: item.cheque_number,
+                        }),
                     );
                 },
                 onError: () =>
                     setSettlementNotice(
-                        'تسویه انجام نشد؛ وضعیت چک و مجوز مالی را بررسی کنید.',
+                        translate(locale, 'cheques.settlement.failed'),
                     ),
                 onFinish: () => setSettlingChequeId(null),
             },
@@ -3530,6 +3536,7 @@ export default function WorkspaceChequesPage() {
                                     <ReverseChequeSettlementForm
                                         workspaceId={props.workspace.id}
                                         chequeId={item.id}
+                                        chequeNumber={item.cheque_number}
                                         locale={locale}
                                     />
                                 ) : null}
@@ -3607,10 +3614,12 @@ export default function WorkspaceChequesPage() {
 function ReverseChequeSettlementForm({
     workspaceId,
     chequeId,
+    chequeNumber,
     locale,
 }: {
     workspaceId: number;
     chequeId: number;
+    chequeNumber: string;
     locale: string;
 }) {
     const form = useForm({ reason: '' });
@@ -3646,6 +3655,16 @@ function ReverseChequeSettlementForm({
             return;
         }
 
+        if (
+            !window.confirm(
+                translate(locale, 'cheques.confirm.reverseSettlement', {
+                    cheque: chequeNumber,
+                }),
+            )
+        ) {
+            return;
+        }
+
         form.post(
             '/workspaces/' +
                 workspaceId +
@@ -3655,6 +3674,10 @@ function ReverseChequeSettlementForm({
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.cheque.settlement.reverse',
+                    );
                     form.reset();
                     validation.clearErrors();
                 },
@@ -3956,6 +3979,19 @@ function ChequeSettlementAllocationForm({
         }
 
         form.clearErrors('allocations');
+        if (
+            !window.confirm(
+                translate(locale, 'cheques.confirm.settleAllocations', {
+                    cheque: chequeNumber,
+                    count: form.data.allocations.length,
+                    amount: chequeAmount,
+                    currency,
+                }),
+            )
+        ) {
+            return;
+        }
+
         form.post(
             '/workspaces/' +
                 workspaceId +
@@ -3965,6 +4001,10 @@ function ChequeSettlementAllocationForm({
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.cheque.settlement.allocate',
+                    );
                     form.reset();
                     validation.clearErrors();
                     allocationCountValidation.clearErrors();
