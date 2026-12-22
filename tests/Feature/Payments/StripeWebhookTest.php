@@ -137,6 +137,33 @@ class StripeWebhookTest extends TestCase
         $this->assertDatabaseCount('payment_webhook_events', 0);
     }
 
+    public function test_signed_event_identifiers_are_bounded_before_persistence(): void
+    {
+        $secret = 'whsec_test';
+        Config::set('services.stripe.webhook_secret', $secret);
+
+        $invalidEvents = [
+            ['id' => str_repeat('e', 256), 'type' => 'customer.updated'],
+            ['id' => 'evt_type_too_long', 'type' => str_repeat('a', 121)],
+        ];
+
+        foreach ($invalidEvents as $invalidEvent) {
+            $payload = json_encode([
+                ...$invalidEvent,
+                'data' => ['object' => ['id' => 'cus_test']],
+            ], JSON_THROW_ON_ERROR);
+            $timestamp = time();
+            $signature = hash_hmac('sha256', $timestamp.'.'.$payload, $secret);
+
+            $this->call('POST', '/webhooks/stripe', [], [], [], [
+                'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
+                'CONTENT_TYPE' => 'application/json',
+            ], $payload)->assertBadRequest();
+        }
+
+        $this->assertDatabaseCount('payment_webhook_events', 0);
+    }
+
     public function test_invoice_payment_failed_creates_a_failed_payment_record_and_marks_subscription_past_due(): void
     {
         $secret = 'whsec_test';
@@ -214,6 +241,69 @@ class StripeWebhookTest extends TestCase
             1,
             Payment::query()->where('provider_invoice_id', 'in_test_failed_invoice')->count(),
         );
+    }
+
+    public function test_failed_invoice_with_zero_amount_or_different_currency_is_not_recorded_as_a_payment(): void
+    {
+        config(['services.stripe.webhook_secret' => 'whsec_test']);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => Subscription::STATUS_ACTIVE,
+            'payment_provider' => 'stripe',
+            'provider_subscription_id' => 'sub_invalid_failed_invoice',
+            'starts_at' => now()->subMonth(),
+            'ends_at' => now()->addMonth(),
+        ])->save();
+
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'stripe',
+            'provider_payment_id' => 'pi_invalid_failed_invoice',
+            'provider_subscription_id' => 'sub_invalid_failed_invoice',
+            'status' => 'paid',
+            'amount' => 1299,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]);
+
+        $this->sendStripeEvent([
+            'id' => 'evt_failed_invoice_currency_mismatch',
+            'type' => 'invoice.payment_failed',
+            'created' => time(),
+            'data' => ['object' => [
+                'id' => 'in_failed_invoice_currency_mismatch',
+                'subscription' => 'sub_invalid_failed_invoice',
+                'amount_due' => 1299,
+                'currency' => 'usd',
+            ]],
+        ]);
+
+        $this->sendStripeEvent([
+            'id' => 'evt_failed_invoice_zero_amount',
+            'type' => 'invoice.payment_failed',
+            'created' => time(),
+            'data' => ['object' => [
+                'id' => 'in_failed_invoice_zero_amount',
+                'subscription' => 'sub_invalid_failed_invoice',
+                'amount_due' => 0,
+                'currency' => 'eur',
+            ]],
+        ]);
+
+        $this->assertDatabaseMissing('payments', [
+            'provider_invoice_id' => 'in_failed_invoice_currency_mismatch',
+        ]);
+        $this->assertDatabaseMissing('payments', [
+            'provider_invoice_id' => 'in_failed_invoice_zero_amount',
+        ]);
+        $this->assertSame(Subscription::STATUS_PAST_DUE, $subscription->fresh()->status);
     }
 
     public function test_partial_stripe_refund_does_not_mark_payment_fully_refunded_and_replay_is_idempotent(): void
