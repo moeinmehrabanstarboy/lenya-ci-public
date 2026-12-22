@@ -387,3 +387,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Lock booking details and membership identity/validity changes after linked attendance has been recorded. Keep attendance title server-generated and prohibit name/contact fields; omit member reference from report CSV.
 - Add service/UI/schema/CSV regression coverage for check-in lifecycle, missing attendance completion, capacity, duplicate/mixed-case identifiers, other-branch bookings, membership date boundaries, immutable source records and report privacy. Tests are authored but remain unexecuted until the consolidated final validation.
 - Bump the trusted Industry Pack version to `1.26.3`; no database migration or financial posting is required.
+
+
+## Delivered increment — Food Retail canonical Store product linkage
+
+- Added an optional `store_sku` field to Food Retail food lots and batches. Server resolution is constrained by tenant, Workspace and product type; newly linked products must be active.
+- Persisted the nullable product reference on the workflow item with a tenant/Workspace composite foreign key. The reference does not create stock or financial movements.
+- Added a read-only canonical product card for users with `operations.view`; it shows SKU, name, status and on-hand balance summed only from warehouses in the selected branch. The label explicitly describes recorded on-hand, not available stock.
+- Hidden the SKU and product information in schema, detail rows, editable data, workflow history labels and report CSV for members without `operations.view`. An unchanged existing link is preserved during unrelated workflow edits; changing or clearing it requires the Store permission.
+- Added regression coverage for lot and batch linking, inactive products, branch-scoped stock totals, safe CSV projection, role redaction and editing a linked item without Store visibility. Tests are authored but remain deferred.
