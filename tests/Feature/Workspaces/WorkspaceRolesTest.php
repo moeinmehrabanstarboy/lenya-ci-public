@@ -805,6 +805,22 @@ class WorkspaceRolesTest extends TestCase
                 'id' => $history->id,
             ]);
         }
+
+        try {
+            DB::table('workspaces')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $workspace->getKey())
+                ->delete();
+            $this->fail('Workspace deletion must not cascade away retained role history.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('workspaces', [
+                'tenant_id' => $tenant->getKey(),
+                'id' => $workspace->getKey(),
+            ]);
+            $this->assertDatabaseHas('workspace_role_history', [
+                'id' => $history->id,
+            ]);
+        }
         $this->assertDatabaseHas('audit_events', [
             'workspace_id' => $workspace->getKey(),
             'event_key' => 'workspace.role.copied',

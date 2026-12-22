@@ -32,7 +32,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id'], 'workspace_role_history_workspace_fk')
                 ->references(['tenant_id', 'id'])
                 ->on('workspaces')
-                ->cascadeOnDelete();
+                ->restrictOnDelete();
         });
     }
 
