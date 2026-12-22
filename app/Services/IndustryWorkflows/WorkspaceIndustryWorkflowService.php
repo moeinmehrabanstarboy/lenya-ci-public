@@ -181,6 +181,16 @@ final class WorkspaceIndustryWorkflowService
                     ->groupBy('delivery_lines.sales_order_item_id');
 
                 $lineRows = DB::table('industry_workflow_items as stops')
+                    ->join('operations_sales_orders as sales_orders', function ($join): void {
+                        $join->on('sales_orders.id', '=', 'stops.linked_sales_order_id')
+                            ->on('sales_orders.tenant_id', '=', 'stops.tenant_id')
+                            ->on('sales_orders.workspace_id', '=', 'stops.workspace_id');
+                    })
+                    ->join('operations_warehouses as sales_warehouses', function ($join): void {
+                        $join->on('sales_warehouses.id', '=', 'sales_orders.warehouse_id')
+                            ->on('sales_warehouses.tenant_id', '=', 'sales_orders.tenant_id')
+                            ->on('sales_warehouses.workspace_id', '=', 'sales_orders.workspace_id');
+                    })
                     ->join('operations_sales_order_items as order_lines', function ($join): void {
                         $join->on('order_lines.tenant_id', '=', 'stops.tenant_id')
                             ->on('order_lines.workspace_id', '=', 'stops.workspace_id')
@@ -221,6 +231,9 @@ final class WorkspaceIndustryWorkflowService
                     ->where('stops.branch_id', $lockedBranch->getKey())
                     ->where('stops.domain_key', 'distribution')
                     ->where('stops.record_type', 'delivery_stop')
+                    ->where('sales_orders.status', 'posted')
+                    ->whereNotNull('sales_orders.posted_at')
+                    ->where('sales_warehouses.branch_id', $lockedBranch->getKey())
                     ->whereIn('stops.id', $deliveryStopIds)
                     ->whereColumn('order_lines.sale_order_id', 'stops.linked_sales_order_id')
                     ->where('products.type', 'product')
