@@ -30,8 +30,10 @@ class ManageWorkspaceMembers
             $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
+            abort_unless($actorMembership, 403);
+            $this->assertCanDelegateRole($lockedWorkspace, (string) $actorMembership->role, $role);
 
-            if ($role === 'admin' && $actorMembership?->role !== 'owner') {
+            if ($role === 'admin' && $actorMembership->role !== 'owner') {
                 throw new AuthorizationException('Only the workspace owner can grant the admin role.');
             }
 
@@ -181,6 +183,10 @@ class ManageWorkspaceMembers
             $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role, (int) $lockedWorkspace->getKey());
             $requestedPermissions = $this->workspacePermissions->permissionsFor($role, (int) $lockedWorkspace->getKey());
             $grantsAdditionalPermissions = array_diff($requestedPermissions, $currentPermissions) !== [];
+
+            if ($grantsAdditionalPermissions) {
+                $this->assertCanDelegateRole($lockedWorkspace, (string) $actorMembership->role, $role);
+            }
 
             // Downgrades and deactivations stay available in read-only workspaces.
             // Activations or permission grants require an eligible writable workspace.
@@ -368,6 +374,17 @@ class ManageWorkspaceMembers
             ->where('user_id', $user->getKey())
             ->where('status', 'active')
             ->exists();
+    }
+
+    private function assertCanDelegateRole(Workspace $workspace, string $actorRole, string $targetRole): void
+    {
+        $workspaceId = (int) $workspace->getKey();
+        $actorPermissions = $this->workspacePermissions->permissionsFor($actorRole, $workspaceId);
+        $targetPermissions = $this->workspacePermissions->permissionsFor($targetRole, $workspaceId);
+
+        if (array_diff($targetPermissions, $actorPermissions) !== []) {
+            throw new AuthorizationException('An actor cannot assign a Workspace role with permissions they do not hold.');
+        }
     }
 
     private function assertRole(Workspace $workspace, Tenant $tenant, string $role): void
