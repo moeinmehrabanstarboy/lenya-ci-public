@@ -70,6 +70,7 @@ final class PlatformAdminCapacityMetrics
 
         return [
             'subscriptions' => $subscriptionQuery,
+            'payments' => $this->paymentOverview($now),
             'workspace_memberships' => $activeMemberships,
             'workspace_capacity' => $this->workspaceCapacityOverview($now),
             'storage' => $this->storageOverview($now),
@@ -78,6 +79,81 @@ final class PlatformAdminCapacityMetrics
         ];
     }
 
+
+    /**
+     * Return only global payment aggregates for subscription operations.
+     * Amounts remain grouped by their original currency; no conversion or
+     * tenant/provider identifiers beyond the provider name are exposed.
+     *
+     * @return array<string, mixed>
+     */
+    private function paymentOverview(mixed $now): array
+    {
+        $empty = [
+            'pending_older_than_30m' => 0,
+            'failed_last_30d' => 0,
+            'refund_review' => 0,
+            'last_paid_at' => null,
+            'by_provider_currency_status' => [],
+        ];
+
+        if (! Schema::hasTable('payments')
+            || ! Schema::hasColumns('payments', [
+                'provider',
+                'status',
+                'amount',
+                'currency',
+                'tax_amount',
+                'paid_at',
+                'created_at',
+                'updated_at',
+            ])) {
+            return $empty;
+        }
+
+        $groups = DB::table('payments')
+            ->select(['provider', 'currency', 'status'])
+            ->selectRaw('COUNT(*) AS payment_count')
+            ->selectRaw('COALESCE(SUM(amount), 0) AS total_amount_minor')
+            ->selectRaw('COALESCE(SUM(tax_amount), 0) AS total_tax_minor')
+            ->selectRaw('MAX(paid_at) AS latest_paid_at')
+            ->selectRaw('MAX(created_at) AS latest_created_at')
+            ->groupBy('provider', 'currency', 'status')
+            ->orderBy('provider')
+            ->orderBy('currency')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'provider' => (string) $row->provider,
+                'currency' => strtoupper((string) $row->currency),
+                'status' => (string) $row->status,
+                'payment_count' => (int) $row->payment_count,
+                'total_amount_minor' => (int) $row->total_amount_minor,
+                'total_tax_minor' => (int) $row->total_tax_minor,
+                'latest_paid_at' => $row->latest_paid_at,
+                'latest_created_at' => $row->latest_created_at,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'pending_older_than_30m' => (int) DB::table('payments')
+                ->where('status', 'pending')
+                ->where('created_at', '<=', $now->copy()->subMinutes(30))
+                ->count(),
+            'failed_last_30d' => (int) DB::table('payments')
+                ->where('status', 'failed')
+                ->where('updated_at', '>=', $now->copy()->subDays(30))
+                ->count(),
+            'refund_review' => (int) DB::table('payments')
+                ->whereIn('status', ['refund_pending', 'refund_failed'])
+                ->count(),
+            'last_paid_at' => DB::table('payments')
+                ->where('status', 'paid')
+                ->max('paid_at'),
+            'by_provider_currency_status' => $groups,
+        ];
+    }
 
     /**
      * Aggregate business-workspace usage against the persisted base-plan
