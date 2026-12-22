@@ -4,6 +4,7 @@ namespace Tests\Feature\Workspaces;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Workspaces\LeaveWorkspace;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -400,4 +401,70 @@ class WorkspaceMembershipLifecycleTest extends TestCase
 
         return [$owner, $tenant, $workspace, $member];
     }
+
+    public function test_disabled_account_cannot_leave_workspace_through_direct_service_invocation(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+        $member->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(LeaveWorkspace::class)->execute($workspace, $tenant, $member);
+    }
+
+
+    public function test_suspended_tenant_member_cannot_leave_workspace_through_direct_service_invocation(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(LeaveWorkspace::class)->execute($workspace, $tenant, $member);
+    }
+
+
+    public function test_suspended_tenant_member_cannot_be_reactivated_from_workspace_member_management(): void
+    {
+        [$owner, $tenant, $workspace, $member] = $this->createBusinessWorkspaceWithMember();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $member->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            app(ManageWorkspaceMembers::class)->update(
+                $workspace,
+                $tenant,
+                $owner,
+                $member,
+                'manager',
+                'active',
+            );
+            $this->fail('Workspace membership management must not reactivate a suspended Tenant member.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'inactive',
+        ]);
+    }
+
+
 }
