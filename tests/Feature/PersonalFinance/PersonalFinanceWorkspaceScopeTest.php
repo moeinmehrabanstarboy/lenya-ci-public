@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Services\Financial\PersonalFinanceWorkspaceScope;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
