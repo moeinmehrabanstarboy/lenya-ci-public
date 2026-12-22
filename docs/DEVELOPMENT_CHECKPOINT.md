@@ -6398,3 +6398,15 @@ Six tests were added for:
 - Added unexecuted regression tests for rejected deletion bypass, owner withdrawal rejection and administrator reopening.
 - No tests, PHP syntax, migration, TypeScript/build, route-list, accessibility or security validation has been run.
 - Next: continue custom-role delegation and permission-resolver review, then consolidate final validation. No merge/rebase/cherry-pick or protected-branch write.
+
+
+---
+
+## Identity governance v2 — Rejected request withdrawal/reopen regression coverage — 2026-12-22
+
+- Feature branch: `feature/lenya-identity-access-governance-v2`; HEAD before update: `2001def8df299ee8de1bd84c32e65dac4ada9be8`.
+- Observed `development`: `209df631f035b173b1df52c473597b470c57fa8e`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 354 ahead / 122 behind; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`.
+- Added unexecuted regression coverage for rejected request owner withdrawal denial and administrator reopening to needs-resolution.
+- Rejected state remains owner-visible and blocks deletion; approved deletion remains owner-confirmed and records completion before the account FK is nulled.
+- No tests or runtime/static/build/accessibility/security validation executed. Continue custom-role delegation audit, route reconciliation and final validation. No merge/rebase/cherry-pick or protected-branch write.
