@@ -1084,6 +1084,8 @@ class FinancialDocumentService
             ->value('purchase_order_id');
 
         return DB::transaction(function () use ($tenant, $workspace, $payableId, $purchaseOrderId, $actor, $data, $branchScope, $payrollBranchScope): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             // Receipt creation locks Workspace before the purchase order via
             // SharedOperationsService::context(). Match that order here to avoid
             // lock inversion when a receipt and its payable are processed at once.
@@ -1238,6 +1240,8 @@ class FinancialDocumentService
         );
 
         return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $payable = DB::table('financial_payables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1457,6 +1461,8 @@ class FinancialDocumentService
         );
 
         return DB::transaction(function () use ($tenant, $workspace, $saleOrderId, $actor, $cashAmount, $cashAccountId, $exchangeRate, $branchScope): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $order = DB::table('operations_sales_orders')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1699,6 +1705,8 @@ class FinancialDocumentService
             $saleReturnId,
             $actor,
         ): ?int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
@@ -2020,6 +2028,8 @@ class FinancialDocumentService
         );
 
         return DB::transaction(function () use ($tenant, $workspace, $receivableId, $actor, $data, $branchScope): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $invoice = DB::table('financial_receivables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2220,6 +2230,8 @@ class FinancialDocumentService
         );
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $kind = (string) $data['kind'];
             $amount = $this->currencyPolicy->normalize(
@@ -2704,6 +2716,8 @@ class FinancialDocumentService
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $file, $accountId): array {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2942,6 +2956,8 @@ class FinancialDocumentService
         );
 
         DB::transaction(function () use ($tenant, $workspace, $actor, $bankTransactionId, $reason, $branchScope): void {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $transaction = DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3012,6 +3028,8 @@ class FinancialDocumentService
         );
 
         DB::transaction(function () use ($tenant, $workspace, $actor, $bankTransactionId, $branchScope): void {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $transaction = DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3071,6 +3089,8 @@ class FinancialDocumentService
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
 
         DB::transaction(function () use ($tenant, $workspace, $bankTransactionId, $journalEntryId, $actor): void {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $bank = DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3288,6 +3308,8 @@ class FinancialDocumentService
             $actor,
             $allocations,
         ): int {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $bank = DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3567,6 +3589,8 @@ class FinancialDocumentService
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
 
         DB::transaction(function () use ($tenant, $workspace, $bankTransactionId, $actor): void {
+            [$tenant, $workspace, $branchScope, $payrollBranchScope] = $this->lockActorFinancialScope((int) $workspace->getKey(), $actor);
+
             $bank = DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
