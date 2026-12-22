@@ -97,11 +97,16 @@ final class WorkspaceIndustryWorkflowService
         $definition = IndustryWorkflowCatalog::forProfile($profile);
         $canViewStoreOrders = $definition['key'] === 'distribution'
             && $this->canViewStoreOrderRecords($tenant, $lockedWorkspace, $actor);
+        $canViewOperations = $this->permissions->allows($role, 'operations.view', (int) $lockedWorkspace->getKey());
         $canViewDistributionCollections = $canViewStoreOrders
             && $this->permissions->allows($role, 'finance.view', (int) $lockedWorkspace->getKey());
         if ($definition['key'] === 'distribution' && ! $canViewStoreOrders) {
             unset($definition['record_types']['delivery_stop']['fields']['order_reference']);
             unset($definition['record_types']['delivery_run']['fields']['order_references']);
+        }
+        if ($definition['key'] === 'food_retail' && ! $canViewOperations) {
+            unset($definition['record_types']['food_lot']['fields']['store_sku']);
+            unset($definition['record_types']['food_batch']['fields']['store_sku']);
         }
         $baseQuery = IndustryWorkflowItem::query()
             ->where('tenant_id', $tenant->getKey())
@@ -146,6 +151,33 @@ final class WorkspaceIndustryWorkflowService
             'from' => $filteredTotal === 0 ? 0 : (($currentPage - 1) * $perPage) + 1,
             'to' => min($currentPage * $perPage, $filteredTotal),
         ];
+
+        $linkedProductsById = [];
+        if ($canViewOperations) {
+            $linkedProductIds = $items
+                ->pluck('linked_product_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($linkedProductIds !== []) {
+                $linkedProductsById = DB::table('operations_products')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->whereIn('id', $linkedProductIds)
+                    ->get(['id', 'sku', 'name', 'status'])
+                    ->keyBy('id')
+                    ->map(static fn ($product): array => [
+                        'id' => (int) $product->id,
+                        'sku' => (string) $product->sku,
+                        'name' => (string) $product->name,
+                        'status' => (string) $product->status,
+                    ])
+                    ->all();
+            }
+        }
 
         $statusCounts = (clone $baseQuery)
             ->select('status')
@@ -444,6 +476,8 @@ final class WorkspaceIndustryWorkflowService
             $collectionSummariesByOrder,
             $sportsAttendanceSummaries,
             $sportsAttendanceSummaryLimited,
+            $canViewOperations,
+            $linkedProductsById,
         ): array {
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $item->record_type);
             $statusLabels = $record['statuses'];
@@ -453,7 +487,10 @@ final class WorkspaceIndustryWorkflowService
                 : ($item->record_type === 'delivery_run' ? ['order_references'] : []);
             $detailRows = [];
             foreach ($details as $key => $value) {
-                if (! $canViewStoreOrders && in_array($key, $restrictedOrderFields, true)) {
+                if (
+                    (! $canViewStoreOrders && in_array($key, $restrictedOrderFields, true))
+                    || (! $canViewOperations && $key === 'store_sku')
+                ) {
                     continue;
                 }
 
@@ -476,6 +513,9 @@ final class WorkspaceIndustryWorkflowService
                     unset($editableDetails[$restrictedField]);
                 }
             }
+            if (! $canViewOperations) {
+                unset($editableDetails['store_sku']);
+            }
 
             return [
                 'id' => (int) $item->getKey(),
@@ -495,6 +535,9 @@ final class WorkspaceIndustryWorkflowService
                 'statusLabel' => $statusLabels[$item->status] ?? $item->status,
                 'details' => $detailRows,
                 'editableDetails' => $editableDetails,
+                'linkedProduct' => $canViewOperations && $item->linked_product_id !== null
+                    ? ($linkedProductsById[(int) $item->linked_product_id] ?? null)
+                    : null,
                 'deliveryLines' => $definition['key'] === 'distribution'
                     && $canViewStoreOrders
                     && $item->record_type === 'delivery_stop'
