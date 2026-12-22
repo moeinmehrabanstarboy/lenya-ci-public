@@ -682,7 +682,7 @@ class WorkspaceRolesTest extends TestCase
             $owner,
             $source->role_key,
             'انباردار ارشد',
-            ['operations.manage'],
+            ['operations.view', 'operations.manage'],
         );
 
         $updated = DB::table('workspace_roles')
