@@ -1675,16 +1675,13 @@ export default function OperationsLivePage({
         key: string,
         serverKey: string,
     ): string | undefined => {
-        const nestedAttributeError =
-            serverKey === 'attributes'
-                ? Object.entries(operationServerErrors).find(([name]) =>
-                      name.startsWith('attributes.'),
-                  )?.[1]
-                : undefined;
+        const nestedServerError = Object.entries(operationServerErrors).find(
+            ([name]) => name.startsWith(`${serverKey}.`),
+        )?.[1];
 
         return (
             operationServerErrors[serverKey] ??
-            nestedAttributeError ??
+            nestedServerError ??
             operationsValidation.errors[key]
         );
     };
