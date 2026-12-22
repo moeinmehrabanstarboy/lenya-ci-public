@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\PlanEntitlement;
 use App\Models\Tenant;
+use App\Services\Growth\PlatformAdminAuthorization;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -189,7 +190,7 @@ final class GrowthPlanCatalogController extends Controller
         ]);
     }
 
-    public function update(Request $request, Plan $plan): RedirectResponse
+    public function update(Request $request, Plan $plan, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         abort_unless(in_array($plan->code, self::MANAGED_PLAN_CODES, true), 404);
 
@@ -201,7 +202,9 @@ final class GrowthPlanCatalogController extends Controller
             'modules.*' => ['required', 'string', 'distinct', Rule::in(WorkspaceProfileCatalog::moduleIds())],
         ]);
 
-        $change = DB::transaction(function () use ($validated, $plan): array {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $change = DB::transaction(function () use ($validated, $plan, $platformAdmins, $actorId): array {
+            $platformAdmins->assertEnabled($actorId, true);
             $lockedPlan = Plan::query()
                 ->whereKey($plan->getKey())
                 ->lockForUpdate()
@@ -263,7 +266,7 @@ final class GrowthPlanCatalogController extends Controller
         return back()->with('status', 'plan-quotas-updated');
     }
 
-    public function updateStorageQuota(Request $request, Plan $plan): RedirectResponse
+    public function updateStorageQuota(Request $request, Plan $plan, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         abort_unless($plan->code === 'enterprise', 404);
 
@@ -273,7 +276,9 @@ final class GrowthPlanCatalogController extends Controller
         $quotaMb = $validated['storage_quota_mb'] ?? null;
         $quotaBytes = $quotaMb === null ? null : (int) $quotaMb * 1024 * 1024;
 
-        $change = DB::transaction(function () use ($plan, $quotaBytes): array {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $change = DB::transaction(function () use ($plan, $quotaBytes, $platformAdmins, $actorId): array {
+            $platformAdmins->assertEnabled($actorId, true);
             $lockedPlan = Plan::query()
                 ->whereKey($plan->getKey())
                 ->lockForUpdate()
@@ -353,14 +358,16 @@ final class GrowthPlanCatalogController extends Controller
         return back()->with('status', 'enterprise-storage-quota-updated');
     }
 
-    public function updateTenantStorageQuota(Request $request, Tenant $tenant): RedirectResponse
+    public function updateTenantStorageQuota(Request $request, Tenant $tenant, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         $validated = $request->validate([
             'storage_quota_mb' => ['required', 'integer', 'min:1', 'max:1048576'],
         ]);
         $quotaBytes = (int) $validated['storage_quota_mb'] * 1024 * 1024;
 
-        $change = DB::transaction(function () use ($tenant, $quotaBytes): array {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $change = DB::transaction(function () use ($tenant, $quotaBytes, $platformAdmins, $actorId): array {
+            $platformAdmins->assertEnabled($actorId, true);
             $lockedTenant = Tenant::query()
                 ->whereKey($tenant->getKey())
                 ->lockForUpdate()
@@ -437,7 +444,7 @@ final class GrowthPlanCatalogController extends Controller
         return back()->with('status', 'enterprise-tenant-storage-quota-updated');
     }
 
-    public function updateCommercial(Request $request, Plan $plan): RedirectResponse
+    public function updateCommercial(Request $request, Plan $plan, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
         abort_unless(in_array($plan->code, self::MANAGED_PLAN_CODES, true), 404);
 
@@ -504,7 +511,9 @@ final class GrowthPlanCatalogController extends Controller
             }
         }
 
-        $change = DB::transaction(function () use ($validated, $plan): array {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        $change = DB::transaction(function () use ($validated, $plan, $platformAdmins, $actorId): array {
+            $platformAdmins->assertEnabled($actorId, true);
             $lockedPlan = Plan::query()
                 ->whereKey($plan->getKey())
                 ->lockForUpdate()
