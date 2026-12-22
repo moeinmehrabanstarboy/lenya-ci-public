@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ final class AiActionWorkflowService
         private readonly Container $container,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
+        private readonly WorkspacePermission $permissions,
     ) {}
 
     /** @param array<string, mixed> $arguments
@@ -887,18 +889,39 @@ final class AiActionWorkflowService
             throw new AuthorizationException('گردش‌کار به زمینه معتبر کاربر، سازمان و فضای کاری نیاز دارد.');
         }
 
-        $tenantMembershipExists = DB::table('tenant_user')
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+        $tenantMembershipIsActive = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
             ->exists();
-        $workspaceMembershipExists = $workspace->users()
-            ->whereKey($actor->getKey())
-            ->wherePivot('tenant_id', $tenant->getKey())
-            ->wherePivot('status', 'active')
+        $workspaceIsAvailable = DB::table('workspaces')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('id', $workspace->getKey())
+            ->whereNull('archived_at')
             ->exists();
+        $workspaceMembership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
 
-        if (! $tenantMembershipExists || ! $workspaceMembershipExists) {
-            throw new AuthorizationException('عضویت فعال کاربر در سازمان و فضای کاری برای دسترسی به گردش‌کار الزامی است.');
+        if (
+            ! $accountIsEnabled
+            || ! $tenantMembershipIsActive
+            || ! $workspaceIsAvailable
+            || ! $workspaceMembership
+            || ! $this->permissions->allows(
+                (string) $workspaceMembership->role,
+                'workspace.view',
+                (int) $workspace->getKey(),
+            )
+        ) {
+            throw new AuthorizationException('عضویت فعال و مجوز مشاهده Workspace برای دسترسی به گردش‌کار الزامی است.');
         }
 
         return [$actor, $tenant, $workspace];
