@@ -23,6 +23,7 @@ use App\Http\Controllers\Growth\PublicArticleController;
 use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
 use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController;
 use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceEventController;
+use App\Http\Controllers\PlatformAdmin\AccountDeletionRequestController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;

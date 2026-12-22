@@ -20,6 +20,8 @@ import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type Props = {
     canDeleteAccount: boolean;
+    deletionRequiresReview: boolean;
+    accountDeletionRequest: { id: number; status: string; requestedAt: string | null } | null;
 };
 
 export default function DeleteUser({ canDeleteAccount, deletionRequiresReview, accountDeletionRequest }: Props) {
@@ -75,7 +77,7 @@ export default function DeleteUser({ canDeleteAccount, deletionRequiresReview, a
                 title={translate(locale, 'security.delete.title')}
                 description={
                     canDeleteAccount
-                        ? translate(locale, 'security.delete.descriptionAllowed')
+                        ? translate(locale, 'security.delete.deletionRequiresReview ? 'security.delete.descriptionReview' : 'security.delete.descriptionAllowed')
                         : translate(locale, 'security.delete.descriptionBlocked')
                 }
             />

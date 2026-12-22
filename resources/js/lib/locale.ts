@@ -1406,24 +1406,31 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'مدیریت نشست در این محیط در دسترس نیست؛ زیرا از درایور نشست پایگاه داده Laravel استفاده نمی‌شود.',
         'security.delete.title': 'حذف حساب کاربری',
         'security.delete.descriptionAllowed':
-            'پس از تأیید رمز عبور، حساب کاربری خود را حذف کنید.',
+            'پس از تأیید رمز عبور، حسابِ فاقد سابقه مشترک حذف می‌شود؛ در غیر این صورت درخواست بررسی ثبت خواهد شد.',
+        'security.delete.descriptionReview':
+            'به‌دلیل سابقه مالکیت یا عضویت در Tenant و Workspace، این اقدام به‌صورت درخواست بررسی ثبت می‌شود و داده‌های مشترک را خودکار حذف نمی‌کند.',
         'security.delete.descriptionBlocked':
             'تا زمانی که حساب شما به یک فضای کاری متصل است، حذف آن در دسترس نیست.',
         'security.delete.warningTitle': 'هشدار',
         'security.delete.warningDescription':
-            'با احتیاط ادامه دهید؛ این عملیات قابل بازگشت نیست.',
-        'security.delete.action.open': 'حذف حساب کاربری',
+            'درخواست بررسی به معنی حذف فوری نیست؛ سوابق مالی و داده‌های مشترک بدون بررسی و سیاست نگهداری پاک نمی‌شوند.',
+        'security.delete.action.open': 'درخواست بررسی حذف حساب',
         'security.delete.dialog.title':
-            'آیا از حذف حساب کاربری خود مطمئن هستید؟',
+            'درخواست بررسی حذف حساب ثبت شود؟',
         'security.delete.dialog.description':
-            'پس از حذف حساب، اطلاعات و منابع مرتبط با آن برای همیشه حذف می‌شوند. برای تأیید این عملیات، رمز عبور خود را وارد کنید.',
+            'اگر حساب به سوابق Tenant یا Workspace متصل باشد، فقط یک درخواست بررسی ثبت می‌شود. هیچ داده مشترک یا مالی با این درخواست حذف نمی‌شود. برای تأیید هویت، رمز عبور را وارد کنید.',
         'security.delete.password': 'رمز عبور',
         'security.delete.passwordPlaceholder': 'رمز عبور',
         'security.delete.cancel': 'انصراف',
-        'security.delete.confirm': 'حذف حساب کاربری',
-        'security.delete.blocked.title': 'حذف حساب در حال حاضر امکان‌پذیر نیست',
+        'security.delete.confirm': 'ثبت درخواست بررسی',
+        'security.delete.request.pending': 'درخواست حذف حساب ثبت شده و در انتظار بررسی است.',
+        'security.delete.request.review': 'درخواست حذف حساب در حال بررسی است.',
+        'security.delete.request.approved': 'درخواست برای رسیدگی دستی تأیید شده است.',
+        'security.delete.request.noAutomaticRemoval': 'این وضعیت به معنی حذف خودکار حساب یا داده‌های مالی و مشترک نیست؛ پایان فرایند به بررسی مالکیت و سیاست نگهداری داده نیاز دارد.',
+        'security.delete.request.cancel': 'لغو درخواست',
+        'security.delete.blocked.title': 'درخواست حذف حساب در حال بررسی است',
         'security.delete.blocked.description':
-            'حساب شما به یک یا چند فضای کاری متصل است. برای محافظت از سوابق آن‌ها، ابتدا مالکیت‌ها را واگذار کنید و عضویت‌های فضای کاری را تعیین تکلیف کنید؛ سپس می‌توانید درخواست حذف حساب را ثبت کنید.',
+            'درخواست حذف حساب شما در جریان بررسی است. تا پایان رسیدگی، دسترسی حساب و سوابق مشترک تغییر داده نمی‌شود.',
         'security.twoFactor.title': 'تأیید دومرحله‌ای',
         'security.twoFactor.description':
             'تنظیمات ورود دومرحله‌ای حساب خود را مدیریت کنید.',
@@ -3387,25 +3394,32 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Session management is unavailable in this environment because the Laravel database session driver is not in use.',
         'security.delete.title': 'Delete account',
         'security.delete.descriptionAllowed':
-            'Delete your account after confirming your password.',
+            'After password confirmation, an account without shared ownership or membership history can be deleted; otherwise a review request is created.',
+        'security.delete.descriptionReview':
+            'Because this account has Tenant or Workspace ownership or membership history, this action creates a review request and does not automatically delete shared data.',
         'security.delete.descriptionBlocked':
             'Your account cannot be deleted while it is connected to a workspace.',
         'security.delete.warningTitle': 'Warning',
         'security.delete.warningDescription':
-            'Proceed carefully; this action cannot be undone.',
-        'security.delete.action.open': 'Delete account',
+            'A review request does not delete data immediately. Financial and shared records are retained pending a documented review.',
+        'security.delete.action.open': 'Request account-deletion review',
         'security.delete.dialog.title':
-            'Are you sure you want to delete your account?',
+            'Submit an account-deletion review request?',
         'security.delete.dialog.description':
-            'After deletion, your account information and associated resources will be permanently removed. Enter your password to confirm this action.',
+            'If this account has Tenant or Workspace history, only a review request will be submitted. Shared or financial records are not deleted by this request. Enter your password to confirm your identity.',
         'security.delete.password': 'Password',
         'security.delete.passwordPlaceholder': 'Password',
         'security.delete.cancel': 'Cancel',
-        'security.delete.confirm': 'Delete account',
+        'security.delete.confirm': 'Submit review request',
+        'security.delete.request.pending': 'Your account-deletion request has been submitted and is waiting for review.',
+        'security.delete.request.review': 'Your account-deletion request is being reviewed.',
+        'security.delete.request.approved': 'Your request has been approved for manual processing.',
+        'security.delete.request.noAutomaticRemoval': 'This status does not automatically delete the account or shared/financial records. Completion requires an ownership and data-retention review.',
+        'security.delete.request.cancel': 'Cancel request',
         'security.delete.blocked.title':
-            'Account deletion is currently unavailable',
+            'Your account-deletion request is under review',
         'security.delete.blocked.description':
-            'Your account is connected to one or more workspaces. To protect their records, transfer ownership and resolve workspace memberships before requesting account deletion.',
+            'Your request is being reviewed. Account access and shared records remain unchanged while the review is in progress.',
         'security.twoFactor.title': 'Two-factor authentication',
         'security.twoFactor.description':
             'Manage two-factor sign-in settings for your account.',
