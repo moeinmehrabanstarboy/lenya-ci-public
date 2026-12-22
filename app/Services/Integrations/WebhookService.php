@@ -130,6 +130,41 @@ final class WebhookService
         return [$tenant, $workspace];
     }
 
+    /**
+     * API-backed endpoint mutations serialize with token revocation after
+     * the actor-first account and membership locks have been acquired.
+     */
+    private function lockApiTokenForMutation(
+        ?int $apiTokenId,
+        User $actor,
+        object $tenant,
+        Workspace $workspace,
+    ): void {
+        if ($apiTokenId === null) {
+            return;
+        }
+
+        if (DB::transactionLevel() < 1) {
+            throw new \\LogicException('API Webhook token validation must run inside a transaction.');
+        }
+
+        $token = DB::table('api_tokens')
+            ->where('id', $apiTokenId)
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->lockForUpdate()
+            ->first();
+
+        if (
+            ! $token
+            || $token->revoked_at !== null
+            || ($token->expires_at !== null && now()->greaterThanOrEqualTo($token->expires_at))
+        ) {
+            throw new AuthorizationException('توکن API پیش از ثبت تغییر Webhook لغو یا منقضی شده است.');
+        }
+    }
+
     private function audit(int $tenantId, int $workspaceId, ?int $actorId, string $event, string $subject, int $subjectId, array $metadata = []): void
     {
         AuditEvent::query()->create([
@@ -240,7 +275,7 @@ final class WebhookService
         ];
     }
 
-    public function createEndpoint(int $workspaceId, User $actor, array $data): array
+    public function createEndpoint(int $workspaceId, User $actor, array $data, ?int $apiTokenId = null): array
     {
         // Reject unauthorized callers before DNS resolution. This preflight is
         // intentionally repeated under row locks in the write transaction.
@@ -252,8 +287,13 @@ final class WebhookService
             throw ValidationException::withMessages(['events' => 'حداقل یک رویداد معتبر باید انتخاب شود.']);
         }
 
-        return DB::transaction(function () use ($workspaceId, $actor, $data, $resolved, $events): array {
+        return DB::transaction(function () use ($workspaceId, $actor, $data, $resolved, $events, $apiTokenId): array {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
+            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
+            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
+            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
+            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
             app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
@@ -283,9 +323,9 @@ final class WebhookService
         });
     }
 
-    public function disableEndpoint(int $workspaceId, int $endpointId, User $actor): void
+    public function disableEndpoint(int $workspaceId, int $endpointId, User $actor, ?int $apiTokenId = null): void
     {
-        DB::transaction(function () use ($workspaceId, $endpointId, $actor): void {
+        DB::transaction(function () use ($workspaceId, $endpointId, $actor, $apiTokenId): void {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
             $endpoint = DB::table('api_webhook_endpoints')
                 ->where('tenant_id', $tenant->getKey())
@@ -313,9 +353,9 @@ final class WebhookService
         });
     }
 
-    public function enableEndpoint(int $workspaceId, int $endpointId, User $actor): void
+    public function enableEndpoint(int $workspaceId, int $endpointId, User $actor, ?int $apiTokenId = null): void
     {
-        DB::transaction(function () use ($workspaceId, $endpointId, $actor): void {
+        DB::transaction(function () use ($workspaceId, $endpointId, $actor, $apiTokenId): void {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
 
             $endpoint = DB::table('api_webhook_endpoints')
@@ -358,9 +398,9 @@ final class WebhookService
         });
     }
 
-    public function rotateSigningSecret(int $workspaceId, int $endpointId, User $actor): array
+    public function rotateSigningSecret(int $workspaceId, int $endpointId, User $actor, ?int $apiTokenId = null): array
     {
-        return DB::transaction(function () use ($workspaceId, $endpointId, $actor): array {
+        return DB::transaction(function () use ($workspaceId, $endpointId, $actor, $apiTokenId): array {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
 
             $endpoint = DB::table('api_webhook_endpoints')
@@ -470,9 +510,9 @@ final class WebhookService
         });
     }
 
-    public function retry(int $workspaceId, int $deliveryId, User $actor): void
+    public function retry(int $workspaceId, int $deliveryId, User $actor, ?int $apiTokenId = null): void
     {
-        DB::transaction(function () use ($workspaceId, $deliveryId, $actor): void {
+        DB::transaction(function () use ($workspaceId, $deliveryId, $actor, $apiTokenId): void {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
 
             $delivery = DB::table('api_webhook_deliveries')
