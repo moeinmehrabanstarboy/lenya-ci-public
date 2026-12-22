@@ -13,8 +13,12 @@ use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -203,6 +207,56 @@ final class FinancialExchangeRateDataExchangeTest extends TestCase
         $this->assertSame('USD', $filters['base_currency']);
         $this->assertSame('EUR', $filters['quote_currency']);
         $this->assertSame('manual', $filters['source']);
+    }
+
+    public function test_branch_restricted_finance_viewer_cannot_export_workspace_wide_exchange_rates(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه محدود نرخ ارز',
+            'code' => 'FX-BRANCH',
+            'is_main' => true,
+        ]);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'مشاهده‌گر مالی شعبه',
+            ['operations.view', 'finance.view'],
+        );
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'مشاهده‌گر مالی شعبه')
+            ->firstOrFail();
+
+        $staff = User::factory()->create();
+        $tenant->users()->attach($staff->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($staff->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $role->role_key,
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $staff->getKey(), 'employee');
+        app(CurrentTenant::class)->set($tenant);
+
+        $dashboard = app(DataExportService::class)->dashboard(
+            (int) $workspace->getKey(),
+            $staff,
+        );
+        $this->assertArrayNotHasKey('financial_exchange_rates', $dashboard['exportResources']);
+
+        $this->expectException(AuthorizationException::class);
+        app(DataExportService::class)->create(
+            (int) $workspace->getKey(),
+            $staff,
+            'financial_exchange_rates',
+            'csv',
+            [],
+            [],
+            'exchange-rate-branch-block-0001',
+        );
     }
 
     /**
