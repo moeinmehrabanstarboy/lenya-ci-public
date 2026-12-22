@@ -102,6 +102,7 @@ final class PlatformAdminDashboardController extends Controller
                 'storage' => $capacity['storage'],
                 'workspace_memberships' => $capacity['workspace_memberships'],
                 'workspace_capacity' => $capacity['workspace_capacity'],
+                'growth_retention' => $capacity['growth_retention'],
             ],
             'recentUsers' => $recentUsers,
             'recentWorkspaces' => $recentWorkspaces,
