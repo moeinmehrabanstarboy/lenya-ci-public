@@ -1865,15 +1865,6 @@ export default function OperationsLivePage({
                                         label: 'وضعیت',
                                         render: (row) => (
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <label className="grid gap-1 text-xs text-muted-foreground">
-                                                    دلیل اختلاف (در صورت مغایرت)
-                                                    <Input
-                                                        aria-label="دلیل اختلاف موجودی صندوق"
-                                                        value={val(`close_reason_${row.id}`)}
-                                                        maxLength={500}
-                                                        onChange={(event) => set(`close_reason_${row.id}`, event.target.value)}
-                                                    />
-                                                </label>
                                                 <Button
                                                     size="sm"
                                                     variant="outline"
@@ -5712,6 +5703,15 @@ export default function OperationsLivePage({
                                                     density="compact"
                                                     placeholder="موجودی پایان"
                                                 />
+                                                <label className="grid gap-1 text-xs text-muted-foreground">
+                                                    دلیل اختلاف (در صورت مغایرت)
+                                                    <Input
+                                                        aria-label="دلیل اختلاف موجودی صندوق"
+                                                        value={val(`close_reason_${row.id}`)}
+                                                        maxLength={500}
+                                                        onChange={(event) => set(`close_reason_${row.id}`, event.target.value)}
+                                                    />
+                                                </label>
                                                 <Button
                                                     size="sm"
                                                     variant="outline"
