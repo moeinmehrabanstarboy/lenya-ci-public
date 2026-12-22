@@ -1,6 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Bell, CheckCheck, Inbox } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
     formatLocaleDateTime,
     localeDirection,
@@ -9,6 +9,7 @@ import {
 } from '@/lib/locale';
 
 import { Button } from '@/components/ui/button';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -40,7 +41,27 @@ export function NotificationCenter() {
         locale === 'fa' ? 'fa-IR' : locale,
     );
     const unreadCount = announcements.unreadCount;
+    const [markingAllRead, setMarkingAllRead] = useState(false);
     const unreadCountLabel = numberFormatter.format(unreadCount);
+
+    function markAllRead(): void {
+        if (markingAllRead || unreadCount === 0) return;
+
+        setMarkingAllRead(true);
+        router.patch(
+            '/announcements/read-all',
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.announcement.bulk_mark_read',
+                    ),
+                onFinish: () => setMarkingAllRead(false),
+            },
+        );
+    }
     const unreadAriaLabel = translate(
         locale,
         unreadCount > 0
@@ -115,15 +136,9 @@ export function NotificationCenter() {
                                 variant="ghost"
                                 size="sm"
                                 className="h-8 gap-1.5 px-2 text-xs"
-                                onClick={() =>
-                                    router.patch(
-                                        '/announcements/read-all',
-                                        {},
-                                        {
-                                            preserveScroll: true,
-                                        },
-                                    )
-                                }
+                                disabled={markingAllRead}
+                                aria-busy={markingAllRead}
+                                onClick={markAllRead}
                             >
                                 <CheckCheck className="size-3.5" />{' '}
                                 {translate(
