@@ -245,7 +245,7 @@ final class DataExchangeWorkflowTest extends TestCase
         $disabledAt = now();
         $disabledDuringPreflight = false;
 
-        DB::listen(function (\\Illuminate\\Database\\Events\\QueryExecuted $query) use (
+        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $query) use (
             $owner,
             $disabledAt,
             &$disabledDuringPreflight,
