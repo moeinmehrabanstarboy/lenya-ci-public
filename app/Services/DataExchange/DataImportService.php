@@ -98,7 +98,7 @@ final class DataImportService
 
     private function canUseAdapter(ImportAdapter $adapter, string $role, int $workspaceId): bool
     {
-        return ! $adapter instanceof PermissionAwareImportAdapter
+        return ! ($adapter instanceof PermissionAwareImportAdapter)
             || $this->permissions->allows($role, $adapter->requiredPermission(), $workspaceId);
     }
 
@@ -108,7 +108,7 @@ final class DataImportService
         Workspace $workspace,
         User $actor,
     ): void {
-        if (! $adapter instanceof PermissionAwareImportAdapter) {
+        if (! ($adapter instanceof PermissionAwareImportAdapter)) {
             return;
         }
 
@@ -1269,6 +1269,8 @@ final class DataImportService
                                 return false;
                             }
 
+                            $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
+
                             $row = DB::table('data_import_rows')
                                 ->where('tenant_id', $tenant->getKey())
                                 ->where('workspace_id', $workspace->getKey())
@@ -1492,6 +1494,8 @@ final class DataImportService
                         || ! hash_equals($processingToken, (string) $lockedImport->processing_token)) {
                         return false;
                     }
+
+                    $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
 
                     $groupScope = DB::table('data_import_rows')
                         ->where('tenant_id', $tenant->getKey())
