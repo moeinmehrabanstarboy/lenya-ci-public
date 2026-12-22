@@ -1369,7 +1369,7 @@ final class DataImportService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('import_id', $importId)
                 ->whereNotNull('group_key')
-                ->whereIn('status', ['valid', 'duplicate', 'invalid'])
+                ->whereIn('status', ['valid', 'duplicate'])
                 ->select('group_key')
                 ->groupBy('group_key')
                 ->orderByRaw('MIN(id)')
