@@ -5162,6 +5162,51 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر محصولات غذایی',
+            'code' => 'FOODLINK02',
+        ]);
+        $mainWarehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'code' => 'FOOD-LINK-MAIN',
+            'name' => 'انبار شعبه اصلی',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherWarehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $otherBranch->getKey(),
+            'code' => 'FOOD-LINK-OTHER',
+            'name' => 'انبار شعبه دیگر',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('operations_stock_balances')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $mainWarehouseId,
+                'product_id' => $productId,
+                'quantity' => '12.5000',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $otherWarehouseId,
+                'product_id' => $productId,
+                'quantity' => '90.0000',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
         $service = app(WorkspaceIndustryWorkflowService::class);
         $lot = $service->create($workspace, $branch, $owner, [
             'record_type' => 'food_lot',
@@ -5205,6 +5250,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'sku' => 'FOOD-STORE-SKU-001',
             'name' => 'سیب درجه یک',
             'status' => 'active',
+            'unit' => 'kg',
+            'branchOnHand' => '12.5000',
         ], $ownerRow['linkedProduct']);
         $ownerBatchRow = collect($ownerPage['items'])->firstWhere('id', (int) $batch->getKey());
         $this->assertSame($ownerRow['linkedProduct'], $ownerBatchRow['linkedProduct']);
