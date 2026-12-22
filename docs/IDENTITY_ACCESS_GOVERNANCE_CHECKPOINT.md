@@ -1224,3 +1224,18 @@ Continue auditing custom role delegation and permission resolver boundaries on `
 ### Next exact action
 
 Continue the custom-role and route audit on `feature/lenya-identity-access-governance-v2` only. Keep `development` and `main` untouched; do not merge, rebase, cherry-pick or create/merge a PR without separate explicit authorization.
+
+
+---
+
+## Procurement action/read permission dependency — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; feature HEAD before this checkpoint update: `75adf3c28a568505bd687ffaba2f010336e18995`.
+- Latest observed `development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 367 ahead / 151 behind; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No branch integration or protected-branch write occurred.
+- `WorkspacePermissionCatalog::normalize` now adds `procurement.view` whenever a custom role contains `procurement.request`, `procurement.approve` or `procurement.evaluate`. The procurement service gates each operation independently; this guarantees the actor can also see the request/evaluation context required by the action.
+- Added `WorkspacePermissionTest::test_procurement_action_permissions_also_grant_read_visibility` for all three action keys.
+- Source review confirmed built-in admin includes all procurement keys, so the catalog/admin delegation-ceiling regression remains consistent. Manager and member roles retain only their existing built-in procurement grants.
+- The latest `security-audit` run still fails because Composer audit reports the locked Fortify v1.44.0 and CommonMark v2.10.11 advisories. The latest SQLite and MySQL workflow jobs were still in progress at the time of this update; no test pass is claimed.
+- The two PHPUnit suite-loader syntax issues found in earlier runs have been corrected. The most recent workflows include these corrections, but their final outcomes are pending.
+- Next: check the latest SQLite/MySQL job results, then finish the route/service permission audit and consolidate final validation. Do not merge, rebase, cherry-pick or modify `development`/`main`.
