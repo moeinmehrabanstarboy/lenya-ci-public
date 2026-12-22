@@ -74,6 +74,18 @@ type PrintAnalytics = {
         pageImpressions: number;
     }>;
 };
+
+type CateringAnalytics = {
+    totalOrders: number;
+    pastIncompleteEvents: number;
+    upcoming7Days: number;
+    upcoming8To30Days: number;
+    missingEventDate: number;
+    invalidEventDate: number;
+    missingFoodSafetyReference: number;
+    guestCountTotal: number;
+    invalidGuestCount: number;
+};
 type Item = {
     id: number;
     recordType: string;
@@ -100,6 +112,7 @@ type Props = {
     distributionFulfilment: DistributionFulfilment | null;
     foodRetailAnalytics: FoodRetailAnalytics | null;
     printAnalytics: PrintAnalytics | null;
+    cateringAnalytics: CateringAnalytics | null;
     statusLabels: Record<string, string>;
     dailyTrend: Trend[];
     trendMaximum: number;
@@ -156,7 +169,7 @@ function ItemList({ title, items, dateKey }: { title: string; items: Item[]; dat
     );
 }
 
-export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, printAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
+export default function IndustryWorkflowReports({ workspace, branch, definition, summary, distributionFulfilment, foodRetailAnalytics, printAnalytics, cateringAnalytics, statusLabels, dailyTrend, trendMaximum, overdueItems, upcomingItems }: Props) {
     const branchBase = '/workspaces/' + workspace.id + '/branches/' + branch.id + '/industry-workflows';
 
     return (
@@ -296,6 +309,31 @@ export default function IndustryWorkflowReports({ workspace, branch, definition,
                                     حداکثر ۲۰ سری ارسال اخیر در این جدول نمایش داده می‌شود. برای هر سری، آمار بر اساس توقف‌های ثبت‌شده و پیوند معتبر سفارش محاسبه شده است.
                                 </p>
                             </div>
+                        )}
+                    </section>
+                ) : null}
+
+                {cateringAnalytics ? (
+                    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-semibold">برنامه رویدادهای پذیرایی و ایمنی غذا</h2>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                فقط آمار تجمیعی شعبه نمایش داده می‌شود؛ تعداد مهمان، برنامه‌ریزی عملیاتی است و اطلاعات محل خدمت یا هویت افراد در گزارش قرار ندارد.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Metric label="کل سفارش‌های پذیرایی" value={cateringAnalytics.totalOrders} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="رویداد گذشته و تکمیل‌نشده" value={cateringAnalytics.pastIncompleteEvents} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="رویداد تا ۷ روز آینده" value={cateringAnalytics.upcoming7Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="رویداد طی ۸ تا ۳۰ روز" value={cateringAnalytics.upcoming8To30Days} icon={<CalendarClock className="size-4" />} />
+                            <Metric label="مجموع مهمانان برنامه‌ریزی‌شده" value={cateringAnalytics.guestCountTotal} icon={<ClipboardList className="size-4" />} />
+                            <Metric label="بدون مرجع ایمنی غذا" value={cateringAnalytics.missingFoodSafetyReference} icon={<AlertCircle className="size-4" />} />
+                            <Metric label="بدون تاریخ رویداد" value={cateringAnalytics.missingEventDate} icon={<CalendarClock className="size-4" />} />
+                        </div>
+                        {(cateringAnalytics.invalidEventDate > 0 || cateringAnalytics.invalidGuestCount > 0) && (
+                            <p className="text-xs text-destructive" role="status">
+                                سوابق قدیمی نامعتبر: {cateringAnalytics.invalidEventDate.toLocaleString('fa-IR')} تاریخ رویداد و {cateringAnalytics.invalidGuestCount.toLocaleString('fa-IR')} مقدار تعداد مهمان.
+                            </p>
                         )}
                     </section>
                 ) : null}
