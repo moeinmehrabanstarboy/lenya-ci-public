@@ -16,6 +16,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class PriceListImportAdapterTest extends TestCase
@@ -232,6 +233,111 @@ final class PriceListImportAdapterTest extends TestCase
         $this->assertSame('USD', (string) DB::table('operations_price_lists')
             ->where('id', $created['resource_id'])
             ->value('currency'));
+    }
+
+    public function test_grouped_import_rechecks_source_reference_after_a_stale_dry_run_snapshot(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Price list duplicate race protection');
+        $workspaceId = (int) $workspace->getKey();
+        $productId = $this->product($owner, $workspaceId, 'PL-RACE-01', 'Concurrent price list product');
+        $sku = (string) DB::table('operations_products')->where('id', $productId)->value('sku');
+        $adapter = new PriceListImportAdapter();
+        $catalog = app(StoreCatalogExtensionService::class);
+        $operations = app(SharedOperationsService::class);
+        $row = [
+            'source_reference' => 'ERP-PRICE-LIST-RACE-001',
+            'name' => 'Concurrent USD list',
+            'currency' => 'USD',
+            'branch_code' => '',
+            'valid_from' => '',
+            'valid_until' => '',
+            'product_sku' => $sku,
+            'unit_price' => '10.00',
+        ];
+
+        // Simulate a duplicate created after Dry Run but before group processing.
+        $staleDuplicate = $adapter->findDuplicate((int) $tenant->getKey(), $workspaceId, $row);
+        $this->assertNull($staleDuplicate);
+
+        $listId = $catalog->createPriceList($workspaceId, $owner, [
+            'name' => $row['name'],
+            'currency' => $row['currency'],
+            'source_reference' => $row['source_reference'],
+            'idempotency_key' => 'price-list-race-existing-list',
+        ]);
+        $catalog->setPriceListItem($workspaceId, $listId, $productId, $owner, '10.00');
+
+        $changedPrice = [...$row, 'unit_price' => '15.00'];
+        $skipped = $adapter->importGroup(
+            $operations,
+            $workspaceId,
+            $owner,
+            [$changedPrice],
+            $staleDuplicate,
+            'skip',
+            'price-list-race-skip',
+        );
+
+        $this->assertSame('skipped', $skipped['status']);
+        $this->assertSame($listId, (int) $skipped['resource_id']);
+        $this->assertDatabaseHas('operations_price_list_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'price_list_id' => $listId,
+            'product_id' => $productId,
+            'unit_price' => '10.0000',
+        ]);
+
+        $updated = $adapter->importGroup(
+            $operations,
+            $workspaceId,
+            $owner,
+            [$changedPrice],
+            $staleDuplicate,
+            'update',
+            'price-list-race-update',
+        );
+
+        $this->assertSame('imported', $updated['status']);
+        $this->assertSame($listId, (int) $updated['resource_id']);
+        $this->assertDatabaseHas('operations_price_list_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'price_list_id' => $listId,
+            'product_id' => $productId,
+            'unit_price' => '15.0000',
+        ]);
+    }
+
+    public function test_price_list_creation_rejects_duplicate_source_reference_before_database_constraint(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Price list source reference uniqueness');
+        $workspaceId = (int) $workspace->getKey();
+        $catalog = app(StoreCatalogExtensionService::class);
+        $catalog->createPriceList($workspaceId, $owner, [
+            'name' => 'Original reference',
+            'currency' => 'USD',
+            'source_reference' => 'ERP-PRICE-LIST-UNIQUE-001',
+            'idempotency_key' => 'price-list-source-reference-first',
+        ]);
+
+        try {
+            $catalog->createPriceList($workspaceId, $owner, [
+                'name' => 'Duplicate reference',
+                'currency' => 'USD',
+                'source_reference' => 'ERP-PRICE-LIST-UNIQUE-001',
+                'idempotency_key' => 'price-list-source-reference-second',
+            ]);
+            $this->fail('A duplicate source reference must be rejected as a validation error.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('source_reference', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('operations_price_lists')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('source_reference', 'ERP-PRICE-LIST-UNIQUE-001')
+            ->count());
     }
 
     public function test_price_list_export_applies_branch_scope_in_the_query(): void
