@@ -499,7 +499,25 @@ final class WebhookService
         }
 
         $result = DB::transaction(function () use ($deliveryId, $generation): ?array {
+            $locator = DB::table('api_webhook_deliveries')
+                ->where('id', $deliveryId)
+                ->first(['tenant_id', 'workspace_id']);
+
+            if (! $locator) {
+                return null;
+            }
+
+            // Match Workspace archival lock order before locking a delivery so
+            // an archive cannot race past a worker that has not started sending.
+            $workspace = DB::table('workspaces')
+                ->where('tenant_id', $locator->tenant_id)
+                ->where('id', $locator->workspace_id)
+                ->lockForUpdate()
+                ->first(['id', 'archived_at']);
+
             $delivery = DB::table('api_webhook_deliveries')
+                ->where('tenant_id', $locator->tenant_id)
+                ->where('workspace_id', $locator->workspace_id)
                 ->where('id', $deliveryId)
                 ->lockForUpdate()
                 ->first();
@@ -516,6 +534,23 @@ final class WebhookService
             }
 
             if ($delivery->next_attempt_at !== null && now()->lessThan($delivery->next_attempt_at)) {
+                return null;
+            }
+
+            if (! $workspace || $workspace->archived_at !== null) {
+                DB::table('api_webhook_deliveries')
+                    ->where('tenant_id', $delivery->tenant_id)
+                    ->where('workspace_id', $delivery->workspace_id)
+                    ->where('id', $deliveryId)
+                    ->whereIn('status', ['queued', 'sending', 'retrying'])
+                    ->update([
+                        'status' => 'failed',
+                        'sending_at' => null,
+                        'next_attempt_at' => null,
+                        'last_error' => 'Workspace بایگانی شده است؛ تحویل معلق لغو شد.',
+                        'updated_at' => now(),
+                    ]);
+
                 return null;
             }
 
