@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
     useEffect,
+    useMemo,
     useRef,
     useState,
     type FormEvent,
@@ -32,7 +33,11 @@ import { Input } from '@/components/ui/input';
 import ManufacturingPrerequisiteGuideDialog, {
     type ManufacturingGuideStep,
 } from '@/components/workspaces/manufacturing/prerequisite-guide-dialog';
+import InputError from '@/components/input-error';
 import { MoneyInput } from '@/components/ui/money-input';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import type { SmartFormSchema } from '@/lib/smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';
 
 type Section =
@@ -67,6 +72,7 @@ type Props = {
     records: Record<string, unknown>;
     errors?: Record<string, string>;
     flash?: { success?: string };
+    locale?: string;
     filters?: { search?: string; status?: string | null };
 };
 type DraftLine = {
@@ -250,6 +256,9 @@ function Field({
     readOnly = false,
     money = false,
     currency,
+    id,
+    error,
+    onBlur,
 }: {
     label: string;
     value: string;
@@ -263,9 +272,15 @@ function Field({
     readOnly?: boolean;
     money?: boolean;
     currency?: string;
+    id?: string;
+    error?: string;
+    onBlur?: () => void;
 }) {
     return (
-        <label className="operations-field grid min-w-0 gap-1.5 text-sm">
+        <label
+            htmlFor={id}
+            className="operations-field grid min-w-0 gap-1.5 text-sm"
+        >
             <span className="operations-field-label">
                 {label}
                 {required ? (
@@ -277,8 +292,12 @@ function Field({
             </span>
             {money ? (
                 <MoneyInput
+                    id={id}
                     value={value}
                     onValueChange={onChange}
+                    onBlur={onBlur}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error && id ? `${id}-error` : undefined}
                     currency={currency}
                     min={min}
                     max={max}
@@ -288,6 +307,7 @@ function Field({
                 />
             ) : (
                 <Input
+                    id={id}
                     type={type}
                     required={required}
                     min={min}
@@ -308,9 +328,19 @@ function Field({
                     value={value}
                     placeholder={placeholder ?? `ورود ${label}`}
                     readOnly={readOnly}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error && id ? `${id}-error` : undefined}
+                    onBlur={onBlur}
                     onChange={(event) => onChange(event.target.value)}
                 />
             )}
+            {id ? (
+                <InputError
+                    id={`${id}-error`}
+                    role="alert"
+                    message={error}
+                />
+            ) : null}
         </label>
     );
 }
@@ -322,6 +352,9 @@ function SelectField({
     required = false,
     disabled = false,
     onEmptyClick,
+    id,
+    error,
+    onBlur,
 }: {
     label: string;
     value: string;
@@ -330,9 +363,15 @@ function SelectField({
     required?: boolean;
     disabled?: boolean;
     onEmptyClick?: () => void;
+    id?: string;
+    error?: string;
+    onBlur?: () => void;
 }) {
     return (
-        <label className="operations-field grid min-w-0 gap-1.5 text-sm">
+        <label
+            htmlFor={id}
+            className="operations-field grid min-w-0 gap-1.5 text-sm"
+        >
             <span className="operations-field-label">
                 {label}
                 {required ? (
@@ -343,10 +382,14 @@ function SelectField({
                 ) : null}
             </span>
             <select
+                id={id}
                 required={required}
                 disabled={disabled}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
+                onBlur={onBlur}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error && id ? `${id}-error` : undefined}
                 onClick={() => {
                     if (!disabled && options.length === 0) onEmptyClick?.();
                 }}
@@ -374,6 +417,13 @@ function SelectField({
                     </option>
                 ))}
             </select>
+            {id ? (
+                <InputError
+                    id={`${id}-error`}
+                    role="alert"
+                    message={error}
+                />
+            ) : null}
         </label>
     );
 }
