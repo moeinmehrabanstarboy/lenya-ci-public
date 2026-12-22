@@ -684,14 +684,14 @@ class EntitlementService
         // Route-bound or service-cached Workspace models may predate a
         // concurrent archive operation. Read the persisted flag rather than
         // trusting a potentially stale in-memory model.
-        $archivedAt = DB::table('workspaces')
+        $persistedWorkspaceState = DB::table('workspaces')
             ->where('tenant_id', $tenant->getKey())
             ->where('id', $workspace->getKey())
-            ->value('archived_at');
+            ->first(['archived_at']);
 
-        if ($archivedAt !== null || $workspace->isArchived()) {
+        if (! $persistedWorkspaceState || $persistedWorkspaceState->archived_at !== null) {
             throw new AuthorizationException(
-                'This business workspace is archived and read-only until an authorized owner restores it.'
+                'This business workspace is archived or unavailable and is read-only until an authorized owner restores it.'
             );
         }
 
