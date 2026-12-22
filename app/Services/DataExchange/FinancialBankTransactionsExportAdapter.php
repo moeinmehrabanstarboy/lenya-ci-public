@@ -126,10 +126,10 @@ final class FinancialBankTransactionsExportAdapter implements ExportAdapter
             ->selectSub($allocationCount, 'allocation_count');
 
         foreach ($query->cursor() as $row) {
-            $allocationCount = (int) $row->allocation_count;
+            $allocationsForRow = (int) $row->allocation_count;
             $matchType = $row->cheque_reconciliation_id !== null
                 ? 'cheque'
-                : ($allocationCount > 0
+                : ($allocationsForRow > 0
                     ? 'allocation'
                     : ($row->status === 'matched'
                         ? 'ledger'
@@ -146,7 +146,7 @@ final class FinancialBankTransactionsExportAdapter implements ExportAdapter
                 'external_reference' => $row->external_reference,
                 'status' => (string) $row->status,
                 'match_type' => $matchType,
-                'allocation_count' => $allocationCount,
+                'allocation_count' => $allocationsForRow,
                 'created_at' => (string) $row->created_at,
             ];
         }
