@@ -862,6 +862,25 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 '2027-01-15 11:00:00',
             ],
             [
+                'commercial.sports_facility',
+                'facility_booking',
+                [
+                    'facility_name' => 'زمین شماره دو',
+                    'instructor_name' => 'Coach-A',
+                    'service_category' => 'تمرین گروهی',
+                    'scheduled_at' => '2027-01-15 12:00:00',
+                    'duration_minutes' => 60,
+                ],
+                [
+                    'facility_name' => 'زمین شماره سه',
+                    'instructor_name' => 'coach-a',
+                    'service_category' => 'تمرین خصوصی',
+                    'scheduled_at' => '2027-01-15 12:30:00',
+                    'duration_minutes' => 30,
+                ],
+                '2027-01-15 13:00:00',
+            ],
+            [
                 'commercial.medical_practice',
                 'appointment',
                 [
