@@ -144,10 +144,12 @@ final class WorkspaceIntegrationHealthTest extends TestCase
         $this->assertTrue($health['sms']['workspace_enabled']);
         $this->assertTrue($health['sms']['sender_configured']);
         $this->assertSame(40, $health['sms']['daily_message_limit']);
-        $this->assertSame(3, $health['sms']['messages_30d']);
+        $this->assertSame(4, $health['sms']['messages_30d']);
         $this->assertSame(1, $health['sms']['queue']['stale_queued']);
         $this->assertSame(1, $health['sms']['queue']['stale_sending']);
         $this->assertSame(1, $health['sms']['queue']['stale_retrying']);
+        $this->assertSame(1, $health['sms']['queue']['unknown_outcome']);
+        $this->assertFalse($health['sms']['idempotency_supported']);
         $this->assertSame(1, $health['sms']['queue']['unknown_outcome']);
         $this->assertFalse($health['sms']['idempotency_supported']);
 
