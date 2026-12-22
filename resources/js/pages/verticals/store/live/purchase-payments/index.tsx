@@ -9,6 +9,7 @@ import InputError from '@/components/input-error';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import type { SmartFormSchema } from '@/lib/smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
     CardContent,
@@ -220,6 +221,10 @@ export default function StorePurchasePayments() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'store',
+                        'store.purchase.payment.record',
+                    );
                     setNotice('پرداخت در دفترکل ثبت شد.');
                     setPaymentErrors((current) => {
                         const next = { ...current };
