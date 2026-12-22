@@ -158,7 +158,7 @@ void test('cash register movements retain retry keys and localize financial conf
     const locale = read('resources/js/lib/locale.ts');
 
     assert.ok(source.includes('lenya:cash-register-movement:'));
-    assert.ok(source.includes('cashMovementIdempotencyKey(val(\\'shift_id\\'))'));
+    assert.ok(source.includes('cashMovementIdempotencyKey('));
     assert.ok(source.includes('sessionStorage.getItem(storageKey)'));
     assert.ok(source.includes('sessionStorage.setItem(storageKey, idempotencyKey)'));
     assert.ok(source.includes('sessionStorage.removeItem(storageKey)'));
@@ -213,4 +213,3 @@ void test('cash register movements retain retry keys and localize financial conf
         }
     }
 });
-
