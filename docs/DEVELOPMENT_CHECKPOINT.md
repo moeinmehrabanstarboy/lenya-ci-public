@@ -6347,3 +6347,26 @@ Six tests were added for:
   - Budget status transitions and fixed-asset forms retain their existing shared validation; broader filter/search and data-table accessibility checks remain open.
   - The comprehensive UX mission remains incomplete.
 - Next action: continue through the remaining OperationsLivePage forms, starting with parties/catalog and then inventory/purchasing/sales/POS, matching each UI flow to its controller/service rules before introducing client validation. Preserve stock, price-list, finance, tenant/branch permissions, idempotency and audit invariants.
+
+
+---
+
+## UX continuation checkpoint — OperationsLivePage smart forms — 2026-12-21
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`; active branch: `development`.
+- Latest implementation commit: `f497146a9e4cde5b71126003b72644b231fcd49f`; subsequent formatting-only commit: `c1478b378b9b276f72e0b46b0377fb523f61d3b9`.
+- Mission slice baseline HEAD: `67ba494ca516f6954ea2984f253982435e748109`.
+- `main` is unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no merge, PR, rebase, cherry-pick or branch deletion occurred.
+- Functional file changed: `resources/js/components/workspaces/operations/operations-live-page.tsx`.
+- Delivered:
+  - Inventory adjustment, transfer and stocktake forms use the shared validation submit path, with inline errors, recovery clearing and first-invalid focus.
+  - Adjustment validation skips fields hidden by the opening-valuation and direction choices.
+  - Purchase, sales and POS draft forms validate common header fields and dynamic line items, including weight-entry modes.
+  - Purchase receipt inputs have dynamic field validation for quantity and weight capture, and receipt submission validates those inputs before the existing confirmation and request.
+  - Receipt quantity validation caps the entered quantity at the outstanding amount.
+  - Draft order weight edits use shared validation with inline field feedback and first-invalid focus.
+- Existing routes, payload structure, idempotency and server-side permission, branch, quantity, weight, ledger and transactional checks remain the source of truth; this slice changed no migrations or backend route contracts.
+- Verification performed: GitHub source was re-read after feature writes and Oxfmt; receipt validation was checked to execute in the purchase-receiving handler (not the return handler). These are source inspections, not compile/runtime proof.
+- Tests/build/security: no local tests, type-check, lint, browser checks, accessibility audit or production build have been run. Consolidated verification remains deferred to the final stage. At last observation, GitHub Actions for the newest branch state still had test/operations jobs pending; earlier superseded runs were cancelled, and prior security-audit failures remain to be investigated. Do not report tests or security as passed.
+- Remaining: audit remaining purchase/sales returns, sale posting, settlement, payments and POS finalization; then continue the other mission areas: full contextual assistance/onboarding, general drag-and-drop/layout builder, universal bulk actions, complete navigation/pinning/unified search, feature-discovery/adoption admin reports, notifications/collaboration, WCAG 2.2 AA audit, complete five-language coverage, privacy dashboard, responsive/performance checks, analytics and final regression tests.
+- Next action: continue the remaining purchase/sales return and payment actions against controller validation rules, preserving confirmations, idempotency, tenant and financial permission boundaries.
