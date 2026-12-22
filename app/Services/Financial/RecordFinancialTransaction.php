@@ -26,6 +26,7 @@ class RecordFinancialTransaction
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly AssertBankAccountingPeriodOpen $bankPeriodGuard,
         private readonly ChartOfAccounts $chart,
     ) {}
 
@@ -316,6 +317,19 @@ class RecordFinancialTransaction
                     ]);
                 }
             }
+
+            $this->bankPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $accounts
+                    ->filter(static fn (FinancialAccount $account): bool => $account->type === 'bank')
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->values()
+                    ->all(),
+                $occurredAt,
+                (string) $organization->timezone,
+            );
 
             $category = null;
 
