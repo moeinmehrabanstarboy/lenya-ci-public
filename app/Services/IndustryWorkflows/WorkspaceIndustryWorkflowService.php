@@ -250,6 +250,9 @@ final class WorkspaceIndustryWorkflowService
                     $remaining = Decimal::compare($ordered, $total) >= 0
                         ? Decimal::subtract($ordered, $total)
                         : '0.0000';
+                    $maximumThisStop = Decimal::compare($ordered, $elsewhere) >= 0
+                        ? Decimal::subtract($ordered, $elsewhere)
+                        : '0.0000';
 
                     $deliveryLinesByStop[$stopId][] = [
                         'orderItemId' => (int) $lineRow->order_item_id,
@@ -261,6 +264,7 @@ final class WorkspaceIndustryWorkflowService
                         'deliveredElsewhereQuantity' => $elsewhere,
                         'totalDeliveredQuantity' => $total,
                         'remainingQuantity' => $remaining,
+                        'maximumQuantity' => $maximumThisStop,
                         'baseUnit' => (string) (
                             $lineRow->snapshot_base_unit_name
                             ?: $lineRow->current_base_unit_name
