@@ -12,6 +12,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -199,6 +200,49 @@ class WorkspaceArchiveLifecycleTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'user_id' => $invitee->getKey(),
         ]);
+    }
+
+    public function test_disabled_workspace_owner_cannot_restore_archived_workspace_through_service(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $workspace->forceFill(['archived_at' => now()])->save();
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+
+        try {
+            app(\App\Services\Workspaces\RestoreBusinessWorkspace::class)->execute($workspace, $owner);
+            $this->fail('A disabled account must not restore an archived Workspace.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertDatabaseHas('workspaces', [
+                'id' => $workspace->getKey(),
+                'archived_at' => $workspace->archived_at,
+            ]);
+        }
+    }
+
+    public function test_owner_with_suspended_tenant_membership_cannot_restore_archived_workspace(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $workspace->forceFill(['archived_at' => now()])->save();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+
+        try {
+            app(\App\Services\Workspaces\RestoreBusinessWorkspace::class)->execute($workspace, $owner);
+            $this->fail('A suspended Tenant owner must not restore an archived Workspace.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertDatabaseHas('workspaces', [
+                'id' => $workspace->getKey(),
+                'archived_at' => $workspace->archived_at,
+            ]);
+        }
     }
 
     private function createBusinessWorkspaceWithAdmin(): array
