@@ -391,3 +391,10 @@ Record-specific anonymization, automatic purging and legal retention durations r
 - Owner-visible, admin-reviewable and deletion-gating states include pending, needs-resolution, approved and rejected.
 - Owner-withdrawable states exclude rejected. A rejected request remains visible and blocks self-service deletion; only a current allowlisted administrator may reopen/change the decision.
 - Regression tests were added for owner withdrawal rejection, admin reopening, and rejected-state physical deletion bypass. Tests remain unexecuted.
+
+
+## 19. Administrator reopening of rejected deletion requests
+
+- Owners cannot withdraw `rejected` requests. The server returns not found for owner withdrawal because rejected state is excluded from `withdrawableStatuses()`.
+- Rejected requests remain in the allowlisted platform-admin review queue. An administrator may move a rejected request back to `needs_resolution` or make a new eligible decision; every decision is written to the Growth audit log in the review transaction.
+- Regression tests cover owner withdrawal denial and administrator reopening. They are present but unexecuted.
