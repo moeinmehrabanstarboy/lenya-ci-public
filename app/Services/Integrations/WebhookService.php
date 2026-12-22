@@ -4,6 +4,7 @@ namespace App\Services\Integrations;
 
 use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\AuditEvent;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
@@ -137,7 +138,7 @@ final class WebhookService
     private function lockApiTokenForMutation(
         ?int $apiTokenId,
         User $actor,
-        object $tenant,
+        Tenant $tenant,
         Workspace $workspace,
     ): void {
         if ($apiTokenId === null) {
@@ -145,7 +146,7 @@ final class WebhookService
         }
 
         if (DB::transactionLevel() < 1) {
-            throw new \\LogicException('API Webhook token validation must run inside a transaction.');
+            throw new \LogicException('API Webhook token validation must run inside a transaction.');
         }
 
         $token = DB::table('api_tokens')
@@ -160,6 +161,9 @@ final class WebhookService
             ! $token
             || $token->revoked_at !== null
             || ($token->expires_at !== null && now()->greaterThanOrEqualTo($token->expires_at))
+            || ! in_array('webhooks:manage', is_array($token->scopes)
+                ? $token->scopes
+                : (json_decode((string) $token->scopes, true) ?: []), true)
         ) {
             throw new AuthorizationException('توکن API پیش از ثبت تغییر Webhook لغو یا منقضی شده است.');
         }
@@ -290,10 +294,6 @@ final class WebhookService
         return DB::transaction(function () use ($workspaceId, $actor, $data, $resolved, $events, $apiTokenId): array {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
             $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
-            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
-            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
-            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
-            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
             app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
@@ -327,6 +327,7 @@ final class WebhookService
     {
         DB::transaction(function () use ($workspaceId, $endpointId, $actor, $apiTokenId): void {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
             $endpoint = DB::table('api_webhook_endpoints')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -357,6 +358,7 @@ final class WebhookService
     {
         DB::transaction(function () use ($workspaceId, $endpointId, $actor, $apiTokenId): void {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
 
             $endpoint = DB::table('api_webhook_endpoints')
                 ->where('tenant_id', $tenant->getKey())
@@ -402,6 +404,7 @@ final class WebhookService
     {
         return DB::transaction(function () use ($workspaceId, $endpointId, $actor, $apiTokenId): array {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
 
             $endpoint = DB::table('api_webhook_endpoints')
                 ->where('tenant_id', $tenant->getKey())
@@ -514,6 +517,7 @@ final class WebhookService
     {
         DB::transaction(function () use ($workspaceId, $deliveryId, $actor, $apiTokenId): void {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $this->lockApiTokenForMutation($apiTokenId, $actor, $tenant, $workspace);
 
             $delivery = DB::table('api_webhook_deliveries')
                 ->where('tenant_id', $tenant->getKey())
