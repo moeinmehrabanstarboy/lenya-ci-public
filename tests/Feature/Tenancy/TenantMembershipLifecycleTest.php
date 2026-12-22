@@ -10,9 +10,11 @@ use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Models\Plan;
 use App\Services\Tenancy\ManageTenantMembers;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Tenancy\SwitchCurrentTenant;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -568,6 +570,39 @@ final class TenantMembershipLifecycleTest extends TestCase
     }
 
 
+
+    public function test_tenant_switch_service_rejects_disabled_accounts_and_inactive_memberships(): void
+    {
+        [$owner, $tenant] = $this->createTenantWithWorkspaceMember();
+        $switch = app(SwitchCurrentTenant::class);
+        $request = Request::create('/tenant/switch', 'POST');
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        try {
+            $switch->execute($owner, (int) $tenant->getKey(), $request);
+            $this->fail('A disabled account must not switch Tenant context through a direct service call.');
+        } catch (AuthorizationException) {
+            $this->assertSame([], $request->session()->all());
+        }
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => null]);
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        try {
+            $switch->execute($owner, (int) $tenant->getKey(), $request);
+            $this->fail('An inactive Tenant membership must not switch Tenant context through a direct service call.');
+        } catch (AuthorizationException) {
+            $this->assertSame([], $request->session()->all());
+        }
+    }
 
     private function createTenantWithWorkspaceMember(): array
     {
