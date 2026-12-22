@@ -363,3 +363,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Added safe structured fields for Beauty, Print, HVAC, Catering, General Manufacturing, Car Wash, After-sales, Contracting, Food Retail, General Service, Hair Salon and Retail Trade record types.
 - Excluded textarea/free-form, file, customer/patient identity, employee names and financial amount fields from the newly added allowlists; the catalog continues to reject unsafe field types centrally.
 - Expanded the report schema regression inventory to cover every newly supported record type. Tests remain authored and deferred to the final consolidated validation phase.
+
+
+## Delivered increment — report export and least-privilege projection hardening — 2026-12-21
+
+- Generic specialist CSV exports now retain permission-filtered server schemas after central allowlisting, so Distribution order references cannot be reintroduced by a later catalog lookup.
+- Distribution report queries select only operational fields required for the aggregate; full run/stop details, customer references and driver identity are not selected. Order manifests are included in the read projection only for Store-authorized users.
+- Generic Industry workflow CSV now includes private/no-store and `nosniff` response headers. Regression coverage includes actual generic CSV output, formula-leading user values and workflow-only Distribution report serialization.
+- The new tests are authored but not executed; exact-head consolidated validation remains a final-stage gate.
