@@ -2340,6 +2340,104 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($domain === 'sports_facility' && $recordType === 'attendance_entry') {
+            $bookingReference = trim((string) ($details['booking_reference'] ?? ''));
+            $memberReference = trim((string) ($details['member_reference'] ?? ''));
+            $attendanceDate = CarbonImmutable::parse((string) ($details['attendance_date'] ?? ''))->startOfDay();
+
+            $booking = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'sports_facility')
+                ->where('record_type', 'facility_booking')
+                ->lockForUpdate()
+                ->get(['id', 'status', 'scheduled_at', 'details'])
+                ->first(static fn (IndustryWorkflowItem $candidate): bool =>
+                    Str::lower(trim((string) ($candidate->details['booking_reference'] ?? '')))
+                    === Str::lower($bookingReference)
+                );
+
+            if (! $booking) {
+                throw ValidationException::withMessages([
+                    'details.booking_reference' => 'ثبت حضور باید به یک رزرو واقعی در همین شعبه متصل باشد.',
+                ]);
+            }
+
+            if (! in_array($booking->status, ['checked_in', 'completed'], true)) {
+                throw ValidationException::withMessages([
+                    'details.booking_reference' => 'ثبت حضور پس از ورود رزرو به وضعیت حضور یا پایان‌یافته مجاز است.',
+                ]);
+            }
+
+            if (
+                ! $booking->scheduled_at
+                || CarbonImmutable::parse((string) $booking->scheduled_at)->toDateString()
+                    !== $attendanceDate->toDateString()
+            ) {
+                throw ValidationException::withMessages([
+                    'details.attendance_date' => 'تاریخ حضور باید با تاریخ رزرو ثبت‌شده در همان شعبه مطابقت داشته باشد.',
+                ]);
+            }
+
+            $membership = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'sports_facility')
+                ->where('record_type', 'membership')
+                ->lockForUpdate()
+                ->get(['id', 'status', 'details'])
+                ->first(static fn (IndustryWorkflowItem $candidate): bool =>
+                    Str::lower(trim((string) ($candidate->details['member_reference'] ?? '')))
+                    === Str::lower($memberReference)
+                );
+
+            if (! $membership || ! in_array($membership->status, ['active', 'expired'], true)) {
+                throw ValidationException::withMessages([
+                    'details.member_reference' => 'شناسه عضویت باید به عضویت معتبر ثبت‌شده در همین شعبه اشاره کند.',
+                ]);
+            }
+
+            $membershipDetails = $membership->details ?? [];
+            $startsOn = CarbonImmutable::parse((string) ($membershipDetails['start_date'] ?? ''))->startOfDay();
+            $endsOn = CarbonImmutable::parse((string) ($membershipDetails['end_date'] ?? ''))->startOfDay();
+
+            if ($attendanceDate->lt($startsOn) || $attendanceDate->gt($endsOn)) {
+                throw ValidationException::withMessages([
+                    'details.attendance_date' => 'تاریخ حضور خارج از بازه اعتبار عضویت ثبت‌شده است.',
+                ]);
+            }
+
+            $duplicateAttendance = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'sports_facility')
+                ->where('record_type', 'attendance_entry')
+                ->when(
+                    $excludeItemId !== null,
+                    static fn ($query) => $query->where('id', '<>', $excludeItemId),
+                )
+                ->lockForUpdate()
+                ->get(['id', 'details'])
+                ->contains(static function (IndustryWorkflowItem $existing) use (
+                    $bookingReference,
+                    $memberReference,
+                ): bool {
+                    return Str::lower(trim((string) ($existing->details['booking_reference'] ?? '')))
+                            === Str::lower($bookingReference)
+                        && Str::lower(trim((string) ($existing->details['member_reference'] ?? '')))
+                            === Str::lower($memberReference);
+                });
+
+            if ($duplicateAttendance) {
+                throw ValidationException::withMessages([
+                    'details.member_reference' => 'برای این عضو و رزرو، ثبت حضور دیگری در همین شعبه وجود دارد.',
+                ]);
+            }
+        }
+
         if ($domain === 'distribution' && $recordType === 'delivery_stop') {
             $this->assertStoreOrderReadPermission($tenant, $workspace, $actor);
             $runReference = trim((string) ($details['run_reference'] ?? ''));
