@@ -229,7 +229,7 @@ class VandarRefundService
                 ]);
             }
 
-            $eventId = 'vandar-refund:'.$payment->getKey().':'.$callbackId;
+            $eventId = 'vandar-refund:'.$payment->getKey().':'.$transactionId.':'.$callbackId;
             $alreadyProcessed = PaymentEvent::query()
                 ->where('tenant_id', $payment->tenant_id)
                 ->where('payment_id', $payment->getKey())
