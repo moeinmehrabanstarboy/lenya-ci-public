@@ -72,6 +72,8 @@ type WorkflowItem = {
         sku: string;
         name: string;
         status: string;
+        unit: string;
+        branchOnHand: string;
     } | null;
     deliveryLines: DeliveryLine[] | null;
     collectionSummary: {
@@ -386,6 +388,9 @@ function ItemCard({
                         <p className="text-xs text-muted-foreground">کالای متصل از فهرست Store</p>
                         <p className="mt-1 truncate text-sm font-medium">{item.linkedProduct.name}</p>
                         <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{item.linkedProduct.sku}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            موجودی دفتری انبارهای این شعبه: <span className="font-medium tabular-nums">{item.linkedProduct.branchOnHand}</span> {item.linkedProduct.unit}
+                        </p>
                     </div>
                     <Badge variant={item.linkedProduct.status === 'active' ? 'secondary' : 'outline'}>
                         {item.linkedProduct.status === 'active' ? 'فعال در Store' : 'غیرفعال در Store'}
