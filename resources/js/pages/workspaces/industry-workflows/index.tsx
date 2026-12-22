@@ -424,6 +424,11 @@ function ItemCard({
                                 این اتصال فقط محصول خروجی و موجودی دفتری/رهگیری بچ همین شعبه را می‌خواند؛ ثبت یا آزادسازی بچ هیچ رسید، حرکت موجودی، رزرو یا سند حسابداری در Store ایجاد نمی‌کند.
                             </p>
                         )}
+                        {item.recordType === 'production_job' && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                این مرجع فقط نوع ورق و موجودی دفتری همین شعبه را تطبیق می‌دهد؛ حواله و مصرف مواد اولیه باید جداگانه در Inventory ثبت شود.
+                            </p>
+                        )}
                     </div>
                     <Badge variant={item.linkedProduct.status === 'active' ? 'secondary' : 'outline'}>
                         {item.linkedProduct.status === 'active' ? 'فعال در Store' : 'غیرفعال در Store'}

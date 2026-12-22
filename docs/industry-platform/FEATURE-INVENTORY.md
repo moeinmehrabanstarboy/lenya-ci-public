@@ -117,3 +117,10 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 
 - A dedicated CSV export complements the Recycling operational report. It contains aggregate material group/unit weights, lifecycle totals, grade totals and evidence-completeness counts only.
 - The download is branch-scoped, throttled, private/no-store and restricted to the Recycling profile. Supplier identities, Store references, lot IDs, source/document references, prices and financial data are excluded.
+
+
+## Wood/MDF Store board reference — 2026-12-22
+
+- An optional Store SKU can identify the board/material product for a Wood/MDF production job. The read-only linked product card displays selected-branch book stock and the Store's own base unit.
+- No conversion between sheet_count and the Store unit is inferred. No reservation, material issue, stock consumption, saw/CNC instruction or journal posting occurs; the material issue reference remains separate and Inventory-owned.
+- The new field, link card and linked data require operations.view; the SKU is omitted from generic report export.

@@ -3357,6 +3357,189 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 18);
     }
 
+    public function test_wood_mdf_store_board_reference_is_branch_scoped_read_only_and_permission_gated(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.wood_mdf');
+
+        $productId = (int) DB::table('operations_products')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => null,
+            'sku' => 'WOOD-MDF-BOARD-STORE-001',
+            'name' => 'MDF سفید ۱۸ میلی‌متر',
+            'type' => 'product',
+            'unit' => 'sheet',
+            'unit_id' => null,
+            'track_inventory' => true,
+            'tracking_mode' => 'none',
+            'requires_expiry_date' => false,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر کارگاه',
+            'code' => 'WOODMDFBR02',
+        ]);
+        $warehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'code' => 'WOOD-MDF-WH-01',
+            'name' => 'انبار ورق شعبه',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherWarehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $otherBranch->getKey(),
+            'code' => 'WOOD-MDF-WH-02',
+            'name' => 'انبار ورق شعبه دوم',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('operations_stock_balances')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $warehouseId,
+                'product_id' => $productId,
+                'quantity' => '24.0000',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $otherWarehouseId,
+                'product_id' => $productId,
+                'quantity' => '100.0000',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $job = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'production_job',
+            'title' => 'سفارش کابینت با ورق MDF',
+            'idempotency_key' => 'industry-workflow.wood-mdf.store-reference.create.0001',
+            'details' => [
+                'board_material' => 'MDF سفید ۱۸ میلی‌متر',
+                'thickness_mm' => 18,
+                'length_mm' => 2440,
+                'width_mm' => 1220,
+                'sheet_count' => 12,
+                'store_sku' => 'wood-mdf-board-store-001',
+            ],
+        ]);
+        $this->assertSame($productId, (int) $job->linked_product_id);
+
+        $page = $service->pageData($workspace, $branch, $owner);
+        $row = collect($page['items'])->firstWhere('id', (int) $job->getKey());
+        $this->assertSame($productId, (int) $row['linkedProduct']['id']);
+        $this->assertSame('WOOD-MDF-BOARD-STORE-001', $row['linkedProduct']['sku']);
+        $this->assertSame('sheet', $row['linkedProduct']['unit']);
+        $this->assertSame('24.0000', $row['linkedProduct']['branchOnHand']);
+
+        $report = $service->reportExportData($workspace, $branch, $owner);
+        $selectedColumns = $report['query']->getQuery()->columns ?? [];
+        $this->assertNotContains('details->store_sku as detail_store_sku', $selectedColumns);
+
+        $ownerRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->value('role');
+        $this->assertNotEmpty($ownerRole);
+        $restrictedRole = 'wood.mdf.workflow.without.operations.view';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $restrictedRole,
+            'name' => 'مدیر کارگاه بدون مشاهده عملیات',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'industry_workflows.view',
+                'industry_workflows.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $restrictedRole, 'updated_at' => now()]);
+
+        $restrictedDefinition = $service->definition($workspace, $branch, $owner);
+        $this->assertArrayNotHasKey('store_sku', $restrictedDefinition['record_types']['production_job']['fields']);
+        $restrictedPage = $service->pageData($workspace, $branch, $owner);
+        $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $job->getKey());
+        $this->assertNull($restrictedRow['linkedProduct']);
+        $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
+        $this->assertFalse(collect($restrictedRow['details'])->contains(
+            static fn (array $detail): bool => $detail['key'] === 'store_sku',
+        ));
+
+        $safeEdit = $service->updateDetails(
+            $workspace,
+            $branch,
+            $job,
+            $owner,
+            ['assembly_notes' => 'ملاحظات مونتاژ مستقل از مرجع Store'],
+            1,
+            'industry-workflow.wood-mdf.store-reference.hidden-preserved.0001',
+        );
+        $this->assertSame($productId, (int) $safeEdit->linked_product_id);
+        $this->assertSame('wood-mdf-board-store-001', $safeEdit->details['store_sku']);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $safeEdit,
+                $owner,
+                ['store_sku' => ''],
+                2,
+                'industry-workflow.wood-mdf.store-reference.unlink-denied.0001',
+            );
+            $this->fail('Clearing a canonical Store material link requires operations.view.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $job->getKey(),
+                'linked_product_id' => $productId,
+                'revision' => 2,
+            ]);
+        }
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $ownerRole, 'updated_at' => now()]);
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '24.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $otherWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '100.0000',
+        ]);
+    }
+
     public function test_wood_mdf_job_requires_order_approval_material_and_quality_evidence_through_delivery(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('industrial.wood_mdf');

@@ -95,6 +95,9 @@ final class WorkspaceIndustryWorkflowService
             if (! $canViewOperations && $definition['key'] === 'bakery_grains') {
                 unset($definition['record_types']['production_batch']['fields']['store_sku']);
             }
+            if (! $canViewOperations && $definition['key'] === 'wood_mdf') {
+                unset($definition['record_types']['production_job']['fields']['store_sku']);
+            }
 
             if (
                 $definition['key'] === 'auto_service'
@@ -143,6 +146,9 @@ final class WorkspaceIndustryWorkflowService
         }
         if ($definition['key'] === 'bakery_grains' && ! $canViewOperations) {
             unset($definition['record_types']['production_batch']['fields']['store_sku']);
+        }
+        if ($definition['key'] === 'wood_mdf' && ! $canViewOperations) {
+            unset($definition['record_types']['production_job']['fields']['store_sku']);
         }
         if ($definition['key'] === 'auto_service' && ! $canViewOperations) {
             unset($definition['record_types']['part_request']['fields']['store_sku']);
@@ -3791,6 +3797,7 @@ final class WorkspaceIndustryWorkflowService
             $domain === 'auto_service' && $recordType === 'part_request' => 'store_sku',
             $domain === 'recycling' && $recordType === 'material_lot' => 'store_sku',
             $domain === 'bakery_grains' && $recordType === 'production_batch' => 'store_sku',
+            $domain === 'wood_mdf' && $recordType === 'production_job' => 'store_sku',
             default => null,
         };
 

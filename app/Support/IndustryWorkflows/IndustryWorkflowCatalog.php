@@ -518,6 +518,7 @@ final class IndustryWorkflowCatalog
                         'transitions' => ['draft' => ['measured', 'cancelled'], 'measured' => ['planned', 'cancelled'], 'planned' => ['quoted', 'cancelled'], 'quoted' => ['approved', 'cancelled'], 'approved' => ['in_production', 'cancelled'], 'in_production' => ['assembled'], 'assembled' => ['delivered'], 'delivered' => [], 'cancelled' => []],
                         'fields' => [
                             'board_material' => ['label' => 'نوع ورق', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:100']],
+                            'store_sku' => ['label' => 'SKU ورق اولیه در Store (مرجع فقط)', 'type' => 'text', 'required' => false, 'rules' => ['nullable', 'string', 'max:100']],
                             'thickness_mm' => ['label' => 'ضخامت (میلی‌متر)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:100']],
                             'length_mm' => ['label' => 'طول (میلی‌متر)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:20000']],
                             'width_mm' => ['label' => 'عرض (میلی‌متر)', 'type' => 'number', 'required' => true, 'rules' => ['required', 'numeric', 'gt:0', 'max:20000']],

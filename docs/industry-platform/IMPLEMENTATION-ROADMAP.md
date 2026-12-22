@@ -562,3 +562,12 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - The CSV includes only lifecycle counts, evidence-completeness counts, quality-grade totals and exact material-group/unit weight sums. Supplier identities, Store SKU, lot numbers, source/weigh-ticket/settlement reference values, agreed rates, financial amounts and ledger details are excluded.
 - The response uses UTF-8 BOM, CSV formula-injection-safe string handling, `private, no-store` and `nosniff` headers. Feature regression source checks the exported totals, headers and private-value exclusion.
 - Trusted Industry Pack version advanced from `1.26.18` to `1.26.19`; 22 settings schemas retained. Tests are authored only and remain unexecuted pending final validation.
+
+
+## Wood/MDF — read-only Store board identity — 2026-12-22
+
+- Added optional `store_sku` to `wood_mdf` `production_job`, resolving case-insensitively to an active Store product in the same tenant and Workspace.
+- The generic linked-product projection shows SKU/name/unit and selected-branch book stock only. It deliberately does not convert `sheet_count` into another unit, auto-reserve/issue materials, or create a stock/ledger posting.
+- `operations.view` gates the field and the linked product card; workflow-only users retain a hidden link on unrelated edits and cannot clear it. Generic report export excludes the raw SKU.
+- Added regression source for cross-branch stock exclusion, role redaction, hidden-link preservation, denied unlink, CSV exclusion and unchanged Store balances. Tests remain authored only; no manual test command was run.
+- Trusted Industry Pack version advanced from `1.26.19` to `1.26.20`; 22 settings schemas retained.
