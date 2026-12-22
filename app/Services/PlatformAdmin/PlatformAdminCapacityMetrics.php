@@ -119,6 +119,7 @@ final class PlatformAdminCapacityMetrics
             ->select([
                 'subscriptions.id as subscription_id',
                 'subscriptions.tenant_id',
+                'subscriptions.plan_id',
                 'plans.code as plan_code',
             ]);
 
@@ -141,21 +142,7 @@ final class PlatformAdminCapacityMetrics
             ->leftJoinSub($activeSubscriptions, 'active_subscriptions', 'active_subscriptions.tenant_id', '=', 'tenants.id')
             ->leftJoinSub($workspaceUsage, 'workspace_usage', 'workspace_usage.tenant_id', '=', 'tenants.id')
             ->leftJoin('plan_entitlements as workspace_entitlements', function ($join): void {
-                $join->on('workspace_entitlements.plan_id', '=', 'active_subscriptions.subscription_id')
-                    ->where('workspace_entitlements.feature_key', '=', 'business_workspaces');
-            });
-
-        // Entitlements reference Plan IDs, not Subscription IDs. Join through
-        // the plan relation without depending on driver-specific JSON queries.
-        $query = DB::table('tenants as tenants')
-            ->leftJoinSub($activeSubscriptions, 'active_subscriptions', 'active_subscriptions.tenant_id', '=', 'tenants.id')
-            ->leftJoinSub($workspaceUsage, 'workspace_usage', 'workspace_usage.tenant_id', '=', 'tenants.id')
-            ->leftJoin('subscriptions as quota_subscriptions', function ($join): void {
-                $join->on('quota_subscriptions.tenant_id', '=', 'tenants.id')
-                    ->on('quota_subscriptions.id', '=', 'active_subscriptions.subscription_id');
-            })
-            ->leftJoin('plan_entitlements as workspace_entitlements', function ($join): void {
-                $join->on('workspace_entitlements.plan_id', '=', 'quota_subscriptions.plan_id')
+                $join->on('workspace_entitlements.plan_id', '=', 'active_subscriptions.plan_id')
                     ->where('workspace_entitlements.feature_key', '=', 'business_workspaces');
             });
 
