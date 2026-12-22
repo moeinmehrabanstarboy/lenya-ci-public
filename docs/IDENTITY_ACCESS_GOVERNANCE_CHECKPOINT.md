@@ -753,3 +753,47 @@ Continue tracing all SMS/Webhook trusted-operation callsites and user-attributed
 
 Continue the remaining API-token, public API, import/export and provider callback review. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
 
+
+
+---
+
+## SMS/Webhook callsite and regression coverage follow-up — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this documentation update: `8857eed46a32047551d374ac8329bee165473c2b`.
+- Latest observed `origin/development`: `96f0c501fe05f650dbc23b50f427153a7721f0b8`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 245 commits ahead / 90 behind `development`; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No branch synchronization or protected-branch change occurred.
+
+### Callsite review
+
+- Workspace SMS settings, template, consent, single-send and bulk-send endpoints pass the authenticated User to `SmsService`; user-attributed service methods run context/permission checks inside their transaction.
+- Webhook Workspace web routes and token-authenticated API v1 routes pass the authenticated token owner to the same service. The API routes additionally require the `webhooks:manage` token scope.
+- SMS delivery reports are accepted only through the dedicated signed-callback middleware. SMS delivery/report jobs and Webhook delivery/failure jobs are system-owned worker operations; they do not impersonate an interactive user.
+- API-token feature tests already include disabled-account and inactive-Tenant-membership rejection.
+
+### Regression coverage added
+
+- `WebhookDeliveryQueueTest::test_endpoint_creation_rejects_disabled_actor_before_dns_resolution` verifies that a disabled account is rejected before the URL policy performs DNS resolution, and that no Endpoint row is created.
+- `ProductFeedbackTest::test_disabled_account_cannot_submit_product_feedback` verifies that a disabled account cannot create a feedback row.
+- Both tests are source-added only and remain unexecuted pending the consolidated final test stage.
+
+### Files changed since previous checkpoint section
+
+- `app/Services/Integrations/WebhookService.php`
+- `app/Http/Controllers/Settings/ProductFeedbackController.php`
+- `tests/Feature/Integrations/WebhookDeliveryQueueTest.php`
+- `tests/Feature/Settings/ProductFeedbackTest.php`
+- This checkpoint.
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status and next steps
+
+- Route/controller/service relationships and test source were re-read from the active branch.
+- No tests, local route listing, migration checks, static analysis, formatting, build, browser/accessibility review or security scan have been run.
+- Continue source review of remaining direct services and account-data endpoints. Then reconcile the matrix with local `php artisan route:list` and run the full consolidated validation suite.
+
+### Next exact action
+
+Continue the remaining identity/access service audit. Stay on `feature/lenya-identity-access-governance-v2`; do not merge, rebase, cherry-pick, open/merge a PR, or write to `development` or `main` without explicit separate authorization.
