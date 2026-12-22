@@ -178,6 +178,8 @@ class GrowthMediaController extends Controller
 
     public function preview(Request $request, GrowthMediaAsset $asset)
     {
+        $this->platformAdmins->assertEnabled((int) $request->user()->getAuthIdentifier());
+
         abort_unless(
             in_array($asset->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
             && $asset->disk === 'local'
@@ -187,7 +189,7 @@ class GrowthMediaController extends Controller
         abort_unless(Storage::disk('local')->exists($asset->path), 404);
 
         GrowthAuditLog::query()->create([
-            'actor_id' => $actor->getKey(),
+            'actor_id' => $request->user()->getKey(),
             'action' => 'media.asset_previewed',
             'subject_type' => GrowthMediaAsset::class,
             'subject_id' => $asset->id,
