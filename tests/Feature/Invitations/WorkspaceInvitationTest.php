@@ -135,7 +135,7 @@ class WorkspaceInvitationTest extends TestCase
         // Simulate a legacy grant set that exceeds the inviter's current admin
         // ceiling, even though today's curated catalog no longer offers it.
         $realPermissions = new WorkspacePermission;
-        $permissionResolver = \\Mockery::mock(WorkspacePermission::class)->makePartial();
+        $permissionResolver = \Mockery::mock(WorkspacePermission::class)->makePartial();
         $permissionResolver->shouldReceive('permissionsFor')
             ->andReturnUsing(function (?string $role, ?int $workspaceId = null, ?int $tenantId = null) use (
                 $roleKey,
