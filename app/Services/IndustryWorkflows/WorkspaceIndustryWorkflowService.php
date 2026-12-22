@@ -80,6 +80,17 @@ final class WorkspaceIndustryWorkflowService
                 unset($definition['record_types']['delivery_run']['fields']['order_references']);
             }
 
+            if (
+                $definition['key'] === 'auto_service'
+                && ! $this->permissions->allows(
+                    (string) $this->membership($tenant, $lockedWorkspace, $actor)->role,
+                    'operations.view',
+                    (int) $lockedWorkspace->getKey(),
+                )
+            ) {
+                unset($definition['record_types']['part_request']['fields']['store_sku']);
+            }
+
             return $definition;
         } catch (InvalidArgumentException $exception) {
             throw new AuthorizationException('برای این پروفایل گردش‌کار تخصصی ثبت نشده است.', previous: $exception);
@@ -110,6 +121,9 @@ final class WorkspaceIndustryWorkflowService
                 $definition['record_types']['food_lot']['fields']['supplier_code'],
                 $definition['record_types']['food_batch']['fields']['store_sku'],
             );
+        }
+        if ($definition['key'] === 'auto_service' && ! $canViewOperations) {
+            unset($definition['record_types']['part_request']['fields']['store_sku']);
         }
         $baseQuery = IndustryWorkflowItem::query()
             ->where('tenant_id', $tenant->getKey())
@@ -2306,7 +2320,7 @@ final class WorkspaceIndustryWorkflowService
                 $recordType,
                 $details,
             );
-            $linkedProductId = $this->resolveLinkedFoodProductId(
+            $linkedProductId = $this->resolveLinkedStoreProductId(
                 $tenant,
                 $lockedWorkspace,
                 $actor,
@@ -2560,7 +2574,7 @@ final class WorkspaceIndustryWorkflowService
                 (int) $lockedItem->getKey(),
                 true,
             );
-            $linkedProductId = $this->resolveLinkedFoodProductId(
+            $linkedProductId = $this->resolveLinkedStoreProductId(
                 $tenant,
                 $lockedWorkspace,
                 $actor,
@@ -2967,6 +2981,55 @@ final class WorkspaceIndustryWorkflowService
         bool $allowInactivePolicy = false,
     ): ?int {
         $linkedSalesOrderId = null;
+
+        if ($domain === 'auto_service' && $recordType === 'part_request') {
+            $serviceOrderReference = Str::upper(trim((string) ($details['service_order_reference'] ?? '')));
+            $partReference = Str::lower(trim((string) ($details['part_reference'] ?? '')));
+            $serviceOrder = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'auto_service')
+                ->where('record_type', 'service_order')
+                ->whereRaw('UPPER(reference) = ?', [$serviceOrderReference])
+                ->lockForUpdate()
+                ->first(['id', 'reference', 'status']);
+
+            $allowedOrderStatuses = $allowInactivePolicy
+                ? ['approved', 'in_service', 'quality_check', 'ready', 'delivered', 'cancelled']
+                : ['approved', 'in_service', 'quality_check'];
+
+            if (! $serviceOrder || ! in_array($serviceOrder->status, $allowedOrderStatuses, true)) {
+                throw ValidationException::withMessages([
+                    'details.service_order_reference' => 'درخواست قطعه فقط به سفارش سرویس تأییدشده و فعال همین شعبه متصل می‌شود.',
+                ]);
+            }
+
+            $duplicatePartReference = $partReference !== '' && IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'auto_service')
+                ->where('record_type', 'part_request')
+                ->when(
+                    $excludeItemId !== null,
+                    static fn ($query) => $query->where('id', '<>', $excludeItemId),
+                )
+                ->lockForUpdate()
+                ->get(['details'])
+                ->contains(static fn (IndustryWorkflowItem $existing): bool =>
+                    Str::upper(trim((string) ($existing->details['service_order_reference'] ?? '')))
+                        === $serviceOrderReference
+                    && Str::lower(trim((string) ($existing->details['part_reference'] ?? '')))
+                        === $partReference
+                );
+
+            if ($duplicatePartReference) {
+                throw ValidationException::withMessages([
+                    'details.part_reference' => 'شناسه ردیف قطعه برای این سفارش سرویس قبلاً ثبت شده است.',
+                ]);
+            }
+        }
 
         if ($domain === 'insurance_agency' && $recordType === 'policy_record') {
             $policyReference = trim((string) ($details['policy_reference'] ?? ''));
@@ -3547,7 +3610,7 @@ final class WorkspaceIndustryWorkflowService
      *
      * @param array<string, mixed> $details
      */
-    private function resolveLinkedFoodProductId(
+    private function resolveLinkedStoreProductId(
         Tenant $tenant,
         Workspace $workspace,
         User $actor,
@@ -3556,11 +3619,17 @@ final class WorkspaceIndustryWorkflowService
         array $details,
         ?int $existingLinkedProductId = null,
     ): ?int {
-        if ($domain !== 'food_retail' || ! in_array($recordType, ['food_lot', 'food_batch'], true)) {
+        $skuField = match (true) {
+            $domain === 'food_retail' && in_array($recordType, ['food_lot', 'food_batch'], true) => 'store_sku',
+            $domain === 'auto_service' && $recordType === 'part_request' => 'store_sku',
+            default => null,
+        };
+
+        if ($skuField === null) {
             return null;
         }
 
-        $sku = trim((string) ($details['store_sku'] ?? ''));
+        $sku = trim((string) ($details[$skuField] ?? ''));
 
         if ($existingLinkedProductId !== null) {
             $existingProduct = DB::table('operations_products')
@@ -3577,8 +3646,8 @@ final class WorkspaceIndustryWorkflowService
                 && Str::lower(trim((string) $existingProduct->sku)) === Str::lower($sku)
             ) {
                 // A user who may manage this workflow but cannot view Store
-                // data can still edit unrelated lot/batch fields. Preserve an
-                // unchanged canonical link without disclosing the product.
+                // data can still edit unrelated fields while preserving the
+                // unchanged canonical product relationship.
                 return (int) $existingProduct->id;
             }
         }
@@ -3588,7 +3657,7 @@ final class WorkspaceIndustryWorkflowService
         }
 
         // Creating, replacing or clearing a Store link is a Store-sensitive
-        // action; only an operations viewer may change that relationship.
+        // action; only an Operations viewer may change that relationship.
         $this->assertOperationsReadPermission($tenant, $workspace, $actor);
 
         if ($sku === '') {
@@ -3598,20 +3667,30 @@ final class WorkspaceIndustryWorkflowService
         $product = DB::table('operations_products')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('sku', $sku)
+            ->whereRaw('LOWER(sku) = ?', [Str::lower($sku)])
             ->where('type', 'product')
             ->lockForUpdate()
-            ->first(['id', 'status']);
+            ->first(['id', 'sku', 'status', 'unit']);
 
         if (! $product) {
             throw ValidationException::withMessages([
-                'details.store_sku' => 'SKU واردشده به کالای محصولی در فهرست Store همین فضای کاری اشاره نمی‌کند.',
+                'details.'.$skuField => 'SKU واردشده به کالای محصولی در فهرست Store همین فضای کاری اشاره نمی‌کند.',
             ]);
         }
 
         if ($product->status !== 'active') {
             throw ValidationException::withMessages([
-                'details.store_sku' => 'اتصال به کالای غیرفعال Store برای محموله یا بچ جدید مجاز نیست.',
+                'details.'.$skuField => 'اتصال به کالای غیرفعال Store برای درخواست قطعه یا محموله جدید مجاز نیست.',
+            ]);
+        }
+
+        if (
+            $domain === 'auto_service'
+            && $recordType === 'part_request'
+            && Str::lower(trim((string) $product->unit)) !== Str::lower(trim((string) ($details['unit'] ?? '')))
+        ) {
+            throw ValidationException::withMessages([
+                'details.unit' => 'واحد درخواست قطعه باید با واحد پایه کالای انتخاب‌شده در Store یکسان باشد.',
             ]);
         }
 
@@ -3842,6 +3921,17 @@ final class WorkspaceIndustryWorkflowService
             if (! $run || ! in_array($run->status, ['draft', 'planned'], true)) {
                 throw ValidationException::withMessages([
                     'details' => 'جزئیات توقف فقط پیش از اعزام سری ارسال قابل ویرایش است.',
+                ]);
+            }
+        }
+
+        if ($item->domain_key === 'auto_service' && $item->record_type === 'part_request') {
+            $currentOrderReference = Str::upper(trim((string) (($item->details ?? [])['service_order_reference'] ?? '')));
+            $nextOrderReference = Str::upper(trim((string) ($details['service_order_reference'] ?? '')));
+
+            if ($currentOrderReference !== $nextOrderReference) {
+                throw ValidationException::withMessages([
+                    'details.service_order_reference' => 'درخواست قطعه پس از ثبت به سفارش سرویس دیگری منتقل نمی‌شود.',
                 ]);
             }
         }
