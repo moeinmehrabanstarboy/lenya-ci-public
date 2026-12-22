@@ -9,6 +9,7 @@ use App\Models\Growth\GrowthCampaignSpend;
 use App\Models\Growth\GrowthCampaignSpendReceipt;
 use App\Models\Growth\GrowthCampaignSpendReversal;
 use App\Models\Growth\GrowthIndustry;
+use App\Services\Growth\PlatformAdminAuthorization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -79,8 +80,9 @@ class GrowthCampaignController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
+        $platformAdmins->assertEnabled($request->user());
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:180'],
             'industry_id' => ['nullable', 'integer', 'exists:growth_industries,id'],
@@ -107,7 +109,9 @@ class GrowthCampaignController extends Controller
             $slug = $baseSlug.'-'.$suffix++;
         }
 
-        DB::transaction(function () use ($request, $validated, $slug): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $validated, $slug, $platformAdmins, $actorId): void {
+            $platformAdmins->assertEnabled($actorId, true);
             $campaign = GrowthCampaign::query()->create([
                 ...$validated,
                 'slug' => $slug,
@@ -129,8 +133,9 @@ class GrowthCampaignController extends Controller
         return back()->with('success', 'کمپین ایجاد شد و در وضعیت پیش‌نویس قرار گرفت.');
     }
 
-    public function recordSpend(Request $request, GrowthCampaign $campaign): RedirectResponse
+    public function recordSpend(Request $request, GrowthCampaign $campaign, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
+        $platformAdmins->assertEnabled($request->user());
         $validated = $request->validate([
             'amount_minor' => ['required', 'integer', 'min:1', 'max:999999999999'],
             'spent_at' => ['required', 'date'],
@@ -139,7 +144,9 @@ class GrowthCampaignController extends Controller
             'idempotency_key' => ['required', 'uuid'],
         ]);
 
-        DB::transaction(function () use ($request, $campaign, $validated): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $campaign, $validated, $platformAdmins, $actorId): void {
+            $platformAdmins->assertEnabled($actorId, true);
             $locked = GrowthCampaign::query()->lockForUpdate()->findOrFail($campaign->id);
             $existing = GrowthCampaignSpend::query()
                 ->where('idempotency_key', $validated['idempotency_key'])
@@ -188,8 +195,9 @@ class GrowthCampaignController extends Controller
         return back()->with('success', 'هزینه کمپین ثبت شد.');
     }
 
-    public function uploadSpendReceipt(Request $request, GrowthCampaign $campaign, GrowthCampaignSpend $spend): RedirectResponse
+    public function uploadSpendReceipt(Request $request, GrowthCampaign $campaign, GrowthCampaignSpend $spend, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
+        $platformAdmins->assertEnabled($request->user());
         $validated = $request->validate([
             'receipt' => [
                 'required',
@@ -233,7 +241,9 @@ class GrowthCampaignController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $campaign, $spend, $file, $validated, $mimeType, $storedPath, $originalName, $sha256): void {
+            $actorId = (int) $request->user()->getAuthIdentifier();
+            DB::transaction(function () use ($request, $campaign, $spend, $file, $validated, $mimeType, $storedPath, $originalName, $sha256, $platformAdmins, $actorId): void {
+                $platformAdmins->assertEnabled($actorId, true);
                 $lockedSpend = GrowthCampaignSpend::query()
                     ->where('campaign_id', $campaign->id)
                     ->whereKey($spend->id)
@@ -298,8 +308,9 @@ class GrowthCampaignController extends Controller
         return $response;
     }
 
-    public function reverseSpend(Request $request, GrowthCampaign $campaign, GrowthCampaignSpend $spend): RedirectResponse
+    public function reverseSpend(Request $request, GrowthCampaign $campaign, GrowthCampaignSpend $spend, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
+        $platformAdmins->assertEnabled($request->user());
         $validated = $request->validate([
             'amount_minor' => ['required', 'integer', 'min:1', 'max:999999999999'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
@@ -307,7 +318,9 @@ class GrowthCampaignController extends Controller
             'idempotency_key' => ['required', 'uuid'],
         ]);
 
-        DB::transaction(function () use ($request, $campaign, $spend, $validated): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $campaign, $spend, $validated, $platformAdmins, $actorId): void {
+            $platformAdmins->assertEnabled($actorId, true);
             $lockedSpend = GrowthCampaignSpend::query()
                 ->where('campaign_id', $campaign->id)
                 ->whereKey($spend->id)
@@ -367,13 +380,16 @@ class GrowthCampaignController extends Controller
         return back()->with('success', 'اصلاح هزینه کمپین ثبت شد.');
     }
 
-    public function updateStatus(Request $request, GrowthCampaign $campaign): RedirectResponse
+    public function updateStatus(Request $request, GrowthCampaign $campaign, PlatformAdminAuthorization $platformAdmins): RedirectResponse
     {
+        $platformAdmins->assertEnabled($request->user());
         $validated = $request->validate([
             'status' => ['required', Rule::in(['draft', 'active', 'paused', 'completed', 'archived'])],
         ]);
 
-        DB::transaction(function () use ($request, $campaign, $validated): void {
+        $actorId = (int) $request->user()->getAuthIdentifier();
+        DB::transaction(function () use ($request, $campaign, $validated, $platformAdmins, $actorId): void {
+            $platformAdmins->assertEnabled($actorId, true);
             $locked = GrowthCampaign::query()->lockForUpdate()->findOrFail($campaign->id);
             $previous = $locked->status;
             $locked->update(['status' => $validated['status']]);
