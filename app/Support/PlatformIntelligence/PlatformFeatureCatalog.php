@@ -41,6 +41,7 @@ final class PlatformFeatureCatalog
         ['key' => 'workspace.cheque.settlement.record', 'module' => 'workspace', 'label' => 'ثبت تسویه چک در دفترکل'],
         ['key' => 'workspace.cheque.settlement.allocate', 'module' => 'workspace', 'label' => 'تسویه چندسندی چک'],
         ['key' => 'workspace.cheque.settlement.reverse', 'module' => 'workspace', 'label' => 'برگشت سند تسویه چک'],
+        ['key' => 'workspace.cheque.status.transition', 'module' => 'workspace', 'label' => 'تغییر وضعیت چک'],
         ['key' => 'workspace.financial_receivable.payment.receive', 'module' => 'workspace', 'label' => 'ثبت دریافت مطالبات'],
         ['key' => 'workspace.financial_payable.post', 'module' => 'workspace', 'label' => 'ثبت سند پرداختنی در دفترکل'],
         ['key' => 'workspace.financial_payable.payment.record', 'module' => 'workspace', 'label' => 'ثبت پرداخت بدهی'],
