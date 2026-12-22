@@ -39,14 +39,6 @@ final class ManufacturingService
     {
         $tenant = $this->currentTenant->require();
         $shouldLock = $write && DB::transactionLevel() > 0;
-        $membershipQuery = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active');
-        if ($shouldLock) {
-            $membershipQuery->lockForUpdate();
-        }
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
         if ($shouldLock) {
             $accountQuery->lockForUpdate();
@@ -67,6 +59,14 @@ final class ManufacturingService
             $workspaceQuery->lockForUpdate();
         }
         $workspace = $workspaceQuery->firstOrFail();
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+        if ($shouldLock) {
+            $membershipQuery->lockForUpdate();
+        }
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
         $this->profileAccess->assertSupportsModule($workspace, 'manufacturing');
