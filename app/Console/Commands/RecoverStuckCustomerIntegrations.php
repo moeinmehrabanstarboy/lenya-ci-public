@@ -8,6 +8,7 @@ use App\Jobs\ProcessDataImportJob;
 use App\Jobs\SendSmsJob;
 use App\Jobs\SendWebhookDeliveryJob;
 use App\Services\DataExchange\DataImportService;
+use App\Services\Integrations\SmsService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -19,7 +20,7 @@ final class RecoverStuckCustomerIntegrations extends Command
 
     protected $description = 'Recover stale SMS, webhook and data import workers';
 
-    public function handle(): int
+    public function handle(SmsService $smsService): int
     {
         $limit = min(500, max(1, (int) $this->option('limit')));
         $deliveryStaleBefore = now()->subMinutes(15);
@@ -28,12 +29,15 @@ final class RecoverStuckCustomerIntegrations extends Command
         $smsRetryStaleBefore = now()->subMinutes(80);
         $importStaleBefore = now()->subHour();
 
-        $sms = $this->recoverSms($deliveryStaleBefore, $smsRetryStaleBefore, $limit);
+        $sms = $this->recoverSms($deliveryStaleBefore, $smsRetryStaleBefore, $limit, $smsService);
         $webhooks = $this->recoverWebhooks($deliveryStaleBefore, $limit);
         $imports = $this->recoverImports($importStaleBefore, $limit);
         $reports = $this->recoverSmsDeliveryReports($limit);
 
-        $this->info("Recovered {$sms} SMS, {$webhooks} webhook, {$imports} import and {$reports} pending SMS report job(s).");
+        $this->info(
+            "Requeued {$sms['requeued']} SMS, marked {$sms['unknown']} SMS for outcome review, "
+            ."recovered {$webhooks} webhook, {$imports} import and {$reports} pending SMS report job(s)."
+        );
 
         return self::SUCCESS;
     }
@@ -59,7 +63,12 @@ final class RecoverStuckCustomerIntegrations extends Command
         return $providerMessageIds->count();
     }
 
-    private function recoverSms(\DateTimeInterface $staleBefore, \DateTimeInterface $retryStaleBefore, int $limit): int
+    private function recoverSms(
+        \DateTimeInterface $staleBefore,
+        \DateTimeInterface $retryStaleBefore,
+        int $limit,
+        SmsService $smsService,
+    ): array
     {
         $ids = DB::table('sms_messages')
             ->where(function ($query) use ($staleBefore, $retryStaleBefore): void {
@@ -83,6 +92,7 @@ final class RecoverStuckCustomerIntegrations extends Command
             ->pluck('id');
 
         $recovered = 0;
+        $unknown = 0;
         foreach ($ids as $id) {
             $recoveredId = DB::transaction(function () use ($id, $staleBefore, $retryStaleBefore): ?int {
                 $message = DB::table('sms_messages')
@@ -103,15 +113,21 @@ final class RecoverStuckCustomerIntegrations extends Command
                     && Carbon::parse($message->updated_at)->lessThanOrEqualTo($staleBefore);
 
                 if ($staleQueued) {
-                    // Preserve queued state and its original timestamp. A
-                    // ShouldBeUnique job may still own the 4500-second cache
-                    // lock; retries on later scheduler ticks will enqueue only
-                    // after that lock expires, without delaying the record again.
-                    return (int) $message->id;
+                    // A queued message has not crossed the provider boundary.
+                    // Preserve its timestamp so a later tick can dispatch after
+                    // any outstanding unique-job cache lock expires.
+                    return ['dispatch' => (int) $message->id];
                 }
 
                 if (! $staleSending && ! $staleRetrying) {
                     return null;
+                }
+
+                if (config('services.sms.idempotency_supported') !== true) {
+                    // The provider may have accepted the message before the
+                    // worker lost its response. Without a provider guarantee,
+                    // never send this uncertain message a second time.
+                    return ['review' => (int) $message->id];
                 }
 
                 $updated = DB::table('sms_messages')
@@ -123,20 +139,32 @@ final class RecoverStuckCustomerIntegrations extends Command
                     ->update([
                         'status' => 'retrying',
                         'sending_at' => null,
-                        'last_error' => 'Worker ارسال متوقف شده بود؛ ارسال مجدد با همان کلید Idempotency در صف قرار گرفت.',
+                        'last_error' => 'Worker ارسال متوقف شده بود؛ ارسال مجدد با کلید Idempotency تضمین‌شده Provider در صف قرار گرفت.',
                         'updated_at' => now(),
                     ]);
 
-                return $updated === 1 ? (int) $message->id : null;
+                return $updated === 1 ? ['dispatch' => (int) $message->id] : null;
             });
 
-            if ($recoveredId !== null) {
-                Bus::dispatch(new SendSmsJob($recoveredId));
+            if (is_array($recoveredId) && isset($recoveredId['review'])) {
+                if ($smsService->markOutcomeUnknown(
+                    $recoveredId['review'],
+                    $staleBefore,
+                    $retryStaleBefore,
+                )) {
+                    $unknown++;
+                }
+
+                continue;
+            }
+
+            if (is_array($recoveredId) && isset($recoveredId['dispatch'])) {
+                Bus::dispatch(new SendSmsJob($recoveredId['dispatch']));
                 $recovered++;
             }
         }
 
-        return $recovered;
+        return ['requeued' => $recovered, 'unknown' => $unknown];
     }
 
     private function recoverWebhooks(\DateTimeInterface $staleBefore, int $limit): int
