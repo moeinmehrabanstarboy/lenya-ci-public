@@ -554,7 +554,7 @@ export default function WorkspaceChequesPage() {
                     ),
                 onError: () =>
                     setCalendarNotice(
-                        translate(locale, 'cheques.calendar.disableOverride'),
+                        translate(locale, 'cheques.calendar.disableFailed'),
                     ),
                 onFinish: () => setDisablingCalendarOverrideId(null),
             },
