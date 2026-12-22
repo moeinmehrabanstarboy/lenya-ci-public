@@ -12,6 +12,7 @@ use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -618,6 +619,59 @@ class WorkspaceRolesTest extends TestCase
         );
     }
 
+    public function test_member_manager_cannot_add_a_member_with_permissions_they_do_not_hold(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'مدیر افزودن عضو',
+            ['members.view', 'members.manage'],
+        );
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'نقش دسترسی کامل',
+            ['workspace.view', 'workspace.manage'],
+        );
+
+        $managerRole = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'مدیر افزودن عضو')
+            ->value('role_key');
+        $privilegedRole = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش دسترسی کامل')
+            ->value('role_key');
+
+        $manager = $this->addMember($tenant, $workspace, 'restricted-adder', (string) $managerRole);
+        $newMember = User::factory()->create(['email' => 'restricted-add-target@example.com']);
+        $tenant->users()->attach($newMember->getKey(), ['role' => 'member']);
+
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $workspace,
+                $tenant,
+                $manager,
+                $newMember->email,
+                (string) $privilegedRole,
+            );
+            $this->fail('A member manager must not add another member with permissions they do not hold.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $newMember->getKey(),
+            ]);
+        }
+    }
+
     public function test_member_manager_cannot_invite_a_custom_role_with_permissions_they_do_not_hold(): void
     {
         Notification::fake();
@@ -647,6 +701,7 @@ class WorkspaceRolesTest extends TestCase
         $privilegedRole = DB::table('workspace_roles')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'نقش دارای مدیریت کامل')
             ->value('role_key');
 
         $manager = $this->addMember($tenant, $workspace, 'restricted-inviter', (string) $managerRole);
