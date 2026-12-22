@@ -2567,7 +2567,7 @@ class StoreCatalogExtensionService
             }
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.stock.reserved', 'operations_sales_order', $orderId, [
-                'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id,
+                'branch_id' => $branchId,
                 'reservation_count' => count($records),
             ]);
 
