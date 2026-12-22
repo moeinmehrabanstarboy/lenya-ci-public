@@ -98,6 +98,103 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
             ->value('id'));
     }
 
+    public function test_growth_retention_overview_reports_aggregate_cutoff_counts_without_private_identifiers(): void
+    {
+        config(['growth.tracking.retention_days' => 365]);
+        $this->travelTo(now()->startOfSecond());
+
+        $now = now();
+        DB::table('growth_tracking_events')->insert([
+            [
+                'event_uuid' => (string) \Illuminate\Support\Str::uuid(),
+                'event_name' => 'page_view',
+                'visitor_key' => hash('sha256', 'retention-old-visitor'),
+                'occurred_at' => $now->copy()->subDays(366),
+                'created_at' => $now->copy()->subDays(366),
+                'updated_at' => $now->copy()->subDays(366),
+            ],
+            [
+                'event_uuid' => (string) \Illuminate\Support\Str::uuid(),
+                'event_name' => 'page_view',
+                'visitor_key' => hash('sha256', 'retention-boundary-visitor'),
+                'occurred_at' => $now->copy()->subDays(365),
+                'created_at' => $now->copy()->subDays(365),
+                'updated_at' => $now->copy()->subDays(365),
+            ],
+            [
+                'event_uuid' => (string) \Illuminate\Support\Str::uuid(),
+                'event_name' => 'page_view',
+                'visitor_key' => hash('sha256', 'retention-recent-visitor'),
+                'occurred_at' => $now->copy()->subDays(10),
+                'created_at' => $now->copy()->subDays(10),
+                'updated_at' => $now->copy()->subDays(10),
+            ],
+        ]);
+
+        DB::table('growth_media_assets')->insert([
+            [
+                'disk' => 'local',
+                'path' => 'growth/media/retention-expired.png',
+                'original_name' => 'retention-expired.png',
+                'mime_type' => 'image/png',
+                'size_bytes' => 100,
+                'sha256' => hash('sha256', 'expired-media'),
+                'retention_until' => $now->copy()->subDay(),
+                'created_at' => $now->copy()->subYear(),
+                'updated_at' => $now->copy()->subYear(),
+            ],
+            [
+                'disk' => 'local',
+                'path' => 'growth/media/retention-boundary.png',
+                'original_name' => 'retention-boundary.png',
+                'mime_type' => 'image/png',
+                'size_bytes' => 120,
+                'sha256' => hash('sha256', 'boundary-media'),
+                'retention_until' => $now,
+                'created_at' => $now->copy()->subYear(),
+                'updated_at' => $now->copy()->subYear(),
+            ],
+            [
+                'disk' => 'local',
+                'path' => 'growth/media/retention-no-expiry.png',
+                'original_name' => 'retention-no-expiry.png',
+                'mime_type' => 'image/png',
+                'size_bytes' => 140,
+                'sha256' => hash('sha256', 'no-expiry-media'),
+                'retention_until' => null,
+                'created_at' => $now->copy()->subMonth(),
+                'updated_at' => $now->copy()->subMonth(),
+            ],
+        ]);
+
+        $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
+        $growth = $metrics['growth_retention'];
+
+        $this->assertSame(365, $growth['tracking']['retention_days']);
+        $this->assertSame(3, $growth['tracking']['total_events']);
+        $this->assertSame(1, $growth['tracking']['expired_events']);
+        $this->assertSame($now->copy()->subDays(365)->toIso8601String(), $growth['tracking']['cutoff_at']);
+        $this->assertSame(3, $growth['media']['total_assets']);
+        $this->assertSame(2, $growth['media']['expired_by_policy_date']);
+
+        $this->assertSame([
+            'retention_days',
+            'cutoff_at',
+            'total_events',
+            'expired_events',
+        ], array_keys($growth['tracking']));
+        $this->assertSame([
+            'total_assets',
+            'expired_by_policy_date',
+        ], array_keys($growth['media']));
+        $this->assertArrayNotHasKey('tenant_id', $growth);
+        $this->assertArrayNotHasKey('visitor_key', $growth['tracking']);
+        $this->assertArrayNotHasKey('path', $growth['media']);
+        $this->assertArrayNotHasKey('sha256', $growth['media']);
+
+        $this->travelBack();
+    }
+
     public function test_platform_capacity_metrics_include_stored_and_reserved_tenant_storage(): void
     {
         $owner = User::factory()->create();
