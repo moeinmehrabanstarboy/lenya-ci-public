@@ -6373,6 +6373,45 @@ class SharedOperationsService
         return [$idempotencyKey, $reason];
     }
 
+    /**
+     * Hash the complete financial and inventory effect of a return request.
+     * Item order is irrelevant, but quantities, reason, actor and any refund
+     * account/category/amount are part of the idempotent payload.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function returnRequestPayloadHash(
+        int $orderId,
+        User $actor,
+        string $reason,
+        array $data,
+    ): string {
+        $items = array_map(static fn (array $item): array => [
+            'order_item_id' => (int) $item['order_item_id'],
+            'quantity' => Decimal::add((string) $item['quantity'], '0.0000'),
+        ], $data['items']);
+
+        usort($items, static fn (array $left, array $right): int => $left['order_item_id'] <=> $right['order_item_id']);
+
+        $refundAmount = $data['refund_amount'] ?? null;
+
+        return hash('sha256', json_encode([
+            'order_id' => $orderId,
+            'actor_id' => (int) $actor->getKey(),
+            'reason' => $reason,
+            'items' => $items,
+            'refund_amount' => $refundAmount === null
+                ? null
+                : Decimal::add((string) $refundAmount, '0.0000'),
+            'financial_account_id' => isset($data['financial_account_id'])
+                ? (int) $data['financial_account_id']
+                : null,
+            'category_id' => isset($data['category_id'])
+                ? (int) $data['category_id']
+                : null,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
     public function returnPurchase(int $workspaceId, int $orderId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
@@ -6384,13 +6423,35 @@ class SharedOperationsService
             if (! $order || ! in_array($order->status, ['partially_received', 'received'], true)) {
                 throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
             }
-            if (DB::table('operations_purchase_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $idempotencyKey)->exists()) {
-                throw ValidationException::withMessages(['idempotency_key' => 'این برگشت خرید قبلاً ثبت شده است.']);
+            $requestPayloadHash = $this->returnRequestPayloadHash($orderId, $actor, $reason, $data);
+            $existingReturn = DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first(['id', 'request_payload_hash']);
+
+            if ($existingReturn) {
+                if ($existingReturn->request_payload_hash !== null
+                    && hash_equals((string) $existingReturn->request_payload_hash, $requestPayloadHash)) {
+                    return;
+                }
+
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید قبلاً برای مرجوعی با اطلاعات متفاوت استفاده شده است؛ برای درخواست جدید کلید تازه بسازید.',
+                ]);
             }
+
             $returnId = DB::table('operations_purchase_returns')->insertGetId([
-                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_order_id' => $orderId,
-                'idempotency_key' => $idempotencyKey, 'reason' => $reason,
-                'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'purchase_order_id' => $orderId,
+                'idempotency_key' => $idempotencyKey,
+                'request_payload_hash' => $requestPayloadHash,
+                'reason' => $reason,
+                'created_by' => $actor->id,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
             $returnTotal = '0.0000';
             foreach ($data['items'] as $line) {
@@ -6459,13 +6520,35 @@ class SharedOperationsService
             if (! $order || $order->status !== 'posted') {
                 throw ValidationException::withMessages(['order' => 'فقط فروش نهایی‌شده قابل برگشت است.']);
             }
-            if (DB::table('operations_sales_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $idempotencyKey)->exists()) {
-                throw ValidationException::withMessages(['idempotency_key' => 'این برگشت فروش قبلاً ثبت شده است.']);
+            $requestPayloadHash = $this->returnRequestPayloadHash($orderId, $actor, $reason, $data);
+            $existingReturn = DB::table('operations_sales_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first(['id', 'request_payload_hash']);
+
+            if ($existingReturn) {
+                if ($existingReturn->request_payload_hash !== null
+                    && hash_equals((string) $existingReturn->request_payload_hash, $requestPayloadHash)) {
+                    return;
+                }
+
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید قبلاً برای مرجوعی با اطلاعات متفاوت استفاده شده است؛ برای درخواست جدید کلید تازه بسازید.',
+                ]);
             }
+
             $returnId = DB::table('operations_sales_returns')->insertGetId([
-                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_order_id' => $orderId,
-                'idempotency_key' => $idempotencyKey, 'reason' => $reason,
-                'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'sale_order_id' => $orderId,
+                'idempotency_key' => $idempotencyKey,
+                'request_payload_hash' => $requestPayloadHash,
+                'reason' => $reason,
+                'created_by' => $actor->id,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
             $returnTotal = '0.0000';
             foreach ($data['items'] as $line) {
