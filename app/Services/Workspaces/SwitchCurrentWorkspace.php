@@ -11,8 +11,8 @@ class SwitchCurrentWorkspace
 {
     /**
      * Switch to any active workspace the user is legitimately attached to,
-     * including one in a different Tenant. Both membership edges are checked
-     * in the same query before either session scope is changed.
+     * including one in a different Tenant. Both membership edges are re-read
+     * under transaction locks before either session scope is changed.
      *
      * @return bool Whether the active Tenant changed.
      */
@@ -28,8 +28,8 @@ class SwitchCurrentWorkspace
                 throw new AuthorizationException('Disabled accounts cannot switch Workspace context.');
             }
 
-            // Read the Tenant key first, then take identity locks in the same
-            // order used by the other membership-sensitive read/write paths.
+            // Lock the account first, then its Tenant membership and Workspace
+            // membership so stale session requests cannot outlive revocation.
             $candidate = DB::table('workspaces')
                 ->where('id', $workspaceId)
                 ->first(['id', 'tenant_id']);
