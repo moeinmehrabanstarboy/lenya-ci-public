@@ -36,6 +36,10 @@ class ProvisionPersonalTenant
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot provision or resolve a personal Tenant.');
+            }
+
             $tenant = Tenant::query()
                 ->where('personal_owner_id', $lockedUser->getKey())
                 ->first();
