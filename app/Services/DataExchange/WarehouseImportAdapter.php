@@ -4,6 +4,7 @@ namespace App\Services\DataExchange;
 
 use App\Models\User;
 use App\Services\Operations\SharedOperationsService;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 
 final class WarehouseImportAdapter implements ImportAdapter
@@ -120,7 +121,9 @@ final class WarehouseImportAdapter implements ImportAdapter
         $branchCode = trim((string) ($mapped['branch_code'] ?? ''));
 
         if ($branchCode !== '') {
+            $tenantId = (int) app(CurrentTenant::class)->require()->getKey();
             $branchId = DB::table('branches')
+                ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
                 ->where('code', $branchCode)
                 ->where('status', 'active')
