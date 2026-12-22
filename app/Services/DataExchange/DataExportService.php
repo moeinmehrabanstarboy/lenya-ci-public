@@ -36,9 +36,9 @@ final class DataExportService
         $tenant = $this->currentTenant->require();
         $shouldLock = DB::transactionLevel() > 0;
 
-        // Lock the Workspace first to match WorkspaceAuthorization and the
-        // member/ownership services. This keeps the cross-service order stable:
-        // Workspace -> User -> Tenant membership -> Workspace membership.
+        // Preserve the actor-first order used by Operations, Integrations and
+        // Cheque transactions: User -> Tenant membership -> Workspace ->
+        // Workspace membership. Workspace lifecycle services use a separate order.
         $accountQuery = DB::table('users')->where('id', $actor->getKey());
         if ($shouldLock) {
             $accountQuery->lockForUpdate();
