@@ -424,4 +424,30 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         ]);
     }
 
+
+    public function test_disabled_account_cannot_record_platform_intelligence_even_with_prior_consent(): void
+    {
+        $user = User::factory()->create([
+            'intelligence_analytics_consent_at' => now(),
+        ]);
+
+        DB::table('users')
+            ->where('id', $user->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $recorded = app(\\App\\Services\\PlatformIntelligence\\RecordPlatformIntelligenceEvent::class)->record(
+            'module.viewed',
+            (int) $user->getKey(),
+            null,
+            null,
+            'dashboard',
+        );
+
+        $this->assertFalse($recorded);
+        $this->assertDatabaseMissing('platform_intelligence_events', [
+            'user_id' => $user->getKey(),
+        ]);
+    }
+
+
 }
