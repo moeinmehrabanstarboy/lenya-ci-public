@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\FlameAvatarPreferenceRequest;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\AccountDeletionRequest;
 use App\Models\User;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\PlatformMissions\MissionEvaluator;
@@ -31,6 +32,12 @@ class ProfileController extends Controller
                 && $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
             'canDeleteAccount' => $this->canDeleteAccount($request->user()),
+            'pendingDeletionRequest' => AccountDeletionRequest::query()
+                ->where('user_id', $request->user()->getAuthIdentifier())
+                ->where('status', AccountDeletionRequest::STATUS_PENDING_REVIEW)
+                ->latest('requested_at')
+                ->first(['public_id', 'requested_at'])
+                ?->only(['public_id', 'requested_at']),
         ]);
     }
 
@@ -138,6 +145,91 @@ class ProfileController extends Controller
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
+
+        return to_route('profile.edit');
+    }
+
+    public function requestDeletion(ProfileDeleteRequest $request): RedirectResponse
+    {
+        $userId = (int) $request->user()->getAuthIdentifier();
+
+        $deletionRequest = DB::transaction(function () use ($userId): AccountDeletionRequest {
+            $lockedUser = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot request account deletion.');
+            }
+
+            if ($this->canDeleteAccount($lockedUser)) {
+                throw ValidationException::withMessages([
+                    'account' => 'این حساب امکان حذف مستقیم دارد و نیازی به ثبت درخواست بررسی نیست.',
+                ]);
+            }
+
+            $existing = AccountDeletionRequest::query()
+                ->where('user_id', $userId)
+                ->where('status', AccountDeletionRequest::STATUS_PENDING_REVIEW)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            return AccountDeletionRequest::query()->create([
+                'public_id' => (string) Str::uuid(),
+                'user_id' => $userId,
+                'status' => AccountDeletionRequest::STATUS_PENDING_REVIEW,
+                'reason_code' => 'workspace_data_preservation',
+                'requested_at' => now(),
+            ]);
+        }, 3);
+
+        Log::notice('security.identity.account_deletion_requested', [
+            'user_id' => (string) $userId,
+            'request_id' => $deletionRequest->public_id,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent() ? Str::limit((string) $request->userAgent(), 240) : null,
+        ]);
+
+        return to_route('profile.edit');
+    }
+
+    public function cancelDeletionRequest(Request $request, string $publicId): RedirectResponse
+    {
+        $userId = (int) $request->user()->getAuthIdentifier();
+
+        DB::transaction(function () use ($userId, $publicId): void {
+            $lockedUser = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot change account deletion requests.');
+            }
+
+            $deletionRequest = AccountDeletionRequest::query()
+                ->where('user_id', $userId)
+                ->where('public_id', $publicId)
+                ->where('status', AccountDeletionRequest::STATUS_PENDING_REVIEW)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $deletionRequest->forceFill([
+                'status' => AccountDeletionRequest::STATUS_WITHDRAWN,
+                'withdrawn_at' => now(),
+            ])->save();
+        }, 3);
+
+        Log::notice('security.identity.account_deletion_request_withdrawn', [
+            'user_id' => (string) $userId,
+            'request_id' => $publicId,
+            'ip_address' => $request->ip(),
+        ]);
 
         return to_route('profile.edit');
     }
