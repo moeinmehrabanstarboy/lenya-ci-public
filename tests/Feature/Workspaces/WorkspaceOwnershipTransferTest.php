@@ -745,6 +745,3 @@ class WorkspaceOwnershipTransferTest extends TestCase
 
 
 }
-
-
-}
