@@ -406,13 +406,6 @@ final class DataImportService
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey());
 
-        $role = (string) DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->value('role');
-
         $importsQuery = $scope(DB::table('data_imports'));
         $unavailableImportKeys = $this->unavailableAdapterKeys($tenant, $workspace, $actor);
         if ($unavailableImportKeys !== []) {
@@ -852,7 +845,7 @@ final class DataImportService
             throw ValidationException::withMessages(['duplicate_policy' => 'سیاست داده تکراری معتبر نیست.']);
         }
 
-        DB::transaction(function () use ($tenant, $workspace, $importId, $mapping, $duplicatePolicy): void {
+        DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $mapping, $duplicatePolicy): void {
             app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
