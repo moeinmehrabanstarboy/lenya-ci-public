@@ -105,8 +105,11 @@ final class WorkspaceIndustryWorkflowService
             unset($definition['record_types']['delivery_run']['fields']['order_references']);
         }
         if ($definition['key'] === 'food_retail' && ! $canViewOperations) {
-            unset($definition['record_types']['food_lot']['fields']['store_sku']);
-            unset($definition['record_types']['food_batch']['fields']['store_sku']);
+            unset(
+                $definition['record_types']['food_lot']['fields']['store_sku'],
+                $definition['record_types']['food_lot']['fields']['supplier_code'],
+                $definition['record_types']['food_batch']['fields']['store_sku'],
+            );
         }
         $baseQuery = IndustryWorkflowItem::query()
             ->where('tenant_id', $tenant->getKey())
