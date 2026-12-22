@@ -3215,3 +3215,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Authored tests: 37 Industry Pack registry Unit, 18 Industry Workflow Catalog Unit, 65 Industry Workflow Feature methods. Source counts only; no tests were run.
 - No PHP/JS tests, formatting/static, MySQL migration checks, dependency audit, browser or WAMP validation was run. All checks remain deferred to the final stage.
 - `development` and `main` unchanged. PR #174 remains Draft/unmerged; no merge/rebase/cherry-pick/force update.
+
+
+## Industry Pack continuation — Distribution line fulfilment and receivable visibility — 2026-12-21
+
+- Active branch: \`feature/lenya-industry-pack-platform\`; source HEAD before this checkpoint append: \`024080f0e7fdb1c6d644d044b535bd7901d333f7\`.
+- Protected refs observed: \`development\` = \`86aa3762671f5a6b6a9c64f0f5db4cb92c188773\`; \`main\` = \`0339f608ea3055254128e7008210a1311838a14d\`. Neither was changed. Comparison is 1,304 ahead / 2,554 behind; merge base \`5025b7206f11cd52b054680de421aea2e1bd0200\`.
+- PR #174 remains open Draft/unmerged; no integration, rebase or cherry-pick.
+- Implemented per-order-line Distribution Delivery allocation in canonical Sales base units, exact four-place quantities, branch-scoped database identity, revision/idempotency, cross-stop caps and canonical Sales-return-aware remaining quantities. Delivery status transitions reconcile order lines. No stock, return, cash or ledger writes are created by Distribution.
+- Added a read-only order-wide receivable summary gated by both \`store.view\` and \`finance.view\` and branch scope. The UI makes clear that this is not payment attributed to the stop; actual collection at delivery remains open pending an explicit payment/receipt/cash-shift contract.
+- Regression tests are authored but not run: per-line fulfilment and no-stock/finance side effects, branch DB scope, and separate Store/Finance visibility. No tests, formatting/static, frontend, DB/MySQL, security or browser/WAMP validation has been executed; all consolidated checks remain deferred.
+- Detailed files and acceptance criteria are listed in \`docs/industry-platform/DEVELOPMENT_CHECKPOINT.md\`.
+- Next: continue safe remaining Industry Pack/reporting handoffs; keep collection settlement distinct until canonical payment contracts are defined; perform exact-head consolidated validation at the final stage.
+- \`development\` and \`main\` untouched. PR #174 not merged; no merge/rebase/cherry-pick/force update.
