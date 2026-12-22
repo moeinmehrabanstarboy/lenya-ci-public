@@ -19,6 +19,28 @@ class AccountDeletionRequest extends Model
 
     public const STATUS_COMPLETED = 'completed';
 
+    /**
+     * @return array<int, string>
+     */
+    public static function ownerVisibleStatuses(): array
+    {
+        return [
+            self::STATUS_PENDING_REVIEW,
+            self::STATUS_NEEDS_RESOLUTION,
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function reviewableStatuses(): array
+    {
+        return [
+            self::STATUS_PENDING_REVIEW,
+            self::STATUS_NEEDS_RESOLUTION,
+        ];
+    }
+
     protected $fillable = [
         'public_id',
         'user_id',
