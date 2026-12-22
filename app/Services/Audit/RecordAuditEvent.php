@@ -417,9 +417,14 @@ class RecordAuditEvent
         }
 
         if ($actor !== null) {
+            $accountIsEnabled = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->whereNull('disabled_at')
+                ->exists();
             $isTenantMember = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
                 ->exists();
 
             // A recipient may decline an invitation before joining the Tenant.
@@ -434,8 +439,8 @@ class RecordAuditEvent
                     ->whereNotNull('declined_at')
                     ->exists();
 
-            if (! $isTenantMember && ! $isDecliningOwnInvitation) {
-                throw new AuthorizationException('The audit actor is not a member of this tenant.');
+            if (! $accountIsEnabled || (! $isTenantMember && ! $isDecliningOwnInvitation)) {
+                throw new AuthorizationException('An enabled account with an active Tenant membership is required to write this audit event.');
             }
         }
 
@@ -929,6 +934,37 @@ class RecordAuditEvent
             $encodedMetadata,
             $timestamp,
         ): void {
+            if ($actor !== null) {
+                $actorAccount = DB::table('users')
+                    ->where('id', $actor->getKey())
+                    ->lockForUpdate()
+                    ->first(['disabled_at', 'email']);
+
+                $activeTenantMembership = DB::table('tenant_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('user_id', $actor->getKey())
+                    ->where('status', 'active')
+                    ->exists();
+
+                $canDeclineOwnInvitation = $eventKey === 'workspace.invitation.declined'
+                    && $actorAccount !== null
+                    && DB::table('workspace_invitations')
+                        ->where('id', $subjectId)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim((string) $actorAccount->email))])
+                        ->whereNotNull('declined_at')
+                        ->exists();
+
+                if (
+                    $actorAccount === null
+                    || $actorAccount->disabled_at !== null
+                    || (! $activeTenantMembership && ! $canDeclineOwnInvitation)
+                ) {
+                    throw new AuthorizationException('An enabled account with active Tenant membership is required to record this audit event.');
+                }
+            }
+
             $auditEventId = (int) DB::table('audit_events')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -971,17 +1007,27 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'tenant.member.status_changed') {
-            $before = $metadata['status_before'] ?? null;
-            $after = $metadata['status_after'] ?? null;
+            return [
+                'status_before' => $this->status($metadata['status_before'] ?? null),
+                'status_after' => $this->status($metadata['status_after'] ?? null),
+            ];
+        }
 
-            if (! in_array($before, ['active', 'inactive'], true)
-                || ! in_array($after, ['active', 'inactive'], true)) {
-                throw new InvalidArgumentException('Invalid Tenant membership status audit metadata.');
+        if ($eventKey === 'workspace.role.updated') {
+            $nameBefore = $metadata['name_before'] ?? null;
+            $nameAfter = $metadata['name_after'] ?? null;
+
+            foreach ([$nameBefore, $nameAfter] as $name) {
+                if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                    throw new InvalidArgumentException('Invalid Workspace role audit name.');
+                }
             }
 
             return [
-                'status_before' => $before,
-                'status_after' => $after,
+                'name_before' => trim($nameBefore),
+                'name_after' => trim($nameAfter),
+                'permissions_before' => $this->workspacePermissionKeys($metadata['permissions_before'] ?? null),
+                'permissions_after' => $this->workspacePermissionKeys($metadata['permissions_after'] ?? null),
             ];
         }
 
@@ -3222,4 +3268,20 @@ class RecordAuditEvent
 
         return mb_substr($localPart, 0, 1).'***@'.$domain;
     }
+
+    private function workspacePermissionKeys(mixed $permissions): array
+    {
+        if (! is_array($permissions) || count($permissions) > 40) {
+            throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
+        }
+
+        foreach ($permissions as $permission) {
+            if (! is_string($permission) || preg_match('/^[a-z][a-z0-9_.]{1,63}$/', $permission) !== 1) {
+                throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
+            }
+        }
+
+        return array_values(array_unique($permissions));
+    }
+
 }
