@@ -208,6 +208,7 @@ final class DataExportService
                 'financial_bank_reconciliation_runs',
                 'fixed_assets',
                 'financial_balance_items',
+                'financial_accounts',
                 'workspace_bundle',
             ]);
         }
@@ -292,6 +293,7 @@ final class DataExportService
             'financial_bank_reconciliation_runs' => ['currency'],
             'fixed_assets' => ['currency'],
             'financial_balance_items' => ['kind', 'currency'],
+            'financial_accounts' => ['currency'],
             default => [],
         };
         $resourceFilters = [];
@@ -334,6 +336,11 @@ final class DataExportService
             && isset($filters['kind'])
             && ! in_array($filters['kind'], ['asset', 'liability'], true)) {
             throw ValidationException::withMessages(['kind' => 'نوع مانده افتتاحیه معتبر نیست.']);
+        }
+        if ($resourceKey === 'financial_accounts'
+            && isset($filters['status'])
+            && ! in_array($filters['status'], ['active', 'inactive'], true)) {
+            throw ValidationException::withMessages(['status' => 'وضعیت حساب مالی معتبر نیست.']);
         }
 
         if (array_key_exists('is_active', $filters)) {
