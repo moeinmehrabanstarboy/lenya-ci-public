@@ -1254,6 +1254,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'رضایت تحلیل استفاده غیرفعال و سوابق تحلیلی این حساب حذف شد.',
         'privacy.action.failed':
             'ذخیره تنظیم حریم خصوصی انجام نشد؛ دوباره تلاش کنید.',
+        'privacy.export.confirm': 'نسخه‌ای از داده‌های خصوصی حساب برای دریافت آماده شود؟ ممکن است دوباره رمز عبور حساب را تأیید کنید.',
         'privacy.export.reauth':
             'برای دریافت فایل، ممکن است لازم باشد رمز عبور حساب را دوباره تأیید کنید.',
         'privacy.consentDate': 'زمان فعال‌سازی رضایت: {date}',
@@ -1365,6 +1366,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.sessions.unknownIp': 'نشانی IP نامشخص',
         'security.sessions.lastActive': 'آخرین فعالیت: {date}',
         'security.sessions.end': 'خاتمه نشست',
+        'security.sessions.confirmEndPrompt': 'این نشست از حساب خارج شود؟ دستگاه مربوط برای ورود دوباره باید احراز هویت کند.',
+        'security.sessions.confirmLogoutAllPrompt': 'همه نشست‌ها، از جمله نشست فعلی، خاتمه یابند؟ پس از انجام عملیات از حساب خارج می‌شوید.',
         'security.sessions.currentPassword': 'رمز عبور فعلی',
         'security.sessions.confirmEnd': 'تأیید خاتمه نشست',
         'security.sessions.empty': 'نشست فعال مبتنی بر پایگاه داده‌ای پیدا نشد.',
@@ -3201,6 +3204,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Usage analytics consent was disabled and this account’s analytics history was deleted.',
         'privacy.action.failed':
             'The privacy setting could not be saved. Please try again.',
+        'privacy.export.confirm': 'Prepare a downloadable copy of your private account data? You may be asked to confirm your password again.',
         'privacy.export.reauth':
             'You may be asked to confirm your account password again before downloading the file.',
         'privacy.consentDate': 'Consent enabled at: {date}',
@@ -3315,6 +3319,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.sessions.unknownIp': 'Unknown IP address',
         'security.sessions.lastActive': 'Last active: {date}',
         'security.sessions.end': 'End session',
+        'security.sessions.confirmEndPrompt': 'End this session? The device will need to sign in again.',
+        'security.sessions.confirmLogoutAllPrompt': 'End every session, including this one? You will be signed out after this action.',
         'security.sessions.currentPassword': 'Current password',
         'security.sessions.confirmEnd': 'Confirm end session',
         'security.sessions.empty':
@@ -4988,6 +4994,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.action.savedDisabled':
             '已关闭使用分析授权，并删除此账户的分析记录。',
         'privacy.action.failed': '无法保存隐私设置，请重试。',
+        'privacy.export.confirm': '确认准备一份可下载的账户私人数据副本吗？系统可能会要求再次确认密码。',
         'privacy.export.reauth': '下载文件前，系统可能会要求再次确认账户密码。',
         'privacy.consentDate': '同意启用时间：{date}',
         'privacy.recorded.title': '会记录哪些信息？',
@@ -5095,6 +5102,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.sessions.unknownIp': '未知 IP 地址',
         'security.sessions.lastActive': '最后活动：{date}',
         'security.sessions.end': '结束会话',
+        'security.sessions.confirmEndPrompt': '确认结束此会话吗？该设备需要重新登录。',
+        'security.sessions.confirmLogoutAllPrompt': '确认结束包括当前会话在内的所有会话吗？操作完成后您将退出登录。',
         'security.sessions.currentPassword': '当前密码',
         'security.sessions.confirmEnd': '确认结束会话',
         'security.sessions.empty': '未找到由数据库支持的活动会话。',
@@ -6945,6 +6954,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Le consentement a été retiré et l’historique analytique de ce compte a été supprimé.',
         'privacy.action.failed':
             'Le paramètre de confidentialité n’a pas pu être enregistré. Réessayez.',
+        'privacy.export.confirm': 'Préparer une copie téléchargeable de vos données privées ? Il peut vous être demandé de confirmer à nouveau votre mot de passe.',
         'privacy.export.reauth':
             'Il peut vous être demandé de confirmer à nouveau le mot de passe du compte avant le téléchargement.',
         'privacy.consentDate': 'Consentement activé le : {date}',
@@ -7061,6 +7071,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.sessions.unknownIp': 'Adresse IP inconnue',
         'security.sessions.lastActive': 'Dernière activité : {date}',
         'security.sessions.end': 'Terminer la session',
+        'security.sessions.confirmEndPrompt': 'Terminer cette session ? L’appareil devra se reconnecter.',
+        'security.sessions.confirmLogoutAllPrompt': 'Terminer toutes les sessions, y compris celle-ci ? Vous serez déconnecté après cette opération.',
         'security.sessions.currentPassword': 'Mot de passe actuel',
         'security.sessions.confirmEnd': 'Confirmer la fin de session',
         'security.sessions.empty':
@@ -8973,6 +8985,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Согласие отключено, а история аналитики этого аккаунта удалена.',
         'privacy.action.failed':
             'Не удалось сохранить настройку конфиденциальности. Повторите попытку.',
+        'privacy.export.confirm': 'Подготовить копию личных данных аккаунта для скачивания? Может потребоваться повторно подтвердить пароль.',
         'privacy.export.reauth':
             'Перед загрузкой файла может потребоваться повторно подтвердить пароль аккаунта.',
         'privacy.consentDate': 'Согласие включено: {date}',
@@ -9086,6 +9099,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.sessions.unknownIp': 'Неизвестный IP-адрес',
         'security.sessions.lastActive': 'Последняя активность: {date}',
         'security.sessions.end': 'Завершить сеанс',
+        'security.sessions.confirmEndPrompt': 'Завершить этот сеанс? Устройству потребуется войти снова.',
+        'security.sessions.confirmLogoutAllPrompt': 'Завершить все сеансы, включая текущий? После этого вы выйдете из аккаунта.',
         'security.sessions.currentPassword': 'Текущий пароль',
         'security.sessions.confirmEnd': 'Подтвердить завершение сеанса',
         'security.sessions.empty':
