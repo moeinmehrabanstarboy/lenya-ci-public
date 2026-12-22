@@ -7,6 +7,7 @@ use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Operations\Decimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -209,8 +210,8 @@ final class CloseFinancialAccountingPeriod
                     'currency' => strtoupper((string) $row->currency),
                     'entry_count' => (int) $row->entry_count,
                     'line_count' => (int) $row->line_count,
-                    'debit_total' => number_format((float) $row->debit_total, 4, '.', ''),
-                    'credit_total' => number_format((float) $row->credit_total, 4, '.', ''),
+                    'debit_total' => Decimal::add('0.0000', (string) $row->debit_total),
+                    'credit_total' => Decimal::add('0.0000', (string) $row->credit_total),
                 ])
                 ->values()
                 ->all();
@@ -232,7 +233,7 @@ final class CloseFinancialAccountingPeriod
             }
 
             foreach ($currencyTotals as $totals) {
-                if (bccomp($totals['debit_total'], $totals['credit_total'], 4) !== 0) {
+                if (Decimal::compare($totals['debit_total'], $totals['credit_total']) !== 0) {
                     throw ValidationException::withMessages([
                         'period_end' => 'جمع بدهکار و بستانکار دوره در تمام ارزها باید برابر باشد.',
                     ]);
