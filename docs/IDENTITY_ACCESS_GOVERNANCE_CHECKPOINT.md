@@ -410,3 +410,51 @@ Continue reviewing remaining direct-service read and write boundaries outside th
 
 Continue reviewing direct-service account and Tenant identity boundaries in settings/profile, integration administration and platform-admin services. Keep all work on feature/lenya-identity-access-governance-v2; do not rebase, merge, cherry-pick, open/merge a PR, or write to development or main without separate explicit authorization.
 
+
+
+
+---
+
+## Identity governance continuation — personal finance, storage, privacy export and checkout ownership — 2026-12-22
+
+- Last implementation commit before this checkpoint update: `ffbd0fe39027b489cb754feeb72d47a8846a8163`; later concurrent commits also updated activity/payment ownership and checkpoint documentation.
+- Branch creation base: `86aa3762671f5a6b6a9c64f0f5db4cb92c188773` on `development`.
+- Last observed refs at this review: `development=c68dc27f60586a9eb0616b7d853198147b1f0837`; `main=0339f608ea3055254128e7008210a1311838a14d`.
+- v2 remains isolated and diverged from current development (last comparison: 188 ahead / 73 behind, common base is the branch creation commit). No rebase, merge, cherry-pick or PR action occurred.
+
+### Additional implementation completed
+
+- Personal-finance scope rejects disabled accounts and inactive Tenant membership when called directly, including stale User models. Business Workspaces are included only when the same account has an active owner membership in the same Tenant.
+- Storage reservations lock and validate the creator's enabled User, active Tenant membership, exact non-archived Workspace and active Workspace membership before quota cleanup/reservation creation. `commitReservation` repeats the stored creator/scope checks before converting the reservation to a stored-file row.
+- System cleanup release paths remain independent of live user status, so expired reservations and deleted-file cleanup are not blocked by account disablement.
+- Account export includes allow-listed account preferences and unexpired private AI memories owned by the account. It excludes shared conversations, expired memories, arbitrary internal metadata/IDs, shared Workspace records, credentials, sessions and 2FA secrets. Analytics export is bounded by the configured retention window and row cap; consent updates reject disabled accounts.
+- Profile and avatar update/delete paths recheck the account under lock and retain the history-based physical-deletion guard.
+- Platform telemetry persistence locks the persisted User and requires both an enabled account and explicit analytics consent.
+- Stripe and Vandar checkout services receive the initiating User explicitly, require the exact active Tenant context, enabled account and active Tenant-owner membership, and recheck identity under row locks before Payment creation. Controller and retry call sites pass the actor; direct-service disabled/suspended-owner tests are present.
+- API-token authentication rejects disabled accounts and inactive Tenant memberships at token middleware level. The API token regression test file has a single valid class terminator after structural cleanup.
+- Storage, personal finance, checkout, privacy export and telemetry boundaries are documented in the identity route-permission matrix.
+
+### New regression coverage
+
+- `PersonalFinanceWorkspaceScopeTest`: disabled stale User and suspended Tenant membership are rejected.
+- `TenantStorageQuotaIdentityTest`: disabled account, suspended Tenant and Workspace membership revocation between reserve/commit are rejected.
+- `IntelligenceAnalyticsConsentTest`: disabled accounts cannot record telemetry even with prior consent; privacy export and consent paths have expanded coverage.
+- `StripeCheckoutTest` / `VandarCheckoutTest`: direct service calls reject disabled accounts and inactive Tenant owners before provider requests or Payment creation.
+- `PublicApiTokenAccessTest`: disabled account and inactive Tenant membership token requests are rejected.
+
+### Validation status
+
+- A source-level structural review found and fixed duplicate class terminators in the custom-role, points, ownership-transfer, invitation, profile and API-token regression files. The API-token regression file now has one class terminator and no duplicate test method names.
+- These tests are source-added only; **no tests have been executed**.
+- No PHPUnit suite, migrations, formatter/Pint, PHPStan, TypeScript, frontend contracts, production build, browser/accessibility checks, security scan or CI result is claimed as passing.
+- Full runtime `php artisan route:list` reconciliation remains a final-stage task.
+
+### Remaining work
+
+1. Continue source review of remaining direct-service Tenant billing/account management, integration and platform-admin boundaries, distinguishing user-attributed creation from system-owned callbacks/reconciliation/outbox jobs.
+2. Run local `php artisan route:list` and reconcile every registered route/middleware/controller/service during the final verification stage.
+3. At the final stage run targeted tests, full PHPUnit, SQLite/MySQL concurrency, static analysis/formatting, frontend contracts, TypeScript/build, browser/accessibility and security checks; record actual outputs.
+
+### Next exact action
+
+Continue reviewing remaining interactive Tenant and billing service boundaries while preserving system-owned callback and reconciliation behavior. Keep all work on `feature/lenya-identity-access-governance-v2`; do not rebase, merge, cherry-pick, open/merge a PR, or write to `development` or `main` without separate explicit authorization.
