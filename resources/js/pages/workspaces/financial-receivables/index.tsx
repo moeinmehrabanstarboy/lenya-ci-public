@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
     formatPersianDate,
     formatPersianDateTime,
@@ -42,6 +42,8 @@ type Receivable = {
     journalEntryId: number | null;
     payments: Payment[];
 };
+type PaymentAttemptMap = Record<number, Record<string, string>>;
+
 type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
@@ -73,6 +75,7 @@ export default function FinancialReceivablesPage() {
     const [rates, setRates] = useState<Record<number, string>>({});
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
+    const paymentAttempts = useRef<PaymentAttemptMap>({});
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const [paymentErrors, setPaymentErrors] = useState<
         Record<number, Record<string, string>>
@@ -163,7 +166,28 @@ export default function FinancialReceivablesPage() {
         });
     }
 
-    function receive(item: Receivable) {
+    async function paymentPayloadFingerprint(
+        payload: string,
+    ): Promise<string | null> {
+        try {
+            if (!globalThis.crypto?.subtle) {
+                return null;
+            }
+
+            const bytes = new TextEncoder().encode(payload);
+            const digest = await globalThis.crypto.subtle.digest(
+                'SHA-256',
+                bytes,
+            );
+            return Array.from(new Uint8Array(digest), (byte) =>
+                byte.toString(16).padStart(2, '0'),
+            ).join('');
+        } catch {
+            return null;
+        }
+    }
+
+    async function receive(item: Receivable) {
         const accountId = accounts[item.id] ?? '';
         const amount = amounts[item.id] ?? item.remaining;
         if (busy !== null) return;
@@ -206,6 +230,76 @@ export default function FinancialReceivablesPage() {
         }
 
         setBusy(item.id);
+
+        const exchangeRate =
+            rates[item.id] ??
+            (item.currency === props.policy.currency ? '1' : '');
+        const note = notes[item.id] ?? '';
+        const payloadSignature = JSON.stringify({
+            amount,
+            financialAccountId: Number(accountId),
+            exchangeRate,
+            note,
+        });
+        const signatureHash =
+            await paymentPayloadFingerprint(payloadSignature);
+        const attempts = paymentAttempts.current[item.id] ?? {};
+        const sessionKey =
+            'lenya:financial-receivable-payment:' +
+            props.workspace.id +
+            ':' +
+            item.id;
+
+        let storedAttempt: {
+            signatureHash: string;
+            idempotencyKey: string;
+        } | null = null;
+        if (signatureHash !== null && typeof window !== 'undefined') {
+            try {
+                const rawAttempt = window.sessionStorage.getItem(sessionKey);
+                if (rawAttempt) {
+                    const parsed: unknown = JSON.parse(rawAttempt);
+                    if (
+                        typeof parsed === 'object' &&
+                        parsed !== null &&
+                        'signatureHash' in parsed &&
+                        'idempotencyKey' in parsed &&
+                        typeof parsed.signatureHash === 'string' &&
+                        typeof parsed.idempotencyKey === 'string'
+                    ) {
+                        storedAttempt = {
+                            signatureHash: parsed.signatureHash,
+                            idempotencyKey: parsed.idempotencyKey,
+                        };
+                    }
+                }
+            } catch {
+                storedAttempt = null;
+            }
+        }
+
+        const idempotencyKey =
+            signatureHash !== null &&
+            storedAttempt?.signatureHash === signatureHash
+                ? storedAttempt.idempotencyKey
+                : (attempts[payloadSignature] ?? key());
+
+        paymentAttempts.current[item.id] = {
+            ...attempts,
+            [payloadSignature]: idempotencyKey,
+        };
+
+        if (signatureHash !== null && typeof window !== 'undefined') {
+            try {
+                window.sessionStorage.setItem(
+                    sessionKey,
+                    JSON.stringify({ signatureHash, idempotencyKey }),
+                );
+            } catch {
+                // In-memory retry protection remains available when storage is blocked.
+            }
+        }
+
         router.post(
             '/workspaces/' +
                 props.workspace.id +
@@ -215,11 +309,9 @@ export default function FinancialReceivablesPage() {
             {
                 amount,
                 financial_account_id: accountId,
-                exchange_rate:
-                    rates[item.id] ??
-                    (item.currency === props.policy.currency ? '1' : ''),
-                note: notes[item.id] ?? '',
-                idempotency_key: key(),
+                exchange_rate: exchangeRate,
+                note,
+                idempotency_key: idempotencyKey,
             },
             {
                 preserveScroll: true,
@@ -228,6 +320,14 @@ export default function FinancialReceivablesPage() {
                         'workspace',
                         'workspace.financial_receivable.payment.receive',
                     );
+                    delete paymentAttempts.current[item.id];
+                    if (typeof window !== 'undefined') {
+                        try {
+                            window.sessionStorage.removeItem(sessionKey);
+                        } catch {
+                            // The server accepted the receipt; cleanup is best-effort.
+                        }
+                    }
                     setNotice('دریافت و سند تسویه ثبت شد.');
                     setPaymentErrors((current) => {
                         const next = { ...current };
