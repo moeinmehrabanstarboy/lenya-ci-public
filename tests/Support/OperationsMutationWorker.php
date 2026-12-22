@@ -90,6 +90,12 @@ try {
             $actor,
             $payload['receipt'],
         ),
+        'sale-return' => app(SharedOperationsService::class)->returnSale(
+            (int) $workspaceId,
+            (int) $payload['order_id'],
+            $actor,
+            $payload['return'],
+        ),
         'manufacturing-reserve' => (static function () use ($workspaceId, $payload, $actor) {
             app(ManufacturingService::class)->reserveMaterials(
                 (int) $workspaceId,
