@@ -138,6 +138,7 @@ final class SmsService
             ->selectRaw('COUNT(*) as total')
             ->selectRaw("SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered")
             ->selectRaw("SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed")
+            ->selectRaw("SUM(CASE WHEN status = 'unknown' THEN 1 ELSE 0 END) as unknown")
             ->selectRaw("SUM(CASE WHEN status IN ('queued', 'retrying', 'sending', 'sent') THEN 1 ELSE 0 END) as pending")
             ->groupBy('category')
             ->orderBy('category')
@@ -174,6 +175,7 @@ final class SmsService
                 'queued' => $scope(DB::table('sms_messages'))->whereIn('status', ['queued', 'retrying'])->count(),
                 'sent' => $scope(DB::table('sms_messages'))->whereIn('status', ['sent', 'delivered'])->count(),
                 'failed' => $scope(DB::table('sms_messages'))->where('status', 'failed')->count(),
+                'unknown' => $scope(DB::table('sms_messages'))->where('status', 'unknown')->count(),
             ],
             'analytics' => [
                 'deliveryByCategory' => $deliveryByCategory,
@@ -204,7 +206,7 @@ final class SmsService
             ->get()
             ->keyBy('status');
 
-        $knownStatuses = ['queued', 'sending', 'retrying', 'sent', 'delivered', 'failed'];
+        $knownStatuses = ['queued', 'sending', 'retrying', 'sent', 'delivered', 'failed', 'unknown'];
         $byStatus = [];
         foreach ($knownStatuses as $status) {
             $byStatus[] = [
@@ -725,6 +727,7 @@ final class SmsService
         $settings = $claim['settings'];
         $attempt = $claim['attempt'];
 
+        $providerDispatchStarted = false;
         try {
             $recipient = Crypt::decryptString((string) $message->recipient_phone_encrypted);
             $body = Crypt::decryptString((string) $message->body_encrypted);
@@ -732,7 +735,13 @@ final class SmsService
             // Serialize final consent validation with consent changes. The provider
             // call runs while the party row is locked so a concurrent revocation
             // cannot commit between the final check and dispatch.
-            $response = DB::transaction(function () use ($message, $messageId, $recipient, $body): ?array {
+            $response = DB::transaction(function () use (
+                $message,
+                $messageId,
+                $recipient,
+                $body,
+                &$providerDispatchStarted,
+            ): ?array {
                 $settings = DB::table('sms_workspace_settings')
                     ->where('tenant_id', $message->tenant_id)
                     ->where('workspace_id', $message->workspace_id)
@@ -805,6 +814,11 @@ final class SmsService
                     return null;
                 }
 
+                // Set this immediately before the external request. An exception
+                // from here onward can mean the Provider accepted the message,
+                // even if PHP never received or persisted its message ID.
+                $providerDispatchStarted = true;
+
                 return $this->provider->send(
                     $recipient,
                     (string) ($settings->sender_id ?: config('services.sms.sender_id', '')),
@@ -864,14 +878,19 @@ final class SmsService
             // Unknown internal/network exceptions remain retryable; concrete
             // provider errors carry an explicit permanent/transient decision.
             $retryable = $providerFailure?->retryable ?? true;
+            $outcomeUnknown = $providerFailure?->outcomeUnknown ?? $providerDispatchStarted;
+            $idempotencySupported = config('services.sms.idempotency_supported') === true;
+            $requiresReview = $outcomeUnknown && ! $idempotencySupported;
             $terminal = ! $retryable || $attempt >= 4;
+            $targetStatus = $requiresReview ? 'unknown' : ($terminal ? 'failed' : 'retrying');
             $providerStatus = $providerFailure?->httpStatus
                 ?? (method_exists($exception, 'response')
                     ? (int) ($exception->response()?->status() ?? 0)
                     : null);
             $errorCode = $providerFailure?->errorCode ?? 'provider_or_internal_error';
-            $safeMessage = $providerFailure?->getMessage()
-                ?? 'خطای موقت یا داخلی در ارسال پیامک رخ داد.';
+            $safeMessage = $requiresReview
+                ? 'نتیجه ارسال از Provider مشخص نیست؛ برای جلوگیری از ارسال تکراری، تلاش خودکار متوقف شد و بررسی دستی لازم است.'
+                : ($providerFailure?->getMessage() ?? 'خطای موقت یا داخلی در ارسال پیامک رخ داد.');
 
             $updated = DB::table('sms_messages')
                 ->where('tenant_id', $message->tenant_id)
@@ -880,7 +899,7 @@ final class SmsService
                 ->where('status', 'sending')
                 ->where('attempts', $attempt)
                 ->update([
-                    'status' => $terminal ? 'failed' : 'retrying',
+                    'status' => $targetStatus,
                     'sending_at' => null,
                     'provider_status_code' => $providerStatus,
                     'last_error' => mb_substr($safeMessage, 0, 500),
@@ -890,6 +909,25 @@ final class SmsService
             // A stale worker whose lease has been replaced must not trigger
             // another queue retry or overwrite the newer attempt.
             if ($updated !== 1) {
+                return;
+            }
+
+            if ($requiresReview) {
+                $this->audit(
+                    (int) $message->tenant_id,
+                    (int) $message->workspace_id,
+                    $message->created_by === null ? null : (int) $message->created_by,
+                    'sms.message.outcome_unknown',
+                    'sms_message',
+                    $messageId,
+                    [
+                        'attempt' => $attempt,
+                        'error_code' => $errorCode,
+                        'provider_status_code' => $providerStatus,
+                        'automatic_retry_blocked' => true,
+                    ],
+                );
+
                 return;
             }
 
@@ -914,6 +952,59 @@ final class SmsService
 
             throw $exception;
         }
+    }
+
+    /**
+     * Mark a stale in-flight message as outcome-unknown when the Provider
+     * cannot guarantee idempotent creation. This intentionally never resends.
+     */
+    public function markOutcomeUnknown(int $messageId): bool
+    {
+        return DB::transaction(function () use ($messageId): bool {
+            $message = DB::table('sms_messages')
+                ->where('id', $messageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $message || ! in_array($message->status, ['sending', 'retrying'], true)) {
+                return false;
+            }
+
+            $updated = DB::table('sms_messages')
+                ->where('tenant_id', $message->tenant_id)
+                ->where('workspace_id', $message->workspace_id)
+                ->where('id', $messageId)
+                ->where('status', $message->status)
+                ->where('attempts', (int) $message->attempts)
+                ->update([
+                    'status' => 'unknown',
+                    'sending_at' => null,
+                    'last_error' => 'نتیجه ارسال از Provider قابل تأیید نیست؛ برای جلوگیری از ارسال تکراری، ارسال خودکار متوقف شد. ابتدا وضعیت را در پنل Provider بررسی کنید.',
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated !== 1) {
+                return false;
+            }
+
+            $this->audit(
+                (int) $message->tenant_id,
+                (int) $message->workspace_id,
+                $message->created_by === null ? null : (int) $message->created_by,
+                'sms.message.outcome_unknown',
+                'sms_message',
+                $messageId,
+                [
+                    'attempt' => (int) $message->attempts,
+                    'provider_status_code' => $message->provider_status_code === null
+                        ? null
+                        : (int) $message->provider_status_code,
+                    'automatic_retry_blocked' => true,
+                ],
+            );
+
+            return true;
+        }, attempts: 3);
     }
 
     public function markFailed(int $messageId, string $reason): void
@@ -1043,7 +1134,7 @@ final class SmsService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $message || ! in_array($message->status, ['sent', 'failed', 'delivered'], true)) {
+            if (! $message || ! in_array($message->status, ['sent', 'failed', 'delivered', 'unknown'], true)) {
                 return;
             }
 
@@ -1062,7 +1153,7 @@ final class SmsService
                 ->where('tenant_id', $message->tenant_id)
                 ->where('workspace_id', $message->workspace_id)
                 ->where('id', $message->id)
-                ->whereIn('status', ['sent', 'failed'])
+                ->whereIn('status', ['sent', 'failed', 'unknown'])
                 ->update([
                     'status' => $status,
                     'provider_status_code' => $report->provider_status_code,
