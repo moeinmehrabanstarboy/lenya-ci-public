@@ -455,3 +455,14 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - The report cursor selects only status, scheduled timestamp and warranty-reference JSON path. Serial numbers, equipment IDs, site locations, technician names, service descriptions, customer identity and financial fields are not read.
 - Added a Persian report panel and Feature regression source for deadline windows, missing schedule, warranty completeness, other-branch exclusion and privacy of serial/location fields. Tests remain authored and unexecuted.
 - No hardware control, equipment configuration, installation instructions or service execution is introduced.
+
+
+## Delivered increment — Food Retail branch-scoped inventory traceability reconciliation — 2026-12-22
+
+- Added an optional read-only reconciliation between a Food Lot's canonical Store product link plus `lot_reference` and generic Inventory lot-traceability units for the same product in warehouses belonging to the selected branch.
+- The branch summary counts matching trace units, sums physical remaining quantity, reports earliest/latest expiry and expired physical remainder, and flags whether the trace expiry range disagrees with the Food Lot expiry.
+- The query matches product ID and lot number case-insensitively and joins warehouses using tenant/Workspace plus the selected branch. It does not inspect other branches; rows from branch-local and foreign-branch warehouses remain isolated.
+- The projection is available only with `operations.view`. A missing trace match is shown as no match, not zero stock. Physical remaining is explicitly distinguished from free/available quantity; active reservation allocations are not deducted.
+- No receipt, lot creation, stock movement, reservation, traceability event or journal posting is made. Generic Inventory remains authoritative for all inventory effects.
+- Added regression source for multiple same-branch lot units, exhausted expired trace rows, foreign-branch units with the same product/lot identity, unmatched Food Lots and restricted-role redaction. The tests are authored and remain deferred until the final validation stage.
+- Trusted Industry Pack version advanced from `1.26.8` to `1.26.9`.
