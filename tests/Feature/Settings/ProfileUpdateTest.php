@@ -474,8 +474,11 @@ class ProfileUpdateTest extends TestCase
         $this->assertDatabaseHas('account_deletion_requests', [
             'id' => $request->getKey(),
             'user_id' => null,
-            'status' => AccountDeletionRequest::STATUS_APPROVED_FOR_DELETION,
+            'status' => AccountDeletionRequest::STATUS_COMPLETED,
         ]);
+        $this->assertNotNull(DB::table('account_deletion_requests')
+            ->where('id', $request->getKey())
+            ->value('completed_at'));
     }
 
 
