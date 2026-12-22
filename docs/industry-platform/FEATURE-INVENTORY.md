@@ -131,3 +131,10 @@ The matrix deliberately separates a selectable profile, a Lenya V1 workflow, exi
 - Support cases can optionally reference an active canonical Store product in the same Workspace using `store_sku`; the linked card shows product identity and selected-branch book stock only under `operations.view`.
 - This is not a warranty or purchase verification, not a serial-number-to-traceability assertion, and not a repair eligibility decision. Warranty/purchase references remain independent evidence fields; no parts reservation or stock use occurs.
 - Supplier RMA, warranty-provider APIs, SLA integration and authorized parts workflows remain open.
+
+
+## After-sales selected-branch serial identity — 2026-12-22
+
+- When an After-sales case references an active Store product with `tracking_mode=serial`, the selected branch's Inventory serial ledger is queried for the exact `serial_number` from the support case.
+- The UI displays only whether a trace identity exists in this branch, number of matching trace units and recorded physical remainder. It never asserts purchase proof, ownership, warranty entitlement/coverage or repair eligibility.
+- The field is read-only and `operations.view`-gated. An identity in another branch is not surfaced as a local match. No movement, reservation or journal entry is created.

@@ -580,3 +580,13 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Workflow-only users cannot see the field/card; unrelated edits preserve the hidden relationship and unlinking is denied. Generic report export excludes the raw SKU.
 - Added Feature regression source for same-Workspace active product matching, absence of implied warranty/purchase evidence, report exclusion, restricted-role redaction, hidden-link preservation, denied unlink and unchanged Store balance. Tests remain authored only; no manual test command was run.
 - Trusted Industry Pack version advanced from `1.26.20` to `1.26.21`; 22 settings schemas retained.
+
+
+## After-sales — selected-branch serial identity read model — 2026-12-22
+
+- Support cases with a canonical same-Workspace Store product configured for serial tracking now compare their recorded `serial_number` against Inventory traceability units in warehouses of the selected branch only.
+- The projection exposes only match status, matching trace-unit count and recorded physical remainder; it never creates or modifies trace units, reservations, movements, sales, warranty evidence or accounting records.
+- A serial present in another branch is deliberately not reported as a selected-branch match. The UI explicitly states that a match is not proof of purchase, warranty coverage, ownership or repair eligibility; no match in this branch does not rule out records in other branches.
+- The read model is gated by `operations.view`; users without it receive no serial traceability projection. No migration or external RMA/warranty-provider integration is introduced.
+- Extended the existing After-sales Feature regression method with a serial available only in another branch and a second serial in the selected branch, plus permission-redaction assertions. Total workflow Feature method count remains 77. Test source has not been executed.
+- Trusted Industry Pack version advanced from `1.26.21` to `1.26.22`; 22 settings schemas remain.

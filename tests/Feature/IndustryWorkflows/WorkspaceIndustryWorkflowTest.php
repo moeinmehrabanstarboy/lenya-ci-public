@@ -7680,7 +7680,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'unit' => 'each',
             'unit_id' => null,
             'track_inventory' => true,
-            'tracking_mode' => 'none',
+            'tracking_mode' => 'serial',
             'requires_expiry_date' => false,
             'status' => 'active',
             'created_at' => now(),
@@ -7701,9 +7701,75 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'warehouse_id' => $warehouseId,
             'product_id' => $productId,
-            'quantity' => '15.0000',
+            'quantity' => '1.0000',
             'created_at' => now(),
             'updated_at' => now(),
+        ]);
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دیگر خدمات',
+            'code' => 'AFTERSALES02',
+        ]);
+        $otherWarehouseId = (int) DB::table('operations_warehouses')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $otherBranch->getKey(),
+            'code' => 'AFTER-SALES-STORE-WH-02',
+            'name' => 'انبار شعبه دیگر خدمات',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('operations_stock_balances')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $otherWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '1.0000',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('operations_inventory_traceability_units')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'warehouse_id' => $otherWarehouseId,
+                'tracking_mode' => 'serial',
+                'lot_number' => null,
+                'serial_number' => 'AS-SERIAL-001',
+                'expires_on' => null,
+                'received_quantity' => '1.0000',
+                'remaining_quantity' => '1.0000',
+                'origin_unit_id' => null,
+                'source_type' => 'industry-test',
+                'source_id' => null,
+                'source_item_id' => null,
+                'created_by' => $owner->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'warehouse_id' => $warehouseId,
+                'tracking_mode' => 'serial',
+                'lot_number' => null,
+                'serial_number' => 'AS-SERIAL-002',
+                'expires_on' => null,
+                'received_quantity' => '1.0000',
+                'remaining_quantity' => '1.0000',
+                'origin_unit_id' => null,
+                'source_type' => 'industry-test',
+                'source_id' => null,
+                'source_item_id' => null,
+                'created_by' => $owner->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ]);
 
         $service = app(WorkspaceIndustryWorkflowService::class);
@@ -7722,11 +7788,31 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertEmpty($case->details['warranty_reference'] ?? null);
         $this->assertEmpty($case->details['purchase_reference'] ?? null);
 
+        $matchedCase = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'support_case',
+            'title' => 'درخواست بررسی سریال موجود در شعبه',
+            'idempotency_key' => 'industry-workflow.after-sales.store-link.case.0002',
+            'details' => [
+                'product_name' => 'ترازوی دیجیتال نمونه',
+                'serial_number' => 'AS-SERIAL-002',
+                'issue_summary' => 'درخواست بررسی شماره سریال',
+                'store_sku' => 'after-sales-store-product-001',
+            ],
+        ]);
+        $this->assertSame($productId, (int) $matchedCase->linked_product_id);
+
         $page = $service->pageData($workspace, $branch, $owner);
         $row = collect($page['items'])->firstWhere('id', (int) $case->getKey());
         $this->assertSame($productId, (int) $row['linkedProduct']['id']);
         $this->assertSame('AFTER-SALES-STORE-PRODUCT-001', $row['linkedProduct']['sku']);
-        $this->assertSame('15.0000', $row['linkedProduct']['branchOnHand']);
+        $this->assertSame('1.0000', $row['linkedProduct']['branchOnHand']);
+        $this->assertFalse($row['linkedInventorySerial']['matched']);
+        $this->assertSame(0, $row['linkedInventorySerial']['traceUnitCount']);
+
+        $matchedRow = collect($page['items'])->firstWhere('id', (int) $matchedCase->getKey());
+        $this->assertTrue($matchedRow['linkedInventorySerial']['matched']);
+        $this->assertSame(1, $matchedRow['linkedInventorySerial']['traceUnitCount']);
+        $this->assertSame('1.0000', $matchedRow['linkedInventorySerial']['physicalRemaining']);
 
         $report = $service->reportExportData($workspace, $branch, $owner);
         $selectedColumns = $report['query']->getQuery()->columns ?? [];
@@ -7765,6 +7851,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $restrictedPage = $service->pageData($workspace, $branch, $owner);
         $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $case->getKey());
         $this->assertNull($restrictedRow['linkedProduct']);
+        $restrictedMatchedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $matchedCase->getKey());
+        $this->assertNull($restrictedMatchedRow['linkedInventorySerial']);
         $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
         $this->assertFalse(collect($restrictedRow['details'])->contains(
             static fn (array $detail): bool => $detail['key'] === 'store_sku',
@@ -7814,7 +7902,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'warehouse_id' => $warehouseId,
             'product_id' => $productId,
-            'quantity' => '15.0000',
+            'quantity' => '1.0000',
         ]);
     }
 

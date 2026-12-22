@@ -87,6 +87,11 @@ type WorkflowItem = {
         expiredUnitCount: number;
         expiryMismatch: boolean | null;
     } | null;
+    linkedInventorySerial: {
+        matched: boolean;
+        traceUnitCount: number;
+        physicalRemaining: string;
+    } | null;
     linkedSupplier: {
         id: number;
         code: string;
@@ -529,6 +534,41 @@ function ItemCard({
                             برای کالای متصل و شناسه این محموله، رکورد بچی در انبارهای همین شعبه پیدا نشد؛ این وضعیت به‌معنای صفر بودن موجودی Store نیست.
                         </p>
                     )}
+                </section>
+            )}
+            {item.linkedInventorySerial && (
+                <section className="mt-3 space-y-2 rounded-xl border border-dashed p-3" aria-label="تطبیق شماره سریال با رهگیری انبار">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs text-muted-foreground">تطبیق شماره سریال با Inventory همین شعبه</p>
+                        <Badge variant={item.linkedInventorySerial.matched ? 'secondary' : 'outline'}>
+                            {item.linkedInventorySerial.matched
+                                ? 'رکورد سریال در این شعبه یافت شد'
+                                : 'رکورد سریال در این شعبه پیدا نشد'}
+                        </Badge>
+                    </div>
+                    {item.linkedInventorySerial.matched ? (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div>
+                                <p className="text-xs text-muted-foreground">واحدهای رهگیری</p>
+                                <p className="mt-1 text-sm font-semibold tabular-nums">
+                                    {item.linkedInventorySerial.traceUnitCount.toLocaleString('fa-IR')}
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-xs text-muted-foreground">مانده فیزیکی ثبت‌شده</p>
+                                <p className="mt-1 text-sm font-semibold tabular-nums">
+                                    {item.linkedInventorySerial.physicalRemaining}
+                                </p>
+                            </div>
+                        </div>
+                    ) : (
+                        <p className="text-xs text-muted-foreground">
+                            برای این سریال در رهگیری انبارهای همین شعبه رکوردی پیدا نشد؛ این وضعیت به‌تنهایی سابقه خرید یا موجودی سایر شعب را رد نمی‌کند.
+                        </p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                        این تطبیق فقط هویت سریال را در رهگیری انبار همین شعبه نشان می‌دهد و مدرک خرید، اعتبار ضمانت یا استحقاق تعمیر نیست؛ هیچ رزرو یا حرکت انبار ایجاد نمی‌کند.
+                    </p>
                 </section>
             )}
 

@@ -417,6 +417,90 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        $linkedInventorySerialByItemId = [];
+        if ($definition['key'] === 'after_sales' && $canViewOperations) {
+            $serialCandidatesByItem = [];
+            $serialPairs = [];
+
+            foreach ($items as $workflowItem) {
+                if ($workflowItem->record_type !== 'support_case' || $workflowItem->linked_product_id === null) {
+                    continue;
+                }
+
+                $productId = (int) $workflowItem->linked_product_id;
+                $product = $linkedProductsById[$productId] ?? null;
+                if (! $product || $product['trackingMode'] !== 'serial') {
+                    continue;
+                }
+
+                $details = is_array($workflowItem->details) ? $workflowItem->details : [];
+                $serialNumber = trim((string) ($details['serial_number'] ?? ''));
+                if ($serialNumber === '') {
+                    continue;
+                }
+
+                $pairKey = $productId.'|'.$serialNumber;
+                $serialCandidatesByItem[(int) $workflowItem->getKey()] = ['pairKey' => $pairKey];
+                $serialPairs[$pairKey] = [
+                    'productId' => $productId,
+                    'serialNumber' => $serialNumber,
+                ];
+            }
+
+            if ($serialPairs !== []) {
+                $serialTraceRows = DB::table('operations_inventory_traceability_units as trace_units')
+                    ->join('operations_warehouses as trace_warehouses', function ($join) use (
+                        $tenant,
+                        $lockedWorkspace,
+                        $lockedBranch,
+                    ): void {
+                        $join->on('trace_warehouses.id', '=', 'trace_units.warehouse_id')
+                            ->on('trace_warehouses.tenant_id', '=', 'trace_units.tenant_id')
+                            ->on('trace_warehouses.workspace_id', '=', 'trace_units.workspace_id')
+                            ->where('trace_warehouses.branch_id', $lockedBranch->getKey());
+                    })
+                    ->where('trace_units.tenant_id', $tenant->getKey())
+                    ->where('trace_units.workspace_id', $lockedWorkspace->getKey())
+                    ->where('trace_units.tracking_mode', 'serial')
+                    ->whereIn(
+                        'trace_units.product_id',
+                        array_values(array_unique(array_column($serialPairs, 'productId'))),
+                    )
+                    ->whereIn(
+                        'trace_units.serial_number',
+                        array_values(array_unique(array_column($serialPairs, 'serialNumber'))),
+                    )
+                    ->where(function ($query) use ($serialPairs): void {
+                        foreach ($serialPairs as $pair) {
+                            $query->orWhere(function ($pairQuery) use ($pair): void {
+                                $pairQuery->where('trace_units.product_id', $pair['productId'])
+                                    ->where('trace_units.serial_number', $pair['serialNumber']);
+                            });
+                        }
+                    })
+                    ->select('trace_units.product_id', 'trace_units.serial_number')
+                    ->selectRaw('COUNT(*) AS trace_unit_count')
+                    ->selectRaw("COALESCE(SUM(trace_units.remaining_quantity), '0.0000') AS physical_remaining")
+                    ->groupBy('trace_units.product_id', 'trace_units.serial_number')
+                    ->get()
+                    ->keyBy(static fn ($row): string =>
+                        (int) $row->product_id.'|'.(string) $row->serial_number
+                    );
+
+                foreach ($serialCandidatesByItem as $itemId => $candidate) {
+                    $traceRow = $serialTraceRows->get($candidate['pairKey']);
+                    $linkedInventorySerialByItemId[$itemId] = [
+                        'matched' => $traceRow !== null,
+                        'traceUnitCount' => $traceRow ? (int) $traceRow->trace_unit_count : 0,
+                        'physicalRemaining' => Decimal::add(
+                            (string) ($traceRow->physical_remaining ?? '0.0000'),
+                            '0',
+                        ),
+                    ];
+                }
+            }
+        }
+
         $linkedSuppliersById = [];
         if ($canViewOperations) {
             $linkedSupplierPartyIds = $items
@@ -816,6 +900,11 @@ final class WorkspaceIndustryWorkflowService
                         || ($definition['key'] === 'bakery_grains' && $item->record_type === 'production_batch')
                     )
                     ? ($linkedInventoryLotsByItemId[(int) $item->getKey()] ?? null)
+                    : null,
+                'linkedInventorySerial' => $canViewOperations
+                    && $definition['key'] === 'after_sales'
+                    && $item->record_type === 'support_case'
+                    ? ($linkedInventorySerialByItemId[(int) $item->getKey()] ?? null)
                     : null,
                 'deliveryLines' => $definition['key'] === 'distribution'
                     && $canViewStoreOrders
