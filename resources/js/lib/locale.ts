@@ -1274,6 +1274,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.requestApprovedDescription': 'اکنون می‌توانید حذف حساب را شخصاً تأیید کنید. پیش از حذف، سیستم مالکیت‌ها و عضویت‌ها را دوباره بررسی می‌کند؛ این تأیید هیچ داده‌ای را خودکار حذف نمی‌کند.',
         'security.delete.requestNeedsResolutionTitle': 'درخواست به تعیین تکلیف بیشتری نیاز دارد',
         'security.delete.requestNeedsResolutionDescription': 'برای حفظ سوابق مشترک، لازم است موضوع مالکیت، عضویت یا نگهداری اطلاعات پیش از ادامه روشن شود. حساب و دسترسی شما فعلاً فعال می‌ماند.',
+        'security.delete.requestRejectedTitle': 'درخواست حذف حساب رد شده است',
+        'security.delete.requestRejectedDescription': 'درخواست توسط مدیر بررسی و رد شده است. حذف حساب تا زمانی که مدیر تصمیم را دوباره بررسی نکند امکان‌پذیر نیست. برای بررسی دوباره با پشتیبانی یا مدیر سامانه تماس بگیرید.',
         'security.twoFactor.title': 'تأیید دومرحله‌ای',
         'security.twoFactor.description':
             'تنظیمات ورود دومرحله‌ای حساب خود را مدیریت کنید.',
@@ -3090,6 +3092,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.requestApprovedDescription': 'You may now choose to complete account deletion yourself. Ownership and membership are checked again before removal; approval does not automatically delete any data.',
         'security.delete.requestNeedsResolutionTitle': 'Your request needs further resolution',
         'security.delete.requestNeedsResolutionDescription': 'Ownership, membership, or records-retention matters must be resolved before proceeding. Your account and access remain active for now.',
+        'security.delete.requestRejectedTitle': 'Your account deletion request was rejected',
+        'security.delete.requestRejectedDescription': 'An administrator reviewed and rejected this request. Account deletion remains blocked unless an administrator reopens the decision. Contact support or the platform administrator to request another review.',
         'security.twoFactor.title': 'Two-factor authentication',
         'security.twoFactor.description':
             'Manage two-factor sign-in settings for your account.',
@@ -4759,6 +4763,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.requestApprovedDescription': '您现在可以自行选择完成账户删除。删除前系统会再次检查所有权和成员关系；审核通过不会自动删除任何数据。',
         'security.delete.requestNeedsResolutionTitle': '您的申请需要进一步处理',
         'security.delete.requestNeedsResolutionDescription': '继续之前必须解决所有权、成员关系或记录保留事项。目前您的账户和访问权限保持有效。',
+        'security.delete.requestRejectedTitle': '您的账户删除申请已被拒绝',
+        'security.delete.requestRejectedDescription': '管理员已审核并拒绝此申请。除非管理员重新开启审核，否则账户删除仍会被阻止。请联系支持团队或平台管理员申请重新审核。',
         'security.twoFactor.title': '双重身份验证',
         'security.twoFactor.description': '管理账户的双重身份验证登录设置。',
         'security.twoFactor.enabledDescription':
@@ -6584,6 +6590,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.requestApprovedDescription': 'Vous pouvez maintenant choisir de supprimer vous-même votre compte. La propriété et les adhésions seront vérifiées à nouveau avant la suppression ; l’approbation ne supprime aucune donnée automatiquement.',
         'security.delete.requestNeedsResolutionTitle': 'Votre demande nécessite des éclaircissements',
         'security.delete.requestNeedsResolutionDescription': 'Les questions de propriété, d’adhésion ou de conservation des données doivent être résolues avant de continuer. Votre compte et vos accès restent actifs pour le moment.',
+        'security.delete.requestRejectedTitle': 'Votre demande de suppression a été refusée',
+        'security.delete.requestRejectedDescription': 'Un administrateur a examiné et refusé cette demande. La suppression du compte reste bloquée tant qu’un administrateur ne rouvre pas la décision. Contactez le support ou un administrateur de la plateforme pour demander un nouvel examen.',
         'security.twoFactor.title': 'Authentification à deux facteurs',
         'security.twoFactor.description':
             'Gérer les paramètres de connexion à deux facteurs de votre compte.',
@@ -8448,6 +8456,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'security.delete.requestApprovedDescription': 'Теперь вы можете самостоятельно подтвердить удаление аккаунта. Перед удалением владение и членство будут проверены повторно; одобрение не удаляет данные автоматически.',
         'security.delete.requestNeedsResolutionTitle': 'Требуется дополнительное рассмотрение запроса',
         'security.delete.requestNeedsResolutionDescription': 'Перед продолжением необходимо урегулировать вопросы владения, членства или хранения записей. Пока аккаунт и доступ остаются активными.',
+        'security.delete.requestRejectedTitle': 'Запрос на удаление аккаунта отклонен',
+        'security.delete.requestRejectedDescription': 'Администратор рассмотрел и отклонил запрос. Удаление аккаунта остается заблокированным, пока администратор не возобновит рассмотрение. Обратитесь в поддержку или к администратору платформы для повторного рассмотрения.',
         'security.twoFactor.title': 'Двухфакторная аутентификация',
         'security.twoFactor.description':
             'Управление настройками двухфакторного входа в аккаунт.',
