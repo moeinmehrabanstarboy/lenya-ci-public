@@ -995,7 +995,7 @@ Continue the direct-service and controller audit, especially financial/Payroll a
 
 ### Important limitation
 
-- Administrative review/decision UI, an approved deletion execution path and record-specific anonymization are not yet implemented. The current workflow safely records/withdraws intent only; it does not claim approval or completion.
+- Administrative review/decision UI and an approval gate are now implemented. Approval never performs deletion; the user must still re-authenticate and submit self-service deletion, and the data-relationship guard is rerun under lock. Record-specific anonymization remains unimplemented.
 - No jurisdiction-specific retention periods are set. Shared business records must not be removed with the account, and no anonymization/purge task is enabled.
 
 ### Validation
@@ -1005,4 +1005,68 @@ Continue the direct-service and controller audit, especially financial/Payroll a
 
 ### Next exact action
 
-Continue the administrative review path and account-data retention boundary work without introducing automatic deletion or anonymization. Remain on `feature/lenya-identity-access-governance-v2`; no merge, rebase, cherry-pick, PR merge or protected-branch write is authorized.
+Continue account-data retention and remaining identity/access audit without introducing automatic deletion or anonymization. Remain on `feature/lenya-identity-access-governance-v2`; no merge, rebase, cherry-pick, PR merge or protected-branch write is authorized.
+
+
+---
+
+## Administrative deletion review and self-service approval gate — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`.
+- Feature HEAD before this checkpoint update: `b3b7771502a21aa059f140edf0795a18d0945df4`.
+- Latest observed `origin/development`: `ab0e77f4e99a687d7934d9340a4ad93df43833bc`.
+- Latest observed `origin/main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 326 commits ahead / 103 behind `development`; common base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No merge, rebase, cherry-pick, PR merge or protected-branch write occurred.
+
+### Delivered
+
+- Added a platform-admin review controller and UI at `/admin/identity/deletion-requests`, registered under `auth`, `EnsureGrowthPlatformAdmin` and `throttle:growth-admin`.
+- Added an Admin Dashboard shortcut to the review queue.
+- Admin review revalidates and row-locks the enabled allowlisted administrator inside the transaction, then locks the subject account and request. Approval is refused while any current account-deletion blocker remains.
+- Review decisions are persisted with reviewer, timestamp and fixed decision code; a `GrowthAuditLog` event is written in the same transaction.
+- Approved requests remain visible to the owner. If there is an open request in `pending_review` or `needs_resolution`, the physical deletion endpoint refuses to proceed until a reviewer marks it `approved_for_deletion`.
+- Approval does not delete or disable anything. The account owner must still submit the existing current-password-confirmed self-service deletion request, and the endpoint rechecks all ownership/membership blockers under lock immediately before removal.
+- If blockers reappear after approval, the self-service deletion endpoint still refuses. The approved request remains reviewable so an administrator can move it back to `needs_resolution`.
+- The deletion-request foreign key to the subject account now uses nullable `nullOnDelete`, preserving the decision record after an account is physically deleted. Reviewer references also null on reviewer deletion.
+- Direct account deletion remains blocked for unresolved Tenant/Workspace/Branch membership history and Tenant ownership/creation references, matching the prior application guard.
+- Updated `docs/ACCOUNT_DATA_RETENTION_POLICY.md` with the implemented decision lifecycle and the remaining no-anonymization/no-automatic-purge boundary.
+
+### Regression coverage added
+
+- Platform allowlisted admin can review a request; the review is durably audited and does not itself disable or delete the subject account.
+- Approval is rejected while Tenant/Workspace relationship history remains.
+- Ordinary and disabled allowlisted users cannot access the admin review queue.
+- Pending requests block direct physical deletion even if current relationship checks otherwise become eligible.
+- An approved request allows only the user's own password-confirmed deletion when the current eligibility check passes; the review record remains with `user_id = null`.
+- These tests are source-added only and have not been executed.
+
+### Files changed in this continuation
+
+- `app/Models/AccountDeletionRequest.php`
+- `app/Services/Identity/AccountDeletionEligibility.php`
+- `app/Http/Controllers/Settings/ProfileController.php`
+- `app/Http/Controllers/PlatformAdmin/AccountDeletionRequestController.php`
+- `database/migrations/2026_12_22_020000_create_account_deletion_requests_table.php`
+- `routes/growth.php`
+- `resources/js/components/delete-user.tsx`
+- `resources/js/pages/settings/profile.tsx`
+- `resources/js/pages/admin/identity/deletion-requests/index.tsx`
+- `resources/js/pages/admin/dashboard.tsx`
+- `resources/js/lib/locale.ts`
+- `tests/Feature/Settings/ProfileUpdateTest.php`
+- `tests/Feature/PlatformAdmin/AccountDeletionRequestReviewTest.php`
+- `docs/ACCOUNT_DATA_RETENTION_POLICY.md`
+- This checkpoint.
+- `docs/security/identity-route-permission-matrix.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Remaining
+
+1. Record-specific anonymization remains unimplemented; no anonymization or purge task is enabled. It requires a separately approved data-retention design and explicit authorization for irreversible behavior.
+2. The runtime `php artisan route:list` reconciliation remains pending local execution.
+3. Run the consolidated backend, authorization, migration, concurrency/deadlock, TypeScript, frontend build, accessibility and security validation stage; record actual outputs and fix failures.
+
+### Validation status
+
+- Re-fetched the current controller, model, migration, admin route, dashboard shortcut, profile page, component, locale strings, retention policy and new tests from the feature branch.
+- Static source inspection only. No PHP syntax lint, migration run, PHPUnit, TypeScript check, frontend build, browser/accessibility review, local route-list or security scan has been executed. No passing result is claimed.
