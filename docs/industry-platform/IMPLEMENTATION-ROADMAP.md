@@ -429,3 +429,11 @@ V1 profile/workflow support is implemented; vendor parity and release acceptance
 - Users without Operations visibility have supplier_code removed from the definition schema, details, editable fields, history labels and CSV projection. Unrelated edits preserve an existing hidden supplier link; creating, replacing or clearing it requires the Operations permission.
 - Added source regressions for case-insensitive supplier code matching, supplier type/status validation, permission redaction, preserved hidden link and denied link changes. Tests remain authored and unexecuted pending final validation.
 - The link has no Procurement/Finance side effects: it does not create suppliers, quotes, orders, receipts, stock movements, payables, payments or journal entries.
+
+
+## Delivered increment — Print Service branch workload analytics
+
+- Added selected-branch metrics for total jobs, overdue open jobs, due within seven days, missing promised dates and malformed historical promised dates.
+- Added exact aggregate copies and page impressions (`page_count × copy_count`) by monochrome/colour/unspecified mode. Missing/invalid page counts and invalid copy values are surfaced separately; malformed legacy data does not fail the report.
+- The service cursor selects only the required status and promised-date/page-count/copy-count/color-mode JSON paths. No customer identity, file content, price, cost or stock movement is included.
+- Added a Persian report card with deadline metrics and color-mode output breakdown. Feature regression source covers branch isolation, overdue/upcoming/missing/invalid dates, copies, page impressions and incomplete page-count values. Tests remain authored and unexecuted until final validation.
