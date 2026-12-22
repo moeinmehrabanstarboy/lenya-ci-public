@@ -78,6 +78,7 @@ class GrowthMediaController extends Controller
         );
 
         $path = null;
+        $actorId = (int) $request->user()->getAuthIdentifier();
 
         try {
             DB::transaction(function () use ($request, $validated, $file, $fileSize, $extension, $uploadQuota, &$path, $actorId): void {
