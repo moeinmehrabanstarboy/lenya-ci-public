@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\PlatformMissions\MissionEvaluator;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -59,21 +60,33 @@ class ProfileController extends Controller
         FlameAvatarPreferenceRequest $request,
         LenyaClubExperienceService $experience,
     ): RedirectResponse {
-        $user = $request->user();
+        $userId = (int) $request->user()->getAuthIdentifier();
         $avatar = $request->validated('flame_avatar_figure');
-        $profile = $experience->profile($user);
-        $requiredXp = FlameAvatarCatalog::requiredXp($avatar, $profile['levels']);
-        $currentXp = (int) $profile['totalXp'];
 
-        if ($currentXp < $requiredXp && $user->flame_avatar_figure !== $avatar) {
-            throw ValidationException::withMessages([
-                'flame_avatar_figure' => 'برای باز کردن این شخصیت به '.$requiredXp.' امتیاز تجربه نیاز داری.',
-            ]);
-        }
+        DB::transaction(function () use ($userId, $avatar, $experience): void {
+            $user = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $user->forceFill([
-            'flame_avatar_figure' => $avatar,
-        ])->save();
+            if ($user->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot change profile preferences.');
+            }
+
+            $profile = $experience->profile($user);
+            $requiredXp = FlameAvatarCatalog::requiredXp($avatar, $profile['levels']);
+            $currentXp = (int) $profile['totalXp'];
+
+            if ($currentXp < $requiredXp && $user->flame_avatar_figure !== $avatar) {
+                throw ValidationException::withMessages([
+                    'flame_avatar_figure' => 'برای باز کردن این شخصیت به '.$requiredXp.' امتیاز تجربه نیاز داری.',
+                ]);
+            }
+
+            $user->forceFill([
+                'flame_avatar_figure' => $avatar,
+            ])->save();
+        }, 3);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -85,16 +98,30 @@ class ProfileController extends Controller
 
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $user = $request->user();
-        $user->fill($request->safe()->except(['current_password']));
+        $userId = (int) $request->user()->getAuthIdentifier();
+        $validated = $request->safe()->except(['current_password']);
 
-        $emailChanged = $user->isDirty('email');
+        $user = DB::transaction(function () use ($userId, $validated): User {
+            $lockedUser = User::query()
+                ->whereKey($userId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($emailChanged) {
-            $user->email_verified_at = null;
-        }
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot update their profile.');
+            }
 
-        $user->save();
+            $lockedUser->fill($validated);
+            if ($lockedUser->isDirty('email')) {
+                $lockedUser->email_verified_at = null;
+            }
+
+            $lockedUser->save();
+
+            return $lockedUser;
+        }, 3);
+
+        $emailChanged = $user->wasChanged('email');
 
         app(MissionEvaluator::class)->evaluate($user, 'user.profile_completed');
 
@@ -117,33 +144,36 @@ class ProfileController extends Controller
 
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
-        $userId = (int) $request->user()->getKey();
+        $user = $request->user();
 
-        // Serialize physical deletion with identity and membership changes. The
-        // restricted pivots/history must be checked while the account row is locked.
-        DB::transaction(function () use ($userId): void {
-            $user = User::query()
-                ->whereKey($userId)
+        // Recheck dependencies under the user-row lock so a concurrent
+        // membership/ownership insert cannot race the physical deletion.
+        DB::transaction(function () use ($user): void {
+            $lockedUser = User::query()
+                ->whereKey($user->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! $this->canDeleteAccount($user)) {
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot delete their account through an authenticated session.');
+            }
+
+            if (! $this->canDeleteAccount($lockedUser)) {
                 throw ValidationException::withMessages([
-                    'account' => 'برای حفظ تاریخچه مالکیت و عضویت‌های حساب، ابتدا Tenant، فضای کاری و سوابق شعب باید تعیین تکلیف شوند. حذف فیزیکی این حساب در وضعیت فعلی امکان‌پذیر نیست.',
+                    'account' => 'برای حفظ اطلاعات فضاهای کاری، ابتدا مالکیت و عضویت‌های حساب باید تعیین تکلیف شوند. حذف فیزیکی حساب در حالی که به Tenant متصل است امکان‌پذیر نیست.',
                 ]);
             }
 
-            $user->delete();
-        }, 3);
-
-        Auth::logout();
+            $lockedUser->delete();
+        });
 
         Log::notice('security.identity.account_deleted', [
-            'user_id' => (string) $userId,
+            'user_id' => (string) $user->getKey(),
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent() ? Str::limit((string) $request->userAgent(), 240) : null,
         ]);
 
+        Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
