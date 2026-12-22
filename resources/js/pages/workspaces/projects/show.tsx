@@ -517,8 +517,7 @@ function sendConfirmed(
         { idempotency_key: key(prefix) },
         {
             preserveScroll: true,
-            onSuccess: () =>
-                recordPlatformFeatureUse('projects', featureKey),
+            onSuccess: () => recordPlatformFeatureUse('projects', featureKey),
         },
     );
 }
@@ -3516,7 +3515,9 @@ export default function ProjectShow() {
                                                                         translate(
                                                                             locale,
                                                                             'projects.confirm.approveProgress',
-                                                                            { report: report.id },
+                                                                            {
+                                                                                report: report.id,
+                                                                            },
                                                                         ),
                                                                     )
                                                                 }
@@ -3577,11 +3578,12 @@ export default function ProjectShow() {
                                                                         },
                                                                         {
                                                                             preserveScroll: true,
-                                                                            onSuccess: () =>
-                                                                                recordPlatformFeatureUse(
-                                                                                    'projects',
-                                                                                    'projects.progress_report.reject',
-                                                                                ),
+                                                                            onSuccess:
+                                                                                () =>
+                                                                                    recordPlatformFeatureUse(
+                                                                                        'projects',
+                                                                                        'projects.progress_report.reject',
+                                                                                    ),
                                                                         },
                                                                     );
                                                                 }}
@@ -4732,7 +4734,10 @@ export default function ProjectShow() {
                                                                 translate(
                                                                     locale,
                                                                     'projects.confirm.approveValuation',
-                                                                    { valuation: valuation.id },
+                                                                    {
+                                                                        valuation:
+                                                                            valuation.id,
+                                                                    },
                                                                 ),
                                                             )
                                                         }
