@@ -5,7 +5,7 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `7e54e6609e7f69170061f3331f8935e0af089100`
+- Latest implementation commit before this checkpoint update: `203fe2eb55bd7b120c12f889a1b1f2ecf42266fe`
 - Current observed `development` HEAD: `aaff93a0211c7f8b194315702d70cfc986d43121`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
 - Git comparison against current `development`: ahead 174 / behind 326; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
@@ -580,7 +580,7 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - Final SMS tests must cover permanent 4xx/configuration/unknown driver (no retry), transient timeout/408/425/429/5xx (retry), repeated idempotency key, exhausted four attempts, stale worker fencing and delivery report reconciliation.
 - Final archive tests must cover direct service writes with a stale model after archive, archived quota counting, explicit owner restore, non-owner denial and invitation/ownership-transfer behavior.
 - Final migration tests must prove rollback is refused after ledger FX/cash shift snapshots exist, and remains possible on a clean empty schema.
-- Current feature HEAD before this checkpoint update: `7e54e6609e7f69170061f3331f8935e0af089100`.
+- Current feature HEAD before this checkpoint update: `203fe2eb55bd7b120c12f889a1b1f2ecf42266fe`.
 - Current observed `development`: `dc52a718e37a85482d9e4fc565cade5939ac1cc0`; current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
 - Feature comparison: 174 ahead / 326 behind `development`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch was changed. No merge, rebase, cherry-pick or PR was made.
 - Next implementation: continue auditing provider-neutral Webhook delivery classification and financial/branch authorization paths; then complete remaining platform archival/read-only behavior. Do not begin the consolidated test phase until the four domains' remaining implementations are complete.
@@ -620,7 +620,28 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 ### Validation
 
 - Source review only. No automated tests or queue runtime executed. Add final cases to assert the audit event name/metadata for scheduled 408/429/5xx/network retries, permanent 4xx/validation failures, and retryable errors at the final configured attempt.
-- Current feature HEAD before this checkpoint update: `7e54e6609e7f69170061f3331f8935e0af089100`.
-- Current observed `development`: `dc52a718e37a85482d9e4fc565cade5939ac1cc0`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Feature comparison: 177 ahead / 328 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR was performed.
+- Current feature HEAD before this checkpoint update: `203fe2eb55bd7b120c12f889a1b1f2ecf42266fe`.
+- Current observed `development`: `15b0b84bdf9513797ca22b0085b08532cb0b55f2`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 179 ahead / 330 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No merge, rebase, cherry-pick or PR was performed.
+
+
+
+## Data Export archive race protection — 2026-12-22
+
+- `DataExportService::create` now locks the Workspace row and reads persisted `archived_at` before inserting an export record or dispatching the Job.
+- It rejects archived workspaces and invokes `EntitlementService::assertCanWriteBusinessWorkspace($tenant, $workspace, true)` inside the transaction before idempotency lookup/insert. This serializes new export creation against concurrent Workspace archive and plan-quota changes.
+- `DataImportService::upload` was source-reviewed and already invokes the same central write-entitlement guard after locking the Workspace row in its upload transaction; no duplicate guard was added.
+- Existing queued/completed Export records and stored Export files are not deleted or rewritten by this change.
+
+### File and commit
+
+- Updated `app/Services/DataExchange/DataExportService.php` — `203fe2eb55bd7b120c12f889a1b1f2ecf42266fe`.
+
+### Validation
+
+- Source review only. No HTTP, race, queue or storage-quota tests were executed. Add regression coverage for archiving between context resolution and transaction lock, verifying no new `data_exports` row/Job is created, and confirming prior export records/files remain intact.
+- Latest feature HEAD before this checkpoint update: `203fe2eb55bd7b120c12f889a1b1f2ecf42266fe`.
+- Current observed `development`: `15b0b84bdf9513797ca22b0085b08532cb0b55f2`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison: 179 ahead / 330 behind `development`; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. No protected branch changed; no merge, rebase, cherry-pick or PR was performed.
+- Next: continue archive/write race review across remaining integration and platform operations, then finalize the remaining implementation before the consolidated test stage.
 
