@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `aad19afcb0228ec537591763f56e27320d6ee177`
+- Latest implementation commit before this checkpoint update: `ca6bd8c00757d9f2b09ce2643d837e4079e9b8ae`
 - Current observed `development` HEAD: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 385 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 389 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -1261,3 +1261,16 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `aad19afcb0228ec537591763f56e27320d6ee177`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD was `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 385 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue payment integration and financial reconciliation edge cases before final consolidated validation.
+
+
+## Stalled retention run alert — 2026-12-22
+
+- The platform-admin retention summary now marks a job as `is_stale` when its most recent run remains in `running` for more than 30 minutes. The dashboard distinguishes this from an actively running command with a “متوقف‌مانده” label.
+- This is observational only: it does not kill the process, retry the command, or mutate any Growth asset/event. The last-run record remains available for operational investigation.
+- Added a regression verifying that a run older than 30 minutes is reported stale while a newly started run remains active; both database rows remain in `running`.
+- Updated `docs/platform/data-retention-and-archival-policy.md` to document the threshold and non-intervention behavior.
+- Files changed: `app/Services/PlatformAdmin/PlatformAdminCapacityMetrics.php`, `resources/js/pages/admin/dashboard.tsx`, `tests/Feature/PlatformAdmin/PlatformAdminCapacityMetricsTest.php`, `docs/platform/data-retention-and-archival-policy.md`.
+- Source-level verification only. PHPUnit/Pest, migration, PHP lint, TypeScript/build and browser tests remain unexecuted and deferred to final consolidated validation.
+- At this checkpoint, feature HEAD before this checkpoint commit was `ca6bd8c00757d9f2b09ce2643d837e4079e9b8ae`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD was `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 389 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: continue the remaining payment/financial reconciliation and commercial integration items before final consolidated validation.
