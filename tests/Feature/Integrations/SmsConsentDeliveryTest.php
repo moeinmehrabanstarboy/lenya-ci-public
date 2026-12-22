@@ -5,6 +5,7 @@ namespace Tests\Feature\Integrations;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\SmsProvider;
+use App\Services\Integrations\SmsProviderException;
 use App\Services\Integrations\SmsService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -126,6 +127,85 @@ final class SmsConsentDeliveryTest extends TestCase
             'revoked_at' => $status === 'revoked' ? now() : null,
             'created_at' => now(),
             'updated_at' => now(),
+        ]);
+    }
+
+    public function test_ambiguous_provider_result_is_quarantined_when_idempotency_is_not_confirmed(): void
+    {
+        [$owner, $tenant, $workspace, , $messageId] = $this->queuedMessage();
+        config(['services.sms.idempotency_supported' => false]);
+        Bus::fake();
+
+        $provider = new class implements SmsProvider
+        {
+            public int $calls = 0;
+
+            public function send(string $recipient, string $sender, string $message, string $idempotencyKey): array
+            {
+                $this->calls++;
+
+                throw new SmsProviderException(
+                    'Provider response was lost after dispatch.',
+                    true,
+                    'provider_connection_failed',
+                    outcomeUnknown: true,
+                );
+            }
+        };
+
+        $this->app->instance(SmsProvider::class, $provider);
+        app(SmsService::class)->deliver($messageId);
+
+        $this->assertSame(1, $provider->calls);
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'unknown',
+            'sending_at' => null,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'sms.message.outcome_unknown',
+            'subject_id' => $messageId,
+        ]);
+        Bus::assertNotDispatched(\App\Jobs\SendSmsJob::class);
+    }
+
+    public function test_ambiguous_provider_result_can_retry_when_idempotency_is_explicitly_enabled(): void
+    {
+        [$owner, $tenant, $workspace, , $messageId] = $this->queuedMessage();
+        config(['services.sms.idempotency_supported' => true]);
+
+        $provider = new class implements SmsProvider
+        {
+            public function send(string $recipient, string $sender, string $message, string $idempotencyKey): array
+            {
+                throw new SmsProviderException(
+                    'Provider response was lost after dispatch.',
+                    true,
+                    'provider_connection_failed',
+                    outcomeUnknown: true,
+                );
+            }
+        };
+
+        $this->app->instance(SmsProvider::class, $provider);
+
+        try {
+            app(SmsService::class)->deliver($messageId);
+            $this->fail('An ambiguous provider exception must be rethrown for the queue retry.');
+        } catch (SmsProviderException $exception) {
+            $this->assertSame('provider_connection_failed', $exception->errorCode);
+        }
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'retrying',
+            'sending_at' => null,
         ]);
     }
 
