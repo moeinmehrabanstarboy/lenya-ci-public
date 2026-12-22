@@ -655,7 +655,7 @@ final class WebhookService
                 return;
             }
 
-            $retryable = $status >= 500 || $status === 429;
+            $retryable = in_array($status, [408, 425, 429], true) || $status >= 500;
             $this->recordFailure($delivery, $endpoint, $deliveryId, $attempt, $generation, $status, 'Remote endpoint returned HTTP '.$status, $retryable);
             if ($retryable && $attempt < (int) $endpoint->max_attempts) {
                 throw new \RuntimeException('Webhook target returned a retryable HTTP status.');
@@ -680,7 +680,14 @@ final class WebhookService
                 return;
             }
 
-            $retryable = $attempt < (int) $endpoint->max_attempts;
+            // URL policy and payload validation failures are deterministic;
+            // do not retry an unsafe or invalid destination on the Scheduler.
+            // Network/TLS/connection failures remain retryable until the
+            // configured endpoint attempt limit is exhausted.
+            $permanentValidationFailure = $exception instanceof ValidationException;
+            $retryable = ! $permanentValidationFailure
+                && $attempt < (int) $endpoint->max_attempts;
+
             $this->recordFailure(
                 $delivery,
                 $endpoint,
@@ -688,7 +695,9 @@ final class WebhookService
                 $attempt,
                 $generation,
                 null,
-                $exception instanceof ValidationException ? 'Webhook URL validation failed.' : 'Webhook delivery failed due to a network, TLS, or provider error.',
+                $permanentValidationFailure
+                    ? 'Webhook URL or payload validation failed.'
+                    : 'Webhook delivery failed due to a network, TLS, or provider error.',
                 $retryable,
             );
 
