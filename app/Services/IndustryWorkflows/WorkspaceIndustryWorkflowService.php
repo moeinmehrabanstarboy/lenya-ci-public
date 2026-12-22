@@ -1259,6 +1259,7 @@ final class WorkspaceIndustryWorkflowService
         $foodRetailAnalytics = null;
         $printAnalytics = null;
         $cateringAnalytics = null;
+        $hvacAnalytics = null;
 
         if ($definition['key'] === 'food_retail') {
             $expiryToday = $today->toDateString();
@@ -1525,6 +1526,74 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($definition['key'] === 'hvac_service') {
+            $hvacAnalytics = [
+                'totalOrders' => 0,
+                'overdueVisits' => 0,
+                'upcoming7Days' => 0,
+                'missingScheduledAt' => 0,
+                'invalidScheduledAt' => 0,
+                'missingWarrantyReference' => 0,
+            ];
+
+            $hvacRows = (clone $baseQuery)
+                ->where('record_type', 'service_order')
+                ->orderBy('id')
+                ->cursor([
+                    'status',
+                    'scheduled_at',
+                    'details->warranty_reference as warranty_reference',
+                ]);
+
+            $scheduleRelevantStatuses = [
+                'scheduled',
+                'inspected',
+                'quoted',
+                'approved',
+                'in_service',
+                'ready',
+                'completed',
+            ];
+
+            foreach ($hvacRows as $hvacRow) {
+                $hvacAnalytics['totalOrders']++;
+                $status = (string) $hvacRow->status;
+                $scheduleRelevant = in_array($status, $scheduleRelevantStatuses, true);
+
+                if (
+                    $scheduleRelevant
+                    && trim((string) ($hvacRow->warranty_reference ?? '')) === ''
+                ) {
+                    $hvacAnalytics['missingWarrantyReference']++;
+                }
+
+                if (! $scheduleRelevant) {
+                    continue;
+                }
+
+                if ($hvacRow->scheduled_at === null) {
+                    $hvacAnalytics['missingScheduledAt']++;
+                    continue;
+                }
+
+                try {
+                    $scheduledOn = CarbonImmutable::parse((string) $hvacRow->scheduled_at)->startOfDay();
+                    $isTerminal = in_array($status, ['completed', 'cancelled'], true);
+                    if (! $isTerminal && $scheduledOn->lt($today)) {
+                        $hvacAnalytics['overdueVisits']++;
+                    } elseif (
+                        ! $isTerminal
+                        && $scheduledOn->gte($today)
+                        && $scheduledOn->lte($today->addDays(7))
+                    ) {
+                        $hvacAnalytics['upcoming7Days']++;
+                    }
+                } catch (\Throwable) {
+                    $hvacAnalytics['invalidScheduledAt']++;
+                }
+            }
+        }
+
         if ($definition['key'] === 'distribution') {
             $runStatusCounts = $statusCounts['delivery_run'] ?? [];
             $stopStatusCounts = $statusCounts['delivery_stop'] ?? [];
@@ -1771,6 +1840,7 @@ final class WorkspaceIndustryWorkflowService
             'foodRetailAnalytics' => $foodRetailAnalytics,
             'printAnalytics' => $printAnalytics,
             'cateringAnalytics' => $cateringAnalytics,
+            'hvacAnalytics' => $hvacAnalytics,
             'summary' => [
                 'total' => $total,
                 'overdue' => $overdueCount,
