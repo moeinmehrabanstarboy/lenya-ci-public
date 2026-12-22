@@ -2979,7 +2979,7 @@ final class WorkspaceIndustryWorkflowService
         string $recordType,
         array $details,
         ?int $excludeItemId = null,
-        bool $allowInactivePolicy = false,
+        bool $allowInactiveReferences = false,
     ): ?int {
         $linkedSalesOrderId = null;
 
@@ -2996,7 +2996,7 @@ final class WorkspaceIndustryWorkflowService
                 ->lockForUpdate()
                 ->first(['id', 'reference', 'status']);
 
-            $allowedOrderStatuses = $allowInactivePolicy
+            $allowedOrderStatuses = $allowInactiveReferences
                 ? ['approved', 'in_service', 'quality_check', 'ready', 'delivered', 'cancelled']
                 : ['approved', 'in_service', 'quality_check'];
 
@@ -3108,7 +3108,7 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
-            if (! $allowInactivePolicy && ! in_array($policy->status, ['active', 'renewed'], true)) {
+            if (! $allowInactiveReferences && ! in_array($policy->status, ['active', 'renewed'], true)) {
                 throw ValidationException::withMessages([
                     'details.policy_reference' => 'پرونده خسارت جدید فقط به بیمه‌نامه صادرشده و فعال متصل می‌شود.',
                 ]);
