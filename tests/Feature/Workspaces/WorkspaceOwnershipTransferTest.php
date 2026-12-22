@@ -174,6 +174,52 @@ class WorkspaceOwnershipTransferTest extends TestCase
         ]);
     }
 
+    public function test_ownership_transfer_rejects_target_with_inactive_tenant_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+        $target = User::factory()->create();
+
+        $tenant->users()->attach($target->getKey(), [
+            'role' => 'member',
+            'status' => 'inactive',
+        ]);
+        $workspace->users()->attach($target->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        try {
+            app(\\App\\Services\\Workspaces\\TransferWorkspaceOwnership::class)->execute(
+                $workspace,
+                $tenant,
+                $owner,
+                $target,
+            );
+            $this->fail('An inactive Tenant member cannot become Workspace owner.');
+        } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+            $this->assertArrayHasKey('owner', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $target->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseMissing('workspace_ownership_transfers', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'to_user_id' => $target->getKey(),
+        ]);
+    }
+
     public function test_non_owner_cannot_request_ownership_transfer(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
