@@ -3286,3 +3286,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Industry Pack version bumped to `1.26.4`; domain spec, gap matrix, acceptance matrix and roadmap updated. See `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md` for commit inventory.
 - No manual PHPUnit/Pint/static/frontend/MySQL/browser/WAMP checks run. GitHub push workflows at exact head `7a9b9ac80438a98c213e21832a97153ca2b06c5c`: operations-mysql/security-audit in progress; tests pending at checkpoint time.
 - Latest observed development SHA: `56debb2442f9e1c9c27b26a1cc4fffbab7897773`; main SHA: `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified by this work. PR #174 is Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
+
+
+## Industry Pack — Food Retail expiry and batch yield reporting — 2026-12-21
+
+- Work remains only on `feature/lenya-industry-pack-platform`; latest feature head: `8bddf34fbb43fac96e786d5d1e50c67857785e0b`.
+- Added selected-branch report analytics for food lots (expired, expiring in 7 days, expiring in 8–30 days, missing expiry, quality hold and invalid historic dates) and food batches (exact planned/actual/waste totals grouped by unit).
+- Queries use cursors over only the necessary JSON paths; no full details payload or financial values are read. Malformed legacy values are counted and skipped so one historic bad row does not break a report. Unit totals with no valid rows are omitted.
+- Added a Persian report panel and Feature regression source covering expiry windows, quality hold, two different measurement units, corrupt legacy lot/batch data and selected-branch isolation.
+- Authored source inventory: 68 Industry Workflow Feature, 18 Workflow Catalog Unit and 37 Industry Pack Registry Unit methods/attributes. Not executed locally; no test result is claimed.
+- Commits: service `de9dcb92ba687167e8789237edf06d7b3563f4cb`, `b8bbcb82530f44494ca2d73000c77c5eb79fe228`, `0d93bbff1faca794f91f03d58ca4f64f1f6ed8c4`, `19838c15c2f35781a5e01c3b3ccd0c953e92484a`; UI `a73a0173449b447dea0d51481941def3a57a715c`; tests `b52cdf160084c2147dae0cc4fd65c94efb4670b8`, `9bca38392a20209139d468333c1ec4d7047f32e5`; docs `06facfff289a0fdbfb3e7b9118e180ec5364be30`, `3c95dca167db5b6f5fa4d6016485423810a5013c`, `0d72c83ba54f2066cebdb3e96fc6114c9968a208`, `8bddf34fbb43fac96e786d5d1e50c67857785e0b`.
+- Trusted Industry Pack version remains `1.26.4`. No inventory/valuation/financial writes were introduced.
+- No manual tests, formatter, static analysis, frontend build, MySQL rollback/reapply, security audit, browser or WAMP validation was performed; exact-head consolidated validation remains deferred.
+- `development` observed at `f48bab46919031a4b8231005970ba745551ab34a`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Both untouched by this work. PR #174 remains Draft/open/unmerged; no merge/rebase/cherry-pick/force update.
