@@ -5144,6 +5144,149 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
+    public function test_food_lot_links_to_workspace_store_product_and_redacts_it_without_operations_view(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.produce_market');
+        $productId = (int) DB::table('operations_products')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'category_id' => null,
+            'sku' => 'FOOD-STORE-SKU-001',
+            'name' => 'سیب درجه یک',
+            'type' => 'product',
+            'unit' => 'kg',
+            'unit_id' => null,
+            'track_inventory' => true,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $lot = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'food_lot',
+            'title' => 'محموله سیب',
+            'idempotency_key' => 'industry-workflow.food-lot-linked-product.0001',
+            'details' => [
+                'product_reference' => 'STORE-FOOD-REF-001',
+                'store_sku' => 'FOOD-STORE-SKU-001',
+                'lot_reference' => 'FOOD-LOT-LINK-001',
+                'received_on' => '2027-01-01',
+                'expires_on' => '2027-02-01',
+                'quantity_received' => 24,
+                'unit' => 'kg',
+            ],
+        ]);
+
+        $this->assertSame($productId, (int) $lot->linked_product_id);
+        $this->assertDatabaseHas('industry_workflow_items', [
+            'id' => $lot->getKey(),
+            'linked_product_id' => $productId,
+        ]);
+
+        $ownerPage = $service->pageData($workspace, $branch, $owner);
+        $ownerRow = collect($ownerPage['items'])->firstWhere('id', (int) $lot->getKey());
+        $this->assertSame([
+            'id' => $productId,
+            'sku' => 'FOOD-STORE-SKU-001',
+            'name' => 'سیب درجه یک',
+            'status' => 'active',
+        ], $ownerRow['linkedProduct']);
+
+        $export = $service->reportExportData($workspace, $branch, $owner);
+        $selectedColumns = $export['query']->getQuery()->columns ?? [];
+        $this->assertNotContains('details->store_sku as detail_store_sku', $selectedColumns);
+
+        DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productId)
+            ->update(['status' => 'inactive']);
+
+        $inactiveProductPage = $service->pageData($workspace, $branch, $owner);
+        $inactiveProductRow = collect($inactiveProductPage['items'])->firstWhere('id', (int) $lot->getKey());
+        $this->assertSame('inactive', $inactiveProductRow['linkedProduct']['status']);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_lot',
+                'title' => 'محموله کالای غیرفعال',
+                'idempotency_key' => 'industry-workflow.food-lot-inactive-linked-product.0001',
+                'details' => [
+                    'product_reference' => 'STORE-FOOD-REF-001',
+                    'store_sku' => 'FOOD-STORE-SKU-001',
+                    'lot_reference' => 'FOOD-LOT-LINK-002',
+                    'received_on' => '2027-01-01',
+                    'expires_on' => '2027-02-01',
+                    'quantity_received' => 12,
+                    'unit' => 'kg',
+                ],
+            ]);
+            $this->fail('A new food lot cannot link to an inactive Store product.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.store_sku', $exception->errors());
+        }
+
+        $roleKey = 'food.workflow.without.operations.view';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مدیر گردش‌کار بدون مشاهده عملیات',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'industry_workflows.view',
+                'industry_workflows.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $roleKey, 'updated_at' => now()]);
+
+        $restrictedPage = $service->pageData($workspace, $branch, $owner);
+        $restrictedRecordType = collect($restrictedPage['definition']['recordTypes'])
+            ->firstWhere('key', 'food_lot');
+        $this->assertFalse(collect($restrictedRecordType['fields'])->contains(
+            static fn (array $field): bool => $field['key'] === 'store_sku',
+        ));
+
+        $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $lot->getKey());
+        $this->assertNotNull($restrictedRow);
+        $this->assertNull($restrictedRow['linkedProduct']);
+        $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
+        $this->assertFalse(collect($restrictedRow['details'])->contains(
+            static fn (array $detail): bool => $detail['key'] === 'store_sku',
+        ));
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_lot',
+                'title' => 'محموله بدون مجوز مشاهده کالا',
+                'idempotency_key' => 'industry-workflow.food-lot-linked-product-denied.0001',
+                'details' => [
+                    'product_reference' => 'STORE-FOOD-REF-001',
+                    'store_sku' => 'FOOD-STORE-SKU-001',
+                    'lot_reference' => 'FOOD-LOT-LINK-003',
+                    'received_on' => '2027-01-01',
+                    'expires_on' => '2027-02-01',
+                    'quantity_received' => 8,
+                    'unit' => 'kg',
+                ],
+            ]);
+            $this->fail('Linking a Store product requires operations.view.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('industry_workflow_items', [
+                'idempotency_key' => 'industry-workflow.food-lot-linked-product-denied.0001',
+            ]);
+        }
+    }
+
     public function test_food_retail_pack_settings_enforce_expiry_and_quality_policy_before_release(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.produce_market');
