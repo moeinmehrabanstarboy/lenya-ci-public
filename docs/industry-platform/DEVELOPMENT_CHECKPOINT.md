@@ -2014,3 +2014,12 @@ Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, rec
 - Updated `IMPLEMENTATION-ROADMAP.md` to reconcile all-domain CSV report coverage and added explicit acceptance criteria for permission-filtered export schemas, formula neutralization, nosniff and least-privilege Distribution projections.
 - Governance/documentation commits: `34b292f1bbe18a492774557bdca3598f20efef00`, `4278bce6dfe4aac11fe64fb87bc6a4fc8ba34361`, `58cd086b72d50e978702409cfcdfa74bfcd1ad06`, `13d50f94d537b71da21a51a0cbaede16d72ac542`.
 - Validation not run; exact-head test/quality phase remains deferred.
+
+
+## CSV database projection hardening — 2026-12-21
+
+- `reportExportData` now derives per-record detail columns from the central allowlist intersected with the permission-filtered server schema. The export query selects only those JSON paths as individual scalar columns; it no longer selects the full `details` JSON payload.
+- The controller serializes the selected aliases only. This preserves the same allowlist/privacy contract from SQL selection through CSV generation, including Store-only Distribution order fields.
+- Added regression assertions that the workflow-only Distribution export query omits the full `details` column and both order-reference JSON paths while retaining the run reference needed for operational reporting. Authored but unexecuted.
+- Implementation commits: `60bab8f247ca7c3714549e6dc022b50a016be858`, `c78e00f54d4810b37d0d8dd03f649dac39b2392c`; regression commit: `247ecea7117a3608d484fd8581feff34ac6929f0`.
+- No tests/format/static/frontend/DB parity/security/browser/WAMP run was executed. Final consolidated validation remains deferred.
