@@ -2231,6 +2231,33 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
 
+        $supplierId = (int) DB::table('operations_parties')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'FOOD-SUPPLIER-001',
+            'name' => 'تأمین‌کننده محصولات تازه',
+            'type' => 'supplier',
+            'phone' => null,
+            'email' => null,
+            'status' => 'active',
+            'revision' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('operations_parties')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'FOOD-CUSTOMER-001',
+            'name' => 'طرف تجاری غیرتأمین‌کننده',
+            'type' => 'customer',
+            'phone' => null,
+            'email' => null,
+            'status' => 'active',
+            'revision' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دیگر',
             'code' => 'DISTLINESCOPE02',
@@ -5215,6 +5242,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'details' => [
                 'product_reference' => 'STORE-FOOD-REF-001',
                 'store_sku' => 'FOOD-STORE-SKU-001',
+                'supplier_code' => 'food-supplier-001',
                 'lot_reference' => 'FOOD-LOT-LINK-001',
                 'received_on' => '2027-01-01',
                 'expires_on' => '2027-02-01',
@@ -5224,9 +5252,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ]);
 
         $this->assertSame($productId, (int) $lot->linked_product_id);
+        $this->assertSame($supplierId, (int) $lot->linked_supplier_party_id);
         $this->assertDatabaseHas('industry_workflow_items', [
             'id' => $lot->getKey(),
             'linked_product_id' => $productId,
+            'linked_supplier_party_id' => $supplierId,
         ]);
 
         $batch = $service->create($workspace, $branch, $owner, [
@@ -5253,17 +5283,29 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'unit' => 'kg',
             'branchOnHand' => '12.5000',
         ], $ownerRow['linkedProduct']);
+        $this->assertSame([
+            'id' => $supplierId,
+            'code' => 'FOOD-SUPPLIER-001',
+            'name' => 'تأمین‌کننده محصولات تازه',
+            'status' => 'active',
+        ], $ownerRow['linkedSupplier']);
         $ownerBatchRow = collect($ownerPage['items'])->firstWhere('id', (int) $batch->getKey());
         $this->assertSame($ownerRow['linkedProduct'], $ownerBatchRow['linkedProduct']);
 
         $export = $service->reportExportData($workspace, $branch, $owner);
         $selectedColumns = $export['query']->getQuery()->columns ?? [];
         $this->assertNotContains('details->store_sku as detail_store_sku', $selectedColumns);
+        $this->assertNotContains('details->supplier_code as detail_supplier_code', $selectedColumns);
 
         DB::table('operations_products')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $productId)
+            ->update(['status' => 'inactive']);
+        DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $supplierId)
             ->update(['status' => 'inactive']);
 
         $inactiveProductPage = $service->pageData($workspace, $branch, $owner);
@@ -5271,6 +5313,47 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame('inactive', $inactiveProductRow['linkedProduct']['status']);
         $inactiveBatchPage = collect($inactiveProductPage['items'])->firstWhere('id', (int) $batch->getKey());
         $this->assertSame('inactive', $inactiveBatchPage['linkedProduct']['status']);
+        $this->assertSame('inactive', $inactiveProductRow['linkedSupplier']['status']);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_lot',
+                'title' => 'محموله با تأمین‌کننده غیرفعال',
+                'idempotency_key' => 'industry-workflow.food-lot-inactive-linked-supplier.0001',
+                'details' => [
+                    'product_reference' => 'STORE-FOOD-REF-001',
+                    'supplier_code' => 'FOOD-SUPPLIER-001',
+                    'lot_reference' => 'FOOD-LOT-INACTIVE-SUPPLIER-002',
+                    'received_on' => '2027-01-01',
+                    'expires_on' => '2027-02-01',
+                    'quantity_received' => 6,
+                    'unit' => 'kg',
+                ],
+            ]);
+            $this->fail('A new food lot cannot link to an inactive Operations supplier.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.supplier_code', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_lot',
+                'title' => 'محموله با طرف تجاری نامعتبر',
+                'idempotency_key' => 'industry-workflow.food-lot-customer-as-supplier.0001',
+                'details' => [
+                    'product_reference' => 'STORE-FOOD-REF-001',
+                    'supplier_code' => 'FOOD-CUSTOMER-001',
+                    'lot_reference' => 'FOOD-LOT-CUSTOMER-SUPPLIER-002',
+                    'received_on' => '2027-01-01',
+                    'expires_on' => '2027-02-01',
+                    'quantity_received' => 6,
+                    'unit' => 'kg',
+                ],
+            ]);
+            $this->fail('A customer-only Operations party cannot be linked as a food supplier.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.supplier_code', $exception->errors());
+        }
 
         try {
             $service->create($workspace, $branch, $owner, [
@@ -5318,17 +5401,19 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $restrictedRecordType = collect($restrictedPage['definition']['recordTypes'])
             ->firstWhere('key', 'food_lot');
         $this->assertFalse(collect($restrictedRecordType['fields'])->contains(
-            static fn (array $field): bool => $field['key'] === 'store_sku',
+            static fn (array $field): bool => in_array($field['key'], ['store_sku', 'supplier_code'], true),
         ));
 
         $restrictedRow = collect($restrictedPage['items'])->firstWhere('id', (int) $lot->getKey());
         $this->assertNotNull($restrictedRow);
         $this->assertNull($restrictedRow['linkedProduct']);
+        $this->assertNull($restrictedRow['linkedSupplier']);
         $restrictedBatchRow = collect($restrictedPage['items'])->firstWhere('id', (int) $batch->getKey());
         $this->assertNull($restrictedBatchRow['linkedProduct']);
         $this->assertArrayNotHasKey('store_sku', $restrictedRow['editableDetails']);
+        $this->assertArrayNotHasKey('supplier_code', $restrictedRow['editableDetails']);
         $this->assertFalse(collect($restrictedRow['details'])->contains(
-            static fn (array $detail): bool => $detail['key'] === 'store_sku',
+            static fn (array $detail): bool => in_array($detail['key'], ['store_sku', 'supplier_code'], true),
         ));
 
         try {
@@ -5350,6 +5435,25 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ]);
         }
 
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $lot,
+                $owner,
+                ['supplier_code' => ''],
+                1,
+                'industry-workflow.food-lot-unlink-supplier-without-operations-view.0001',
+            );
+            $this->fail('Clearing a canonical Operations supplier link requires operations.view.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_workflow_items', [
+                'id' => $lot->getKey(),
+                'linked_supplier_party_id' => $supplierId,
+                'revision' => 1,
+            ]);
+        }
+
         $updatedWithoutOperationsView = $service->updateDetails(
             $workspace,
             $branch,
@@ -5360,6 +5464,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.food-lot-edit-without-operations-view.0001',
         );
         $this->assertSame($productId, (int) $updatedWithoutOperationsView->linked_product_id);
+        $this->assertSame($supplierId, (int) $updatedWithoutOperationsView->linked_supplier_party_id);
         $this->assertSame('FOOD-QC-REVIEW-001', $updatedWithoutOperationsView->details['quality_reference']);
 
         try {
@@ -5381,6 +5486,28 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         } catch (AuthorizationException) {
             $this->assertDatabaseMissing('industry_workflow_items', [
                 'idempotency_key' => 'industry-workflow.food-lot-linked-product-denied.0001',
+            ]);
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'food_lot',
+                'title' => 'محموله بدون مجوز مشاهده تأمین‌کننده',
+                'idempotency_key' => 'industry-workflow.food-lot-supplier-link-denied.0001',
+                'details' => [
+                    'product_reference' => 'STORE-FOOD-REF-001',
+                    'supplier_code' => 'FOOD-SUPPLIER-001',
+                    'lot_reference' => 'FOOD-LOT-LINK-DENIED-SUPPLIER-003',
+                    'received_on' => '2027-01-01',
+                    'expires_on' => '2027-02-01',
+                    'quantity_received' => 8,
+                    'unit' => 'kg',
+                ],
+            ]);
+            $this->fail('Linking an Operations supplier requires operations.view.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('industry_workflow_items', [
+                'idempotency_key' => 'industry-workflow.food-lot-supplier-link-denied.0001',
             ]);
         }
     }
