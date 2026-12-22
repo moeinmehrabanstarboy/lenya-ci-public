@@ -5,10 +5,10 @@
 - Active branch: `feature/lenya-financial-commercial-platform`
 - Base branch: `development`
 - Branch creation base: `abdd55484c8502d63508554e6a93f324cce50d04`
-- Latest implementation commit before this checkpoint update: `ba0e062b148078c9ad9527aaa822548c9a4d1ed2`
+- Latest implementation commit before this checkpoint update: `7dbb716b8ad197812d8090a7ae70f6b03712314a`
 - Current observed `development` HEAD: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`
 - Current observed `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`
-- Git comparison against current `development` (measured before this checkpoint commit): ahead 305 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- Git comparison against current `development` (measured before this checkpoint commit): ahead 314 / behind 394; merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, or PR has been performed.
 - No commits or file changes have been made to `development` or `main`.
 
@@ -18,7 +18,7 @@ Progress percentages are conservative implementation estimates, not test coverag
 
 | Domain | Progress | Current state |
 |---|---:|---|
-| Financial platform | 44% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period statement-row guards across all five mutation paths, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, FX-complete ledger export, and correct distinction between safe legacy base-currency assumptions and foreign entries missing historical conversion implemented; legacy foreign-ledger conversion, translation and broader reconciliation remain; foreign-currency cheque settlement FX snapshot regression added |
+| Financial platform | 45% | AP/AR ageing at original document FX, bank period-close snapshots and closed-period statement-row guards across all five mutation paths, cash-shift ledger reconciliation, ledger-entry FX snapshots for new postings/reversals/journals, base-currency P&L and CSV, FX-complete ledger export, and correct distinction between safe legacy base-currency assumptions and foreign entries missing historical conversion implemented; legacy foreign-ledger conversion, translation and broader reconciliation remain; foreign-currency cheque settlement FX snapshot regression added |
 | Commercial operations | 30% | Workspace max-discount and two-level approval policy, creator self-approval block, inventory reservation/product/warehouse locking, ledger-reconciled cash shifts, server-side cash movement precision/direction controls, same-currency minimum gross margin with posting-time revalidation, price-list item audit/precision, grouped price-list import/export and duplicate-race hardening, payload-safe sales/purchase return idempotency implemented; exact replay and changed financial-payload regression coverage added for both return directions; sale posting audit now records discount/approval policy and per-line margin snapshot metadata; additional return-edge and broader concurrency tests remain |
 | External integrations | 38% | Workspace integration health, Webhook/SMS/import recovery, source-referenced order imports, Warehouse Import, price-list batch import/export and related contracts exist; SMS uncertain outcomes are quarantined by default with audited manual resolution; sales/purchase and price-list Import groups are bounded and atomic. No live OTA/Channel Manager or marketplace provider is connected; provider-backed verification and grouped marketplace contracts remain |
 | Platform management | 23% | Existing subscription lifecycle/Workspace selections and storage quotas reviewed; platform-admin base-plan Workspace capacity by plan and data-retention inventory/policy added, including scheduled Growth tracking cleanup with retention-boundary regressions; archive workflows, statutory retention decisions and infrastructure backup retention remain |
@@ -1102,3 +1102,17 @@ modified: `resources/js/pages/workspaces/financial-reports/index.tsx` (+73/-0)
 - At this checkpoint, feature HEAD before this checkpoint commit was `ba0e062b148078c9ad9527aaa822548c9a4d1ed2`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 305 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
 - Next: continue financial reporting, payment integration and platform lifecycle coverage before the final consolidated test matrix.
+
+
+## Vandar late renewal, refund and plan-change callback fencing — 2026-12-22
+
+- Successful Vandar renewal reconciliation now verifies that the payment belongs to the current subscription record, authorization, plan and a strictly later billing period before applying a subscription transition. A confirmed debit from an older, duplicate or mismatched-plan period is still recorded as a paid Payment with its provider transaction ID and an explicit `stale_or_mismatched_period` skip reason, but cannot move the current subscription dates or plan backwards.
+- The same current-period and plan validation is used for late Vandar refund callbacks before applying `past_due`; the old Payment is still recorded as refunded while a newer subscription period remains active.
+- Post-reconciliation scheduling is skipped for successful Payments whose subscription transition was deliberately fenced, so a stale event cannot generate an additional renewal attempt.
+- Added regressions for an older successful withdrawal, an older refunded withdrawal, and a successful payment created under the previous plan arriving after the subscription has moved to a newer plan. The existing late-failure regression remains in place.
+- Files changed: `app/Services/Payments/VandarSubscriptionBillingService.php`, `tests/Feature/Payments/VandarSubscriptionBillingTest.php`.
+- Implementation/test commits: `66d3624ef2e10dc5a5f1e45c2f277a2cb4aed6ac`, `39c9bfef6139c354d6a63eb0f10301ada3918880`, `6992226102ee5fb451f87bde75153fdc035ae9c4`, `51b30a9b33b6448cf31c80d9182f00cd12396475`, `ab0279ee28686e32c8a691cc20237a2422bbfe95`, `c4d4c3a1da0587e62531af212a61b847c139ca9d`, `2b58cfb85370a8861013a671b54a52517562d6e5`, `7dbb716b8ad197812d8090a7ae70f6b03712314a`. One duplicate test definition created during iteration was removed; the current test file has unique test method names.
+- Source verification confirmed the stale-period guard exists in both successful and refund branches. PHPUnit/Pest, PHP lint and provider integration tests have not been run; all remain deferred to the final consolidated validation phase. No CI pass is claimed.
+- At this checkpoint, feature HEAD before this checkpoint commit was `7dbb716b8ad197812d8090a7ae70f6b03712314a`; `development` HEAD was `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main` HEAD remained `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison before this checkpoint commit was 314 ahead / 394 behind, with merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
+- No merge, rebase, cherry-pick, PR creation or changes to `development` / `main` were performed.
+- Next: inspect Vandar refund reconciliation and provider event boundaries, then continue payment/integration lifecycle hardening before final validation.
