@@ -156,7 +156,7 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
             ->first();
 
         if (! $workspace instanceof Workspace
-            || ! $tenant->users()->whereKey($actor->getKey())->wherePivot('role', 'owner')->exists()
+            || ! $tenant->users()->whereKey($actor->getKey())->wherePivot('role', 'owner')->wherePivot('status', 'active')->exists()
             || ! $workspace->users()
                 ->whereKey($actor->getKey())
                 ->wherePivot('tenant_id', $tenant->getKey())
