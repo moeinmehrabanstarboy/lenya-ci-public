@@ -50,6 +50,10 @@ class WorkspaceMembersController extends Controller
             ->wherePivot('tenant_id', $tenant->getKey())
             ->firstOrFail();
         $actorRole = $actorMembership->pivot->role;
+        $actorPermissions = $permissions->permissionsFor(
+            (string) $actorRole,
+            (int) $workspace->getKey(),
+        );
         $isReadOnly = ! $entitlements->writableBusinessWorkspaceIds($tenant)
             ->contains((int) $workspace->getKey());
         $canManageMembers = $permissions->allows($actorRole, 'members.manage', (int) $workspace->getKey());
@@ -73,11 +77,18 @@ class WorkspaceMembersController extends Controller
             ->where('workspace_id', $workspace->getKey())
             ->orderBy('name')
             ->get(['role_key', 'name', 'permissions'])
-            ->map(function (object $role) use ($permissionCatalog, $roleMembershipHistory, $roleInvitationHistory): array {
+            ->map(function (object $role) use ($permissionCatalog, $roleMembershipHistory, $roleInvitationHistory, $actorPermissions): array {
                 $decodedPermissions = is_string($role->permissions)
                     ? json_decode($role->permissions, true)
                     : $role->permissions;
                 $assignablePermissions = $permissionCatalog->assignableKeys();
+                $normalizedPermissions = is_array($decodedPermissions)
+                    ? array_values(array_filter(
+                        $decodedPermissions,
+                        static fn (mixed $permission): bool => is_string($permission)
+                            && in_array($permission, $assignablePermissions, true),
+                    ))
+                    : [];
 
                 return [
                     'key' => $role->role_key,
@@ -86,13 +97,8 @@ class WorkspaceMembersController extends Controller
                     'invitationHistoryCount' => (int) ($roleInvitationHistory[$role->role_key] ?? 0),
                     'isUsed' => (int) ($roleMembershipHistory[$role->role_key] ?? 0) > 0
                         || (int) ($roleInvitationHistory[$role->role_key] ?? 0) > 0,
-                    'permissions' => is_array($decodedPermissions)
-                        ? array_values(array_filter(
-                            $decodedPermissions,
-                            static fn (mixed $permission): bool => is_string($permission)
-                                && in_array($permission, $assignablePermissions, true),
-                        ))
-                        : [],
+                    'permissions' => $normalizedPermissions,
+                    'canAssign' => array_diff($normalizedPermissions, $actorPermissions) === [],
                 ];
             })
             ->values()
@@ -127,7 +133,7 @@ class WorkspaceMembersController extends Controller
             'members' => $workspace->users()
                 ->orderBy('users.name')
                 ->get(['users.id', 'users.name', 'users.email'])
-                ->map(function (User $user) use ($workspace, $actorRole, $actorId, $isReadOnly, $permissions, $rolePermissions): array {
+                ->map(function (User $user) use ($workspace, $actorRole, $actorId, $isReadOnly, $permissions, $rolePermissions, $actorPermissions): array {
                     $currentRole = (string) $user->pivot->role;
                     $currentPermissions = $rolePermissions[$currentRole]
                         ?? $permissions->permissionsFor($currentRole, (int) $workspace->getKey());
@@ -143,6 +149,7 @@ class WorkspaceMembersController extends Controller
                             $currentPermissions,
                             $isReadOnly,
                             $rolePermissionMap,
+                            $actorPermissions,
                         ): bool {
                             if ($candidateRole === 'owner') {
                                 return $candidateRole === $currentRole;
@@ -150,6 +157,13 @@ class WorkspaceMembersController extends Controller
 
                             if ($candidateRole === 'admin' && $actorRole !== 'owner') {
                                 return $candidateRole === $currentRole;
+                            }
+
+                            if (
+                                $candidateRole !== $currentRole
+                                && array_diff($rolePermissionMap[$candidateRole], $actorPermissions) !== []
+                            ) {
+                                return false;
                             }
 
                             if (! $isReadOnly || $candidateRole === $currentRole) {
