@@ -1949,7 +1949,6 @@ final class WorkspaceIndustryWorkflowService
                 $definition['key'],
                 $lockedItem->record_type,
                 $normalizedDetails,
-                (int) $lockedItem->getKey(),
                 $lockedItem->linked_product_id === null ? null : (int) $lockedItem->linked_product_id,
             );
             $this->assertDependentRecordsRemainValid(
@@ -2896,7 +2895,6 @@ final class WorkspaceIndustryWorkflowService
         string $domain,
         string $recordType,
         array $details,
-        ?int $excludeItemId = null,
         ?int $existingLinkedProductId = null,
     ): ?int {
         if ($domain !== 'food_retail' || ! in_array($recordType, ['food_lot', 'food_batch'], true)) {
