@@ -59,13 +59,7 @@ final class RegisterTaxCredential
             ->firstOrFail();
 
         abort_unless($authorizedWorkspace->isBusiness() && ! $authorizedWorkspace->isArchived(), 404);
-        $this->authorization->assertCanManage(
-            $authorizedWorkspace,
-            $tenant,
-            $actor,
-            true,
-            'tax_invoices.manage',
-        );
+        $this->authorization->assertCanManage($authorizedWorkspace, $tenant, $actor, true, 'tax_invoices.manage');
         $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $authorizedWorkspace);
 
         $membership = DB::table('workspace_user')
@@ -134,13 +128,7 @@ final class RegisterTaxCredential
                 ->firstOrFail();
 
             abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
-            $this->authorization->assertCanManage(
-                $lockedWorkspace,
-                $tenant,
-                $actor,
-                true,
-                'tax_invoices.manage',
-            );
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'tax_invoices.manage');
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
 
             $membership = DB::table('workspace_user')
