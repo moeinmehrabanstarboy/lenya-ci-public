@@ -133,7 +133,8 @@ class AcceptWorkspaceInvitation
 
                 $timestamp = now();
 
-                if (! $tenantMembership) {\n                    DB::table('tenant_user')->insert([
+                if (! $tenantMembership) {
+                    DB::table('tenant_user')->insert([
                     'tenant_id' => $invitation->tenant_id,
                     'user_id' => $user->getKey(),
                     'role' => 'member',
