@@ -119,7 +119,7 @@ Authored tests have not yet been executed against the latest branch head. Before
 - The report enforces the same `store.view` permission required to create/update a stop or dispatch a run. Tenant, Workspace and selected-branch scoping is applied to both the workflow records and the joined sales-order/warehouse validation.
 - It does not return sales-order numbers, customer references/contact data, driver names, payment/collection details or financial amounts. Order numbers are used only server-side to compare the persisted manifest with linked posted orders.
 - The recent-run snapshot is bounded to 20 runs and 10,000 stop rows; if legacy data exceeds that bound, the UI reports that the snapshot is limited instead of claiming complete reconciliation.
-- This is operational visibility only. It does not allocate order lines, decrement stock, change returned quantities in Store/Sales, collect payments or post ledger entries. Per-order-line fulfillment and settlement/collection reconciliation remain gated by verified quantity/unit/payment contracts.
+- This overview is operational visibility only. It does not allocate order lines, decrement stock, change returned quantities in Store/Sales, collect payments or post ledger entries. Per-order-line fulfilment is now implemented below; actual settlement/collection reconciliation remains gated by verified payment, receipt-allocation and cash-shift contracts.
 
 
 ## Per-order-line Distribution fulfilment — implemented 2026-12-22
@@ -130,3 +130,4 @@ Authored tests have not yet been executed against the latest branch head. Before
 - Delivery-line rows are branch-scoped to the parent stop through a composite database foreign key. Read models and transition reconciliation apply tenant/Workspace/branch/order filters to both delivery-line and parent-stop rows.
 - The delivered and partially-delivered transitions reconcile per-line allocations; already-posted Sales return quantities are read but not modified. No stock, return, cash, receivable or journal posting is performed here.
 - Collection/settlement reconciliation and external delivery/mobile integrations remain open.
+- A dedicated `/reports/distribution-delivery-lines.csv` export is available only to users with `store.view` in the selected branch. It is bounded at 5,000 rows, formula-safe, private/no-store and includes posted order reference, line SKU/product, base-unit ordered quantity, this stop's delivery, cumulative active-stop delivery, canonical Sales return quantity and remaining quantity. Customer/driver identities, free text, prices, costs, collection amounts and payment details are excluded.
