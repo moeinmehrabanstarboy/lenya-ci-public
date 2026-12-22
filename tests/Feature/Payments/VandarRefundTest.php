@@ -3,11 +3,13 @@
 namespace Tests\Feature\Payments;
 
 use App\Models\Payment;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Payments\VandarRefundService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -15,6 +17,51 @@ use Tests\TestCase;
 class VandarRefundTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_suspended_tenant_owner_cannot_request_a_subscription_refund(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $tenant->subscription()->firstOrFail()->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_payment_id' => 'vandar-suspended-owner-refund',
+            'status' => 'paid',
+            'amount' => 300000000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
+        ]);
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->update(['status' => 'suspended']);
+
+        Http::fake();
+
+        $this->actingAs($user)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('payments.refund', $payment))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $payment->getKey(),
+            'status' => 'paid',
+        ]);
+
+        try {
+            app(VandarRefundService::class)->requestFullRefund($payment->fresh(), (int) $user->getKey());
+            $this->fail('A suspended Tenant owner must not invoke the refund service directly.');
+        } catch (AuthorizationException) {
+            // Direct service invocation must enforce the persisted actor boundary too.
+        }
+
+        Http::assertNothingSent();
+    }
 
     public function test_vandar_full_refund_sums_all_provider_refund_entries_and_waits_for_reconciliation(): void
     {
@@ -60,7 +107,7 @@ class VandarRefundTest extends TestCase
         ]);
 
         $service = app(VandarRefundService::class);
-        $refunds = $service->requestFullRefund($payment);
+        $refunds = $service->requestFullRefund($payment, (int) $user->getKey());
 
         $this->assertCount(2, $refunds);
         $this->assertSame('refund-123', $refunds[0]['id']);
@@ -78,7 +125,7 @@ class VandarRefundTest extends TestCase
             && ! isset($request['amount']));
 
         try {
-            $service->requestFullRefund($payment->fresh());
+            $service->requestFullRefund($payment->fresh(), (int) $user->getKey());
             $this->fail('A pending refund must not be submitted a second time.');
         } catch (ValidationException) {
             Http::assertSentCount(1);
@@ -123,7 +170,7 @@ class VandarRefundTest extends TestCase
         $service = app(VandarRefundService::class);
 
         try {
-            $service->requestFullRefund($payment);
+            $service->requestFullRefund($payment, (int) $user->getKey());
             $this->fail('A partial provider refund must not be accepted as a full refund.');
         } catch (ValidationException) {
             $pending = $payment->fresh();
@@ -134,7 +181,7 @@ class VandarRefundTest extends TestCase
         }
 
         try {
-            $service->requestFullRefund($payment->fresh());
+            $service->requestFullRefund($payment->fresh(), (int) $user->getKey());
             $this->fail('A refund requiring manual review must not be submitted again.');
         } catch (ValidationException) {
             Http::assertSentCount(1);
