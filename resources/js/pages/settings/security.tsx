@@ -44,6 +44,7 @@ type CurrentPasswordConfirmationFormProps = {
     action: string;
     locale: string;
     buttonLabel: string;
+    confirmMessage: string;
     variant: 'outline' | 'destructive';
     className?: string;
     disabled?: boolean;
@@ -53,6 +54,7 @@ function CurrentPasswordConfirmationForm({
     action,
     locale,
     buttonLabel,
+    confirmMessage,
     variant,
     className = 'space-y-2',
     disabled = false,
@@ -79,6 +81,8 @@ function CurrentPasswordConfirmationForm({
             window.requestAnimationFrame(() => inputRef.current?.focus());
             return;
         }
+
+        if (!window.confirm(confirmMessage)) return;
 
         form.delete(action, {
             preserveScroll: true,
@@ -543,6 +547,10 @@ export default function Security(props: Props) {
                                                             locale,
                                                             'security.sessions.confirmEnd',
                                                         )}
+                                                        confirmMessage={translate(
+                                                            locale,
+                                                            'security.sessions.confirmEndPrompt',
+                                                        )}
                                                         variant="outline"
                                                         className="mt-3 space-y-2"
                                                     />
@@ -573,6 +581,10 @@ export default function Security(props: Props) {
                                     buttonLabel={translate(
                                         locale,
                                         'security.sessions.confirmLogoutAll',
+                                    )}
+                                    confirmMessage={translate(
+                                        locale,
+                                        'security.sessions.confirmLogoutAllPrompt',
                                     )}
                                     variant="destructive"
                                     className="space-y-2"
