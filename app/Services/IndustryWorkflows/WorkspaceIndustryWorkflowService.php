@@ -156,6 +156,7 @@ final class WorkspaceIndustryWorkflowService
             ->all();
 
         $deliveryLinesByStop = [];
+        $collectionSummariesByOrder = [];
         if ($definition['key'] === 'distribution' && $canViewStoreOrders) {
             $deliveryStopIds = $items
                 ->filter(static fn (IndustryWorkflowItem $item): bool =>
@@ -164,6 +165,58 @@ final class WorkspaceIndustryWorkflowService
                 ->modelKeys();
 
             if ($deliveryStopIds !== []) {
+                if ($canViewDistributionCollections) {
+                    $deliveryOrderIds = $items
+                        ->filter(static fn (IndustryWorkflowItem $item): bool =>
+                            $item->record_type === 'delivery_stop' && $item->linked_sales_order_id !== null
+                        )
+                        ->map(static fn (IndustryWorkflowItem $item): int => (int) $item->linked_sales_order_id)
+                        ->unique()
+                        ->values()
+                        ->all();
+
+                    if ($deliveryOrderIds !== []) {
+                        $receivables = DB::table('financial_receivables as receivables')
+                            ->join('operations_sales_orders as sales_orders', function ($join): void {
+                                $join->on('sales_orders.id', '=', 'receivables.sale_order_id')
+                                    ->on('sales_orders.tenant_id', '=', 'receivables.tenant_id')
+                                    ->on('sales_orders.workspace_id', '=', 'receivables.workspace_id');
+                            })
+                            ->join('operations_warehouses as sales_warehouses', function ($join): void {
+                                $join->on('sales_warehouses.id', '=', 'sales_orders.warehouse_id')
+                                    ->on('sales_warehouses.tenant_id', '=', 'sales_orders.tenant_id')
+                                    ->on('sales_warehouses.workspace_id', '=', 'sales_orders.workspace_id');
+                            })
+                            ->where('receivables.tenant_id', $tenant->getKey())
+                            ->where('receivables.workspace_id', $lockedWorkspace->getKey())
+                            ->where('receivables.branch_id', $lockedBranch->getKey())
+                            ->whereIn('receivables.sale_order_id', $deliveryOrderIds)
+                            ->where('sales_orders.status', 'posted')
+                            ->whereNotNull('sales_orders.posted_at')
+                            ->where('sales_warehouses.branch_id', $lockedBranch->getKey())
+                            ->get([
+                                'receivables.sale_order_id',
+                                'receivables.total_amount',
+                                'receivables.received_amount',
+                                'receivables.currency',
+                                'receivables.status',
+                            ]);
+
+                        foreach ($receivables as $receivable) {
+                            $collectionSummariesByOrder[(int) $receivable->sale_order_id] = [
+                                'totalAmount' => Decimal::add((string) $receivable->total_amount, '0'),
+                                'receivedAmount' => Decimal::add((string) $receivable->received_amount, '0'),
+                                'remainingAmount' => Decimal::subtract(
+                                    (string) $receivable->total_amount,
+                                    (string) $receivable->received_amount,
+                                ),
+                                'currency' => strtoupper((string) $receivable->currency),
+                                'status' => (string) $receivable->status,
+                            ];
+                        }
+                    }
+                }
+
                 $deliveredTotals = DB::table('industry_delivery_stop_lines as delivery_lines')
                     ->join('industry_workflow_items as delivery_stops', function ($join): void {
                         $join->on('delivery_stops.id', '=', 'delivery_lines.delivery_stop_id')
@@ -304,7 +357,14 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
-        $itemsPayload = $items->map(function (IndustryWorkflowItem $item) use ($definition, $canManage, $canViewStoreOrders, $deliveryLinesByStop): array {
+        $itemsPayload = $items->map(function (IndustryWorkflowItem $item) use (
+            $definition,
+            $canManage,
+            $canViewStoreOrders,
+            $deliveryLinesByStop,
+            $canViewDistributionCollections,
+            $collectionSummariesByOrder,
+        ): array {
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $item->record_type);
             $statusLabels = $record['statuses'];
             $details = $item->details ?? [];
@@ -359,6 +419,14 @@ final class WorkspaceIndustryWorkflowService
                     && $canViewStoreOrders
                     && $item->record_type === 'delivery_stop'
                     ? ($deliveryLinesByStop[(int) $item->getKey()] ?? [])
+                    : null,
+                // Monetary summaries are separate from Store data and require
+                // the additional finance.view permission for this branch.
+                'collectionSummary' => $definition['key'] === 'distribution'
+                    && $canViewDistributionCollections
+                    && $item->record_type === 'delivery_stop'
+                    && $item->linked_sales_order_id !== null
+                    ? ($collectionSummariesByOrder[(int) $item->linked_sales_order_id] ?? null)
                     : null,
                 'revision' => (int) $item->revision,
                 'updatedAt' => $item->updated_at?->toIso8601String(),
