@@ -55,9 +55,15 @@ class SendGrowthLeadFollowUpReminders extends Command
                     return false;
                 }
 
-                $recipient = User::query()->find($lead->assigned_to);
+                // The assigned platform administrator can be disabled after the
+                // candidate query. Lock and recheck the persisted account before
+                // creating a private reminder notification.
+                $recipient = User::query()
+                    ->whereKey($lead->assigned_to)
+                    ->lockForUpdate()
+                    ->first();
 
-                if (! $recipient) {
+                if (! $recipient || $recipient->disabled_at !== null) {
                     return false;
                 }
 
