@@ -36,6 +36,7 @@ type DeliveryLine = {
     deliveredElsewhereQuantity: string;
     totalDeliveredQuantity: string;
     remainingQuantity: string;
+    maximumQuantity: string;
     baseUnit: string;
     baseUnitSymbol: string | null;
     enteredQuantity: string | null;
@@ -399,12 +400,12 @@ function ItemCard({
                                             id={'delivery-line-' + item.id + '-' + line.orderItemId}
                                             type="number"
                                             min="0"
-                                            max={line.remainingQuantity}
+                                            max={line.maximumQuantity}
                                             step="0.0001"
                                             dir="ltr"
                                             disabled={!canEditDeliveryLines || deliveryLinesForm.processing}
                                             value={current?.quantity_delivered ?? '0.0000'}
-                                            onChange={(event) => updateDeliveryQuantity(line.orderItemId, event.target.value)}
+                                            onChange={(event) => updateDeliveryQuantity(line.orderItemId, event.target.value || '0.0000')}
                                         />
                                         <p className="mt-1 text-[11px] text-muted-foreground">
                                             باقی‌مانده سفارش: {line.remainingQuantity}
@@ -955,6 +956,8 @@ export default function IndustryWorkflowsIndex({
                                         <p className="font-medium">
                                             {event.eventType === 'created'
                                                 ? 'پرونده ثبت شد'
+                                                : event.eventType === 'delivery_lines_updated'
+                                                ? 'اقلام تحویل ثبت یا اصلاح شد'
                                                 : event.eventType === 'details_updated'
                                                     ? 'اطلاعات پرونده به‌روزرسانی شد'
                                                     : 'وضعیت پرونده تغییر کرد'}
@@ -962,8 +965,8 @@ export default function IndustryWorkflowsIndex({
                                             <span className="text-muted-foreground">{event.actor}</span>
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {event.eventType === 'details_updated'
-                                                ? 'فیلدهای به‌روزشده: ' + (event.changedFields ?? []).join('، ')
+                                            {event.eventType === 'details_updated' || event.eventType === 'delivery_lines_updated'
+                                                ? 'موارد ثبت‌شده: ' + (event.changedFields ?? []).join('، ')
                                                 : (event.fromStatusLabel ? event.fromStatusLabel + ' ← ' : '') + event.toStatusLabel}
                                             {' · '}{event.itemTitle ?? 'پرونده'} · نسخه {event.revision}
                                         </p>
