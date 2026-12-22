@@ -6452,3 +6452,18 @@ Six tests were added for:
 - Current CI: security audit failed due locked Fortify v1.44.0 and CommonMark v2.10.11 advisories; tests quality job and MySQL job were in progress. Composer is not available for lockfile regeneration; no manual lockfile edit.
 - No passing test/build/static/accessibility/security result is claimed. Local runtime route listing remains pending.
 - Next: review completed CI logs, resolve dependency audit with Composer, then complete remaining service/route audit and final validation. Do not merge/rebase/cherry-pick or change `development`/`main`.
+
+
+---
+
+## Identity governance v2 — Role assignment and invitation delegation — 2026-12-22
+
+- Active branch: `feature/lenya-identity-access-governance-v2`; feature HEAD: `c91df271d3c181d234074658930f12d91fea0660`.
+- Observed `development`: `32dc5504b592f7bfc612dd1c12dbb10764efa5c0`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Comparison: 392 ahead / 151 behind; merge base `86aa3762671f5a6b6a9c64f0f5db4cb92c188773`. No branch integration or protected-branch write occurred.
+- Extended the custom-role delegation ceiling beyond role definition: member add/update/reactivation and invitation create/resend now reject custom roles with grants outside the inviter/assigner's built-in role ceiling.
+- Custom-role rows are locked before permission resolution during assignment/invitation, preventing concurrent role edits from racing the grant decision.
+- Added unexecuted Feature tests for assigning/reactivating elevated legacy custom roles and inviting such roles.
+- Current CI at feature HEAD: tests run `50963301076`, MySQL run `50963301215`, security audit `50963301084` are in progress. Previous Composer audit failure remains unresolved pending Composer availability; no lockfile hand edit.
+- No test, migration, PHP lint, frontend build, static-analysis, accessibility or security pass is claimed. Runtime route-list reconciliation still requires local execution.
+- Next: inspect CI results, resolve Composer audit properly, finish direct-service and route audit, then execute consolidated final validation. No merge/rebase/cherry-pick or protected-branch write.
