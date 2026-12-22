@@ -132,6 +132,27 @@ class WorkspaceInvitationTest extends TestCase
             ->where('id', $created['invitation']->getKey())
             ->update(['invited_by' => $admin->getKey()]);
 
+        // Simulate a legacy grant set that exceeds the inviter's current admin
+        // ceiling, even though today's curated catalog no longer offers it.
+        $realPermissions = new WorkspacePermission;
+        $permissionResolver = \\Mockery::mock(WorkspacePermission::class)->makePartial();
+        $permissionResolver->shouldReceive('permissionsFor')
+            ->andReturnUsing(function (?string $role, ?int $workspaceId = null, ?int $tenantId = null) use (
+                $roleKey,
+                $realPermissions,
+            ): array {
+                if ($role === 'admin') {
+                    return ['workspace.view', 'members.manage'];
+                }
+
+                if ($role === $roleKey) {
+                    return ['workspace.view', 'members.manage', 'subscription.manage'];
+                }
+
+                return $realPermissions->permissionsFor($role, $workspaceId, $tenantId);
+            });
+        $this->app->instance(WorkspacePermission::class, $permissionResolver);
+
         try {
             app(AcceptWorkspaceInvitation::class)->execute($token, $invitee);
             $this->fail('A stale invitation must not grant permissions beyond its original inviter current authority.');
