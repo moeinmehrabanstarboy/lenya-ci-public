@@ -39,7 +39,6 @@ final class ImportAdapterRegistry
                     'financial_exchange_rates' => 'سوابق نرخ ارز و نسخه‌ها',
                     'cost_centers' => 'مراکز هزینه',
                     'fixed_assets' => 'دفتر دارایی‌های ثابت',
-                    'fixed_assets' => 'دفتر دارایی‌های ثابت',
                     'products' => 'کالاها و خدمات',
                     'loyalty_members' => 'اعضای باشگاه مشتریان',
                     'sales_order_drafts' => 'پیش‌نویس سفارش‌های فروش',
