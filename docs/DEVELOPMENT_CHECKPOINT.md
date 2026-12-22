@@ -3175,3 +3175,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No other frozen branch was reactivated. PR #174 remains Draft/open/unmerged and is not merge permission. `development` and `main` remain protected and untouched.
 - Updated the roadmap and acceptance matrix to record full 23-domain specialist CSV coverage and the permission-redaction / least-privilege Distribution report requirements. Tests are still intentionally deferred.
 - Governance/documentation commits: `34b292f1bbe18a492774557bdca3598f20efef00`, `4278bce6dfe4aac11fe64fb87bc6a4fc8ba34361`, `58cd086b72d50e978702409cfcdfa74bfcd1ad06`, `13d50f94d537b71da21a51a0cbaede16d72ac542`.
+
+
+## Industry Pack — allowlisted CSV database projections — 2026-12-21
+
+- Generic Industry Workflow report queries now select only catalog-approved and permission-filtered JSON detail fields as individual columns; the complete details payload is no longer selected for CSV export.
+- The controller emits those selected fields only. Restricted Distribution order-reference fields are excluded from both SQL projection and serialized CSV for roles without `store.view`.
+- Added unexecuted regression assertions for selected SQL columns, restricted order-reference paths and retention of the operational run reference.
+- Commits: `60bab8f247ca7c3714549e6dc022b50a016be858`, `c78e00f54d4810b37d0d8dd03f649dac39b2392c`, `247ecea7117a3608d484fd8581feff34ac6929f0`.
+- No tests/quality/security/browser/WAMP validation was run; consolidated validation remains deferred. `development` and `main` untouched.
