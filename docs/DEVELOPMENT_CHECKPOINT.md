@@ -3385,3 +3385,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Historical CI issues and mitigations are recorded above. No new CI pass is claimed for this head; the unrelated AI PHPUnit process termination still requires resolution/verification.
 - Latest branch comparison before checkpoint append: 1,511 ahead / 2,664 behind development, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`; development observed at `5e54f2da5ea519692bcbdd8ef3d26386f3599a8f`; main at `0339f608ea3055254128e7008210a1311838a14d`. Both untouched.
 - PR #174 remains Draft/open/unmerged. No merge, rebase, cherry-pick or force update.
+
+
+## Industry Pack — Auto Service parts prerequisite and quantity precision — 2026-12-21
+
+- Work remains isolated to `feature/lenya-industry-pack-platform`; latest feature head including docs: `a453f23bcee2d573742c9761382df089b6fb5aa2`.
+- The existing `require_parts_summary_before_service` setting now accepts a legacy parts summary or at least one active `requested` part_request on the same service order and same tenant/Workspace/branch. Cancelled requests do not satisfy it; the separate odometer requirement remains mandatory.
+- The parent service order is locked during transition and during part-request creation, so request creation vs. service-start checks serialize on the same parent row.
+- Part request quantity now has maximum four-decimal precision and aligns with Store Inventory scale. A Feature regression preserves exact `2.1250`, rejects `1.00001`, and covers cancelled-vs-active requests plus the independent odometer check.
+- No Store reservation, receipt, purchase, goods issue, stock movement, consumption, labor cost, receivable, cash or ledger entry was added.
+- Trusted Industry Pack version: `1.26.13` (22 settings schemas). Authored source inventory: 73 Feature, 19 Workflow Catalog Unit and 37 Registry Unit tests. Tests were not manually run; comprehensive validation remains deferred.
+- GitHub Actions on the code commit `df4d1ca6a35f9ff2eaffef037b92282d0c7be2be`: security audit succeeded; MySQL and test workflows were still in progress when checked. No current-head green result is claimed.
+- `development` observed at `d867cefc328b795f176eef61327dbdc2daa09138`; `main` at `0339f608ea3055254128e7008210a1311838a14d`; compare is 1,545 ahead / 2,687 behind, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Both protected branches remain untouched.
+- PR #174 remains Draft/open/unmerged. No merge/rebase/cherry-pick/force update.
