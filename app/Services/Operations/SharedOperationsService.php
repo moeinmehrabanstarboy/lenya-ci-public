@@ -6485,6 +6485,7 @@ class SharedOperationsService
                 'updated_at' => now(),
             ]);
             $returnTotal = '0.0000';
+            $returnLedgerEntryId = null;
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
                 if (! $item) {
@@ -6532,10 +6533,15 @@ class SharedOperationsService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $returnId)
                     ->update(['ledger_entry_id' => $ledger->id]);
+                $returnLedgerEntryId = (int) $ledger->id;
             }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
+                'return_amount' => $returnTotal,
+                'currency' => (string) $order->currency,
+                'item_count' => count($data['items']),
                 'has_financial_entry' => isset($data['refund_amount']),
+                'financial_entry_id' => $returnLedgerEntryId,
             ]);
         });
     }
@@ -6582,6 +6588,7 @@ class SharedOperationsService
                 'updated_at' => now(),
             ]);
             $returnTotal = '0.0000';
+            $returnLedgerEntryId = null;
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sale_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
                 if (! $item) {
@@ -6737,6 +6744,7 @@ class SharedOperationsService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $returnId)
                     ->update(['ledger_entry_id' => $ledger->id]);
+                $returnLedgerEntryId = (int) $ledger->id;
             }
 
             app(LoyaltyService::class)->reverseForSaleReturn(
@@ -6783,7 +6791,11 @@ class SharedOperationsService
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.returned', 'operations_sales_return', $returnId, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
+                'return_amount' => $returnTotal,
+                'currency' => (string) $order->currency,
+                'item_count' => count($data['items']),
                 'has_financial_entry' => isset($data['refund_amount']),
+                'financial_entry_id' => $returnLedgerEntryId,
             ]);
         });
     }
