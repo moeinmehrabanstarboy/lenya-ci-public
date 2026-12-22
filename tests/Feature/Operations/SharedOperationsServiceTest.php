@@ -1449,6 +1449,15 @@ class SharedOperationsServiceTest extends TestCase
             ->where('warehouse_id', $warehouseId)
             ->where('product_id', $productId)
             ->value('quantity')));
+        $saleReturnAudit = AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'operations.sale.returned')
+            ->firstOrFail();
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) $saleReturnAudit->metadata['return_amount']));
+        $this->assertSame('USD', $saleReturnAudit->metadata['currency']);
+        $this->assertSame(1, $saleReturnAudit->metadata['item_count']);
+        $this->assertFalse($saleReturnAudit->metadata['has_financial_entry']);
+        $this->assertNull($saleReturnAudit->metadata['financial_entry_id']);
         $this->assertSame(1, AuditEvent::query()
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'operations.sale.returned')
@@ -1813,6 +1822,15 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $return->ledger_entry_id)
             ->count());
+        $purchaseReturnAudit = AuditEvent::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'operations.purchase.returned')
+            ->firstOrFail();
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $purchaseReturnAudit->metadata['return_amount']));
+        $this->assertSame('USD', $purchaseReturnAudit->metadata['currency']);
+        $this->assertSame(1, $purchaseReturnAudit->metadata['item_count']);
+        $this->assertTrue($purchaseReturnAudit->metadata['has_financial_entry']);
+        $this->assertSame((int) $return->ledger_entry_id, (int) $purchaseReturnAudit->metadata['financial_entry_id']);
         $this->assertSame(1, AuditEvent::query()
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'operations.purchase.returned')
